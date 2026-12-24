@@ -1,0 +1,91 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Html;
+using OfficeIMO.TestSupport;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed partial class HtmlRenderingTests {
+    [Theory]
+    [InlineData("<div style='BOX;display:flex'>x</div>")]
+    [InlineData("<div style='BOX;display:grid'>x</div>")]
+    [InlineData("<section style='BOX;display:flex'>x</section>")]
+    [InlineData("<div style='BOX;columns:2'>x</div>")]
+    [InlineData("<table style='BOX;border-collapse:separate;border-spacing:0'><tr><td>x</td></tr></table>")]
+    public void HiddenOverflow_KeepsTheBordersAndShadowOfTheBoxItself(string html) {
+        OfficeRasterImage raster = RasterizeDetails(html.Replace("BOX",
+            "margin:20px;width:100px;height:40px;box-sizing:border-box;border:4px solid blue;border-radius:6px;box-shadow:0 0 0 6px red;overflow:hidden"));
+
+        // The border runs from 20 to 24 and the shadow from 14 to 20, both outside the clipped padding box.
+        AssertPixel(raster, 22, 40, 0, 0, 255);
+        AssertPixel(raster, 118, 40, 0, 0, 255);
+        AssertPixel(raster, 16, 40, 255, 0, 0);
+    }
+
+    [Fact]
+    public void InlineGeneratedContent_PaintsItsBoxAndKeepsItsSpacing() {
+        const string style = "<style>b{font-weight:normal}b::before{content:'a';color:lime;background:blue;margin-left:10px;padding:0 8px;border-right:4px solid red;margin-right:20px}</style>";
+        HtmlRenderDocument rendered = RenderFlex(style + "<div style='font:20px/20px Arial'><b>z</b></div>", 300D);
+        double letter = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "a").X;
+        double following = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "z").X;
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing(), background: OfficeColor.White);
+
+        Assert.Equal(18D, letter, 2);
+        AssertPixel(raster, 13, 10, 0, 0, 255);
+        AssertPixel(raster, (int)Math.Round(following - 22D), 10, 255, 0, 0);
+        AssertPixel(raster, (int)Math.Round(following - 10D), 10, 255, 255, 255);
+    }
+
+    [Fact]
+    public void AutomaticGridColumns_TakeTheirTextWidthBeforeFractionsShareTheRest() {
+        HtmlRenderDocument rendered = RenderFlex(
+            "<div style='display:grid;grid-template-columns:auto 1fr;width:300px;font:10px Arial'><span>Timeout in seconds</span><span>value</span></div>", 300D);
+        HtmlRenderText[] texts = rendered.Pages[0].Visuals.OfType<HtmlRenderText>().ToArray();
+        HtmlRenderText value = Assert.Single(texts, text => text.Text == "value");
+
+        Assert.Single(texts.Where(text => text != value).Select(text => text.Y).Distinct());
+        Assert.InRange(value.X, 70D, 110D);
+    }
+
+    [Theory]
+    [InlineData("<table><tr style='opacity:.5'><td>", 128)]
+    [InlineData("<table><tbody style='opacity:.5'><tr><td>", 128)]
+    [InlineData("<table><tr style='opacity:.5'><td style='opacity:.5'>", 191)]
+    public void TableRowOpacity_FadesTheCellsOfTheRow(string open, int expected) {
+        OfficeRasterImage raster = RasterizeDetails("<style>table{border-spacing:0}td{padding:0}div{width:40px;height:40px;background:black}</style>"
+            + open + "<div></div></td></tr></table>");
+
+        Assert.InRange((int)raster.GetPixel(20, 20).R, expected - 2, expected + 2);
+    }
+
+    [Fact]
+    public void RepeatingGradient_PaintsDozensOfCyclesWithDefaultLimits() {
+        OfficeRasterImage raster = RasterizeDetails(
+            "<div style='width:400px;height:20px;background:repeating-linear-gradient(90deg,black 0 4px,white 4px 8px)'></div>");
+
+        AssertPixel(raster, 2, 10, 0, 0, 0);
+        AssertPixel(raster, 398, 10, 255, 255, 255);
+        AssertPixel(raster, 394, 10, 0, 0, 0);
+    }
+
+    [Fact]
+    public void ListItemMarkers_FollowTheItemDisplayAndDoNotAddLines() {
+        double AfterList(string type) => Assert.Single(RenderFlex(
+            "<ul style='display:flex;margin:0;font:20px/20px Arial;list-style:" + type + "'><li>i</li></ul><p style='margin:0'>after</p>", 300D)
+            .Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "after").LayoutY;
+        Assert.Equal(AfterList("none"), AfterList("disc"), 2);
+
+        HtmlRenderDocument menu = RenderFlex("<ul><li style='display:inline-block'>menu</li></ul>", 300D);
+        Assert.DoesNotContain(menu.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Source == "list-marker");
+    }
+
+    private static OfficeRasterImage RasterizeDetails(string html) =>
+        OfficeDrawingRasterRenderer.Render(RenderFlex(html, 450D).Pages[0].CreateDrawing(), background: OfficeColor.White);
+
+    private static void AssertPixel(OfficeRasterImage raster, int x, int y, int red, int green, int blue) {
+        OfficeColor pixel = raster.GetPixel(x, y);
+        Assert.InRange((int)pixel.R, red - 3, red + 3);
+        Assert.InRange((int)pixel.G, green - 3, green + 3);
+        Assert.InRange((int)pixel.B, blue - 3, blue + 3);
+    }
+}

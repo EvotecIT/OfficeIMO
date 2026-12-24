@@ -1087,7 +1087,7 @@ internal static partial class PdfTextDiagnostics {
         ligatureLength = 0;
         if (shapingMode != PdfTextShapingMode.LatinLigatures ||
             !OfficeTextLigatures.TryGetLatinPresentationForm(text, index, out int ligatureScalar, out ligatureLength) ||
-            !fontProgram.TryGetGlyphId(ligatureScalar, out int glyphId) ||
+            !fontProgram.TryGetLigatureGlyphId(ligatureScalar, out int glyphId) ||
             glyphId <= 0) {
             ligatureLength = 0;
             return false;
@@ -1100,7 +1100,7 @@ internal static partial class PdfTextDiagnostics {
         ligatureLength = 0;
         if (shapingMode != PdfTextShapingMode.LatinLigatures ||
             !OfficeTextLigatures.TryGetLatinPresentationForm(text, index, out int ligatureScalar, out ligatureLength) ||
-            !fontProgram.TryGetGlyphId(ligatureScalar, out int glyphId) ||
+            !fontProgram.TryGetLigatureGlyphId(ligatureScalar, out int glyphId) ||
             glyphId <= 0) {
             ligatureLength = 0;
             return false;

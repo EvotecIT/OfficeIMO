@@ -266,8 +266,8 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     // restart the public frame-depth budget from zero.
     internal int FrameDepth { get; set; }
 
-    /// <summary>Maximum color stops accepted in one CSS gradient.</summary>
-    public int MaxGradientStops { get; set; } = 64;
+    /// <summary>Maximum color stops in one CSS gradient, counting the stops a repeating gradient expands to across its box.</summary>
+    public int MaxGradientStops { get; set; } = 512;
 
     /// <summary>Uniform vector quality segments used when expanding one conic gradient.</summary>
     public int ConicGradientQualitySegments { get; set; } = 360;

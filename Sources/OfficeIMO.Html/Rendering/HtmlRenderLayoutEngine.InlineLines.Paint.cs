@@ -118,10 +118,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (lineBidiResolved) {
                 _currentInlineEdgeGeometry.Clear();
                 foreach (HtmlInlineEdgeScope scope in current.Segments.SelectMany(segment => segment.Run.InlineEdgeScopes).Distinct()) {
-                    if (_reportedInlineEdgeFallbacks.Add(scope.Owner)) _diagnostics.Add(ComponentName,
+                    if (_reportedInlineEdgeFallbacks.Add(scope.Element)) _diagnostics.Add(ComponentName,
                         HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
                         "Bidi-reordered inline edge fragments retain content-based decoration geometry; exact fragment edges are not qualified.",
-                        OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(scope.Owner),
+                        OfficeDiagnosticSeverity.Warning, scope.GeneratedSource ?? HtmlRenderStyleResolver.DescribeSource(scope.Element),
                         "inline-edges;bidi-fragment-geometry", OfficeConversionLossKind.Approximation);
                 }
             } else {
@@ -221,6 +221,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     RecordInlineOwnerGeometry(segment.Run, formattingContainer, x, lineY, 0D, lineHeight, inlineBounds);
                     RecordInlineAnchorGeometry(segment.Run, formattingContainer, x, lineY, 0D, lineHeight, anchorBounds);
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
+                    if (segment.Run.InlineEdgeScopes.Count > 0) {
+                        ResolveInlineTextVerticalPlacement(segment, false, lineY, lineHeight, baseline, textLineMetrics, out double emptyY, out _, out _);
+                        AddGeneratedInlineBoxPaint(current, segment.Run, emptyY + segment.Run.Style.Font.Size, visuals, ownedVisuals, formattingContainer);
+                    }
                 } else if (segment.Text.Length > 0) {
                     double segmentBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
                     double textLineHeight = current.HasReplacedImage || alignTextBaseline || emptyAtomicBaseline ? segment.Run.Style.LineHeight : lineHeight;
@@ -258,6 +262,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         cursor += rightToLeftLine ? -segment.Advance : segment.Advance;
                         continue;
                     }
+                    AddGeneratedInlineBoxPaint(current, segment.Run, textY + segment.Run.Style.Font.Size, visuals, ownedVisuals, formattingContainer);
                     double frameTolerance = Math.Max(1D, segment.Run.Style.Font.Size * 0.35D);
                     IReadOnlyList<InlinePaintSegment> paintSegments = ApplyJustificationToPaint(segment,
                         ResolveInlinePaintSegments(segment, x));

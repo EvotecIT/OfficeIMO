@@ -92,6 +92,13 @@ public abstract partial class HtmlRenderVisual {
         private set { if (!ReferenceEquals(StackingContext, value)) OwnContext().StackingContext = value; }
     }
 
+    // The element whose own border box this visual paints. Set only for boxes that clip their
+    // content, because that clip must leave the box's shadow, borders and outline alone.
+    internal object? BoxPaintOwner {
+        get => _context?.BoxPaintOwner;
+        set { if (!ReferenceEquals(BoxPaintOwner, value)) OwnContext().BoxPaintOwner = value; }
+    }
+
     // Boxed so a reader on another thread sees either nothing or the complete value.
     private object? _cachedChildScrollBottom;
 

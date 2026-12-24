@@ -5,15 +5,21 @@ namespace OfficeIMO.Html;
 // Each layout pass owns its scopes. Painted glyph/atomic widths remain positive;
 // these signed advances describe the space consumed by their enclosing inline boxes.
 internal sealed class HtmlInlineEdgeScope {
-    internal HtmlInlineEdgeScope(IElement owner, HtmlRenderBoxStyle style, double paintOffsetX) {
-        Owner = owner;
+    internal HtmlInlineEdgeScope(IElement element, HtmlRenderBoxStyle style, double paintOffsetX, string? generatedSource = null) {
+        Element = element;
+        GeneratedSource = generatedSource;
         Style = style;
         Start = style.MarginLeft + style.PaddingLeft + style.BorderLeftWidth;
         End = style.MarginRight + style.PaddingRight + style.BorderRightWidth;
         Clone = style.BoxDecorationBreak == "clone";
         PaintOffsetX = paintOffsetX;
     }
-    internal IElement Owner { get; }
+    internal IElement Element { get; }
+    /// <summary>The element whose inline box these edges belong to, or null for a pseudo-element's box.</summary>
+    internal IElement? Owner => GeneratedSource == null ? Element : null;
+    /// <summary>Source description of the inline pseudo-element that owns these edges.</summary>
+    internal string? GeneratedSource { get; }
+    internal bool HasPaintedFragment { get; set; }
     internal HtmlRenderBoxStyle Style { get; }
     internal double Start { get; }
     internal double End { get; }
@@ -36,23 +42,24 @@ internal sealed class HtmlInlineEdgeBoundary {
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _reportedInlineEdgeFallbacks = new();
     private readonly Dictionary<HtmlInlineEdgeScope, (double Left, double Right)> _currentInlineEdgeGeometry = new();
-    private HtmlInlineEdgeScope? ResolveInlineEdgeScope(IElement element, HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, double paintOffsetX) {
-        if (style.Display != "inline" || style.MarginLeft == 0D && style.MarginRight == 0D && style.HorizontalInsets == 0D) return null;
+    private HtmlInlineEdgeScope? ResolveInlineEdgeScope(IElement element, HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, double paintOffsetX, string? generatedSource = null) {
+        if (style.Display != "inline" || style.MarginLeft == 0D && style.MarginRight == 0D && style.HorizontalInsets == 0D
+            && (generatedSource == null || !HasInlineBoxPaint(style))) return null;
         if (style.Direction == "rtl" || parentStyle.Direction == "rtl" || style.WritingMode != "horizontal-tb") {
             if (_reportedInlineEdgeFallbacks.Add(element)) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
                 "Horizontal inline box advances require a left-to-right horizontal formatting context; decoration paint retains its diagnosed fallback.",
-                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, generatedSource ?? HtmlRenderStyleResolver.DescribeSource(element),
                 "inline-edges;direction=" + parentStyle.Direction + ";writing-mode=" + style.WritingMode,
                 OfficeConversionLossKind.Approximation);
             return null;
         }
-        return new HtmlInlineEdgeScope(element, style, paintOffsetX);
+        return new HtmlInlineEdgeScope(element, style, paintOffsetX, generatedSource);
     }
 
     private static HtmlInlineRun CreateInlineEdgeBoundary(HtmlInlineEdgeScope scope, bool opening,
         string? link, double paintOffsetX, double paintOffsetY) =>
-        new(string.Empty, scope.Style, link, HtmlRenderStyleResolver.DescribeSource(scope.Owner),
-            paintOffsetX, paintOffsetY, scope.Owner) {
+        new(string.Empty, scope.Style, link, scope.GeneratedSource ?? HtmlRenderStyleResolver.DescribeSource(scope.Element),
+            paintOffsetX, paintOffsetY, scope.Element) {
             InlineEdgeBoundary = new HtmlInlineEdgeBoundary(scope, opening)
         };
 
@@ -65,6 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 boundary.Scope.FirstContent = null;
                 boundary.Scope.LastContent = null;
                 boundary.Scope.Closed = false;
+                boundary.Scope.HasPaintedFragment = false;
                 (scopes ??= new List<HtmlInlineEdgeScope>()).Add(boundary.Scope);
             }
             run.InlineEdgeScopes = scopes == null || scopes.Count == 0 ? Array.Empty<HtmlInlineEdgeScope>() : scopes.ToArray();
@@ -80,6 +88,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             } else if (candidate.RunningStringElement == null && candidate.RunningElementAssignment == null
                 && !candidate.IsFlowMarker && candidate.PositionedMarkerElement == null) {
                 followingClosingAdvance = 0D;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Paints the part of each inline pseudo-element box that lies on this line, before the text it encloses.
+    /// Pseudo-elements have no element of their own, so the owner decoration pass doesn't see them.
+    /// </summary>
+    private void AddGeneratedInlineBoxPaint(InlineLine line, HtmlInlineRun run, double baselineY,
+        ICollection<HtmlRenderVisual> visuals, IDictionary<IElement, List<HtmlRenderVisual>> ownedVisuals, IElement? formattingContainer) {
+        foreach (HtmlInlineEdgeScope scope in run.InlineEdgeScopes) {
+            HtmlRenderBoxStyle style = scope.Style;
+            if (scope.GeneratedSource == null || !HasInlineBoxPaint(style)
+                || !_currentInlineEdgeGeometry.TryGetValue(scope, out var edges)) continue;
+            // One fragment covers every segment of the box on this line.
+            _currentInlineEdgeGeometry.Remove(scope);
+            HtmlTextFaceMetrics? face = ResolveTextFaceMetrics(string.Empty, style);
+            double height = IsUsableTextFaceMetrics(face) ? face!.Value.Height : style.Font.Size * 1.15D;
+            double ascent = IsUsableTextFaceMetrics(face) ? face!.Value.BaselineOffset : style.Font.Size * 0.92D;
+            bool start = scope.Clone || !scope.HasPaintedFragment;
+            bool end = scope.Clone || line.EndsInlineScope(scope);
+            scope.HasPaintedFragment = true;
+            HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(style, start, end);
+            InlineFragmentRect box = ExpandInlineFragmentToBorderBox(
+                new InlineFragmentRect(edges.Left, baselineY - ascent, Math.Max(0D, edges.Right - edges.Left), height), fragmentStyle, start, end);
+            var paint = new List<HtmlRenderVisual>();
+            AddGeneratedBoxPaint(paint, fragmentStyle, box.X, box.Y, box.Width, box.Height, scope.Element, scope.GeneratedSource);
+            AddGeneratedBoxOutlinePaint(paint, fragmentStyle, box.X, box.Y, box.Width, box.Height, scope.Element, scope.GeneratedSource);
+            foreach (HtmlRenderVisual visual in paint) {
+                AddInlineOwnedVisual(visuals, ownedVisuals,
+                    visual.TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count), run.OwnerElement, formattingContainer);
             }
         }
     }
@@ -135,6 +174,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 positions[scope] = (left, right);
             }
         }
+
+        internal bool EndsInlineScope(HtmlInlineEdgeScope scope) =>
+            _inlineEdges.TryGetValue(scope, out InlineEdgeFragment? fragment) && fragment.Closed;
 
         internal double PreviewAdvance(HtmlInlineRun run, double contentWidth, bool completesToken = true) {
             double result = Width + contentWidth;

@@ -255,6 +255,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
             double rowPaintWidth = Math.Max(0.01D, contentWidth - horizontalSpacing * 2D);
+            double groupOpacity = ResolveTableRowOpacity(row.GroupStyle);
+            double rowOpacity = groupOpacity * ResolveTableRowOpacity(row.Style);
             void PaintRowBackground(HtmlRenderBoxStyle paintStyle, int count, double height, IElement element, bool group) {
                 string description = HtmlRenderStyleResolver.DescribeSource(element);
                 TableRowBackgroundLayer Paint(CollapsedTableBorderLayout? layout) {
@@ -270,7 +272,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     AddBoxBackground(target, paintStyle, rowPaintX - half.Left, rowY - half.Top,
                         rowPaintWidth + half.Horizontal, height + half.Vertical, borders, element, description, description, clip);
-                    return new TableRowBackgroundLayer(target, group, row.IsFooter);
+                    return new TableRowBackgroundLayer(FadeTablePaint(target, group ? groupOpacity : rowOpacity,
+                        rowPaintX, rowY, rowPaintWidth, height, description), group, row.IsFooter);
                 }
 
                 TableRowBackgroundLayer current = Paint(fragmentBorders);
@@ -322,6 +325,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     runningStringAssignments.Add(assignment.Translate(textY));
                 }
                 AddBoxOutlinePaint(cellVisuals, cell.Style, cellX, rowY, cell.Width, cellHeight, cell.Element);
+                cellVisuals = FadeTablePaint(cellVisuals, rowOpacity * ResolveTableRowOpacity(cell.Style), cellX, rowY, cell.Width, cellHeight,
+                    HtmlRenderStyleResolver.DescribeSource(cell.Element));
                 bool headerCell = formatting.SemanticTable && !cell.Anonymous && HasHeaderCellSemantics(cell.Element);
                 HtmlRenderSemanticGroupRole cellRole = formatting.SemanticTable && (cell.Anonymous || HasCellSemantics(cell.Element))
                     ? headerCell ? HtmlRenderSemanticGroupRole.TableHeaderCell : HtmlRenderSemanticGroupRole.TableCell

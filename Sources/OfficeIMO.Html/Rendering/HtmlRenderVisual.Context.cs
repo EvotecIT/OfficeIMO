@@ -18,6 +18,7 @@ public abstract partial class HtmlRenderVisual {
         internal HtmlRenderStackingContext? StackingContext;
         internal object? PaintProjectionIdentity;
         internal double RelativePaintOffsetY;
+        internal object? BoxPaintOwner;
 
         internal LayoutContext Copy() => (LayoutContext)MemberwiseClone();
     }

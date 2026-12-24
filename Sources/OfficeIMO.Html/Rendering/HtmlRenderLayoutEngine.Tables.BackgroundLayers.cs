@@ -3,6 +3,20 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    private static double ResolveTableRowOpacity(HtmlRenderBoxStyle? style) =>
+        style is { OpacityWasSpecified: true } && style.UnsupportedOpacity.Length == 0 ? Math.Min(1D, style.Opacity) : 1D;
+
+    /// <summary>Applies the opacity of a row group, row or cell to one part of its paint.</summary>
+    private List<HtmlRenderVisual> FadeTablePaint(List<HtmlRenderVisual> visuals, double opacity,
+        double x, double y, double width, double height, string source) {
+        if (opacity >= 1D || visuals.Count == 0) return visuals;
+        IReadOnlyList<HtmlRenderVisual> flattened = ReplaceDescendantFormFieldsForPaintEffect(visuals,
+            "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return new List<HtmlRenderVisual> {
+            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), OfficeTransform.Identity, opacity, flattened, 0, source)
+        };
+    }
+
     /// <summary>
     /// Paints this table's group and row layers below all of its cells, including cells spanning
     /// later rows. Cell-bearing semantic rows and nested formatting/effect contexts stay intact.

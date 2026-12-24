@@ -51,6 +51,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY, element));
             return;
         }
+        HtmlInlineEdgeScope? edges = style.FloatSide == "none" && style.Position is not ("absolute" or "fixed")
+            ? ResolveInlineEdgeScope(element, style, parentStyle, inheritedPaintOffsetX + offsetX, source) : null;
+        if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, true, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
         AddGeneratedInlineFragments(
             content,
             element,
@@ -62,6 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inheritedPaintOffsetY + offsetY,
             runs,
             retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind));
+        if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, false, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
     }
 
     private void AddGeneratedContentBlock(
