@@ -48,6 +48,37 @@ public partial class Word {
         Assert.Equal(new[] { "First", "Second" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    // Three lines of the row fit on the page. The first column keeps two, as its paragraph may not leave one line
+    // alone; the second keeps three. The merged cell beside them breaks on its own and sets no line for them.
+    [Fact]
+    public void SaveAsPdf_BreakingRowBesideAMergedCellKeepsEachCellsFittingLines() {
+        static string Lines(string name, int count) =>
+            "<w:p><w:pPr><w:widowControl/><w:spacing w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr><w:r>" +
+            string.Join("<w:br/>", Enumerable.Range(1, count).Select(line => "<w:t>" + name + line + "</w:t>")) + "</w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(string.Concat(Enumerable.Repeat(GeometryLine("Filler"), 31)) +
+            GeometryTable("", new[] { 2000, 3000, 3000 },
+                "<w:tr>" + GeometryCell(2000, "<w:vMerge w:val=\"restart\"/>", Lines("M", 4)) +
+                GeometryCell(3000, "", Lines("A", 4)) + GeometryCell(3000, "", Lines("B", 6)) + "</w:tr>" +
+                "<w:tr>" + GeometryCell(2000, "<w:vMerge/>", "<w:p/>") + GeometryCell(3000, "", GeometryLine("Last")) +
+                GeometryCell(3000, "", GeometryLine("Row")) + "</w:tr>"), "");
+        Assert.Equal(new[] { "A3", "A4", "B4", "B5", "B6" },
+            pdf.GetPage(2).GetWords().Select(word => word.Text).Where(text => text.Length == 2 && text[0] != 'M').OrderBy(text => text, StringComparer.Ordinal));
+    }
+
+    // Three lines fit. The first column's three-line paragraph stays whole beside single lines, of which the page
+    // keeps two and the space below the second does not fit.
+    [Fact]
+    public void SaveAsPdf_BreakingRowSplitsWhereNoLineSuitsAllCells() {
+        static string Line(string text, int after) =>
+            "<w:p><w:pPr><w:widowControl/><w:spacing w:after=\"" + after + "\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(string.Concat(Enumerable.Repeat(GeometryLine("Filler"), 31)) +
+            GeometryTable("", new[] { 3000, 3000 }, "<w:tr>" +
+                GeometryCell(3000, "", Line("A1", 0).Replace("</w:t>", "</w:t><w:br/><w:t>A2</w:t><w:br/><w:t>A3</w:t>")) +
+                GeometryCell(3000, "", Line("B1", 400) + Line("B2", 400) + Line("B3", 0)) + "</w:tr>"), "");
+        Assert.Equal(new[] { "A1", "A2", "A3", "B1" },
+            pdf.GetPage(1).GetWords().Select(word => word.Text).Where(text => text.Length == 2).OrderBy(text => text, StringComparer.Ordinal));
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";

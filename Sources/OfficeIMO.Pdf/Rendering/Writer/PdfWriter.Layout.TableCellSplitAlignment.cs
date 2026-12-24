@@ -10,14 +10,16 @@ internal static partial class PdfWriter {
         /// Row fragments address one line index shared by all cells. A cell that stops before the deepest
         /// cell receives zero-height placeholder lines up to that index, the same placeholders continuation
         /// layouts use for consumed lines, so the shared boundary then gives every cell its own break.
-        /// Rows that a merged cell spans, rows with rotated or viewport cells, and rows that column balancing measures
-        /// by shared lines, keep the shared boundary.
+        /// A merged cell that keeps its own cursor over the rows it spans takes no part in the row's boundary.
+        /// Rows that any other merged cell spans, rows with rotated or viewport cells, and rows that column balancing
+        /// measures by shared lines, keep the shared boundary.
         /// </remarks>
         private static bool TryAlignTableRowCellBreaks(TableBlock table, PdfTableStyle style,
-            PreparedFlowTableRows rows, int columns, double[] columnWidths, double columnGap,
+            PreparedFlowTableRows rows, TableSpanFlow spanFlow, int columns, double[] columnWidths, double columnGap,
             int rowIndex, int startLine, double available, double fullFrameHeight, bool keepSharedBoundary) {
-            if (keepSharedBoundary || IsTableRowCoveredByMergedCell(table, rowIndex, columns)) return false;
+            if (keepSharedBoundary || IsTableRowCoveredByMergedCell(table, spanFlow, rowIndex, columns)) return false;
             List<TableCellLayout> cells = GetTableCellLayouts(table, rowIndex, columns);
+            if (spanFlow.CoversRow(rowIndex)) cells = cells.Where(cell => !spanFlow.Contains(rowIndex, cell.Column)).ToList();
             if (cells.Count < 2 || cells.Any(cell => cell.Viewport != null || cell.TextRotation != 0)) return false;
             TableCellTextLayout[] layouts = rows.Lines[rowIndex];
             double leading = rows.Leadings[rowIndex];
@@ -73,12 +75,12 @@ internal static partial class PdfWriter {
             return true;
         }
 
-        // Every row a vertically merged cell spans, from its first row to its last, keeps the
-        // shared boundary; rows elsewhere in the table split cell by cell.
-        private static bool IsTableRowCoveredByMergedCell(TableBlock table, int rowIndex, int columns) {
+        // Every row that a merged cell without its own cursor spans, from its first row to its last,
+        // keeps the shared boundary; other rows split cell by cell.
+        private static bool IsTableRowCoveredByMergedCell(TableBlock table, TableSpanFlow spanFlow, int rowIndex, int columns) {
             for (int row = 0; row <= rowIndex; row++) {
                 foreach (TableCellLayout cell in GetTableCellLayouts(table, row, columns))
-                    if (cell.RowSpan > 1 && row + cell.RowSpan > rowIndex) return true;
+                    if (cell.RowSpan > 1 && row + cell.RowSpan > rowIndex && !spanFlow.Contains(row, cell.Column)) return true;
             }
             return false;
         }
