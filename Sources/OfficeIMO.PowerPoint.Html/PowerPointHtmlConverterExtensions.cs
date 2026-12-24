@@ -276,15 +276,9 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendSlideFeatureInventory(StringBuilder body, PptCore.PowerPointSlide slide,
         PowerPointHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
-        IEnumerable<PptCore.PowerPointImage> pictures = options.IncludeHiddenShapes
-            ? slide.Images
-            : slide.Images.Where(picture => !picture.Hidden);
-        IEnumerable<PptCore.PowerPointChart> charts = options.IncludeHiddenShapes
-            ? slide.Charts
-            : slide.Charts.Where(chart => !chart.Hidden);
-
-        AppendPictureInventory(body, pictures, options, diagnostics);
-        AppendChartInventory(body, charts, options.Culture, diagnostics);
+        PptCore.PowerPointShape[] shapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes).ToArray();
+        AppendPictureInventory(body, shapes.OfType<PptCore.PowerPointImage>(), options, diagnostics);
+        AppendChartInventory(body, shapes.OfType<PptCore.PowerPointChart>(), options.Culture, diagnostics);
         AppendAdvancedReviewInventory(body, slide, options, diagnostics);
     }
 
@@ -300,12 +294,10 @@ public static partial class PowerPointHtmlConverterExtensions {
             if (options.IncludeAdvancedEffects) AddPictureEffectDiagnostic(picture, diagnostics);
             string label = GetShapeLabel(picture);
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-layer-kind=\"picture\" data-officeimo-layer-index=\"")
-                .Append(picture.DrawingOrder.ToString(CultureInfo.InvariantCulture))
+                .Append(picture.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
                 .Append('"');
-            AppendDataAttribute(body, "data-officeimo-left", picture.Left.ToPoints(), omitWhenZero: false);
-            AppendDataAttribute(body, "data-officeimo-top", picture.Top.ToPoints(), omitWhenZero: false);
-            AppendDataAttribute(body, "data-officeimo-width", picture.Width.ToPoints(), omitWhenZero: false);
-            AppendDataAttribute(body, "data-officeimo-height", picture.Height.ToPoints(), omitWhenZero: false);
+            var placement = GetSlidePlacement(picture);
+            AppendPlacementAttributes(body, placement);
             AppendDataAttribute(body, "data-officeimo-rotation", picture.Rotation ?? 0D);
             AppendDataAttribute(body, "data-officeimo-flip-horizontal", picture.HorizontalFlip == true);
             AppendDataAttribute(body, "data-officeimo-flip-vertical", picture.VerticalFlip == true);
@@ -317,13 +309,13 @@ public static partial class PowerPointHtmlConverterExtensions {
             body.Append("><span class=\"officeimo-feature-label\">")
                 .Append(OfficeHtmlText.Escape(label))
                 .Append("</span><div class=\"officeimo-feature-meta\">Size: ")
-                .Append(FormatNumber(picture.Width.ToPoints()))
+                .Append(FormatNumber(placement.Width))
                 .Append("pt x ")
-                .Append(FormatNumber(picture.Height.ToPoints()))
+                .Append(FormatNumber(placement.Height))
                 .Append("pt; Position: ")
-                .Append(FormatNumber(picture.Left.ToPoints()))
+                .Append(FormatNumber(placement.Left))
                 .Append("pt, ")
-                .Append(FormatNumber(picture.Top.ToPoints()))
+                .Append(FormatNumber(placement.Top))
                 .Append("pt; Type: ")
                 .Append(OfficeHtmlText.Escape(picture.ContentType ?? string.Empty))
                 .Append("</div>");
@@ -383,23 +375,21 @@ public static partial class PowerPointHtmlConverterExtensions {
                     lossKind: OfficeConversionLossKind.Omission));
             }
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-layer-kind=\"chart\" data-officeimo-layer-index=\"")
-                .Append(chart.DrawingOrder.ToString(CultureInfo.InvariantCulture))
+                .Append(chart.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
                 .Append('"');
-            AppendDataAttribute(body, "data-officeimo-left", chart.Left.ToPoints(), omitWhenZero: false);
-            AppendDataAttribute(body, "data-officeimo-top", chart.Top.ToPoints(), omitWhenZero: false);
-            AppendDataAttribute(body, "data-officeimo-width", chart.Width.ToPoints(), omitWhenZero: false);
-            AppendDataAttribute(body, "data-officeimo-height", chart.Height.ToPoints(), omitWhenZero: false);
+            var placement = GetSlidePlacement(chart);
+            AppendPlacementAttributes(body, placement);
             AppendDataAttribute(body, "data-officeimo-rotation", chart.Rotation ?? 0D);
             AppendDataAttribute(body, "data-officeimo-flip-horizontal", chart.HorizontalFlip == true);
             AppendDataAttribute(body, "data-officeimo-flip-vertical", chart.VerticalFlip == true);
             body.Append("><div class=\"officeimo-feature-meta\">Size: ")
-                .Append(FormatNumber(chart.Width.ToPoints()))
+                .Append(FormatNumber(placement.Width))
                 .Append("pt x ")
-                .Append(FormatNumber(chart.Height.ToPoints()))
+                .Append(FormatNumber(placement.Height))
                 .Append("pt; Position: ")
-                .Append(FormatNumber(chart.Left.ToPoints()))
+                .Append(FormatNumber(placement.Left))
                 .Append("pt, ")
-                .Append(FormatNumber(chart.Top.ToPoints()))
+                .Append(FormatNumber(placement.Top))
                 .Append("pt</div>");
             AppendChartSummary(body, chart, culture);
             body.Append("</li>");
@@ -561,6 +551,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append("; Categories: ")
                 .Append(snapshot.Data.Categories.Count.ToString(CultureInfo.InvariantCulture))
                 .Append("</div>");
+            AppendChartAxisTitles(body, PptCore.PowerPointGraphicText.Read(chart)?.AxisTitles);
             AppendChartDataTable(body, snapshot, culture);
             return;
         }
@@ -568,6 +559,14 @@ public static partial class PowerPointHtmlConverterExtensions {
         body.Append("<span class=\"officeimo-feature-label\">")
             .Append(OfficeHtmlText.Escape(GetShapeLabel(chart)))
             .Append("</span><div class=\"officeimo-diagnostic\">Chart snapshot unavailable.</div>");
+        AppendTextItems(body, PptCore.PowerPointGraphicText.Read(chart)?.Lines ?? Array.Empty<string>());
+    }
+
+    private static void AppendChartAxisTitles(StringBuilder body, IReadOnlyList<string>? titles) {
+        if (titles == null || titles.Count == 0) return;
+        body.Append("<div class=\"officeimo-feature-meta\">Axis titles: ")
+            .Append(OfficeHtmlText.Escape(string.Join("; ", titles)))
+            .Append("</div>");
     }
 
     private static void AppendChartDataTable(

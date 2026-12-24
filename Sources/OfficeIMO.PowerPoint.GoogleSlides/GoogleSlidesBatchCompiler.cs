@@ -39,7 +39,13 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 }
                 if (source.Notes.TryGetExistingText(out string notes)) { target.SpeakerNotes = notes; plan.SpeakerNotesCount++; }
 
-                PowerPointShape[] visibleShapes = source.Shapes.Where(shape => !shape.Hidden).ToArray();
+                int comments = source.CommentCount;
+                if (comments > 0) {
+                    report.Add(OfficeDiagnosticSeverity.Warning, "Comments", $"Slide {slideIndex + 1} has {comments} review comment(s), which are not exported.",
+                        path: $"slide/{slideIndex + 1}/comments", code: "SLIDES.COMMENTS.SKIPPED", action: TranslationAction.Skip, count: comments);
+                }
+
+                PowerPointShape[] visibleShapes = source.ShownTopLevelShapes.Where(shape => !shape.Hidden).ToArray();
                 PowerPointShape[] unsupported = visibleShapes.Where(IsUnsupported).ToArray();
                 bool unsupportedBackground = IsUnsupportedBackground(background);
                 int unsupportedFeatureCount = unsupported.Length + (unsupportedBackground ? 1 : 0);
@@ -73,8 +79,15 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         action: TranslationAction.Skip);
                 }
 
+                int inheritedText = source.EnumerateShapesDeep(source.GetInheritedShapesForExport())
+                    .Count(shape => shape is PowerPointTextBox { Text: var text } && !string.IsNullOrWhiteSpace(text));
+                if (inheritedText > 0) {
+                    report.Add(OfficeDiagnosticSeverity.Warning, "Layouts", $"Slide {slideIndex + 1} shows {inheritedText} text box(es) of its layout or master, which are not exported.",
+                        path: $"slide/{slideIndex + 1}/layout", code: "SLIDES.LAYOUT_TEXT.SKIPPED", action: TranslationAction.Skip, count: inheritedText);
+                }
+
                 int elementIndex = 0;
-                foreach (PowerPointShape shape in visibleShapes.OrderBy(shape => shape.DrawingOrder)) {
+                foreach (PowerPointShape shape in visibleShapes) {
                     string id = ObjectId("element", slideIndex, elementIndex++);
                     switch (shape) {
                         case PowerPointTextBox textBox:
@@ -154,7 +167,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             OfficeXmlNode masterTextStyle,
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) => string.Join(
                 "\n",
-                paragraphs.Select(paragraph => string.Concat(paragraph.InlineNodes.Select(node =>
+                paragraphs.Select(paragraph => string.Concat(paragraph.ShownInlineNodes.Select(node =>
                     GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles)))));
 
         private static void PopulateTextRuns(GoogleSlidesTextBox target, PowerPointTextBox source) {
@@ -183,13 +196,17 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             int offset = 0;
             for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
                 PowerPointParagraph paragraph = paragraphs[paragraphIndex];
-                foreach (PowerPointParagraphInline node in paragraph.InlineNodes) {
+                foreach (PowerPointParagraphInline node in paragraph.ShownInlineNodes) {
                     if (node.Kind == PowerPointParagraphInlineKind.LineBreak) {
                         offset++;
                         continue;
                     }
                     PowerPointTextRun? run = node.Run;
-                    if (run == null) continue;
+                    if (run == null) {
+                        // An equation has no run formatting of its own, but its text takes its place.
+                        offset += node.Text.Length;
+                        continue;
+                    }
                     foreach (PowerPointEffectiveTextSegment segment in PowerPointEffectiveRunStyleResolver.ResolveSegments(
                                  run, paragraph, listStyle, masterTextStyle, tableTextStyles)) {
                         EffectiveGoogleRunStyle effective = ToGoogleRunStyle(segment.Style);

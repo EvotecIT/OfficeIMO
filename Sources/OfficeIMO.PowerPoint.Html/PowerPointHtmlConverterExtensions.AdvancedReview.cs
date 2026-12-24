@@ -60,17 +60,20 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendAdvancedReviewInventory(StringBuilder body, PptCore.PowerPointSlide slide,
         PowerPointHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
-        if (options.IncludeSmartArt) {
-            IEnumerable<PptCore.PowerPointSmartArt> smartArts = options.IncludeHiddenShapes
-                ? slide.SmartArts
-                : slide.SmartArts.Where(item => !item.Hidden);
-            AppendSmartArtInventory(body, smartArts, diagnostics);
-        }
+        PptCore.PowerPointShape[] shapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes).ToArray();
+        if (options.IncludeSmartArt) AppendSmartArtInventory(body, shapes.OfType<PptCore.PowerPointSmartArt>(), diagnostics);
         if (options.IncludeMedia) {
-            IEnumerable<PptCore.PowerPointMedia> media = options.IncludeHiddenShapes
-                ? slide.Media
-                : slide.Media.Where(item => !item.Hidden);
-            AppendMediaInventory(body, media, options.IncludeAdvancedEffects, diagnostics);
+            AppendMediaInventory(body, shapes.OfType<PptCore.PowerPointMedia>(), options.IncludeAdvancedEffects, diagnostics);
+        }
+        int comments = slide.CommentCount;
+        if (comments > 0) {
+            diagnostics.Add(new HtmlDiagnostic(
+                "OfficeIMO.PowerPoint.Html",
+                HtmlConversionDiagnosticCodes.ContentOmitted,
+                "The slide has " + comments.ToString(CultureInfo.InvariantCulture) + " review comment(s), which HTML output leaves out.",
+                OfficeDiagnosticSeverity.Warning,
+                "powerpoint:comments",
+                lossKind: OfficeConversionLossKind.Omission));
         }
     }
 
@@ -88,7 +91,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 "powerpoint:smartart:" + smartArt.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                 lossKind: OfficeConversionLossKind.Approximation));
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-feature=\"smartart\" data-officeimo-layer-index=\"")
-                .Append(smartArt.DrawingOrder.ToString(CultureInfo.InvariantCulture)).Append("\">");
+                .Append(smartArt.SlideLayerIndex.ToString(CultureInfo.InvariantCulture)).Append("\">");
             AppendSmartArt(body, smartArt);
             body.Append("</li>");
         }
@@ -113,7 +116,8 @@ public static partial class PowerPointHtmlConverterExtensions {
             OfficeDrawing drawing = OfficeDiagramDrawingRenderer.Render(snapshot);
             body.Append("<div class=\"officeimo-smartart-rendered\" data-officeimo-visual-owner=\"OfficeIMO.Core\">")
                 .Append(OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Point, null,
-                    "officeimo-smartart-" + smartArt.DrawingOrder.ToString(CultureInfo.InvariantCulture) + "-"))
+                    "officeimo-smartart-" + smartArt.SlideLayerIndex.ToString(CultureInfo.InvariantCulture) + "-"
+                        + (smartArt.IsNestedOnSlide ? smartArt.Id?.ToString(CultureInfo.InvariantCulture) + "-" : string.Empty)))
                 .Append("</div>");
         } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             body.Append("<div class=\"officeimo-diagnostic\" data-officeimo-loss=\"simplified\">")

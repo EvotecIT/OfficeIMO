@@ -585,6 +585,17 @@ namespace OfficeIMO.PowerPoint {
             LoadNodeTextBodiesWithPart() {
             PowerPointPartRef dataPart = GetDiagramDataPart();
             XDocument xdoc = LoadDiagramXDocument(dataPart);
+            var (ns, textBodies) = FindNodeTextBodies(xdoc);
+            return (xdoc, ns, textBodies, dataPart);
+        }
+
+        /// <summary>The node texts of a diagram data part, in reading order.</summary>
+        internal static IEnumerable<string> ReadNodeTexts(XDocument data) {
+            var (ns, textBodies) = FindNodeTextBodies(data);
+            return textBodies.Select(body => ReadNodeText(body, ns.a));
+        }
+
+        private static ((XNamespace dgm, XNamespace a) ns, List<XElement> textBodies) FindNodeTextBodies(XDocument xdoc) {
             XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
@@ -608,7 +619,7 @@ namespace OfficeIMO.PowerPoint {
                     .ToList();
             }
 
-            return (xdoc, (dgm, a), textBodies, dataPart);
+            return ((dgm, a), textBodies);
         }
 
         private static string ReadNodeText(XElement textBody, XNamespace a) =>

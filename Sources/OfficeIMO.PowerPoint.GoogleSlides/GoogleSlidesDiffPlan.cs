@@ -96,7 +96,9 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             for (int index = 0; index < presentation.Slides.Count; index++) {
                 PowerPointSlide slide = presentation.Slides[index]; string root = GoogleWorkspaceCheckpointFormat.Format($"slide/{index + 1}");
                 PowerPointSlideBackground background = slide.GetBackground(); result[root] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{slide.Hidden}|{BackgroundFingerprint(background)}"));
-                foreach (PowerPointShape shape in slide.Shapes.OrderBy(shape => shape.DrawingOrder)) {
+                int alternate = 0;
+                foreach (PowerPointShape shape in slide.ShownTopLevelShapes) {
+                    string key = shape.IsNestedOnSlide ? GoogleWorkspaceCheckpointFormat.Format($"alternate/{alternate++}") : GoogleWorkspaceCheckpointFormat.Format($"element/{shape.DrawingOrder}");
                     string text = shape is PowerPointTextBox box ? ProjectedText(box.Paragraphs, box.TextListStyleElement, box.TextMasterStyleElement)
                         : shape is PowerPointTable table ? string.Join("|", table.Rows.SelectMany((row, rowIndex) => row.Cells.Select((cell, columnIndex) =>
                             ProjectedText(cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement,
@@ -112,7 +114,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         ? GoogleWorkspaceCheckpointFormat.Format($"{image.ContentType}|{Hash(image.ToBytes())}|{image.Crop.Left}|{image.Crop.Top}|{image.Crop.Right}|{image.Crop.Bottom}")
                         : string.Empty;
                     string shapeStyle = GoogleWorkspaceCheckpointFormat.Format($"{shape.FillColor}|{shape.FillOpacity}|{shape.StrokeColor}|{shape.StrokeWidth?.ToPoints()}");
-                    result[GoogleWorkspaceCheckpointFormat.Format($"{root}/element/{shape.DrawingOrder}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{shape.ShapeContentType}|{shape.Name}|{shape.Left.ToPoints()}|{shape.Top.ToPoints()}|{shape.Width.ToPoints()}|{shape.Height.ToPoints()}|{shape.Rotation}|{shape.HorizontalFlip}|{shape.VerticalFlip}|{geometry}|{text}|{textStyle}|{picture}|{shapeStyle}"));
+                    result[GoogleWorkspaceCheckpointFormat.Format($"{root}/{key}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{shape.ShapeContentType}|{shape.Name}|{shape.Left.ToPoints()}|{shape.Top.ToPoints()}|{shape.Width.ToPoints()}|{shape.Height.ToPoints()}|{shape.Rotation}|{shape.HorizontalFlip}|{shape.VerticalFlip}|{geometry}|{text}|{textStyle}|{picture}|{shapeStyle}"));
                 }
                 if (slide.Notes.TryGetExistingText(out string notes)) result[root + "/notes"] = Hash(notes);
             }
@@ -141,7 +143,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             OfficeXmlNode listStyle,
             OfficeXmlNode masterTextStyle,
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) => string.Join(
-                "\n", paragraphs.Select(paragraph => string.Concat(paragraph.InlineNodes.Select(node =>
+                "\n", paragraphs.Select(paragraph => string.Concat(paragraph.ShownInlineNodes.Select(node =>
                     GoogleSlidesBatchCompiler.GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles)))));
         private static void AppendParagraphFingerprint(
             StringBuilder result,
@@ -151,8 +153,8 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             AppendFingerprintValue(result, paragraphs.Count);
             foreach (PowerPointParagraph paragraph in paragraphs) {
-                AppendFingerprintValue(result, paragraph.InlineNodes.Count);
-                foreach (PowerPointParagraphInline node in paragraph.InlineNodes) {
+                AppendFingerprintValue(result, paragraph.ShownInlineNodes.Count);
+                foreach (PowerPointParagraphInline node in paragraph.ShownInlineNodes) {
                     AppendFingerprintValue(result, node.Kind);
                     AppendFingerprintValue(result, GoogleSlidesBatchCompiler.GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles));
                     AppendFingerprintValue(result, node.FieldId);

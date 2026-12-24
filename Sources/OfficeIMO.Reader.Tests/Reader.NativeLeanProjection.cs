@@ -59,6 +59,18 @@ public sealed class ReaderNativeLeanProjectionTests {
         Assert.Throws<OperationCanceledException>(() => document.Inspect(false, canceled.Token));
     }
 
+    [Theory]
+    [InlineData(ReaderProjection.Text)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    public void PowerPointTextKeepsWrappedShapesEquationsChartsAndSmartArt(ReaderProjection projection) {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPowerPointHandler().Build();
+        OfficeDocumentReadResult result = reader.ReadDocument(TestSupport.PowerPointShownText.Create(), "deck.pptx", new ReaderOptions { Projection = projection });
+
+        string text = result.GetText();
+        Assert.All(TestSupport.PowerPointShownText.Words.Concat(TestSupport.PowerPointShownText.GraphicWords), word => Assert.Contains(word, text));
+        Assert.DoesNotContain(TestSupport.PowerPointShownText.FallbackWord, text);
+    }
+
     [Fact]
     public void PowerPointPlainExtractionSnapshotsOptionsAndKeepsCompleteText() {
         using PowerPointDocument document = PowerPointDocument.Create();

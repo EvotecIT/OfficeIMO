@@ -64,7 +64,10 @@ internal static class PowerPointGroupGeometry {
         try {
             OfficeTransform placement = new OfficeImageFrameTransform(shape.Rotation ?? 0D, left + width / 2D, top + height / 2D,
                 shape.HorizontalFlip == true, shape.VerticalFlip == true).CreateDestinationTransform();
-            for (OfficeXmlNode group = shape.XmlElement.Parent; group.Is(Presentation, "grpSp"); group = group.Parent) {
+            for (OfficeXmlNode group = shape.XmlElement.Parent; group.Is(Presentation, "grpSp")
+                 || group.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility; group = group.Parent) {
+                // A shape stored as alternate content is placed by the group around it.
+                if (group.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) continue;
                 OfficeXmlNode transform = FindTransform(group);
                 if (!TryGetOrigin(transform, out double groupLeft, out double groupTop)
                     || !TryGetChildMapping(transform, out var child)

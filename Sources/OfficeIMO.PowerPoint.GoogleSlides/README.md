@@ -54,7 +54,7 @@ foreach (TranslationNotice notice in result.Report.Notices) {
 }
 ```
 
-Text boxes, core text styling, hyperlinks, tables, pictures, basic shapes, slide size, solid backgrounds, and speaker notes are authored as editable Google Slides content. By default a slide containing charts, SmartArt, media, OLE, or another unsupported complex object is rendered to one PNG so the visual result remains coherent. Select `PreferNativeAndReport` only when skipping unsupported objects is acceptable.
+Text boxes, core text styling, hyperlinks, tables, pictures, basic shapes, slide size, solid backgrounds, and speaker notes are authored as editable Google Slides content. By default a slide containing charts, SmartArt, media, OLE, or another unsupported complex object is rendered to one PNG so the visual result remains coherent. Select `PreferNativeAndReport` only when skipping unsupported objects is acceptable. Equations become text on one line. Review comments, and the text a slide shows from its layout or master, are left out and listed in the export report.
 
 ## Replace safely
 

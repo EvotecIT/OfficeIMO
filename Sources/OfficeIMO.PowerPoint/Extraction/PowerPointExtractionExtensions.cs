@@ -111,8 +111,8 @@ public static class PowerPointExtractionExtensions {
 
     private static ExtractedSlide ToExtractedSlide(PowerPointSlideContent slide, PowerPointExtractOptions extract) {
         IEnumerable<PowerPointShapeContent> shapes = extract.IncludeHiddenShapes
-            ? slide.Shapes
-            : slide.Shapes.Where(static shape => shape.IsVisible);
+            ? slide.ShownShapes
+            : slide.ShownShapes.Where(static shape => shape.IsVisible);
         return new ExtractedSlide(slide.Number, shapes, extract.IncludeNotes ? slide.Notes : null);
     }
 
@@ -153,7 +153,7 @@ public static class PowerPointExtractionExtensions {
         md.Append("## Slide ").AppendLine(slideNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
         md.AppendLine();
 
-        int tableIndex = 0;
+        int tableIndex = 0, chartIndex = 0;
         foreach (PowerPointShapeContent shape in slide.Shapes) {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -161,6 +161,8 @@ public static class PowerPointExtractionExtensions {
                 AppendTextBoxMarkdown(md, shape);
             } else if (extract.IncludeTables && shape.Table != null) {
                 AppendTableMarkdown(md, shape.Table, ref tableIndex);
+            } else if (shape.GraphicText is { } graphic) {
+                AppendGraphicMarkdown(md, graphic, shape.Kind == PowerPointShapeContentType.Chart, ref chartIndex);
             }
         }
 
@@ -212,6 +214,8 @@ public static class PowerPointExtractionExtensions {
                     token.ThrowIfCancellationRequested();
                     text.AppendLine(string.Join("\t", row.Cells.Select(cell => string.Join(" ", cell.Paragraphs.Select(paragraph => RenderParagraphText(paragraph, renderMarkdown: false))))));
                 }
+            } else if (shape.GraphicText is { } graphic) {
+                foreach (string line in graphic.Lines) text.AppendLine(line);
             }
         }
         if (slide.Notes != null) text.AppendLine(slide.Notes);
@@ -397,6 +401,25 @@ public static class PowerPointExtractionExtensions {
             }
         }
         return escaped.ToString();
+    }
+
+    // The words of a chart under a heading of its own, and the nodes of a SmartArt diagram as a list.
+    private static void AppendGraphicMarkdown(StringBuilder markdown, PowerPointGraphicText graphic, bool chart, ref int chartIndex) {
+        if (!graphic.Lines.Any()) return;
+        if (chart) {
+            markdown.Append("### Chart ").AppendLine((++chartIndex).ToString(CultureInfo.InvariantCulture));
+            markdown.AppendLine();
+            if (graphic.Title != null) {
+                markdown.AppendLine(graphic.Title);
+                markdown.AppendLine();
+            }
+        }
+        foreach ((string label, IReadOnlyList<string> texts) in new[] {
+                     ("Axis titles", graphic.AxisTitles), ("Series", graphic.Series), ("Categories", graphic.Categories) }) {
+            if (texts.Count > 0) markdown.Append("- ").Append(label).Append(": ").AppendLine(string.Join("; ", texts));
+        }
+        foreach (string node in graphic.Nodes) markdown.Append("- ").AppendLine(node);
+        markdown.AppendLine();
     }
 
     private static void AppendTableMarkdown(StringBuilder markdown, PowerPointTableContent table, ref int tableIndex) {
