@@ -58,6 +58,11 @@ struct OfficeIMOStudioApp: App {
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)
 
+        WindowGroup("Document Templates", id: TemplateLibrary.id) { TemplateLibrary() }
+            .defaultSize(width: 560, height: 700)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+
         // A WindowGroup, as a Window scene beside a DocumentGroup crashes in SwiftUI at launch.
         WindowGroup("OfficeIMO Studio", id: StartWindow.id) { StartWindow() }
             .defaultSize(width: 960, height: 640)
@@ -90,6 +95,7 @@ struct StudioCommands: Commands {
     var body: some Commands {
         #if os(macOS)
         CommandGroup(after: .newItem) {
+            Button("Document Templates") { openWindow(id: TemplateLibrary.id) }
             Button("Project Schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
             Button("Convert…") { ConversionSources.convert(newDocument) }

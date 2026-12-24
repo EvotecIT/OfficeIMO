@@ -3,7 +3,7 @@ import SwiftUI
 /// Everything the app can start before a document is open, for the start screens and the tools gallery. A tool that
 /// works on a PDF asks for one first and then runs in that document's window.
 enum StudioTool: String, CaseIterable, Identifiable {
-    case convert, combine, scan, images, exportPDF, makeSearchable, compress, blank, projectSchedules, sample
+    case convert, combine, scan, images, exportPDF, makeSearchable, compress, blank, templates, projectSchedules, sample
     case markup, fillForm, sign, signWithCertificate, verifySignatures
     case organize, split, crop, pageSize, headerFooter, watermark, bates
     case password, redact, flatten
@@ -43,7 +43,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .convert, .combine, .scan, .images, .exportPDF, .makeSearchable, .compress, .blank, .projectSchedules, .sample: .create
+        case .convert, .combine, .scan, .images, .exportPDF, .makeSearchable, .compress, .blank, .templates, .projectSchedules, .sample: .create
         case .markup, .fillForm, .sign, .signWithCertificate, .verifySignatures: .sign
         case .organize, .split, .crop, .pageSize, .headerFooter, .watermark, .bates: .organize
         case .password, .redact, .flatten: .protect
@@ -54,7 +54,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
     /// Whether the tool works on a PDF the user chooses, rather than making a document itself.
     var needsDocument: Bool {
         switch self {
-        case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: false
+        case .convert, .combine, .scan, .images, .blank, .templates, .projectSchedules, .sample: false
         default: true
         }
     }
@@ -79,6 +79,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .makeSearchable: "Make PDF Searchable"
         case .compress: "Compress PDF"
         case .blank: "New Blank PDF"
+        case .templates: "Document Templates"
         case .projectSchedules: "Project Schedules"
         case .sample: "Try a Sample PDF"
         case .markup: "Markup"
@@ -112,6 +113,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .makeSearchable: "Recognize the text in scanned pages"
         case .compress: "Make a PDF smaller to send or store"
         case .blank: "Start with an empty page"
+        case .templates: "Invoices, letters, budgets and more to fill in"
         case .projectSchedules: "View and rename tasks in Microsoft Project files"
         case .sample: "A form to fill in, sign and mark up"
         case .markup: "Draw, highlight and add notes"
@@ -145,6 +147,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .makeSearchable: "text.viewfinder"
         case .compress: "arrow.down.right.and.arrow.up.left"
         case .blank: "doc.badge.plus"
+        case .templates: "doc.text.image"
         case .projectSchedules: "calendar.badge.clock"
         case .sample: "sparkles"
         case .markup: "pencil.tip.crop.circle"

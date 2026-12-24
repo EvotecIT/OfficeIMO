@@ -6,7 +6,7 @@ namespace OfficeIMO.Pdf;
 /// draws it on existing pages as an editable watermark identified by <see cref="Id"/>, above or behind page content.
 /// <see cref="PdfCreateOptions.Watermark"/> and the page builder draw it centered behind the content of new pages;
 /// there <see cref="Id"/>, <see cref="BehindContent"/>, <see cref="Width"/> and <see cref="Height"/> of a text watermark
-/// are not used, and <see cref="TargetPages"/>, <see cref="X"/> and <see cref="Y"/> must stay unset.
+/// are not used, and <see cref="TargetPages"/>, <see cref="X"/>, <see cref="Y"/> and <see cref="PageShare"/> must stay unset.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
@@ -41,6 +41,13 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
 
     /// <summary>Physical unrotated rectangle height. Defaults to 100 points.</summary>
     public global::OfficeIMO.OfficeLength Height { get; set; } = global::OfficeIMO.OfficeLength.Points(100D);
+
+    /// <summary>
+    /// Largest share of the page a centered watermark takes up, above 0 and up to 1. When set, the watermark is sized to the smallest
+    /// target page and stays on it when rotated: text on one line of at least 6 points, an image in its own proportions.
+    /// <see cref="Width"/>, <see cref="Height"/> and <see cref="FontSize"/> are then not used. The PDF stores the resulting size.
+    /// </summary>
+    public double? PageShare { get; set; }
 
     /// <summary>Clockwise rotation around the rectangle center, in degrees.</summary>
     public double Rotation { get; set; } = -35D;
@@ -79,17 +86,22 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     /// <exception cref="ArgumentException">The image format is not recognized.</exception>
     public static PdfWatermarkOptions FromImage(byte[] imageBytes) {
         Guard.NotNull(imageBytes, nameof(imageBytes));
+        (int width, int height) = DisplayedImageSize(imageBytes);
+        return new PdfWatermarkOptions {
+            ImageBytes = imageBytes,
+            Width = global::OfficeIMO.OfficeLength.Points(width),
+            Height = global::OfficeIMO.OfficeLength.Points(height)
+        };
+    }
+
+    internal static (int Width, int Height) DisplayedImageSize(byte[] imageBytes) {
         // Stored dimensions for every format; TIFF identification would otherwise apply its orientation first.
         if (!global::OfficeIMO.OfficeImageReader.TryIdentifyByContent(imageBytes, null, System.Threading.CancellationToken.None,
                 out global::OfficeIMO.OfficeImageInfo info, ignoreTiffOrientation: true))
             throw new ArgumentException("The watermark image format is not recognized.", nameof(imageBytes));
         bool swapped = global::OfficeIMO.Drawing.OfficeImageMetadataInspector.Inspect(imageBytes, info.Format).Orientation
             >= global::OfficeIMO.Drawing.OfficeImageOrientation.Transpose;
-        return new PdfWatermarkOptions {
-            ImageBytes = imageBytes,
-            Width = global::OfficeIMO.OfficeLength.Points(swapped ? info.Height : info.Width),
-            Height = global::OfficeIMO.OfficeLength.Points(swapped ? info.Width : info.Height)
-        };
+        return swapped ? (info.Height, info.Width) : (info.Width, info.Height);
     }
 
     /// <summary>Creates an independent copy, including any encoded image bytes.</summary>
@@ -110,13 +122,18 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
         _ = new PdfCanvasTextBoxStyle { Font = Font };
         if (ImageBytes is null && string.IsNullOrWhiteSpace(Text))
             throw new ArgumentException("Watermark text is required.", nameof(Text));
+        if (PageShare is { } share) {
+            if (!(share > 0D && share <= 1D)) throw new ArgumentOutOfRangeException(nameof(PageShare), "The watermark's share of the page must be above 0 and at most 1.");
+            if (X.HasValue || Y.HasValue) throw new ArgumentException("A watermark sized to the page is centered; X and Y must stay unset.", nameof(PageShare));
+            if (ImageBytes is null && (Text.Contains('\r') || Text.Contains('\n'))) throw new ArgumentException("A watermark sized to the page needs words on one line.", nameof(Text));
+        }
         if (ImageBytes is { Length: 0 }) throw new ArgumentException("Watermark image is empty.", nameof(ImageBytes));
     }
 
     internal void ValidateForComposition(string parameterName) {
         Validate();
-        if (TargetPages is not null || X.HasValue || Y.HasValue || _renderingOptions is not null)
-            throw new ArgumentException("A watermark for new pages is centered on every page of its slot; TargetPages, X, Y and RenderingOptions apply only when stamping existing pages.", parameterName);
+        if (TargetPages is not null || X.HasValue || Y.HasValue || PageShare.HasValue || _renderingOptions is not null)
+            throw new ArgumentException("A watermark for new pages is centered on every page of its slot; TargetPages, X, Y, PageShare and RenderingOptions apply only when stamping existing pages.", parameterName);
     }
 
     internal PdfTextWatermark? ToTextWatermark() => ImageBytes is not null ? null : new PdfTextWatermark(Text) {
