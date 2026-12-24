@@ -8,17 +8,17 @@ namespace OfficeIMO.Word.Pdf {
         private const string NativeBalloonTextFont = "Segoe UI";
         private const double NativeBalloonTextSize = 9D;
 
-        // Word for Windows writes text for a 600 dpi device, one glyph at a time. Word for Mac writes it for 300 dpi, but
-        // keeps each line's exact glyph spacing.
-        private static readonly PdfCore.PdfTextPlacement NativeWindowsTextPlacement = new(72D / 600D, 0.17D, WholeAdvances: true);
-        private static readonly PdfCore.PdfTextPlacement NativeMacTextPlacement = new(72D / 300D, 0D, WholeAdvances: false);
+        // Word for Windows writes text for a 600 dpi device, one glyph at a time, and positions in 1/3000 inch. Word for Mac
+        // writes it for 300 dpi, but keeps each line's exact glyph spacing.
+        private static readonly PdfCore.PdfTextPlacement NativeWindowsTextPlacement = new(72D / 600D, WholeAdvances: true, 72D / 3000D);
+        private static readonly PdfCore.PdfTextPlacement NativeMacTextPlacement = new(72D / 300D, WholeAdvances: false);
 
         // Set this runtime switch to true to place text and lines exactly where the layout puts them, without Word's rounding.
         internal const string ExactPlacementSwitch = "OfficeIMO.Word.Pdf.UseExactPlacement";
 
-        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options) =>
+        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options, double pageWidth) =>
             options?.UseExactPlacement ?? (AppContext.TryGetSwitch(ExactPlacementSwitch, out bool exact) && exact) ? null
-                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement : NativeMacTextPlacement;
+                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement with { PageWidth = pageWidth } : NativeMacTextPlacement;
 
         private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
             NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;

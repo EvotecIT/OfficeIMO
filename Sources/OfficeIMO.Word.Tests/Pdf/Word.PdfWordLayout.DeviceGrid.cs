@@ -5,13 +5,13 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
 namespace OfficeIMO.Tests;
 
-// Word rounds what it paints to a device grid counted from the page's top left corner: steps of 1/600 inch in Word for
-// Windows, whose grid starts 0.17 of a step in, and of 1/300 inch in Word for Mac.
+// Word rounds what it paints to a device grid: steps of 1/600 inch in Word for Windows, which writes its page one step larger
+// than it is in fifths of a step, and of 1/300 inch in Word for Mac.
 public sealed partial class WordPdfWordLayoutTests {
     [Theory]
-    [InlineData(WordPdfWordEdition.WordForWindows, 600D, 0.17D, 9.96D, 0.48D)]
-    [InlineData(WordPdfWordEdition.WordForMac, 300D, 0D, 10.08D, 0.48D)]
-    public void EachWordEditionPaintsOnItsOwnDeviceGrid(WordPdfWordEdition edition, double steps, double phase, double tenPoints, double border) {
+    [InlineData(WordPdfWordEdition.WordForWindows, 600D, 9.96D, 0.48D)]
+    [InlineData(WordPdfWordEdition.WordForMac, 300D, 10.08D, 0.48D)]
+    public void EachWordEditionPaintsOnItsOwnDeviceGrid(WordPdfWordEdition edition, double steps, double tenPoints, double border) {
         const string Text = "<w:p><w:pPr><w:spacing w:before=\"37\" w:after=\"51\" w:line=\"263\" w:lineRule=\"auto\"/></w:pPr><w:r><w:rPr><w:sz w:val=\"20\"/></w:rPr><w:t>{0}</w:t></w:r></w:p>";
         string body = string.Format(Text, "FIRST") + string.Format(Text, "SECOND") +
             "<w:tbl><w:tblPr><w:tblW w:w=\"3011\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:color=\"FF0000\"/><w:left w:val=\"single\" w:sz=\"4\" w:color=\"FF0000\"/>" +
@@ -23,12 +23,14 @@ public sealed partial class WordPdfWordLayoutTests {
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
         var page = pdf.GetPage(1);
-        void OnGrid(double topDistance, string what) {
-            double position = topDistance * steps / 72D - phase;
-            Assert.True(Math.Abs(position - Math.Round(position)) < 0.02D, $"{what} sits at step {position}.");
+        void OnGrid(double height, string what) {
+            bool windows = edition == WordPdfWordEdition.WordForWindows;
+            double pageSteps = Math.Round(page.Height * steps / 72D);
+            double position = windows ? height * steps / 72D * pageSteps / (pageSteps + 1D) : (page.Height - height) * steps / 72D;
+            Assert.True(Math.Abs(position - Math.Round(position)) < (windows ? 0.11D : 0.02D), $"{what} sits at step {position}.");
         }
         foreach (string word in new[] { "FIRST", "SECOND", "CELL" }) {
-            OnGrid(page.Height - Baseline(pdf, word), word);
+            OnGrid(Baseline(pdf, word), word);
             Assert.Equal(tenPoints, page.GetWords().Single(candidate => candidate.Text == word).Letters[0].PointSize, 3);
         }
 
@@ -37,8 +39,8 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.DoesNotContain(page.Paths, path => path.IsStroked);
         Assert.All(lines, line => Assert.Equal(border, Math.Min(line.Width, line.Height), 3));
         foreach (var line in lines) {
-            OnGrid(page.Height - line.Top, "A border's top edge");
-            OnGrid(page.Height - line.Bottom, "A border's bottom edge");
+            OnGrid(line.Top, "A border's top edge");
+            OnGrid(line.Bottom, "A border's bottom edge");
         }
     }
 

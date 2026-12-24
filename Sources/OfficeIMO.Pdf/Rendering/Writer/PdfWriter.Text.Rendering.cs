@@ -619,6 +619,7 @@ internal static partial class PdfWriter {
                 if (HasRichTextSpacing(s.HorizontalTextScaling, s.CharacterSpacing)) {
                     ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
+                if (s.StartsRun) content.RestartGlyphGrid();
                 if (linkMarkedContentId.HasValue) {
                     content.EndText();
                     if (textMarkedContentOpen) {
@@ -739,7 +740,7 @@ internal static partial class PdfWriter {
 
         if (textRules != null) {
             if (decorationGraphicsState != null) new ContentStreamBuilder(sb).SaveState().GraphicsState(decorationGraphicsState);
-            AppendTextRules(sb, textRules, markedContentId.HasValue);
+            AppendTextRules(sb, textRules, markedContentId.HasValue, opts);
             if (decorationGraphicsState != null) new ContentStreamBuilder(sb).RestoreState();
         }
 

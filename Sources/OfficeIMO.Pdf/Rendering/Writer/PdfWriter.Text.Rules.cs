@@ -12,7 +12,7 @@ internal static partial class PdfWriter {
     private static double SnapTextBaseline(double baseline, PdfCreateOptions options) {
         if (options.TextPlacement is not { } placement) return baseline;
         double pageHeight = options.PageHeight.ToPoints();
-        return pageHeight - placement.GetPosition(placement.GetGridLine(pageHeight - baseline));
+        return placement.GetY(placement.GetGridLine(pageHeight - baseline), pageHeight);
     }
 
     /// <summary>
@@ -29,7 +29,7 @@ internal static partial class PdfWriter {
         double height = line.BaselineOffset + descent;
         double steps = Math.Max(Round(height / unit), Round((height + line.FontLeading) / unit) - Math.Floor(line.FontLeading / unit + LeadingRoundUp));
         double gridLine = Round((pageHeight - baseline - line.BaselineOffset) / unit) + steps - Round(descent / unit);
-        return pageHeight - placement.GetPosition(gridLine);
+        return placement.GetY(gridLine, pageHeight);
     }
 
     /// <summary>
@@ -130,10 +130,11 @@ internal static partial class PdfWriter {
         rules.Add(rule);
     }
 
-    private static void AppendTextRules(StringBuilder sb, List<TextRule> rules, bool artifact) {
+    private static void AppendTextRules(StringBuilder sb, List<TextRule> rules, bool artifact, PdfCreateOptions options) {
+        PaintGrid? grid = PaintGrid.For(options);
         foreach (TextRule rule in rules) {
             AppendArtifactBegin(sb, artifact);
-            AppendPageTextDecorationLine(sb, rule.X1, rule.X2, rule.Y, rule.Thickness, rule.Color, rule.Style);
+            AppendPageTextDecorationLine(sb, grid?.SnapX(rule.X1) ?? rule.X1, grid?.SnapX(rule.X2) ?? rule.X2, rule.Y, rule.Thickness, rule.Color, rule.Style);
             AppendArtifactEnd(sb, artifact);
         }
     }

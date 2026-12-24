@@ -100,7 +100,7 @@ internal static partial class PdfWriter {
         double currentRunScriptLineBoxSize = 0D;
         PdfTextHyphenation? currentRunHyphenation = null;
         string resumedWordStart = string.Empty;
-        int hyphenationLine = 0, hyphenationSegment = 0;
+        int runStartLine = 0, runStartSegment = 0;
         double CurrentRunLineBoxSize(double size) => ResolveScriptLineBoxSize(size, currentRunScriptLineBoxSize, lineSpacing);
         double RunLineHeight(double size) => !currentRunContributesDescent ? 0D
             : lineSpacing?.FixedFontLeading.HasValue == true
@@ -342,11 +342,16 @@ internal static partial class PdfWriter {
         double HyphenationCompression(RichSeg? probe) => currentRunHyphenation == null || !compressWordSpaces ? 0D
             : LineCompression(probe == null ? MeasureWordCompressionCapacity(lines[lines.Count - 1]) : CompressionCandidateCapacity(probe, null));
 
-        void RetainRunHyphenation() {
-            if (currentRunHyphenation == null) return;
-            for (int line = hyphenationLine; line < lines.Count; line++) {
-                for (int index = line == hyphenationLine ? hyphenationSegment : 0; index < lines[line].Count; index++)
-                    lines[line][index].Hyphenation ??= currentRunHyphenation;
+        // Marks where the run just wrapped starts and gives its segments its hyphenation.
+        void RetainRunProvenance() {
+            bool started = false;
+            for (int line = runStartLine; line < lines.Count; line++) {
+                for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
+                    RichSeg segment = lines[line][index];
+                    if (!started) segment.StartsRun = started = true;
+                    if (currentRunHyphenation == null) return;
+                    segment.Hyphenation ??= currentRunHyphenation;
+                }
             }
         }
 
@@ -761,10 +766,10 @@ internal static partial class PdfWriter {
                 : null;
             double runFontSize = (run.FontSize?.ToPoints()) ?? fontSize;
             currentRunScriptLineBoxSize = run.ScriptLineBoxSize;
-            RetainRunHyphenation();
+            RetainRunProvenance();
             currentRunHyphenation = run.Hyphenation;
-            hyphenationLine = lines.Count - 1;
-            hyphenationSegment = lines[hyphenationLine].Count;
+            runStartLine = lines.Count - 1;
+            runStartSegment = lines[runStartLine].Count;
             double runLineBoxSize = CurrentRunLineBoxSize(runFontSize);
             bool whitespaceFootnote = run.InlineElement == null && run.FootnoteReference != null && text.All(character => character is ' ' or '\t' or '\n');
             if (whitespaceFootnote) {
@@ -1382,7 +1387,7 @@ internal static partial class PdfWriter {
             }
         }
         CommitPendingTab();
-        RetainRunHyphenation();
+        RetainRunProvenance();
         if (invisibleFootnoteAnchors != null) {
             // Wrapping can discard a trailing space after it consumed the buffered
             // reference. Only surviving fragments establish actual line ownership.

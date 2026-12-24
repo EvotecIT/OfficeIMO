@@ -201,7 +201,7 @@ internal sealed partial class ContentStreamBuilder {
         if (T._onGrid && Math.Abs(e - T._textE) < MaximumGridRestatement) {
             // Layout restates the position the last glyphs already reached; the pen stays on its grid.
             T._penOffset -= e - T._textE;
-        } else if (Math.Abs(adjustment) >= 0.000005D) {
+        } else if (Math.Abs(adjustment) >= 0.000005D && !TryMoveGridSpace(e)) {
             OpenShow(T._showFontSize);
             ShowNumberElement(adjustment, precise: true);
             CloseShow();
