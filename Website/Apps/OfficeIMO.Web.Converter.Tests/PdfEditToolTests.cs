@@ -64,7 +64,7 @@ public sealed class PdfEditToolTests {
             ("wording", "Acme Holdings, contract 12/2026, page {n} of {total}"), ("size", "36")));
         Assert.Contains($"contract 12/2026, page {pages} of {pages}", PageTexts(session.Artifact(0))[^1]);
         Assert.Contains("smaller", numbered.Verdict.Detail);
-        AssertTextStaysOnThePage(session.Artifact(0));
+        AssertTextStaysOnThePage(session.Artifact(0), $"Acme Holdings, contract 12/2026, page 1 of {pages}");
         var error = Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "page-numbers", "run", Options(
             ("wording", string.Concat(Enumerable.Repeat("Acme Holdings ", 20)) + "{n}"))));
         Assert.Contains("shorter", error.Message);
@@ -73,7 +73,7 @@ public sealed class PdfEditToolTests {
         Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "watermark", "run", Options(("text", words), ("size", "small"), ("direction", "straight"))));
         PdfTool.Run(session, "watermark", "run", Options(("text", words), ("size", "large"), ("direction", "straight")));
         Assert.Contains("draft END", PageTexts(session.Artifact(0))[0]);
-        AssertTextStaysOnThePage(session.Artifact(0));
+        AssertTextStaysOnThePage(session.Artifact(0), words);
     }
 
     [Fact]
@@ -174,6 +174,7 @@ public sealed class PdfEditToolTests {
         session.Stage(0, session.Artifact(0), "filled.pdf");
         PdfFormView filled = PdfTool.Run(session, "fill-form", "fields", Options()).Form!;
         Assert.Equal(["PL"], filled.Fields.Single(static field => field.Name == "city").Values);
+        Assert.Equal(["A\U0001F5F8"], filled.Fields.Single(static field => field.Name == "code").Values);
         Assert.Equal([on], filled.Fields.Single(static field => field.Name == "agree").Values);
         PdfTool.Run(session, "fill-form", "run", Options(("flatten", "true")));
         Assert.Contains("Łódź", PageTexts(session.Artifact(0))[0]);
@@ -182,13 +183,16 @@ public sealed class PdfEditToolTests {
         Assert.Contains("up to 2 characters", tooLong.Message);
     }
 
-    private static void AssertTextStaysOnThePage(byte[] pdf) {
+    private static void AssertTextStaysOnThePage(byte[] pdf, string added) {
         using PdfDocument document = PdfDocument.Load(pdf);
         PdfPageInteractionMap page = document.Render.Interactions(1);
-        Assert.NotEmpty(page.TextRegions);
+        // Text wholly outside the page has no region, so the added words have to be found among them.
+        Assert.Contains(added.Replace(" ", string.Empty), string.Concat(page.TextRegions.Select(static region => region.Text)).Replace(" ", string.Empty));
         Assert.All(page.TextRegions, region => {
             Assert.InRange(region.Quad.Left, 0, page.Width);
             Assert.InRange(region.Quad.Right, 0, page.Width);
+            Assert.InRange(region.Quad.Top, 0, page.Height);
+            Assert.InRange(region.Quad.Bottom, 0, page.Height);
         });
     }
 
