@@ -33,6 +33,13 @@ and `officeimo_sanitize_pdf` write smaller or inert copies. Flattening omits nat
 attachments; explain that result and use `acknowledgeRasterOutput=true` only when
 the user's requested raster copy covers that loss.
 
+Use `officeimo_add_pdf_page_numbers`, `officeimo_add_pdf_watermark` and
+`officeimo_crop_pdf` for page edits. Cropping hides content and keeps it in the
+file, so never present it as removal. `officeimo_protect_pdf` takes the names of
+environment variables the host admitted, never a password; ask the user to set one
+when none is admitted. Page edits, protection and repair refuse a signed PDF. For a damaged PDF, call `officeimo_plan_pdf_repair` before
+`officeimo_repair_pdf`.
+
 Use `officeimo_convert_pdf_to_pdfa` for an archival PDF/A copy. Keep the default
 `profile` unless the user chose otherwise. Pass `attachments=refuse` unless the user
 agreed to lose embedded files; if the source is refused for its attachments, ask

@@ -260,6 +260,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             OfficeWorkflowOperation.ConvertToPdfA => ConvertToPdfA(request, diagnostics, cancellationToken),
             OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection => ChangeProtection(request, cancellationToken),
             OfficeWorkflowOperation.ExtractPages => ExtractPages(request, cancellationToken),
+            OfficeWorkflowOperation.AddPageNumbers or OfficeWorkflowOperation.AddWatermark or OfficeWorkflowOperation.CropPages => EditPages(request, cancellationToken),
             OfficeWorkflowOperation.Convert => Convert(request, diagnostics, cancellationToken),
             OfficeWorkflowOperation.Inspect => Inspect(request, cancellationToken),
             OfficeWorkflowOperation.Compare => Compare(request, cancellationToken),
@@ -499,13 +500,16 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfDocumentPreflight preflight = PdfDocument.Preflight(bytes, loadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentInfo? info = preflight.DocumentInfo;
+        int pageCount = info?.PageCount ?? 0;
         PdfRepairReport? repairs = null;
         var diagnostics = new List<string>(preflight.Diagnostics);
         if (preflight.CanRead) {
             try {
-                PdfAnalysisReport analysis = PdfDocument.Load(bytes, loadOptions)
-                    .Analyze(PdfComplianceProfile.None, cancellationToken);
+                PdfDocument document = PdfDocument.Load(bytes, loadOptions);
+                if (info is null) pageCount = document.GetPageLayouts(null, cancellationToken).Count;
+                PdfAnalysisReport analysis = document.Analyze(PdfComplianceProfile.None, cancellationToken);
                 info = analysis.Info;
+                pageCount = info.PageCount;
                 repairs = analysis.Repair;
                 diagnostics.AddRange(repairs.Diagnostics.Select(static item => item.Message));
             } catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
@@ -516,7 +520,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfDocumentSecurityInfo security = info?.Security ?? preflight.Probe.Security;
         return new PdfHealthSnapshot(
             bytes.LongLength,
-            info?.PageCount ?? 0,
+            pageCount,
             info?.EffectiveVersion ?? info?.HeaderVersion,
             preflight.CanRead,
             preflight.CanRewrite,
@@ -594,8 +598,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     PdfDocument document = await PdfDocument
                         .LoadAsync(stagingPath, loadOptions, cancellationToken)
                         .ConfigureAwait(false);
-                    PdfDocumentInfo info = document.Inspect(loadOptions, cancellationToken);
-                    if (info.PageCount == 0) throw new InvalidOperationException("Generated PDF has no pages.");
+                    // An edited copy can deny the copying permission that a full inspection needs.
+                    PdfDocumentViewInfo view = document.InspectForViewing(loadOptions, cancellationToken);
+                    int pageCount = view.CanExtractContent ? document.Inspect(loadOptions, cancellationToken).PageCount : view.Pages.Count;
+                    if (pageCount == 0) throw new InvalidOperationException("Generated PDF has no pages.");
                     break;
                 }
             case ".doc":
@@ -686,7 +692,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         FileOptions.Asynchronous | FileOptions.SequentialScan);
 
     private static void EnsureVerifiedHealthArtifact(OfficeWorkflowOperation operation, PdfHealthReport? report) {
-        if (operation is OfficeWorkflowOperation.Optimize or OfficeWorkflowOperation.Repair or OfficeWorkflowOperation.Sanitize or OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection or OfficeWorkflowOperation.SignPdf or OfficeWorkflowOperation.ConvertToPdfA &&
+        if (operation is OfficeWorkflowOperation.Optimize or OfficeWorkflowOperation.Repair or OfficeWorkflowOperation.Sanitize or OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection or OfficeWorkflowOperation.SignPdf or OfficeWorkflowOperation.ConvertToPdfA or
+                OfficeWorkflowOperation.AddPageNumbers or OfficeWorkflowOperation.AddWatermark or OfficeWorkflowOperation.CropPages &&
             report is not { Verified: true }) {
             throw new InvalidOperationException($"{operation} did not produce verified preservation evidence; no artifact will be published.");
         }
@@ -789,6 +796,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficeWorkflowOperation.ProtectPdf => "Creating and verifying a protected PDF copy",
         OfficeWorkflowOperation.RemovePdfProtection => "Creating and verifying an unencrypted PDF copy",
         OfficeWorkflowOperation.ConvertToPdfA => "Converting a separate PDF/A copy",
+        OfficeWorkflowOperation.AddPageNumbers => "Adding page numbers to a separate PDF copy",
+        OfficeWorkflowOperation.AddWatermark => "Adding a watermark to a separate PDF copy",
+        OfficeWorkflowOperation.CropPages => "Cropping the pages of a separate PDF copy",
         OfficeWorkflowOperation.ExtractPages => "Extracting the selected PDF pages",
         OfficeWorkflowOperation.Convert => "Converting with the first-party OfficeIMO format owner",
         OfficeWorkflowOperation.Inspect => "Inspecting PDF structure and capabilities",
@@ -858,5 +868,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficePageSelector? ComparisonActualPages = null,
         OfficeConversionOptions? UnifiedConversionOptions = null,
         PdfAExportOptions? PdfAConversion = null,
+        PdfPageNumberOptions? PageNumbers = null,
+        PdfWatermarkOptions? Watermark = null,
+        PdfPageAttributeEdit? PageCrop = null,
         PdfOptimizationOptions? PdfOptimization = null);
 }
