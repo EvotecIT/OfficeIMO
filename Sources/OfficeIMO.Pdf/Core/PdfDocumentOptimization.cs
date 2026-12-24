@@ -12,7 +12,7 @@ public sealed class PdfDocumentOptimization {
     /// <summary>
     /// Estimates the size <see cref="Apply(PdfOptimizationOptions, System.Threading.CancellationToken)"/> would return, without changing
     /// the document. Documents with few images are compressed in full and give the exact size. For the others a sample of the images is
-    /// compressed, and the result carries the expected range.
+    /// compressed, and the result carries the expected range; such an estimate does not check <see cref="PdfOptimizationOptions.MaxOutputBytes"/>.
     /// </summary>
     public PdfOptimizationEstimate Estimate(PdfOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         return _document.EstimateOptimization(PdfOperationCancellation.Bind(options ?? new PdfOptimizationOptions(), cancellationToken)!);

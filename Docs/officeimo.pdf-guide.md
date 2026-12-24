@@ -1742,14 +1742,16 @@ document.Optimization.Apply(new PdfOptimizationOptions { ImageQuality = PdfImage
 document.Save("scan-small.pdf");
 ```
 
-| Quality | Highest resolution | JPEG quality |
+| Quality | Resolution kept | JPEG quality |
 | --- | --- | --- |
 | `Original` (default) | unchanged | unchanged |
 | `High` | 220 DPI | 85 |
 | `Medium` | 150 DPI | 72 |
 | `Low` | 110 DPI | 50 |
 
-Set `TargetSizeBytes` to fit an upload limit. The lossless result is used when it already fits; otherwise images lose only as much quality as needed, down to 75 DPI. When even that is too large, the smallest result is returned and `TargetSizeReached` is false:
+An image within 10% of that resolution keeps its pixels, because blurring it would save little.
+
+Set `TargetSizeBytes` to fit an upload limit. The lossless result is used when it already fits, unless `ImageQuality` asks for less; otherwise images lose only as much quality as needed, down to 75 DPI. When even that is too large, the smallest result is returned and `TargetSizeReached` is false:
 
 ```csharp
 PdfOptimizationActionResult result = document.Optimization.Apply(new PdfOptimizationOptions { TargetSizeBytes = 1_000_000 });
@@ -1764,10 +1766,10 @@ Resolution is measured where an image is printed largest, so an image shared by 
 - Palette images, and losslessly stored drawings and screenshots with few colours, stay as they are.
 - Soft masks only lose resolution, never quality.
 - CMYK images keep their ink values. They only lose resolution, because there is no CMYK JPEG encoder, so they shrink less than RGB images.
-- Images in Lab, DeviceN and other special colour spaces, with a colour-key mask, or blended with their mask in advance stay as they are.
+- Images in Lab and DeviceN colour spaces, with a colour-key mask, or blended with their mask in advance stay as they are.
 - Images in annotations, patterns, Type 3 fonts and mask groups keep their resolution, because their printed size is not measured. They can still be stored as JPEG. Images written inside page content are not changed.
 
-ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` give the reason each examined image changed or stayed; when the lossless result already fits the target, images are not examined. Signed files are refused, as for lossless optimization.
+ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` give the reason each examined image changed or stayed; when the lossless result is used, images are not examined. Signed files are refused, as for lossless optimization.
 
 ### Verified repair artifacts
 

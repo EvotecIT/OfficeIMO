@@ -94,6 +94,17 @@ public sealed class PdfOptimizerImageQualityTests {
     }
 
     [Fact]
+    public void AnImageIsKeptWhenItsNewDictionaryWouldOutweighTheSaving() {
+        // Group 4 needs fewer bytes for the pixels, but more for the parameters that describe them.
+        byte[] source = Build(new[] { "q 9 0 0 9 0 0 cm /Im1 Do Q" }, new TestImage(8, "/ColorSpace /DeviceGray /BitsPerComponent 1", Enumerable.Repeat((byte)255, 8).ToArray()));
+
+        PdfOptimizationActionResult result = PdfDocument.Load(source).Optimization.Apply(new PdfOptimizationOptions { TargetSizeBytes = 1, KeepOriginalWhenNotSmaller = false });
+
+        Assert.False(result.TargetSizeReached);
+        Assert.Contains(result.SkippedActions, action => action.Kind == "RecompressImage" && action.Reason == "NotSmaller");
+    }
+
+    [Fact]
     public void AnOutputLimitBelowTheTargetIsSearchedForToo() {
         byte[] source = Build(new[] { "q 144 0 0 144 0 0 cm /Im1 Do Q" }, Photo(600));
         PdfDocument document = PdfDocument.Load(source);

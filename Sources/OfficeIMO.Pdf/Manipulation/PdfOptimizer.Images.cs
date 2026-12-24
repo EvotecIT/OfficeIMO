@@ -1,6 +1,8 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfOptimizer {
+    private const long OffsetAllowance = 64L;
+
     /// <summary>Estimates the length <see cref="Optimize(byte[], PdfOptimizationOptions?, PdfLoadOptions?)"/> would return.</summary>
     internal static PdfOptimizationEstimate Estimate(byte[] pdf, PdfOptimizationOptions options, PdfLoadOptions? readOptions) {
         PreparedRewrite prepared = Prepare(pdf, options, readOptions);
@@ -11,6 +13,7 @@ internal static partial class PdfOptimizer {
             long exact;
             try {
                 exact = LimitToOriginal(BuildCandidate(prepared, recompressor, out step).LongLength);
+                if (KeepsOriginal(exact)) step = null;
             } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
                 if (!CanReturnOriginalAfterCandidateOutputLimit(pdf, options)) throw new InvalidOperationException(exception.Message, exception);
                 (exact, step) = (pdf.LongLength, null);
@@ -26,8 +29,9 @@ internal static partial class PdfOptimizer {
         (long expected, long minimum, long maximum) = step is null ? (0L, 0L, 0L) : recompressor.Predict(step);
         long estimated = LimitToOriginal(lossless + expected);
         return new PdfOptimizationEstimate(pdf.LongLength, estimated, LimitToOriginal(lossless + minimum), LimitToOriginal(lossless + maximum),
-            isExact: step is null, FitsTarget(estimated, options), step is not null && recompressor.ReducesDetail(step) ? step : null);
+            isExact: step is null, FitsTarget(estimated, options), step is not null && recompressor.ReducesDetail(step) && !KeepsOriginal(estimated) ? step : null);
 
+        bool KeepsOriginal(long length) => KeepsSmallerOriginal(options) && length >= pdf.LongLength;
         long LimitToOriginal(long length) => KeepsSmallerOriginal(options) ? Math.Min(length, pdf.LongLength) : length;
     }
 
@@ -68,8 +72,8 @@ internal static partial class PdfOptimizer {
             index++;
         }
 
-        // Image dictionaries change by a few bytes that are not measured, so a step this close is written to find out.
-        bool Fits(int step) => lossless.LongLength + recompressor.Measure(PdfImageCompressionStep.All[step]) - recompressor.ImageCount * 64L <= sizeLimit;
+        // Offsets in a smaller file have fewer digits, so a step this close is written to find out.
+        bool Fits(int step) => lossless.LongLength + recompressor.Measure(PdfImageCompressionStep.All[step]) - OffsetAllowance <= sizeLimit;
         byte[] Write(PdfImageCompressionStep step, PdfOptimizationOptions writeOptions, out PdfImageCompressionStep? applied) {
             Dictionary<int, PdfIndirectObject> objects = recompressor.Apply(step, prepared.Actions, prepared.SkippedActions);
             applied = recompressor.ReducesDetail(step) ? step : null;

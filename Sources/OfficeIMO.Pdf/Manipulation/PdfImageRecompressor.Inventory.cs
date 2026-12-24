@@ -111,7 +111,7 @@ internal sealed partial class PdfImageRecompressor {
                 Skip(entry.Key, stream, "InvalidImage", "Kept an image without valid dimensions.");
             } else if (isStencil || bits == 1 && (components == 1 || IsIndexed(colorSpace))) {
                 if (filter is "CCITTFaxDecode" or "JBIG2Decode") Skip(entry.Key, stream, "AlreadyBilevelCompressed", "Kept a one-bit image that already uses a one-bit compression.");
-                else _images.Add(new Image(entry.Key, stream, ImageKind.Bilevel, width, height, 1, colorSpace, 1, inches: null));
+                else _images.Add(new Image(entry.Key, stream, ImageKind.Bilevel, width, height, 1, colorSpace, 1, GetStoredLength(stream), inches: null));
             } else if (IsIndexed(colorSpace)) {
                 Skip(entry.Key, stream, "Graphic", "Kept an image with a colour palette lossless, so its edges stay sharp.");
             } else if (Resolve(dictionary, "Mask") is PdfArray) {
@@ -127,7 +127,7 @@ internal sealed partial class PdfImageRecompressor {
                     : filter is "DCTDecode" or "JPXDecode" ? ImageKind.Jpeg
                     : ImageKind.Lossless;
                 (double Width, double Height)? inches = sizes.TryGetValue(entry.Key, out (double Width, double Height) size) ? size : null;
-                _images.Add(new Image(entry.Key, stream, kind, width, height, bits, colorSpace, components, inches));
+                _images.Add(new Image(entry.Key, stream, kind, width, height, bits, colorSpace, components, GetStoredLength(stream), inches));
             }
         }
     }

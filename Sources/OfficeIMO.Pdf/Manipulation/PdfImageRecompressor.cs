@@ -27,6 +27,7 @@ internal sealed partial class PdfImageRecompressor {
     private readonly List<PdfOptimizationSkippedAction> _skipped = new();
     private readonly Dictionary<(int ObjectNumber, int Step), Outcome> _outcomes = new();
     private readonly List<Image> _sample;
+    private readonly PdfPageExtractor.SerializationContext _serialization;
     private int _encodedCount;
 
     internal PdfImageRecompressor(PdfReadDocument source, Dictionary<int, PdfIndirectObject> objects, Dictionary<int, int> replacedImages,
@@ -35,16 +36,15 @@ internal sealed partial class PdfImageRecompressor {
         _maximumDecodedBytes = source.ReadOptions.Limits.MaxDecodedStreamBytes;
         _progress = options.Progress;
         _cancellationToken = options.CancellationToken;
+        _serialization = PdfOptimizer.CreateSerializationContext(objects);
         CollectImages(MeasurePlacements(source, replacedImages));
         _sample = SelectSample();
     }
 
-    internal int ImageCount => _images.Count;
-
     /// <summary>True when the sample holds every image, so predicted sizes are measured ones.</summary>
     internal bool IsFullyMeasured => _sample.Count == _images.Count;
 
-    /// <summary>Predicts the total change in image bytes at one step from the sampled images.</summary>
+    /// <summary>Predicts the change in file size at one step from the sampled images.</summary>
     internal (long Expected, long Minimum, long Maximum) Predict(PdfImageCompressionStep step) {
         long expected = 0L, minimum = 0L, maximum = 0L;
         foreach (IGrouping<ImageKind, Image> kind in _images.GroupBy(static image => image.Kind)) {
@@ -52,15 +52,15 @@ internal sealed partial class PdfImageRecompressor {
             double best = 1D, worst = 0D;
             foreach (Image image in _sample.Where(image => image.Kind == kind.Key)) {
                 long length = GetLength(image, step);
-                double ratio = image.Length == 0L ? 1D : length / (double)image.Length;
-                sampledOriginal += image.Length;
+                double ratio = length / (double)image.StoredLength;
+                sampledOriginal += image.StoredLength;
                 sampledResult += length;
                 best = Math.Min(best, ratio);
                 worst = Math.Max(worst, ratio);
             }
-            long remaining = kind.Sum(static image => image.Length) - sampledOriginal;
+            long remaining = kind.Sum(static image => image.StoredLength) - sampledOriginal;
             long measured = sampledResult - sampledOriginal;
-            double average = sampledOriginal == 0L ? 1D : sampledResult / (double)sampledOriginal;
+            double average = sampledResult / (double)sampledOriginal;
             expected += measured + (long)(remaining * (average - 1D));
             minimum += measured + (long)(remaining * (best - 1D));
             maximum += measured + (long)(remaining * (worst - 1D));
@@ -72,8 +72,8 @@ internal sealed partial class PdfImageRecompressor {
     internal bool ReducesDetail(PdfImageCompressionStep step) =>
         _images.Any(image => image.Kind != ImageKind.Bilevel && _outcomes.TryGetValue((image.ObjectNumber, step.Index), out Outcome? outcome) && outcome.Stream is not null);
 
-    /// <summary>Compresses every image at one step and returns the total change in image bytes.</summary>
-    internal long Measure(PdfImageCompressionStep step) => _images.Sum(image => GetLength(image, step) - image.Length);
+    /// <summary>Compresses every image at one step and returns the change in file size, image dictionaries included.</summary>
+    internal long Measure(PdfImageCompressionStep step) => _images.Sum(image => GetLength(image, step) - image.StoredLength);
 
     /// <summary>Returns the objects with every image that got smaller replaced, and records what happened to each one.</summary>
     internal Dictionary<int, PdfIndirectObject> Apply(PdfImageCompressionStep step, List<PdfOptimizationAction> actions,
@@ -93,7 +93,9 @@ internal sealed partial class PdfImageRecompressor {
         return result;
     }
 
-    private long GetLength(Image image, PdfImageCompressionStep step) => GetOutcome(image, step).Stream?.Data.LongLength ?? image.Length;
+    private long GetLength(Image image, PdfImageCompressionStep step) => GetOutcome(image, step) is { Stream: not null } outcome ? outcome.StoredLength : image.StoredLength;
+
+    private long GetStoredLength(PdfStream stream) => PdfPageExtractor.CountSerializedObjectBytes(stream, _serialization, long.MaxValue);
 
     private Outcome GetOutcome(Image image, PdfImageCompressionStep step) {
         // Masks and one-bit images do not depend on the JPEG quality, but their resolution does.
@@ -149,14 +151,16 @@ internal sealed partial class PdfImageRecompressor {
         } else {
             data = CompressSamples(ResizeSamples(samples, components, image, width, height), width, components, result);
         }
-        double wanted = image.Kind == ImageKind.Jpeg && !downsampled ? image.Length * (1D - MinimumRecompressionSaving) : image.Length;
-        if (data.LongLength >= wanted) {
+        var compressed = new PdfStream(result, data);
+        long storedLength = GetStoredLength(compressed);
+        double wanted = image.Kind == ImageKind.Jpeg && !downsampled ? image.StoredLength * (1D - MinimumRecompressionSaving) : image.StoredLength;
+        if (storedLength >= wanted) {
             return Outcome.Kept("NotSmaller", "Kept the original image because compressing it again would not save enough.");
         }
         string size = downsampled
             ? string.Format(CultureInfo.InvariantCulture, "Reduced the image from {0} x {1} to {2} x {3} pixels", image.Width, image.Height, width, height)
             : "Kept the image resolution";
-        return Outcome.Replaced(new PdfStream(result, data), useJpeg
+        return Outcome.Replaced(compressed, storedLength, useJpeg
             ? size + string.Format(CultureInfo.InvariantCulture, " and stored it as JPEG quality {0}.", step.JpegQuality)
             : size + " and stored it losslessly.");
     }
@@ -254,7 +258,6 @@ internal sealed partial class PdfImageRecompressor {
             }
         }
         byte[] data = OfficeFaxEncoder.EncodeGroup4(OfficeRasterImage.FromOwnedRgba32(image.Width, image.Height, rgba), _cancellationToken);
-        if (data.LongLength >= image.Length) return Outcome.Kept("NotSmaller", "Kept a one-bit image that is already well compressed.");
         PdfDictionary result = CloneDictionary(image.Stream.Dictionary, image.Width, image.Height, colorSpace: null, bitsPerComponent: 1);
         result.Items["Filter"] = new PdfName("CCITTFaxDecode");
         var parameters = new PdfDictionary();
@@ -262,7 +265,10 @@ internal sealed partial class PdfImageRecompressor {
         parameters.Items["Columns"] = new PdfNumber(image.Width);
         parameters.Items["Rows"] = new PdfNumber(image.Height);
         result.Items["DecodeParms"] = parameters;
-        return Outcome.Replaced(new PdfStream(result, data), "Stored a one-bit image losslessly with Group 4 compression.");
+        var compressed = new PdfStream(result, data);
+        long storedLength = GetStoredLength(compressed);
+        if (storedLength >= image.StoredLength) return Outcome.Kept("NotSmaller", "Kept a one-bit image that is already well compressed.");
+        return Outcome.Replaced(compressed, storedLength, "Stored a one-bit image losslessly with Group 4 compression.");
     }
 
     private bool IsGraphic(byte[] samples, int components) {
@@ -294,7 +300,7 @@ internal sealed partial class PdfImageRecompressor {
 
     private sealed class Image {
         internal Image(int objectNumber, PdfStream stream, ImageKind kind, int width, int height, int bitsPerComponent, PdfObject? colorSpace,
-            int components, (double Width, double Height)? inches) {
+            int components, long storedLength, (double Width, double Height)? inches) {
             ObjectNumber = objectNumber;
             Stream = stream;
             Kind = kind;
@@ -303,6 +309,7 @@ internal sealed partial class PdfImageRecompressor {
             BitsPerComponent = bitsPerComponent;
             ColorSpace = colorSpace;
             Components = components;
+            StoredLength = storedLength;
             CanDownsample = inches is not null;
             WidthInches = inches?.Width ?? 0D;
             HeightInches = inches?.Height ?? 0D;
@@ -321,19 +328,23 @@ internal sealed partial class PdfImageRecompressor {
         internal double WidthInches { get; }
         internal double HeightInches { get; }
         internal long Length => Stream.Data.LongLength;
+        /// <summary>Length in the file, with the image dictionary.</summary>
+        internal long StoredLength { get; }
     }
 
     private sealed class Outcome {
-        private Outcome(PdfStream? stream, string reason, string description) {
+        private Outcome(PdfStream? stream, long storedLength, string reason, string description) {
             Stream = stream;
+            StoredLength = storedLength;
             Reason = reason;
             Description = description;
         }
 
         internal PdfStream? Stream { get; }
+        internal long StoredLength { get; }
         internal string Reason { get; }
         internal string Description { get; }
-        internal static Outcome Replaced(PdfStream stream, string description) => new(stream, string.Empty, description);
-        internal static Outcome Kept(string reason, string description) => new(null, reason, description);
+        internal static Outcome Replaced(PdfStream stream, long storedLength, string description) => new(stream, storedLength, string.Empty, description);
+        internal static Outcome Kept(string reason, string description) => new(null, 0L, reason, description);
     }
 }

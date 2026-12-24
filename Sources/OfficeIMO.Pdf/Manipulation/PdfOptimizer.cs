@@ -470,12 +470,8 @@ internal static partial class PdfOptimizer {
         }
 
         int[] sourceIds = objects.Keys.OrderBy(static id => id).ToArray();
-        var numberMap = new Dictionary<int, int>(sourceIds.Length);
-        for (int i = 0; i < sourceIds.Length; i++) {
-            numberMap[sourceIds[i]] = i + 1;
-        }
-
-        var context = new PdfPageExtractor.SerializationContext(numberMap, pagesObjectId: 0, new Dictionary<int, Dictionary<string, PdfObject>>(), objects);
+        Dictionary<int, int> numberMap = NumberObjects(sourceIds);
+        PdfPageExtractor.SerializationContext context = CreateSerializationContext(objects, numberMap);
         var bodies = new List<byte[]>(sourceIds.Length + 1);
         long serializedBodyBytes = 0L;
         foreach (int sourceId in sourceIds) {
@@ -491,6 +487,16 @@ internal static partial class PdfOptimizer {
         PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
         return PdfOptimizationFileAssembler.Assemble(bodies, numberMap[catalogObjectNumber], infoId, fileVersion, options, trailerIdEntry);
     }
+
+    private static Dictionary<int, int> NumberObjects(int[] sourceIds) {
+        var numberMap = new Dictionary<int, int>(sourceIds.Length);
+        for (int i = 0; i < sourceIds.Length; i++) numberMap[sourceIds[i]] = i + 1;
+        return numberMap;
+    }
+
+    /// <summary>The numbering objects are written with, so that their length can be known before the file is.</summary>
+    internal static PdfPageExtractor.SerializationContext CreateSerializationContext(Dictionary<int, PdfIndirectObject> objects, Dictionary<int, int>? numberMap = null) =>
+        new(numberMap ?? NumberObjects(objects.Keys.OrderBy(static id => id).ToArray()), pagesObjectId: 0, new Dictionary<int, Dictionary<string, PdfObject>>(), objects);
 
     private static long AddWithinOptimizationOutputLimit(long current, long added, long? maximumOutputBytes) {
         long total = checked(current + added);
