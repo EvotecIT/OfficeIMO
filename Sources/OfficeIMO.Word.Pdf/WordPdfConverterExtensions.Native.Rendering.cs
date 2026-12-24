@@ -270,7 +270,7 @@ namespace OfficeIMO.Word.Pdf {
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
-                !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.Contains('\n'))) &&
+                !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.IndexOfAny(new[] { '\n', '\t' }) >= 0)) &&
                 string.IsNullOrWhiteSpace(renderContent) && marker == null && paragraphFootnoteNumbers.Count == 0;
             RenderNativeRunCharts(pdf, runChartDrawings, objectAlign,
                 objectOnly ? 0D : 2D, 0D, objectSpacing);

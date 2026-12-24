@@ -150,6 +150,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_TabsNextToAFloatingShapeFillTheirLines() {
+        string Body(string drawing) => $"<w:p>{drawing}<w:r>{string.Concat(Enumerable.Repeat("<w:tab/>", 14))}</w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>";
+        using PdfPigDocument plain = RenderTextFlow(Body(string.Empty), string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument pdf = RenderTextFlow(Body(FloatingRectangle("<wp:wrapNone/>")), string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(TextFlowWord(plain, "Next").Y, TextFlowWord(pdf, "Next").Y, 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_EastAsianLineEndsBeforeALatinWordOfTheNextRun() {
         const string ideograph = "\u5DE5";
         string text = string.Concat(Enumerable.Repeat(ideograph, 44));
