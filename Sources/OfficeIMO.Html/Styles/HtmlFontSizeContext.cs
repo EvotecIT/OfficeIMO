@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 /// <summary>CSS size provenance retained across inheritance and generic-family transitions.</summary>
-internal readonly struct HtmlFontSizeContext {
+internal readonly record struct HtmlFontSizeContext {
     internal HtmlFontSizeContext(double pixels, bool isAbsolute, string absoluteKeyword, bool soleGenericMonospace) {
         Pixels = pixels;
         IsAbsolute = isAbsolute;

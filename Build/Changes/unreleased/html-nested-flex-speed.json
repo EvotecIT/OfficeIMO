@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4723,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML with deeply nested flexboxes, grids and tables converts to PDF and images in a fraction of the time. Nested rows, grids and inline flexboxes that used to stop at the layout operation limit after about 15 levels now render, and a warning about a nested item is no longer repeated for every enclosing container."
+}

@@ -20,7 +20,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return Math.Max(0D, boxBasis + style.MarginLeft + style.MarginRight);
     }
 
-    private double ResolveFlexAutoBoxBasis(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns = null) {
+    private double ResolveFlexAutoBoxBasis(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns = null) =>
+        resolvedRuns != null
+            ? ResolveFlexAutoBoxBasisCore(item, availableWidth, intrinsicDepth, resolvedRuns)
+            : ResolveNestedWidths(NestedMeasurementKind.FlexAutoBasis, item.Element, availableWidth, item.Style, intrinsicDepth, 0,
+                (Engine: this, item, availableWidth, intrinsicDepth),
+                static call => (0D, call.Engine.ResolveFlexAutoBoxBasisCore(call.item, call.availableWidth, call.intrinsicDepth, null))).Maximum;
+
+    private double ResolveFlexAutoBoxBasisCore(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns) {
         HtmlRenderBoxStyle style = item.Style;
         string tag = item.TagName;
         if (IsReplacedImageElementTag(tag) && item.Element != null) return ResolveReplacedImageBoxWidth(item.Element, style);
@@ -106,7 +113,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private double ResolveFlexAutomaticMinimumWidth(FlexItem item, double availableWidth) {
+    private double ResolveFlexAutomaticMinimumWidth(FlexItem item, double availableWidth) =>
+        ResolveNestedWidths(NestedMeasurementKind.FlexAutomaticMinimum, item.Element, availableWidth, item.Style, 0, 0,
+            (Engine: this, item, availableWidth),
+            static call => (call.Engine.ResolveFlexAutomaticMinimumWidthCore(call.item, call.availableWidth), 0D)).Minimum;
+
+    private double ResolveFlexAutomaticMinimumWidthCore(FlexItem item, double availableWidth) {
         HtmlRenderBoxStyle style = item.Style;
         if (style.MinWidth.HasValue || style.OverflowX is not ("visible" or "clip")) return 0D;
 

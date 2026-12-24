@@ -38,7 +38,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveInlineGridWidth(IElement element, double availableWidth, HtmlRenderBoxStyle style, int depth) =>
         ResolveIntrinsicGridWidths(element, availableWidth, style, depth).Maximum;
 
-    private (double Minimum, double Maximum) ResolveIntrinsicGridWidths(IElement element, double availableWidth, HtmlRenderBoxStyle style, int depth, bool clampToAvailable = true) {
+    private (double Minimum, double Maximum) ResolveIntrinsicGridWidths(IElement element, double availableWidth, HtmlRenderBoxStyle style, int depth, bool clampToAvailable = true) =>
+        ResolveNestedWidths(NestedMeasurementKind.GridOuterWidths, element, availableWidth, style, depth, clampToAvailable ? 1 : 0,
+            (Engine: this, element, availableWidth, style, depth, clampToAvailable),
+            static call => call.Engine.ResolveIntrinsicGridWidthsCore(call.element, call.availableWidth, call.style, call.depth, call.clampToAvailable));
+
+    private (double Minimum, double Maximum) ResolveIntrinsicGridWidthsCore(IElement element, double availableWidth, HtmlRenderBoxStyle style, int depth, bool clampToAvailable) {
         double availableOuterWidth = Math.Max(1D, availableWidth);
         double availableBoxWidth = Math.Max(1D, availableOuterWidth - style.MarginLeft - style.MarginRight);
         if (style.ExplicitWidth.HasValue) {

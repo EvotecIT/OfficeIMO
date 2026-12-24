@@ -12,6 +12,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out HtmlRenderFlowBlock block) {
         block = null!;
         if (!TryCollectFlexItems(element, containingWidth, style, depth, captureRunningElements: true, out List<FlexItem> formattingItems, out List<HtmlCssRunningStringAssignment> runningElementAssignments)) return false;
+        using var container = EnterFormattingContainer();
         string source = HtmlRenderStyleResolver.DescribeSource(element);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         double boxWidth = ResolveBoxWidth(availableWidth, style);
@@ -422,7 +423,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     .ToDictionary(pair => pair.Key, pair => pair.Value - item.Row, StringComparer.Ordinal);
             _activeSubgridRowLineCount = item.RowSpan + 1;
             _activeSubgridRowGap = rows?.Between ?? 0D;
-            return LayoutFlexItem(item.Item, containingWidth, parentStyle, depth);
+            // A subgrid also takes its tracks from this grid and reports its rows back.
+            bool subgrid = item.Item.Style.Display is "grid" or "inline-grid"
+                && (IsSubgridTrackList(item.Item.Style.GridTemplateColumns) || IsSubgridTrackList(item.Item.Style.GridTemplateRows));
+            return rows == null && !subgrid
+                ? MeasureFlexItem(item.Item, containingWidth, parentStyle, depth, retainsPageBoundaries: false, out _)
+                : LayoutFlexItem(item.Item, containingWidth, parentStyle, depth);
         } finally {
             _activeSubgridOwner = previousOwner;
             _activeSubgridColumnSizes = previousSizes;
