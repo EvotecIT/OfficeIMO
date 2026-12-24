@@ -28,8 +28,48 @@ public class YamlDocumentEditingTests {
         Assert.True(map.ContainsKey("new"));
 
         root["name"] = "newer";
-        map.Add("extra", 2);
         Assert.True(map.ContainsKey("newer"));
+        Assert.False(map.ContainsKey("new"));
+
+        root["name"] = "newest";
+        map.Add("extra", 2);
+        Assert.True(map.ContainsKey("newest"));
+    }
+
+    [Fact]
+    public void AKeyChangedBeforeItsMappingJoinsADocumentIsFound() {
+        var map = new YamlMapping();
+        for (int index = 0; index < 12; index++) map.Add("key" + index, index);
+
+        map.RenameKey("key0", "renamed");
+        Assert.True(map.ContainsKey("renamed"));
+        Assert.False(map.ContainsKey("key0"));
+
+        map[1].Key.AsScalar().SetValue("other");
+        map.Add("extra", 12);
+        Assert.True(map.ContainsKey("other"));
+    }
+
+    [Fact]
+    public void AKeyThatBecomesAMergeKeyIsFollowedInAnIndexedMapping() {
+        using var document = YamlDocument.Parse("base: &base\n  shared: 1\nmap:\n  parent: *base\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "  key" + index + ": 1\n")));
+        var root = document.Root!.AsMapping();
+        var map = root["map"].AsMapping();
+        Assert.False(map.ContainsKey("shared"));
+
+        map[0].Key.SetTag("tag:yaml.org,2002:merge");
+        Assert.True(map.ContainsKey("shared"));
+        map[0].Key.SetTag(null);
+        map.Add("extra", 1);
+        Assert.False(map.ContainsKey("shared"));
+
+        // Outside a document '<<' is an ordinary key; the document it joins makes it a merge key.
+        var added = new YamlMapping();
+        added.Add(new YamlScalar("<<", YamlStyle.Plain), new YamlAlias(root["base"]));
+        for (int index = 0; index < 12; index++) added.Add("key" + index, index);
+        Assert.False(added.ContainsKey("shared"));
+        root.Add("added", added);
+        Assert.True(added.ContainsKey("shared"));
     }
 
     [Fact]
