@@ -179,7 +179,8 @@ internal static partial class PdfRedactionVerification {
             IReadOnlyList<string> rewrittenPageIdentities = PdfRedactionPlan.CapturePageIdentities(
                 PdfReadDocument.Open(redactedPdf, readOptions, options.CancellationToken),
                 reviewedPlan.Areas,
-                reviewedPlan.ReviewedTextObjectScopes);
+                reviewedPlan.ReviewedTextObjectScopes,
+                reviewedPlan.ClearedFields);
             if (!reviewedPlan.PageIdentities.SequenceEqual(rewrittenPageIdentities, StringComparer.Ordinal)) {
                 pageIdentityMatches = false;
                 issues.Add(new PdfRedactionVerificationIssue(

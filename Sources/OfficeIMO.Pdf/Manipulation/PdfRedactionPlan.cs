@@ -64,6 +64,9 @@ public sealed partial class PdfRedactionPlan {
 
     internal IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> ReviewedTextObjectScopes { get; }
 
+    /// <summary>Form fields with a widget below an area. They lose their value wherever another widget still shows them.</summary>
+    internal IReadOnlyCollection<string> ClearedFields { get; set; } = Array.Empty<string>();
+
     internal HashSet<string> AlternateTextSections { get; }
 
     /// <summary>Per page, how many painted sections each alternate-text value describes, keyed by value fingerprint.</summary>
@@ -110,8 +113,9 @@ public sealed partial class PdfRedactionPlan {
     internal static IReadOnlyList<string> CapturePageIdentities(
         PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> reviewedAreas,
-        IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes) =>
-        CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes, includeInteractiveContent: true);
+        IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
+        IReadOnlyCollection<string>? clearedFields = null) =>
+        CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes, includeInteractiveContent: true, clearedFields);
 
     // Used only between an already verified redaction and its sanitization rewrite. This compares
     // all page content, including the redacted areas, while the sanitizer separately checks its
@@ -124,7 +128,7 @@ public sealed partial class PdfRedactionPlan {
         PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> reviewedAreas,
         IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
-        bool includeInteractiveContent) {
+        bool includeInteractiveContent, IReadOnlyCollection<string>? clearedFields = null) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(reviewedAreas, nameof(reviewedAreas));
         Guard.NotNull(reviewedTextObjectScopes, nameof(reviewedTextObjectScopes));
@@ -132,7 +136,7 @@ public sealed partial class PdfRedactionPlan {
         var tilingSourceIdentities = new Dictionary<PdfPageTilingPatternResource, string>();
         // A cleared field changes on every page its widgets reach, including pages with no area.
         var affectedFields = new HashSet<string>(reviewedAreas.Where(static area => area.SearchCriteria is not null)
-            .SelectMany(static area => area.SearchCriteria!.AffectedFields), StringComparer.Ordinal);
+            .SelectMany(static area => area.SearchCriteria!.AffectedFields).Concat(clearedFields ?? Array.Empty<string>()), StringComparer.Ordinal);
         HashSet<int> removedAnnotations = includeInteractiveContent ? FindRemovedAnnotations(document, reviewedAreas) : new HashSet<int>();
         Func<PdfDictionary, string, bool> includeEntry = CreateIdentityEntryFilter(document, reviewedAreas, removedAnnotations);
         var identities = new string[document.Pages.Count];

@@ -28,6 +28,14 @@ internal static partial class PdfRedactionPlanner {
         return changed ?? areas;
     }
 
+    // Words are often painted as separate runs with a gap instead of a space.
+    private static bool IsWordGap(PdfTextSpan previous, PdfTextSpan next) {
+        if (previous.Text.Length == 0 || next.Text.Length == 0 || char.IsWhiteSpace(previous.Text[previous.Text.Length - 1]) || char.IsWhiteSpace(next.Text[0])) return false;
+        double radians = previous.RotationDegrees * Math.PI / 180D;
+        double gap = (next.X - previous.X) * Math.Cos(radians) + (next.Y - previous.Y) * Math.Sin(radians) - previous.Advance;
+        return Math.Abs(gap) > Math.Max(1D, next.FontSize) * 0.2D;
+    }
+
     /// <summary>An area removes what it covers. It can't know that the same words are also a title or a bookmark, so the plan says so.</summary>
     private static void AddTextCopyFinding(PdfReadDocument document, PdfRedactionArea[] areas, List<PdfRedactionMatch> matches, List<PdfDiagnosticFinding> findings, CancellationToken cancellationToken) {
         var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -41,6 +49,7 @@ internal static partial class PdfRedactionPlanner {
                 foreach (PdfTextSpan glyph in glyphs) {
                     if (!area.TargetsSpan(PdfTextSpanGeometry.GetRedactionBounds(glyph))) continue;
                     if (previous is not null && Math.Abs(previous.Y - glyph.Y) > Math.Max(1D, glyph.FontSize) * 0.5D) covered.Append('\n');
+                    else if (previous is not null && IsWordGap(previous, glyph)) covered.Append(' ');
                     covered.Append(glyph.Text);
                     previous = glyph;
                 }

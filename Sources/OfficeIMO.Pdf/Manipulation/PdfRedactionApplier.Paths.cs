@@ -15,8 +15,9 @@ internal static partial class PdfRedactionApplier {
         return RemoveIntersectingPathsInForms(objects, page, areas, limits, sourceStreamIdentities, ref nextObjectNumber) || changed;
     }
 
-    private static TextObjectRewrite[] FindIntersectingPathRewrites(string content, PdfRedactionArea[] areas, Dictionary<string, double> graphicsStateLineWidths, PropertyAlternateText propertyText, PdfReadLimits limits, Matrix2D transform) {
-        var ranges = new List<RemovalRange>(); var args = new List<ImageContentOperand>(8); var stack = new Stack<(Matrix2D Transform, double LineWidth)>(); Matrix2D ctm = transform; double lineWidth = 1D;
+    private static TextObjectRewrite[] FindIntersectingPathRewrites(string content, PdfRedactionArea[] areas, Dictionary<string, double> graphicsStateLineWidths, PropertyAlternateText propertyText, PdfReadLimits limits, Matrix2D transform,
+        double initialLineWidth = 1D, Dictionary<int, double>? invocationLineWidths = null) {
+        var ranges = new List<RemovalRange>(); var args = new List<ImageContentOperand>(8); var stack = new Stack<(Matrix2D Transform, double LineWidth)>(); Matrix2D ctm = transform; double lineWidth = initialLineWidth;
         int pathStart = -1; double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue; int index = 0;
         while (index < content.Length) {
             SkipWhiteSpace(content, ref index); if (index >= content.Length) break; char current = content[index];
@@ -29,6 +30,7 @@ internal static partial class PdfRedactionApplier {
             string op = ReadOperator(content, ref index); int opEnd = index; if (op.Length == 0) { index++; continue; }
             if (op == "BI") { SkipInlineImage(content, ref index); args.Clear(); continue; }
             if (op == "q") { if (stack.Count >= limits.MaxGraphicsStateDepth) throw PdfReadLimit.Exceeded(nameof(limits.MaxGraphicsStateDepth), limits.MaxGraphicsStateDepth, stack.Count + 1L); stack.Push((ctm, lineWidth)); } else if (op == "Q") { if (stack.Count > 0) (ctm, lineWidth) = stack.Pop(); } else if (op == "cm" && args.Count >= 6) { int start = args.Count - 6; ctm = Matrix2D.Multiply(ctm, new Matrix2D(args[start].Number, args[start + 1].Number, args[start + 2].Number, args[start + 3].Number, args[start + 4].Number, args[start + 5].Number)); }
+            else if (op == "Do" && args.Count > 0 && invocationLineWidths is not null) invocationLineWidths[args[args.Count - 1].Start] = lineWidth;
             else if (op == "w" && args.Count > 0) lineWidth = Math.Max(0D, args[args.Count - 1].Number);
             else if (op == "gs" && args.Count > 0 && args[args.Count - 1].Name is string graphicsStateName && graphicsStateLineWidths.TryGetValue(graphicsStateName, out double graphicsStateLineWidth)) lineWidth = graphicsStateLineWidth;
             else if (op == "m" || op == "l") { StartPath(args, ref pathStart); if (args.Count >= 2) AddPoint(ctm, args[args.Count - 2].Number, args[args.Count - 1].Number, ref minX, ref minY, ref maxX, ref maxY); }
@@ -63,7 +65,7 @@ internal static partial class PdfRedactionApplier {
         PdfReference[] references = EnumerateContentReferences(objects, contents).ToArray();
         string?[] segments = ReadPageContentSegments(objects, references, stream => GetMutationDecodeLimit(stream, limits, sourceStreamIdentities));
         string joined = JoinPageContent(segments);
-        string rewritten = RemovePathsFromInvokedForms(objects, resources, xObjects, joined, Matrix2D.Identity, areas, new HashSet<int>(), limits, sourceStreamIdentities, ref nextObjectNumber, out bool changed);
+        string rewritten = RemovePathsFromInvokedForms(objects, resources, xObjects, joined, Matrix2D.Identity, areas, 1D, new HashSet<int>(), limits, sourceStreamIdentities, ref nextObjectNumber, out bool changed);
         if (string.Equals(joined, rewritten, StringComparison.Ordinal)) return changed;
         Dictionary<int, int> referenceCounts = CountIndirectReferenceUsage(objects);
         bool first = true;
@@ -77,9 +79,12 @@ internal static partial class PdfRedactionApplier {
 
     /// <summary>Removes covered paths from the forms this content paints. A form also painted elsewhere is copied first, so only this placement changes.</summary>
     private static string RemovePathsFromInvokedForms(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources, PdfDictionary xObjects, string content, Matrix2D transform, PdfRedactionArea[] areas,
-        HashSet<int> activeForms, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities, ref int nextObjectNumber, out bool changed) {
+        double lineWidth, HashSet<int> activeForms, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities, ref int nextObjectNumber, out bool changed) {
         changed = false;
         ImageResourceInvocation[] invocations = ExtractImageResourceInvocations(content, new ImageContentGraphicsState(Matrix2D.Identity), limits.MaxGraphicsStateDepth);
+        // A form starts with the line width in effect where it is painted.
+        var lineWidths = new Dictionary<int, double>();
+        _ = FindIntersectingPathRewrites(content, Array.Empty<PdfRedactionArea>(), GetPathGraphicsStateLineWidths(objects, resources), ReadPropertyAlternateText(objects, resources), limits, transform, lineWidth, lineWidths);
         var changedInvocations = new HashSet<string>(StringComparer.Ordinal);
         var replaced = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int index = invocations.Length - 1; index >= 0; index--) {
@@ -96,10 +101,11 @@ internal static partial class PdfRedactionApplier {
                 PdfDictionary formResources = ResolveTextFormResources(objects, resources, form, copied);
                 PdfDictionary formXObjects = copied ? EnsureResourceXObjects(objects, formResources)
                     : ResolveDictionary(objects, formResources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) ?? new PdfDictionary();
+                double formLineWidth = lineWidths.TryGetValue(invocation.NameStart, out double currentWidth) ? currentWidth : lineWidth;
                 Matrix2D formTransform = ApplyFormMatrix(Matrix2D.Multiply(transform, invocation.Transform), form.Dictionary);
                 string formContent = PdfEncoding.Latin1GetString(StreamDecoder.DecodeRequired(form, objects, GetMutationDecodeLimit(form, limits, sourceStreamIdentities)));
-                string rewritten = RewriteTextObjectSpans(formContent, 0, FindIntersectingPathRewrites(formContent, areas, GetPathGraphicsStateLineWidths(objects, formResources), ReadPropertyAlternateText(objects, formResources), limits, formTransform));
-                rewritten = RemovePathsFromInvokedForms(objects, formResources, formXObjects, rewritten, formTransform, areas, activeForms, limits, sourceStreamIdentities, ref nextObjectNumber, out bool nestedChanged);
+                string rewritten = RewriteTextObjectSpans(formContent, 0, FindIntersectingPathRewrites(formContent, areas, GetPathGraphicsStateLineWidths(objects, formResources), ReadPropertyAlternateText(objects, formResources), limits, formTransform, formLineWidth));
+                rewritten = RemovePathsFromInvokedForms(objects, formResources, formXObjects, rewritten, formTransform, areas, formLineWidth, activeForms, limits, sourceStreamIdentities, ref nextObjectNumber, out bool nestedChanged);
                 bool contentChanged = !string.Equals(formContent, rewritten, StringComparison.Ordinal);
                 if (!contentChanged && !nestedChanged) {
                     if (copied) objects.Remove(target.ObjectNumber);

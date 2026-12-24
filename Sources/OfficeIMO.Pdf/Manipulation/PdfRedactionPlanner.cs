@@ -78,7 +78,8 @@ internal static partial class PdfRedactionPlanner {
         if (!excludeGeneratedRedactionMarks) areaArray = CoverUnderlayBelowInvisibleText(readDocument, areaArray, findings, cancellationToken);
         IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes = PdfRedactionPlan.CaptureReviewedTextObjectScopes(readDocument, areaArray);
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<string> pageIdentities = PdfRedactionPlan.CapturePageIdentities(readDocument, areaArray, reviewedTextObjectScopes);
+        IReadOnlyCollection<string> clearedFields = PdfRedactionPlan.FindClearedFields(readDocument, areaArray);
+        IReadOnlyList<string> pageIdentities = PdfRedactionPlan.CapturePageIdentities(readDocument, areaArray, reviewedTextObjectScopes, clearedFields);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentReadResult logical = PdfDocumentReadResult.From(readDocument, layoutOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -228,7 +229,7 @@ internal static partial class PdfRedactionPlanner {
             pageIdentities,
             reviewedTextObjectScopes,
             alternateTextSections: alternateTextSections,
-            alternateTextPlacements: PdfRedactionApplier.CaptureAlternateTextPlacements(readDocument, alternateTextSections, cancellationToken));
+            alternateTextPlacements: PdfRedactionApplier.CaptureAlternateTextPlacements(readDocument, alternateTextSections, cancellationToken)) { ClearedFields = clearedFields };
     }
 
     /// <summary>Plans redaction impact for a PDF file.</summary>
@@ -504,7 +505,7 @@ internal static partial class PdfRedactionPlanner {
         var marks = new HashSet<int>();
         foreach (PdfRedactionArea area in areas) {
             if (area.PageNumber != pageNumber) continue;
-            int mark = FindGeneratedRedactionMarkIndex(area, page.TransformBoundsToVisual(area.X, area.Y, area.Right, area.Top), primitives);
+            int mark = FindGeneratedRedactionMarkIndex(area, areas, page, primitives);
             if (mark >= 0) marks.Add(mark);
         }
         return marks;
@@ -512,8 +513,10 @@ internal static partial class PdfRedactionPlanner {
 
     private static int FindGeneratedRedactionMarkIndex(
         PdfRedactionArea area,
-        PdfVisualBounds visualArea,
+        IReadOnlyList<PdfRedactionArea> areas,
+        PdfReadPage page,
         IReadOnlyList<PdfPageVisualPrimitive> primitives) {
+        PdfVisualBounds visualArea = page.TransformBoundsToVisual(area.X, area.Y, area.Right, area.Top);
         for (int i = primitives.Count - 1; i >= 0; i--) {
             PdfPageVisualPrimitive primitive = primitives[i];
             if (primitive.ContentOrderKey?.Depth > 1) {
@@ -525,10 +528,7 @@ internal static partial class PdfRedactionPlanner {
             // primitive bounds describe the centerline before that padding.
             double strokePadding = area.ExactGeometry?.Kind == PdfRedactionRegionKind.Freehand && primitive.HasStrokePaint
                 ? Math.Max(0D, primitive.StrokeWidth) / 2D : 0D;
-            // Privacy marks are wider than the text they hide, so only the page's own last covering rectangle can be one.
-            if (rectangleMark && area.ExactGeometry is null && area.AppearanceMode != PdfRedactionAppearanceMode.Exact &&
-                primitive.X <= visualArea.Left + 0.0001D && primitive.Y <= visualArea.Top + 0.0001D &&
-                primitive.X + primitive.Width >= visualArea.Right - 0.0001D && primitive.Y + primitive.Height >= visualArea.Bottom - 0.0001D) return i;
+            if (rectangleMark && IsWiderPrivacyMark(area, areas, page, visualArea, primitive)) return i;
             if ((rectangleMark || exactMark) && AreClose(primitive.X - strokePadding, visualArea.Left) &&
                 AreClose(primitive.Y - strokePadding, visualArea.Top) &&
                 AreClose(primitive.Width + strokePadding * 2D, visualArea.Width) &&
@@ -537,6 +537,35 @@ internal static partial class PdfRedactionPlanner {
             }
         }
         return -1;
+    }
+
+    /// <summary>
+    /// Whether a rectangle has the bounds a mark wider than its area is painted with. The width quantum and merge distance
+    /// aren't known here, but the edges they can produce are.
+    /// </summary>
+    private static bool IsWiderPrivacyMark(PdfRedactionArea area, IReadOnlyList<PdfRedactionArea> areas, PdfReadPage page, PdfVisualBounds visualArea, PdfPageVisualPrimitive primitive) {
+        double left = primitive.X, top = primitive.Y, right = primitive.X + primitive.Width, bottom = primitive.Y + primitive.Height;
+        if (area.AppearanceMode == PdfRedactionAppearanceMode.Exact ||
+            left > visualArea.Left + 0.0001D || top > visualArea.Top + 0.0001D || right < visualArea.Right - 0.0001D || bottom < visualArea.Bottom - 0.0001D) return false;
+        if (area.AppearanceMode == PdfRedactionAppearanceMode.MergeNearby) {
+            // A merged mark takes each of its edges from one of the areas it joins.
+            PdfVisualBounds[] merged = areas.Where(candidate => candidate.PageNumber == area.PageNumber && candidate.AppearanceMode == area.AppearanceMode)
+                .Select(candidate => page.TransformBoundsToVisual(candidate.X, candidate.Y, candidate.Right, candidate.Top)).ToArray();
+            return merged.Any(bounds => AreClose(bounds.Left, left)) && merged.Any(bounds => AreClose(bounds.Right, right)) &&
+                merged.Any(bounds => AreClose(bounds.Top, top)) && merged.Any(bounds => AreClose(bounds.Bottom, bottom));
+        }
+        if (page.GetGeometry().EffectiveBox is not PdfPageBox box) return false;
+        PdfVisualBounds line = page.TransformBoundsToVisual(box.Left, area.Y, box.Right, area.Top);
+        if (page.RotationDegrees % 180 != 0) {
+            (left, right, top, bottom) = (top, bottom, left, right);
+            visualArea = new PdfVisualBounds(visualArea.Top, visualArea.Left, visualArea.Bottom, visualArea.Right);
+            line = new PdfVisualBounds(line.Top, line.Left, line.Bottom, line.Right);
+        }
+        if (!AreClose(top, visualArea.Top) || !AreClose(bottom, visualArea.Bottom)) return false;
+        bool startsAtEdge = AreClose(left, line.Left), endsAtEdge = AreClose(right, line.Right);
+        if (area.AppearanceMode == PdfRedactionAppearanceMode.FullLine) return startsAtEdge && endsAtEdge;
+        // The added width is split evenly unless the page ends first.
+        return startsAtEdge || endsAtEdge || AreClose(visualArea.Left - left, right - visualArea.Right);
     }
 
     private static bool AreClose(double left, double right) => Math.Abs(left - right) < 0.0001D;

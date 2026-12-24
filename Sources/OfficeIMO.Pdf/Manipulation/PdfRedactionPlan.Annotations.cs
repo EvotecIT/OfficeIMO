@@ -39,6 +39,23 @@ public sealed partial class PdfRedactionPlan {
         }
         return removed;
     }
+
+    /// <summary>The names of fields with a widget below an area, read from the reviewed file because the widget is gone afterwards.</summary>
+    internal static IReadOnlyCollection<string> FindClearedFields(PdfReadDocument document, IReadOnlyList<PdfRedactionArea> areas) {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (IGrouping<int, PdfRedactionArea> page in areas.GroupBy(static area => area.PageNumber)) {
+            if (page.Key < 1 || page.Key > document.Pages.Count) continue;
+            PdfRedactionArea[] pageAreas = page.ToArray();
+            foreach (PdfAnnotation annotation in document.Pages[page.Key - 1].GetAnnotationsForContentSafety()) {
+                if (annotation.Subtype != "Widget" || annotation.SourceDictionary is not PdfDictionary widget || !annotation.HasReadableRectangle ||
+                    !IntersectsReviewedUnderlay(pageAreas, annotation.X1, annotation.Y1, annotation.Width, annotation.Height)) continue;
+                string name = PdfRedactionApplier.GetFieldName(document.Objects, widget);
+                if (name.Length > 0) names.Add(name);
+            }
+        }
+        return names;
+    }
+
     private static void AppendUnredactedAnnotationIdentity(
         System.Text.StringBuilder identity,
         PdfReadDocument document,

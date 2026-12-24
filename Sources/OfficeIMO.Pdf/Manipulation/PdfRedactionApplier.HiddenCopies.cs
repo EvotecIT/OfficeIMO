@@ -29,6 +29,10 @@ internal static partial class PdfRedactionApplier {
         int nextObjectNumber = objects.Keys.Max() + 1;
         changed = ClearFieldsOfRemovedWidgets(objects, catalog, document, removedWidgets, limits, ref nextObjectNumber, cancellationToken) || changed;
         foreach (PdfDictionary page in pages) changed = RemoveContentComments(objects, page, limits, sourceStreamIdentities) || changed;
+        foreach (PdfDictionary page in pages) {
+            int pageNumber = objects.First(item => ReferenceEquals(item.Value.Value, page)).Key;
+            changed = RemoveReplacedForms(objects, document.Objects, page, pageNumber, limits, sourceStreamIdentities) || changed;
+        }
         return ClearUnusedDrawingResources(objects, pages, limits, sourceStreamIdentities) || changed;
     }
 
@@ -143,12 +147,70 @@ internal static partial class PdfRedactionApplier {
             string content = PdfEncoding.Latin1GetString(decoded);
             string stripped = RemoveComments(content);
             if (stripped.Length == content.Length) continue;
-            int number = objects.Values.FirstOrDefault(item => ReferenceEquals(item.Value, stream))?.ObjectNumber ?? 0;
-            if (number == 0) continue;
-            objects[number] = new PdfIndirectObject(number, 0, new PdfStream(CleanStreamDictionary(stream.Dictionary), PdfEncoding.Latin1GetBytes(stripped)));
+            if (objects.Values.FirstOrDefault(item => ReferenceEquals(item.Value, stream)) is not PdfIndirectObject item) continue;
+            objects[item.ObjectNumber] = new PdfIndirectObject(item.ObjectNumber, item.Generation, new PdfStream(CleanStreamDictionary(stream.Dictionary), PdfEncoding.Latin1GetBytes(stripped)));
             changed = true;
         }
         return changed;
+    }
+
+    /// <summary>
+    /// Redacting a repeated form paints a copy of it. The page and the copies still list the original, which would stay
+    /// readable, so a form the page painted before and no longer paints leaves their resources.
+    /// </summary>
+    private static bool RemoveReplacedForms(Dictionary<int, PdfIndirectObject> objects, Dictionary<int, PdfIndirectObject> source, PdfDictionary page, int pageNumber,
+        PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities) {
+        if (!source.TryGetValue(pageNumber, out PdfIndirectObject? sourcePage) || sourcePage.Value is not PdfDictionary original) return false;
+        var replaced = new HashSet<int>();
+        var painted = new HashSet<int>();
+        var owners = new HashSet<PdfDictionary>();
+        if (!CollectPaintedForms(source, original, static (_, limits) => limits.MaxDecodedStreamBytes, limits, replaced, new HashSet<PdfDictionary>()) ||
+            !CollectPaintedForms(objects, page, (stream, _) => GetMutationDecodeLimit(stream, limits, sourceStreamIdentities), limits, painted, owners)) return false;
+        replaced.ExceptWith(painted);
+        if (replaced.Count == 0) return false;
+        bool changed = false;
+        foreach (PdfDictionary owner in owners) {
+            PdfDictionary? resources = ReferenceEquals(owner, page) ? GetInheritedDictionary(objects, page, "Resources") : ResolveDictionary(objects, owner.Items.TryGetValue("Resources", out PdfObject? own) ? own : null);
+            if (resources is null || ResolveDictionary(objects, resources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) is not PdfDictionary xObjects) continue;
+            string[] names = xObjects.Items.Where(entry => entry.Value is PdfReference reference && replaced.Contains(reference.ObjectNumber)).Select(static entry => entry.Key).ToArray();
+            if (names.Length == 0) continue;
+            // Other pages can share these dictionaries and still paint the form.
+            resources = CloneDictionary(resources);
+            xObjects = CloneDictionary(xObjects);
+            foreach (string name in names) xObjects.Items.Remove(name);
+            resources.Items["XObject"] = xObjects;
+            owner.Items["Resources"] = resources;
+            changed = true;
+        }
+        return changed;
+    }
+
+    /// <summary>Collects the forms a page paints, however deep, and the dictionaries whose resources they come from. Returns false when content can't be read.</summary>
+    private static bool CollectPaintedForms(Dictionary<int, PdfIndirectObject> objects, PdfDictionary page, Func<PdfStream, PdfReadLimits, int> decodeLimit, PdfReadLimits limits,
+        HashSet<int> painted, HashSet<PdfDictionary> owners) {
+        var visited = new HashSet<(PdfStream Stream, PdfDictionary Resources)>();
+        var pending = new Stack<(PdfStream Stream, PdfDictionary Resources)>();
+        if (GetInheritedDictionary(objects, page, "Resources") is not PdfDictionary pageResources || !page.Items.TryGetValue("Contents", out PdfObject? contents)) return true;
+        owners.Add(page);
+        foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+            if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfStream stream) pending.Push((stream, pageResources));
+        }
+        while (pending.Count > 0) {
+            (PdfStream stream, PdfDictionary resources) = pending.Pop();
+            if (!visited.Add((stream, resources))) continue;
+            if (stream.DecodingFailed || !StreamDecoder.TryDecode(stream, decodeLimit(stream, limits), out byte[] decoded, objects)) return false;
+            if (ResolveDictionary(objects, resources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) is not PdfDictionary xObjects) continue;
+            // The source passed its limits already, and the marks painted since then must not count against them.
+            foreach (string name in TextContentParser.ExtractFormInvocations(PdfEncoding.Latin1GetString(decoded), maxOperations: int.MaxValue, maxNestingDepth: limits.MaxContentNestingDepth,
+                maxGraphicsStateDepth: limits.MaxGraphicsStateDepth, maxOperands: int.MaxValue).Select(static invocation => invocation.Name).Distinct(StringComparer.Ordinal)) {
+                if (!TryGetFormXObject(objects, xObjects, name, out PdfReference reference, out PdfStream form)) continue;
+                painted.Add(reference.ObjectNumber);
+                PdfDictionary? own = ResolveDictionary(objects, form.Dictionary.Items.TryGetValue("Resources", out PdfObject? formResources) ? formResources : null);
+                if (own is not null) owners.Add(form.Dictionary);
+                pending.Push((form, own ?? resources));
+            }
+        }
+        return true;
     }
 
     private static string RemoveComments(string content) {
@@ -204,11 +266,11 @@ internal static partial class PdfRedactionApplier {
     /// may keep selecting one without painting, so the entry stays and only what it draws goes.
     /// </summary>
     private static bool ClearUnusedDrawingResources(Dictionary<int, PdfIndirectObject> objects, IReadOnlyList<PdfDictionary> pages, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities) {
-        var usedByOwner = new Dictionary<PdfDictionary, HashSet<string>>();
+        // Resources can share one pattern or font dictionary, so what counts is whether any of them uses the entry.
+        var usedByEntries = new Dictionary<PdfDictionary, HashSet<string>>();
         var inherited = new HashSet<string>(StringComparer.Ordinal);
         foreach ((PdfDictionary? resources, IReadOnlyList<PdfStream> streams) in EnumerateResourceOwners(objects)) {
-            HashSet<string> used = resources is null ? inherited
-                : usedByOwner.TryGetValue(resources, out HashSet<string>? existing) ? existing : usedByOwner[resources] = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> used = resources is null ? inherited : new HashSet<string>(StringComparer.Ordinal);
             var content = new StringBuilder();
             foreach (PdfStream stream in streams) {
                 // Content that can't be read may paint any entry, so nothing can be called unused.
@@ -216,6 +278,10 @@ internal static partial class PdfRedactionApplier {
                 content.Append(PdfEncoding.Latin1GetString(decoded)).Append('\n');
             }
             CollectPaintedResources(content.ToString(), limits, used);
+            foreach (string category in new[] { "Pattern", "ExtGState", "Font" }) {
+                if (resources is null || ResolveDictionary(objects, resources.Items.TryGetValue(category, out PdfObject? value) ? value : null) is not PdfDictionary entries) continue;
+                if (usedByEntries.TryGetValue(entries, out HashSet<string>? existing)) existing.UnionWith(used); else usedByEntries[entries] = new HashSet<string>(used, StringComparer.Ordinal);
+            }
         }
 
         bool changed = false;
@@ -226,26 +292,25 @@ internal static partial class PdfRedactionApplier {
                 if (ResolveDictionary(objects, form.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) is PdfDictionary formResources) owners.Add(formResources);
             }
             foreach (PdfDictionary owner in owners.Distinct()) {
-                if (!usedByOwner.TryGetValue(owner, out HashSet<string>? used)) continue;
-                Clear(owner, used, "Pattern", static (_, value) => value is PdfStream { Data.Length: > 0 }, static value => {
+                Clear(owner, "Pattern", static (_, value) => value is PdfStream { Data.Length: > 0 }, static value => {
                     PdfDictionary dictionary = CleanStreamDictionary(((PdfStream)value).Dictionary);
                     dictionary.Items["Resources"] = new PdfDictionary();
                     return new PdfStream(dictionary, Array.Empty<byte>());
                 });
-                Clear(owner, used, "ExtGState", static (all, value) => value is PdfDictionary state && ResolveDictionary(all, state.Items.TryGetValue("SMask", out PdfObject? mask) ? mask : null) is not null, static value => {
+                Clear(owner, "ExtGState", static (all, value) => value is PdfDictionary state && ResolveDictionary(all, state.Items.TryGetValue("SMask", out PdfObject? mask) ? mask : null) is not null, static value => {
                     PdfDictionary dictionary = CloneDictionary((PdfDictionary)value);
                     dictionary.Items["SMask"] = new PdfName("None");
                     return dictionary;
                 });
-                Clear(owner, used, "Font", static (_, value) => value is PdfDictionary font && string.Equals(font.Get<PdfName>("Subtype")?.Name, "Type3", StringComparison.Ordinal), static _ => new PdfDictionary {
+                Clear(owner, "Font", static (_, value) => value is PdfDictionary font && string.Equals(font.Get<PdfName>("Subtype")?.Name, "Type3", StringComparison.Ordinal), static _ => new PdfDictionary {
                     Items = { ["Type"] = new PdfName("Font"), ["Subtype"] = new PdfName("Type1"), ["BaseFont"] = new PdfName("Helvetica") }
                 });
             }
         }
         return changed;
 
-        void Clear(PdfDictionary owner, HashSet<string> used, string category, Func<Dictionary<int, PdfIndirectObject>, PdfObject, bool> applies, Func<PdfObject, PdfObject> replace) {
-            if (ResolveDictionary(objects, owner.Items.TryGetValue(category, out PdfObject? value) ? value : null) is not PdfDictionary entries) return;
+        void Clear(PdfDictionary owner, string category, Func<Dictionary<int, PdfIndirectObject>, PdfObject, bool> applies, Func<PdfObject, PdfObject> replace) {
+            if (ResolveDictionary(objects, owner.Items.TryGetValue(category, out PdfObject? value) ? value : null) is not PdfDictionary entries || !usedByEntries.TryGetValue(entries, out HashSet<string>? used)) return;
             foreach (KeyValuePair<string, PdfObject> entry in entries.Items.ToArray()) {
                 string name = category + "/" + entry.Key;
                 if (used.Contains(name) || inherited.Contains(name) || PdfObjectLookup.Resolve(objects, entry.Value) is not PdfObject resolved || !applies(objects, resolved)) continue;
@@ -277,6 +342,8 @@ internal static partial class PdfRedactionApplier {
                 case "gs": if (last is not null) states = states.Concat(new[] { "ExtGState/" + last }).Distinct().ToArray(); break;
                 case "Tf": font = operation.Operands.Count > 1 && operation.Operands[operation.Operands.Count - 2] is string name ? "Font/" + name : font; break;
                 case "Do":
+                    // A form starts with the font and colors in effect here.
+                    if (font is not null) used.Add(font);
                     Paint(true, true);
                     break;
                 case "sh": case "EI": Paint(true, false); break;

@@ -57,14 +57,21 @@ internal static partial class PdfRedactionApplier {
             PdfReadDocument document = PdfReadDocument.Open(bytes, new PdfLoadOptions { Limits = limits }, cancellationToken);
             foreach (PdfReadPage page in document.Pages) {
                 if (SearchTextHolds(page.ExtractText(cancellationToken), criteria)) return true;
+                IReadOnlyList<PdfTextSpan> painted = page.GetTextSpansIncludingHiddenOptionalContent(ignoreActualText: true);
+                if (painted.Any(static span => span.DecodingEvidence.FailureCode is not null)) undecodable?.Invoke();
+                if (painted.Any(span => SearchTextHolds(span.Text, criteria))) return true;
             }
+            HashSet<int> contentStreams = GetPageContentStreamNumbers(document.Objects);
+            PdfRedactionFontStreams fontStreams = FindFontStreams(document.Objects, cancellationToken);
+            var visited = new HashSet<PdfObject>();
             foreach (PdfIndirectObject item in document.Objects.Values) {
-                if (item.Value is not PdfStream stream) {
-                    if (HoldsString(item.Value, criteria, 0)) return true;
+                if (item.Value is not PdfStream stream || stream.Dictionary.Get<PdfName>("Type")?.Name is not ("EmbeddedFile" or "Metadata")) {
+                    // Forms nothing paints and other streams can still hold the text.
+                    if (SearchObjectHolds(document.Objects, item.Value, criteria, limits, fontStreams, visited, contentStream: contentStreams.Contains(item.ObjectNumber),
+                        followReferences: false, undecodable: undecodable, cancellationToken: cancellationToken)) return true;
                     continue;
                 }
                 if (HoldsString(stream.Dictionary, criteria, 0)) return true;
-                if (stream.Dictionary.Get<PdfName>("Type")?.Name is not ("EmbeddedFile" or "Metadata")) continue;
                 if (!StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] content, document.Objects)) { undecodable?.Invoke(); continue; }
                 budget -= content.Length;
                 if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
@@ -104,20 +111,26 @@ internal static partial class PdfRedactionApplier {
 
     private static bool UnpaintedFormHolds(PdfReadDocument document, PdfRedactionSearchCriteria[] criteria, System.Threading.CancellationToken cancellationToken) {
         PdfReadLimits limits = document.ReadOptions.Limits;
-        var painted = new HashSet<string>(StringComparer.Ordinal);
+        // Forms on different pages often share a name, so a name counts only within the resources that define it.
+        var painted = new HashSet<PdfObject>();
+        var inherited = new HashSet<string>(StringComparer.Ordinal);
         var forms = new List<KeyValuePair<string, PdfObject>>();
         foreach ((PdfDictionary? resources, IReadOnlyList<PdfStream> streams) in EnumerateResourceOwners(document.Objects)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (resources is not null && ResolveDictionary(document.Objects, resources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) is PdfDictionary xObjects) forms.AddRange(xObjects.Items);
+            PdfDictionary? xObjects = resources is null ? null : ResolveDictionary(document.Objects, resources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null);
+            if (xObjects is not null) forms.AddRange(xObjects.Items);
             foreach (PdfStream stream in streams) {
                 if (stream.DecodingFailed || !StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] decoded, document.Objects)) return false;
                 foreach (TextContentParser.FormInvocation invocation in TextContentParser.ExtractFormInvocations(PdfEncoding.Latin1GetString(decoded), maxOperations: limits.MaxContentOperations,
-                    maxNestingDepth: limits.MaxContentNestingDepth, maxGraphicsStateDepth: limits.MaxGraphicsStateDepth, maxOperands: limits.MaxContentOperands)) painted.Add(invocation.Name);
+                    maxNestingDepth: limits.MaxContentNestingDepth, maxGraphicsStateDepth: limits.MaxGraphicsStateDepth, maxOperands: limits.MaxContentOperands)) {
+                    if (resources is null) inherited.Add(invocation.Name);
+                    else if (xObjects is not null && xObjects.Items.TryGetValue(invocation.Name, out PdfObject? target) && PdfObjectLookup.Resolve(document.Objects, target) is PdfObject form) painted.Add(form);
+                }
             }
         }
         PdfRedactionFontStreams? fontStreams = null;
         foreach (KeyValuePair<string, PdfObject> entry in forms) {
-            if (painted.Contains(entry.Key) || PdfObjectLookup.Resolve(document.Objects, entry.Value) is not PdfStream form ||
+            if (inherited.Contains(entry.Key) || PdfObjectLookup.Resolve(document.Objects, entry.Value) is not PdfStream form || painted.Contains(form) ||
                 !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) continue;
             fontStreams ??= FindFontStreams(document.Objects, cancellationToken);
             if (SearchObjectHolds(document.Objects, form, criteria, limits, fontStreams, new HashSet<PdfObject>(), contentStream: true, followReferences: false, cancellationToken: cancellationToken)) return true;
