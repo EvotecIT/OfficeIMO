@@ -636,8 +636,11 @@ public static partial class HtmlComputedStyleEngine {
                 -1,
                 layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
+        // Text that keeps the direction around it needs no isolation, and its line stays plain text in the output.
+        bool changesDirection = hasExplicitDirection && !string.Equals(directionAttribute,
+            parent?.GetValue("direction") is { Length: > 0 } outer ? outer.Trim() : "ltr", StringComparison.OrdinalIgnoreCase);
         if (string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase)
-            || (hasExplicitDirection || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase))
+            || (changesDirection || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase))
                 && !string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("isolate", false, Specificity.PresentationalHint, -1,
                 layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);

@@ -55,6 +55,17 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>(), static text => text.Text == "HEADER");
     }
 
+    // A PDF draws reordered lines as outlines with one hidden text layer, which selects less precisely than plain words.
+    [Theory]
+    [InlineData("<p>one <span dir='ltr'>two</span> three</p>", true)]
+    [InlineData("<p style='direction:rtl'>שלום <span dir='ltr'>two</span></p>", false)]
+    public void HtmlText_OnlyADirectionThatDiffersFromTheParagraphReordersTheLine(string html, bool plain) {
+        HtmlRenderDocument document = HtmlRenderTestDriver.Render(html,
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 400D });
+
+        Assert.Equal(plain, EnumerateRenderVisuals(document.Pages[0].Visuals).OfType<HtmlRenderText>().All(static text => !text.BidiVisualOrderResolved));
+    }
+
     // Marking the direction of left-to-right text inside a left-to-right paragraph must not show.
     [Theory]
     [InlineData("A <span> B</span> C")]
