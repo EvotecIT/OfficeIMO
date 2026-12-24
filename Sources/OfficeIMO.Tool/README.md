@@ -121,7 +121,8 @@ remove something for good.
 
 `protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying`
 and `changes` and needs a permissions password of its own; without
-`--open-password-env`, anybody can open the copy. Page numbers, watermarks,
+`--open-password-env`, anybody can open the copy. Screen readers keep access to the text, also when
+copying is denied. Page numbers, watermarks,
 cropping, protection and repair refuse a signed PDF, because the change would break its signature.
 `repair` refuses a PDF that isn't damaged; `repair --plan` reports whether a repair
 is needed and possible without writing a file.

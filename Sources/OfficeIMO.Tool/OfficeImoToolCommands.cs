@@ -397,7 +397,7 @@ internal static class OfficeImoToolCommands {
                 new("--margin", "Points to crop from every page edge; --margin-left, --margin-top, --margin-right and --margin-bottom set one."),
                 new("--open-password-env", "Name of the environment variable that holds the password to open a protected copy."),
                 new("--permissions-password-env", "Name of the environment variable that holds the password guarding the restrictions."),
-                new("--deny", "What a protected copy doesn't allow: printing, copying, changes."),
+                new("--deny", "What a protected copy doesn't allow: printing, copying, changes. Screen readers keep access."),
                 new("--preserve-image-format", "Use standard image export without composing soft masks."),
                 new("--recipe", "Redaction recipe JSON."),
                 new("--decisions", "Reviewed redaction decisions JSON."),

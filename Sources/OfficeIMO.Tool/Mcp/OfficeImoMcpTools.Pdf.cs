@@ -195,7 +195,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Separate destination .pdf within allowed roots.")] string outputPath,
         [Description("Host-admitted environment-variable name containing the password to open the copy; null lets anybody open it.")] string? openPasswordEnvironmentVariable = null,
         [Description("Host-admitted environment-variable name containing the password that guards the restrictions; required with deny.")] string? permissionsPasswordEnvironmentVariable = null,
-        [Description("What the copy doesn't allow: printing, copying, changes.")] string[]? deny = null,
+        [Description("What the copy doesn't allow: printing, copying, changes. Screen readers keep access.")] string[]? deny = null,
         [Description("Host-admitted environment-variable name containing the owner password of a source that is already protected.")] string? passwordEnvironmentVariable = null,
         [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
         [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,

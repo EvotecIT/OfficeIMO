@@ -44,6 +44,15 @@ public sealed class PdfEditCommandTests : IDisposable {
     }
 
     [Fact]
+    public async Task APageLimitIsRefusedWhereItWouldNotApply() {
+        string output = Path("limited.pdf");
+        var result = await Run("page-numbers", Source(2), "--output", output, "--max-pages", "1");
+
+        Assert.Equal((int)OfficeImoToolExitCode.Usage, result.Exit);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
     public async Task AWatermarkIsWrittenAcrossTheChosenPages() {
         string source = Source(2), output = Path("marked.pdf");
         await Succeeds("watermark", source, "--output", output, "--text", "DRAFT", "--direction", "level", "--color", "red", "--pages", "last");
@@ -69,15 +78,17 @@ public sealed class PdfEditCommandTests : IDisposable {
         string source = Source(1), output = Path("protected.pdf");
         string open = Variable("reader-secret"), permissions = Variable("owner-secret");
         var result = await Succeeds("protect", source, "--output", output, "--open-password-env", open,
-            "--permissions-password-env", permissions, "--deny", "printing,changes");
+            "--permissions-password-env", permissions, "--deny", "printing,copying");
 
         Assert.DoesNotContain("-secret", result.Output + result.Error);
         Assert.ThrowsAny<Exception>(() => PdfDocument.Load(output).Inspect());
-        PdfDocumentSecurityInfo security = PdfDocument.Load(output, new PdfLoadOptions { Password = "reader-secret" }).Inspect().Security;
+        PdfDocumentSecurityInfo security = PdfDocument.Load(output, new PdfLoadOptions { Password = "reader-secret" }).InspectForViewing().Security;
         var allowed = security.AllowedStandardPermissions!.Value;
-        Assert.True(allowed.HasFlag(PdfStandardPermissions.CopyContents));
+        Assert.True(allowed.HasFlag(PdfStandardPermissions.ModifyContents));
         Assert.False(allowed.HasFlag(PdfStandardPermissions.Print));
-        Assert.False(allowed.HasFlag(PdfStandardPermissions.ModifyContents));
+        Assert.False(allowed.HasFlag(PdfStandardPermissions.CopyContents));
+        // Screen readers keep reading a PDF that denies copying.
+        Assert.True(allowed.HasFlag(PdfStandardPermissions.Accessibility));
 
         // A restriction that everybody who opens the PDF could lift isn't one.
         var unguarded = await Run("protect", source, "--output", Path("unguarded.pdf"), "--open-password-env", open, "--deny", "printing");

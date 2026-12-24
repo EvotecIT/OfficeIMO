@@ -49,13 +49,11 @@ public sealed partial class PdfDocumentStamper {
     /// <summary>Sizes the watermark for the smallest target page, because one watermark serves all of them.</summary>
     private void FitToPages(PdfWatermarkOptions watermark, double share) {
         const double smallestText = 6D, turnedLimit = 0.95D, probe = 20D;
-        PdfDocumentInfo info = _document.Inspect(watermark.CancellationToken);
-        IEnumerable<PdfPageInfo> targets = watermark.TargetPages is null ? info.Pages
-            : watermark.TargetPages.Resolve(info.PageCount).Distinct().Select(number => info.Pages[number - 1]);
-        PdfPageInteractionMap[] pages = targets.GroupBy(static page => (page.Width, page.Height, page.RotationDegrees))
-            .Select(group => _document.GetEditingInteractions(group.First().PageNumber)).ToArray();
+        IReadOnlyList<PdfPageLayoutInfo> layouts = _document.GetPageLayouts(null, watermark.CancellationToken);
+        PdfPageLayoutInfo[] pages = watermark.TargetPages is null ? layouts.ToArray()
+            : watermark.TargetPages.Resolve(layouts.Count).Select(number => layouts[number - 1]).ToArray();
         if (pages.Length == 0) return;
-        double pageWidth = pages.Min(static page => page.Width), pageHeight = pages.Min(static page => page.Height);
+        double pageWidth = pages.Min(static page => page.VisualWidth), pageHeight = pages.Min(static page => page.VisualHeight);
         double cosine = Math.Abs(Math.Cos(watermark.Rotation * Math.PI / 180D)), sine = Math.Abs(Math.Sin(watermark.Rotation * Math.PI / 180D));
         // The largest scale at which a turned box of this size stays on the page.
         double Turned(double width, double height) => sine < 1E-9D ? double.MaxValue

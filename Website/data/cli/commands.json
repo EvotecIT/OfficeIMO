@@ -5735,7 +5735,7 @@
         {
           "name": "--deny",
           "value": "printing,copying,changes",
-          "description": "What a protected copy doesn't allow: printing, copying, changes."
+          "description": "What a protected copy doesn't allow: printing, copying, changes. Screen readers keep access."
         },
         {
           "name": "--preserve-image-format",

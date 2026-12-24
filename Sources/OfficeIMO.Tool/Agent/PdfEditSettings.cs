@@ -85,7 +85,8 @@ internal sealed class PdfProtectionSettings {
         foreach (string item in Deny) {
             allowed &= ~(item.Trim().ToLowerInvariant() switch {
                 "printing" => PdfStandardPermissions.Print | PdfStandardPermissions.HighQualityPrint,
-                "copying" => PdfStandardPermissions.CopyContents | PdfStandardPermissions.Accessibility,
+                // Screen readers keep their access: PDF 2.0 deprecates taking it away.
+                "copying" => PdfStandardPermissions.CopyContents,
                 "changes" => PdfStandardPermissions.ModifyContents | PdfStandardPermissions.ModifyAnnotations |
                     PdfStandardPermissions.FillForms | PdfStandardPermissions.AssembleDocument,
                 _ => throw new AgentUsageException("deny accepts printing, copying and changes.")

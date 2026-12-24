@@ -76,6 +76,7 @@ Page numbers, watermarks, cropping, protection and repair refuse a signed PDF, b
 Passwords are read from environment variables, never from command-line values:
 
 ```shell
+export PDF_OPEN_PASSWORD='...'
 export PDF_OWNER_PASSWORD='...'
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
 officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD
@@ -87,7 +88,7 @@ $env:PDF_OWNER_PASSWORD = '...'
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
 ```
 
-`protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying` and `changes`; without `--open-password-env`, anybody can open the copy, and the permissions password guards the restrictions.
+`protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying` and `changes`; without `--open-password-env`, anybody can open the copy, and the permissions password guards the restrictions. Screen readers keep access to the text, also when copying is denied.
 
 Decryption needs the owner password. Other operations on protected documents keep the PDF engine's permission and signature rules.
 

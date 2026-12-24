@@ -27,7 +27,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static OperationArtifact EditPages(ValidatedRequest request, CancellationToken token) {
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, token);
-        PdfDocument document = PdfDocument.Load(input, request.PdfLoadOptions);
+        PdfDocument document = PdfDocument.Load(input, request.PdfLoadOptions, token);
         PdfMutationPlan plan = document.PlanMutation(request.Operation == OfficeWorkflowOperation.CropPages
             ? PdfMutationOperation.ModifyPageAttributes : PdfMutationOperation.ModifyPageContent, cancellationToken: token);
         // A crop could be appended behind a signature, but readers report the changed page as a broken signature.
@@ -49,12 +49,12 @@ public sealed partial class OfficeWorkflowRunner {
                 summary = "Watermark added.";
                 break;
             default:
-                document.Pages.ApplyAttributes([request.PageCrop!]);
+                document.Pages.ApplyAttributes([request.PageCrop!], token);
                 summary = "Pages cropped. The content outside the crop is hidden, not removed from the file.";
                 break;
         }
         token.ThrowIfCancellationRequested();
-        byte[] output = document.ToBytes();
+        byte[] output = document.ToBytes(cancellationToken: token);
         if (output.LongLength > request.Limits.MaxOutputBytes)
             throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The edited PDF exceeds the configured output limit.");
         PdfHealthSnapshot after = CreateHealthSnapshot(output, request.OutputPdfLoadOptions, token);

@@ -11,12 +11,15 @@ internal static class PdfPageText {
     /// <summary>Distance of page numbers from the page edge, in points.</summary>
     private const double PageNumberMargin = 28D;
 
+    /// <summary>Height of a line for each point of its size.</summary>
+    private const double LineHeight = 1.6D;
+
     /// <summary>Returns the size used, which is below the chosen one when the wording is long.</summary>
     internal static double AddPageNumbers(PdfDocument document, PdfPageNumberOptions options, OfficePageSelector? pages, CancellationToken cancellationToken = default) {
         options = options.Snapshot();
         PdfCreateOptions fonts = options.RenderingOptions ?? Fonts(options.Text) ?? new PdfCreateOptions();
         int pageCount = document.Inspect().PageCount;
-        string total = (options.StartNumber + pageCount - 1).ToString(CultureInfo.InvariantCulture);
+        string total = ((long)options.StartNumber + pageCount - 1).ToString(CultureInfo.InvariantCulture);
         string Number(string number) => options.Text.Replace("{total}", total).Replace("{n}", number);
         // Every page gets the size that fits the longest wording, so numbers on equally wide pages look the same.
         double perPoint = LineWidthPerPoint(Number(total), fonts);
@@ -24,11 +27,11 @@ internal static class PdfPageText {
         document.Stamp.Content((canvas, page) => {
             double width = page.Width.ToPoints(), height = page.Height.ToPoints();
             double margin = Math.Min(PageNumberMargin, Math.Min(width, height) / 10D);
-            double size = Math.Min(options.FontSize, (width - 2D * margin) * 0.98D / perPoint);
+            double size = Math.Min(options.FontSize, Math.Min((width - 2D * margin) * 0.98D / perPoint, (height - 2D * margin) / LineHeight));
             if (size < SmallestText) throw new ArgumentException("The wording of the page numbers is too long to fit on one line of the page. Use a shorter one.");
             smallest = Math.Min(smallest, size);
-            double lineHeight = size * 1.6D;
-            canvas.Text(Number((options.StartNumber + page.PageNumber - 1).ToString(CultureInfo.InvariantCulture)),
+            double lineHeight = size * LineHeight;
+            canvas.Text(Number(((long)options.StartNumber + page.PageNumber - 1).ToString(CultureInfo.InvariantCulture)),
                 OfficeLength.Points(margin), OfficeLength.Points(options.AtTop ? margin : height - margin - lineHeight),
                 OfficeLength.Points(width - 2D * margin), OfficeLength.Points(lineHeight),
                 fontSize: OfficeLength.Points(size), alignment: options.Alignment);
@@ -42,10 +45,33 @@ internal static class PdfPageText {
         document.Stamp.Watermark(options, cancellationToken);
     }
 
-    /// <summary>The standard fonts write Western European text only; other text needs an installed font to embed.</summary>
-    private static PdfCreateOptions? Fonts(string text) => text.All(static character => character < 128) ? null
-        : new PdfCreateOptions().UseEmbeddedFontFallbacksFromSystem(
-            PdfCreateOptions.DefaultDocumentFontFamilyFallback + ", " + PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback);
+    /// <summary>
+    /// The standard fonts write Western European text only. For anything else, takes installed fonts until every character
+    /// has one, whichever of the usual families happen to be installed.
+    /// </summary>
+    internal static PdfCreateOptions? Fonts(string text, Func<string, PdfEmbeddedFontFamily?>? find = null) {
+        find ??= static name => PdfEmbeddedFontFamily.TryFromSystem(name, out PdfEmbeddedFontFamily? family) ? family : null;
+        var missing = new List<string>();
+        for (TextElementEnumerator element = StringInfo.GetTextElementEnumerator(text); element.MoveNext();) {
+            string character = element.GetTextElement();
+            if (!PdfWinAnsiEncoding.CanEncode(character, out _) && !missing.Contains(character)) missing.Add(character);
+        }
+        if (missing.Count == 0) return null;
+        const string Families = PdfCreateOptions.DefaultDocumentFontFamilyFallback + ", " + PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback
+            + ", " + PdfCreateOptions.DefaultDocumentSymbolAndEmojiFontFamilyFallback;
+        var chosen = new List<PdfEmbeddedFontFallbackCandidate>();
+        foreach (string name in Families.Split(',').Select(static name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)) {
+            if (find(name) is not { } family) continue;
+            var candidate = new PdfEmbeddedFontFallbackCandidate(family);
+            var font = new PdfEmbeddedFontFallbackSet([candidate]);
+            if (missing.RemoveAll(character => font.PlanText(character).IsFullyCovered) == 0) continue;
+            chosen.Add(candidate);
+            if (missing.Count == 0) break;
+        }
+        var options = new PdfCreateOptions();
+        options.RegisterAutomaticFontFallbackCandidates(chosen, []);
+        return options;
+    }
 
     /// <summary>Width of the text on one line for each point of its size.</summary>
     private static double LineWidthPerPoint(string text, PdfCreateOptions fonts) {

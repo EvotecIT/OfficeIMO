@@ -79,7 +79,10 @@ internal sealed class PdfWorkflowArguments {
                 case "--permissions-password-env": Only(result.Operation, option, "protect"); permissionsPassword = Value(args, ref index, option); break;
                 case "--deny": Only(result.Operation, option, "protect"); deny = Value(args, ref index, option).Split(','); break;
                 case "--plan": Only(result.Operation, option, "repair"); result.PlanOnly = true; break;
-                case "--max-pages": maxPages = Integer(Value(args, ref index, option), option); break;
+                case "--max-pages":
+                    if (result.Operation is "page-numbers" or "watermark" or "crop" or "protect" or "repair")
+                        throw new AgentUsageException(option + " is not supported by " + result.Operation + ".");
+                    maxPages = Integer(Value(args, ref index, option), option); break;
                 case "--dpi": Only(result.Operation, option, "flatten", "ocr"); dpi = Number(Value(args, ref index, option), option); break;
                 case "--max-pixels-per-page": Only(result.Operation, option, "flatten", "ocr"); maxPixels = Long(Value(args, ref index, option), option); break;
                 case "--max-input-bytes": inputBytes = Long(Value(args, ref index, option), option); break;

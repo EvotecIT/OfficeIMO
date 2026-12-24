@@ -25,6 +25,7 @@ public sealed class PdfPageNumberOptions {
     internal PdfPageNumberOptions Snapshot() {
         if (Text is null || !Text.Contains("{n}", StringComparison.Ordinal))
             throw new ArgumentException("The wording of page numbers needs {n} where the number goes, for example \"Page {n} of {total}\".");
+        if (Text.Contains('\r') || Text.Contains('\n')) throw new ArgumentException("The wording of page numbers has to stay on one line.");
         if (StartNumber < 0) throw new ArgumentException("The first page number can't be negative.");
         if (double.IsNaN(FontSize) || FontSize is < PdfPageText.SmallestText or > 36D) throw new ArgumentException("Choose a page number size from 6 to 36 points.");
         if (Alignment is not (OfficeAlignment.Left or OfficeAlignment.Center or OfficeAlignment.Right)) throw new ArgumentException("Page numbers go left, center or right.");
