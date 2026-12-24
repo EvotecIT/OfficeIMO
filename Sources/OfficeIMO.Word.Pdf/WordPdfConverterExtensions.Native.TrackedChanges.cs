@@ -89,10 +89,10 @@ namespace OfficeIMO.Word.Pdf {
             if (deleted) {
                 properties.RemoveChildren(WordXml.W, "strike");
                 properties.RemoveChildren(WordXml.W, "dstrike");
-                AppendNativeMarkupProperty(properties, "strike", null);
+                AppendNativeMarkupProperty(properties, IsNativeMove(revision) ? "dstrike" : "strike", null);
             } else {
                 properties.RemoveChildren(WordXml.W, "u");
-                AppendNativeMarkupProperty(properties, "u", "single");
+                AppendNativeMarkupProperty(properties, "u", IsNativeMove(revision) ? "double" : "single");
             }
             MapNativeRevisionMarkupRun(sourceRun, markupRun);
             return markupRun;

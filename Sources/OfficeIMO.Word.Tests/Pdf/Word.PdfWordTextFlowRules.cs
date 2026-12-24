@@ -334,7 +334,8 @@ public partial class Word {
     }
 
     private static PdfPigDocument RenderTextFlow(string body, string styles,
-        string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15) {
+        string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
+        WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal") {
         const string ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
         const string relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         const string types = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -351,11 +352,14 @@ public partial class Word {
             Add("word/styles.xml", $"<w:styles {ns}>{styles}</w:styles>");
             Add("word/footnotes.xml", $"<w:footnotes {ns}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{footnotes}</w:footnotes>");
             Add("word/settings.xml", $"<w:settings {ns}><w:compat><w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"{compatibilityMode}\"/></w:compat></w:settings>");
-            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
+            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"{multiLevelType}\"/><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"{numberFormat}\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
             Add("word/document.xml", $"<w:document {ns}><w:body>{body}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
         }
         stream.Position = 0;
         using WordDocument document = WordDocument.Load(stream);
-        return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        var options = new WordPdfExportOptions { IncludePageNumbers = false };
+        if (markup.HasValue) options.Markup = markup.Value;
+        return PdfPigDocument.Open(document.ToPdf(options)
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 }
