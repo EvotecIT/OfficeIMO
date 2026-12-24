@@ -402,6 +402,14 @@ internal sealed class OfficeOpenTypeReader {
         return best;
     }
 
+    /// <summary>Reads the ten PANOSE classification digits, or null when the font has none.</summary>
+    internal byte[]? ReadPanose() {
+        if (!TryGetTable("OS/2", out int offset, out int length) || length < 42) return null;
+        var digits = new byte[10];
+        for (int index = 0; index < digits.Length; index++) digits[index] = (byte)(ReadUInt16(offset + 32 + (index & ~1)) >> ((index & 1) == 0 ? 8 : 0));
+        return digits;
+    }
+
     /// <summary>
     /// Whether the face is the bold or italic member of its family, from the OS/2 style flags or, without them, the
     /// head table's: the four faces PowerPoint and Word embed are told apart by these, not by weight.

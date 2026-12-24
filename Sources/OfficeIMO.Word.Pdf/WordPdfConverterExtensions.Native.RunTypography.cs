@@ -168,7 +168,7 @@ namespace OfficeIMO.Word.Pdf {
                 textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
-                ScriptFonts = ResolveNativeScriptFonts(paragraph, fontFamilies, nativeFontMap),
+                ScriptFonts = ResolveNativeScriptFonts(paragraph, fontFamilies, fontFamily, font, nativeFontMap),
                 MarkerColor = markerColor,
                 EffectiveFontSize = fontSize ?? nativeFontMap?.DefaultFontSize ?? resolvedNativeDefaults.FontSize,
                 TextSpacing = textSpacing,

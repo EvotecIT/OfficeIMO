@@ -265,8 +265,8 @@ internal static partial class PdfWriter {
                 double requestedWidth = Math.Max(1D, measuredPoints + horizontalPadding);
                 if (useSourceTextWidthUnits)
                     requestedWidth = Math.Ceiling(requestedWidth * 20D - 1e-9D) / 20D;
-                // Storing the width as a document length must not leave less room than the text itself takes.
-                if (style.AutoFitWidthUsesContentMinimum) requestedWidth += .001D;
+                // Document lengths are whole EMUs. Rounding the column and its two paddings must not leave less room than the text takes.
+                if (style.AutoFitWidthUsesContentMinimum) requestedWidth += 3D / 12700D;
                 double requestedPerColumn = requestedWidth / cell.ColumnSpan;
                 for (int c = cell.Column; c < cell.Column + cell.ColumnSpan && c < cols &&
                     (!automaticImportedPreferences || cell.ColumnSpan == 1); c++) {

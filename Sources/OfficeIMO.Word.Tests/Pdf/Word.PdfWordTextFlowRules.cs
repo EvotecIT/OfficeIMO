@@ -67,17 +67,31 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(14, 10)]
-    [InlineData(15, 9)]
-    public void SaveAsPdf_LineSpaceBelowTheLastLineRunsIntoTheFootnotesInWord2010Layout(int compatibilityMode, int linesOnFirstPage) {
-        // Six-line spacing leaves 57 pt below each line's text. The tenth line's text ends 634 pt down the page, above the note,
+    [InlineData(14, 10, "w:line=\"1440\" w:lineRule=\"auto\"")]
+    [InlineData(15, 9, "w:line=\"1440\" w:lineRule=\"auto\"")]
+    [InlineData(14, 10, "w:after=\"1150\"")]
+    [InlineData(15, 9, "w:after=\"1150\"")]
+    public void SaveAsPdf_SpaceBelowTheLastLineRunsIntoTheFootnotesInWord2010Layout(int compatibilityMode, int linesOnFirstPage, string spacing) {
+        // The spacing leaves 57 pt below each line's text. The tenth line's text ends 634 pt down the page, above the note,
         // while its spacing would end 690 pt down, below the note's start.
-        const string wide = "<w:pPr><w:spacing w:line=\"1440\" w:lineRule=\"auto\"/></w:pPr>";
+        string wide = $"<w:pPr><w:spacing {spacing}/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
             $"<w:p>{wide}<w:r><w:t>Line</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p>" + string.Concat(Enumerable.Repeat($"<w:p>{wide}<w:r><w:t>Line</w:t></w:r></w:p>", 12)),
             string.Format(TextFlowDefaults, string.Empty),
             footnotes: "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t>Notetext</w:t></w:r></w:p></w:footnote>", compatibilityMode: compatibilityMode);
         Assert.Equal(linesOnFirstPage, pdf.GetPage(1).GetWords().Count(word => word.Text.StartsWith("Line", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void SaveAsPdf_FootnoteSeparatorStaysOffTheLineGrid() {
+        // Lines are 40 pt high on the grid. The separator keeps its own line height, so its rule is less than a grid line above the note.
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>" +
+            "<w:docGrid w:type=\"lines\" w:linePitch=\"800\"/></w:sectPr></w:pPr><w:r><w:t>Line</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty),
+            footnotes: "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> Notetext</w:t></w:r></w:p></w:footnote>");
+        double rule = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()!.Value.Bottom).Single();
+        Assert.InRange(rule - TextFlowWord(pdf, "Notetext").Y, 20D, 32D);
     }
 
     [Fact]
@@ -375,6 +389,16 @@ public partial class Word {
         if (!OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem("Segoe UI Symbol", out _) || !OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem("Meiryo", out _)) return;
         using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>\u2610 Yes</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
         Assert.Contains("Symbol", pdf.GetPage(1).Letters.First(letter => letter.Value == "\u2610").FontName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ThaiTextShowsInAFontWithoutThaiLetters() {
+        // Windows installs Leelawadee UI for Thai; other systems have other Thai fonts.
+        if (!OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem("Leelawadee UI", out _)) return;
+        const string thai = "\u0E44\u0E17\u0E22";
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t>{thai}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(thai, string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Trim());
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Leelawadee", letter.FontName, StringComparison.Ordinal));
     }
 
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {

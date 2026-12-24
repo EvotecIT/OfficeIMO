@@ -68,6 +68,26 @@ public sealed class WordPdfScriptFontSelectionTests {
         Assert.Equal(expected, DrawnFonts(document));
     }
 
+    // The run's complex-script font has the letters, but only a run marked right-to-left or complex script uses it.
+    [Theory]
+    [InlineData(11, 5, "Arial")]
+    [InlineData(11, 9, "Courier New")]
+    [InlineData(4, 5, "Times New Roman")]
+    public void ArabicLettersTheRunFontLacksTakeTheFontOfItsClass(byte serifStyle, byte proportion, string expected) {
+        const string text = "\u0627\u0644 \u0627\u0644";
+        using WordDocument document = WordDocument.Create();
+        AddRun(document, text, new W.RunFonts { Ascii = Latin, HighAnsi = Latin, ComplexScript = HighAnsi });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', 'a'), 2, serifStyle, 5, proportion)));
+        foreach (string family in new[] { HighAnsi, "Arial", "Courier New", "Times New Roman" })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644')));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.All(pdf.GetPage(1).Letters, letter =>
+            Assert.Contains((letter.Value == " " ? Latin : expected).Replace(" ", string.Empty), letter.FontName!.Replace(" ", string.Empty), StringComparison.Ordinal));
+    }
+
     private static void AddRun(WordDocument document, string text, W.RunFonts fonts) =>
         document.AddParagraph(text).EditRun(run => run.RunProperties = new W.RunProperties(fonts));
 

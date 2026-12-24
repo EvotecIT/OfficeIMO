@@ -9,9 +9,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     public const string DefaultDocumentMultilingualFontFamilyFallback = "Arial Unicode MS, Microsoft YaHei, Yu Gothic, PingFang SC, Noto Sans CJK SC, Noto Sans CJK JP, Nirmala UI, Noto Sans Thaana, MV Boli, DejaVu Sans, Droid Sans Fallback, WenQuanYi Zen Hei, IPAGothic, IPA Gothic, Noto Sans Arabic, Noto Naskh Arabic, Arabic Typesetting, Traditional Arabic, Microsoft Uighur, Meiryo, Hiragino Sans GB, Microsoft JhengHei, Noto Sans CJK TC, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, MS Gothic, SimSun, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Sans KR";
 
-    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install.
+    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install, and Thai
+    // and Lao text with Leelawadee UI.
     private static readonly string InstalledMultilingualFontFamilyFallback =
-        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Times New Roman, DejaVu Sans,");
+        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Leelawadee UI, Times New Roman, DejaVu Sans,");
 
     /// <summary>
     /// Default installed symbol and emoji family candidates used by document converters for generated PDF text fallback runs.

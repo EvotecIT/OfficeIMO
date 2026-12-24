@@ -58,15 +58,18 @@ public static partial class WordPdfConverterExtensions {
         // Zero line units turn an inherited line-unit spacing off and leave the point value in charge.
         // Word uses the section's line-grid pitch even when this paragraph
         // disables snapping. Without an active grid one line unit is 12pt.
-        double unit = GetNativeSectionLineGridPitch(paragraph, defaults.NoteContentSection) ?? 12D;
+        double unit = GetNativeSectionLineGridPitch(paragraph, defaults.NoteContentSection) is > NativeUnspacedLineGridPitch and var pitch ? pitch : 12D;
         return (spacing.BeforeAuto != true && spacing.BeforeLines > 0 ? spacing.BeforeLines.Value / 100D * unit : null,
             spacing.AfterAuto != true && spacing.AfterLines > 0 ? spacing.AfterLines.Value / 100D * unit : null);
     }
 
+    // A line grid without a line pitch keeps every line at its own height. A twip, the smallest pitch, does the same.
+    private const double NativeUnspacedLineGridPitch = 1D / 20D;
+
     private static double? GetNativeSectionLineGridPitch(WordParagraph paragraph, WordSection? sourceSection = null) {
         OfficeXmlNode grid = (sourceSection ?? ResolveNativeFrameSourceParagraph(paragraph).GetBodySection())?.Node().WChild("docGrid") ?? default;
-        return grid.WAttr("type") is { } type && type != "default" &&
-            grid.WInt32("linePitch") is int pitch && pitch > 0 ? pitch / 20D : null;
+        return grid.WAttr("type") is { } type && type != "default"
+            ? grid.WInt32("linePitch") is int pitch && pitch > 0 ? pitch / 20D : NativeUnspacedLineGridPitch : null;
     }
 
     private static bool RenderNativeDocumentStartSpacing(INativePdfFlow pdf, WordParagraph paragraph, double spacingBefore) {
