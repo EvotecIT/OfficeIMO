@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -44,5 +45,18 @@ public sealed class PowerPointCustomGeometryLengthTests {
         PowerPointAutoShape restored = Assert.IsType<PowerPointAutoShape>(Assert.Single(saved.Slides[0].Shapes));
         Assert.False(restored.ContainsCustomGeometry);
         Assert.True(restored.ShapePropertiesElement(create: false).Child(drawing, "extLst").Child(drawing, "ext").Child(drawing, "custGeom").Exists);
+    }
+
+    [Fact]
+    public void CustomGeometryOutsideItsFrameExportsToPdf() {
+        using var document = PowerPointDocument.Create();
+        document.AddSlide().AddCustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(-20, 0),
+                OfficePathCommand.LineTo(130, 0), OfficePathCommand.LineTo(50, 140), OfficePathCommand.Close()),
+            OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(100));
+
+        using var pdf = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(pdf);
+
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-custom-geometry");
     }
 }

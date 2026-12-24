@@ -162,7 +162,7 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Validates the shared shape descriptor without creating a snapshot that the caller will discard.</summary>
-    private static void ValidateShapeDescriptor(OfficeShape shape, string? linkUri = null) {
+    private static void ValidateShapeDescriptor(OfficeShape shape, string? linkUri = null, bool allowPathOverflow = false) {
         Guard.NotNull(shape, nameof(shape));
         if (shape.Kind == OfficeShapeKind.Line) {
             Guard.NonNegative(shape.Width, nameof(shape.Width));
@@ -221,19 +221,19 @@ public sealed partial class PdfDocument {
                 var command = shape.PathCommands[i];
                 switch (command.Kind) {
                     case OfficePathCommandKind.MoveTo:
-                        ValidatePointInsideShape(command.Point, shape);
+                        ValidatePointInsideShape(command.Point, shape, allowPathOverflow);
                         break;
                     case OfficePathCommandKind.LineTo:
-                        ValidatePointInsideShape(command.Point, shape);
+                        ValidatePointInsideShape(command.Point, shape, allowPathOverflow);
                         break;
                     case OfficePathCommandKind.QuadraticBezierTo:
-                        ValidatePointInsideShape(command.ControlPoint1, shape);
-                        ValidatePointInsideShape(command.Point, shape);
+                        ValidatePointInsideShape(command.ControlPoint1, shape, allowPathOverflow);
+                        ValidatePointInsideShape(command.Point, shape, allowPathOverflow);
                         break;
                     case OfficePathCommandKind.CubicBezierTo:
-                        ValidatePointInsideShape(command.ControlPoint1, shape);
-                        ValidatePointInsideShape(command.ControlPoint2, shape);
-                        ValidatePointInsideShape(command.Point, shape);
+                        ValidatePointInsideShape(command.ControlPoint1, shape, allowPathOverflow);
+                        ValidatePointInsideShape(command.ControlPoint2, shape, allowPathOverflow);
+                        ValidatePointInsideShape(command.Point, shape, allowPathOverflow);
                         break;
                     case OfficePathCommandKind.Close:
                         break;
@@ -356,7 +356,7 @@ public sealed partial class PdfDocument {
                 Guard.NonNegative(item.X, nameof(drawing.Shapes));
                 Guard.NonNegative(item.Y, nameof(drawing.Shapes));
             }
-            ValidateShapeDescriptor(item.Shape);
+            ValidateShapeDescriptor(item.Shape, allowPathOverflow: allowClippedOverflow);
 
             if (!allowClippedOverflow
                 && (item.X + item.Shape.Width > drawing.Width || item.Y + item.Shape.Height > drawing.Height)) {

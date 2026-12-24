@@ -14,6 +14,10 @@ public static partial class PowerPointPdfConverterExtensions {
         // Notes and handout pages lay out within the page, so an explicit PdfOptions page size applies to them; validation
         // has already refused a page size for slide pages and any margins.
         if (!options.PdfOptions.HasExplicitPageSize) {
+            if (options.PageLayout is not (PowerPointPdfPageLayout.NotesPages or PowerPointPdfPageLayout.Handouts)
+                && (presentation.SlideSize.Width.ToPoints() <= 0D || presentation.SlideSize.Height.ToPoints() <= 0D)) {
+                throw new InvalidDataException("The presentation has an invalid slide size.");
+            }
             pdfOptions.PageSetup.Size = options.PageLayout switch {
                 PowerPointPdfPageLayout.NotesPages => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
                 PowerPointPdfPageLayout.Handouts => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
