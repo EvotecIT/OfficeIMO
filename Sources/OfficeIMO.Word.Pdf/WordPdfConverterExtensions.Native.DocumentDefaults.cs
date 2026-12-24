@@ -8,6 +8,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeBookmarkTargets? BookmarkTargets { get; init; }
             public WordSection? NoteContentSection { get; init; }
             public string? NoteBodyLabel { get; init; }
+            /// <summary>Whether the text is the separator above the notes, which Word keeps off the document grid.</summary>
+            public bool IsNoteSeparator { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
             public double? EquationWidth { get; init; }
             public NativeRunFontFamilies FontFamilies { get; init; }

@@ -83,6 +83,18 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_FootnoteSeparatorStaysOffTheLineGrid() {
+        // Lines are 40 pt high on the grid. The separator keeps its own line height, so its rule is less than a grid line above the note.
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>" +
+            "<w:docGrid w:type=\"lines\" w:linePitch=\"800\"/></w:sectPr></w:pPr><w:r><w:t>Line</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty),
+            footnotes: "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> Notetext</w:t></w:r></w:p></w:footnote>");
+        double rule = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()!.Value.Bottom).Single();
+        Assert.InRange(rule - TextFlowWord(pdf, "Notetext").Y, 20D, 32D);
+    }
+
+    [Fact]
     public void SaveAsPdf_NumberingLevelWithEmptyTextShowsNoNumber() {
         using PdfPigDocument pdf = RenderTextFlow(
             "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",

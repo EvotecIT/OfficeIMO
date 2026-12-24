@@ -153,9 +153,9 @@ public static partial class WordPdfConverterExtensions {
                 ? PdfCore.PdfFootnotePlacement.BeneathText : PdfCore.PdfFootnotePlacement.BottomOfPage,
             ReserveContinuationNoticeSpaceOnFinalPage = notice.Exists && !UsesModernNativeWordLayout(section._document),
             Separator = content => RenderNativeNoteStory(content, separator, section,
-                notes, options, defaults, fonts, label: null),
+                notes, options, defaults with { IsNoteSeparator = true }, fonts, label: null),
             ContinuationSeparator = content => RenderNativeNoteStory(content, continuation,
-                section, notes, options, defaults, fonts, label: null)
+                section, notes, options, defaults with { IsNoteSeparator = true }, fonts, label: null)
         };
         if (notice.Exists) noteOptions.ContinuationNotice = content => RenderNativeNoteStory(content,
             notice, section, notes, options, defaults, fonts, label: null);
