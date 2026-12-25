@@ -22,6 +22,12 @@ public sealed class PdfPageLabelRange {
         Prefix = prefix;
     }
 
+    /// <summary>A rule for one page numbered zero, which PDF numbering styles cannot count.</summary>
+    internal static PdfPageLabelRange ForPageZero(int startPageNumber, string? prefix) =>
+        new(startPageNumber, PdfPageNumberStyle.Arabic, 1, prefix + "0") { IsPageZero = true };
+
+    internal bool IsPageZero { get; private set; }
+
     /// <summary>One-based document page number where this label rule begins.</summary>
     public int StartPageNumber { get; }
 

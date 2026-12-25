@@ -83,8 +83,8 @@ public sealed partial class PdfCreateOptions {
             throw new System.ArgumentException("PDF footer offset must be a non-negative finite value.");
         }
 
-        if (PageNumberStart < 1) {
-            throw new System.ArgumentException("PDF page number start must be a positive value.");
+        if (PageNumberStart < 0) {
+            throw new System.ArgumentException("PDF page number start must not be negative.");
         }
 
         if (HasFooterContent && FooterOffsetY.ToPoints() > MarginBottom.ToPoints()) {

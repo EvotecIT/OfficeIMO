@@ -136,6 +136,13 @@ public sealed partial class PdfCreateOptions {
     }
     internal bool HasExplicitPageNumberStart => _hasExplicitPageNumberStart;
 
+    /// <summary>Starts at a number that a source document declares, which can be zero for an uncounted title page.</summary>
+    internal void SetDocumentPageNumberStart(int start) {
+        if (start < 0) throw new System.ArgumentOutOfRangeException(nameof(start), "A document's page number start must not be negative.");
+        _pageNumberStart = start;
+        _hasExplicitPageNumberStart = true;
+    }
+
     /// <summary>Visible numbering style for generated page tokens. Default Arabic.</summary>
     public PdfPageNumberStyle PageNumberStyle {
         get => _pageNumberStyle;

@@ -101,4 +101,18 @@ public partial class Word {
         Assert.InRange(TextFlowWord(pdf, "FIRST").Y - TextFlowWord(pdf, "SECOND").Y, advance - 1D, advance + 2D);
     }
 
+    // Reports number their title page 0 so that the text starts on page 1.
+    [Fact]
+    public void SaveAsPdf_PageNumbersCanStartAtZero() {
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new W.PageNumberType { Start = 0 }, true));
+        document.PageSetup.Footer.AddParagraph().AddField(WordFieldType.Page);
+        document.AddParagraph("TITLE");
+        document.AddPageBreak();
+        document.AddParagraph("TEXT");
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+
+        Assert.Equal(new[] { "0", "1" }, pdf.GetPages().Select(page => page.GetWords().OrderBy(word => word.BoundingBox.Bottom).First().Text));
+    }
 }
