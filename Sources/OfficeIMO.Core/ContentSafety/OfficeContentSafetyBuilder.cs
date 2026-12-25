@@ -10,6 +10,7 @@ internal sealed class OfficeContentSafetyBuilder {
     private readonly string _format;
     private readonly OfficeContentSafetyOptions _options;
     private readonly OfficeContentInstructionBudget _instructionBudget;
+    private readonly OfficeContentInstructionBudget _readTextBudget = new OfficeContentInstructionBudget();
     private readonly List<OfficeContentSafetyFinding> _findings = new List<OfficeContentSafetyFinding>();
     private readonly List<OfficeTextIntegrityFinding> _textIntegrity = new List<OfficeTextIntegrityFinding>();
     private readonly List<string> _diagnostics = new List<string>();
@@ -55,7 +56,7 @@ internal sealed class OfficeContentSafetyBuilder {
         EnsureCanCharge(text.Length);
         EnsureFindingCapacity();
         OfficeContentInstructionAnalysis? analysis = _options.DetectInstructionLikeText
-            ? Analyze(text, readText ?? text) : null;
+            ? Analyze(text, readText) : null;
         if (analysis?.IsComplete == false && !_diagnostics.Contains("CONTENT_INSTRUCTION_SCAN_INCOMPLETE"))
             AddDiagnostic("CONTENT_INSTRUCTION_SCAN_INCOMPLETE");
         IReadOnlyList<string> instructionSignals = analysis?.Signals ?? Array.Empty<string>();
@@ -71,13 +72,16 @@ internal sealed class OfficeContentSafetyBuilder {
             readText);
     }
 
-    // A program can join the lines that a reader sees apart, so the exact text counts too when the lines show nothing.
-    private OfficeContentInstructionAnalysis Analyze(string text, string readText) {
+    // A program can join the lines that a reader sees apart, so the signals of both texts count.
+    private OfficeContentInstructionAnalysis Analyze(string text, string? readText) {
+        OfficeContentInstructionAnalysis exact = OfficeContentInstructionDetector.Analyze(text, _options.MaxCharacters, _instructionBudget);
+        if (readText == null || readText == text) return exact;
         // The added line breaks are not part of the source, so they do not count towards its limit.
         int maximum = (int)Math.Min(int.MaxValue, (long)_options.MaxCharacters + readText.Length - text.Length);
-        OfficeContentInstructionAnalysis analysis = OfficeContentInstructionDetector.Analyze(readText, maximum, _instructionBudget);
-        return analysis.Signals.Count > 0 || !analysis.IsComplete || readText == text
-            ? analysis : OfficeContentInstructionDetector.Analyze(text, _options.MaxCharacters, _instructionBudget);
+        // A budget of its own, so that reading the lines never leaves less for the exact text of a later finding.
+        OfficeContentInstructionAnalysis lines = OfficeContentInstructionDetector.Analyze(readText, maximum, _readTextBudget);
+        return new OfficeContentInstructionAnalysis(
+            exact.Signals.Union(lines.Signals, StringComparer.Ordinal).ToArray(), exact.IsComplete && lines.IsComplete);
     }
 
     internal OfficeContentSafetyFinding AddWithInstructionSignals(
@@ -128,14 +132,16 @@ internal sealed class OfficeContentSafetyBuilder {
             risk,
             location,
             evidence,
-            Preview(readText ?? text, _options.MaxPreviewCharacters),
+            Preview(text, _options.MaxPreviewCharacters),
             text.Length,
             contentHash,
             instructionLike,
             instructionSignals,
             cleanupCapability);
-        readText ??= text;
-        if (readText.Length <= MaxInspectedTextCharacters) finding.InspectedText = readText;
+        if (text.Length <= MaxInspectedTextCharacters) {
+            finding.InspectedText = text;
+            finding.InspectedReadText = readText;
+        }
         _findings.Add(finding);
 
         if (inspectTextIntegrityEvidence) InspectTextIntegrity(location, text, OfficeContentCleanupCapability.ReportOnly);
