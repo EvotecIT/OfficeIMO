@@ -18,7 +18,7 @@ Open Markdown work is tracked in the repository [roadmap](ROADMAP.md).
 | --- | --- |
 | CommonMark smoke fixtures | 317 of 652 official CommonMark `0.31.2` examples pinned as smoke fixtures |
 | CommonMark full inventory | 652 of 652 official CommonMark `0.31.2` examples match; 0 failures. Every example is a test, with and without a syntax tree and with CRLF line endings |
-| CommonMark examples in the GFM profile | 642 of 652 match; six differ because of the GitHub tag filter and four because bare URLs and email addresses are links |
+| GFM full specification | 654 of 672 official GFM `0.29` examples match. Nine are written without the tag filter or bare autolinks, which the profile turns on; nine expect nested strong tags to be merged, which the profile keeps as CommonMark does |
 | GFM smoke fixtures | 52 cmark-gfm extension smoke fixtures plus focused OfficeIMO supplements for upstream ignored-autolink crash and query/fragment autolink regressions |
 | GFM generated inventory | 52 tracked GFM fixtures; 52 passing, 0 failing |
 | Engine ownership | `OfficeIMO.Markdown` owns parsing, semantic AST, syntax tree, writing, source edits, and HTML projection |

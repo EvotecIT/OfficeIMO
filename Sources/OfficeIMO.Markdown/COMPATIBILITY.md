@@ -25,7 +25,7 @@ The default profile enables OfficeIMO conveniences such as typed image blocks, c
 ## Current standards evidence
 
 - All 652 CommonMark 0.31.2 examples run as tests in the CommonMark profile, with and without a syntax tree; 317 of them also pin the syntax tree.
-- The GitHub Flavored Markdown profile matches 642 of the 652 CommonMark examples. The other ten differ because GitHub filters `script`, `style` and `textarea` tags and links bare URLs and email addresses.
+- All 672 GitHub Flavored Markdown 0.29 examples run as tests in the GFM profile and 654 match. Nine of the others are examples written without the tag filter or bare autolinks, which the profile turns on, and nine expect nested strong tags to be merged, which the profile keeps as CommonMark does.
 - The generated full CommonMark inventory reports all 652 examples matching.
 - The generated GFM inventory reports 52 tracked fixtures and 52 passing.
 - Focused tests cover syntax spans, native projection, source edits, HTML rendering, Markdown writing, profiles, extensions, diagnostics, and round trips.

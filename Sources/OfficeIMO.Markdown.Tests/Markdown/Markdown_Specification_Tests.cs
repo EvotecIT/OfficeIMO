@@ -5,33 +5,31 @@ using Xunit;
 namespace OfficeIMO.Tests.MarkdownSuite;
 
 /// <summary>
-/// Runs every example of the CommonMark specification through both profiles, with and without a syntax tree.
+/// Runs every example of the CommonMark and GitHub Flavored Markdown specifications through the profile named
+/// after it, with and without a syntax tree.
 /// </summary>
 public sealed class Markdown_Specification_Tests {
-    private static readonly Lazy<IReadOnlyDictionary<int, SpecificationExample>> CommonMarkExamples = new(LoadCommonMarkExamples);
+    private static readonly Lazy<IReadOnlyDictionary<int, SpecificationExample>> CommonMarkExamples =
+        new(() => LoadExamples("CommonMark", "commonmark-0.31.2-spec.json"));
+    private static readonly Lazy<IReadOnlyDictionary<int, SpecificationExample>> GitHubExamples =
+        new(() => LoadExamples("GitHubFlavoredMarkdown", "gfm-0.29-spec.json"));
 
-    /// <summary>
-    /// CommonMark examples the GitHub profile renders differently on purpose, because GitHub Flavored Markdown
-    /// extends CommonMark there.
-    /// </summary>
+    /// <summary>GitHub Flavored Markdown examples the GitHub profile renders differently on purpose.</summary>
     private static readonly IReadOnlyDictionary<int, string> GitHubDifferences = CreateGitHubDifferences();
 
     private static IReadOnlyDictionary<int, string> CreateGitHubDifferences() {
-        const string tagFilter = "The tag filter escapes script, style and textarea tags.";
-        const string autolink = "A bare URL or email address is a link.";
-        return new Dictionary<int, string> {
-            [170] = tagFilter,
-            [171] = tagFilter,
-            [172] = tagFilter,
-            [173] = tagFilter,
-            [176] = tagFilter,
-            [178] = tagFilter,
-            [602] = autolink,
-            [608] = autolink,
-            [611] = autolink,
-            [612] = autolink
-        };
+        const string tagFilter = "The example is written without the tag filter, which the profile turns on.";
+        const string autolink = "The example is written without bare autolinks, which the profile turns on.";
+        const string nestedStrong = "cmark-gfm merges nested strong tags when it writes HTML; the profile keeps them, as CommonMark does.";
+        var differences = new Dictionary<int, string>();
+        foreach (int number in new[] { 140, 141, 142, 145, 147 }) differences.Add(number, tagFilter);
+        foreach (int number in new[] { 398, 426, 434, 435, 436, 473, 474, 475, 477 }) differences.Add(number, nestedStrong);
+        foreach (int number in new[] { 610, 616, 619, 620 }) differences.Add(number, autolink);
+        return differences;
     }
+
+    public static IEnumerable<object[]> GitHubExampleNumbers() =>
+        GitHubExamples.Value.Values.Select(example => new object[] { example.Example, example.Section });
 
     public static IEnumerable<object[]> CommonMarkExampleNumbers() =>
         CommonMarkExamples.Value.Values.Select(example => new object[] { example.Example, example.Section });
@@ -57,17 +55,17 @@ public sealed class Markdown_Specification_Tests {
     }
 
     [Theory]
-    [MemberData(nameof(CommonMarkExampleNumbers))]
-    public void GitHub_Profile_Renders_Every_CommonMark_Example_Except_Its_Extensions(int number, string section) {
+    [MemberData(nameof(GitHubExampleNumbers))]
+    public void GitHub_Profile_Renders_Every_Specification_Example_Except_Listed_Differences(int number, string section) {
         Assert.NotEmpty(section);
-        SpecificationExample example = CommonMarkExamples.Value[number];
+        SpecificationExample example = GitHubExamples.Value[number];
         string expected = MarkdownSpecHtml.Normalize(example.Html);
         string actual = RenderGitHub(MarkdownDocument.Parse(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
         string withoutSyntaxTree = RenderGitHub(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
 
         Assert.Equal(actual, withoutSyntaxTree);
         if (GitHubDifferences.TryGetValue(number, out string? reason)) {
-            Assert.False(expected == actual, "Example " + number + " now matches CommonMark; remove it from the list: " + reason);
+            Assert.False(expected == actual, "Example " + number + " now matches; remove it from the list: " + reason);
         } else {
             Assert.Equal(expected, actual);
         }
@@ -144,8 +142,8 @@ public sealed class Markdown_Specification_Tests {
         return MarkdownSpecHtml.Normalize(document.ToHtml(options));
     }
 
-    private static IReadOnlyDictionary<int, SpecificationExample> LoadCommonMarkExamples() {
-        string path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Markdown", "Fixtures", "CommonMark", "commonmark-0.31.2-spec.json");
+    private static IReadOnlyDictionary<int, SpecificationExample> LoadExamples(string folder, string file) {
+        string path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Markdown", "Fixtures", folder, file);
         var examples = JsonSerializer.Deserialize<List<SpecificationExample>>(File.ReadAllText(path), new JsonSerializerOptions {
             PropertyNameCaseInsensitive = true
         });
