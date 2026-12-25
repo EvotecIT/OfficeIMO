@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Enumerates visible runs as <see cref="GetRuns()"/> does. An inline content control that
         /// <paramref name="expansion"/> selects yields the runs it holds, nested controls included, instead of one object
-        /// for the whole control; a picture control always yields one object.
+        /// for the whole control.
         /// </summary>
         internal IEnumerable<WordParagraph> GetRuns(WordContentControlExpansion expansion) {
             OfficeXmlNode paragraph = ParagraphNode;
@@ -31,7 +31,7 @@ namespace OfficeIMO.Word {
             // containing field markers itself. Replaying the paragraph prefix here would lose a
             // separator already processed before the control in the same paragraph.
             return EnumerateVisibleRuns(ParagraphNode, content, default, new WordComplexFieldRunVisibility(),
-                WordContentControlExpansion.AllButPictures, depth: 0);
+                WordContentControlExpansion.All, depth: 0);
         }
 
         private IEnumerable<WordParagraph> EnumerateVisibleRuns(OfficeXmlNode paragraph, OfficeXmlNode container,

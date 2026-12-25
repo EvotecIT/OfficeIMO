@@ -413,7 +413,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
-                var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None).ToList();
+                var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.All : WordContentControlExpansion.Pictures).ToList();
                 List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(para.Node());
                 IReadOnlyList<WordEquationOccurrence> equations = VisibleEquations(htmlDoc, para, options);
                 // The equations covering each paragraph child, built once instead of filtered for every run.
@@ -1134,7 +1134,7 @@ namespace OfficeIMO.Word.Html {
                 var nav = CreateOutputElement(htmlDoc, "nav");
                 SetOutputAttribute(nav, "class", "toc", "TableOfContents:class");
                 string title = tableOfContent.TitleParagraph is { } titleParagraph
-                    ? VisibleText(htmlDoc, titleParagraph.GetRuns(WordContentControlExpansion.AllButPictures), options)
+                    ? VisibleText(htmlDoc, titleParagraph.GetRuns(WordContentControlExpansion.All), options)
                     : string.Empty;
                 if (!string.IsNullOrWhiteSpace(title)) {
                     var heading = CreateOutputElement(htmlDoc, "p");
@@ -1156,7 +1156,7 @@ namespace OfficeIMO.Word.Html {
                     if (level < minLevel || level > maxLevel) continue;
                     OfficeXmlNode headingElement = headingParagraph.Node();
                     if (!listedHeadings.Add(headingElement)) continue;
-                    string text = VisibleText(htmlDoc, headingParagraph.GetRuns(WordContentControlExpansion.AllButPictures), options).Trim();
+                    string text = VisibleText(htmlDoc, headingParagraph.GetRuns(WordContentControlExpansion.All), options).Trim();
                     if (text.Length == 0) continue;
 
                     while (stack.Count > 1 && stack[stack.Count - 1].Level > level) stack.RemoveAt(stack.Count - 1);
@@ -1215,7 +1215,7 @@ namespace OfficeIMO.Word.Html {
             string? exportFont = string.IsNullOrWhiteSpace(options.FontFamily) ? null : options.FontFamily;
             double ParagraphSingleLineRatio(WordParagraph para) {
                 var expansion = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent
-                    ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None;
+                    ? WordContentControlExpansion.All : WordContentControlExpansion.Pictures;
                 if (options.IncludeFontStyles) {
                     return WordLineHeight.GetParagraphSingleLineRatio(para,
                         exportFont == null ? null : run => run?.FontFamily ?? exportFont, expansion);

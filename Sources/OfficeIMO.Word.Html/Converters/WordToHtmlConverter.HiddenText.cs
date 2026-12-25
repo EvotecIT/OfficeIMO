@@ -53,7 +53,7 @@ namespace OfficeIMO.Word.Html {
             // Runs leave out Office Math, so an equation is checked on the paragraph itself.
             if (paragraph._document.EquationOccurrences(paragraph.Node()).Any(item => !IsHiddenEquation(item))) return false;
             var expansion = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent
-                ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None;
+                ? WordContentControlExpansion.All : WordContentControlExpansion.Pictures;
             foreach (WordParagraph run in paragraph.GetRuns(expansion)) {
                 if (options.IncludeComments && run.RunNode().WChild("commentReference").Exists) return false;
                 bool hasContent = (options.ContentControlPolicy == WordContentControlExportPolicy.FormControls &&
@@ -75,7 +75,7 @@ namespace OfficeIMO.Word.Html {
 
         private static IEnumerable<WordParagraph> ExpandedStoryRuns(IEnumerable<WordParagraph> paragraphs) =>
             paragraphs.Distinct(ParagraphElementComparer.Instance)
-                .SelectMany(p => p.GetRuns(WordContentControlExpansion.AllButPictures));
+                .SelectMany(p => p.GetRuns(WordContentControlExpansion.All));
 
         private static IEnumerable<WordParagraph> VisibleRuns(IDocument htmlDoc, IEnumerable<WordParagraph> runs, WordHtmlExportOptions options) {
             foreach (WordParagraph run in runs) {
