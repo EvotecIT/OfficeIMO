@@ -164,7 +164,10 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode source = paragraph.Node();
         OfficeXmlNode parent = source.IsNone ? default : source.Parent;
         bool inBody = parent.IsW("body");
-        if (!(inBody || parent.IsW("hdr") || parent.IsW("ftr")) || ResolveNativeParagraphFrame(paragraph).IsNone) return false;
+        // Header and footer stories lay out the paragraphs of a content control as their own.
+        OfficeXmlNode story = parent;
+        while (story.IsW("sdtContent")) story = story.Parent.Parent;
+        if (!(inBody || story.IsW("hdr") || story.IsW("ftr")) || ResolveNativeParagraphFrame(paragraph).IsNone) return false;
         if (source.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak))
             return false;
         if (!IsNativeFrameContextSupported(paragraph)) return false;

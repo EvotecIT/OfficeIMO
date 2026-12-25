@@ -68,13 +68,14 @@ namespace OfficeIMO.Word.Pdf {
 
         // Page-number galleries and other paragraph-only block content controls
         // contribute their paragraphs to the flat header/footer projection.
-        private static List<WordElement> ExpandNativeHeaderFooterStructuredBlocks(WordHeaderFooter headerFooter) {
+        private static List<WordElement> ExpandNativeHeaderFooterStructuredBlocks(WordHeaderFooter headerFooter, bool keepBound = false) {
             return headerFooter.Elements.SelectMany(Expand).ToList();
 
             // A control can hold other controls at any depth, and a page number in any of them counts.
             IEnumerable<WordElement> Expand(WordElement element) =>
                 element is WordStructuredDocumentTag tag && tag.SdtBlockNode() is { Exists: true } block &&
-                IsNativeParagraphOnlyRunningBlock(block)
+                IsNativeParagraphOnlyRunningBlock(block) &&
+                !(keepBound && TryGetNativeStructuredBlockPropertyValue(headerFooter.Document, block, out _))
                     ? GetNativeStructuredBlockElements(headerFooter.Document, block).SelectMany(Expand)
                     : new[] { element };
         }
