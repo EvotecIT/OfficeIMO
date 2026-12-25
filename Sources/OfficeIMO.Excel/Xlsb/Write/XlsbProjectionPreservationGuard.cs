@@ -64,13 +64,14 @@ internal sealed class XlsbProjectionPreservationGuard {
         return true;
     }
 
-    // Drawings, header pictures and threaded comments are the same parts in both formats, so the rewrite can write them again.
+    // Drawings, header pictures, threaded comments and links to other workbooks have writers for both formats, so the rewrite can write them again.
     private static HashSet<ExcelPartRef> FindRewrittenGraphs(ExcelDocument document) {
         var result = new HashSet<ExcelPartRef>();
         var queue = new Queue<ExcelPartRef>(ExcelPartRef.WorksheetParts(document).SelectMany(worksheet => worksheet.Parts)
-            .Concat(ExcelPartRef.Workbook(document).Parts.Where(pair => pair.Part.Kind == ExcelPartKind.WorkbookPeople))
+            .Concat(ExcelPartRef.Workbook(document).Parts.Where(pair => pair.Part.Kind is ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook))
             .Select(pair => pair.Part)
-            .Where(part => part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPeople));
+            .Where(part => part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPeople
+                or ExcelPartKind.ExternalWorkbook));
         while (queue.Count > 0) {
             ExcelPartRef part = queue.Dequeue();
             if (!result.Add(part)) continue;
@@ -115,7 +116,7 @@ internal sealed class XlsbProjectionPreservationGuard {
         OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
         return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
             writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames, normalizeChartNames), writer),
-            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.WorkbookPeople) : null);
+            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook) : null);
     }
 
 }

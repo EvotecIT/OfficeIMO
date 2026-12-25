@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
             XlsbExternalSheetReference externalSheet = externalSheetReferences[externalSheetIndex];
             if (externalSheet.SupportingLinkIndex >= selfSupportingLinks.Count
                 || !selfSupportingLinks[checked((int)externalSheet.SupportingLinkIndex)]) {
-                reason = "an external workbook or non-self supporting link";
+                // The general formula reader spells references to other workbooks.
                 return false;
             }
             if (externalSheet.FirstSheetIndex == -1 || externalSheet.LastSheetIndex == -1) {

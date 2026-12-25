@@ -94,6 +94,30 @@ internal static partial class XlsbWorkbookReader {
         }
     }
 
+    /// <summary>Decodes the links to other workbooks before the formulas that refer to them. A link that can't be decoded stays in its native part.</summary>
+    private static void ReadExternalLinks(XlsbPackagePartReader parts, string workbookPartName, IReadOnlyDictionary<string, XlsbPackageRelationship> relationships,
+        XlsbImportOptions options, XlsbWorkbook workbook, XlsbRecordReadBudget recordBudget) {
+        foreach (string? id in workbook.SupportingLinkIds) {
+            if (id == null || workbook.ExternalLinks.Exists(link => link.RelationshipId == id)) continue;
+            string partName = workbookPartName;
+            try {
+                if (!relationships.TryGetValue(id, out XlsbPackageRelationship? relationship) || relationship.IsExternal || relationship.Type != XlsbExternalLinkCodec.RelationshipType) {
+                    throw new InvalidDataException($"the relationship '{id}' is missing or of another type.");
+                }
+                partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
+                XlsbExternalLink link = XlsbExternalLinkCodec.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
+                link.PartName = partName;
+                link.RelationshipId = id;
+                link.Number = workbook.ExternalLinks.Count + 1;
+                link.Relationships = parts.ReadRelationships(partName, options.CancellationToken).Values.ToArray();
+                workbook.ExternalLinks.Add(link);
+            } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or ArgumentException) {
+                workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-external-link-preserved", OfficeDiagnosticSeverity.Warning,
+                    $"Kept external link part '{partName}' native because it could not be decoded: {exception.Message}", partName));
+            }
+        }
+    }
+
     private static void ReadPrinterSettings(XlsbPackagePartReader parts, string sheetPartName, XlsbSheet sheet, XlsbImportOptions options, XlsbWorkbook workbook) {
         if (sheet.PageSetup?.PrinterSettingsRelationshipId is not string id) return;
         sheet.PrinterSettingsPartName = XlsbPackagePartReader.ResolveTarget(sheetPartName, sheet.Relationships[id].Target);

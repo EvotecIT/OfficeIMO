@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
         });
 
         /// <summary>The externalReference entries of the workbook, numbered as formulas number them, with their parts.</summary>
-        private List<(int Index, ExcelPartRef Part)> ExternalLinkParts() {
+        internal List<(int Index, ExcelPartRef Part)> ExternalLinkParts() {
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             var parts = new List<(int, ExcelPartRef)>();

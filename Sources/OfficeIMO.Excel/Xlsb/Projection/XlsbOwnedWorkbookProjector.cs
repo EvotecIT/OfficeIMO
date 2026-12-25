@@ -48,6 +48,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (firstSheet != 0) view.SetUInt32Attribute("firstSheet", (uint)firstSheet);
             }
             OfficeXmlNode sheets = XlsbWorkbookMarkup.Add(workbook, "sheets");
+            WriteExternalLinks(package, workbook, native);
 
             ExcelDeferredSharedStrings strings = ExcelDeferredSharedStrings.Load(package, partName: null)!;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -122,6 +123,21 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             int? LookupSharedString(string text) {
                 int index = strings.IndexOf(text);
                 return index < 0 ? null : index;
+            }
+        }
+
+        private static void WriteExternalLinks(OfficeOpcEditablePackage package, OfficeXmlNode workbook, XlsbWorkbook native) {
+            if (native.ExternalLinks.Count == 0) return;
+            OfficeXmlNode references = XlsbWorkbookMarkup.Add(workbook, "externalReferences");
+            foreach (XlsbExternalLink link in native.ExternalLinks) {
+                string relativeName = "externalLinks/externalLink" + link.Number.ToString(CultureInfo.InvariantCulture) + ".xml", partName = "/xl/" + relativeName;
+                package.CreateBinaryPart(partName, XlsbExternalLinkCodec.ProjectedContentType, link.Markup);
+                foreach (Package.XlsbPackageRelationship relationship in link.Relationships) {
+                    package.AddRelationship(partName, relationship.Type, relationship.Target, external: true, id: relationship.Id);
+                }
+                native.ProjectionPartUris[link.PartName] = partName;
+                XlsbWorksheetMarkup.Append(references, "externalReference").SetAttribute(Relationships, "id",
+                    package.AddRelationship(WorkbookPart, XlsbExternalLinkCodec.RelationshipType, relativeName));
             }
         }
 

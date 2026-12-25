@@ -114,6 +114,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 workbook, recordBudget);
             ParseWorkbookPart(parts.ReadPart(workbookPartName!, cancellationToken), workbookPartName!, resolved, workbook,
                 recordBudget);
+            ReadExternalLinks(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
 
             if (workbook.Sheets.Count == 0) {
                 throw new InvalidDataException("The XLSB workbook contains no worksheet bundle records.");
@@ -318,6 +319,9 @@ namespace OfficeIMO.Excel.Xlsb {
                         workbook.AddSupportingLink(true);
                         break;
                     case BrtSupBookSrc:
+                        // The record names the External Link part, which is read next.
+                        workbook.AddSupportingLink(false, new XlsbBinaryCursor(record.Data).ReadWideString(options, 255));
+                        break;
                     case BrtSupSame:
                     case BrtSupAddin:
                         workbook.AddSupportingLink(false);

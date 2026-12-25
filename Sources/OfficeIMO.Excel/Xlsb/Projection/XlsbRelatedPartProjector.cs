@@ -59,6 +59,11 @@ internal sealed class XlsbRelatedPartProjector {
     /// </summary>
     internal static void MapRelatedParts(ExcelDocument document, XlsbWorkbook workbook) {
         MapInOrder(workbook, workbook.PersonParts.Select(static part => part.PartName), ExcelPartRef.Workbook(document).PartsOfKind(ExcelPartKind.WorkbookPeople));
+        // Links follow the order of their numbers. With one left out, the positions no longer say which is which.
+        ExcelPartRef[] links = document.ExternalLinkParts().Select(static link => link.Part).ToArray();
+        for (int index = 0; index < links.Length && links.Length == workbook.ExternalLinks.Count; index++) {
+            workbook.ProjectionPartUris[workbook.ExternalLinks[index].PartName] = links[index].Name;
+        }
         foreach (XlsbSheet source in workbook.Worksheets) {
             ExcelSheet? sheet = document.Sheets.FirstOrDefault(item => item.Name == source.Name);
             if (sheet == null) continue;
@@ -118,6 +123,22 @@ internal sealed class XlsbRelatedPartProjector {
     internal void ProjectCustomXml() {
         ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
         foreach (string partName in _workbook.CustomXmlParts) Copy(workbook, partName, Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType, null);
+    }
+
+    /// <summary>Projects the links to other workbooks. Formulas refer to them by number, so call this before any formula is set.</summary>
+    internal void ProjectExternalLinks() {
+        if (_workbook.ExternalLinks.Count == 0) return;
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        OfficeXmlNode references = XlsbWorkbookMarkup.Add(workbook.Root, "externalReferences");
+        foreach (XlsbExternalLink link in _workbook.ExternalLinks) {
+            ExcelPartRef part = workbook.AddExternalWorkbookPart();
+            part.Feed(link.Markup);
+            foreach (XlsbPackageRelationship relationship in link.Relationships) {
+                part.AddExternalReference(relationship.Type, ExcelPartRef.ToUri(relationship.Target), relationship.Id);
+            }
+            _workbook.ProjectionPartUris[link.PartName] = part.Name;
+            XlsbWorksheetMarkup.Append(references, "externalReference").SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(part));
+        }
     }
 
     internal void ProjectPeople() {

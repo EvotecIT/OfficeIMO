@@ -12,7 +12,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private readonly ExcelDocument _document;
     private readonly IReadOnlyList<ExcelSheet> _sheets;
     private readonly Dictionary<ushort, ushort> _mapped = new();
-    private readonly List<(int First, int Last)> _ranges = new();
+    private readonly List<(int Link, int First, int Last)> _ranges = new();
+    private readonly XlsbExternalReferences _otherWorkbooks;
     private readonly List<string> _addedFutureFunctions = new();
     private LegacyXlsExternSheetTable? _links;
     private LegacyXlsFormulaNameIndex? _names;
@@ -23,15 +24,19 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     /// <param name="document">The workbook being written.</param>
     /// <param name="sheets">Its worksheets, in output order.</param>
     /// <param name="names">The defined names the save keeps, in the order of their records.</param>
+    /// <param name="links">The links to other workbooks that the save writes.</param>
     /// <param name="leftOutTableSheets">Names of worksheets whose tables the save leaves out; formulas can't name those tables.</param>
     /// <param name="leftOutNames">Defined names the save leaves out; a formula that means one of them is left out too.</param>
     internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
-        IReadOnlyCollection<string>? leftOutTableSheets = null, IEnumerable<XlsbDefinedNameSource>? leftOutNames = null) {
+        XlsbExternalLinkTable links, IReadOnlyCollection<string>? leftOutTableSheets = null, IEnumerable<XlsbDefinedNameSource>? leftOutNames = null) {
         _document = document;
         _sheets = sheets;
         Names = names;
         _leftOutTableSheets = leftOutTableSheets;
         _leftOutNames = leftOutNames ?? Array.Empty<XlsbDefinedNameSource>();
+        ExternalLinks = links;
+        // Supporting link 0 is this workbook, and the links to others follow it.
+        _otherWorkbooks = new XlsbExternalReferences(links, (link, first, last) => ReferTo(link.Position + 1, first, last));
     }
 
     /// <summary>The index of a worksheet's own name that the save leaves out, so formulas don't pick up a workbook name with the same spelling.</summary>
@@ -39,11 +44,16 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
 
     internal IReadOnlyList<XlsbDefinedNameSource> Names { get; }
 
-    /// <summary>Multi-sheet ranges referenced by encoded formulas, appended after the per-sheet entries.</summary>
-    internal IReadOnlyList<(int First, int Last)> SheetRanges => _ranges;
+    internal XlsbExternalLinkTable ExternalLinks { get; }
+
+    /// <summary>The workbook relationships of the written links, once their parts have names.</summary>
+    internal IReadOnlyList<string> ExternalLinkIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Multi-sheet ranges and sheets of other workbooks that encoded formulas refer to, appended after the per-sheet entries.</summary>
+    internal IReadOnlyList<(int Link, int First, int Last)> SheetRanges => _ranges;
 
     /// <summary>True once an encoded formula refers to the self-reference table.</summary>
-    internal bool UsesExternalSheets => _mapped.Count != 0;
+    internal bool UsesExternalSheets => _mapped.Count + _ranges.Count != 0;
 
     /// <summary>
     /// Future-function names that encoded formulas call but the workbook doesn't define. The workbook writes
@@ -60,19 +70,12 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         }
         _tables ??= XlsbTableReferenceIndex.Create(_leftOutTableSheets is { Count: > 0 } leftOut
             ? _sheets.Where(sheet => !leftOut.Contains(sheet.Name)) : _sheets);
-        try {
-            return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
-                ResolveFutureFunction, _tables);
-        } catch (ExternalWorkbookReferenceException) {
-            // Only formulas that reach another workbook need the external-link writer; local formulas still encode.
-            payload = Array.Empty<byte>();
-            reason = "New XLSB files can't write references to other workbooks yet.";
-            return false;
-        }
+        return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
+            ResolveFutureFunction, _tables, _otherWorkbooks);
     }
 
-    // Only references between the workbook's own sheets are taken from this table. The package writer reports the links to
-    // other workbooks, so what the shared table says about them is not collected a second time.
+    // Only references between the workbook's own sheets are taken from this table. XlsbExternalLinkTable answers for other
+    // workbooks, so what the shared table says about them is not collected.
     private LegacyXlsExternSheetTable CreateSheetReferences() {
         using (ExcelBinaryWriteLoss.BeginProbe(_document, xlsb: true)) return LegacyXlsExternSheetTable.Create(_document, _sheets);
     }
@@ -117,22 +120,24 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         int supportingLink = table[offset] | table[offset + 1] << 8;
         int first = table[offset + 2] | table[offset + 3] << 8;
         int last = table[offset + 4] | table[offset + 5] << 8;
-        if (supportingLink != 0) throw new ExternalWorkbookReferenceException();
+        if (supportingLink != 0) throw new InvalidDataException("Invalid generated self-reference.");
         if (first >= _sheets.Count || last >= _sheets.Count) {
             throw new InvalidDataException("Invalid generated self-reference.");
         }
         if (first == last) {
             mapped = checked((ushort)(2 + first));
         } else {
-            int range = _ranges.IndexOf((first, last));
-            if (range < 0) { range = _ranges.Count; _ranges.Add((first, last)); }
-            mapped = checked((ushort)(2 + _sheets.Count + range));
+            mapped = ReferTo(0, first, last);
         }
         _mapped.Add(generated, mapped);
         return mapped;
     }
 
-    private sealed class ExternalWorkbookReferenceException : Exception { }
+    private ushort ReferTo(int link, int first, int last) {
+        int range = _ranges.IndexOf((link, first, last));
+        if (range < 0) { range = _ranges.Count; _ranges.Add((link, first, last)); }
+        return checked((ushort)(2 + _sheets.Count + range));
+    }
 }
 
 /// <summary>Encodes edited cell formulas for the native XLSB writers.</summary>

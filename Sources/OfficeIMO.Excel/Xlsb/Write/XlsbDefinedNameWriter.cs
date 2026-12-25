@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int BrtName = 39;
         private const int BrtBeginExternals = 353;
         private const int BrtEndExternals = 354;
+        private const int BrtSupBookSrc = 355;
         private const int BrtSupSelf = 357;
         private const int BrtExternSheet = 362;
 
@@ -78,10 +79,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static void Write(Stream output, IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) {
             ArgumentNullException.ThrowIfNull(output);
             IReadOnlyList<XlsbDefinedNameRecord> records = CreateRecords(sheets, formulas);
-            if (records.Count == 0 && !formulas.UsesExternalSheets) return;
+            if (records.Count == 0 && !formulas.UsesExternalSheets && formulas.ExternalLinkIds.Count == 0) return;
 
             XlsbRecordWriter.Write(output, BrtBeginExternals);
             XlsbRecordWriter.Write(output, BrtSupSelf);
+            foreach (string id in formulas.ExternalLinkIds) {
+                using var link = new MemoryStream();
+                WriteWideString(link, id);
+                XlsbRecordWriter.Write(output, BrtSupBookSrc, link.ToArray());
+            }
             XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(sheets.Count, formulas.SheetRanges));
             XlsbRecordWriter.Write(output, BrtEndExternals);
             foreach (XlsbDefinedNameRecord record in records) {
@@ -418,7 +424,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static byte[] CreateExternalSheetPayload(int sheetCount, IReadOnlyList<(int First, int Last)> sheetRanges) {
+        private static byte[] CreateExternalSheetPayload(int sheetCount, IReadOnlyList<(int Link, int First, int Last)> sheetRanges) {
             using var output = new MemoryStream(28 + (sheetCount + sheetRanges.Count) * 12);
             WriteUInt32(output, checked((uint)(sheetCount + sheetRanges.Count) + 2U));
             WriteExternalSheetReference(output, -2); // workbook-level reference
@@ -426,8 +432,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++) {
                 WriteExternalSheetReference(output, sheetIndex);
             }
-            foreach ((int first, int last) in sheetRanges) {
-                WriteExternalSheetReference(output, first, last);
+            foreach ((int link, int first, int last) in sheetRanges) {
+                WriteExternalSheetReference(output, first, last, link);
             }
             return output.ToArray();
         }
@@ -435,8 +441,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void WriteExternalSheetReference(Stream output, int sheetIndex) =>
             WriteExternalSheetReference(output, sheetIndex, sheetIndex);
 
-        private static void WriteExternalSheetReference(Stream output, int firstSheetIndex, int lastSheetIndex) {
-            WriteUInt32(output, 0); // first and only supporting link is BrtSupSelf
+        private static void WriteExternalSheetReference(Stream output, int firstSheetIndex, int lastSheetIndex, int link = 0) {
+            WriteUInt32(output, checked((uint)link)); // supporting link 0 is BrtSupSelf
             WriteUInt32(output, unchecked((uint)firstSheetIndex));
             WriteUInt32(output, unchecked((uint)lastSheetIndex));
         }

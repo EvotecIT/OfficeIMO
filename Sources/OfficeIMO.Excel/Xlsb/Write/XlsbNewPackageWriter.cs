@@ -87,6 +87,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var workbookParts = new XlsbWorksheetPackageParts("xl/workbook.bin", partNames,
                 Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
+            formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
             if (hasDynamicArrays) XlsbWorkbookRelatedPartWriter.AppendDynamicArrayMetadata(workbookParts);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
@@ -361,7 +362,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static readonly (string Name, string Label)[] WorkbookElements = {
             ("workbookPr", "workbook properties"), ("workbookProtection", "workbook protection"),
             ("bookViews", "workbook views"), ("sheets", "worksheet collections"),
-            ("definedNames", "defined-name collections"), ("calcPr", "calculation properties")
+            ("externalReferences", "external reference collections"), ("definedNames", "defined-name collections"), ("calcPr", "calculation properties")
         };
 
         private static void ValidateWorkbook(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
@@ -428,12 +429,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// </summary>
         private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
             IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
+            XlsbExternalLinkTable links = XlsbExternalLinkTable.Create(document);
             while (true) {
-                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, all.Except(names));
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
+                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, links, all.Except(names));
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
                 var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                     () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
-                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
+                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOutTables, all.Except(names));
                 names = kept;
             }
         }
@@ -443,14 +445,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
         /// </summary>
         private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
-            IEnumerable<XlsbDefinedNameSource> leftOutNames) {
+            XlsbExternalLinkTable links, IEnumerable<XlsbDefinedNameSource> leftOutNames) {
             var leftOut = new HashSet<string>(StringComparer.Ordinal);
             if (!XlsbWriteLoss.Collecting) return leftOut;
             // A calculated column can name a table on another worksheet, so repeat until no more tables drop out.
             bool changed = true;
             while (changed) {
                 changed = false;
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOut, leftOutNames);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, links, leftOut, leftOutNames);
                 for (int index = 0; index < sheets.Count; index++) {
                     ExcelSheet sheet = sheets[index];
                     if (leftOut.Contains(sheet.Name)) continue;

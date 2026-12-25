@@ -27,6 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 }
 
                 var relatedParts = new XlsbRelatedPartProjector(document, workbook, cancellationToken);
+                relatedParts.ProjectExternalLinks();
                 foreach (XlsbSheet sourceSheet in workbook.Sheets) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sourceSheet.IsChartSheet) {

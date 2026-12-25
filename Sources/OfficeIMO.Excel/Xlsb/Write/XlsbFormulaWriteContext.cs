@@ -13,18 +13,26 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
     private readonly Dictionary<ushort, ushort> _mapped = new();
-    private readonly List<(int First, int Last)> _added = new();
+    private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
+    private readonly XlsbExternalReferences _otherWorkbooks;
     private readonly List<string> _addedFutureFunctions = new();
     private int _selfLink = -1;
 
     internal XlsbFormulaWriteContext(ExcelDocument document, XlsbWorkbook source, XlsbSheetStructure structure) {
         _document = document; _source = source; _structure = structure;
+        ExternalLinks = XlsbExternalLinkTable.Create(document, source);
+        _otherWorkbooks = new XlsbExternalReferences(ExternalLinks, ReferToLink);
     }
+
+    internal XlsbExternalLinkTable ExternalLinks { get; }
+
+    /// <summary>The workbook relationships of the links that the loaded workbook didn't have, once their parts are written.</summary>
+    internal IReadOnlyDictionary<XlsbExternalLinkTable.Link, string> AddedLinkIds { get; set; } = new Dictionary<XlsbExternalLinkTable.Link, string>();
 
     public bool TryEncode(string text, string sheetName, out byte[] payload, out string? reason, bool arrayFormula = false, byte resultClass = 0) {
         var sheets = _document.Sheets.ToArray();
-        _links ??= LegacyXlsExternSheetTable.Create(_document, sheets);
-        if (_links.SupportingLinkRecords.Count > 1) throw new NotSupportedException("New external-workbook XLSB formulas require an external-link writer.");
+        // The table answers for this workbook's own sheets only, so what it says about links to others is not collected.
+        if (_links == null) using (ExcelBinaryWriteLoss.BeginProbe(_document, xlsb: true)) _links = LegacyXlsExternSheetTable.Create(_document, sheets);
         if (_names == null) {
             var global = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             var local = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
@@ -52,7 +60,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         int sheetIndex = Array.FindIndex(sheets, sheet => sheet.Name == sheetName);
         _tables ??= XlsbTableReferenceIndex.Create(sheets);
         bool result = XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex,
-            MapReference, out payload, out reason, arrayFormula, resultClass, ResolveFutureFunction, _tables);
+            MapReference, out payload, out reason, arrayFormula, resultClass, ResolveFutureFunction, _tables, _otherWorkbooks);
         return result;
     }
 
@@ -92,7 +100,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private ushort MapReference(ushort generated) {
         if (_mapped.TryGetValue(generated, out ushort mapped)) return mapped;
         int from = 2 + generated * 6;
-        if (from > _links!.Payload.Length - 6) throw new InvalidDataException("Invalid generated XLSB reference index.");
+        if (from > _links!.Payload.Length - 6 || (_links.Payload[from] | _links.Payload[from + 1]) != 0) throw new InvalidDataException("Invalid generated XLSB reference index.");
         int first = _links.Payload[from + 2] | _links.Payload[from + 3] << 8;
         int last = _links.Payload[from + 4] | _links.Payload[from + 5] << 8;
         mapped = ReferToSheets(first, last);
@@ -119,8 +127,20 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
                 return checked((ushort)index);
             }
         }
-        int added = _added.FindIndex(item => item.First == first && item.Last == last);
-        if (added < 0) { added = _added.Count; _added.Add((first, last)); }
+        return Add(null, first, last);
+    }
+
+    private ushort ReferToLink(XlsbExternalLinkTable.Link link, int first, int last) {
+        for (int index = 0; link.Source != null && index < _source.ExternalSheetReferences.Count; index++) {
+            XlsbExternalSheetReference old = _source.ExternalSheetReferences[index];
+            if (old.FirstSheetIndex == first && old.LastSheetIndex == last && _source.FindExternalLink(old) == link.Source) return checked((ushort)index);
+        }
+        return Add(link, first, last);
+    }
+
+    private ushort Add(XlsbExternalLinkTable.Link? link, int first, int last) {
+        int added = _added.IndexOf((link, first, last));
+        if (added < 0) { added = _added.Count; _added.Add((link, first, last)); }
         return checked((ushort)(_source.ExternalSheetReferences.Count + added));
     }
 
@@ -150,7 +170,8 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     }
 
     private byte[] CompleteReferences(byte[] original, long maximumBytes) {
-        if (_added.Count == 0) return original;
+        var removed = new HashSet<string>(ExternalLinks.Removed(_source).Select(static link => link.RelationshipId), StringComparer.Ordinal);
+        if (_added.Count == 0 && AddedLinkIds.Count == 0 && removed.Count == 0) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         var tables = records.Where(record => record.Type == 362).ToArray();
         if (tables.Length > 1) throw new NotSupportedException("The native XLSB external-sheet table must be consolidated before appending references.");
@@ -160,18 +181,43 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
             throw new InvalidDataException("The native XLSB external-sheet table is invalid or full.");
         byte[] combined = new byte[checked(old.Length + _added.Count * 12)]; Buffer.BlockCopy(old, 0, combined, 0, old.Length);
         Put(combined, 0, checked((uint)(oldCount + _added.Count)));
+        // Supporting links keep their order: the kept ones, this workbook when it had no entry, then the new links.
+        var positions = new List<int>();
+        int links = 0;
+        foreach (string? id in _source.SupportingLinkIds) positions.Add(id != null && removed.Contains(id) ? -1 : links++);
+        int self = Enumerable.Range(0, positions.Count).Where(index => _source.SelfSupportingLinks[index]).DefaultIfEmpty(-1).First();
+        bool addsSelf = self < 0 && (removed.Count != 0 || _added.Any(static item => item.Link == null));
+        self = self >= 0 ? positions[self] : addsSelf ? links++ : -1;
+        XlsbExternalLinkTable.Link[] addedLinks = ExternalLinks.Written.Where(AddedLinkIds.ContainsKey).ToArray();
+        for (int offset = 4; offset < old.Length; offset += 12) {
+            uint link = Read(old, offset);
+            if (link >= positions.Count) continue;
+            if (positions[(int)link] >= 0) { Put(combined, offset, (uint)positions[(int)link]); continue; }
+            // Formulas refer to entries by position, so an entry of a removed link stays and stands for #REF!.
+            Put(combined, offset, checked((uint)self)); Put(combined, offset + 4, uint.MaxValue); Put(combined, offset + 8, uint.MaxValue);
+        }
         for (int index = 0; index < _added.Count; index++) {
             int to = old.Length + index * 12;
-            Put(combined, to, checked((uint)_selfLink));
-            Put(combined, to + 4, checked((uint)_added[index].First)); Put(combined, to + 8, checked((uint)_added[index].Last));
+            XlsbExternalLinkTable.Link? link = _added[index].Link;
+            int position = link == null ? self : link.Source == null ? links + Array.IndexOf(addedLinks, link)
+                : positions[_source.SupportingLinkIds.ToList().IndexOf(link.Source.RelationshipId)];
+            Put(combined, to, checked((uint)position));
+            Put(combined, to + 4, unchecked((uint)_added[index].First)); Put(combined, to + 8, unchecked((uint)_added[index].Last));
         }
         bool hasExternals = records.Any(record => record.Type == 353), written = false;
+        int supporting = 0;
         using var output = new ExcelMemoryLimitStream(maximumBytes);
         void WriteLinks() {
-            if (_selfLink == _source.SelfSupportingLinks.Count) XlsbRecordWriter.Write(output, 357);
+            if (addsSelf) XlsbRecordWriter.Write(output, 357);
+            foreach (XlsbExternalLinkTable.Link link in addedLinks) {
+                using var id = new MemoryStream();
+                XlsbPayloadWriter.WriteWideString(id, AddedLinkIds[link]);
+                XlsbRecordWriter.Write(output, 355, id.ToArray());
+            }
             XlsbRecordWriter.Write(output, 362, combined); written = true;
         }
         foreach (var record in records) {
+            if (record.Type is 355 or 357 or 358 or 667 && positions[supporting++] < 0) continue;
             if (record.Type == 362) { WriteLinks(); continue; }
             if (record.Type == 354 && !written) WriteLinks();
             XlsbRecordWriter.Write(output, record.Type, record.Data);

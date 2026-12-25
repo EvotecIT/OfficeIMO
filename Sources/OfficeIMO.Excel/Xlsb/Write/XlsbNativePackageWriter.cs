@@ -152,6 +152,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
+                formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = RewriteDateSystem(document, sourceWorkbook,
                     RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes);
@@ -228,7 +229,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode workbook = XlsbWorkbookMarkup.Root(document);
             foreach (OfficeXmlNode element in workbook.Children()) {
                 if (element.NamespaceId == Spreadsheet &&
-                    (element.LocalName is "sheets" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr"
+                    (element.LocalName is "sheets" or "externalReferences" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr"
                     || element.LocalName == "extLst" && XlsbEditorMarkup.IsIgnorableWorkbookChild(element)
                     || element.LocalName == "bookViews"
                     && (ExcelDocument.IsNeutralWorkbookViews(element) || HasOnlyActiveTabChanges(element, sourceWorkbook.Window)))) continue;

@@ -42,6 +42,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal XlsbWorksheetPackageParts Open(string owner, IEnumerable<string> usedIds, ICollection<string> removed) =>
             new XlsbWorksheetPackageParts(owner, Names, usedIds.Where(id => !removed.Contains(id))) { Source = this };
 
+        /// <summary>Collects new parts for an <paramref name="owner"/> that keeps the relationships it has now, except <paramref name="removed"/>.</summary>
+        internal XlsbWorksheetPackageParts Open(string owner, ICollection<string> removed) => Open(owner, RelationshipIds(owner), removed);
+
         /// <summary>The name of the source part that <paramref name="part"/> was projected from.</summary>
         internal bool TryGetSourceName(ExcelPartRef part, out string name) => _sourceNames.TryGetValue(part.Name, out name!);
 
@@ -65,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelPartRef[] people = ExcelPartRef.Workbook(document).PartsOfKind(ExcelPartKind.WorkbookPeople).ToArray();
             if (Keeps(people, _source.PersonParts)) return;
             string[] removed = _source.PersonParts.Select(static part => part.Id).ToArray();
-            XlsbWorksheetPackageParts parts = Open(workbookPart, RelationshipIds(workbookPart), removed);
+            XlsbWorksheetPackageParts parts = Open(workbookPart, removed);
             foreach (ExcelPartRef part in people) XlsbThreadedCommentParts.AppendPeople(parts, part, relationshipId: null);
             Commit(parts, removed);
         }

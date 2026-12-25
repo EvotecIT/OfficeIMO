@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Whether <see cref="Append"/> writes this workbook part, or a generated part takes its place.</summary>
         internal static bool Carries(ExcelPartRef part) =>
-            IsCopied(part) || part.Kind == ExcelPartKind.CellMetadata && HasOnlyDynamicArrays(part.Root);
+            IsCopied(part) || part.Kind == ExcelPartKind.ExternalWorkbook || part.Kind == ExcelPartKind.CellMetadata && HasOnlyDynamicArrays(part.Root);
 
         private static bool HasOnlyDynamicArrays(OfficeXmlNode metadata) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
