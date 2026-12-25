@@ -36,7 +36,7 @@ internal sealed class NsfMessageReader {
     internal static bool IsMail(NsfNote note, CancellationToken cancellationToken) {
         note.LoadItems(cancellationToken);
         if (note.IsHidden || note.Items.Any(item => item.Is("$Name"))) return false;
-        bool isMime = note.Items.Any(item => item.Is(BodyField) && item.Field.Type == NsfItemType.MimePart);
+        bool isMime = HasMimeBody(note);
         // This runs for every document, so it never loads the content that is stored apart from the fields.
         string form;
         try {
@@ -52,9 +52,14 @@ internal sealed class NsfMessageReader {
             note.Items.Any(item => item.Is("SendTo") || item.Is("PostedDate") || item.Is("DeliveredDate"));
     }
 
+    private static bool HasMimeBody(NsfNote note) =>
+        note.Items.Any(item => item.Is(BodyField) && item.Field.Type == NsfItemType.MimePart);
+
     internal EmailStoreItemSummary ReadSummary(NsfNote note) {
         var fields = CreateFields(note, _options.MaxDecodedPropertyBytesPerItem);
-        List<NsfValue> parts = ReadMimeParts(note, fields, out bool hasOtherContent);
+        // Another body is read last, so that a large one cannot use up the limit before the fields are read.
+        bool hasOtherContent = false;
+        List<NsfValue> parts = HasMimeBody(note) ? ReadMimeParts(note, fields, out hasOtherContent) : new List<NsfValue>();
         var document = new EmailDocument { MessageClass = "IPM.Note" };
         if (parts.Count > 0) {
             using var headers = new MemoryStream();
@@ -77,10 +82,11 @@ internal sealed class NsfMessageReader {
 
     /// <summary>Tells whether reading the message returns attachments, or null when content is missing that can include some.</summary>
     private bool? HasAttachments(NsfNote note, NsfFields fields, List<NsfValue> parts, bool hasOtherContent) {
-        List<NsfAttachment> attachments = ReadAttachments(fields, out bool isComplete);
-        isComplete &= !hasOtherContent && !IsBodyEncrypted(note, parts.Count > 0) && !IsTruncated(note, fields) &&
+        bool isComplete = !hasOtherContent && !IsBodyEncrypted(note, parts.Count > 0) && !IsTruncated(note, fields) &&
             !note.Items.Any(IsMissingContent);
         try {
+            List<NsfAttachment> attachments = ReadAttachments(fields, out bool isReadable);
+            isComplete &= isReadable;
             if (parts.Count > 0) {
                 using var structure = new MemoryStream();
                 var writer = new NsfMimeWriter(fields, attachments, structure, _options.MaxMessageBytes, _cancellationToken);
@@ -216,6 +222,9 @@ internal sealed class NsfMessageReader {
         return parts;
     }
 
+    /// <summary>Reads the descriptions of the stored files.</summary>
+    /// <remarks>A file can hold a body instead of an attachment, which only the MIME parts tell. The attachment limits
+    /// therefore apply later. The message limit covers the files that belong to MIME parts.</remarks>
     private List<NsfAttachment> ReadAttachments(NsfFields fields, out bool isComplete) {
         isComplete = true;
         var attachments = new List<NsfAttachment>();
@@ -230,22 +239,6 @@ internal sealed class NsfMessageReader {
             }
             if (attachment == null) continue;
             attachments.Add(attachment);
-            if (attachments.Count > _options.MaxAttachmentsPerItem) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
-                    attachments.Count, _options.MaxAttachmentsPerItem);
-            }
-        }
-        long total = 0;
-        foreach (NsfAttachment attachment in attachments) {
-            if (attachment.Length > _options.MaxAttachmentBytes) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
-                    attachment.Length, _options.MaxAttachmentBytes);
-            }
-            total += attachment.Length;
-        }
-        if (total > _options.MaxTotalAttachmentBytes) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
-                total, _options.MaxTotalAttachmentBytes);
         }
         return attachments;
     }

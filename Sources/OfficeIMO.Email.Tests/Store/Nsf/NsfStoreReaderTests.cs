@@ -248,6 +248,45 @@ public sealed class NsfStoreReaderTests {
     }
 
     [Fact]
+    public void ABodyStoredAsAFileIsNotAnAttachment() {
+        byte[] text = Encoding.ASCII.GetBytes("A long message text");
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            MimePart(1, string.Empty, "Content-Type: multipart/mixed; boundary=part\r\n\r\n", string.Empty),
+            MimePart(2, "--part\r\n", "Content-Type: text/plain\r\n\r\n", "body.txt", isStoredAsFile: true),
+            MimePart(2, "\r\n--part\r\n", "Content-Type: text/plain; name=a.txt\r\n\r\n", "a.txt", isStoredAsFile: true),
+            MimePart(1, "\r\n--part--\r\n", string.Empty, string.Empty),
+            builder.AddFile("body.txt", text, text.Length), builder.AddFile("a.txt", new byte[] { 65, 66 }, 2)
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+            new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1, MaxAttachmentBytes = 2, MaxTotalAttachmentBytes = 2 });
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+
+        EmailDocument document = session.ReadItem(reference).Document;
+        Assert.Equal("A long message text", document.Body.Text);
+        Assert.Equal("AB", ReadText(Assert.Single(document.Attachments)));
+        Assert.True(session.ReadSummary(reference).HasAttachments);
+    }
+
+    [Fact]
+    public void ALargeBodyDoesNotHideTheFieldsFromASearch() {
+        var builder = new NsfTestDatabase();
+        // The body comes before the fields, in several items that each fit into the limit.
+        Item body = RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes(new string('t', 400))));
+        builder.AddNote(Enumerable.Repeat(body, 5).Concat(Memo("Large")));
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+            new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 1000 });
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+
+        Assert.Equal("Large", session.ReadSummary(reference).Subject);
+        Assert.Null(session.ReadSummary(reference).HasAttachments);
+        Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference));
+    }
+
+    [Fact]
     public void UsesEachStoredFileForOneMimePart() {
         byte[] file = Encoding.ASCII.GetBytes("original bytes");
         var builder = new NsfTestDatabase();
