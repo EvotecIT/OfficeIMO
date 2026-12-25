@@ -15,6 +15,7 @@ public static partial class WordPdfConverterExtensions {
         // Only the widths that the caller's own style asks for limit the fit; the converted style also carries ones derived from the document.
         var fit = new PdfCore.PdfAutomaticColumnFit {
             Cells = GetNativeAutomaticCellWidths(table, layout), MaximumWidth = callerStyle?.MaxWidth?.ToPoints(),
+            ColumnWidths = callerStyle?.ColumnWidths, ColumnWidthWeights = callerStyle?.ColumnWidthWeights,
             MinimumColumnWidths = callerStyle?.ColumnMinWidths, MaximumColumnWidths = callerStyle?.ColumnMaxWidths
         };
         OfficeXmlNode width = table.PropertiesNode().WChild("tblW");

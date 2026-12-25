@@ -52,6 +52,49 @@ public partial class Word {
         Assert.Equal(expected, FitColumn(pdf, "i", "j"), 2D);
     }
 
+    // The caller's own column widths hold whatever the document and the content ask for. A column left open takes what it needs.
+    [Theory]
+    [InlineData(0, "", 100D, 40D)]
+    [InlineData(8000, "", 100D, 40D)]
+    [InlineData(0, "<w:tcW w:w=\"4000\" w:type=\"dxa\"/>", 100D, 40D)]
+    [InlineData(0, "<w:tcW w:w=\"2500\" w:type=\"pct\"/>", 100D, 40D)]
+    [InlineData(0, "", 60D, null)]
+    public void SaveAsPdf_AutomaticColumnsTakeTheWidthsOfTheCallersTableStyle(int tableWidth, string cell, double first, double? second) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(tableWidth, new[] { 4000, 4000, 1000 }, "<w:tr>" + FitCell("i", cell) + FitCell("j", cell) + FitCell("k", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(first), second.HasValue ? OfficeLength.Points(second.Value) : null } });
+        double content = pdf.GetPage(1).Letters.First(letter => letter.Value == "j").Width + FitCellMargins;
+        Assert.Equal(first, FitColumn(pdf, "i", "j"), .1D);
+        Assert.InRange(FitColumn(pdf, "j", "k") - (second ?? content), -.2D, .2D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AutomaticColumnsShareTheTableByTheWeightsOfTheCallersTableStyle() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidthWeights = new List<double> { 3D, 1D } });
+        Assert.InRange(FitColumn(pdf, "i", "j"), 290D, 310D);
+    }
+
+    // The caller's style is the default for tables without a style of their own.
+    [Fact]
+    public void SaveAsPdf_AutomaticTableWithAStyleOfTheDocumentTakesNoWidthsFromTheCallersTableStyle() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("i", "").Replace(">i<", ">j<") + "</w:tr>")
+            .Replace("<w:tblPr>", "<w:tblPr><w:tblStyle w:val=\"Own\"/>"), "<w:style w:type=\"table\" w:styleId=\"Own\"><w:name w:val=\"Own\"/></w:style>",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) } });
+        Assert.Equal(200D, FitColumn(pdf, "i", "j"), 2D);
+    }
+
+    // An authored width of 50 points grows until the longest words fit, up to the caller's limit.
+    [Theory]
+    [InlineData(400D, true)]
+    [InlineData(100D, false)]
+    public void SaveAsPdf_AutomaticTableGrowsToItsWordsWithinTheWidthLimitOfTheCaller(double limit, bool fits) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(1000, new[] { 500, 500 }, "<w:tr>" + FitCell("iwwwwwwwwww", "") + FitCell("jwwwwwwwwww", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, MaxWidth = OfficeLength.Points(limit) });
+        var letters = pdf.GetPage(1).Letters;
+        double word = letters.First(letter => letter.Value == "i").Width + 10D * letters.First(letter => letter.Value == "w").Width + FitCellMargins;
+        Assert.InRange(FitColumn(pdf, "i", "j") - (fits ? word : limit / 2D), -2D, 2D);
+    }
+
     // Neither word fits on the page, the second being about twice as long. The words shrink alike; the cell margins stay.
     [Fact]
     public void SaveAsPdf_AutomaticColumnsThatCannotHoldTheirWordsShrinkWithoutTheirMargins() {
