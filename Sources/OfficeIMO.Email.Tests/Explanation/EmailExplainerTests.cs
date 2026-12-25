@@ -177,6 +177,7 @@ public sealed class EmailExplainerTests {
     [InlineData("<a href='https://evil.example/'>www.bank.example https://a.example/https://user:secret@x.example/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<div style='position:absolute;left:-2000pt'><a style='position:absolute;left:2000pt' href='https://evil.example/'>www.bank.example</a></div>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a style='color:transparent;text-shadow:0 0 0 #000' href='https://evil.example/'>www.bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<base href='http://192.0.2.1/'><a href='http:login'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<base href='http://192.0.2.1/'><a href=''>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='https://evil.example/'>http://[2001:db8::1]/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='https://evil.example/'>Q?https://www.bank.example/?token=secret</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
@@ -361,6 +362,7 @@ public sealed class EmailExplainerTests {
             { "invoice.pdf.exe. ", "application/octet-stream", program, new[] { "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_DOUBLE_EXTENSION" } },
             { "open.js", "text/plain", Encoding.ASCII.GetBytes("var a = 1;"), new[] { "EMAIL_ATTACHMENT_EXECUTABLE" } },
             { "budget.xlsm", "application/octet-stream", Package(macros: true), new[] { "EMAIL_ATTACHMENT_HAS_MACROS" } },
+            { "budget.xlsx", "application/vnd.ms-excel", Package(macros: false), new string[0] },
             { "letter.docm", "application/octet-stream", Package(macros: false), new[] { "EMAIL_ATTACHMENT_MACRO_CAPABLE" } },
             { "budget.xlsx", "application/octet-stream", Package(macros: true), new[] { "EMAIL_ATTACHMENT_HAS_MACROS" } }
         };
@@ -387,11 +389,13 @@ public sealed class EmailExplainerTests {
         Assert.DoesNotContain("No VBA macros", finding.Message);
     }
 
-    [Fact]
-    public async Task WorkbookWithoutVbaIsNotReportedAsFreeOfMacroSheets() {
-        EmailExplanation explanation = await ExplainAttachment("budget.xlsm", "application/octet-stream", Package(macros: false));
+    [Theory]
+    [InlineData("budget.xlsm", "application/octet-stream", "EMAIL_ATTACHMENT_MACRO_CAPABLE")]
+    [InlineData("budget", "application/vnd.ms-excel")]
+    public async Task WorkbookWithoutVbaIsNotReportedAsFreeOfMacroSheets(string fileName, string contentType, params string[] expected) {
+        EmailExplanation explanation = await ExplainAttachment(fileName, contentType, Package(macros: false));
 
-        Assert.Equal("EMAIL_ATTACHMENT_MACRO_CAPABLE", Assert.Single(Codes(explanation, EmailExplanationArea.Attachments)));
+        Assert.Equal(expected, Codes(explanation, EmailExplanationArea.Attachments));
         Assert.Contains("Excel 4.0", Coverage(explanation, EmailExplanationArea.Attachments).Message);
     }
 

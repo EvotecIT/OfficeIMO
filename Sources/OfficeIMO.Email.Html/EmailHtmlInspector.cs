@@ -77,6 +77,11 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             // An empty link or one to a place in the same document opens the base address when the document declares one.
             if (target == null || baseUri == null && (target.Length == 0 || target[0] == '#')) continue;
             if (links.Count >= maxLinks) break;
+            // Browsers read "http:page" as a relative link when the base address has the same scheme.
+            if (baseUri != null && target.StartsWith(baseUri.Scheme + ":", StringComparison.OrdinalIgnoreCase)) {
+                string rest = target.Substring(baseUri.Scheme.Length + 1);
+                if (IsRelative(rest)) target = rest;
+            }
             if (baseUri != null && IsRelative(target) && Uri.TryCreate(baseUri, target, out Uri? resolved)) target = resolved.AbsoluteUri;
             string text = IsHidden(element, hiddenNodes) ? string.Empty
                 : element.LocalName == "area" ? element.GetAttribute("alt") ?? string.Empty

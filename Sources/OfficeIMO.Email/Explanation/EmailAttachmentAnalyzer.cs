@@ -121,13 +121,14 @@ internal static class EmailAttachmentAnalyzer {
             }
         }
 
+        if (macroParts == 0 && CanHoldMacroSheets(extension, declared)) {
+            findings.Gap(Area, "Excel attachments were searched for VBA macros, not for Excel 4.0 macro sheets.");
+        }
         if (macroParts > 0) {
             findings.Warning("EMAIL_ATTACHMENT_HAS_MACROS", Area, EmailFindingBasis.MessageContent,
                 "An attachment contains macros, which can run code when the file is opened and macros are allowed.",
                 location, With(identity, ("macroParts", macroParts.Value.ToString(CultureInfo.InvariantCulture))));
         } else if (MacroExtensions.Contains(extension) || IsMacroType(declared)) {
-            bool excel = extension.StartsWith("xl", StringComparison.Ordinal) || declared.IndexOf("excel", StringComparison.Ordinal) >= 0;
-            if (macroParts == 0 && excel) findings.Gap(Area, "Excel attachments were searched for VBA macros, not for Excel 4.0 macro sheets.");
             findings.Information("EMAIL_ATTACHMENT_MACRO_CAPABLE", Area, EmailFindingBasis.MessageContent,
                 macroParts == 0
                     ? "An attachment has a type that can contain macros. No VBA macros were found."
@@ -270,6 +271,11 @@ internal static class EmailAttachmentAnalyzer {
         string[] parts = name.Split('.');
         return parts.Length < 2 ? Array.Empty<string>() : parts.Skip(1).Select(part => part.Trim().ToLowerInvariant()).ToArray();
     }
+
+    // Mail programs also declare the old Excel type for .xlsx files, which cannot hold macro sheets.
+    private static bool CanHoldMacroSheets(string extension, string declared) =>
+        MacroExtensions.Contains(extension) && extension.StartsWith("xl", StringComparison.Ordinal) ||
+        declared.IndexOf("excel", StringComparison.Ordinal) >= 0 && (IsMacroType(declared) || !OpenXmlExtensions.Contains(extension));
 
     private static bool IsMacroType(string declared) => declared.IndexOf("macroenabled", StringComparison.Ordinal) >= 0;
 
