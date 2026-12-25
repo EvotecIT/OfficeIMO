@@ -283,16 +283,19 @@ public static partial class WordPdfConverterExtensions {
     /// drawn; the content diagnostics report it.
     /// </summary>
     private static void AddNativeRubyBaseRuns(List<WordParagraph> runs, WordParagraph paragraph,
-        OfficeXmlNode run, OfficeXmlNode hyperlink) {
+        OfficeXmlNode run, OfficeXmlNode hyperlink, Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources) {
         OfficeXmlNode paragraphNode = paragraph.Node();
-        WordParagraph view = paragraph._document.RunView(paragraphNode, run, hyperlink);
+        OfficeXmlNode markupRun = ApplyMarkup(run);
+        WordParagraph view = paragraph._document.RunView(paragraphNode, markupRun, hyperlink);
         // A hidden run hides its ruby too; its base runs are not projected as visible text.
         if (IsNativeHiddenTextRun(view, paragraph)) {
             runs.Add(view);
             return;
         }
         var pending = new List<OfficeXmlNode>();
-        foreach (OfficeXmlNode child in run.Elements()) {
+        // The markup run is a copy outside the tracked change, so its base runs are read from the run itself.
+        var rubies = new Queue<OfficeXmlNode>(run.WElements("ruby"));
+        foreach (OfficeXmlNode child in markupRun.Elements()) {
             if (child.IsW("rPr")) continue;
             if (!child.IsW("ruby")) {
                 pending.Add(child);
@@ -302,23 +305,31 @@ public static partial class WordPdfConverterExtensions {
                 AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending.ToArray()));
                 pending.Clear();
             }
-            foreach (OfficeXmlNode baseRun in EnumerateNativeRubyBaseRuns(child.WChild("rubyBase")))
-                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, baseRun, hyperlink));
+            foreach ((OfficeXmlNode baseRun, OfficeXmlNode baseHyperlink) in EnumerateNativeRubyBaseRuns(rubies.Dequeue().WChild("rubyBase"), hyperlink))
+                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, ApplyMarkup(baseRun), baseHyperlink));
         }
         if (pending.Count > 0) AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending));
+
+        OfficeXmlNode ApplyMarkup(OfficeXmlNode source) {
+            OfficeXmlNode markup = ApplyNativeTrackedChangeMarkup(source);
+            if (markup != source && markupRunSources != null) markupRunSources[markup] = source;
+            return markup;
+        }
     }
 
-    // The runs of a ruby's base text, also inside its fields, links, direction marks and visible tracked changes.
-    private static IEnumerable<OfficeXmlNode> EnumerateNativeRubyBaseRuns(OfficeXmlNode rubyBase) {
-        var pending = new Stack<OfficeXmlNode>();
-        pending.Push(rubyBase.FirstChild);
+    // The runs of a ruby's base text, also inside its fields, links, direction marks and visible tracked changes, each with
+    // the link it is in: one of the base text's own, or the one around the ruby.
+    private static IEnumerable<(OfficeXmlNode Run, OfficeXmlNode Hyperlink)> EnumerateNativeRubyBaseRuns(OfficeXmlNode rubyBase, OfficeXmlNode hyperlink) {
+        var pending = new Stack<(OfficeXmlNode Next, OfficeXmlNode Hyperlink)>();
+        pending.Push((rubyBase.FirstChild, hyperlink));
         while (pending.Count > 0) {
-            OfficeXmlNode element = pending.Pop();
+            (OfficeXmlNode element, OfficeXmlNode link) = pending.Pop();
             if (element.IsNone) continue;
-            pending.Push(element.NextSibling);
-            if (element.IsW("r")) yield return element;
-            else if (element.IsW("fldSimple") || element.IsW("hyperlink") || IsNativeInlineWrapper(element)) pending.Push(element.FirstChild);
-            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push(revision.FirstChild);
+            pending.Push((element.NextSibling, link));
+            if (element.IsW("r")) yield return (element, link);
+            else if (element.IsW("hyperlink")) pending.Push((element.FirstChild, element));
+            else if (element.IsW("fldSimple") || IsNativeInlineWrapper(element)) pending.Push((element.FirstChild, link));
+            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push((revision.FirstChild, link));
         }
     }
 }

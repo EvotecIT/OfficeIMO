@@ -244,6 +244,42 @@ public partial class Word {
         AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
     }
 
+    [Theory]
+    [InlineData("inside")]
+    [InlineData("around")]
+    [InlineData("deleted")]
+    public void SaveAsPdf_MarksTrackedRubyBaseText(string scenario) {
+        string revision = scenario == "deleted" ? "del" : "ins";
+        string Track(string content) => "<w:" + revision + " w:id=\"7\" " + ReviewMarkupRevision + ">" + content + "</w:" + revision + ">";
+        string text = scenario == "deleted" ? "<w:r><w:delText>TRACKED</w:delText></w:r>" : "<w:r><w:t>TRACKED</w:t></w:r>";
+        string ruby = RubyRun(scenario == "around" ? text : Track(text));
+
+        using PdfPigDocument pdf = RenderBalloons("<w:p><w:r><w:t xml:space=\"preserve\">Plain </w:t></w:r>" + (scenario == "around" ? Track(ruby) : ruby) + "</w:p>", string.Empty);
+
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "Plain", "TRACKED" }, words.Select(word => word.Text));
+        Assert.NotEqual(words[0].Letters[0].Color.ToRGBValues(), words[1].Letters[0].Color.ToRGBValues());
+        Assert.Single(ChangeBars(pdf.GetPage(1)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_LinksRubyBaseText(bool inside) {
+        string Link(string content) => "<w:hyperlink w:anchor=\"Target\">" + content + "</w:hyperlink>";
+        const string text = "<w:r><w:t>BASE</w:t></w:r>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p>" + (inside ? RubyRun(Link(text)) : Link(RubyRun(text))) +
+            "</w:p><w:p><w:bookmarkStart w:id=\"1\" w:name=\"Target\"/><w:r><w:t>END</w:t></w:r><w:bookmarkEnd w:id=\"1\"/></w:p>");
+
+        byte[] bytes = document.ToPdf().ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+
+        Assert.Equal("Target", Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations).DestinationName);
+    }
+
+    private static string RubyRun(string baseText) =>
+        "<w:r><w:ruby><w:rubyPr><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +
+        "<w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase>" + baseText + "</w:rubyBase></w:ruby></w:r>";
+
     // Direction marks and a field in ruby base text only wrap the runs in them.
     [Theory]
     [InlineData("<w:bdo w:val=\"ltr\"><w:r><w:t>WRAPPED</w:t></w:r></w:bdo>")]
