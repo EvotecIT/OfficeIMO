@@ -18,6 +18,11 @@ public partial class HtmlRenderingTests {
     [InlineData("<p style='min-height:5px'></p>", 29)]
     [InlineData("<p style='padding:2px'></p>", 28)]
     [InlineData("<p style='font-size:0'>hidden</p>", 34)]
+    [InlineData("<p style='font-size:0'><a href='#x'><b>hidden</b></a></p>", 34)]
+    [InlineData("<p><span style='font-size:0;vertical-align:top'>hidden</span></p>", 34)]
+    [InlineData("<p style='font-size:0'> <span style='display:none'>x</span><span style='position:absolute'>x</span> </p>", 17)]
+    [InlineData("<div style='font-size:0;margin:0'> <div style='font-size:10px'>a</div> <div style='font-size:10px'>b</div> </div>", 44)]
+    [InlineData("<div style='font-size:0;margin:0'> <div style='display:inline-block;vertical-align:top;font-size:10px;width:50%'>a</div> <div style='display:inline-block;vertical-align:top;font-size:10px;width:50%'>b</div> </div>", 34)]
     [InlineData("<div style='margin:5px 0'><p></p><p></p></div>", 17)]
     [InlineData("<div style='margin:0'><p style='margin:12px 0 25px'></p></div>", 35)]
     public void HtmlBlocks_WithoutALineTakeNoHeight(string between, int distance) =>

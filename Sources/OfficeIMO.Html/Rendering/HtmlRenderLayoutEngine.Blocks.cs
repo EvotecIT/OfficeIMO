@@ -431,8 +431,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         // Text of size zero isn't laid out, but its line still has a height. A block without a line has none.
-        if (contentHeight <= 0D && inlineLayout != null && style.Font.Size <= 0D
-            && element.ChildNodes.Any(node => node is IText text && !string.IsNullOrWhiteSpace(text.Data))) contentHeight = style.LineHeight;
+        if (contentHeight <= 0D && inlineLayout != null && ContainsZeroSizeText(element, style, contentWidth)) contentHeight = style.LineHeight;
 
         bool hasZeroHeightOrdinaryContent = contentHeight == 0D
             && (inlineLayout != null && inlineLayout.Height == 0D && inlineLayout.HasInFlowLineBoxes == true

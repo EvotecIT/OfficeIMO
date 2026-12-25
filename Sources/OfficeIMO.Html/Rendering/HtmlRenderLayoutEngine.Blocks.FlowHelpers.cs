@@ -80,6 +80,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
     }
 
+    private bool ContainsZeroSizeText(IElement element, HtmlRenderBoxStyle style, double width) {
+        foreach (INode node in element.ChildNodes) {
+            if (node is IText text) {
+                if (style.Font.Size <= 0D && !string.IsNullOrWhiteSpace(text.Data)) return true;
+            } else if (node is IElement child && !ShouldSkipElement(child)) {
+                HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, style);
+                if (childStyle.Display == "inline" && childStyle.FloatSide == "none" && childStyle.Position is not ("absolute" or "fixed")
+                    && ContainsZeroSizeText(child, childStyle, width)) return true;
+            }
+        }
+        return false;
+    }
+
     // The margins of empty blocks at the start of a box join the margin of the first block with content.
     // On return the index names that block, or the first child that keeps its place when there is none.
     private HtmlCollapsedMargin CollapseLeadingChildMargins(IList<HtmlRenderFlowBlock> children, ref int index) {
