@@ -181,8 +181,19 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
             ref ushort first = ref System.Runtime.CompilerServices.Unsafe.As<char, ushort>(
                 ref System.Runtime.InteropServices.MemoryMarshal.GetReference(text.AsSpan()));
             var lineFeed = System.Runtime.Intrinsics.Vector128.Create((ushort)'\n');
-            int lastBlock = text.Length - System.Runtime.Intrinsics.Vector128<ushort>.Count;
-            for (; index <= lastBlock; index += System.Runtime.Intrinsics.Vector128<ushort>.Count) {
+            int width = System.Runtime.Intrinsics.Vector128<ushort>.Count;
+            int lastBlock = text.Length - width;
+            for (; index <= lastBlock; index += width) {
+                // Most text has no line ending in the next blocks, which one comparison tells.
+                while (index <= lastBlock - (width * 3)) {
+                    var any = System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)index), lineFeed)
+                        | System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)(index + width)), lineFeed)
+                        | System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)(index + (width * 2))), lineFeed)
+                        | System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)(index + (width * 3))), lineFeed);
+                    if (any != System.Runtime.Intrinsics.Vector128<ushort>.Zero) break;
+                    index += width * 4;
+                }
+
                 var block = System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)index);
                 uint matches = System.Runtime.Intrinsics.Vector128.ExtractMostSignificantBits(System.Runtime.Intrinsics.Vector128.Equals(block, lineFeed));
                 while (matches != 0) {
@@ -262,6 +273,19 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
         text = _text;
         start = _starts![index];
         end = GetEnd(index);
+    }
+
+    /// <summary>
+    /// The lines from <paramref name="start"/> up to <paramref name="end"/> as one string, joined by LF, when the
+    /// source text holds them that way. False when a line was replaced or the text has other line endings.
+    /// </summary>
+    public bool TryGetRange(int start, int end, out string? range) {
+        range = null;
+        if (_starts == null || _mayDifferFromText || _hasCarriageReturn) return false;
+
+        int from = _starts[start];
+        range = _text.Substring(from, GetEnd(end - 1) - from);
+        return true;
     }
 
     /// <summary>The line without creating a string for it; as <see cref="GetSlice"/>.</summary>

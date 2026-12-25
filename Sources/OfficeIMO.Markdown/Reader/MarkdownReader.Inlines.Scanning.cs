@@ -217,7 +217,7 @@ internal static partial class MarkdownReader {
             }
 
             if (value == '.') {
-                if (www && EndsWithAt(text, index, "www", wwwComparison)) {
+                if (www && index > start && (text[index - 1] is 'w' or 'W') && EndsWithAt(text, index, "www", wwwComparison)) {
                     return true;
                 }
 
