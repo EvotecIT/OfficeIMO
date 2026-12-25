@@ -197,9 +197,12 @@ internal sealed class NetscapeBookmarkReader {
         return null;
     }
 
-    /// <summary>Reads text up to <paramref name="end"/>, without the tags inside it.</summary>
+    /// <summary>
+    /// Reads text up to <paramref name="end"/>, without the tags inside it. Where the end is missing, the text stops at the next item, so the list goes on.
+    /// </summary>
     private int Text(int position, string end, out string text) {
-        int stop = _html.IndexOf(end, position, StringComparison.OrdinalIgnoreCase);
+        int stop = position;
+        while ((stop = _html.IndexOf('<', stop)) >= 0 && !StartsWith(stop, end) && !ItemTags.Any(tag => StartsWith(stop, tag))) stop++;
         if (stop < 0) stop = _html.Length;
         string raw = _html.Substring(position, stop - position);
         if (raw.IndexOf('<') >= 0) {
@@ -215,6 +218,10 @@ internal sealed class NetscapeBookmarkReader {
         text = WebUtility.HtmlDecode(raw);
         return stop;
     }
+
+    private static readonly string[] ItemTags = { "<DT", "<DL", "</DL", "<DD", "<HR" };
+
+    private bool StartsWith(int position, string tag) => string.Compare(_html, position, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0;
 
     /// <summary>Reads the attributes up to the end of the tag. A null list skips them.</summary>
     private int AfterTag(int position, List<KeyValuePair<string, string>>? attributes) {

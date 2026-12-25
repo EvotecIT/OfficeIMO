@@ -71,6 +71,15 @@ public sealed class NetscapeBookmarkTests {
         Assert.Equal(new[] { "toolbar/Fav -> https://example.com/|||||", "reading/Later -> https://example.com/later|||||" }, BrowserTestFiles.Describe(bookmarks));
     }
 
+    [Theory]
+    [InlineData("<H1>Bookmarks", "<DT><H3>Folder</H3>", "One</A>")]
+    [InlineData("<H1>Bookmarks</H1>", "<DT><H3>Folder", "One</A>")]
+    [InlineData("<H1>Bookmarks</H1>", "<DT><H3>Folder</H3>", "One")]
+    public void AMissingEndTagLosesNoBookmark(string heading, string folder, string first) {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse($"<!DOCTYPE NETSCAPE-Bookmark-file-1>{heading}<DL>{folder}<DL><DT><A HREF=\"https://example.com/1\">{first}<DT><A HREF=\"https://example.com/2\">Two</A></DL></DL>");
+        Assert.Equal(new[] { "Folder/One https://example.com/1", "Folder/Two https://example.com/2" }, bookmarks.GetBookmarks().Select(bookmark => $"{bookmark.Parent!.Title}/{bookmark.Title} {bookmark.Url}"));
+    }
+
     [Fact]
     public void WhatABookmarkSaysDoesNotNameTheBrowser() {
         BrowserBookmarks bookmarks = BrowserBookmarks.Create();

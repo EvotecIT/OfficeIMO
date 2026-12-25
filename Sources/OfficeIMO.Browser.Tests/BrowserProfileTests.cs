@@ -1,6 +1,14 @@
 namespace OfficeIMO.Browser.Tests;
 
 public sealed class BrowserProfileTests {
+    [Fact]
+    public void AnOversizedFileIsNotReadToItsEndForAPlan() {
+        using var folder = new TemporaryFolder();
+        string path = folder.At("Bookmarks");
+        using (FileStream file = File.Create(path)) file.SetLength(new BrowserBookmarksLoadOptions().MaxInputBytes + 1);
+        Assert.EndsWith("|too large", ProfileState.Describe(new[] { new ProfileFile(path, isReadable: true) }, default));
+    }
+
     private static readonly string Chrome = File.ReadAllText(BrowserTestFiles.Fixture("chrome-159.json"));
 
     private static string DataFolder(TemporaryFolder folder, string name = "Google/Chrome/User Data") {

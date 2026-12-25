@@ -97,7 +97,8 @@ internal sealed class FormatLosses {
         bool isAddedLost = lacksAdded && node.Added != null, isModifiedLost = lacksModified && node.Modified != null;
         if (isAddedLost) Add(added, node, findings);
         if (isModifiedLost && !(isAddedLost && added == modified)) Add(modified, node, findings);
-        if (!lacksAdded && node.Added <= _earliest || !lacksModified && node.Modified <= _earliest)
+        // Browsers store the first moment as zero, which means no date. Text holds every date there is.
+        if (_earliest != DateTimeOffset.MinValue && (!lacksAdded && node.Added <= _earliest || !lacksModified && node.Modified <= _earliest))
             Add("dates before " + _earliest.Year.ToString(CultureInfo.InvariantCulture), node, findings);
         if (node.Native == null || holdsNative && node.Native.Format == _native) return;
         foreach (string name in node.Native.Meaningful) Add($"place for the source's \"{name}\" field", node, findings);

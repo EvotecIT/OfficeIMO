@@ -4,6 +4,9 @@ namespace OfficeIMO.Browser;
 
 /// <summary>What a restore plan depends on, to notice any change before the plan is applied.</summary>
 internal sealed class ProfileState {
+    // A larger file isn't read for a plan either.
+    private static readonly long MaximumBytes = new BrowserBookmarksLoadOptions().MaxInputBytes;
+
     private readonly Func<CancellationToken, string> _describe;
     private readonly string _planned;
 
@@ -30,7 +33,15 @@ internal sealed class ProfileState {
             if (!file.IsReadable) return state;
             using var stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using SHA256 algorithm = SHA256.Create();
-            return state + "|" + ChromiumFormat.Hex(algorithm.ComputeHash(stream));
+            var buffer = new byte[81920];
+            long total = 0;
+            for (int read; (read = stream.Read(buffer, 0, buffer.Length)) > 0;) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if ((total += read) > MaximumBytes) return state + "|too large";
+                algorithm.TransformBlock(buffer, 0, read, null, 0);
+            }
+            algorithm.TransformFinalBlock(buffer, 0, 0);
+            return state + "|" + ChromiumFormat.Hex(algorithm.Hash!);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             return file.Path + "|unreadable";
         }
