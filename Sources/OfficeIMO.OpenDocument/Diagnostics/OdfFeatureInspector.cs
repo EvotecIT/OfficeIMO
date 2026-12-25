@@ -106,6 +106,9 @@ internal static class OdfFeatureInspector {
             if (animations > 0) findings.Add(new OdfFeatureFinding("presentation-animations", OdfFeatureSupport.Editable, entry.Name, animations));
 
             var foreign = document.Root.DescendantsAndSelf()
+                // The fill of a presentation table cell, which the cell reads itself.
+                .Where(element => element.Name != OdfNamespaces.LoExt + "graphic-properties" ||
+                    (string?)element.Parent?.Attribute(OdfNamespaces.Style + "family") != "table-cell")
                 .Select(element => element.Name.NamespaceName)
                 .Concat(document.Root.DescendantsAndSelf().Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Name.NamespaceName))
                 .Where(namespaceName => !KnownNamespaces.Contains(namespaceName))

@@ -25,7 +25,9 @@ public static partial class PowerPointOdpConverterExtensions {
         PowerPointTableCell source,
         OdpTableCell target,
         PowerPointOdpSettings options,
-        PowerPointToOdpTextConversionState state) {
+        PowerPointToOdpTextConversionState state,
+        Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?> inheritedColor,
+        bool bold) {
         OdpParagraph? firstParagraph = target.Paragraphs.FirstOrDefault();
         bool useFirstParagraph = firstParagraph != null;
 
@@ -36,14 +38,16 @@ public static partial class PowerPointOdpConverterExtensions {
             return firstParagraph;
         }
 
-        CopyPowerPointParagraphsToOdp(source.Paragraphs, AddParagraph, options, state);
+        CopyPowerPointParagraphsToOdp(source.Paragraphs, AddParagraph, options, state, inheritedColor, bold);
     }
 
     private static void CopyPowerPointParagraphsToOdp(
         IReadOnlyList<PowerPointParagraph> sourceParagraphs,
         Func<OdpParagraph> addParagraph,
         PowerPointOdpSettings options,
-        PowerPointToOdpTextConversionState state) {
+        PowerPointToOdpTextConversionState state,
+        Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?>? inheritedColor = null,
+        bool bold = false) {
         foreach (PowerPointParagraph sourceParagraph in sourceParagraphs) {
             OdpParagraph targetParagraph = addParagraph();
             if (ApplyPowerPointParagraphLayout(sourceParagraph, targetParagraph)) {
@@ -89,7 +93,9 @@ public static partial class PowerPointOdpConverterExtensions {
                             MapPowerPointSlideHref(hyperlink, state.SlideNames)), options);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
                     } else {
-                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options);
+                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options,
+                            run.Color is { IsThemeRole: false } ? null : inheritedColor?.Invoke(run, sourceParagraph),
+                            bold && run.PropertiesElement.Attribute("b") == null);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }

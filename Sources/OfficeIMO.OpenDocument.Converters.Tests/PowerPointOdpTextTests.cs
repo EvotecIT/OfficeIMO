@@ -61,6 +61,10 @@ public sealed class PowerPointOdpTextTests {
         table.Columns[0].Width = OfficeLength.Points(200);
         table.Columns[1].Width = OfficeLength.Points(100);
         table.Rows[1].Height = OfficeLength.Points(70);
+        table.GetCell(0, 0).Text = "Header";
+        table.GetCell(1, 0).Text = "Body";
+        table.GetCell(1, 1).FillColor = OfficeColor.Red;
+        table.GetCell(1, 1).Borders(PowerPointTableCellBorders.Left, OfficeColor.Navy, OfficeLength.Points(2), OfficeStrokeDashStyle.Dash);
         PowerPointTextBox box = slide.AddTextBox("Centered", Box(20, 200));
         box.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         box.TextMarginLeft = OfficeLength.Points(12);
@@ -71,6 +75,13 @@ public sealed class PowerPointOdpTextTests {
         PowerPointTable copy = target.Slides[0].Tables.Single();
         Assert.Equal(new[] { 200D, 100D }, copy.Columns.Select(column => column.Width!.Value.ToPoints()));
         Assert.Equal(70D, copy.Rows[1].Height!.Value.ToPoints());
+        // The header of the default table style is white on the accent color.
+        Assert.Equal(OfficeColor.FromRgb(0x3F, 0x64, 0xD7), copy.GetCell(0, 0).FillColor);
+        Assert.Equal(OfficeColor.White, copy.GetCell(0, 0).Color);
+        Assert.True(copy.GetCell(0, 0).Bold);
+        Assert.False(copy.GetCell(1, 0).Bold);
+        Assert.Equal(OfficeColor.Red, copy.GetCell(1, 1).FillColor);
+        Assert.Equal(OfficeColor.Navy, copy.GetCell(1, 1).BorderColor);
         PowerPointTextBox copiedBox = target.Slides[0].TextBoxes.Single();
         Assert.Equal(OfficeTextVerticalAlignment.Center, copiedBox.TextVerticalAlignment);
         Assert.Equal(12D, copiedBox.TextMarginLeft!.Value.ToPoints());

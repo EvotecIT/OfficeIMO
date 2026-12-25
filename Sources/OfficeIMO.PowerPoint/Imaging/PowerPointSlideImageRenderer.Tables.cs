@@ -67,6 +67,23 @@ namespace OfficeIMO.PowerPoint {
                 tableStyle, colorScheme);
         }
 
+        /// <summary>The fill of a cell or its table style, the first color of a gradient, or null when neither fills it.</summary>
+        internal static OfficeColor? FindTableCellFillColorForExport(PowerPointTable table, PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle) {
+            if (cell.NoFill) return OfficeColor.Transparent;
+            OfficeXmlNode colorScheme = ResolveTableColorScheme(table), properties = cell.Element.Child(D, "tcPr");
+            return OfficeXmlThemeColors.ResolveColor(properties.Child(D, "solidFill"), colorScheme)
+                ?? OfficeXmlThemeColors.ResolveColor(properties.Child(D, "gradFill").Child(D, "gsLst").Child(D, "gs"), colorScheme)
+                ?? ResolveTableStyleFillColor(table, row, column, tableStyle, colorScheme);
+        }
+
+        /// <summary>The color that a run of a cell has itself or gets from the table style.</summary>
+        internal static OfficeColor? FindTableCellTextColorForExport(PowerPointTable table, PowerPointTextRun run, int row, int column, OfficeXmlNode tableStyle) {
+            OfficeXmlNode colorScheme = ResolveTableColorScheme(table);
+            OfficeColor? color = run.PropertiesElement is { Exists: true } properties ? OfficeXmlThemeColors.ResolveColor(properties.Child(D, "solidFill"), colorScheme) : null;
+            foreach (OfficeXmlNode style in ResolveTableCellTextStyleElements(table, row, column, tableStyle)) color ??= OfficeXmlThemeColors.ResolveColor(style, colorScheme);
+            return color;
+        }
+
         internal static OfficeBorderBox ResolveTableCellBordersForExport(
             PowerPointTable table, PowerPointTableCell cell, int row, int column) =>
             ResolveTableCellBordersForExport(table, cell, row, column, ResolveTableStyleElement(table));

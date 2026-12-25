@@ -46,4 +46,26 @@ public static partial class PowerPointOdpConverterExtensions {
         margin = OdfLength.ParseOfficeLength(value) ?? default;
         return margin.ToPoints() is >= 0 and <= 1584 && OdfLength.ParseOfficeLength(value) != null;
     }
+
+    private static void CopyOdpCellAppearance(OdpTableCell source, PowerPointTableCell target, PowerPointTable table) {
+        (OfficeColor? fill, OfficeBorderSide?[] borders) = source.ReadAppearance();
+        if (fill is { } color) {
+            // The text of a header or band of PowerPoint's own style is not made for this fill.
+            if (table.FirstRow) table.FirstRow = false;
+            if (table.BandedRows) table.BandedRows = false;
+            if (color.A == 0) target.NoFill = true;
+            else target.FillColor = color;
+        }
+        for (int side = 0; side < borders.Length; side++) {
+            if (borders[side] is not { } border) continue;
+            PowerPointTableCellBorders edge = side switch {
+                0 => PowerPointTableCellBorders.Left,
+                1 => PowerPointTableCellBorders.Top,
+                2 => PowerPointTableCellBorders.Right,
+                _ => PowerPointTableCellBorders.Bottom
+            };
+            if (border.Width.ToPoints() <= 0) target.HideBorders(edge);
+            else target.SetBorders(edge, border.Color, border.Width, border.DashStyle);
+        }
+    }
 }

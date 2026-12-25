@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenDocument;
@@ -129,7 +130,10 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     Finish(textBox, converted, hidden);
                     CopyPowerPointParagraphsToOdp(textBox.Paragraphs,
-                        () => converted.AddParagraph(), effective, textState);
+                        () => converted.AddParagraph(), effective, textState,
+                        // Light text needs the fill or background that it was written for.
+                        (run, paragraph) => PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox) is { } color &&
+                            (!IsLight(color) || converted.FillColor != null || targetSlide.BackgroundColor is { } background && !IsLight(background)) ? color : null);
                     textBoxes++;
                 } else if (shape is PowerPointImage picture) {
                     if (!effective.IncludeImages) { unsupportedPictures++; continue; }
@@ -164,11 +168,23 @@ public static partial class PowerPointOdpConverterExtensions {
                     Finish(table, converted, hidden);
                     if (table.ColumnCount == columnCount)
                         converted.SetSizes(table.Columns.Select(static column => (OfficeLength?)column.Width).ToList(), table.Rows.Select(static row => (OfficeLength?)row.Height).ToList());
+                    OfficeXmlNode tableStyle = PowerPointSlideImageRenderer.ResolveTableStyleElement(table);
+                    var cellStyles = new Dictionary<string, string>(StringComparer.Ordinal);
                     var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
                     foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
                         if (cell.IsMergedCell) continue;
-                        CopyPowerPointTableCellToOdp(cell, converted.Cell(row, column),
-                            effective, textState);
+                        OdpTableCell targetCell = converted.Cell(row, column);
+                        OfficeColor? cellFill = null;
+                        if (effective.IncludeBasicFormatting) {
+                            cellFill = PowerPointSlideImageRenderer.FindTableCellFillColorForExport(table, cell, row, column, tableStyle);
+                            OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column, tableStyle);
+                            targetCell.SetAppearance(cellFill, new[] { borders.Left, borders.Top, borders.Right, borders.Bottom }, cellStyles);
+                        }
+                        CopyPowerPointTableCellToOdp(cell, targetCell, effective, textState,
+                            (run, _) => PowerPointSlideImageRenderer.FindTableCellTextColorForExport(table, run, row, column, tableStyle) is { } color &&
+                                (!IsLight(color) || cellFill is { A: > 0 } || targetSlide.BackgroundColor is { } background && !IsLight(background)) ? color : null,
+                            PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(table, row, column, tableStyle)
+                                .Select(static style => style.Attribute("b")).FirstOrDefault(static bold => bold is "on" or "off") == "on");
                         if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
                     }
                     foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
@@ -552,6 +568,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         foreach (OdpTableCell cell in cells) {
                             if (!cell.IsCovered) {
                                 int targetColumn = column;
+                                if (effective.IncludeBasicFormatting) CopyOdpCellAppearance(cell, converted.GetCell(row, column), converted);
                                 CopyParagraphs(ReadOdpParagraphs(source, cell.Element), paragraphTexts => converted.GetCell(row, targetColumn).SetParagraphs(paragraphTexts));
                                 if (cell.RowSpan > 1 || cell.ColumnSpan > 1)
                                     merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
@@ -796,10 +813,16 @@ public static partial class PowerPointOdpConverterExtensions {
         return consumed;
     }
 
+    private static bool IsLight(OfficeColor color) => color.R + color.G + color.B > 600;
+
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdpRun target,
-        PowerPointOdpSettings options) {
+        PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold) {
         if (!options.IncludeBasicFormatting) return;
-        ApplyPowerPointRun(source, target.EnsureStyle());
+        OdfStyle style = target.EnsureStyle();
+        ApplyPowerPointRun(source, style);
+        if (bold) style.Bold = true;
+        // Black is what text without a color shows anyway.
+        if (inheritedColor is { } color && color.R + color.G + color.B > 0) style.Color = ParseColor(color.ToRgbHex());
     }
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdpHyperlink target,
