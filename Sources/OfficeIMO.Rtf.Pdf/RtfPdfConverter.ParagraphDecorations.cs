@@ -15,15 +15,15 @@ internal static partial class RtfPdfConverter {
 
     /// <summary>Resolves the layout of one paragraph, with a panel when it has borders or shading.</summary>
     private static (PdfCore.PdfParagraphStyle Style, OfficeAlignment Alignment, PdfCore.PdfPanelStyle? Panel) PrepareParagraph(RtfDocument document,
-        RtfParagraph source, IReadOnlyList<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, IRtfBlock? previous, IRtfBlock? next, bool endsCell = false) {
+        RtfParagraph source, IReadOnlyList<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, IRtfBlock? previous, IRtfBlock? next, bool inCell = false) {
         PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, source, runs, pageOptions);
         RtfParagraph paragraph = document.GetParagraphFormatting(source);
         OfficeAlignment align = RtfPdfMapping.ToPdfAlign(paragraph.Alignment);
         RtfParagraph? before = previous is RtfParagraph previousParagraph ? document.GetParagraphFormatting(previousParagraph) : null;
         RtfParagraph? after = next is RtfParagraph nextParagraph ? document.GetParagraphFormatting(nextParagraph) : null;
         ApplyAdjacentSpacing(document, source, paragraph, previous as RtfParagraph, next as RtfParagraph, style, pageOptions, options);
-        // Automatic spacing only parts paragraphs, so none follows the last one of a cell.
-        if (endsCell) style.SpacingAfter ??= OfficeLength.Zero;
+        // A cell reads missing spacing as none. Automatic spacing parts paragraphs, so none follows the last one.
+        if (inCell) style.SpacingAfter ??= OfficeLength.Points(next == null ? 0D : PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions));
 
         OfficeColor? background = GetParagraphBackground(document, paragraph);
         bool hasBorder = HasVisibleBorder(paragraph);

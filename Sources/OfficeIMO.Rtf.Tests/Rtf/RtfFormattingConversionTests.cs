@@ -447,6 +447,36 @@ public class RtfFormattingConversionTests {
     }
 
     [Fact]
+    public void AutomaticSpacingPartsParagraphsBesideShadedOnesInACell() {
+        double Gap(string shading) {
+            RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}\trowd\cellx3000\pard\intbl\saauto1 First\par\pard\intbl" + shading + @" Second\cell\row\pard\par}");
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToArray();
+            return words.Single(word => word.Text == "First").Letters[0].StartBaseLine.Y - words.Single(word => word.Text == "Second").Letters[0].StartBaseLine.Y;
+        }
+
+        Assert.Equal(Gap(string.Empty), Gap(@"\cbpat1"), 1);
+    }
+
+    [Fact]
+    public void ALargeBulletPictureIsNotRepeatedWithoutEndInHtml() {
+        var noise = new byte[400 * 400 * 4];
+        new Random(1).NextBytes(noise);
+        RtfDocument document = RtfDocument.Create();
+        RtfListLevel level = document.AddListDefinition(1).AddLevel(RtfListKind.Bullet);
+        level.Text = "\u2022";
+        level.Picture = new RtfImage(OfficeImageFormat.Png, OfficeIMO.Drawing.OfficePngWriter.EncodeRgba(400, 400, noise));
+        document.AddListOverride(1, 1);
+        for (int item = 0; item < 100; item++) document.AddParagraph("Item").ListId = 1;
+
+        RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(new RtfHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Embedded });
+
+        Assert.InRange(result.Value.Split(new[] { "<img" }, StringSplitOptions.None).Length - 1, 10, 50);
+        Assert.Equal(100, result.Value.Split(new[] { "Item" }, StringSplitOptions.None).Length - 1);
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == "RtfHtmlListPictureFlattened");
+    }
+
+    [Fact]
     public void ShadingOfAPictureInACellIsDrawnBehindThePicture() {
         string picture = BitConverter.ToString(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")).Replace("-", string.Empty);
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}\trowd\cellx3000\intbl\cbpat1{\pict\pngblip\picwgoal600\pichgoal600 " + picture + @"}\cell\row\pard\par}");

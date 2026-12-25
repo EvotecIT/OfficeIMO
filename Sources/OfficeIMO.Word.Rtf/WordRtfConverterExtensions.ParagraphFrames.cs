@@ -35,7 +35,7 @@ public static partial class WordRtfConverterExtensions {
         };
         if (destination.HorizontalPosition == null && ParseInt(Value("x", "xAlign")) is int x) {
             destination.HorizontalPosition = x < 0 ? RtfFrameHorizontalPosition.NegativeAbsolute : RtfFrameHorizontalPosition.Absolute;
-            destination.HorizontalPositionTwips = Math.Abs(x);
+            destination.HorizontalPositionTwips = Math.Abs(Math.Max(-int.MaxValue, x));
         }
         destination.VerticalPosition = Value("yAlign", "y") switch {
             "inline" => RtfFrameVerticalPosition.Inline,
@@ -48,7 +48,7 @@ public static partial class WordRtfConverterExtensions {
         };
         if (destination.VerticalPosition == null && ParseInt(Value("y", "yAlign")) is int y) {
             destination.VerticalPosition = y < 0 ? RtfFrameVerticalPosition.NegativeAbsolute : RtfFrameVerticalPosition.Absolute;
-            destination.VerticalPositionTwips = Math.Abs(y);
+            destination.VerticalPositionTwips = Math.Abs(Math.Max(-int.MaxValue, y));
         }
         destination.TextWrapDistanceHorizontalTwips = Twips("hSpace");
         destination.TextWrapDistanceVerticalTwips = Twips("vSpace");

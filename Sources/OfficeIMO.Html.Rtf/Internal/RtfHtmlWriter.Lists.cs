@@ -50,14 +50,23 @@ internal static partial class RtfHtmlWriter {
         return RtfListMarkerFormatting.Resolve(document, paragraph, marker, format);
     }
 
+    // Each item repeats its bullet picture, so a small document with a large bullet could otherwise grow without end.
+    private const long MaxListPictureCharacters = 32L * 1024 * 1024;
+
     /// <summary>The bullet picture as an image beside the item, or false when the options or its data allow none.</summary>
     private static bool AppendMarkerPicture(StringBuilder builder, RtfListLevel level, RtfRun format, RtfHtmlExportOptions options) {
-        if (level.Picture == null || ResolveImageSource(level.Picture, options) is not { } source) return false;
-        if (RtfListPictures.ResolveLayout(level.Picture) is not { } layout) {
+        if (level.Picture == null) return false;
+        if (!options.ListPictureSources.TryGetValue(level.Picture, out string? source))
+            options.ListPictureSources.Add(level.Picture, source = ResolveImageSource(level.Picture, options));
+        if (source == null) return false;
+        long characters = source.Length + (long)(level.Picture.AltText?.Length ?? 0);
+        if (RtfListPictures.ResolveLayout(level.Picture) is not { } layout ||
+            options.ListPictureCharacters > 0 && options.ListPictureCharacters + characters > MaxListPictureCharacters) {
             options.AddDiagnostic("RtfHtmlListPictureFlattened", "The picture bullet was represented by its text marker.", "Paragraph/List", action: RtfConversionAction.Flattened);
             return false;
         }
         (double width, double height) = RtfListPictures.GetSize(level, layout, format.FontSizePoints ?? 12D);
+        options.ListPictureCharacters += characters;
         bool crop = HasImageCrop(level.Picture);
         double zoom = height * 20D / layout.VisibleHeightTwips!.Value;
         if (crop) OpenImageCrop(builder, layout, zoom);

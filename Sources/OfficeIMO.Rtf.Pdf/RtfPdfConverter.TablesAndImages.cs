@@ -92,7 +92,7 @@ internal static partial class RtfPdfConverter {
                     bool hasText = runs.Count > 0;
                     EnsureParagraphLineBoxStrut(document, paragraph, runs, state);
                     (PdfCore.PdfParagraphStyle style, OfficeAlignment align, PdfCore.PdfPanelStyle? panel) =
-                        PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next, endsCell: next == null);
+                        PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next, inCell: true);
                     var content = new List<PdfCore.IPdfBlock>();
                     if (images.Count == 0 || hasText) content.Add(new PdfCore.RichParagraphBlock(runs, align, null, style));
                     if (panel != null) {

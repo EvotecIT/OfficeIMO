@@ -92,6 +92,16 @@ public class RtfFrameLossDiagnosticTests {
     }
 
     [Fact]
+    public void AFramePositionAtTheIntegerLimitStillConverts() {
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("FRAMEDMARKER").Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.FrameProperties { Width = "2000", X = "-2147483648", Y = "-2147483648" }, true));
+
+        RtfParagraphFrame frame = Assert.Single(word.ToRtf().Paragraphs, item => item.ToPlainText() == "FRAMEDMARKER").Frame;
+
+        Assert.Equal((RtfFrameHorizontalPosition.NegativeAbsolute, RtfFrameVerticalPosition.NegativeAbsolute), (frame.HorizontalPosition, frame.VerticalPosition));
+    }
+
+    [Fact]
     public void AnOverlapSettingOfItsOwnKeepsTheFrameOfTheWordStyle() {
         RtfDocument source = RtfDocument.Create();
         RtfParagraphFrame frame = source.AddStyle(7, "Positioned").Frame;
