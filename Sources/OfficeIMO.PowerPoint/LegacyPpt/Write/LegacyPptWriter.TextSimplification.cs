@@ -55,9 +55,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!child.Is(A, "bodyPr") && !child.Is(A, "lstStyle") && !child.Is(A, "p")) child.Remove();
             }
             List<OfficeXmlNode> paragraphs = body.Children(A, "p").ToList();
+            // The paragraph mark sets the height of an empty line, so it needs the defaults as much as a run does.
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                if (paragraph.Child(A, "endParaRPr").IsNone) paragraph.Append(paragraph.CreateElement(A, "endParaRPr"));
+            }
             OfficeXmlNode autofit = bodyProperties.Child(A, "normAutofit");
             if (autofit.Exists) WriteShrunkTextSizes(textBox, paragraphs, autofit);
-            foreach (OfficeXmlNode paragraph in paragraphs) MoveListDefaultsToParagraph(paragraph, body.Child(A, "lstStyle"));
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                MoveListDefaultsToParagraph(paragraph, body.Child(A, "lstStyle"), ref pictureBullets);
+            }
             OfficeXmlNode listStyle = body.Child(A, "lstStyle");
             foreach (OfficeXmlNode level in listStyle.Children().ToList()) level.Remove();
             SimplifyBodyProperties(bodyProperties);
@@ -248,7 +254,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// Moves what the shape's list style and the paragraph's own defaults say about this paragraph onto the
         /// paragraph and its runs, as binary text has neither.
         /// </summary>
-        private static void MoveListDefaultsToParagraph(OfficeXmlNode paragraph, OfficeXmlNode listStyle) {
+        private static void MoveListDefaultsToParagraph(OfficeXmlNode paragraph, OfficeXmlNode listStyle,
+            ref LegacyPptWriterPictureBulletCatalog pictureBullets) {
             OfficeXmlNode properties = paragraph.Child(A, "pPr");
             int level = properties.IsNone ? 0 : Math.Min(8, Math.Max(0, properties.Int("lvl") ?? 0));
             var defaults = new List<OfficeXmlNode>(3) { properties.Child(A, "defRPr") };
@@ -257,7 +264,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (source.IsNone) continue;
                 defaults.Add(source.Child(A, "defRPr"));
                 if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(A, "pPr"), paragraph.FirstChild);
+                bool hasPictureBullet = properties.Child(A, "buBlip").Exists;
                 AddMissingProperties(properties, source);
+                if (!hasPictureBullet && properties.Child(A, "buBlip").Exists) {
+                    pictureBullets = pictureBullets.WithCopy(source, properties);
+                }
             }
             defaults.RemoveAll(item => item.IsNone);
             foreach (OfficeXmlNode child in paragraph.Children().ToList()) {

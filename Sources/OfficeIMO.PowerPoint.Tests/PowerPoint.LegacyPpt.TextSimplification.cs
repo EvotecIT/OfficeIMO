@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -72,6 +74,62 @@ namespace OfficeIMO.Tests {
             Assert.Equal((short)80, body.ParagraphRuns[0].LineSpacing);
             PowerPointTextBox source = Assert.Single(presentation.Slides[0].TextBoxes);
             Assert.Equal(40D, source.Paragraphs[0].Runs[0].FontSize!.Value.ToPoints());
+        }
+
+        [Fact]
+        public void BinarySaveKeepsTheHeightOfAnEmptyLineAndOneFontPerCharacterSet() {
+            using PowerPointDocument presentation = CreatePresentationWithText(new P.TextBody(
+                new A.BodyProperties(),
+                new A.ListStyle(),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 4800 })),
+                new A.Paragraph(
+                    new A.Run(new A.RunProperties(new A.LatinFont { Typeface = "Georgia", CharacterSet = 0 }), new A.Text("West")),
+                    new A.Run(new A.RunProperties(new A.LatinFont { Typeface = "Georgia", CharacterSet = -18 }), new A.Text("Central")))));
+
+            using var output = new MemoryStream();
+            presentation.Save(output, new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report });
+
+            LegacyPptDocument saved = LegacyPptDocument.Load(output.ToArray());
+            LegacyPptTextBody body = Assert.Single(saved.Slides[0].Shapes, shape => shape.TextBody != null).TextBody!;
+            Assert.Equal((short)48, body.CharacterRuns[0].FontSizePoints);
+            Assert.Equal(new byte[] { 0, 238 }, saved.Fonts.Where(font => font.Typeface == "Georgia").Select(font => font.CharacterSet).OrderBy(value => value));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void BinarySaveRefusesAComplexScriptThemeFontOnlyWhenHeadingsAndBodyDiffer(bool differ) {
+            using PowerPointDocument presentation = CreatePresentationWithText(new P.TextBody(
+                new A.BodyProperties(), new A.ListStyle(),
+                new A.Paragraph(new A.Run(new A.RunProperties(new A.ComplexScriptFont { Typeface = "+mj-cs" }), new A.Text("Text")))));
+            if (differ) {
+                PowerPointPartRef theme = GetFixtureMaster(presentation).RelatedPart(PowerPointPartRef.ThemeRelationshipType);
+                theme.Root.Child(OfficeXmlNamespaces.DrawingML, "themeElements").Child(OfficeXmlNamespaces.DrawingML, "fontScheme")
+                    .Child(OfficeXmlNamespaces.DrawingML, "majorFont").Child(OfficeXmlNamespaces.DrawingML, "cs").SetAttribute("typeface", "Arial");
+                theme.MarkEdited();
+            }
+
+            Assert.Equal(differ, presentation.AnalyzeLegacyPptWrite().Findings.Any(finding => finding.Code == "ppt-write-rich-text"));
+        }
+
+        [Fact]
+        public void BinarySaveKeepsThePictureBulletOfTheListStyle() {
+            using PowerPointDocument presentation = CreatePresentationWithText(new P.TextBody(
+                new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.Run(new A.Text("Bullet")))));
+            PowerPointSlide slide = presentation.Slides[0];
+            const string imageName = "/ppt/media/list-bullet.png";
+            presentation.EditablePackage!.CreateBinaryPart(imageName, "image/png", OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 4));
+            string relationshipId = presentation.EditablePackage.AddRelationship(slide.PartRef.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", imageName);
+            presentation.InvalidatePackageRelationships();
+            PowerPointPackageFixture.SetTextBody(Assert.Single(slide.TextBoxes), new P.TextBody(
+                new A.BodyProperties(),
+                new A.ListStyle(new A.Level1ParagraphProperties(new A.PictureBullet(new A.Blip { Embed = relationshipId }))),
+                new A.Paragraph(new A.Run(new A.Text("Bullet")))));
+
+            LegacyPptTextBody body = SaveTextAsPpt(presentation, OfficeLossPolicy.Report, out _);
+
+            Assert.NotNull(body.ParagraphRuns[0].PictureBullet);
         }
 
         [Fact]

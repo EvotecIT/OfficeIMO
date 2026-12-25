@@ -65,8 +65,10 @@ public partial class Word {
             .Append(new Highlight { Val = explicitNone ? HighlightColorValues.None : HighlightColorValues.Yellow }));
         // Turning the highlight off for the number is only lost when the paragraph is highlighted.
         if (explicitNone) {
-            using (WordDocument plain = SaveAsDocAndReload(source))
+            using (WordDocument plain = SaveAsDocAndReload(source)) {
                 Assert.NotNull(FirstLevel(WordPartXml.Numbering(plain)!).NumberingSymbolRunProperties?.GetFirstChild<Italic>());
+                Assert.NotEmpty(plain.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            }
             source.AddParagraph("Highlighted").Highlight = WordHighlightColor.Yellow;
         }
         byte[] original = { 17, 34, 51, 68 };

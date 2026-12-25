@@ -154,6 +154,13 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 Specified | LegacyDocWritableFormattingProperties.Special, CharacterSpacingTwips,
                 LanguageId, EastAsiaLanguageId, Revision, KerningMinimumFontSizeHalfPoints, CharacterScalePercentage);
 
+            // A list number's highlight="none" only repeats what the format shows, and a DOC list level can't hold it.
+            internal LegacyDocWritableFormatting WithoutHighlight() => !IsSpecified(LegacyDocWritableFormattingProperties.Highlight) ? this : new(
+                Bold, Italic, Strike, DoubleStrike, Outline, Shadow, Emboss, Imprint, Hidden, NoProof,
+                Special, Caps, VerticalPosition, Underline, highlight: null, FontSizeHalfPoints, ColorHex, Fonts,
+                Specified & ~LegacyDocWritableFormattingProperties.Highlight, CharacterSpacingTwips,
+                LanguageId, EastAsiaLanguageId, Revision, KerningMinimumFontSizeHalfPoints, CharacterScalePercentage);
+
             internal LegacyDocWritableFormatting WithRevision(LegacyDocRevision revision) {
                 return new LegacyDocWritableFormatting(
                     Bold,

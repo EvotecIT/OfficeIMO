@@ -319,7 +319,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             foreach (OfficeXmlNode child in properties.Children()) {
-                if (excludeMetadata && IsHyperlinkChild(child) || IsNeutralCharacterChild(child)) continue;
+                if (excludeMetadata && IsHyperlinkChild(child) || IsNeutralCharacterChild(child, fonts)) continue;
                 if (!child.Is(A, "solidFill") && !child.Is(A, "latin")
                     && !child.Is(A, "ea") && !child.Is(A, "sym")) {
                     reason = $"A text run contains unsupported '{child.LocalName}' content.";

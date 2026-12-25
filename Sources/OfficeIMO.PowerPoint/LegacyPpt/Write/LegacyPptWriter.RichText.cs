@@ -6,8 +6,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort RecordStyleTextPropAtomForWrite = 0x0FA1;
         private const ushort RecordTextRulerAtomForWrite = 0x0FA6;
 
-        internal static LegacyPptWriterFontCatalog
-            CreateFontCatalogForWrite() => new(Template.Value.Document);
+        /// <summary>The template's fonts, for text of the presentation in <paramref name="view"/> when it is known.</summary>
+        internal static LegacyPptWriterFontCatalog CreateFontCatalogForWrite(LegacyPptPackageView? view = null) =>
+            new(Template.Value.Document) { HasOneComplexScriptThemeFont = view != null && HasOneComplexScriptThemeFont(view) };
 
         /// <summary>The logical text of a text shape in the presentation captured for the write.</summary>
         internal static string ReadLogicalTextForWrite(

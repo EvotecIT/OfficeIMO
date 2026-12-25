@@ -46,7 +46,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 int level = LegacyDocValues.Int32(properties.Child("ilvl").Val) ?? 0;
                 if (!instances.TryGetValue(id.Value, out LegacyDocElement instance)
                     || !definitions.TryGetValue(LegacyDocValues.Int32(instance.Child("abstractNumId").Val) ?? -1, out LegacyDocElement definition)
-                    || !definition.Elements("lvl").Any(item => LegacyDocValues.Int32(item.Attr("ilvl")) == level))
+                    || !definition.Elements("lvl").Concat(instance.Elements("lvlOverride").Select(item => item.Child("lvl")).Where(item => item.Exists))
+                        .Any(item => LegacyDocValues.Int32(item.Attr("ilvl")) == level))
                     OmitOrRefuse("Native DOC paragraph or style references an unavailable list instance or level.",
                         _ => LegacyDocWriteOmissions.Remove(properties));
             }
@@ -196,8 +197,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 foreach (LegacyDocElement definition in definitions) {
                     LegacyDocElement link = definition.Child("numStyleLink");
                     if (link.IsNone) continue;
-                    LegacyDocElement owner = definitions.FirstOrDefault(item => item.Child("styleLink").Exists
-                        && string.Equals(item.Child("styleLink").Val, link.Val, StringComparison.Ordinal));
+                    LegacyDocElement owner = FindListStyleDefinition(copy, definitions, link.Val);
                     if (owner.Exists && !definition.Elements("lvl").Any()) {
                         foreach (LegacyDocElement level in owner.Elements("lvl").ToList())
                             definition.Tree.Append(definition.Node, definition.Tree.ImportElement(level.Tree, level.Node));
@@ -209,6 +209,27 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     if (styleLink.Exists) LegacyDocWriteOmissions.Remove(styleLink);
                 }
             }, restart: true);
+        }
+
+        /// <summary>The definition a list style numbers with: the one its own or its base style's numbering names, or the one that names the style.</summary>
+        private static LegacyDocElement FindListStyleDefinition(LegacyDocSourcePackage source, LegacyDocElement[] definitions, string? styleId) {
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            for (string? id = styleId; id != null && visited.Add(id);) {
+                string current = id;
+                LegacyDocElement style = source.Styles.Definitions.FirstOrDefault(item => LegacyDocStyleCatalog.StyleId(item) == current);
+                if (style.IsNone) break;
+                if (LegacyDocValues.Int32(style.Child("pPr").Child("numPr").Child("numId").Val) is int numberId) {
+                    LegacyDocElement instance = source.Numbering.Elements("num").FirstOrDefault(item => LegacyDocValues.Int32(item.Attr("numId")) == numberId);
+                    int? definitionId = LegacyDocValues.Int32(instance.Child("abstractNumId").Val);
+                    LegacyDocElement named = definitions.FirstOrDefault(item => definitionId.HasValue
+                        && LegacyDocValues.Int32(item.Attr("abstractNumId")) == definitionId && item.Elements("lvl").Any());
+                    if (named.Exists) return named;
+                    break;
+                }
+                id = style.Child("basedOn").Val;
+            }
+            return definitions.FirstOrDefault(item => item.Child("styleLink").Exists
+                && string.Equals(item.Child("styleLink").Val, styleId, StringComparison.Ordinal));
         }
 
         // startOverride: the start a list instance's level override uses in place of the level's own w:start.
@@ -266,7 +287,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             var paragraphFormat = ReadSupportedParagraphFormattingCore(level.Child("pPr"), styles, allowParagraphStyleId: false, kind: LegacyDocParagraphPropertiesKind.ListLevel);
             byte[] upx = LegacyDocParagraphFormattingWriter.CreateStyleParagraphUpx(paragraphFormat);
             byte[] papx = upx.Length < 2 ? Array.Empty<byte>() : upx.Skip(2).ToArray();
-            byte[] chpx = CreateCharacterGrpprl(ReadSupportedRunFormatting(level.Child("rPr")), fonts).ToArray();
+            byte[] chpx = CreateCharacterGrpprl(ReadSupportedRunFormatting(level.Child("rPr")).WithoutHighlight(), fonts).ToArray();
             if (papx.Length > byte.MaxValue || chpx.Length > byte.MaxValue) throw OfficeBinaryWriteRefusal.Unwritable("Native DOC list level formatting is too large.");
             WriteInt32(stream, start); stream.WriteByte(nfc.Value); stream.WriteByte(flags);
             for (int position = 0; position < 9; position++) stream.WriteByte(position < placeholders.Count ? placeholders[position] : (byte)0);

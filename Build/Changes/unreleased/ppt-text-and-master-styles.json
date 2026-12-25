@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.PowerPoint"
   ],
-  "description": "Saving as `.ppt` accepts the text and title style properties PowerPoint writes in every new presentation. With `LossPolicy = OfficeLossPolicy.Report`, other text formatting is written with the closest value `.ppt` has, shrunk text keeps the size it shows, and prompts of unused layout placeholders no longer become slide text."
+  "description": "Saving as `.ppt` accepts the text and title style properties PowerPoint writes in every new presentation. With `LossPolicy = OfficeLossPolicy.Report`, other text formatting is written with the closest value `.ppt` has, shrunk text keeps the size it shows, and prompts of unused layout placeholders no longer become slide text.",
+  "pr": 4796
 }

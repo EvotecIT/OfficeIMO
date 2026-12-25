@@ -93,7 +93,27 @@ public partial class Word {
     }
 
     [Fact]
-    public void LegacyDoc_ListKeepsTheLevelsOfItsListStyle() {
+    public void LegacyDoc_ListUsesALevelThatOnlyItsOverrideDefines() {
+        using WordDocument source = CreateNativeListDefinitionControl();
+        WordPartXml.EditNumbering(source, numbering => {
+            Level[] levels = numbering.Elements<AbstractNum>().Single().Elements<Level>().ToArray();
+            var own = (Level)levels[1].CloneNode(true);
+            own.LevelText!.Val = "(%2)";
+            levels[1].Remove();
+            numbering.Elements<NumberingInstance>().Single().Append(new LevelOverride(own) { LevelIndex = 1 });
+        });
+        WordPartXml.EditDocument(source, document => document.Descendants<NumberingProperties>().First().NumberingLevelReference = new NumberingLevelReference { Val = 1 });
+
+        using WordDocument reloaded = SaveAsDocAndReload(source);
+
+        Assert.Equal(1, WordPartXml.Document(reloaded).Descendants<NumberingProperties>().First().NumberingLevelReference?.Val?.Value);
+        Assert.Contains(WordPartXml.Numbering(reloaded)!.Descendants<LevelOverride>(), item => item.GetFirstChild<Level>()?.LevelText?.Val?.Value == "(%2)");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyDoc_ListKeepsTheLevelsOfItsListStyle(bool throughStyleNumbering) {
         using WordDocument source = CreateNativeListDefinitionControl();
         WordPartXml.EditNumbering(source, numbering => {
             AbstractNum styled = numbering.Elements<AbstractNum>().Single();
@@ -102,10 +122,15 @@ public partial class Word {
             linked.RemoveAllChildren<Level>();
             linked.RemoveAllChildren<Nsid>();
             linked.Append(new NumberingStyleLink { Val = "Outline" });
-            styled.InsertBefore(new StyleLink { Val = "Outline" }, styled.GetFirstChild<Level>());
+            if (throughStyleNumbering) numbering.Append(new NumberingInstance(new AbstractNumId { Val = styled.AbstractNumberId.Value }) { NumberID = 90 });
+            else styled.InsertBefore(new StyleLink { Val = "Outline" }, styled.GetFirstChild<Level>());
             styled.InsertAfterSelf(linked);
-            numbering.Elements<NumberingInstance>().Single().AbstractNumId!.Val = linked.AbstractNumberId.Value;
+            numbering.Elements<NumberingInstance>().First().AbstractNumId!.Val = linked.AbstractNumberId.Value;
         });
+        if (throughStyleNumbering) {
+            WordPartXml.EditStyles(source, styles => styles.Append(new Style(new StyleName { Val = "Outline" },
+                new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = 90 }))) { Type = StyleValues.Numbering, StyleId = "Outline" }));
+        }
         string marker = WordPartXml.Numbering(source)!.Descendants<Level>().First().LevelText!.Val!.Value!;
 
         using WordDocument reloaded = SaveAsDocAndReload(source, OfficeLossPolicy.Report);

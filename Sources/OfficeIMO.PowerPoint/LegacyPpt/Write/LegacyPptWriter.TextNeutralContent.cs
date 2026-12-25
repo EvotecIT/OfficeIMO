@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using static OfficeIMO.PowerPoint.LegacyPpt.Internal.LegacyPptXml;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
@@ -20,16 +21,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool IsNeutralParagraphAttribute(string name, string? value) => name == "marR" && value == "0";
 
         /// <summary>Whether a run child the binary character style has no field for changes nothing about the text.</summary>
-        private static bool IsNeutralCharacterChild(OfficeXmlNode child) {
+        private static bool IsNeutralCharacterChild(OfficeXmlNode child, LegacyPptWriterFontCatalog fonts) {
             if (child.NamespaceId != A) return false;
             return child.LocalName switch {
                 // The theme's own complex-script font, which text without one follows.
-                "cs" => child.Attribute("typeface") is "+mn-cs" or "+mj-cs",
+                "cs" => fonts.HasOneComplexScriptThemeFont && child.Attribute("typeface") is ("+mn-cs" or "+mj-cs"),
                 "ln" => child.Children().Count == 1 && !child.Child(A, "noFill").IsNone,
                 "effectLst" => !HasChildElements(child),
                 "uLnTx" or "uFillTx" => true,
                 _ => false
             };
+        }
+
+        /// <summary>Whether every theme gives headings and body text the same complex-script font, or none.</summary>
+        private static bool HasOneComplexScriptThemeFont(LegacyPptPackageView view) {
+            foreach (LegacyPptPartView master in SlideMasterPartsInRelationshipOrder(view)) {
+                OfficeXmlNode fonts = master.Theme.Root.Child(A, "themeElements").Child(A, "fontScheme");
+                if ((fonts.Child(A, "majorFont").Child(A, "cs").Attribute("typeface") ?? string.Empty)
+                    != (fonts.Child(A, "minorFont").Child(A, "cs").Attribute("typeface") ?? string.Empty)) return false;
+            }
+            return true;
         }
 
         /// <summary>Whether a text-body attribute the text frame has no field for states its default.</summary>

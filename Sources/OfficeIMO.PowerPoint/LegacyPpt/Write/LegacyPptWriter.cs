@@ -94,7 +94,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 OmitOrRefuse(PptFeature.BulletsAndNumbering, "ppt-write-picture-bullet", pictureBulletReason);
             }
             if (!TryReadPictureCatalog(view, presentation,
-                    CreateFontCatalogForWrite(), pictureBullets,
+                    CreateFontCatalogForWrite(view), pictureBullets,
                     convertUnsupportedTables: OmitsLoss,
                     omitUnsupported: OmitsLoss,
                     out LegacyPptWriterPictureCatalog pictureCatalog,
@@ -276,7 +276,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 new LegacyPptWriterMediaCatalog(),
                 new LegacyPptWriterOleObjectCatalog(),
                 new LegacyPptWriterPictureCatalog(),
-                CreateFontCatalogForWrite(),
+                CreateFontCatalogForWrite(view),
                 LegacyPptWriterPictureBulletCatalog.Empty);
         }
 
