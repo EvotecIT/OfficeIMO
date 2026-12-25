@@ -23,11 +23,31 @@ public sealed class EmailDataOpenOptions {
     public OfflineAddressBookReaderOptions AddressBook { get => _addressBook; set => _addressBook = value ?? throw new ArgumentNullException(nameof(value)); }
     /// <summary>Optional explicit owner for ambiguous paths or extension-free content.</summary>
     public EmailDataArtifactKind? ExpectedKind { get; set; }
+
     /// <summary>
-    /// Whether individual EML/MSG/OFT/TNEF payloads use file-backed streaming reads. The default full read preserves
-    /// the existing protected-artifact pass-through contract.
+    /// Returns options for inspecting an untrusted file. The limits are tighter than the defaults: small inputs, no attachment
+    /// content and no embedded messages.
     /// </summary>
-    public bool UseStreamingEmailReader { get; set; }
+    public static EmailDataOpenOptions CreateForInspection() => new EmailDataOpenOptions {
+        Email = new EmailLoadOptions {
+            MaxInputBytes = 16L * 1024 * 1024, MaxDecodedPropertyBytes = 16L * 1024 * 1024,
+            ContentStorage = EmailReadContentStorage.TemporaryFiles,
+            IncludeAttachmentContent = false, IncludeEmbeddedMessages = false
+        },
+        ContentLines = new ContentLineLoadOptions { MaxComponents = 10000, MaxProperties = 100000 },
+        Store = new EmailStoreReaderOptions {
+            MaxInputBytes = 4L * 1024 * 1024 * 1024, MaxNodeCount = 1000000, MaxFolderCount = 1000, MaxItemCount = 10000,
+            MaxDecodedPropertyBytesPerItem = 16L * 1024 * 1024, RetainAttachmentContent = false,
+            MaxArchiveEntries = 10000, MaxArchiveEntryBytes = 16L * 1024 * 1024,
+            MaxArchiveDecodedBytes = 256L * 1024 * 1024, MaxXmlCharactersPerItem = 16L * 1024 * 1024,
+            MaxMessageBytes = 16L * 1024 * 1024, MaxDirectoryFileCount = 10000,
+            MaxDecodedTableBytes = 256L * 1024 * 1024
+        },
+        AddressBook = new OfflineAddressBookReaderOptions {
+            MaxInputBytes = 64L * 1024 * 1024, MaxDiscoveredFiles = 64, MaxDeclaredEntries = 1000000,
+            RetainRawPropertyBytes = false, MaxDirectoryEntries = 10000
+        }
+    };
 
     internal EmailDataOpenOptions Validated() {
         if (ExpectedKind == EmailDataArtifactKind.Unknown)

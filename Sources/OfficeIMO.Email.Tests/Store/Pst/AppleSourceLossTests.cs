@@ -17,7 +17,7 @@ public sealed class AppleSourceLossTests {
                 writer.AddItem(writer.AddFolder("Inbox"), document);
                 Assert.Contains(writer.Complete().Diagnostics, diagnostic => diagnostic.Code == code);
             }
-            using (var session = EmailStoreSession.Open(accepted))
+            using (var session = EmailStore.Open(accepted))
                 Assert.Equal(document.Subject, session.ReadSummary(Assert.Single(session.EnumerateItems())).Subject);
             string blocked = Path.Combine(root, "blocked.pst");
             using (var writer = EmailStorePstWriter.Create(blocked, new EmailStorePstWriterOptions())) {

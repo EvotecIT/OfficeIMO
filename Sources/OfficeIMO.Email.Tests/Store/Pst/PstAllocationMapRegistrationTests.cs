@@ -117,7 +117,7 @@ public sealed class PstAllocationMapRegistrationTests {
                 Assert.False(report.HasLoss);
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { RetainAttachmentContent = true });
             EmailDocument[] documents = session.EnumerateItems().Select(item => session.ReadItem(item).Document).ToArray();
             Assert.Equal(41, documents.Length);
@@ -178,7 +178,7 @@ public sealed class PstAllocationMapRegistrationTests {
                 Mode = EmailStoreValidationMode.Shallow,
                 VerifyStructuralIntegrity = true
             };
-            using (EmailStoreSession session = EmailStoreSession.Open(path,
+            using (EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { RetainAttachmentContent = false })) {
                 EmailStoreItemReference[] items = session.EnumerateItems().ToArray();
                 Assert.Equal(2, items.Length);
@@ -197,7 +197,7 @@ public sealed class PstAllocationMapRegistrationTests {
                 output.Position = FirstFmapOffset;
                 output.WriteByte(0); // Damage the page data while leaving its CRC unchanged.
             }
-            using EmailStoreSession damaged = EmailStoreSession.Open(path);
+            using EmailStore damaged = EmailStore.Open(path);
             EmailStoreValidationReport report = damaged.Validate(validation);
             Assert.Equal(1, report.StructuralFailures);
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_PAGE_CRC");

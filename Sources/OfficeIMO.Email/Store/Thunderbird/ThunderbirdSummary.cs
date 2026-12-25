@@ -48,7 +48,7 @@ public enum ThunderbirdMessageFlags : uint {
 }
 
 /// <summary>One row of a Mork table, with its cells resolved to column names and text values.</summary>
-public sealed class ThunderbirdSummaryRow {
+internal sealed class ThunderbirdSummaryRow {
     internal ThunderbirdSummaryRow(string id, string scope, IReadOnlyDictionary<string, string> cells) {
         Id = id;
         Scope = scope;
@@ -66,7 +66,7 @@ public sealed class ThunderbirdSummaryRow {
 }
 
 /// <summary>One Mork table of a summary file.</summary>
-public sealed class ThunderbirdSummaryTable {
+internal sealed class ThunderbirdSummaryTable {
     internal ThunderbirdSummaryTable(string id, string scope, string? kind, IReadOnlyList<ThunderbirdSummaryRow> rows) {
         Id = id;
         Scope = scope;
@@ -250,6 +250,23 @@ public sealed class ThunderbirdSummary {
         Diagnostics = diagnostics;
     }
 
+    /// <summary>
+    /// Loads a Thunderbird summary (<c>.msf</c>) file, the Mork database Thunderbird keeps next to each mbox folder.
+    /// </summary>
+    /// <param name="path">Summary file, which is only read.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    /// <exception cref="OfficeInvalidFileException">The data is malformed. The message names the byte offset and line.</exception>
+    public static ThunderbirdSummary Load(string path, ThunderbirdSummaryReaderOptions? options = null,
+        CancellationToken cancellationToken = default) => ThunderbirdSummaryReader.Read(path, options, cancellationToken);
+
+    /// <summary>Loads a summary from a stream, which is read to its end and stays open.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static ThunderbirdSummary Load(Stream stream, ThunderbirdSummaryReaderOptions? options = null,
+        CancellationToken cancellationToken = default) => ThunderbirdSummaryReader.Read(stream, options, cancellationToken);
+
     /// <summary>Folder metadata, when the summary has a folder-info table.</summary>
     public ThunderbirdSummaryFolderInfo? FolderInfo { get; }
 
@@ -257,7 +274,7 @@ public sealed class ThunderbirdSummary {
     public IReadOnlyList<ThunderbirdSummaryMessage> Messages { get; }
 
     /// <summary>All tables, including thread tables and any the typed projection does not interpret.</summary>
-    public IReadOnlyList<ThunderbirdSummaryTable> Tables { get; }
+    internal IReadOnlyList<ThunderbirdSummaryTable> Tables { get; }
 
     /// <summary>Non-fatal issues found while reading.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }

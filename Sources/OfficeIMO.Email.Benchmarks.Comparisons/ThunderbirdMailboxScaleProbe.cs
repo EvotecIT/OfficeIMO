@@ -92,7 +92,7 @@ internal static class ThunderbirdMailboxScaleProbe {
         using var memorySampler = process.PeakWorkingSet64 == 0 ? new EmailMimeMemorySampler(process) : null;
         var clock = Stopwatch.StartNew();
         var checkpoint = new FirstCheckpoint(clock);
-        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(source, destination, options, checkpoint);
+        EmailStoreMailboxMigrationReport report = EmailStore.MigrateToThunderbird(source, destination, options, checkpoint);
         double migrationMs = clock.Elapsed.TotalMilliseconds;
         long sampledWorkingSet = memorySampler?.Stop().WorkingSetBytes ?? 0;
         process.Refresh();

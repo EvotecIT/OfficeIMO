@@ -216,7 +216,7 @@ public sealed class ReaderEmailStoreModularTests {
                 StoreOptions = storeOptions
             };
             // Catalog validity and the Reader's narrower projection bound are separate.
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
 
             OfficeIMO.Reader.Email.EmailStoreProjection projection = EmailStoreReaderProjection.Create(
                 session,
@@ -369,7 +369,7 @@ public sealed class ReaderEmailStoreModularTests {
                 "Subject: First\r\n\r\nFirst selected body");
             File.WriteAllText(Path.Combine(folder, "02-second.eml"),
                 "Subject: Second\r\n\r\nSecond unrelated body");
-            using EmailStoreSession session = EmailStoreSession.Open(folder);
+            using EmailStore session = EmailStore.Open(folder);
             EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
             EmailStoreItemReference selected = references.Single(reference => session.ReadSummary(reference).Subject == "First");
             EmailStoreItemReference other = references.Single(reference => session.ReadSummary(reference).Subject == "Second");

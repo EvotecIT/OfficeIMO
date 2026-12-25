@@ -34,12 +34,12 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.MailboxDirectory)]
     public void Plain_messages_convert_to_pst_under_the_default_settings(EmailStoreFormat format) => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
-        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+        EmailStorePstConversionReport report = StoreConversion.ToPst(
             CreateStore(root, format, "S", AppleMetadata), destination);
 
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
-        using EmailStoreSession written = EmailStoreSession.Open(destination);
+        using EmailStore written = EmailStore.Open(destination);
         EmailDocument document = written.ReadItem(Assert.Single(written.EnumerateItems())).Document;
         Assert.Equal("kept", Assert.Single(document.Headers, header => header.Name == "X-Custom").Value);
         Assert.Equal("Body", document.Body.Text!.TrimEnd());
@@ -56,7 +56,7 @@ public sealed class PstMimeSourceFidelityTests {
             string destination = Path.Combine(root, "converted.pst");
             string source = CreateStore(root, format, flags, PropertyList(metadata));
 
-            Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(source, destination));
+            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source, destination));
             Assert.False(File.Exists(destination));
         });
 
@@ -100,7 +100,7 @@ public sealed class PstMimeSourceFidelityTests {
 
         AssertState(document, flagged, verb);
         string maildir = Path.Combine(root, "returned");
-        EmailStoreConverter.ConvertMailbox(Path.Combine(root, "converted.pst"), maildir, EmailStoreMailboxFormat.Maildir,
+        StoreConversion.ToMailbox(Path.Combine(root, "converted.pst"), maildir, MailboxTarget.Maildir,
             options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.EndsWith("2," + flags, Path.GetFileName(Assert.Single(
             Directory.EnumerateFiles(maildir, "*.officeimo*", SearchOption.AllDirectories))));
@@ -168,7 +168,7 @@ public sealed class PstMimeSourceFidelityTests {
         Assert.Equal(Png, ReadContent(Assert.Single(inner.Attachments)));
 
         string source = Path.Combine(root, "source.mbox");
-        using EmailStoreSession session = EmailStoreSession.Open(source);
+        using EmailStore session = EmailStore.Open(source);
         EmailDocument altered = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
         altered.Attachments[0].EmbeddedDocument!.Attachments[0].Content![0] ^= 1;
         Assert.False(PstWriterProjection.Compare(altered, document,
@@ -184,7 +184,7 @@ public sealed class PstMimeSourceFidelityTests {
         EmailDocument stored = Convert(root, source);
 
         Assert.Equal(html, stored.Body.Html!.TrimEnd());
-        using EmailStoreSession session = EmailStoreSession.Open(source);
+        using EmailStore session = EmailStore.Open(source);
         EmailDocument original = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
         Assert.Null(original.Body.Text);
         AssertMatches(true);
@@ -200,8 +200,8 @@ public sealed class PstMimeSourceFidelityTests {
     public void Verification_rejects_every_altered_source_value() => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
         string source = CreateStore(root, EmailStoreFormat.Mbox, "", "");
-        EmailStoreConverter.ConvertToPst(source, destination);
-        using EmailStoreSession written = EmailStoreSession.Open(destination);
+        StoreConversion.ToPst(source, destination);
+        using EmailStore written = EmailStore.Open(destination);
         EmailDocument stored = written.ReadItem(Assert.Single(written.EnumerateItems())).Document;
 
         AssertMatches(_ => { }, expected: true);
@@ -218,7 +218,7 @@ public sealed class PstMimeSourceFidelityTests {
             new MapiProperty(0x0E04, MapiPropertyType.Unicode, "Original list")));
 
         void AssertMatches(Action<EmailDocument> change, bool expected = false) {
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
             EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             change(document);
             Assert.Equal(expected, PstWriterProjection.Compare(document, stored,
@@ -230,11 +230,11 @@ public sealed class PstMimeSourceFidelityTests {
 
     private static EmailDocument Convert(string root, string source, out EmailStorePstConversionReport report) {
         string destination = Path.Combine(root, "converted.pst");
-        report = EmailStoreConverter.ConvertToPst(source, destination);
+        report = StoreConversion.ToPst(source, destination);
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
         // Attachment bytes are copied on read, so the document outlives the session.
-        using EmailStoreSession session = EmailStoreSession.Open(destination);
+        using EmailStore session = EmailStore.Open(destination);
         return session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
     }
 

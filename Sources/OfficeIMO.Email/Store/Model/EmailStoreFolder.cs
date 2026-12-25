@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>A folder in an email store.</summary>
-public sealed class EmailStoreFolder {
+internal sealed class EmailStoreFolder {
     private readonly List<EmailStoreItem> _items = new List<EmailStoreItem>();
     private readonly List<EmailStoreItem> _associatedItems = new List<EmailStoreItem>();
     private readonly System.Collections.ObjectModel.ReadOnlyCollection<MapiProperty> _mapiProperties;

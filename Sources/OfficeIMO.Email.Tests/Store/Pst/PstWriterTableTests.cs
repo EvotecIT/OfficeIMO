@@ -73,9 +73,9 @@ public sealed class PstWriterTableTests {
             if (File.Exists(path)) File.Delete(path);
         }
 
-        void AssertLimit(string limitName, EmailStoreReaderOptions options, Action<EmailStoreSession> read) {
+        void AssertLimit(string limitName, EmailStoreReaderOptions options, Action<EmailStore> read) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
-                using EmailStoreSession session = EmailStoreSession.Open(path, options);
+                using EmailStore session = EmailStore.Open(path, options);
                 read(session);
             });
             Assert.Equal(limitName, error.LimitName);

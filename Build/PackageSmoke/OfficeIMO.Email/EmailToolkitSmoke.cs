@@ -36,7 +36,8 @@ internal static class EmailToolkitSmoke {
 
             string messagePath = Path.Combine(root, "message.eml");
             message.Save(messagePath);
-            EmailHtmlDataInspectionReport inspection = EmailHtmlDataInspector.Inspect(messagePath);
+            using EmailDataArtifact artifact = EmailDataArtifact.Open(messagePath, EmailDataOpenOptions.CreateForInspection());
+            EmailHtmlDataInspectionReport inspection = artifact.InspectHtml();
             Require(inspection.Metadata.MessageInspected && inspection.HtmlInspectionStatus == "Completed", "data inspection");
             Require(inspection.BlockedElementCount == 1 && !inspection.Metadata.CryptographicallyVerified, "inspection evidence");
 
@@ -50,7 +51,7 @@ internal static class EmailToolkitSmoke {
             Directory.CreateDirectory(mailbox);
             File.Copy(messagePath, Path.Combine(mailbox, "one.eml"));
             File.Copy(messagePath, Path.Combine(mailbox, "two.eml"));
-            using EmailStoreSession store = EmailStoreSession.Open(mailbox);
+            using EmailStore store = EmailStore.Open(mailbox);
             EmailArchiveAnalysisReport archive = store.AnalyzeArchive();
             Require(archive.ItemsProjected == 2 && archive.DuplicateCandidateGroupCount == 1, "archive candidates");
             EmailStoreContentSearchReport search = store.SearchContent(new EmailStoreContentQuery(new[] { "Searchable toolkit" }));

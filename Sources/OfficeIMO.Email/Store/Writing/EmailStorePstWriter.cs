@@ -40,10 +40,23 @@ public sealed class EmailStorePstWriter : IDisposable {
     }
 
     /// <summary>
-    /// Deletes a checkpoint and its exact writer-owned working files. A missing checkpoint is a no-op.
+    /// Deletes a checkpoint of this writer or of <see cref="EmailStore.SaveAsPst"/>, with the working files and the verification
+    /// journal that belong to it. A missing checkpoint is a no-op. A checkpoint written by an earlier version can be deleted
+    /// even though it cannot be resumed.
     /// </summary>
-    public static void DeleteCheckpoint(string checkpointPath) =>
-        PstStoreWriterCore.DeleteCheckpoint(checkpointPath);
+    public static void DeleteCheckpoint(string checkpointPath) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(checkpointPath);
+        string fullPath = Path.GetFullPath(checkpointPath);
+        if (!PstStoreWriterCore.TryReadCheckpointApplicationState(fullPath, out byte[]? applicationState)) return;
+        if (applicationState != null && PstConversionCheckpointState.IsMigrationState(applicationState) &&
+            PstConversionCheckpointState.ReadMappingPath(applicationState) is { } mappingPath) {
+            string expectedPath = string.Concat(fullPath, ".verify-map");
+            if (!EmailStorePathIdentity.AreEquivalent(mappingPath, expectedPath))
+                throw new InvalidDataException("The migration verification journal path is inconsistent.");
+            File.Delete(expectedPath);
+        }
+        PstStoreWriterCore.DeleteCheckpoint(fullPath);
+    }
 
     /// <summary>Returns whether a user-created folder can receive this standard EntryID-backed role.</summary>
     public static bool CanAssignSpecialFolderKind(EmailStoreSpecialFolderKind specialFolderKind) =>

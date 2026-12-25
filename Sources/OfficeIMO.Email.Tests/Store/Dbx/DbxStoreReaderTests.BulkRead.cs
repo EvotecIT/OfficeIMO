@@ -11,7 +11,7 @@ public sealed partial class DbxStoreReaderTests {
         Array.Resize(ref database, 1024 * 1024);
         using var input = new ObservedDbxStream(database);
 
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         input.ResetBytesRead();
         EmailStoreReadResult result = session.ReadAll();
         Assert.Equal(2, result.Store.Folders.Sum(folder => folder.Items.Count));
@@ -22,7 +22,7 @@ public sealed partial class DbxStoreReaderTests {
     public void ReadAllRejectsSameLengthChangesBeforeReturningAndInvalidatesRetainedAttachments() {
         byte[] database = CreateDatabase();
         using var input = new ObservedDbxStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         EmailStoreItem first = session.ReadItem(session.EnumerateItems().First(),
             new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         IEmailContentSource retained = Assert.IsAssignableFrom<IEmailContentSource>(
@@ -42,7 +42,7 @@ public sealed partial class DbxStoreReaderTests {
     public void CanceledMaterializationReleasesTheBulkScopeForAnotherRead() {
         byte[] database = CreateDatabase();
         using var input = new ObservedDbxStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         using var cancellation = new CancellationTokenSource();
         input.BeforeRead = position => {
             if (position != OtherMessage + 16) return;
@@ -58,7 +58,7 @@ public sealed partial class DbxStoreReaderTests {
     public void LiveSearchRejectsSameLengthChangesBetweenSearches() {
         byte[] database = CreateDatabase();
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         Assert.Equal("Archived receipt", session.Search(new EmailStoreQuery()).Results[0].Summary.Subject);
         database[database.Length - 1] ^= 1;
 
@@ -70,7 +70,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         UInt32(database, OtherMessage, 0);
         using var input = new MemoryStream(database, writable: false);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
 
         using IEnumerator<EmailStoreSearchResult> matches = session.EnumerateMatches(new EmailStoreQuery()).GetEnumerator();
         Assert.True(matches.MoveNext());
@@ -180,7 +180,7 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(catalogPath, catalog);
             File.WriteAllBytes(Path.Combine(root, "Archive.dbx"), CreateDatabase());
             File.WriteAllBytes(emptyPath, empty);
-            using EmailStoreSession session = EmailStoreSession.Open(catalogPath);
+            using EmailStore session = EmailStore.Open(catalogPath);
             Assert.Contains(session.Folders, folder => folder.Name == "Empty folder" && folder.ItemCount == 0);
             using (var cancellation = new CancellationTokenSource()) {
                 using IDisposable canceledScope = Assert.IsAssignableFrom<IDisposable>(
@@ -233,8 +233,8 @@ public sealed partial class DbxStoreReaderTests {
                 File.WriteAllBytes(Path.Combine(root, "Archive.dbx"), database);
                 File.WriteAllBytes(emptyPath, empty);
             }
-            using EmailStoreSession session = catalog
-                ? EmailStoreSession.Open(catalogPath) : EmailStoreSession.Open(input, "Inbox.dbx");
+            using EmailStore session = catalog
+                ? EmailStore.Open(catalogPath) : EmailStore.Open(input, "Inbox.dbx");
             EmailStoreItem first = session.ReadItem(session.EnumerateItems().First(),
                 new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             IEmailContentSource retained = Assert.IsAssignableFrom<IEmailContentSource>(

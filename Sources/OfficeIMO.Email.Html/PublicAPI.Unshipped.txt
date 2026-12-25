@@ -89,7 +89,6 @@ OfficeIMO.Email.EmailHtmlDataInspectionReport.Findings.get -> System.Collections
 OfficeIMO.Email.EmailHtmlDataInspectionReport.HtmlDiagnosticCode.get -> string?
 OfficeIMO.Email.EmailHtmlDataInspectionReport.HtmlInspectionStatus.get -> string!
 OfficeIMO.Email.EmailHtmlDataInspectionReport.Metadata.get -> OfficeIMO.Email.Data.EmailDataInspectionReport!
-OfficeIMO.Email.EmailHtmlDataInspector
 OfficeIMO.Email.EmailHtmlExportExtensions
 OfficeIMO.Email.EmailHtmlExportOptions
 OfficeIMO.Email.EmailHtmlExportOptions.Clone() -> OfficeIMO.Email.EmailHtmlExportOptions!
@@ -186,8 +185,6 @@ static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.Composition(this Office
 static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.Composition(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, System.Action<OfficeIMO.Email.EmailCompositionOptions!>! configure) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
 static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.MaxProjectionChars(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, int value) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
 static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.MaxSourceChars(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, int value) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
-static OfficeIMO.Email.EmailHtmlDataInspector.Inspect(OfficeIMO.Email.Data.EmailDataOpenResult! opened, OfficeIMO.Email.Data.EmailDataInspectionOptions? options = null, int maxHtmlCharacters = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlDataInspectionReport!
-static OfficeIMO.Email.EmailHtmlDataInspector.Inspect(string! path, OfficeIMO.Email.Data.EmailDataInspectionOptions? options = null, int maxHtmlCharacters = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlDataInspectionReport!
 static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtml(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlExportReport!
 static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtml(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlExportReport!
 static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtmlAsync(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.EmailHtmlExportReport!>!
@@ -211,5 +208,7 @@ static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxProjectionChars(this Offic
 static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxSourceChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
 static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxTextChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
 static OfficeIMO.Email.EmailIndexTextOptionsFluent.PreferPlainText(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, bool value = true) -> OfficeIMO.Email.EmailIndexTextOptions!
+OfficeIMO.Email.EmailDataArtifactHtmlExtensions
 OfficeIMO.Email.EmailPlainTextExtensions
+static OfficeIMO.Email.EmailDataArtifactHtmlExtensions.InspectHtml(this OfficeIMO.Email.Data.EmailDataArtifact! artifact, OfficeIMO.Email.Data.EmailDataInspectionOptions? options = null, int maxHtmlCharacters = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlDataInspectionReport!
 static OfficeIMO.Email.EmailPlainTextExtensions.ToPlainText(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailIndexTextOptions? options = null) -> string!

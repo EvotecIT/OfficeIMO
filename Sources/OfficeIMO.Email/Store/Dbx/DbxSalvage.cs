@@ -432,7 +432,7 @@ internal sealed class DbxSalvage {
                     EmailDocument document = result.Document;
                     // A converted artifact carries what decoding lost; the raw EML path keeps the bytes unchanged.
                     foreach (EmailDiagnostic diagnostic in result.Diagnostics)
-                        diagnostics.Add(EmailStoreSession.ConvertDiagnostic(diagnostic, id));
+                        diagnostics.Add(EmailStore.ConvertDiagnostic(diagnostic, id));
                     if (result.HasErrors) damageCode ??= "EMAIL_STORE_DBX_SALVAGE_MIME_DAMAGED";
                     if (document.Subject == null && subject != null) document.Subject = subject;
                     document.ReceivedDate ??= received;

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Reads mboxo, mboxrd, mboxcl and mboxcl2 mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
-public sealed class EmailMailboxReader {
+internal sealed class EmailMailboxReader {
     private readonly EmailMailboxLoadOptions _options;
 
     /// <summary>Creates a reader with the default limits.</summary>

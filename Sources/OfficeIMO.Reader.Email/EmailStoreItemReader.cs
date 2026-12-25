@@ -66,7 +66,7 @@ public static class EmailStoreItemReader {
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(
             adapterOptions, readerOptions);
-        using (EmailStoreSession session = EmailStoreSession.Open(path, effective, cancellationToken)) {
+        using (EmailStore session = EmailStore.Open(path, effective, cancellationToken)) {
             var hierarchyDiagnostics = new List<EmailDiagnostic>();
             IReadOnlyDictionary<string, string> folderPaths =
                 EmailStoreReaderProjection.BuildFolderPaths(
@@ -135,7 +135,7 @@ public static class EmailStoreItemReader {
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(
             adapterOptions, readerOptions);
-        using (EmailStoreSession session = EmailStoreSession.Open(path, effective, cancellationToken)) {
+        using (EmailStore session = EmailStore.Open(path, effective, cancellationToken)) {
             var hierarchyDiagnostics = new List<EmailDiagnostic>();
             IReadOnlyDictionary<string, string> folderPaths =
                 EmailStoreReaderProjection.BuildFolderPaths(
@@ -179,7 +179,7 @@ public static class EmailStoreItemReader {
     }
 
     private static ReaderEmailStoreItemResult ProjectReference(
-        EmailStoreSession session,
+        EmailStore session,
         EmailStoreItemReference reference,
         EmailStoreItemSummary? completeSummary,
         int itemIndex,
@@ -228,7 +228,7 @@ public static class EmailStoreItemReader {
             path, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned);
     }
 
-    private static ReaderEmailStoreItemResult CreateSkippedResult(EmailStoreSession session,
+    private static ReaderEmailStoreItemResult CreateSkippedResult(EmailStore session,
         EmailStoreItemReference reference, EmailStoreItemSummary? summary, string logicalPath, Exception exception,
         IReadOnlyList<EmailDiagnostic>? openingDiagnostics, ref int diagnosticCursor) {
         var itemDiagnostics = new List<EmailDiagnostic>();
@@ -239,7 +239,7 @@ public static class EmailStoreItemReader {
             Array.Empty<ReaderChunk>(), itemDiagnostics, openingDiagnostics);
     }
 
-    private static void AddNewStoreDiagnostics(EmailStoreSession session,
+    private static void AddNewStoreDiagnostics(EmailStore session,
         ICollection<EmailDiagnostic> target, ref int diagnosticCursor) {
         IReadOnlyList<EmailDiagnostic> diagnostics = session.Diagnostics;
         while (diagnosticCursor < diagnostics.Count) {

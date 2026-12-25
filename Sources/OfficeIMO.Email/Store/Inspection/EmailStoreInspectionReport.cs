@@ -2,7 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Constant-memory catalog and declared-count snapshot of an open email store.</summary>
 public sealed class EmailStoreInspectionReport {
-    internal EmailStoreInspectionReport(EmailStoreSession session) {
+    internal EmailStoreInspectionReport(EmailStore session) {
         Format = session.Format;
         DisplayName = session.DisplayName;
         SourceLength = session.SourceLength;

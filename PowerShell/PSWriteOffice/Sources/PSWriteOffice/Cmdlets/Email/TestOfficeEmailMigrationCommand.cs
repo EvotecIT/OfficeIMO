@@ -39,7 +39,7 @@ public sealed class TestOfficeEmailMigrationCommand : OfficeCmdlet, IDisposable 
     protected override void ProcessRecord() {
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string path in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal, allowDirectory: true)) {
-            EmailStoreMailboxMigrationVerification report = EmailStoreConverter.VerifyMailboxMigration(path, _stop.Token);
+            EmailStoreMailboxMigrationVerification report = EmailStore.VerifyThunderbirdMigration(path, _stop.Token);
             WriteObject(Quiet.IsPresent ? (object)report.IsSuccessful : report);
         }
     }

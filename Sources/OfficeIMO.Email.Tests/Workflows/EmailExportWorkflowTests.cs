@@ -16,7 +16,7 @@ public sealed class EmailExportWorkflowTests : IDisposable {
             writer.AddItem(writer.AddFolder("Inbox"), document);
             writer.Complete();
         }
-        using (var store = EmailStoreSession.Open(path)) {
+        using (var store = EmailStore.Open(path)) {
             var reference = Assert.Single(store.EnumerateItems());
             var summary = store.ReadSummary(reference);
             Assert.Equal("alice@example.test", summary.From!.Address);

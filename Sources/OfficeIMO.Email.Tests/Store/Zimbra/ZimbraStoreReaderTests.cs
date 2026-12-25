@@ -25,7 +25,7 @@ public sealed class ZimbraStoreReaderTests {
             .Item(8, 901, "Briefcase/plan.txt", Encoding.ASCII.GetBytes("plan"), new Dictionary<string, object?> { ["name"] = "plan.txt" })
             .ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "ann@example.com.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "ann@example.com.tgz");
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
         Dictionary<string, EmailDocument> documents = references.Select(reference => session.ReadItem(reference).Document)
             .ToDictionary(document => document.Subject!, StringComparer.Ordinal);
@@ -84,7 +84,7 @@ public sealed class ZimbraStoreReaderTests {
             .Item(6, 271, "Contacts/Team", null, new Dictionary<string, object?> { ["folder_id"] = 7, ["subject"] = "Team" }, group)
             .ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "contacts.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "contacts.tgz");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
 
         OutlookContact contact = items[0].Contact!;
@@ -143,7 +143,7 @@ public sealed class ZimbraStoreReaderTests {
             .Item(15, 282, "Tasks/0000000282-Send.task", null, new Dictionary<string, object?> { ["folder_id"] = 15, ["subject"] = "Send report" }, task)
             .ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "calendar.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "calendar.tgz");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
 
         Assert.Equal(new[] { OutlookItemKind.Appointment, OutlookItemKind.Appointment, OutlookItemKind.Task }, items.Select(item => item.OutlookItemKind));
@@ -193,7 +193,7 @@ public sealed class ZimbraStoreReaderTests {
             .Member("Empty/", Array.Empty<byte>(), flag: '5');
         byte[] bytes = form == "tar" ? builder.ToTar() : builder.ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(form == "short reads" ? new ShortReadStream(bytes) : new MemoryStream(bytes), "export.bin");
+        using EmailStore session = EmailStore.Open(form == "short reads" ? new ShortReadStream(bytes) : new MemoryStream(bytes), "export.bin");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
 
         Assert.Equal(EmailStoreFormat.ZimbraTgz, session.Format);
@@ -213,7 +213,7 @@ public sealed class ZimbraStoreReaderTests {
         card += new string('x', 1000 - card.Length) + "\r\nEND:VCARD\r\n";
         byte[] bytes = new ZimbraExportBuilder().Member("Contacts/all.vcf", Encoding.ASCII.GetBytes(card)).ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxMessageBytes = 1024 });
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxMessageBytes = 1024 });
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailDocument document = session.ReadItem(reference).Document;
         EmailDocument withoutContent = session.ReadItem(reference, new EmailStoreItemReadOptions {
@@ -234,7 +234,7 @@ public sealed class ZimbraStoreReaderTests {
         calendar += new string('x', 4024 - calendar.Length - end.Length) + end;
         byte[] bytes = new ZimbraExportBuilder().Member("Calendar/all.ics", Encoding.ASCII.GetBytes(calendar)).ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxMessageBytes = 4096 });
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxMessageBytes = 4096 });
         EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
 
         Assert.Equal(new DateTimeOffset(2026, 1, 5, 9, 0, 0, TimeSpan.Zero), document.Appointment?.Start);
@@ -258,7 +258,7 @@ public sealed class ZimbraStoreReaderTests {
                 ["vt"] = "p", ["numV"] = 1, ["v0"] = new Dictionary<string, object> { ["start"] = "20260110T090000Z" } }))
             .ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
         var strict = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
@@ -278,7 +278,7 @@ public sealed class ZimbraStoreReaderTests {
         byte[] bytes = new ZimbraExportBuilder().Member("Calendar/all.ics", file)
             .Item(11, 280, "Calendar/0000000280-Tab.appt", null, new Dictionary<string, object?> { ["subject"] = "Tab" }, described).ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
 
         Assert.Equal(new[] { "Line break", "Next", "Tabbreak" }, session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Subject));
         Assert.Empty(session.Diagnostics);
@@ -301,16 +301,16 @@ public sealed class ZimbraStoreReaderTests {
             string source = Path.Combine(root, "source.tgz");
             string destination = Path.Combine(root, "copy.tgz");
             File.WriteAllBytes(source, bytes);
-            using (EmailStoreSession session = EmailStoreSession.Open(source)) {
+            using (EmailStore session = EmailStore.Open(source)) {
                 EmailStoreFolderId archive = session.Folders.Single(folder => folder.Name == "Archive").Id;
                 Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = archive }));
                 Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = archive, IncludeDescendants = true }));
             }
 
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz);
+            EmailStoreMailboxConversionReport report = StoreConversion.ToMailbox(source, destination, MailboxTarget.ZimbraTgz);
 
             Assert.Single(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_DATE_NOT_WRITTEN");
-            using EmailStoreSession copy = EmailStoreSession.Open(destination);
+            using EmailStore copy = EmailStore.Open(destination);
             Dictionary<string, EmailStoreItemReference> items = copy.EnumerateItems().ToDictionary(reference => copy.ReadItem(reference).Document.Subject!);
             Dictionary<string, EmailStoreFolderInfo> folders = copy.Folders.ToDictionary(folder => folder.Id.Value);
             EmailStoreFolderInfo old = folders[items["Old"].FolderId.Value];
@@ -329,12 +329,12 @@ public sealed class ZimbraStoreReaderTests {
             .Member("one.eml", Message("One", "body")).Member("b/deep/two.eml", Message("Two", "body")).ToTgz();
         var options = new EmailStoreReaderOptions { MaxDirectoryDepth = 2 };
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", options);
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz", options);
 
         // Four described folders, one that only a path names, and the unnamed top that holds the message.
         Assert.Equal(6, session.Folders.Count);
         Assert.Null(session.Folders.Single(folder => folder.Name == "deep").ParentId);
-        Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(new MemoryStream(new ZimbraExportBuilder()
+        Assert.Throws<OfficeLimitExceededException>(() => EmailStore.Open(new MemoryStream(new ZimbraExportBuilder()
             .Member("one.eml", Message("One", "body")).Member("x/y/z/", Array.Empty<byte>(), flag: '5').ToTgz()), "export.tgz", options));
         Assert.Null(session.Folders.Single(folder => folder.Name == "c").ParentId);
         Assert.NotNull(session.Folders.Single(folder => folder.Name == "b").ParentId);
@@ -374,7 +374,7 @@ public sealed class ZimbraStoreReaderTests {
             if (damage == "cut stream") Array.Resize(ref bytes, bytes.Length / 2);
         }
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
 
         Assert.Equal("One", session.ReadItem(Assert.Single(session.EnumerateItems())).Document.Subject);
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == code);
@@ -391,7 +391,7 @@ public sealed class ZimbraStoreReaderTests {
             .Member(path, Encoding.ASCII.GetBytes(content))
             .Member("Inbox/two.eml", Message("Two", "body")).ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
 
         Assert.Equal(new[] { "One", "Two" }, session.Search(new EmailStoreQuery(itemKind: OutlookItemKind.Message))
             .Results.Select(match => match.Summary.Subject));
@@ -409,7 +409,7 @@ public sealed class ZimbraStoreReaderTests {
             .Member("Inbox/bad.eml.meta", Encoding.ASCII.GetBytes("{\"type\":5"))
             .ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
 
         Assert.Single(session.EnumerateItems());
         Assert.Equal(new[] { "EMAIL_STORE_ZIMBRA_CONTENT_MISSING", "EMAIL_STORE_ZIMBRA_MEMBER_UNSUPPORTED",
@@ -439,7 +439,7 @@ public sealed class ZimbraStoreReaderTests {
         }
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", options));
+            EmailStore.Open(new MemoryStream(bytes), "export.tgz", options));
 
         Assert.Equal(limit, exception.LimitName);
     }
@@ -454,7 +454,7 @@ public sealed class ZimbraStoreReaderTests {
             new ZimbraExportBuilder().Member("empty/", Array.Empty<byte>(), flag: '5').ToTar()
         };
 
-        Assert.All(others, bytes => Assert.NotEqual(EmailStoreFormat.ZimbraTgz, EmailStoreReader.DetectFormat(new MemoryStream(bytes), "archive.tgz.bin")));
+        Assert.All(others, bytes => Assert.NotEqual(EmailStoreFormat.ZimbraTgz, EmailStore.DetectFormat(new MemoryStream(bytes), "archive.tgz.bin")));
     }
 
     [Fact]
@@ -466,7 +466,7 @@ public sealed class ZimbraStoreReaderTests {
             .Member("Inbox/two.eml", Message("Two", "body"), seconds: 0)
             .Member("Inbox/three.eml", Message("Three", "body"), seconds: 0).ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
 
         Assert.Equal(new long[] { 1767605400, 1767605401, 1767605400 }, session.EnumerateItems()
             .Select(reference => session.ReadItem(reference).Document.ReceivedDate!.Value.ToUnixTimeSeconds()));
@@ -485,7 +485,7 @@ public sealed class ZimbraStoreReaderTests {
                 new Dictionary<string, object> { ["name"] = "me.jpg", ["part"] = "2", ["field"] = "image" }
             }
         });
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(new ZimbraExportBuilder().Item(6, 270, "Contacts/Ann", mime, encoded: ann).ToTgz()), "contacts.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(new ZimbraExportBuilder().Item(6, 270, "Contacts/Ann", mime, encoded: ann).ToTgz()), "contacts.tgz");
         EmailDocument contact = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
         Assert.Single(contact.Attachments, attachment => attachment.IsContactPhoto);
 
@@ -530,7 +530,7 @@ public sealed class ZimbraStoreReaderTests {
                 builder.Item(5, 257, "Inbox/One.eml", Message("One", "body"), new Dictionary<string, object?> { ["TagNames"] = text });
                 break;
         }
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToTgz()), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToTgz()), "export.tgz");
         EmailStoreItemReference item = Assert.Single(session.EnumerateItems());
 
         Assert.NotNull(session.ReadItem(item, new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 20_000 }));
@@ -551,7 +551,7 @@ public sealed class ZimbraStoreReaderTests {
         byte[] bytes = new ZimbraExportBuilder().Item(11, 280, "Calendar/Call.appt", digest).Item(6, 271, "Contacts/Team", null, encoded: group)
             .Item(6, 272, "Contacts/Odd", null, encoded: "3:odd").ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
 
         Assert.Equal("Café", items[0].Appointment!.Location);

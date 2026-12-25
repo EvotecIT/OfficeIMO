@@ -21,7 +21,7 @@ public sealed class OfflineAddressBookSearchTests {
     [Fact]
     public void SearchesSemanticFieldsAndReturnsBoundedSummaries() {
         using (var stream = new MemoryStream(new OabV4Fixture().Build(), writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             var query = new OfflineAddressBookSearchQuery(
                 new[] { "Grace", "Engineering" },
                 fields: OfflineAddressBookSearchFields.Names | OfflineAddressBookSearchFields.Organization);
@@ -42,7 +42,7 @@ public sealed class OfflineAddressBookSearchTests {
     [Fact]
     public void ResumesAtExactRecordOffsetsWithoutDuplicatingMatches() {
         using (var stream = new MemoryStream(new OabV4Fixture().Build(), writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             var names = new List<string>();
             OfflineAddressBookSearchCheckpoint? checkpoint = null;
             do {
@@ -66,8 +66,8 @@ public sealed class OfflineAddressBookSearchTests {
         byte[] oab = new OabV4Fixture().Build();
         using (var firstStream = new MemoryStream(oab, writable: false))
         using (var secondStream = new MemoryStream(oab, writable: false))
-        using (OfflineAddressBookSession first = OfflineAddressBookSession.Open(firstStream, "synthetic.oab"))
-        using (OfflineAddressBookSession second = OfflineAddressBookSession.Open(secondStream, "synthetic.oab")) {
+        using (OfflineAddressBook first = OfflineAddressBook.Open(firstStream, "synthetic.oab"))
+        using (OfflineAddressBook second = OfflineAddressBook.Open(secondStream, "synthetic.oab")) {
             OfflineAddressBookSearchReport firstPage = first.Search(new OfflineAddressBookSearchQuery(
                 new[] { "example" }, maxEntriesScanned: 1));
             Assert.NotNull(firstPage.NextCheckpoint);
@@ -82,7 +82,7 @@ public sealed class OfflineAddressBookSearchTests {
     [Fact]
     public void AppliesObjectFilterProgressAndCancellation() {
         using (var stream = new MemoryStream(new OabV4Fixture().Build(), writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             var progress = new CapturingProgress();
             var query = new OfflineAddressBookSearchQuery(
                 new[] { "example" },
@@ -107,7 +107,7 @@ public sealed class OfflineAddressBookSearchTests {
     [Fact]
     public void SearchRejectsSameLengthSourceMutationBeforePublishingCheckpoint() {
         using var stream = new MutatingAfterFullReadStream(new OabV4Fixture().Build());
-        using OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab");
+        using OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab");
         stream.Arm();
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>

@@ -9,7 +9,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private int _nextCatalogDiagnostic;
     private bool _sourceCatalogLossRecorded;
 
-    private void WriteMailboxes(EmailStoreSession session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
+    private void WriteMailboxes(EmailStore session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
         ThunderbirdMigrationCheckpoint state, IProgress<EmailStoreMailboxMigrationProgress>? progress,
         CancellationToken cancellationToken) {
         var messageOptions = new EmailSaveOptions {
@@ -45,7 +45,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         AddSourceDiagnostics(session.Diagnostics);
     }
 
-    private bool WriteFolder(EmailStoreSession session, ThunderbirdMailboxFolder folder, int folderIndex,
+    private bool WriteFolder(EmailStore session, ThunderbirdMailboxFolder folder, int folderIndex,
         ThunderbirdMigrationCheckpoint state, EmailMailboxWriter writer, FileStream output,
         ThunderbirdMigrationJournal journal, IProgress<EmailStoreMailboxMigrationProgress>? progress,
         CancellationToken cancellationToken) {
@@ -89,7 +89,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return false;
     }
 
-    private bool WriteItem(EmailStoreSession session, EmailStoreItemReference reference, int folderIndex,
+    private bool WriteItem(EmailStore session, EmailStoreItemReference reference, int folderIndex,
         ThunderbirdMigrationCheckpoint state, EmailMailboxWriter writer, FileStream output,
         ThunderbirdMigrationJournal journal, CancellationToken cancellationToken) {
         int previousDiagnostics = session.Diagnostics.Count;
@@ -128,7 +128,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         EmailSaveReport write;
         string rawFingerprint;
         try {
-            write = writer.WriteThunderbirdEntry(EmailStoreSession.CreateMboxEntry(document), output, flags,
+            write = writer.WriteThunderbirdEntry(EmailStore.CreateMboxEntry(document), output, flags,
                 cancellationToken, out rawFingerprint);
         } catch (Exception exception) when (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT",
@@ -179,7 +179,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return false;
     }
 
-    private void SaveCheckpoint(EmailStoreSession session, ThunderbirdMigrationJournal journal,
+    private void SaveCheckpoint(EmailStore session, ThunderbirdMigrationJournal journal,
         ThunderbirdMigrationCheckpoint state, FileStream output, IProgress<EmailStoreMailboxMigrationProgress>? progress) {
         if (!_sourceCatalogLossRecorded && HasSourceCatalogLoss(session.Diagnostics))
             RecordCatalogLoss(journal, state);

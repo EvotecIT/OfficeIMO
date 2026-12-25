@@ -26,7 +26,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     public void OperationsDoNotReadAnMboxOncePerMessage(string operation) {
         byte[] mailbox = Mailbox();
         using var stream = new CountingStream(mailbox);
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
+        using EmailStore session = EmailStore.Open(stream, "source.mbox");
         stream.BytesRead = 0;
 
         Run(session, operation);
@@ -43,7 +43,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         byte[] archive = builder.AddText("Local/Inbox/items.xml", "<emails>" + string.Concat(Enumerable.Range(0, MessageCount)
             .Select(index => "<email><OPFMessageCopySubject>Message " + index + "</OPFMessageCopySubject></email>")) + "</emails>").Build();
         using var stream = new CountingStream(archive);
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "archive.olm", leaveOpen: true);
+        using EmailStore session = EmailStore.Open(stream, "archive.olm", leaveOpen: true);
         stream.BytesRead = 0;
 
         Run(session, operation);
@@ -59,13 +59,13 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     [InlineData("maildir")]
     public void AnMboxInAFolderTreeThatChangesDuringAnExportIsNotAccepted(string operation) {
         FirstReport progress = ChangeMboxOnFirstReport(out string source);
-        using EmailStoreSession session = EmailStoreSession.Open(source);
+        using EmailStore session = EmailStore.Open(source);
 
         string destination = Path.Combine(_root, "out");
         if (operation is "pst" or "convert") {
             Assert.Throws<InvalidDataException>(() => {
                 if (operation == "pst") session.SaveAsPst(destination, new EmailStorePstConversionOptions { Progress = progress });
-                else session.ConvertMailbox(destination, EmailStoreMailboxFormat.Maildir, new EmailStoreMailboxConversionOptions { Progress = progress });
+                else StoreConversion.ToMailbox(session, destination, MailboxTarget.Maildir, new EmailStoreMailboxConversionOptions { Progress = progress });
             });
             Assert.False(File.Exists(destination) || Directory.Exists(destination));
             return;
@@ -82,7 +82,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         Assert.All(report.Entries.Where(entry => entry.Succeeded), entry => Assert.True(File.Exists(entry.DestinationPath)));
     }
 
-    private void Run(EmailStoreSession session, string operation) {
+    private void Run(EmailStore session, string operation) {
         string destination = Path.Combine(_root, "out");
         switch (operation) {
             case "mbox": Assert.Equal(MessageCount, session.SaveAsMbox(destination + ".mbox").SucceededCount); break;
@@ -115,7 +115,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         File.WriteAllBytes(unchanged, Mailbox());
 
         // Items of the first source are in the PST and in its deduplication index when the change is found.
-        Assert.Throws<InvalidDataException>(() => EmailStoreConverter.MergeToPst(
+        Assert.Throws<InvalidDataException>(() => EmailStore.MergeToPst(
             new[] { new EmailStoreMergeSource(changing), new EmailStoreMergeSource(unchanged) }, destination,
             new EmailStorePstMergeOptions { ContinueOnSourceError = continueOnSourceError, Progress = progress }));
 
@@ -146,7 +146,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         byte[] database = format == "pst" ? PstWithOrphan() : Nsf();
         source.Write(database, 0, database.Length);
         source.Position = 0;
-        using EmailStoreSession session = EmailStoreSession.Open(source, "source." + format);
+        using EmailStore session = EmailStore.Open(source, "source." + format);
         string destination = Path.Combine(_root, "out");
         var progress = new FirstReport(() => source.SetLength(source.Length + 512));
 

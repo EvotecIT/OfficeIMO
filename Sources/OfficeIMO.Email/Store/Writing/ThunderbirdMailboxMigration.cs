@@ -34,7 +34,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private string StagedBundle => Path.Combine(_workspace, ThunderbirdMigrationPaths.BundleName);
 
     internal EmailStoreMailboxMigrationPlan Plan(CancellationToken cancellationToken) {
-        using EmailStoreSession session = EmailStoreSession.Open(_source, cancellationToken: cancellationToken);
+        using EmailStore session = EmailStore.Open(_source, cancellationToken: cancellationToken);
         IReadOnlyList<ThunderbirdMailboxFolder> folders = PlanFolders(session, cancellationToken);
         CheckFolderNames(folders);
         CheckDestination();
@@ -44,7 +44,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     internal EmailStoreMailboxMigrationReport Run(IProgress<EmailStoreMailboxMigrationProgress>? progress,
         CancellationToken cancellationToken) {
-        using EmailStoreSession session = EmailStoreSession.Open(_source, cancellationToken: cancellationToken);
+        using EmailStore session = EmailStore.Open(_source, cancellationToken: cancellationToken);
         IReadOnlyList<ThunderbirdMailboxFolder> folders = PlanFolders(session, cancellationToken);
         bool initialCatalogLoss = HasSourceCatalogLoss(session.Diagnostics);
         var state = new ThunderbirdMigrationCheckpoint {
@@ -106,7 +106,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return Result(state, committed: true, resumed, verification);
     }
 
-    private IReadOnlyList<ThunderbirdMailboxFolder> PlanFolders(EmailStoreSession session, CancellationToken cancellationToken) {
+    private IReadOnlyList<ThunderbirdMailboxFolder> PlanFolders(EmailStore session, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (session.Format != EmailStoreFormat.Pst) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_FORMAT",

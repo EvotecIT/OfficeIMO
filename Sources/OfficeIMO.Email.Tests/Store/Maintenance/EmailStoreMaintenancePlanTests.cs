@@ -12,7 +12,7 @@ public sealed class EmailStoreMaintenancePlanTests {
         File.WriteAllText(message, "From: a@example.test\r\nTo: b@example.test\r\nSubject: safe\r\n\r\nbody", Encoding.ASCII);
         byte[] before = Hash(File.ReadAllBytes(message));
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreMaintenancePlan plan = session.PlanMaintenance();
 
             Assert.True(plan.PreservesSource);
@@ -36,7 +36,7 @@ public sealed class EmailStoreMaintenancePlanTests {
             "From sender@example.test Sat Jan 01 00:00:00 2022\n"
             + "From: a@example.test\nTo: b@example.test\nSubject: changing\n\nbody\n");
         using var source = new MutatingAfterFullReadStream(message);
-        using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.mbox");
+        using EmailStore session = EmailStore.Open(source, "mailbox.mbox");
         source.Arm();
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
@@ -54,7 +54,7 @@ public sealed class EmailStoreMaintenancePlanTests {
                 "From: a@example.test\r\nTo: b@example.test\r\nSubject: one\r\n\r\nbody", Encoding.ASCII);
             File.WriteAllText(Path.Combine(root, "two.eml"),
                 "From: a@example.test\r\nTo: b@example.test\r\nSubject: two\r\n\r\nbody", Encoding.ASCII);
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
 
             EmailStoreMaintenancePlan plan = session.PlanMaintenance(maxItems: 1);
 
@@ -73,7 +73,7 @@ public sealed class EmailStoreMaintenancePlanTests {
         try {
             File.WriteAllText(Path.Combine(root, "message.eml"),
                 "From: a@example.test\r\nTo: b@example.test\r\nSubject: unsupported\r\n\r\nbody", Encoding.ASCII);
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
 
             EmailStoreMaintenancePlan plan = session.PlanMaintenance();
 

@@ -162,7 +162,7 @@ public sealed class NativeOutlookOlmTests {
 
     private static EmailStoreReadResult Read(byte[] bytes) {
         using var source = new MemoryStream(bytes, writable: false);
-        return new EmailStoreReader().Read(source, "native-outlook.olm");
+        return EmailStore.ReadAll(source, "native-outlook.olm");
     }
 
     private static byte[] MutateCalendar(Action<XElement> mutate) {

@@ -28,7 +28,7 @@ internal sealed partial class OfficeImoAgentService {
         var storeOptions = CreateEmailStoreOptions(maxDecodedBytes);
         var source = _registry.RegisterEmailStore(inputPath, storeOptions, cancellationToken);
         if (!IsEmailStoreSource(source)) throw new AgentUsageException("Email content search requires a mailbox file or directory.");
-        using var session = EmailStoreSession.Open(source.Path, storeOptions, cancellationToken);
+        using var session = EmailStore.Open(source.Path, storeOptions, cancellationToken);
         ValidateReadStateFilter(session, isRead);
         EmailStoreContentSearchReport report;
         var safety = new AgentContentSafetySummary();

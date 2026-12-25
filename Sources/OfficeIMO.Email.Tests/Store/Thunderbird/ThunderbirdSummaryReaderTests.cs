@@ -320,11 +320,11 @@ public sealed class ThunderbirdSummaryReaderTests {
     private static ThunderbirdSummary ReadFixture(string name) {
         using Stream stream = typeof(ThunderbirdSummaryReaderTests).Assembly.GetManifestResourceStream(
             "OfficeIMO.Email.Tests.Fixtures.Thunderbird." + name)!;
-        return ThunderbirdSummaryReader.Read(stream);
+        return ThunderbirdSummary.Load(stream);
     }
 
     private static ThunderbirdSummary Read(string text, ThunderbirdSummaryReaderOptions? options = null) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
-        return ThunderbirdSummaryReader.Read(stream, options);
+        return ThunderbirdSummary.Load(stream, options);
     }
 }

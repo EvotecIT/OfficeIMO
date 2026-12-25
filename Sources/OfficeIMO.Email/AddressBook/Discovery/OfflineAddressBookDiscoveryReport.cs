@@ -15,7 +15,7 @@ public sealed class OfflineAddressBookDiscoveryReport {
     public IReadOnlyList<OfflineAddressBookFileInfo> Files { get; }
     /// <summary>Skipped directories, reparse points, and other discovery diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
-    /// <summary>Components that can supply entries through <see cref="OfflineAddressBookSession"/>.</summary>
+    /// <summary>Components that can supply entries through <see cref="OfflineAddressBook"/>.</summary>
     public int ReadableFullDetailsCount => Files.Count(file => file.CanEnumerateEntries);
     /// <summary>Recognized legacy, template, and unknown components that are inventoried but not decoded.</summary>
     public int NonEntryComponentCount => Files.Count - ReadableFullDetailsCount;

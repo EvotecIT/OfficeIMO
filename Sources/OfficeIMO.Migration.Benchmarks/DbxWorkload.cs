@@ -14,8 +14,8 @@ internal sealed class DbxWorkload : MigrationWorkload {
     private static readonly DateTimeOffset SentAt = new(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
     private readonly int[] _recordAddresses;
     private MemoryStream? _source;
-    private EmailStoreSession? _session;
-    private EmailStoreReadResult? _read;
+    private EmailStore? _session;
+    private List<EmailStoreItem>? _read;
     private EmailStoreContentSearchReport? _search;
     private List<byte[]>? _messages;
 
@@ -33,7 +33,7 @@ internal sealed class DbxWorkload : MigrationWorkload {
         if (operation is not ("LoadInspect" or "ConvertSave" or "SearchContent"))
             throw new ArgumentException("Unknown DBX benchmark operation.", nameof(operation));
         _source = new MemoryStream(Input, writable: false);
-        _session = EmailStoreSession.Open(_source, new EmailStoreReaderOptions { SourceName = "Migration.dbx" });
+        _session = EmailStore.Open(_source, new EmailStoreReaderOptions { SourceName = "Migration.dbx" });
         if (operation == "SearchContent") {
             _search = _session.SearchContent(new EmailStoreContentQuery(new[] { SearchNeedle },
                 fields: EmailStoreContentSearchFields.TextBody,
@@ -41,11 +41,11 @@ internal sealed class DbxWorkload : MigrationWorkload {
             return;
         }
 
-        _read = _session.ReadAll();
+        _read = _session.EnumerateItems().Select(reference => _session.ReadItem(reference)).ToList();
         if (operation == "ConvertSave") {
             var save = new EmailSaveOptions { Format = EmailFileFormat.Eml };
             _messages = new List<byte[]>(Units);
-            foreach (EmailStoreItem item in _read.Store.Folders.SelectMany(folder => folder.Items))
+            foreach (EmailStoreItem item in _read)
                 _messages.Add(item.Document.ToBytes(save));
         }
     }
@@ -75,15 +75,10 @@ internal sealed class DbxWorkload : MigrationWorkload {
                 ValidateDocument(_session.ReadItem(result.Reference).Document, index);
             }
         } else {
-            if (_read == null || _read.Store.Format != EmailStoreFormat.Dbx ||
-                _read.Store.Folders.Count != 1 || _read.Store.ItemCount != Units)
+            if (_read == null || _read.Count != Units)
                 throw new InvalidDataException("The DBX read did not materialize the complete input.");
-            EmailStoreFolder folder = _read.Store.Folders[0];
-            if (folder.Id.Value != FolderId || folder.AssociatedItems.Count != 0 || folder.Items.Count != Units)
-                throw new InvalidDataException("The DBX materialized folder scope changed.");
-            AddDiagnostics(_read.Diagnostics, diagnostics);
             for (int index = 0; index < Units; index++) {
-                EmailStoreItem item = folder.Items[index];
+                EmailStoreItem item = _read[index];
                 ValidateReference(item.Id.Value, item.FolderId.Value, index);
                 if (item.IsAssociated || item.IsOrphaned)
                     throw new InvalidDataException("The DBX item classification changed.");

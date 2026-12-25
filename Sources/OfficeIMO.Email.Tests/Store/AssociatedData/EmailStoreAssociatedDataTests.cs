@@ -66,7 +66,7 @@ public sealed class EmailStoreAssociatedDataTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreItemReference[] associatedOnly = session.EnumerateItems(
                 EmailStoreEnumerationOptions.ForAssociated(maxItems: 100)).ToArray();
             Assert.Equal(6, associatedOnly.Length);
@@ -192,7 +192,7 @@ public sealed class EmailStoreAssociatedDataTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreReminderQueue active = session.GetReminders(
                 new EmailStoreReminderQueryOptions { AsOf = asOf });
             Assert.True(active.IsComplete);

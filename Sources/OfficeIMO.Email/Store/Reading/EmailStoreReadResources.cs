@@ -26,7 +26,7 @@ internal sealed class EmailStoreReadResources : IDisposable {
     /// <param name="result">Item whose document lists all attachments.</param>
     /// <param name="additional">Owner of further files that attachments of the same document use.</param>
     internal void Adopt(EmailReadResult result, EmailReadResult? additional = null) {
-        if (_disposed) throw new ObjectDisposedException(nameof(EmailStoreSession));
+        if (_disposed) throw new ObjectDisposedException(nameof(EmailStore));
         if (!result.UsesFileBackedContent && additional?.UsesFileBackedContent != true) return;
         ItemStream? stream = _reading;
         if (stream == null && _items >= _options.MaxItemCount) {

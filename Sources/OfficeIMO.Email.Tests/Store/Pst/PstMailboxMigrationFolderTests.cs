@@ -4,7 +4,7 @@ public sealed class PstMailboxMigrationFolderTests {
     [Fact]
     public void MigrationReadsFoldersWithoutContentsTablesInFolderOrder() {
         using var source = new MemoryStream(PstTestFileBuilder.Create(includeFallbackArchive: true));
-        using EmailStoreSession session = EmailStoreSession.Open(source, "fallback.pst");
+        using EmailStore session = EmailStore.Open(source, "fallback.pst");
         var root = new EmailStoreFolderId("pst:00000122");
         var inbox = new EmailStoreFolderId("pst:00008022");
         var archive = new EmailStoreFolderId("pst:00008042");
@@ -40,7 +40,7 @@ public sealed class PstMailboxMigrationFolderTests {
             store = File.ReadAllBytes(path);
             using var source = new CountingStream(store);
             // Pages that stay in memory would hide a second scan.
-            using EmailStoreSession session = EmailStoreSession.Open(source, "fallback.pst",
+            using EmailStore session = EmailStore.Open(source, "fallback.pst",
                 new EmailStoreReaderOptions { MaxCachedBTreePages = 4 });
             EmailStoreFolderId[] folders = session.Folders.Where(folder => folder.Name == "Folder").Select(folder => folder.Id).ToArray();
             session.SetPstMailboxMigrationFolders(folders, CancellationToken.None);
@@ -65,7 +65,7 @@ public sealed class PstMailboxMigrationFolderTests {
     [Fact]
     public void StoppingAfterOneFallbackReferenceDoesNotCacheAnIncompleteFolderIndex() {
         using var source = new MemoryStream(PstTestFileBuilder.Create(includeFallbackArchive: true));
-        using EmailStoreSession session = EmailStoreSession.Open(source, "fallback.pst");
+        using EmailStore session = EmailStore.Open(source, "fallback.pst");
         var inbox = new EmailStoreFolderId("pst:00008022");
         var archive = new EmailStoreFolderId("pst:00008042");
         session.SetPstMailboxMigrationFolders(new[] { inbox, archive }, CancellationToken.None);

@@ -15,7 +15,7 @@ public sealed class EmailEvidenceWorkflowTests {
         var first = Message("first@example.test", 1); first.Body.Text = "12345";
         var next = Message("next@example.test", 2); next.Body.Text = new string('x', 1000);
         scope.Write("a.eml", first); scope.Write("b.eml", next);
-        using var session = EmailStoreSession.Open(scope.Root);
+        using var session = EmailStore.Open(scope.Root);
         var exceeded = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Id,
             new EmailEvidenceOptions { IncludePdf = false, MaxBodySourceCharacters = 4,
                 ReaderOptions = new EmailLoadOptions { MaxDecodedPropertyBytes = 10 } }));
@@ -34,7 +34,7 @@ public sealed class EmailEvidenceWorkflowTests {
             writer.AddItem(folder, message);
             writer.Complete();
         }
-        using var session = EmailStoreSession.Open(path);
+        using var session = EmailStore.Open(path);
         var reference = Assert.Single(session.EnumerateItems());
         var metadata = session.ReadItem(reference, new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata });
         Assert.Null(Assert.Single(metadata.Document.Attachments).EmbeddedDocument);
@@ -79,7 +79,7 @@ public sealed class EmailEvidenceWorkflowTests {
         var other = Message(duplicateParent ? "root@example.test" : "orphan@example.test", 1);
         if (!duplicateParent) other.MessageMetadata.InReplyToId = "missing@example.test";
         scope.Write("a.eml", root); scope.Write("b.eml", reply); scope.Write("c.eml", other);
-        using var session = EmailStoreSession.Open(scope.Root);
+        using var session = EmailStore.Open(scope.Root);
         var selected = session.EnumerateItems().First().Id;
         var result = EmailEvidenceWorkflow.CreateConversation(session, selected, new EmailEvidenceOptions { IncludePdf = false });
         Assert.True(result.Manifest.GraphComplete);
@@ -103,7 +103,7 @@ public sealed class EmailEvidenceWorkflowTests {
     public void BoundedDossierDisclosesIncompleteGraphAndBodyClippingAndRejectsOversizedOutput() {
         using var scope = new MailScope();
         scope.Write("a.eml", Message("first@example.test", 1)); scope.Write("b.eml", Message("second@example.test", 2));
-        using var session = EmailStoreSession.Open(scope.Root);
+        using var session = EmailStore.Open(scope.Root);
         var result = EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Id,
             new EmailEvidenceOptions { IncludePdf = false, MaxItemsScanned = 1, MaxBodyTextCharacters = 3 });
         Assert.False(result.Manifest.GraphComplete); Assert.True(result.Manifest.Messages[0].BodyTextTruncated);

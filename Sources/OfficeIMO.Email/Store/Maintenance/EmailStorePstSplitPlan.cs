@@ -29,8 +29,8 @@ public sealed class EmailStorePstSplitPlanPart {
 
 /// <summary>Value-free-write dry run for a query- and estimated-size-based PST split.</summary>
 public sealed class EmailStorePstSplitPlan {
-    private readonly EmailStoreSession _owner;
-    internal EmailStorePstSplitPlan(EmailStoreSession owner, string outputBasePath,
+    private readonly EmailStore _owner;
+    internal EmailStorePstSplitPlan(EmailStore owner, string outputBasePath,
         EmailStorePstSplitOptions options, EmailStoreQueryPlan queryPlan,
         int itemsScanned, int matchedItems, bool scanLimitReached, int unknownSizeItems,
         IReadOnlyList<EmailStorePstSplitPlanPart> parts,
@@ -74,7 +74,7 @@ public sealed class EmailStorePstSplitPlan {
         SelectedItems == MatchedItems &&
         !Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
-    internal void ValidateOwner(EmailStoreSession session) {
+    internal void ValidateOwner(EmailStore session) {
         if (!ReferenceEquals(_owner, session)) throw new ArgumentException(
             "The split plan belongs to another store session snapshot.", nameof(session));
     }

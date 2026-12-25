@@ -54,7 +54,7 @@ public sealed class PstAllocationMapPerformanceTests {
             long writeMilliseconds = stopwatch.ElapsedMilliseconds;
 
             stopwatch.Restart();
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { RetainAttachmentContent = true });
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (EmailStoreItemReference item in session.EnumerateItems()) {

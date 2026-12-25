@@ -1,12 +1,12 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Reads one framed MS-OXCFXICS FastTransfer message from concatenated transfer buffers.</summary>
-public static partial class FastTransferMessageReader {
+internal static partial class FastTransferMessageReader {
     /// <summary>
     /// Reads one StartMessage or StartFAIMsg record with all its subobjects. The caller retains ownership of
     /// <paramref name="source"/>. Malformed or unsupported content throws before a message is returned.
     /// </summary>
-    public static FastTransferMessage Read(Stream source, FastTransferReaderOptions? options = null,
+    internal static FastTransferMessage Read(Stream source, FastTransferReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new FastTransferReaderOptions();

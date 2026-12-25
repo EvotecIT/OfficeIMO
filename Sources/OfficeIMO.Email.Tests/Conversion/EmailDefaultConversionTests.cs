@@ -161,7 +161,7 @@ public sealed class EmailDefaultConversionTests {
 
     [Fact]
     public void A_mail_store_is_not_an_email() {
-        AssertRefused("PK\u0003\u0004\u0014\0\0\0\b\0", nameof(OfficeIMO.Email.Store.EmailStoreSession));
+        AssertRefused("PK\u0003\u0004\u0014\0\0\0\b\0", nameof(OfficeIMO.Email.Store.EmailStore));
     }
 
     [Theory]

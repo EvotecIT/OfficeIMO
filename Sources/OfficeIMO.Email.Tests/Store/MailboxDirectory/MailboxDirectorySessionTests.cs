@@ -93,7 +93,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 return;
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(aliasRoot);
+            using EmailStore session = EmailStore.Open(aliasRoot);
             EmailStoreItemReference reference = Assert.Single(
                 session.EnumerateItems(), item =>
                     session.ReadSummary(item).Subject == "Apple directory message");
@@ -137,7 +137,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             Assert.Equal(0, CreateNamedPipe(fifo, 0x180));
 
             var stopwatch = Stopwatch.StartNew();
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             stopwatch.Stop();
 
             Assert.Empty(session.EnumerateItems());
@@ -154,7 +154,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
         if (OperatingSystem.IsWindows()) return;
         int descriptor = OpenNamedPipe("/dev/null", 0);
         Assert.True(descriptor >= 0);
-        Type backend = typeof(EmailStoreSession).Assembly.GetType(
+        Type backend = typeof(EmailStore).Assembly.GetType(
             "OfficeIMO.Email.Store.MailboxDirectoryStoreSessionBackend",
             throwOnError: true)!;
         System.Reflection.MethodInfo method = backend.GetMethod(
@@ -177,7 +177,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             Directory.CreateDirectory(root);
             string path = Path.Combine(root, "message.eml");
             File.WriteAllText(path, "Subject: Safe\r\n\r\nBody");
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             File.Delete(path);
             Assert.Equal(0, CreateNamedPipe(path, 0x180));
@@ -224,7 +224,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 "Subject: Indexed\r\n\r\nSafe");
             File.WriteAllText(Path.Combine(outside, "message.eml"),
                 "Subject: Outside\r\n\r\nUnsafe");
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             Directory.Delete(indexedDirectory, recursive: true);
             Directory.CreateSymbolicLink(indexedDirectory, outside);
@@ -250,8 +250,8 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     public void Opens_apple_mail_and_maildir_trees_as_one_lazy_store() {
         string root = CreateMailboxDirectory();
         try {
-            Assert.Equal(EmailStoreFormat.MailboxDirectory, EmailStoreReader.DetectFormat(root));
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            Assert.Equal(EmailStoreFormat.MailboxDirectory, EmailStore.DetectFormat(root));
+            using EmailStore session = EmailStore.Open(root);
 
             Assert.Equal(EmailStoreFormat.MailboxDirectory, session.Format);
             Assert.Equal(2, session.Folders.Count);
@@ -277,11 +277,11 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     public void Materializes_and_searches_a_mailbox_directory_through_shared_store_contracts() {
         string root = CreateMailboxDirectory();
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
 
             EmailStoreSearchResult search = Assert.Single(session.Search(
                 new EmailStoreQuery(subjectContains: "maildir", maxResults: 1)).Results);
-            EmailStoreReadResult materialized = new EmailStoreReader().Read(root);
+            EmailStoreReadResult materialized = EmailStore.ReadAll(root);
 
             Assert.Equal("Maildir message", search.Summary.Subject);
             Assert.Equal(2, materialized.Store.Folders.Sum(folder => folder.Items.Count));
@@ -298,7 +298,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             var options = new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 };
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
-                () => EmailStoreSession.Open(root, options));
+                () => EmailStore.Open(root, options));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount), exception.LimitName);
         } finally {
@@ -320,7 +320,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             };
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
-                () => new EmailStoreReader(options).Read(root));
+                () => EmailStore.ReadAll(root, options));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
             Assert.Equal(12, exception.Actual);
@@ -342,7 +342,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 MaxTotalAttachmentBytes = 10,
                 RetainAttachmentContent = false
             };
-            using EmailStoreSession session = EmailStoreSession.Open(root, options);
+            using EmailStore session = EmailStore.Open(root, options);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
             EmailStoreItemSummary summary = session.ReadSummary(reference);
@@ -397,7 +397,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             File.WriteAllText(Path.Combine(directory, "123.emlx"),
                 "From: sender@example.test\r\nSubject: Opaque Maildir name\r\n\r\nBody\r\n");
 
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             EmailStoreItem item = session.ReadItem(reference);
 
@@ -418,7 +418,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 "From: sender@example.test\r\nSubject: Real EMLX in new\r\n\r\nBody\r\n");
             File.WriteAllBytes(Path.Combine(directory, "123.emlx"), CreateEmlx(message));
 
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             EmailStoreItem item = session.ReadItem(reference);
 
@@ -445,7 +445,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             File.WriteAllText(Path.Combine(lower, "lower.eml"),
                 "Subject: Lower folder\r\n\r\nBody\r\n");
 
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreReadResult materialized = session.ReadAll();
 
             Assert.Equal(2, session.Folders.Count);
@@ -475,7 +475,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 "Subject: Lower folder\r\n\r\nBody\r\n");
 
             Assert.False(EmailStorePathIdentity.IsCaseInsensitiveFileSystem(root));
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreReadResult materialized = session.ReadAll();
 
             Assert.Equal(2, session.Folders.Count);
@@ -509,7 +509,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
 
             Assert.True(EmailStorePathIdentity.IsCaseInsensitiveFileSystem(root));
             Assert.False(EmailStorePathIdentity.IsCaseInsensitiveFileSystem(caseSensitive));
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreReadResult materialized = session.ReadAll();
 
             Assert.Equal(3, session.Folders.Count);
@@ -538,7 +538,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             };
             watcher.Created += (_, _) => probeCreated.Set();
 
-            using (EmailStoreSession session = EmailStoreSession.Open(root)) {
+            using (EmailStore session = EmailStore.Open(root)) {
                 Assert.NotEmpty(session.Folders);
             }
 
@@ -562,7 +562,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             File.WriteAllText(message, "Subject: Message\r\n\r\nBody");
             var before = new DateTime(2026, 1, 5, 9, 30, 0, DateTimeKind.Utc);
             File.SetLastWriteTimeUtc(message, before);
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             Assert.Equal(new DateTimeOffset(before), session.ReadSummary(reference).ReceivedAt);
             string fingerprint = session.GetDurableSourceFingerprint();

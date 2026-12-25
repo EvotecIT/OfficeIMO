@@ -52,18 +52,18 @@ public sealed class NativeOutlookMailboxMigrationTests {
                 CheckpointInterval = 1
             };
 
-            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(
+            Assert.ThrowsAny<OperationCanceledException>(() => EmailStore.MigrateToThunderbird(
                 source, resumedDestination, options, progress, interrupted.Token));
             Assert.InRange(writtenAtInterruption, 1L, expectedCount - 1L);
             Assert.False(Directory.Exists(resumedDestination));
 
-            EmailStoreMailboxMigrationReport resumed = EmailStoreConverter.MigrateMailbox(
+            EmailStoreMailboxMigrationReport resumed = EmailStore.MigrateToThunderbird(
                 source, resumedDestination, new EmailStoreMailboxMigrationOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     Resume = true,
                     CheckpointInterval = 1
                 });
-            EmailStoreMailboxMigrationReport uninterrupted = EmailStoreConverter.MigrateMailbox(
+            EmailStoreMailboxMigrationReport uninterrupted = EmailStore.MigrateToThunderbird(
                 source, uninterruptedDestination, options);
 
             Assert.True(resumed.WasResumed);

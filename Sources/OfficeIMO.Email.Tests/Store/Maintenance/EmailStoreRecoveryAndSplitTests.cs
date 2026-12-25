@@ -8,7 +8,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         string root = TemporaryDirectory();
         try {
             var backend = new RecoveryBackend();
-            using EmailStoreSession session = CreateSession(backend);
+            using EmailStore session = CreateSession(backend);
 
             EmailStoreRecoveryExportReport report = session.SaveRecoverableItemsAsDirectory(
                 root,
@@ -45,7 +45,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         string source = Path.Combine(root, "source.pst");
         try {
             CreateSourcePst(source);
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
             var query = new EmailStoreTableQuery(
                 filter: EmailStoreFields.Subject.Contains("Keep"),
                 sorts: new[] { EmailStoreFields.Subject.Ascending() },
@@ -80,7 +80,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
                 Assert.True(File.Exists(part.WriteReport.DestinationPath));
                 Assert.True(part.Verification.IsSuccessful);
                 Assert.Equal(1, part.Verification.MatchedItems);
-                using EmailStoreSession output = EmailStoreSession.Open(part.WriteReport.DestinationPath);
+                using EmailStore output = EmailStore.Open(part.WriteReport.DestinationPath);
                 EmailStoreItemReference item = Assert.Single(output.EnumerateItems());
                 Assert.Contains("Keep", output.ReadSummary(item).Subject, StringComparison.OrdinalIgnoreCase);
             });
@@ -95,7 +95,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         try {
             string source = Path.Combine(root, "source.pst");
             CreateSourcePst(source);
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
             EmailStorePstSplitPlan plan = session.PlanPstSplit(Path.Combine(root, "locked.pst"),
                 new EmailStorePstSplitOptions { MaxEstimatedBytesPerPart = 1, FileConflict = OfficeFileConflictPolicy.Replace });
             Assert.True(plan.Parts.Count > 1);
@@ -104,7 +104,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             }
 
             string lastDestination = plan.Parts[plan.Parts.Count - 1].DestinationPath;
-            using (EmailStoreSession.AcquirePstPublicationLock(lastDestination, CancellationToken.None)) {
+            using (EmailStore.AcquirePstPublicationLock(lastDestination, CancellationToken.None)) {
                 IOException error = Assert.Throws<IOException>(() => session.ExecutePstSplit(plan));
                 Assert.Contains("publication lock", error.Message, StringComparison.Ordinal);
             }
@@ -121,7 +121,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
     public void Split_plan_excludes_search_folder_rows_before_counting_and_partitioning() {
         string root = TemporaryDirectory();
         try {
-            using EmailStoreSession session = CreateSession(new SplitSearchFolderBackend());
+            using EmailStore session = CreateSession(new SplitSearchFolderBackend());
             EmailStoreFolderInfo searchFolder = Assert.Single(session.Folders,
                 folder => folder.IsSearchFolder);
 
@@ -162,7 +162,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         string source = Path.Combine(root, "source.pst");
         try {
             CreateSourcePst(source);
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
             var query = new EmailStoreTableQuery(
                 filter: EmailStoreFilter.All,
                 sorts: new[] { EmailStoreFields.ItemId.Ascending() },
@@ -191,7 +191,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         try {
             CreateSourcePst(source);
             byte[] before = File.ReadAllBytes(source);
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
 
             EmailStorePstCompactionPlan plan = session.PlanPstCompaction(destination);
 
@@ -206,7 +206,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             Assert.False(report.HasLoss);
             Assert.Equal(3, report.Conversion.Verification!.MatchedItems);
             Assert.Equal(before, File.ReadAllBytes(source));
-            using EmailStoreSession compacted = EmailStoreSession.Open(destination);
+            using EmailStore compacted = EmailStore.Open(destination);
             Assert.Equal(3, compacted.EnumerateItems().Count());
         } finally {
             DeleteDirectory(root);
@@ -230,8 +230,8 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         .ReceivedDate(new DateTimeOffset(2026, 2, day, 10, 0, 0, TimeSpan.Zero))
         .Body(mailBody => { mailBody.Text = string.Concat("Body for ", subject); });
 
-    private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
-        System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
+    private static EmailStore CreateSession(IEmailStoreSessionBackend backend) {
+        System.Reflection.ConstructorInfo? constructor = typeof(EmailStore).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
             binder: null,
             new[] {
@@ -240,7 +240,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             },
             modifiers: null);
         Assert.NotNull(constructor);
-        return (EmailStoreSession)constructor!.Invoke(new object[] {
+        return (EmailStore)constructor!.Invoke(new object[] {
             Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }

@@ -569,7 +569,7 @@ public sealed class EmailExplainerTests {
                 writer.AddItem(writer.AddFolder("Inbox"), source);
                 writer.Complete();
             }
-            using EmailStoreSession session = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = retainContent });
+            using EmailStore session = EmailStore.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = retainContent });
             EmailDocument item = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
 
             EmailExplanation explanation = await EmailExplainer.ExplainAsync(item, WithHtml);

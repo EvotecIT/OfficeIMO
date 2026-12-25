@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>Writes mboxo, mboxrd, mboxcl or mboxcl2 mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
-public sealed class EmailMailboxWriter {
+internal sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
         new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxrd, MaxMessageCount = 1 });
     private readonly EmailMailboxSaveOptions _options;

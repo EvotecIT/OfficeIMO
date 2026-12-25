@@ -178,7 +178,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
             Boundary(OfficeProtectionOperation.Create, "Encrypted OneNote authoring is outside the adopted materialization outcome."),
             Boundary(OfficeProtectionOperation.Remove, "Protection removal is outside the adopted materialization outcome.")),
         Row("pst-password", "PST", "OfficeIMO.Email", OfficeProtectionKind.AccessDeterrence,
-            S(), S(), NS(), N(), B(), NS(), "EmailStoreSession.IsPstPasswordProtected", "PST password protection is a checksum-based access deterrent, not cryptographic encryption.",
+            S(), S(), NS(), N(), B(), NS(), "EmailStore.IsPstPasswordProtected", "PST password protection is a checksum-based access deterrent, not cryptographic encryption.",
             Boundary(OfficeProtectionOperation.Create, "PST access-deterrence authoring is outside the protected-content writer contract."),
             Boundary(OfficeProtectionOperation.Remove, "PST access-deterrence removal is outside the protected-content writer contract.")),
         Row("rtf-editing-restrictions", "RTF", "OfficeIMO.Rtf", OfficeProtectionKind.EditingRestriction,

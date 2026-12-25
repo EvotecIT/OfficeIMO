@@ -47,7 +47,7 @@ public sealed class EmlxStoreReaderTests {
         using (var stream = new MemoryStream(emlx, writable: false)) {
             stream.Position = 4;
 
-            EmailStoreReadResult result = new EmailStoreReader().Read(stream, "message.emlx");
+            EmailStoreReadResult result = EmailStore.ReadAll(stream, "message.emlx");
 
             Assert.Equal(4, stream.Position);
             Assert.Equal("CRLF prefix", Assert.Single(Assert.Single(result.Store.Folders).Items).Document.Subject);
@@ -159,7 +159,7 @@ public sealed class EmlxStoreReaderTests {
         using (var stream = new MemoryStream(emlx, writable: false)) {
             stream.Position = 3;
 
-            EmailStoreFormat format = EmailStoreReader.DetectFormat(stream, "7.partial.emlx");
+            EmailStoreFormat format = EmailStore.DetectFormat(stream, "7.partial.emlx");
 
             Assert.Equal(EmailStoreFormat.Emlx, format);
             Assert.Equal(3, stream.Position);
@@ -169,7 +169,7 @@ public sealed class EmlxStoreReaderTests {
     private static EmailStoreReadResult Read(byte[] data, string sourceName,
         EmailStoreReaderOptions? options = null) {
         using (var stream = new MemoryStream(data, writable: false)) {
-            return new EmailStoreReader(options).Read(stream, sourceName);
+            return EmailStore.ReadAll(stream, sourceName, options);
         }
     }
 

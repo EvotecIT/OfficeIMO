@@ -7,9 +7,9 @@ namespace OfficeIMO.Email.Store;
 /// The reader is read-only and bounded by <see cref="ThunderbirdSummaryReaderOptions"/>; malformed data raises
 /// <see cref="OfficeInvalidFileException"/> with the byte offset and line.
 /// </summary>
-public static class ThunderbirdSummaryReader {
+internal static class ThunderbirdSummaryReader {
     /// <summary>Reads a summary file.</summary>
-    public static ThunderbirdSummary Read(string path, ThunderbirdSummaryReaderOptions? options = null,
+    internal static ThunderbirdSummary Read(string path, ThunderbirdSummaryReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -17,7 +17,7 @@ public static class ThunderbirdSummaryReader {
     }
 
     /// <summary>Reads a summary from a stream. The stream is read to its end and not disposed.</summary>
-    public static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryReaderOptions? options = null,
+    internal static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         ThunderbirdSummaryReaderOptions effective = (options ?? ThunderbirdSummaryReaderOptions.Defaults).Validated();

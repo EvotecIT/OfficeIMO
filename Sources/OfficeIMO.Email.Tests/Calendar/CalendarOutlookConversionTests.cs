@@ -160,7 +160,7 @@ public sealed class CalendarOutlookConversionTests {
         }
 
         Export(message);
-        using (EmailStoreSession store = EmailStoreSession.Open(Path.Combine(OutlookCorpus, "Workshop.pst"))) {
+        using (EmailStore store = EmailStore.Open(Path.Combine(OutlookCorpus, "Workshop.pst"))) {
             foreach (EmailStoreItemReference item in store.EnumerateItems()) {
                 EmailDocument document = store.ReadItem(item).Document;
                 if (document.Appointment?.Start != null) Export(document);
@@ -775,7 +775,7 @@ public sealed class CalendarOutlookConversionTests {
                 foreach (EmailDocument document in result.Value) writer.AddItem(folder, document);
                 writer.Complete();
             }
-            using EmailStoreSession store = EmailStoreSession.Open(path);
+            using EmailStore store = EmailStore.Open(path);
             EmailDocument[] stored = store.EnumerateItems().Select(item => store.ReadItem(item).Document).ToArray();
 
             Assert.Equal(new[] { OutlookItemKind.Appointment, OutlookItemKind.Task, OutlookItemKind.Appointment },

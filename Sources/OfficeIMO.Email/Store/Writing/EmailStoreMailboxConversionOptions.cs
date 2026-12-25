@@ -3,25 +3,14 @@ using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Destination layout for a whole-mailbox conversion.</summary>
-public enum EmailStoreMailboxFormat {
-    /// <summary>
-    /// One mbox file per source folder, laid out as nested <c>Name.mbox/mbox</c> directories so the folder tree
-    /// stays visible and the result can be reopened as a mailbox directory.
-    /// </summary>
-    Mbox = 0,
-    /// <summary>Maildir folders (<c>cur</c>, <c>new</c>, <c>tmp</c>) that follow the source folder tree.</summary>
-    Maildir = 1,
-    /// <summary>
-    /// One Zimbra TGZ archive for Zimbra's import: a directory per folder with messages as EML, contacts as vCard and
-    /// appointments and tasks as iCalendar files. The read state and the received time, in whole seconds, travel in the
-    /// archive members. Tags and other message flags have no place in an archive that Zimbra did not write itself and
-    /// are reported as a loss.
-    /// </summary>
-    ZimbraTgz = 2
+/// <summary>Destination layout of a whole-store export.</summary>
+internal enum EmailStoreMailboxFormat {
+    Mbox,
+    Maildir,
+    ZimbraTgz
 }
 
-/// <summary>Settings for <see cref="EmailStoreConverter.ConvertMailbox(string, string, EmailStoreMailboxFormat, EmailStoreReaderOptions?, EmailStoreMailboxConversionOptions?, CancellationToken)"/>.</summary>
+/// <summary>Settings for <see cref="EmailStore.SaveAsMboxTree"/>, <see cref="EmailStore.SaveAsMaildirTree"/> and <see cref="EmailStore.SaveAsZimbraArchive"/>.</summary>
 /// <remarks>
 /// <see cref="OfficeLossPolicy.Report"/>, the default, writes what the destination can hold, removes DKIM and ARC signatures that the
 /// regenerated message would invalidate and keeps every loss in the report. Under <see cref="OfficeLossPolicy.Fail"/> any loss throws

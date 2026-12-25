@@ -59,7 +59,7 @@ internal sealed class PstConversionCheckpointState {
             byte[] magic = reader.ReadBytes(Magic.Length);
             if (magic.SequenceEqual(PreviousMagic)) {
                 throw new NotSupportedException("The PST checkpoint was written by OfficeIMO 4.0 and cannot be resumed by this version. " +
-                    "Discard it with " + nameof(EmailStoreConverter) + "." + nameof(EmailStoreConverter.DeletePstConversionCheckpoint) + " and start the conversion again.");
+                    "Discard it with " + nameof(EmailStorePstWriter) + "." + nameof(EmailStorePstWriter.DeleteCheckpoint) + " and start the conversion again.");
             }
             if (!magic.SequenceEqual(Magic)) {
                 throw new InvalidDataException("The PST checkpoint does not contain OfficeIMO migration state.");
@@ -99,6 +99,10 @@ internal sealed class PstConversionCheckpointState {
             return state;
         }
     }
+
+    /// <summary>Whether a writer checkpoint belongs to <see cref="EmailStore.SaveAsPst"/> rather than to other code that uses the writer.</summary>
+    internal static bool IsMigrationState(byte[] payload) =>
+        payload.AsSpan().StartsWith(Magic) || payload.AsSpan().StartsWith(PreviousMagic);
 
     /// <summary>Finds the verification journal of a checkpoint that is about to be discarded, also one written by OfficeIMO 4.0.</summary>
     internal static string? ReadMappingPath(byte[] payload) {

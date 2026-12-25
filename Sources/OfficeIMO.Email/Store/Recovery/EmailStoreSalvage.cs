@@ -7,54 +7,10 @@ namespace OfficeIMO.Email.Store;
 /// normal readers reject. Each item is written independently with a provenance manifest; the source is never
 /// modified and nothing is written outside the destination directory.
 /// </summary>
-public static class EmailStoreSalvage {
+internal static class EmailStoreSalvage {
     internal const string ManifestFileName = "officeimo-email-store-salvage.tsv";
 
-    /// <summary>
-    /// Scans a DBX message database for message records and linked MIME fragments, independent of its active
-    /// index, and writes every readable message. Broken fragment chains yield partial messages with offsets.
-    /// </summary>
-    public static EmailStoreSalvageReport RecoverDbxToDirectory(string sourcePath, string destinationDirectory,
-        EmailStoreSalvageOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(sourcePath);
-        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
-            64 * 1024, FileOptions.RandomAccess);
-        return RecoverCore(source, Path.GetFileName(sourcePath), Path.GetFullPath(sourcePath), destinationDirectory,
-            options, EmailStoreFormat.Dbx, cancellationToken);
-    }
-
-    /// <summary>Scans a readable, seekable DBX stream. The stream position is restored afterwards.</summary>
-    public static EmailStoreSalvageReport RecoverDbxToDirectory(Stream source, string? sourceName,
-        string destinationDirectory, EmailStoreSalvageOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        RecoverCore(source, sourceName, (source as FileStream)?.Name, destinationDirectory, options,
-            EmailStoreFormat.Dbx, cancellationToken);
-
-    /// <summary>
-    /// Reads an OLM archive through its central directory or, when that is damaged or missing, its local entry
-    /// headers. Entries are verified against their CRC-32; unreadable XML entries are reported and skipped, and
-    /// complete records in a truncated XML entry are still recovered.
-    /// </summary>
-    public static EmailStoreSalvageReport RecoverOlmToDirectory(string sourcePath, string destinationDirectory,
-        EmailStoreSalvageOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(sourcePath);
-        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
-            64 * 1024, FileOptions.RandomAccess);
-        return RecoverCore(source, Path.GetFileName(sourcePath), Path.GetFullPath(sourcePath), destinationDirectory,
-            options, EmailStoreFormat.Olm, cancellationToken);
-    }
-
-    /// <summary>
-    /// Reads a readable, seekable OLM stream, which must not change during recovery; a change detected while copying
-    /// verified data stops recovery with an <see cref="IOException"/>. The stream position is restored afterwards.
-    /// </summary>
-    public static EmailStoreSalvageReport RecoverOlmToDirectory(Stream source, string? sourceName,
-        string destinationDirectory, EmailStoreSalvageOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        RecoverCore(source, sourceName, (source as FileStream)?.Name, destinationDirectory, options,
-            EmailStoreFormat.Olm, cancellationToken);
-
-    private static EmailStoreSalvageReport RecoverCore(Stream source, string? sourceName, string? sourcePath,
+    internal static EmailStoreSalvageReport Recover(Stream source, string? sourceName, string? sourcePath,
         string destinationDirectory, EmailStoreSalvageOptions? options, EmailStoreFormat format,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);

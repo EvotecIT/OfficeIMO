@@ -19,11 +19,11 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         using var input = new MemoryStream(database);
         input.Position = 7;
-        Assert.Equal(EmailStoreFormat.Dbx, EmailStoreReader.DetectFormat(input, "renamed.bin"));
+        Assert.Equal(EmailStoreFormat.Dbx, EmailStore.DetectFormat(input, "renamed.bin"));
         Assert.Equal(7, input.Position);
 
         IEmailContentSource attachmentSource;
-        using (EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx")) {
+        using (EmailStore session = EmailStore.Open(input, "Inbox.dbx")) {
             Assert.Equal("Inbox", Assert.Single(session.Folders).Name);
             EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
             Assert.Equal(new[] { "Archived receipt", "Other message" },
@@ -56,7 +56,7 @@ public sealed partial class DbxStoreReaderTests {
 
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-dbx-" + Guid.NewGuid().ToString("N"));
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+            using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
             EmailStoreExportReport report = session.SaveAsMessages(destination);
             Assert.Equal(2, report.Entries.Count);
             Assert.All(report.Entries, entry => Assert.True(entry.Succeeded));
@@ -75,7 +75,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         UInt32(database, FirstFragment + 12, nextFragment);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
         Assert.Equal("Other message", session.ReadItem(references[1]).Document.Subject);
         EmailStoreItemSummary summary = session.ReadSummary(references[0]);
@@ -93,7 +93,7 @@ public sealed partial class DbxStoreReaderTests {
         WriteFragment(database, OtherMessage, message, 0, split, continuation);
         WriteFragment(database, continuation, message, split, message.Length - split, 0x4800);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         EmailStoreItemReference other = session.EnumerateItems().Last();
 
         Assert.Equal("Other message", session.ReadSummary(other).Subject);
@@ -105,13 +105,13 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         UInt32(database, RootNode + 0x1c, LeftNode);
         using var input = new MemoryStream(database);
-        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Inbox.dbx")).Owner);
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStore.Open(input, "Inbox.dbx")).Owner);
     }
 
     [Fact]
     public void EnforcesMessageBudgetAcrossValidFragments() {
         using var input = new MemoryStream(CreateDatabase());
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx",
             new EmailStoreReaderOptions { MaxMessageBytes = 600 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
             () => session.ReadItem(session.EnumerateItems().First()));
@@ -123,8 +123,8 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         database[4] = 0xc6;
         using var input = new MemoryStream(database);
-        Assert.Equal(EmailStoreFormat.Unknown, EmailStoreReader.DetectFormat(input, "Folders.dbx"));
-        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Folders.dbx")).Owner);
+        Assert.Equal(EmailStoreFormat.Unknown, EmailStore.DetectFormat(input, "Folders.dbx"));
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStore.Open(input, "Folders.dbx")).Owner);
     }
 
     [Theory]
@@ -140,9 +140,9 @@ public sealed partial class DbxStoreReaderTests {
             byte[] mailbox = CreateDatabase();
             File.WriteAllBytes(catalogPath, catalog);
             File.WriteAllBytes(mailboxPath, mailbox);
-            Assert.Equal(EmailStoreFormat.Dbx, EmailStoreReader.DetectFormat(catalogPath));
+            Assert.Equal(EmailStoreFormat.Dbx, EmailStore.DetectFormat(catalogPath));
 
-            using EmailStoreSession session = EmailStoreSession.Open(catalogPath);
+            using EmailStore session = EmailStore.Open(catalogPath);
             EmailStoreFolderInfo local = Assert.Single(session.FolderCatalog.Roots);
             Assert.Equal("Local Folders", local.Name);
             EmailStoreFolderInfo archive = Assert.Single(session.FolderCatalog.GetChildren(local.Id));
@@ -187,7 +187,7 @@ public sealed partial class DbxStoreReaderTests {
         string path = Path.Combine(root, "Folders.dbx");
         try {
             File.WriteAllBytes(path, CreateFolderCatalog(fileName));
-            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(path));
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => EmailStore.Open(path));
             Assert.Contains("unsafe or repeated mailbox file name", error.Message);
             Assert.Equal(OfficeLimitOwners.EmailStore, error.Owner);
         } finally {
@@ -202,7 +202,7 @@ public sealed partial class DbxStoreReaderTests {
         string path = Path.Combine(root, "Folders.dbx");
         try {
             File.WriteAllBytes(path, CreateFolderCatalog(Guid.NewGuid().ToString("N") + ".dbx"));
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Null(Assert.Single(session.FolderCatalog.FindSpecialFolders(EmailStoreSpecialFolderKind.Inbox)).ItemCount);
             Assert.Empty(session.EnumerateItems());
             Assert.Contains(session.Diagnostics, diagnostic =>
@@ -232,7 +232,7 @@ public sealed partial class DbxStoreReaderTests {
                 : new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 };
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
-                () => EmailStoreSession.Open(catalogPath, options));
+                () => EmailStore.Open(catalogPath, options));
 
             Assert.Equal(bytesLimit ? nameof(EmailStoreReaderOptions.MaxInputBytes) :
                 nameof(EmailStoreReaderOptions.MaxDirectoryFileCount), error.LimitName);
@@ -255,7 +255,7 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(Path.Combine(root, "Second.dbx"), second);
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
-                () => EmailStoreSession.Open(catalogPath, new EmailStoreReaderOptions { MaxItemCount = 3 }));
+                () => EmailStore.Open(catalogPath, new EmailStoreReaderOptions { MaxItemCount = 3 }));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
             Assert.Equal(4, error.Actual);
@@ -279,7 +279,7 @@ public sealed partial class DbxStoreReaderTests {
                 .AddEmailStoreHandler(new ReaderEmailStoreOptions { ComputeSourceHash = true }).Build();
 
             OfficeDocumentReadResult first = reader.ReadDocument(catalogPath);
-            using (EmailStoreSession session = EmailStoreSession.Open(catalogPath)) {
+            using (EmailStore session = EmailStore.Open(catalogPath)) {
                 Assert.Equal(session.GetDurableSourceFingerprint(), first.Source.SourceHash);
             }
             Assert.Equal(catalog.LongLength + sibling.LongLength, first.Source.Length);
@@ -360,7 +360,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         database[0x24c0] = (byte)sourceType;
         using var input = new MemoryStream(database);
-        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Inbox.dbx"));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => EmailStore.Open(input, "Inbox.dbx"));
         Assert.Contains("outside the local mail profile", error.Message);
         Assert.Equal(OfficeLimitOwners.EmailStore, error.Owner);
     }

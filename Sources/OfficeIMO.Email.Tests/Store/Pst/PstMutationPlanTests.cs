@@ -56,7 +56,7 @@ public sealed class PstMutationPlanTests {
                 Assert.False(report.HasLoss);
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             EmailStoreItem[] items = result.EnumerateItems()
                 .Select(reference => result.ReadItem(reference))
                 .OrderBy(item => item.Document.Subject, StringComparer.Ordinal)
@@ -162,7 +162,7 @@ public sealed class PstMutationPlanTests {
                 Assert.Equal(original, File.ReadAllBytes(backupPath));
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             EmailStoreItemReference reference = Assert.Single(result.EnumerateItems());
             Assert.Equal("After", result.ReadItem(reference).Document.Subject);
         } finally {
@@ -248,7 +248,7 @@ public sealed class PstMutationPlanTests {
                 Assert.Equal(2, report.PatchedItems);
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             EmailStoreItem[] items = result.EnumerateItems()
                 .Select(reference => result.ReadItem(reference)).ToArray();
             Assert.Equal(4, items.Length);

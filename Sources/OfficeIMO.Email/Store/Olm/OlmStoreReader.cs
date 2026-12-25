@@ -18,7 +18,7 @@ internal sealed partial class OlmStoreReader {
         new Dictionary<string, EmailStoreFolder>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ZipArchiveEntry> _entries =
         new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
-    private EmailStore _store = null!;
+    private EmailStoreContents _store = null!;
     private CancellationToken _cancellationToken;
     private int _itemCount;
     private long _totalAttachmentBytes;
@@ -49,7 +49,7 @@ internal sealed partial class OlmStoreReader {
         _cancellationToken = cancellationToken;
         _catalogItem = catalogItem;
         _decodedArchiveBudget = new OlmDecodedArchiveBudget(_options.MaxArchiveDecodedBytes);
-        _store = new EmailStore { Format = EmailStoreFormat.Olm, DisplayName = GetDisplayName(sourceName) };
+        _store = new EmailStoreContents { Format = EmailStoreFormat.Olm, DisplayName = GetDisplayName(sourceName) };
         IndexArchive(archive);
         foreach (ZipArchiveEntry entry in archive.Entries) {
             _cancellationToken.ThrowIfCancellationRequested();

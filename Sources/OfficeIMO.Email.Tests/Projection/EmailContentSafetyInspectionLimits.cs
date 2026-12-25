@@ -30,8 +30,8 @@ public sealed class EmailContentSafetyInspectionLimitTests {
         string html = HiddenParagraphs();
         try {
             File.WriteAllText(path, "Content-Type: text/html; charset=utf-8\r\n\r\n" + html);
-            using EmailDataOpenResult opened = EmailDataArtifact.Open(path);
-            EmailHtmlDataInspectionReport report = EmailHtmlDataInspector.Inspect(opened, new EmailDataInspectionOptions { MaxSamples = maxSamples });
+            using EmailDataArtifact opened = EmailDataArtifact.Open(path);
+            EmailHtmlDataInspectionReport report = opened.InspectHtml(new EmailDataInspectionOptions { MaxSamples = maxSamples });
             Assert.True(report.Metadata.MessageInspected);
             Assert.Single(report.Metadata.Bodies);
             Assert.Equal("Unavailable", report.BodyContentSafety!.InspectionStatus);
@@ -39,7 +39,7 @@ public sealed class EmailContentSafetyInspectionLimitTests {
             Assert.Equal(maxSamples == 1 ? "InspectionUnavailable" : "Completed", report.HtmlInspectionStatus);
             Assert.Equal(maxSamples == 1, report.FindingLimitMayHaveBeenReached);
             Assert.Equal(maxSamples == 1 ? "EMAIL_HTML_INSPECTION_UNAVAILABLE" : null, report.HtmlDiagnosticCode);
-            Assert.Equal(html, opened.EmailDocument!.Body.Html);
+            Assert.Equal(html, opened.Email!.Body.Html);
         } finally { File.Delete(path); }
     }
 

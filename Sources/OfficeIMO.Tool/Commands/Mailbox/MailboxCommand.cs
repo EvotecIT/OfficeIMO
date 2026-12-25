@@ -43,19 +43,19 @@ The commands write versioned JSON to standard output.
             token.ThrowIfCancellationRequested();
             switch (arguments.Operation) {
                 case MailboxOperation.Plan:
-                    EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(
+                    EmailStoreMailboxMigrationPlan plan = EmailStore.PlanThunderbirdMigration(
                         arguments.Source!, arguments.Destination, arguments.Options, token);
                     await WriteJsonAsync(output, "officeimo.mailbox.plan.v1", plan,
                         MailboxCommandJsonContext.Default.MailboxPlanResult).ConfigureAwait(false);
                     return (int)(plan.CanMigrate ? OfficeImoToolExitCode.Success : OfficeImoToolExitCode.ValidationFailed);
                 case MailboxOperation.Migrate:
-                    EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox(
+                    EmailStoreMailboxMigrationReport migration = EmailStore.MigrateToThunderbird(
                         arguments.Source!, arguments.Destination, arguments.Options, cancellationToken: token);
                     await WriteJsonAsync(output, "officeimo.mailbox.migrate.v1", migration,
                         MailboxCommandJsonContext.Default.MailboxMigrationResult).ConfigureAwait(false);
                     return (int)MigrationExitCode(migration);
                 case MailboxOperation.Verify:
-                    EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration(
+                    EmailStoreMailboxMigrationVerification verification = EmailStore.VerifyThunderbirdMigration(
                         arguments.Destination, token);
                     await WriteJsonAsync(output, "officeimo.mailbox.verify.v1", verification,
                         MailboxCommandJsonContext.Default.MailboxVerificationResult).ConfigureAwait(false);

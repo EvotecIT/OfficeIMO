@@ -84,7 +84,7 @@ public sealed class EmailContentSafetyRegressionTests {
         try {
             File.WriteAllText(Path.Combine(root, "a-large.eml"), "Subject: Large\r\nContent-Type: text/plain\r\n\r\n" + new string('a', 2 * 1024 * 1024 + 1));
             File.WriteAllText(Path.Combine(root, "b-small.eml"), "Subject: Small\r\nContent-Type: text/plain\r\n\r\nvisible needle");
-            using var session = EmailStoreSession.Open(root);
+            using var session = EmailStore.Open(root);
             var evidence = new List<EmailBodyContentSafetyReport>();
             var projector = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable, evidence.Add);
             var result = session.SearchContent(new EmailStoreContentQuery(new[] { "needle" }, projector, fields: EmailStoreContentSearchFields.TextBody));

@@ -59,8 +59,8 @@ public sealed class EmailStoreReaderOptions {
     public int MaxFolderCount { get; set; } = 100_000;
     /// <summary>
     /// Maximum items kept in memory together. Every format but PST and OST lists its items when it opens, so a store with
-    /// more does not open. A PST or OST has an index of its own and is read item by item, so the limit applies to
-    /// <see cref="EmailStoreSession.ReadAll"/> only, and one with more items can still be searched and exported.
+    /// more does not open. A PST or OST has an index of its own and is read item by item, so the limit applies only when
+    /// a document reader loads the whole store at once, and one with more items can still be searched and exported.
     /// </summary>
     public int MaxItemCount { get; set; } = 1_000_000;
     /// <summary>Maximum MAPI properties decoded per item.</summary>
@@ -73,8 +73,8 @@ public sealed class EmailStoreReaderOptions {
     public long MaxAttachmentBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>
     /// Maximum decoded attachment bytes that one call returns: those of one item and its nested messages for
-    /// <see cref="EmailStoreSession.ReadItem(EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken)"/>, and
-    /// those of the whole store for <see cref="EmailStoreSession.ReadAll"/>, which keeps them in memory together. Exports,
+    /// <see cref="EmailStore.ReadItem(EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken)"/>, and
+    /// those of the whole store when a document reader loads it at once. Exports,
     /// conversions and merges read one item at a time, so the size of the store does not matter to them. It has the same
     /// meaning in every format. Except for a PST or OST, attachments read with
     /// <see cref="EmailStoreItemReadOptions.PreferStreamingAttachmentContent"/> stay in temporary files until the session
@@ -82,15 +82,15 @@ public sealed class EmailStoreReaderOptions {
     /// to at most <see cref="MaxItemCount"/> items.
     /// </summary>
     public long MaxTotalAttachmentBytes { get; set; } = 4L * 1024 * 1024 * 1024;
-    /// <summary>Whether attachment payloads are retained in memory.</summary>
+    /// <summary>Whether a document reader that loads the whole store keeps attachment content in memory.</summary>
     public bool RetainAttachmentContent { get; set; } = true;
     /// <summary>Password to validate when PidTagPstPassword is nonzero. The value is never logged or retained by results.</summary>
     public string? PstPassword { get; set; }
     /// <summary>Byte encoding used for the legacy PST password checksum. Defaults to ASCII.</summary>
     public Encoding PstPasswordEncoding { get => _pstPasswordEncoding; set => _pstPasswordEncoding = value ?? Encoding.ASCII; }
-    /// <summary>Whether folder-associated information items are materialized separately from visible items.</summary>
+    /// <summary>Whether a document reader also returns folder-associated information items.</summary>
     public bool IncludeAssociatedItems { get; set; }
-    /// <summary>Whether NBT item nodes absent from folder contents tables are recovered using their parent links.</summary>
+    /// <summary>Whether a document reader also returns PST/OST items that no folder lists, recovered through their parent links.</summary>
     public bool IncludeOrphanedItems { get; set; }
     /// <summary>Maximum embedded-message recursion depth. Zero preserves the attachment without projecting its item.</summary>
     public int MaxNestedMessageDepth { get; set; } = 16;

@@ -6,7 +6,7 @@ internal sealed class EmailConversationGraphBuilder {
     private static readonly ISet<string> SubjectPrefixes = new HashSet<string>(
         new[] { "RE", "FW", "FWD", "AW", "SV", "VS", "WG", "TR" },
         StringComparer.OrdinalIgnoreCase);
-    private readonly EmailStoreSession _session;
+    private readonly EmailStore _session;
     private readonly EmailConversationGraphOptions _options;
     private readonly CancellationToken _cancellationToken;
     private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
@@ -17,7 +17,7 @@ internal sealed class EmailConversationGraphBuilder {
     private bool _readIncomplete;
     private int _metadataReads;
 
-    internal EmailConversationGraphBuilder(EmailStoreSession session,
+    internal EmailConversationGraphBuilder(EmailStore session,
         EmailConversationGraphOptions options, CancellationToken cancellationToken) {
         _session = session;
         _options = options;

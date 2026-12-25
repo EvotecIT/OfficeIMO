@@ -67,7 +67,7 @@ internal sealed class EmlxStoreReader {
         CopyDiagnostics(emailResult.Diagnostics);
 
         string itemId = string.Concat("emlx:item:", itemName);
-        var store = new EmailStore {
+        var store = new EmailStoreContents {
             Format = EmailStoreFormat.Emlx,
             DisplayName = GetDisplayName(itemName)
         };

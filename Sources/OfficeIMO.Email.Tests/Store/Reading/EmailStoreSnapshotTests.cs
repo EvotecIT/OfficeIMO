@@ -8,7 +8,7 @@ public sealed class EmailStoreSnapshotTests {
         byte[] bytes = Corpus();
         using var source = new MemoryStream(bytes, writable: true);
         source.Position = 17;
-        using var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox");
+        using var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox");
         Assert.True(snapshot.IsSnapshot);
         Assert.Equal(17, source.Position);
         using var hash = SHA256.Create();
@@ -29,26 +29,26 @@ public sealed class EmailStoreSnapshotTests {
         byte[] bytes = Corpus();
         EmailStoreContentSearchCheckpoint checkpoint;
         using (var source = new MemoryStream(bytes))
-        using (var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox")) {
+        using (var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox")) {
             var report = snapshot.SearchContent(Query());
             Assert.Equal(1, report.ItemsScanned);
             checkpoint = EmailStoreContentSearchCheckpoint.Parse(report.NextCheckpoint!.Value);
         }
         using (var source = new MemoryStream(bytes))
-        using (var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox")) {
+        using (var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox")) {
             var resumed = snapshot.SearchContent(Query(checkpoint));
             Assert.Equal("Second", Assert.Single(resumed.Results).Summary.Subject);
         }
         bytes[Encoding.ASCII.GetString(bytes).IndexOf("First", StringComparison.Ordinal)] = (byte)'X';
         using var changed = new MemoryStream(bytes);
-        using var changedSnapshot = EmailStoreSession.OpenSnapshot(changed, "mail.mbox");
+        using var changedSnapshot = EmailStore.OpenSnapshot(changed, "mail.mbox");
         Assert.Throws<ArgumentException>(() => changedSnapshot.SearchContent(Query(checkpoint)));
     }
 
     [Fact]
     public void SnapshotConsumesForwardOnlyInputOnceAndPreservesCallerOwnership() {
         using var source = new ForwardSource(Corpus());
-        using (var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox")) {
+        using (var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox")) {
             Assert.Equal(source.Bytes.Length, source.BytesRead);
             Assert.Equal(2, snapshot.EnumerateItems().Count());
             snapshot.SearchContent(Query());
@@ -57,22 +57,22 @@ public sealed class EmailStoreSnapshotTests {
         }
         Assert.True(source.CanRead);
         using var owned = new MemoryStream(Corpus());
-        using (EmailStoreSession.OpenSnapshot(owned, "mail.mbox", leaveOpen: false)) { }
+        using (EmailStore.OpenSnapshot(owned, "mail.mbox", leaveOpen: false)) { }
         Assert.False(owned.CanRead);
     }
 
     [Fact]
     public void CopyRejectsOversizedForwardOnlySourceAndRestoresSeekableSourceAfterFailure() {
         using var forward = new ForwardSource(Corpus());
-        Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.OpenSnapshot(forward, "mail.mbox",
+        Assert.Throws<OfficeLimitExceededException>(() => EmailStore.OpenSnapshot(forward, "mail.mbox",
             new EmailStoreReaderOptions { MaxInputBytes = 20 }));
         Assert.Equal(21, forward.BytesRead);
         Assert.True(forward.CanRead);
         using var seekable = new MemoryStream(Encoding.ASCII.GetBytes("unsupported artifact"));
         seekable.Position = 3;
-        Assert.Throws<InvalidDataException>(() => EmailStoreSession.OpenSnapshot(seekable, "file.bin"));
+        Assert.Throws<InvalidDataException>(() => EmailStore.OpenSnapshot(seekable, "file.bin"));
         Assert.Equal(3, seekable.Position);
-        Assert.Throws<OperationCanceledException>(() => EmailStoreSession.OpenSnapshot(seekable, "file.bin", cancellationToken: new CancellationToken(true)));
+        Assert.Throws<OperationCanceledException>(() => EmailStore.OpenSnapshot(seekable, "file.bin", cancellationToken: new CancellationToken(true)));
         Assert.Equal(3, seekable.Position);
     }
 

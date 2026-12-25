@@ -34,7 +34,7 @@ public sealed class PstMigrationCompletionTests {
         string complete = sandbox.PathFor("complete.pst");
         CreatePst(source);
 
-        using EmailStoreSession input = EmailStoreSession.Open(source);
+        using EmailStore input = EmailStore.Open(source);
         Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier,
             Assert.Single(input.Folders, folder => folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Calendar).ClassificationSource);
         Assert.Throws<InvalidOperationException>(() => input.SaveAsPst(limited,
@@ -48,7 +48,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.Equal(EmailStoreMigrationDisposition.Completed, report.Disposition);
         Assert.True(report.Verification?.IsSuccessful);
 
-        using EmailStoreSession output = EmailStoreSession.Open(complete);
+        using EmailStore output = EmailStore.Open(complete);
         EmailStoreFolderInfo folder = Assert.Single(output.Folders, folder => folder.Name == "Terminkalender");
         Assert.Equal(EmailStoreSpecialFolderKind.Calendar, folder.SpecialFolderKind);
         Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier, folder.ClassificationSource);
@@ -64,7 +64,7 @@ public sealed class PstMigrationCompletionTests {
         CreatePst(source);
 
         using (var cancellation = new CancellationTokenSource()) {
-            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.ConvertToPst(
+            Assert.ThrowsAny<OperationCanceledException>(() => StoreConversion.ToPst(
                 source, destination, conversionOptions: new EmailStorePstConversionOptions {
                     CheckpointPath = checkpoint,
                     Progress = new InlineProgress(status => {
@@ -74,7 +74,7 @@ public sealed class PstMigrationCompletionTests {
         }
         Assert.False(File.Exists(destination));
 
-        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source, destination,
+        EmailStorePstConversionReport report = StoreConversion.ToPst(source, destination,
             conversionOptions: new EmailStorePstConversionOptions { CheckpointPath = checkpoint });
         Assert.True(report.WasResumed);
         Assert.True(report.Verification?.IsSuccessful);
@@ -92,7 +92,7 @@ public sealed class PstMigrationCompletionTests {
             var progress = new InlineProgress(status => {
                 if (status.CompletedCount == 2) cancellation.Cancel();
             });
-            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.ConvertToPst(
+            Assert.ThrowsAny<OperationCanceledException>(() => StoreConversion.ToPst(
                 source, destination, conversionOptions: new EmailStorePstConversionOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     CheckpointPath = checkpoint,
@@ -105,7 +105,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.True(File.Exists(checkpoint));
         Assert.False(File.Exists(destination));
 
-        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source, destination,
+        EmailStorePstConversionReport report = StoreConversion.ToPst(source, destination,
             conversionOptions: new EmailStorePstConversionOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 CheckpointPath = checkpoint,
@@ -122,7 +122,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.True(report.Verification?.IsSuccessful);
         Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONVERT_ITEM_LIMIT");
         Assert.False(File.Exists(checkpoint));
-        using EmailStoreSession output = EmailStoreSession.Open(destination);
+        using EmailStore output = EmailStore.Open(destination);
         Assert.Equal(2, output.EnumerateItems().Count());
         Assert.Contains(output.Folders, folder => folder.Name == "Terminkalender" &&
             folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Calendar &&
@@ -140,7 +140,7 @@ public sealed class PstMigrationCompletionTests {
             entry.Write("<emails><email>");
         }
 
-        using EmailStoreSession input = EmailStoreSession.Open(source);
+        using EmailStore input = EmailStore.Open(source);
         Assert.Contains(input.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID");
         Assert.Throws<InvalidOperationException>(() => input.SaveAsPst(destination,
             new EmailStorePstConversionOptions()));
@@ -166,7 +166,7 @@ public sealed class PstMigrationCompletionTests {
             if (status.CompletedCount == 1) Directory.CreateDirectory(manifest);
         });
 
-        Exception? error = Record.Exception(() => EmailStoreConverter.ConvertToPst(source, destination,
+        Exception? error = Record.Exception(() => StoreConversion.ToPst(source, destination,
             conversionOptions: new EmailStorePstConversionOptions {
                 CheckpointPath = null,
                 IncludeSearchFolders = false,
@@ -190,7 +190,7 @@ public sealed class PstMigrationCompletionTests {
             if (status.CompletedCount == 1) File.WriteAllText(destination, concurrentContents);
         });
 
-        Assert.ThrowsAny<IOException>(() => EmailStoreConverter.ConvertToPst(source, destination,
+        Assert.ThrowsAny<IOException>(() => StoreConversion.ToPst(source, destination,
             conversionOptions: new EmailStorePstConversionOptions {
                 FileConflict = OfficeFileConflictPolicy.Fail,
                 IncludeSearchFolders = false,
@@ -208,7 +208,7 @@ public sealed class PstMigrationCompletionTests {
         string destination = sandbox.PathFor("destination.pst");
         CreatePstWithOrdinaryTrash(source);
 
-        using EmailStoreSession input = EmailStoreSession.Open(source);
+        using EmailStore input = EmailStore.Open(source);
         EmailStoreFolderInfo original = Assert.Single(input.Folders, folder => folder.Name == "Trash");
         Assert.Equal(EmailStoreSpecialFolderKind.DeletedItems, original.SpecialFolderKind);
         Assert.Equal(EmailStoreFolderClassificationSource.DisplayName, original.ClassificationSource);
@@ -216,7 +216,7 @@ public sealed class PstMigrationCompletionTests {
             new EmailStorePstConversionOptions { IncludeSearchFolders = false });
         Assert.True(report.Verification?.IsSuccessful);
 
-        using EmailStoreSession output = EmailStoreSession.Open(destination);
+        using EmailStore output = EmailStore.Open(destination);
         EmailStoreFolderInfo trash = Assert.Single(output.Folders, folder => folder.Name == "Trash");
         Assert.Equal("IPF.Appointment", trash.ContainerClass);
         Assert.Equal("Project archive", output.FolderCatalog.GetParent(trash.Id)?.Name);
@@ -237,7 +237,7 @@ public sealed class PstMigrationCompletionTests {
             Encoding.ASCII.GetBytes("OIMOMIG1").CopyTo(state, 0);
             writer.Checkpoint(state);
         }
-        using EmailStoreSession input = EmailStoreSession.Open(source);
+        using EmailStore input = EmailStore.Open(source);
 
         NotSupportedException failure = Assert.Throws<NotSupportedException>(() =>
             input.SaveAsPst(destination, new EmailStorePstConversionOptions { CheckpointPath = checkpoint }));
@@ -245,7 +245,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.Contains("4.0", failure.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(destination));
         Assert.True(File.Exists(checkpoint));
-        EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
+        EmailStorePstWriter.DeleteCheckpoint(checkpoint);
         Assert.False(File.Exists(checkpoint));
         Assert.False(input.SaveAsPst(destination, new EmailStorePstConversionOptions { CheckpointPath = checkpoint }).WasResumed);
     }
@@ -287,7 +287,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.True(EditNbtLeafEntry(sourceBytes, rootOffset, editedNid, assignedParent));
         File.WriteAllBytes(path, sourceBytes);
 
-        using EmailStoreSession input = EmailStoreSession.Open(path);
+        using EmailStore input = EmailStore.Open(path);
         EmailStoreItemReference found = Assert.Single(input.EnumerateItems(
             new EmailStoreEnumerationOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true }));
         // A tolerant session still offers the item, in the folder its node names.
@@ -301,7 +301,7 @@ public sealed class PstMigrationCompletionTests {
         byte[] digest = EmailSemanticComparer.CreateFingerprint(readable, semantic).Digest;
         mappings.Add(1, directReference, directReference.FolderId.Value, directReference.Id.Value, digest);
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
-            EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
+            EmailStore.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
                 new List<EmailDiagnostic>(), CancellationToken.None));
         Assert.Contains("contents table", failure.Message, StringComparison.Ordinal);
     }
@@ -313,7 +313,7 @@ public sealed class PstMigrationCompletionTests {
         string merged = sandbox.PathFor("merged.pst");
         EmailStorePstWriteReport staged = CreatePst(damaged, itemCount: 2);
         uint removedNid;
-        using (EmailStoreSession original = EmailStoreSession.Open(damaged)) {
+        using (EmailStore original = EmailStore.Open(damaged)) {
             EmailStoreItemId removedId = original.EnumerateItems().Last().Id;
             removedNid = ParsePstId(removedId.Value);
         }
@@ -324,10 +324,10 @@ public sealed class PstMigrationCompletionTests {
         Assert.True(EditNbtLeafEntry(sourceBytes, rootOffset, removedNid));
         File.WriteAllBytes(damaged, sourceBytes);
 
-        using EmailStoreSession input = EmailStoreSession.Open(damaged);
+        using EmailStore input = EmailStore.Open(damaged);
         EmailStoreItemReference readable = Assert.Single(input.EnumerateItems());
         string? preservedSubject = input.ReadSummary(readable).Subject;
-        EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
+        EmailStorePstMergeReport report = EmailStore.MergeToPst(
             new[] { new EmailStoreMergeSource(damaged) }, merged);
         Assert.False(Assert.Single(report.Sources).Completed);
         Assert.False(report.WasTruncated);
@@ -336,7 +336,7 @@ public sealed class PstMigrationCompletionTests {
             diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING" &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Warning &&
             diagnostic.LossKind == OfficeConversionLossKind.Omission);
-        using EmailStoreSession output = EmailStoreSession.Open(merged);
+        using EmailStore output = EmailStore.Open(merged);
         Assert.Equal(preservedSubject, output.ReadSummary(Assert.Single(output.EnumerateItems())).Subject);
 
         // A matching direct item and matching item count cannot validate an incomplete staged catalog.
@@ -345,7 +345,7 @@ public sealed class PstMigrationCompletionTests {
         byte[] digest = EmailSemanticComparer.CreateFingerprint(input.ReadItem(readable).Document, semantic).Digest;
         mappings.Add(1, readable, readable.FolderId.Value, readable.Id.Value, digest);
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
-            EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
+            EmailStore.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
                 new List<EmailDiagnostic>(), CancellationToken.None));
         Assert.Contains("EMAIL_STORE_PST_CONTENTS_ITEM_MISSING", failure.Message, StringComparison.Ordinal);
     }

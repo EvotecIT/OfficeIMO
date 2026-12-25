@@ -17,13 +17,13 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
     private readonly Dictionary<string, FolderState> _folders;
     private readonly List<EmailDiagnostic> _diagnostics;
     private PstMutationTransactionLock? _transactionLock;
-    private EmailStoreSession? _source;
+    private EmailStore? _source;
     private Dictionary<string, ItemState>? _items;
     private bool _committed;
     private bool _disposed;
 
     private EmailStorePstMutationTransaction(string sourcePath,
-        EmailStorePstMutationOptions options, EmailStoreSession source,
+        EmailStorePstMutationOptions options, EmailStore source,
         long sourceLength, DateTime sourceLastWriteTimeUtc,
         PstMutationTransactionLock transactionLock) {
         _sourcePath = sourcePath;
@@ -65,7 +65,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             IncludeOrphanedItems = true,
             MaxNestedMessageDepth = effective.MaxNestedMessageDepth
         };
-        EmailStoreSession? source = null;
+        EmailStore? source = null;
         FileStream? input = null;
         PstMutationTransactionLock? transactionLock = null;
         try {
@@ -97,7 +97,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
                     "Existing-store mutation supports Unicode PST files only; ANSI PST files remain read-only sources.");
             }
             input.Position = 0;
-            source = EmailStoreSession.Open(input, Path.GetFileName(sourcePath),
+            source = EmailStore.Open(input, Path.GetFileName(sourcePath),
                 readerOptions, leaveOpen: false, cancellationToken);
             input = null;
             if (source.Format != EmailStoreFormat.Pst) {

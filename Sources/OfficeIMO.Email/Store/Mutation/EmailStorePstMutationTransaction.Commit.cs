@@ -410,7 +410,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             IncludeOrphanedItems = true,
             MaxNestedMessageDepth = _options.MaxNestedMessageDepth
         };
-        using (EmailStoreSession destination = EmailStoreSession.Open(
+        using (EmailStore destination = EmailStore.Open(
             stagingPath, readerOptions, cancellationToken)) {
             var destinationFolders = destination.Folders.ToDictionary(
                 folder => folder.Id.Value, StringComparer.Ordinal);

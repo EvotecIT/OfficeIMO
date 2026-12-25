@@ -23,7 +23,7 @@ public sealed class ExternalEmailStoreCorpusTests {
             var before = new FileInfo(path);
             long beforeLength = before.Length;
             DateTime beforeWriteTimeUtc = before.LastWriteTimeUtc;
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true });
             var references = new List<EmailStoreItemReference>();
             foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions {
@@ -103,7 +103,7 @@ public sealed class ExternalEmailStoreCorpusTests {
                     IncludeAssociatedItems = true,
                     IncludeOrphanedItems = true
                 };
-                EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+                EmailStorePstConversionReport report = StoreConversion.ToPst(
                     sourcePath, destinationPath, readerOptions,
                     new EmailStorePstConversionOptions {
                         LossPolicy = OfficeLossPolicy.Report,
@@ -120,7 +120,7 @@ public sealed class ExternalEmailStoreCorpusTests {
                 Assert.Equal(report.ConvertedItems, report.Verification.MatchedItems);
                 Assert.Empty(report.Verification.Issues);
                 Assert.Null(report.Verification.ManifestPath);
-                using EmailStoreSession converted = EmailStoreSession.Open(destinationPath,
+                using EmailStore converted = EmailStore.Open(destinationPath,
                     new EmailStoreReaderOptions {
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true

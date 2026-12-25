@@ -48,12 +48,11 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
     internal EmailStoreMailboxConversionReport(EmailStoreFormat sourceFormat,
-        EmailStoreMailboxFormat targetFormat, string destinationPath, bool committed,
+        string destinationPath, bool committed,
         bool wasTruncated, OfficeLossPolicy lossPolicy,
         IReadOnlyList<EmailStoreMailboxConversionFolder> folders,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourceFormat = sourceFormat;
-        TargetFormat = targetFormat;
         DestinationPath = destinationPath;
         Committed = committed;
         WasTruncated = wasTruncated;
@@ -65,9 +64,6 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
 
     /// <summary>Format of the source store.</summary>
     public EmailStoreFormat SourceFormat { get; }
-
-    /// <summary>Destination layout.</summary>
-    public EmailStoreMailboxFormat TargetFormat { get; }
 
     /// <summary>Absolute destination directory, or the archive file for Zimbra output.</summary>
     public string DestinationPath { get; }

@@ -106,7 +106,7 @@ public sealed class EmailPerformanceEvidenceTests {
             DbxStoreReaderTests.WithDestination(destination => {
                 using var stream = new MemoryStream(source, writable: false);
                 long before = GC.GetAllocatedBytesForCurrentThread();
-                EmailStoreSalvageReport report = EmailStoreSalvage.RecoverOlmToDirectory(stream, "contacts.olm", destination, options);
+                EmailStoreSalvageReport report = StoreConversion.Salvage(stream, "contacts.olm", destination, options);
                 allocated = GC.GetAllocatedBytesForCurrentThread() - before;
                 Assert.Equal(EmailStoreSalvageStatus.Recovered, Assert.Single(report.Entries).Status);
                 Assert.True(report.StoppedAtLimit);

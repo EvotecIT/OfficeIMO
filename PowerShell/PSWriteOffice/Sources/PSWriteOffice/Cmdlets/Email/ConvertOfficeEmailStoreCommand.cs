@@ -22,7 +22,7 @@ public sealed class ConvertOfficeEmailStoreCommand : OfficeEmailMigrationSourceC
     protected override void ProcessSource(string source, string destination, EmailStoreMailboxMigrationOptions options, CancellationToken token) {
         if (!ShouldProcess(destination, "Migrate and verify Outlook mailbox")) return;
 
-        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(
+        EmailStoreMailboxMigrationReport report = EmailStore.MigrateToThunderbird(
             source, destination, options, cancellationToken: token);
         WriteObject(report);
         if (!report.IsCommitted) {

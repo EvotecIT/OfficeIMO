@@ -5,7 +5,7 @@ public sealed class OfflineAddressBookValidationTests {
     public void ValidatesChecksumFramingAndSchemaDecoding() {
         byte[] oab = new OabV4Fixture().Build();
         using (var stream = new MemoryStream(oab, writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationReport report = session.Validate();
             OfflineAddressBookValidationResult result = Assert.Single(report.Results);
 
@@ -23,7 +23,7 @@ public sealed class OfflineAddressBookValidationTests {
         byte[] oab = new OabV4Fixture().Build();
         oab[oab.Length - 1] ^= 0x40;
         using (var stream = new MemoryStream(oab, writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationReport report = session.Validate(
                 new OfflineAddressBookValidationOptions {
                     Mode = OfflineAddressBookValidationMode.ChecksumOnly
@@ -42,7 +42,7 @@ public sealed class OfflineAddressBookValidationTests {
             .RemoveEntryProperty(0, OabPropertyTags.SmtpAddress, MapiPropertyType.Unicode)
             .Build();
         using (var stream = new MemoryStream(oab, writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationResult result = Assert.Single(session.Validate(
                 new OfflineAddressBookValidationOptions {
                     Mode = OfflineAddressBookValidationMode.FullDecode
@@ -65,7 +65,7 @@ public sealed class OfflineAddressBookValidationTests {
         WriteUInt32(withTrailingData, 4, OabV4Fixture.ComputeCrc(withTrailingData, 12));
 
         using (var stream = new MemoryStream(withTrailingData, writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationResult result = Assert.Single(session.Validate().Results);
             Assert.True(result.IsChecksumValid);
             Assert.False(result.ConsumedDeclaredPayload);
@@ -74,7 +74,7 @@ public sealed class OfflineAddressBookValidationTests {
         }
 
         using (var stream = new MemoryStream(original, writable: false))
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
+        using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationResult result = Assert.Single(session.Validate(
                 new OfflineAddressBookValidationOptions {
                     ValidateChecksum = false,

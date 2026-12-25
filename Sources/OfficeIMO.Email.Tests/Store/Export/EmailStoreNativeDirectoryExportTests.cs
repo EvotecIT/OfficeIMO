@@ -12,11 +12,11 @@ public sealed class EmailStoreNativeDirectoryExportTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-native-export-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(CreateMailboxBytes());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            using EmailStore session = EmailStore.Open(source, "source.mbox");
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(root,
                 new EmailStoreNativeDirectoryExportOptions { Format = format });
-            using EmailStoreSession reopened = EmailStoreSession.Open(root);
+            using EmailStore reopened = EmailStore.Open(root);
             string[] subjects = reopened.EnumerateItems().Select(reference =>
                 reopened.ReadSummary(reference).Subject ?? string.Empty).OrderBy(value => value).ToArray();
 
@@ -54,7 +54,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             "officeimo-native-maildir-cur-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(CreateMailboxBytes());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            using EmailStore session = EmailStore.Open(source, "source.mbox");
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(root,
                 new EmailStoreNativeDirectoryExportOptions { Format = EmailStoreNativeDirectoryFormat.Maildir });
@@ -78,7 +78,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             Directory.CreateDirectory(root);
             string? attemptedPath = null;
 
-            bool supported = EmailStoreSession.ProbeMaildirInfoSuffixSupport(root, path => {
+            bool supported = EmailStore.ProbeMaildirInfoSuffixSupport(root, path => {
                 attemptedPath = path;
                 throw new IOException("The destination volume rejects the Maildir info suffix.");
             });
@@ -102,7 +102,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             Directory.CreateDirectory(sourceRoot);
             File.WriteAllText(Path.Combine(sourceRoot, new string('\u754c', 80) + ".eml"),
                 "Subject: Unicode Maildir name\r\n\r\nBody\r\n");
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(destinationRoot,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -159,7 +159,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 "Subject: First\r\n\r\nBody\r\n");
             File.WriteAllText(Path.Combine(archive, "second.eml"),
                 "Subject: Second\r\n\r\nBody\r\n");
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(destinationRoot,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -188,7 +188,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-native-export-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(CreateMailboxBytes());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            using EmailStore session = EmailStore.Open(source, "source.mbox");
             var options = new EmailStoreNativeDirectoryExportOptions {
                 FileConflict = OfficeFileConflictPolicy.Fail,
                 Format = EmailStoreNativeDirectoryFormat.Emlx,
@@ -226,7 +226,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 LossPolicy = OfficeLossPolicy.Report
             }).Write(sourceDocument, sourcePath);
             Assert.False(sourceWrite.HasErrors);
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(destinationRoot,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -240,7 +240,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 entry.Diagnostics.Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
             Assert.EndsWith(".partial.emlx", entry.DestinationPath!, StringComparison.OrdinalIgnoreCase);
             using var stream = File.OpenRead(entry.DestinationPath!);
-            EmailDocument reopened = new EmailStoreReader().Read(stream, Path.GetFileName(entry.DestinationPath))
+            EmailDocument reopened = EmailStore.ReadAll(stream, Path.GetFileName(entry.DestinationPath))
                 .Store.Folders.Single().Items.Single().Document;
             Assert.Equal(true, reopened.Properties["Emlx:IsPartial"]);
             Assert.Equal(37, reopened.Properties["Emlx:Flag:AttachmentCount"]);
@@ -259,7 +259,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             byte[] sentinel = Encoding.ASCII.GetBytes("existing manifest");
             File.WriteAllBytes(manifestPath, sentinel);
             using var source = new MemoryStream(CreateMailboxBytes());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            using EmailStore session = EmailStore.Open(source, "source.mbox");
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(root,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -292,7 +292,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             string message = "Subject: Same subject\r\n\r\nBody\r\n";
             File.WriteAllText(Path.Combine(sourceRoot, prefix + "-first.eml"), message);
             File.WriteAllText(Path.Combine(sourceRoot, prefix + "-second.eml"), message);
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(destinationRoot,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -340,7 +340,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 "Subject: Bad\u0001subject\r\n\r\nBody\r\n");
             File.WriteAllText(Path.Combine(sourceRoot, "good.eml"),
                 "Subject: Good subject\r\n\r\nBody\r\n");
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(destinationRoot,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -370,7 +370,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 "Subject: Oversized\r\n\r\n" + new string('x', 65_536));
             File.WriteAllText(Path.Combine(sourceRoot, "02-valid.eml"),
                 "Subject: Valid\r\n\r\nSmall body\r\n");
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
             var messageOptions = new EmailSaveOptions { MaxOutputBytes = 4_096 };
 
             EmailStoreExportReport report = session.SaveAsMailDirectory(destinationRoot,
@@ -407,7 +407,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             Directory.CreateDirectory(sourceRoot);
             string sourceMessage = Path.Combine(sourceRoot, "source.eml");
             File.WriteAllText(sourceMessage, "Subject: Source\r\n\r\nBody\r\n");
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
             string destination = useDescendant ? Path.Combine(sourceRoot, "export") : sourceRoot;
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -457,7 +457,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 1 => Path.Combine(alias, "export"),
                 _ => sourceRoot
             };
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 session.SaveAsMailDirectory(destination,
@@ -479,7 +479,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
     [InlineData(int.MaxValue)]
     public void NativeDirectoryExportOptionsRejectUndefinedFormats(int value) {
         using var source = new MemoryStream(CreateMailboxBytes());
-        using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+        using EmailStore session = EmailStore.Open(source, "source.mbox");
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-native-export-" + Guid.NewGuid().ToString("N"));
 
         Assert.Throws<ArgumentOutOfRangeException>(() => session.SaveAsMailDirectory(destination,
@@ -518,7 +518,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 Assert.False(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(
                     sourceDocument, sourcePath, EmailFileFormat.Eml).HasErrors);
             }
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot,
+            using EmailStore session = EmailStore.Open(sourceRoot,
                 new EmailStoreReaderOptions { RetainAttachmentContent = false });
             EmailStoreItemReference sourceReference = Assert.Single(session.EnumerateItems());
             EmailStoreItem metadataOnly = session.ReadItem(sourceReference,
@@ -535,7 +535,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             Assert.False(report.HasErrors, string.Join(Environment.NewLine,
                 report.Diagnostics.Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
             Assert.True(Assert.Single(report.Entries).Succeeded);
-            using EmailStoreSession reopened = EmailStoreSession.Open(destinationRoot);
+            using EmailStore reopened = EmailStore.Open(destinationRoot);
             EmailStoreItem exported = reopened.ReadItem(Assert.Single(reopened.EnumerateItems()));
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, Assert.Single(exported.Document.Attachments).Content);
         } finally {

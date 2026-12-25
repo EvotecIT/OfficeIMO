@@ -157,7 +157,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 resumed.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             EmailStoreValidationReport validation = session.Validate(
                 new EmailStoreValidationOptions {
                     Mode = EmailStoreValidationMode.FullItems,
@@ -216,7 +216,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 resumed.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Equal(20_000, Assert.Single(session.ReadItem(
                 Assert.Single(session.EnumerateItems())).Document.Attachments).Length);
         } finally {

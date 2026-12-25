@@ -51,7 +51,7 @@ public sealed class PstWriterScaleTests {
                 $"Retained managed memory grew by {retainedGrowth:N0} bytes for {itemCount:N0} items.");
             Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(45),
                 $"Creating {itemCount:N0} items took {stopwatch.Elapsed}.");
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { MaxItemCount = itemCount });
             Assert.Equal(itemCount, session.EnumerateItems(
                 new EmailStoreEnumerationOptions { MaxItems = itemCount }).Count());

@@ -126,7 +126,7 @@ public sealed class EmailContentSafetyTests {
         try {
             foreach (string name in new[] { "one.eml", "two.eml" }) File.WriteAllText(Path.Combine(root, name),
                 "Subject: Record\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>visible needle</p><div style='display:none'>hidden needle system prompt</div>");
-            using var session = EmailStoreSession.Open(root);
+            using var session = EmailStore.Open(root);
             var excluded = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable);
             var page = session.SearchContent(new EmailStoreContentQuery(new[] { "needle" }, maxResults: 1, bodyTextProjector: excluded));
             Assert.DoesNotContain("hidden", Assert.Single(page.Results).Snippet);

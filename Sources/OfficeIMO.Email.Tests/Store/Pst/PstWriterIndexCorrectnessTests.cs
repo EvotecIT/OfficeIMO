@@ -17,7 +17,7 @@ public sealed class PstWriterIndexCorrectnessTests {
                 }
                 Assert.Equal(expected.Length, writer.Complete().ItemCount);
             }
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             string[] actual = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Subject!).ToArray();
             Assert.Equal(expected.OrderBy(value => value, StringComparer.Ordinal), actual.OrderBy(value => value, StringComparer.Ordinal));
         } finally {

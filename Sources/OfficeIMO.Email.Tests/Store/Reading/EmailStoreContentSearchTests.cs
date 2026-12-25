@@ -8,7 +8,7 @@ public sealed class EmailStoreContentSearchTests {
     public void IndividualMatchCheckpointResumesWithoutLosingTheRestOfTheBatch() {
         string root = CreateCorpus();
         try {
-            using var session = EmailStoreSession.Open(root);
+            using var session = EmailStore.Open(root);
             var first = session.SearchContent(new EmailStoreContentQuery(new[] { "common needle" }, maxResults: 10));
             Assert.True(first.Results.Count > 1);
             var resume = EmailStoreContentSearchCheckpoint.Parse(first.Results[0].ResumeAfter.Value);
@@ -21,7 +21,7 @@ public sealed class EmailStoreContentSearchTests {
     public void MetadataSearchReportDistinguishesScanAndResultBoundsFromExhaustion() {
         string root = CreateCorpus();
         try {
-            using var session = EmailStoreSession.Open(root);
+            using var session = EmailStore.Open(root);
             var scan = session.Search(new EmailStoreQuery(subjectContains: "Fourth", maxItemsScanned: 1));
             Assert.Empty(scan.Results);
             Assert.Equal(1, scan.ItemsScanned);
@@ -39,7 +39,7 @@ public sealed class EmailStoreContentSearchTests {
     public void SearchesSemanticHtmlAndReportsMatchedFieldAndSnippet() {
         string root = CreateCorpus();
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             var progress = new CaptureProgress();
             EmailStoreItem htmlItem = session.EnumerateItems()
                 .Select(reference => session.ReadItem(reference))
@@ -73,7 +73,7 @@ public sealed class EmailStoreContentSearchTests {
     public void ResumesWithoutRepeatingProcessedItems() {
         string root = CreateCorpus();
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             var firstQuery = new EmailStoreContentQuery(
                 new[] { "common needle" },
                 fields: EmailStoreContentSearchFields.TextBody | EmailStoreContentSearchFields.HtmlBody,
@@ -151,7 +151,7 @@ public sealed class EmailStoreContentSearchTests {
     public void SearchesSemanticRtfTextInsteadOfControlSource() {
         string root = CreateCorpus();
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
 
             EmailStoreContentSearchReport report = session.SearchContent(
                 new EmailStoreContentQuery(
@@ -174,7 +174,7 @@ public sealed class EmailStoreContentSearchTests {
         try {
             EmailStoreContentSearchCheckpoint checkpoint;
             EmailStoreContinuationToken tableCheckpoint;
-            using (EmailStoreSession first = EmailStoreSession.Open(root)) {
+            using (EmailStore first = EmailStore.Open(root)) {
                 EmailStoreContentSearchReport page = first.SearchContent(new EmailStoreContentQuery(
                     new[] { "needle" }, matchMode: EmailStoreContentMatchMode.AnyTerm,
                     maxItemsScanned: 1, maxResults: 10));
@@ -183,7 +183,7 @@ public sealed class EmailStoreContentSearchTests {
                     first.SearchPage(new EmailStoreTableQuery(pageSize: 1, maxItemsScanned: 10)).NextToken).Value);
             }
 
-            using (EmailStoreSession reopened = EmailStoreSession.Open(root)) {
+            using (EmailStore reopened = EmailStore.Open(root)) {
                 EmailStoreContentSearchReport resumed = reopened.SearchContent(new EmailStoreContentQuery(
                     new[] { "needle" }, matchMode: EmailStoreContentMatchMode.AnyTerm,
                     maxItemsScanned: 1, maxResults: 10, resumeFrom: checkpoint));
@@ -197,7 +197,7 @@ public sealed class EmailStoreContentSearchTests {
             }
 
             File.AppendAllText(Directory.GetFiles(root, "*.eml", SearchOption.AllDirectories).First(), "\r\nchanged");
-            using EmailStoreSession changed = EmailStoreSession.Open(root);
+            using EmailStore changed = EmailStore.Open(root);
             Assert.Throws<ArgumentException>(() => changed.SearchContent(new EmailStoreContentQuery(
                 new[] { "needle" }, matchMode: EmailStoreContentMatchMode.AnyTerm,
                 maxItemsScanned: 1, maxResults: 10, resumeFrom: checkpoint)));
@@ -214,7 +214,7 @@ public sealed class EmailStoreContentSearchTests {
             "From sender@example.test Sat Jan 01 00:00:00 2022\n"
             + "From: a@example.test\nTo: b@example.test\nSubject: searchable needle\n\nbody x\n");
         using var source = new MutatingAfterFullReadStream(message);
-        using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.mbox");
+        using EmailStore session = EmailStore.Open(source, "mailbox.mbox");
         source.Arm();
 
         // The content search checks the messages it reads as well as its checkpoint.

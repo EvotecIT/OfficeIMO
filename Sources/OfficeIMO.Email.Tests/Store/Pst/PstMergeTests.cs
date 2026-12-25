@@ -15,7 +15,7 @@ public sealed class PstMergeTests {
             CreateSource(first, "First", CreateDocument("one"), CreateDocument("shared"));
             CreateSource(second, "Second", CreateDocument("shared"), CreateDocument("two"));
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(first, "Source One"),
                 new EmailStoreMergeSource(second, "Source Two")
             }, destination);
@@ -35,7 +35,7 @@ public sealed class PstMergeTests {
                 diagnostic.Code == "EMAIL_STORE_MERGE_DUPLICATES_OMITTED" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);
             Assert.ThrowsAny<OfficeConversionException>(typed.ThrowIfLoss);
-            using EmailStoreSession merged = EmailStoreSession.Open(destination);
+            using EmailStore merged = EmailStore.Open(destination);
             Assert.Equal(3, merged.EnumerateItems().Count());
             Assert.Contains(merged.Folders, folder => folder.Name == "Source One");
             Assert.Contains(merged.Folders, folder => folder.Name == "Source Two");
@@ -57,7 +57,7 @@ public sealed class PstMergeTests {
         try {
             CreateSource(first, "First", CreateDocument("one"), CreateDocument("two"));
             CreateSource(second, "Second", CreateDocument("three"));
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(first), new EmailStoreMergeSource(second)
             }, destination, new EmailStorePstMergeOptions { Deduplicate = false, MaxItems = budget });
 
@@ -68,7 +68,7 @@ public sealed class PstMergeTests {
             Assert.Equal(new[] { first, second }, report.Sources.Select(source => source.SourcePath));
             if (!secondComplete) Assert.Equal(EmailStoreFormat.Unknown, report.Sources[1].Format);
             Assert.True(report.Verification?.IsSuccessful);
-            using EmailStoreSession output = EmailStoreSession.Open(destination);
+            using EmailStore output = EmailStore.Open(destination);
             Assert.Equal(budget, output.EnumerateItems().Count());
         } finally {
             DeleteDirectory(root);
@@ -89,11 +89,11 @@ public sealed class PstMergeTests {
         try {
             CreateStoreWithCalendar(first, hasDefault: true);
             CreateStoreWithCalendar(second, secondHasDefault);
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(first), new EmailStoreMergeSource(second)
             }, destination, new EmailStorePstMergeOptions { FolderMode = mode });
 
-            using EmailStoreSession output = EmailStoreSession.Open(destination);
+            using EmailStore output = EmailStore.Open(destination);
             Assert.Equal(expectedRolePreserved ? 1 : 0, output.Folders.Count(folder =>
                 folder.Name == "Terminkalender" && folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Calendar &&
                 folder.ClassificationSource == EmailStoreFolderClassificationSource.SourceIdentifier));
@@ -129,7 +129,7 @@ public sealed class PstMergeTests {
             }
             CreateSource(source, "source", item);
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(source, readerOptions: new EmailStoreReaderOptions { MaxNestedMessageDepth = depth })
             }, destination, new EmailStorePstMergeOptions { Deduplicate = false, MaxNestedMessageDepth = depth });
 
@@ -137,7 +137,7 @@ public sealed class PstMergeTests {
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(report.Verification);
             Assert.True(verification.IsSuccessful);
             Assert.Equal(1, verification.MatchedItems);
-            using EmailStoreSession output = EmailStoreSession.Open(destination,
+            using EmailStore output = EmailStore.Open(destination,
                 new EmailStoreReaderOptions { MaxNestedMessageDepth = depth });
             EmailDocument reopened = output.ReadItem(Assert.Single(output.EnumerateItems())).Document;
             for (int level = 0; level < depth; level++) {
@@ -160,7 +160,7 @@ public sealed class PstMergeTests {
             CreateSource(first, "First", CreateDocument("one"));
             CreateSource(second, "Second", CreateDocument("two"));
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(first), new EmailStoreMergeSource(second)
             }, destination, new EmailStorePstMergeOptions {
                 FolderMode = EmailStoreMergeFolderMode.MergeByFolderPath
@@ -169,7 +169,7 @@ public sealed class PstMergeTests {
             Assert.Equal(2, report.WrittenItems);
             Assert.False(report.HasLoss);
             report.ThrowIfLoss();
-            using EmailStoreSession merged = EmailStoreSession.Open(destination);
+            using EmailStore merged = EmailStore.Open(destination);
             EmailStoreFolderInfo projects = Assert.Single(merged.Folders,
                 folder => folder.Name == "Projects");
             Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
@@ -189,7 +189,7 @@ public sealed class PstMergeTests {
         try {
             CreateSource(valid, "Valid", CreateDocument("kept"));
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(valid),
                 new EmailStoreMergeSource(Path.Combine(root, "missing.pst"))
             }, destination, new EmailStorePstMergeOptions { MaxRetries = 1, RetryDelay = TimeSpan.Zero });
@@ -207,7 +207,7 @@ public sealed class PstMergeTests {
                 diagnostic.Code == "EMAIL_STORE_MERGE_SOURCE_INCOMPLETE" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Failure);
             Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);
-            using EmailStoreSession merged = EmailStoreSession.Open(destination);
+            using EmailStore merged = EmailStore.Open(destination);
             Assert.Single(merged.EnumerateItems());
         } finally {
             DeleteDirectory(root);
@@ -224,7 +224,7 @@ public sealed class PstMergeTests {
             CreateSourceWithFolderClass(first, "First", "IPF.Note", CreateDocument("one"));
             CreateSourceWithFolderClass(second, "Second", "IPF.Appointment", CreateDocument("two"));
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(first), new EmailStoreMergeSource(second)
             }, destination, new EmailStorePstMergeOptions {
                 FolderMode = EmailStoreMergeFolderMode.MergeByFolderPath,
@@ -234,7 +234,7 @@ public sealed class PstMergeTests {
             Assert.Equal(2, report.WrittenItems);
             Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_MERGE_FOLDER_CLASS_CONFLICT");
-            using EmailStoreSession merged = EmailStoreSession.Open(destination);
+            using EmailStore merged = EmailStore.Open(destination);
             EmailStoreFolderInfo projects = Assert.Single(merged.Folders,
                 folder => folder.Name == "Projects");
             Assert.Equal("IPF.Note", projects.ContainerClass);
@@ -272,7 +272,7 @@ public sealed class PstMergeTests {
             File.WriteAllText(Path.Combine(mailbox, "Inbox", "message.eml"),
                 "From: source@example.test\r\nSubject: directory\r\n\r\nbody-directory\r\n");
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(new[] {
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
                 new EmailStoreMergeSource(pst), new EmailStoreMergeSource(ost),
                 new EmailStoreMergeSource(olm), new EmailStoreMergeSource(emlx),
                 new EmailStoreMergeSource(mailbox)
@@ -285,7 +285,7 @@ public sealed class PstMergeTests {
             Assert.Equal(new[] { EmailStoreFormat.Pst, EmailStoreFormat.Ost,
                 EmailStoreFormat.Olm, EmailStoreFormat.Emlx, EmailStoreFormat.MailboxDirectory },
                 report.Sources.Select(source => source.Format));
-            using EmailStoreSession merged = EmailStoreSession.Open(destination);
+            using EmailStore merged = EmailStore.Open(destination);
             Assert.Equal(5, merged.EnumerateItems().Count());
         } finally {
             DeleteDirectory(root);
@@ -310,14 +310,14 @@ public sealed class PstMergeTests {
                 "Content-Disposition: attachment; filename=payload.bin\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
                 "AAECA/8=\r\n--archive--\r\n", Encoding.ASCII);
 
-            using (EmailStoreSession input = EmailStoreSession.Open(source)) {
+            using (EmailStore input = EmailStore.Open(source)) {
                 EmailDocument original = input.ReadItem(Assert.Single(input.EnumerateItems())).Document;
                 Assert.Equal("retained-in-mime", Assert.Single(original.Attachments).ContentTypeParameters[parameter]);
             }
             CreateSource(destination, "Original destination", CreateDocument("preexisting"));
             byte[] originalDestination = File.ReadAllBytes(destination);
 
-            EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
+            EmailStorePstMergeReport report = EmailStore.MergeToPst(
                 new[] { new EmailStoreMergeSource(source) }, destination,
                 new EmailStorePstMergeOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 
@@ -329,7 +329,7 @@ public sealed class PstMergeTests {
             Assert.Equal(destination, report.WriteReport.DestinationPath);
             Assert.False(originalDestination.SequenceEqual(File.ReadAllBytes(destination)));
 
-            using EmailStoreSession published = EmailStoreSession.Open(destination);
+            using EmailStore published = EmailStore.Open(destination);
             EmailDocument imported = published.ReadItem(Assert.Single(published.EnumerateItems())).Document;
             Assert.Equal("Imported message", imported.Subject);
             EmailAttachment attachment = Assert.Single(imported.Attachments);
@@ -352,7 +352,7 @@ public sealed class PstMergeTests {
                 "From: source@example.test\r\nSubject: source\r\n\r\nbody\r\n");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                EmailStoreConverter.MergeToPst(new[] { new EmailStoreMergeSource(mailbox) },
+                EmailStore.MergeToPst(new[] { new EmailStoreMergeSource(mailbox) },
                     destination));
 
             Assert.Contains("inside", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -389,7 +389,7 @@ public sealed class PstMergeTests {
             }
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                EmailStoreConverter.MergeToPst(
+                EmailStore.MergeToPst(
                     new[] { new EmailStoreMergeSource(sourcePath) }, destinationAlias,
                     new EmailStorePstMergeOptions { FileConflict = OfficeFileConflictPolicy.Replace }));
 
@@ -427,7 +427,7 @@ public sealed class PstMergeTests {
             }
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                EmailStoreConverter.MergeToPst(
+                EmailStore.MergeToPst(
                     new[] { new EmailStoreMergeSource(sourceDirectory) }, destinationAlias));
 
             Assert.Contains("inside", exception.Message, StringComparison.OrdinalIgnoreCase);

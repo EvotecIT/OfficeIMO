@@ -27,7 +27,7 @@ public sealed class StoreMigrationResumeMatrixTests {
                     if (value.CompletedCount == 1) cancellation.Cancel();
                 });
                 Assert.ThrowsAny<OperationCanceledException>(() =>
-                    EmailStoreConverter.ConvertToPst(source, destination,
+                    StoreConversion.ToPst(source, destination,
                         conversionOptions: new EmailStorePstConversionOptions {
                             LossPolicy = lossPolicy,
                             CheckpointPath = checkpoint,
@@ -39,7 +39,7 @@ public sealed class StoreMigrationResumeMatrixTests {
 
             Assert.True(File.Exists(checkpoint));
             Assert.True(File.Exists(checkpoint + ".verify-map"));
-            EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+            EmailStorePstConversionReport report = StoreConversion.ToPst(
                 source, destination,
                 conversionOptions: new EmailStorePstConversionOptions {
                     LossPolicy = lossPolicy,
@@ -64,11 +64,11 @@ public sealed class StoreMigrationResumeMatrixTests {
             if (!verification.IsSuccessful) Assert.NotEmpty(verification.Issues);
             Assert.False(File.Exists(checkpoint));
             Assert.False(File.Exists(checkpoint + ".verify-map"));
-            using EmailStoreSession result = EmailStoreSession.Open(destination);
+            using EmailStore result = EmailStore.Open(destination);
             Assert.Equal(report.ConvertedItems, result.EnumerateItems().Count());
         } finally {
             if (File.Exists(checkpoint)) {
-                EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
+                EmailStorePstWriter.DeleteCheckpoint(checkpoint);
             }
             try { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
             catch (IOException) { }

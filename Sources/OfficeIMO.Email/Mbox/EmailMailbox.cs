@@ -143,6 +143,74 @@ public sealed class EmailMailbox : IDisposable {
 
     private static EmailMailboxReader Reader(EmailMailboxLoadOptions? options) => new EmailMailboxReader(options ?? new EmailMailboxLoadOptions());
 
+    /// <summary>
+    /// Reads the messages of an mbox file one at a time, for a mailbox that is too large to load as a whole. The file stays open
+    /// while the sequence is enumerated.
+    /// </summary>
+    /// <param name="path">Source mbox file.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the enumeration.</param>
+    /// <returns>Each message with its envelope and what could not be read of it.</returns>
+    public static IEnumerable<EmailMailboxEntryReadResult> ReadMessages(string path, EmailMailboxLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Reader(options).ReadEntries(path, cancellationToken);
+
+    /// <summary>
+    /// Reads the messages of an mbox stream one at a time. The stream stays open, and one that can seek returns to its original
+    /// position when the enumeration ends.
+    /// </summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the enumeration.</param>
+    /// <returns>Each message with its envelope and what could not be read of it.</returns>
+    public static IEnumerable<EmailMailboxEntryReadResult> ReadMessages(Stream stream, EmailMailboxLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Reader(options).ReadEntries(stream, cancellationToken);
+
+    /// <summary>Writes messages to an mbox file one at a time. The file is replaced only after all of them are written.</summary>
+    /// <param name="messages">Messages to write, which are enumerated once.</param>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public static EmailSaveReport WriteMessages(IEnumerable<EmailMailboxEntry> messages, string path,
+        EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(messages);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, null);
+        ArgumentNullException.ThrowIfNull(path);
+        EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
+        string stagingPath = string.Empty;
+        try {
+            EmailSaveReport result;
+            using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(path, FileOptions.SequentialScan, out stagingPath)) {
+                result = new EmailMailboxWriter(effective).WriteEntries(messages, staging, cancellationToken);
+                result.ThrowIfFailed("The mailbox could not be written");
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeFileCommit.CommitTemporaryFile(stagingPath, path, conflict);
+            stagingPath = string.Empty;
+            return result.At(Path.GetFullPath(path));
+        } finally {
+            if (stagingPath.Length > 0) File.Delete(stagingPath);
+        }
+    }
+
+    /// <summary>
+    /// Writes messages to an mbox stream one at a time, which stays open. A stream that can seek holds only these messages
+    /// afterwards and keeps its old content when a limit, a refused loss or an error stops the write. A stream that cannot seek
+    /// keeps the messages already written.
+    /// </summary>
+    /// <param name="messages">Messages to write, which are enumerated once.</param>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public static EmailSaveReport WriteMessages(IEnumerable<EmailMailboxEntry> messages, Stream stream,
+        EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailSaveReport result = new EmailMailboxWriter(EmailMailboxSaveOptions.Snapshot(options)).WriteEntries(messages, stream, cancellationToken);
+        result.ThrowIfFailed("The mailbox could not be written");
+        return result;
+    }
+
     /// <summary>Saves the mailbox back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>

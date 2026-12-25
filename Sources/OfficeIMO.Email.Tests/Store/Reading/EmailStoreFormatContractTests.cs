@@ -19,7 +19,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
     [Theory]
     [MemberData(nameof(Formats))]
     public void AnItemReadByAProgressCallbackKeepsItsAttachments(string format) {
-        using EmailStoreSession session = EmailStoreSession.Open(CreateStore(format));
+        using EmailStore session = EmailStore.Open(CreateStore(format));
         EmailStoreItemReference first = session.EnumerateItems().First();
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         var read = new List<EmailStoreItem>();
@@ -42,7 +42,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         string path = CreateStore("mbox");
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         // The size of the source is the larger limit, so this many reads leave no room for one more attachment.
-        using EmailStoreSession session = EmailStoreSession.Open(path,
+        using EmailStore session = EmailStore.Open(path,
             new EmailStoreReaderOptions { MaxAttachmentBytes = 8, MaxTotalAttachmentBytes = 8 });
         EmailStoreItemReference first = session.EnumerateItems().First();
         for (long left = new FileInfo(path).Length; left >= Payload.Length; left -= Payload.Length) session.ReadItem(first, streaming);
@@ -57,7 +57,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
     [Theory]
     [MemberData(nameof(Formats))]
     public void IdentifiersOfAnotherStoreAreNotFound(string format) {
-        using EmailStoreSession session = EmailStoreSession.Open(CreateStore(format));
+        using EmailStore session = EmailStore.Open(CreateStore(format));
         EmailStoreItemReference known = session.EnumerateItems().First();
 
         foreach (string id in new[] { "elsewhere", "pst:0000FFE2" }) {
@@ -76,18 +76,18 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         string path = CreateStore(format);
         var options = new EmailStoreReaderOptions { MaxItemCount = 1, RetainAttachmentContent = false };
         if (format == "emlx") {
-            using EmailStoreSession single = EmailStoreSession.Open(path, options);
+            using EmailStore single = EmailStore.Open(path, options);
             Assert.Single(single.ReadAll().Store.Folders.SelectMany(folder => folder.Items));
             return;
         }
         OfficeLimitExceededException error;
         if (format == "pst") {
             // Only this format has an index in the file, so its items can be read one by one without a list of all of them.
-            using EmailStoreSession session = EmailStoreSession.Open(path, options);
+            using EmailStore session = EmailStore.Open(path, options);
             Assert.Equal(2, session.EnumerateItems().Count());
             error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadAll());
         } else {
-            error = Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(path, options));
+            error = Assert.Throws<OfficeLimitExceededException>(() => EmailStore.Open(path, options));
         }
         Assert.Equal((OfficeLimitOwners.EmailStore, nameof(EmailStoreReaderOptions.MaxItemCount), 2L, 1L),
             (error.Owner, error.LimitName, error.Actual, error.Limit));

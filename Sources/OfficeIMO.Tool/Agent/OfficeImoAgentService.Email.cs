@@ -10,7 +10,7 @@ internal sealed partial class OfficeImoAgentService {
         AgentSourceRegistration source,
         int maxCharacters,
         CancellationToken cancellationToken) {
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             source.Path,
             CreateEmailStoreOptions(),
             cancellationToken);
@@ -69,7 +69,7 @@ internal sealed partial class OfficeImoAgentService {
         int cursor,
         CancellationToken cancellationToken) {
         string? subjectFilter = string.IsNullOrWhiteSpace(subject) ? query : subject;
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             source.Path,
             CreateEmailStoreOptions(),
             cancellationToken);
@@ -116,7 +116,7 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     // Without this, a filter that no message can match would look like an empty mailbox.
-    private static void ValidateReadStateFilter(EmailStoreSession session, bool? isRead) {
+    private static void ValidateReadStateFilter(EmailStore session, bool? isRead) {
         if (isRead.HasValue && session.Format == EmailStoreFormat.Nsf)
             throw new AgentUsageException("The read-state filter is not available for NSF databases, because their read state is not read.");
     }

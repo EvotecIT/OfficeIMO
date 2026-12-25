@@ -79,7 +79,7 @@ internal sealed class EmailStorePstMerger {
             : null;
         using var mappings = new PstConversionMappingJournal(stagingPath, includeSourceFingerprint: true);
         EmailSemanticComparisonOptions verificationOptions =
-            EmailStoreSession.CreatePrivateVerificationOptions(_options.MaxNestedMessageDepth);
+            EmailStore.CreatePrivateVerificationOptions(_options.MaxNestedMessageDepth);
 
         for (int sourceIndex = 0; sourceIndex < _sources.Length; sourceIndex++) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -103,7 +103,7 @@ internal sealed class EmailStorePstMerger {
         foreach (EmailDiagnostic diagnostic in writeReport.NativeDiagnostics) AddDiagnostic(diagnostic);
         var verificationDiagnostics = new List<EmailDiagnostic>();
         using var sourceItems = new MergedSourceItems(this, verificationOptions);
-        EmailStorePstVerificationReport verification = EmailStoreSession.VerifyStagedPst(writeReport,
+        EmailStorePstVerificationReport verification = EmailStore.VerifyStagedPst(writeReport,
             mappings, verificationOptions, _options.MaxDiagnostics, verificationDiagnostics, _cancellationToken,
             expectedFolderRoles: expectedFolderRoles,
             readSourceItem: sourceItems.Read,
@@ -112,7 +112,7 @@ internal sealed class EmailStorePstMerger {
         // Readable semantic differences are reported as fidelity loss. Publication requires readable items and folder roles.
         if (verification.FailedItems != 0 || verification.FailedFolderRoles != 0)
             throw new InvalidDataException("The staged PST merge could not verify its written items or default-folder roles.");
-        EmailStoreSession.PublishStagedPst(stagingPath, _destination, _options.OverwriteExisting, _cancellationToken);
+        EmailStore.PublishStagedPst(stagingPath, _destination, _options.OverwriteExisting, _cancellationToken);
         ReportProgress(EmailStoreMergeStage.Completed, Math.Max(0, _sources.Length - 1));
         return new EmailStorePstMergeReport(writeReport.WithDestination(_destination), _sourceReports.AsReadOnly(),
             _inspected, _written, _duplicates, _skipped, _retries,
@@ -137,7 +137,7 @@ internal sealed class EmailStorePstMerger {
         bool sourceCheckInProgress = false;
         ReportProgress(EmailStoreMergeStage.OpeningSource, sourceIndex);
         try {
-            using EmailStoreSession session = OpenWithRetry(source);
+            using EmailStore session = OpenWithRetry(source);
             format = session.Format;
             folderCount = session.Folders.Count;
             ReportProgress(EmailStoreMergeStage.MappingFolders, sourceIndex);
@@ -239,12 +239,12 @@ internal sealed class EmailStorePstMerger {
         }
     }
 
-    private EmailStoreSession OpenWithRetry(EmailStoreMergeSource source) {
+    private EmailStore OpenWithRetry(EmailStoreMergeSource source) {
         int attempt = 0;
         while (true) {
             _cancellationToken.ThrowIfCancellationRequested();
             try {
-                return EmailStoreSession.Open(source.Path, source.ReaderOptions, _cancellationToken);
+                return EmailStore.Open(source.Path, source.ReaderOptions, _cancellationToken);
             } catch (IOException exception) when (exception is not OfficeLimitExceededException && attempt < _options.MaxRetries) {
                 attempt++;
                 _retries++;
@@ -253,7 +253,7 @@ internal sealed class EmailStorePstMerger {
         }
     }
 
-    private PreparedItem PrepareWithRetry(EmailStoreSession session,
+    private PreparedItem PrepareWithRetry(EmailStore session,
         EmailStoreItemReference reference, EmailStoreItemReadOptions readOptions,
         bool createDigest, EmailSemanticComparisonOptions verificationOptions) {
         int attempt = 0;
@@ -276,7 +276,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     private Dictionary<string, string> CreateFolderMap(EmailStorePstWriter writer,
-        EmailStoreSession session, EmailStoreMergeSource source, int sourceIndex) {
+        EmailStore session, EmailStoreMergeSource source, int sourceIndex) {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         if (_options.FolderMode == EmailStoreMergeFolderMode.Flatten) {
             foreach (EmailStoreFolderInfo folder in session.Folders) {
@@ -335,7 +335,7 @@ internal sealed class EmailStorePstMerger {
         return map;
     }
 
-    private void CollectFolderRoleCandidates(EmailStoreSession session, IReadOnlyDictionary<string, string> folderMap) {
+    private void CollectFolderRoleCandidates(EmailStore session, IReadOnlyDictionary<string, string> folderMap) {
         foreach (EmailStoreFolderInfo folder in session.Folders) {
             EmailStoreSpecialFolderKind role = folder.SpecialFolderKind;
             if (folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier ||
@@ -359,7 +359,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     // Outlook leaves the number of associated items out of a folder that has none.
-    private bool HasAssociatedItems(EmailStoreSession session, EmailStoreFolderInfo folder) => folder.AssociatedItemCount is { } count
+    private bool HasAssociatedItems(EmailStore session, EmailStoreFolderInfo folder) => folder.AssociatedItemCount is { } count
         ? count != 0
         : session.EnumerateItems(new EmailStoreEnumerationOptions {
             FolderId = folder.Id, IncludeRegularItems = false, IncludeAssociatedItems = true, MaxItems = 1
@@ -404,7 +404,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     private string CreateUniqueSourceRootName(EmailStoreMergeSource source,
-        EmailStoreSession session, int sourceIndex) {
+        EmailStore session, int sourceIndex) {
         string label = source.DisplayName ?? session.DisplayName ?? SourceFileName(source.Path);
         if (string.IsNullOrWhiteSpace(label)) {
             label = string.Concat("Source ", (sourceIndex + 1).ToString(CultureInfo.InvariantCulture));
@@ -462,7 +462,7 @@ internal sealed class EmailStorePstMerger {
     private sealed class MergedSourceItems : IDisposable {
         private readonly EmailStorePstMerger _merger;
         private readonly EmailSemanticComparisonOptions _options;
-        private EmailStoreSession? _session;
+        private EmailStore? _session;
         private int _sourceIndex = -1;
 
         internal MergedSourceItems(EmailStorePstMerger merger, EmailSemanticComparisonOptions options) {

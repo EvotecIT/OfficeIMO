@@ -38,8 +38,8 @@ internal static class FuzzTargets {
         new("rtf", "RtfDocument.Load", [".rtf"], bytes => RtfDocument.Load(bytes)),
         new("eml", "EmailDocument.Load on MIME messages", [".eml"], LoadEmail),
         new("msg", "EmailDocument.Load on Outlook MSG compound files", [], LoadEmail, SeedGenerator.Msg),
-        new("pst", "EmailStoreSession.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
-        new("zimbra", "EmailStoreSession.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
+        new("pst", "EmailStore.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
+        new("zimbra", "EmailStore.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
         new("mbox", "EmailMailbox.Load on mbox files", [".mbox"], bytes => _ = EmailMailbox.Load(bytes).Messages.Count, SeedGenerator.Mbox),
         new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], InspectArchive),
         new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
@@ -187,7 +187,7 @@ internal static class FuzzTargets {
     }
 
     private static void OpenEmailStore(byte[] bytes) {
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = "fuzz.bin" });
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = "fuzz.bin" });
         int read = 0;
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
             try {

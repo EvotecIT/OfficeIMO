@@ -15,9 +15,9 @@ public sealed class NsfStoreReaderTests {
         byte[] database = CreateMimeDatabase(inBucket: true);
         using var input = new MemoryStream((byte[])database.Clone());
         input.Position = 5;
-        Assert.Equal(EmailStoreFormat.Nsf, EmailStoreReader.DetectFormat(input, "renamed.bin"));
+        Assert.Equal(EmailStoreFormat.Nsf, EmailStore.DetectFormat(input, "renamed.bin"));
 
-        using EmailStoreSession session = EmailStoreSession.Open(input, "jdoe.nsf");
+        using EmailStore session = EmailStore.Open(input, "jdoe.nsf");
         Assert.Equal("jdoe", Assert.Single(session.Folders).Name);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItemSummary summary = session.ReadSummary(reference);
@@ -51,7 +51,7 @@ public sealed class NsfStoreReaderTests {
             attachment
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()),
             new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         EmailDocument document = item.Document;
@@ -79,7 +79,7 @@ public sealed class NsfStoreReaderTests {
 
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-nsf-" + Guid.NewGuid().ToString("N"));
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(input, "mail.nsf");
+            using EmailStore session = EmailStore.Open(input, "mail.nsf");
             EmailStoreExportEntry entry = Assert.Single(session.SaveAsMessages(destination).Entries);
             Assert.True(entry.Succeeded);
             using EmailReadResult exported = new EmailDocumentReader().ReadDocument(entry.DestinationPath!);
@@ -103,7 +103,7 @@ public sealed class NsfStoreReaderTests {
         });
         builder.AddNote(Memo("Profile").Append(Text("$Name", "$profile")));
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal(new[] { "Kept" }, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
         EmailDiagnostic others = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OTHER_DOCUMENTS");
@@ -117,7 +117,7 @@ public sealed class NsfStoreReaderTests {
         string[] subjects = { "One", "Two", "Three", "Four" };
         foreach (string subject in subjects) builder.AddNote(Memo(subject));
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal(subjects, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
         Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
@@ -150,7 +150,7 @@ public sealed class NsfStoreReaderTests {
 
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-nsf-folders-" + Guid.NewGuid().ToString("N"));
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "jdoe.nsf");
+            using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "jdoe.nsf");
             Assert.Equal(new[] {
                 ("Inbox", null, EmailStoreSpecialFolderKind.Inbox, "Inbox"),
                 ("Drafts", null, EmailStoreSpecialFolderKind.Drafts, "Draft"),
@@ -176,7 +176,7 @@ public sealed class NsfStoreReaderTests {
 
             Directory.CreateDirectory(destination);
             session.SaveAsPst(Path.Combine(destination, "mail.pst"));
-            using EmailStoreSession exported = EmailStoreSession.Open(Path.Combine(destination, "mail.pst"));
+            using EmailStore exported = EmailStore.Open(Path.Combine(destination, "mail.pst"));
             Assert.Equal(new[] {
                 "Alpha/Filed", "Alpha/Filed twice", "Deleted Items/Trashed", "Drafts/Draft", "Inbox/Inbox", "Sent/Sent", "Sent/Sent and hidden",
                 "jdoe/Not in Sent"
@@ -209,14 +209,14 @@ public sealed class NsfStoreReaderTests {
         string destination = Path.Combine(root, "out" + (format == "tgz" ? ".tgz" : string.Empty));
         Directory.CreateDirectory(root);
         try {
-            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+            using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
             if (format == "messages") Assert.Equal(3, session.SaveAsMessages(destination).SucceededCount);
             else if (format == "emlx") Assert.Equal(3, session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
                 Format = EmailStoreNativeDirectoryFormat.Emlx }).SucceededCount);
-            else session.ConvertMailbox(destination, format == "maildir" ? EmailStoreMailboxFormat.Maildir
-                : format == "mbox" ? EmailStoreMailboxFormat.Mbox : EmailStoreMailboxFormat.ZimbraTgz);
+            else StoreConversion.ToMailbox(session, destination, format == "maildir" ? MailboxTarget.Maildir
+                : format == "mbox" ? MailboxTarget.Mbox : MailboxTarget.ZimbraTgz);
 
-            using EmailStoreSession exported = EmailStoreSession.Open(destination);
+            using EmailStore exported = EmailStore.Open(destination);
             Assert.Equal(new[] { "First: /I", "Second: Work/N", "Third: Work/n" }, exported.EnumerateItems().Select(reference => {
                 EmailStoreFolderInfo folder = exported.Folders.Single(item => item.Id == reference.FolderId);
                 return exported.ReadSummary(reference).Subject + ": " +
@@ -254,7 +254,7 @@ public sealed class NsfStoreReaderTests {
         // The note after the list of identifiers is the folder.
         if (damage == "object") database[builder.Offsets[(int)(folder - 0x102) / 4 - 1]] = 0x70;
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf");
 
         Assert.Equal(new[] { "First", "Second", "Third" }, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
         Assert.Equal(new[] { ("Projects", (int?)0), ("mail", 3) }, session.Folders.Select(item => (item.Name, item.ItemCount)));
@@ -339,7 +339,7 @@ public sealed class NsfStoreReaderTests {
         builder.AddNote(Memo("Complete").Append(builder.AddFile("plan.bin", stored, content.Count, compression: 2, hash: Sha1(stored))));
         builder.AddNote(Memo("Longer").Append(builder.AddFile("plan.bin", stored, content.Count + 1, compression: 2)));
         builder.AddNote(Memo("Reference").Append(builder.AddFile("plan.bin", tooEarly, content.Count, compression: 2)));
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
 
         Assert.Equal(content, Assert.Single(items[0].Document.Attachments).Content);
@@ -371,7 +371,7 @@ public sealed class NsfStoreReaderTests {
         if (problem == "external") UInt32(attachment.Value, 2, 0x10000);
         builder.AddNote(Memo("Plan").Append(attachment));
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         EmailAttachment unavailable = Assert.Single(item.Document.Attachments);
@@ -399,14 +399,14 @@ public sealed class NsfStoreReaderTests {
         });
         byte[] database = builder.ToArray();
 
-        using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf",
+        using (EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf",
                    new EmailStoreReaderOptions { MaxItemCount = 1, MaxAttachmentsPerItem = 2 })) {
             EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems()),
                 new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
             Assert.Equal(new[] { EmailRecipientKind.To, EmailRecipientKind.Bcc }, document.Recipients.Select(recipient => recipient.Kind));
             Assert.Equal(new[] { "Notes", "original bytes" }, document.Attachments.Select(ReadText));
         }
-        using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf",
+        using (EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf",
                    new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1 })) {
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), Assert.Throws<OfficeLimitExceededException>(
                 () => session.ReadItem(Assert.Single(session.EnumerateItems()))).LimitName);
@@ -440,7 +440,7 @@ public sealed class NsfStoreReaderTests {
             Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes("Text")))
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
         Assert.Equal(new bool?[] { true, false, true, true, false },
@@ -457,7 +457,7 @@ public sealed class NsfStoreReaderTests {
             Header("Subject", "Subject", "Plan"), new Item("Body", 0x0019, Placeholder | TypeImplied, Array.Empty<byte>())
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItem item = session.ReadItem(reference);
 
@@ -480,7 +480,7 @@ public sealed class NsfStoreReaderTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-nsf-export-" + Guid.NewGuid().ToString("N"));
         try {
             foreach (OfficeLossPolicy policy in new[] { OfficeLossPolicy.Fail, OfficeLossPolicy.Report }) {
-                using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+                using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
                 string destination = Path.Combine(root, policy.ToString());
                 EmailStoreExportReport Export() => asMailDirectory
                     ? session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
@@ -515,7 +515,7 @@ public sealed class NsfStoreReaderTests {
             builder.AddFile("body.txt", text, text.Length), builder.AddFile("a.txt", new byte[] { 65, 66 }, 2)
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
             new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1, MaxAttachmentBytes = 2, MaxTotalAttachmentBytes = 2 });
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
@@ -532,7 +532,7 @@ public sealed class NsfStoreReaderTests {
         Item body = RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes(new string('t', 400))));
         builder.AddNote(Enumerable.Repeat(body, 5).Concat(Memo("Large")));
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
             new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 1000 });
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
@@ -556,7 +556,7 @@ public sealed class NsfStoreReaderTests {
         }));
         builder.AddNote(Memo("Next"));
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
             new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 1000 });
 
         EmailStoreItemSummary[] found = session.Search(new EmailStoreQuery()).Results.Select(result => result.Summary).ToArray();
@@ -579,7 +579,7 @@ public sealed class NsfStoreReaderTests {
             MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", "Text")
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
             new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 1000 });
         EmailStoreItemSummary summary = session.ReadSummary(Assert.Single(session.EnumerateItems()));
 
@@ -600,7 +600,7 @@ public sealed class NsfStoreReaderTests {
             TextList("Categories", "Projects"), MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", new string('t', isBodyReadable ? 4 : 2000))
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
             new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 945 });
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItemSummary summary = session.ReadSummary(reference);
@@ -625,7 +625,7 @@ public sealed class NsfStoreReaderTests {
         // The file ends inside the body.
         Array.Resize(ref database, database.Length - 1024);
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf");
 
         EmailStoreItemSummary found = Assert.Single(session.Search(new EmailStoreQuery(subjectContains: "Plan")).Results).Summary;
         Assert.Equal("Plan", found.Subject);
@@ -663,7 +663,7 @@ public sealed class NsfStoreReaderTests {
         byte[] database = builder.ToArray();
         if (damaged == "modified") Impossible().CopyTo(database, builder.Offsets[1] + 42);
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         Assert.Equal(new DateTimeOffset(Posted), item.Document.Date);
@@ -685,7 +685,7 @@ public sealed class NsfStoreReaderTests {
         foreach (Item date in missing.Concat(impossible))
             builder.AddNote(new[] { Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), date });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
 
         Assert.All(items, item => Assert.Null(item.Document.Date));
@@ -709,7 +709,7 @@ public sealed class NsfStoreReaderTests {
             stored
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         Assert.Equal(new[] { "original bytes", string.Empty }, item.Document.Attachments.Select(ReadText));
@@ -728,7 +728,7 @@ public sealed class NsfStoreReaderTests {
         });
         byte[] database = builder.ToArray();
 
-        using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf")) {
+        using (EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf")) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             EmailStoreItem complete = session.ReadItem(reference);
             string[] names = { "picture1.png", "picture2.png" };
@@ -760,7 +760,7 @@ public sealed class NsfStoreReaderTests {
             (new EmailStoreReaderOptions { MaxAttachmentBytes = 5 }, nameof(EmailStoreReaderOptions.MaxAttachmentBytes)),
             (new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 11 }, nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes))
         }) {
-            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf", options);
+            using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf", options);
             Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(
                 () => session.ReadItem(Assert.Single(session.EnumerateItems()))).LimitName);
         }
@@ -776,7 +776,7 @@ public sealed class NsfStoreReaderTests {
             RichText(Paragraph, Picture(new byte[] { 1, 2, 3, 4 }, declaredLength), TextRun(Encoding.ASCII.GetBytes("Text")))
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         Assert.Equal("Text", item.Document.Body.Text);
@@ -790,7 +790,7 @@ public sealed class NsfStoreReaderTests {
         builder.AddNote(new[] {
             Text("Form", "Memo"), Text("Subject", new string('s', 600)), Text("From", new string('f', 600))
         });
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         Assert.Equal(600, session.ReadItem(reference, new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 1300 }).Document.Subject!.Length);
@@ -812,7 +812,7 @@ public sealed class NsfStoreReaderTests {
         date.Value[2] = 1;
         builder.AddNote(new[] { Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), date });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
 
         Assert.Equal("ada@example.com", Assert.Single(items[0].Document.Recipients).Address.Address);
@@ -843,7 +843,7 @@ public sealed class NsfStoreReaderTests {
             }
         }
 
-        var exception = Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(new MemoryStream(database), "mail.nsf"));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => EmailStore.Open(new MemoryStream(database), "mail.nsf"));
 
         Assert.Contains(reason, exception.Message);
     }
@@ -856,7 +856,7 @@ public sealed class NsfStoreReaderTests {
             new Item("Body", 0x0001, Encrypted, new byte[] { 1, 2, 3, 4 })
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         Assert.Equal("Secret", item.Document.Subject);
@@ -876,7 +876,7 @@ public sealed class NsfStoreReaderTests {
         builder.AddNote(Memo("Hidden"));
 
         var exception = Assert.Throws<OfficeInvalidFileException>(
-            () => EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf"));
+            () => EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf"));
 
         Assert.Contains(reason, exception.Message);
     }
@@ -891,7 +891,7 @@ public sealed class NsfStoreReaderTests {
         uint message = builder.AddNote(Received("Plan"));
         builder.AddFolder("($Inbox)", new[] { message });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         Assert.Equal("Plan", session.ReadItem(reference).Document.Subject);
@@ -907,7 +907,7 @@ public sealed class NsfStoreReaderTests {
         var builder = new NsfTestDatabase { HasIndexInSuperblock = false };
         builder.AddNote(Received("Plan"));
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal("Plan", session.ReadItem(Assert.Single(session.EnumerateItems())).Document.Subject);
     }
@@ -918,7 +918,7 @@ public sealed class NsfStoreReaderTests {
         builder.AddNote(Received("Plan"));
         builder.AddView("Projects", "FY");
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal(new[] { ("Projects", (int?)0), ("mail", 1) }, session.Folders.Select(item => (item.Name, item.ItemCount)));
         Assert.DoesNotContain(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FOLDER_UNREADABLE");
@@ -931,7 +931,7 @@ public sealed class NsfStoreReaderTests {
         var builder = new NsfTestDatabase();
         builder.AddNote(Received("Plan"), hasSeparateContent: true, unusedLength: unusedLength);
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal(isRead ? new[] { "Text" } : Array.Empty<string>(),
             session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Body.Text));
@@ -952,7 +952,7 @@ public sealed class NsfStoreReaderTests {
                 hasPicture ? Picture(content, content.Length) : Array.Empty<byte>())
         });
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
 
         Assert.Equal(Enumerable.Repeat(content, pictures), item.Document.Attachments.Select(attachment => attachment.Content!));
@@ -972,7 +972,7 @@ public sealed class NsfStoreReaderTests {
         };
         builder.AddNote(hasBody ? items.Append(text) : items);
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItem item = session.ReadItem(reference);
 
@@ -993,7 +993,7 @@ public sealed class NsfStoreReaderTests {
         // The record no longer repeats the identifier that leads to it.
         database[builder.Offsets[0] + 6] ^= 0xFF;
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+        using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf");
 
         Assert.Equal("Intact", session.ReadSummary(Assert.Single(session.EnumerateItems())).Subject);
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_NOTE_UNREADABLE");
@@ -1023,7 +1023,7 @@ public sealed class NsfStoreReaderTests {
                 database[offset] = (byte)random.Next(256);
             }
             try {
-                using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+                using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf");
                 foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
                     session.ReadSummary(reference);
                     session.ReadItem(reference);

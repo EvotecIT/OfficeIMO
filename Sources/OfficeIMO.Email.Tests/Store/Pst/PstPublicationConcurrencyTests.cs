@@ -21,8 +21,8 @@ public sealed class PstPublicationConcurrencyTests {
             File.WriteAllText(destination, "prior PST");
             File.WriteAllText(manifest, "prior manifest");
 
-            using (EmailStoreSession input = EmailStoreSession.Open(sourcePath))
-            using (FileStream held = EmailStoreSession.AcquirePstPublicationLock(
+            using (EmailStore input = EmailStore.Open(sourcePath))
+            using (FileStream held = EmailStore.AcquirePstPublicationLock(
                        holdManifest ? manifest : destination, CancellationToken.None)) {
                 var options = new EmailStorePstConversionOptions { VerificationManifestPath = includeManifest ? manifest : null };
                 IOException error = Assert.Throws<IOException>(() => input.SaveAsPst(destination, options));

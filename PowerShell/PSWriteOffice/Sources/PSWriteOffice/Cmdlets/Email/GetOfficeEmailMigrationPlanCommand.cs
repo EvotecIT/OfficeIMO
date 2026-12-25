@@ -19,6 +19,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 public sealed class GetOfficeEmailMigrationPlanCommand : OfficeEmailMigrationSourceCmdlet {
     /// <inheritdoc />
     protected override void ProcessSource(string source, string destination, EmailStoreMailboxMigrationOptions options, CancellationToken token) {
-        WriteObject(EmailStoreConverter.PlanMailboxMigration(source, destination, options, token));
+        WriteObject(EmailStore.PlanThunderbirdMigration(source, destination, options, token));
     }
 }

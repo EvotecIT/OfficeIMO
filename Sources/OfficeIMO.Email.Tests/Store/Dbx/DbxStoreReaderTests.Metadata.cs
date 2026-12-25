@@ -30,7 +30,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, record + 20, 0x05);
         Buffer.BlockCopy(Encoding.ASCII.GetBytes(subject), 0, database, record + 24, subjectBytes);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx",
             new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = limitKind == 1 ? 4096 : 128L * 1024 * 1024 });
         EmailStoreItemReference reference = session.EnumerateItems().Last();
         if (limitKind == 1) {
@@ -76,7 +76,7 @@ public sealed partial class DbxStoreReaderTests {
         string fixtureRoot = Path.Combine(EmailTestRepository.FindRoot(), "Sources", "OfficeIMO.Email.Tests", "Corpora",
             "dbx-metadata-unknown-producer");
         string sourcePath = Path.Combine(fixtureRoot, catalog ? "Folders.dbx" : "Inbox.dbx");
-        using EmailStoreSession session = EmailStoreSession.Open(sourcePath);
+        using EmailStore session = EmailStore.Open(sourcePath);
         if (catalog) {
             Assert.Equal(new[] { "dbx:folder:00000001", "dbx:folder:00000004", "dbx:folder:00000005",
                 "dbx:folder:00000006", "dbx:folder:00000007", "dbx:folder:00000008" },
@@ -112,7 +112,7 @@ public sealed partial class DbxStoreReaderTests {
                 Assert.True(entry.Succeeded);
                 EmailDocument reopened;
                 if (entry.DestinationPath!.EndsWith(".emlx", StringComparison.OrdinalIgnoreCase)) {
-                    using EmailStoreSession exported = EmailStoreSession.Open(entry.DestinationPath);
+                    using EmailStore exported = EmailStore.Open(entry.DestinationPath);
                     reopened = exported.ReadItem(Assert.Single(exported.EnumerateItems())).Document;
                 } else {
                     using EmailReadResult exported = new EmailDocumentReader().ReadDocument(entry.DestinationPath);
@@ -139,7 +139,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         SetIndexedMetadata(database, (uint)priority, 1, indirectPriority);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         EmailStoreItemReference reference = session.EnumerateItems().First();
 
         Assert.Equal("Native café", session.ReadSummary(reference).NormalizedSubject);
@@ -164,7 +164,7 @@ public sealed partial class DbxStoreReaderTests {
             UInt32(database, FirstRecord + 4, length - 1);
         }
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
 
         Assert.Throws<InvalidDataException>(() => session.ReadSummary(session.EnumerateItems().First()));
     }
@@ -181,7 +181,7 @@ public sealed partial class DbxStoreReaderTests {
         WriteFragment(database, FirstFragment, message, 0, 512, SecondFragment);
         WriteFragment(database, SecondFragment, message, 512, message.Length - 512, 0);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
 
         EmailDocument document = session.ReadItem(session.EnumerateItems().First()).Document;
 
@@ -201,7 +201,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         SetIndexedMetadata(database, 3, (uint)declaredSize, indirectPriority: false);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx",
             new EmailStoreReaderOptions { MaxMessageBytes = maximumMessageBytes });
         EmailStoreItemReference reference = session.EnumerateItems().First();
 
@@ -226,7 +226,7 @@ public sealed partial class DbxStoreReaderTests {
         SetNativeReceivedTime(database, (ulong)nativeReceived.ToFileTime());
         SetOtherMessageDates(database, hasMimeReceived);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         EmailStoreItemReference reference = session.EnumerateItems().Last();
         DateTimeOffset expected = hasMimeReceived ? mimeReceived : nativeReceived;
 
@@ -297,7 +297,7 @@ public sealed partial class DbxStoreReaderTests {
         SetNativeReceivedTime(database, (ulong)nativeReceived.ToFileTime());
         SetOtherMessageDates(database, hasMimeReceived);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-emlx-carriers-" + Guid.NewGuid().ToString("N"));
         try {
             EmailStoreExportReport export = session.SaveAsMailDirectory(root,
@@ -309,7 +309,7 @@ public sealed partial class DbxStoreReaderTests {
                 });
             EmailStoreExportEntry entry = export.Entries.Last();
             Assert.True(entry.Succeeded);
-            EmailDocument reopened = new EmailStoreReader().Read(entry.DestinationPath!).Store.Folders.Single().Items.Single().Document;
+            EmailDocument reopened = EmailStore.ReadAll(entry.DestinationPath!).Store.Folders.Single().Items.Single().Document;
             DateTimeOffset? artifactReceived = includeMetadata ? wholeNativeReceived : null;
             if (hasMimeReceived) artifactReceived = mimeReceived;
             Assert.Equal(artifactReceived, reopened.ReceivedDate);
@@ -329,7 +329,7 @@ public sealed partial class DbxStoreReaderTests {
         byte[] database = CreateDatabase();
         SetNativeReceivedTime(database, ulong.MaxValue);
         using var input = new MemoryStream(database);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+        using EmailStore session = EmailStore.Open(input, "Inbox.dbx");
 
         EmailStoreItem item = session.ReadItem(session.EnumerateItems().Last());
 

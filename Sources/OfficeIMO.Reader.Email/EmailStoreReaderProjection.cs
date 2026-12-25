@@ -46,7 +46,7 @@ internal static class EmailStoreReaderProjection {
     }
 
     internal static EmailStoreProjection Create(
-        EmailStoreSession session,
+        EmailStore session,
         string sourceName,
         ReaderEmailStoreOptions adapterOptions,
         CancellationToken cancellationToken) {

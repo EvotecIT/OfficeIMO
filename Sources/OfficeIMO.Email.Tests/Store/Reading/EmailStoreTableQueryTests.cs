@@ -18,7 +18,7 @@ public sealed class EmailStoreTableQueryTests {
 
     [Fact]
     public void Folder_catalog_navigates_paths_descendants_and_special_folders() {
-        using EmailStoreSession session = CreateSession(new TableBackend());
+        using EmailStore session = CreateSession(new TableBackend());
         EmailStoreFolderCatalog catalog = session.FolderCatalog;
         EmailStoreFolderInfo root = catalog.Get(new EmailStoreFolderId("root"));
         EmailStoreFolderInfo inbox = catalog.Get(new EmailStoreFolderId("inbox"));
@@ -36,7 +36,7 @@ public sealed class EmailStoreTableQueryTests {
     [Fact]
     public void Table_query_composes_typed_filter_projection_sort_and_keyset_pages() {
         var backend = new TableBackend();
-        using EmailStoreSession session = CreateSession(backend);
+        using EmailStore session = CreateSession(backend);
         EmailStoreFilter filter = EmailStoreFields.Subject.Contains("alpha") &
             EmailStoreFields.IsRead.EqualTo(true);
         var query = new EmailStoreTableQuery(
@@ -88,10 +88,10 @@ public sealed class EmailStoreTableQueryTests {
             File.WriteAllText(path, string.Concat(Enumerable.Range(0, count).Select(index =>
                 "From a@example.com Mon Jan  5 09:30:00 2026\nSubject: Message " + (index * 7 % count).ToString("00") + "\n\nBody\n\n")));
             using FileStream? stream = source == "stream" ? File.OpenRead(path) : null;
-            using EmailStoreSession session = source switch {
-                "file" => EmailStoreSession.Open(path),
-                "stream" => EmailStoreSession.Open(stream!, "source.mbox"),
-                _ => EmailStoreSession.OpenSnapshot(path)
+            using EmailStore session = source switch {
+                "file" => EmailStore.Open(path),
+                "stream" => EmailStore.Open(stream!, "source.mbox"),
+                _ => EmailStore.OpenSnapshot(path)
             };
             int evaluated = 0;
             var counted = new EmailStoreField<bool>("test.counted", "Counted", _ => {
@@ -126,7 +126,7 @@ public sealed class EmailStoreTableQueryTests {
             File.WriteAllBytes(path, mailbox);
             DateTime written = File.GetLastWriteTimeUtc(path);
             // Shared for writing, so that this test can change it on Windows too.
-            using EmailStoreSession session = EmailStoreSession.Open(
+            using EmailStore session = EmailStore.Open(
                 new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite), "source.mbox", leaveOpen: false);
             var query = new EmailStoreTableQuery(sorts: new[] { EmailStoreFields.Subject.Ascending() }, pageSize: 1);
             EmailStoreTablePage page = session.SearchPage(query);
@@ -148,7 +148,7 @@ public sealed class EmailStoreTableQueryTests {
 
     [Fact]
     public void Continuation_is_bound_to_scope_filter_order_and_scan_bound() {
-        using EmailStoreSession session = CreateSession(new TableBackend());
+        using EmailStore session = CreateSession(new TableBackend());
         var query = new EmailStoreTableQuery(
             filter: EmailStoreFields.Subject.Contains("alpha"),
             sorts: new[] { EmailStoreFields.Subject.Ascending() },
@@ -169,7 +169,7 @@ public sealed class EmailStoreTableQueryTests {
 
     [Fact]
     public void Table_query_reports_a_reached_scan_bound_without_claiming_a_next_page() {
-        using EmailStoreSession session = CreateSession(new TableBackend());
+        using EmailStore session = CreateSession(new TableBackend());
         var query = new EmailStoreTableQuery(
             filter: EmailStoreFilter.All,
             sorts: new[] { EmailStoreFields.ItemId.Ascending() },
@@ -184,8 +184,8 @@ public sealed class EmailStoreTableQueryTests {
         Assert.Null(page.NextToken);
     }
 
-    private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
-        System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
+    private static EmailStore CreateSession(IEmailStoreSessionBackend backend) {
+        System.Reflection.ConstructorInfo? constructor = typeof(EmailStore).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
             binder: null,
             new[] {
@@ -194,7 +194,7 @@ public sealed class EmailStoreTableQueryTests {
             },
             modifiers: null);
         Assert.NotNull(constructor);
-        return (EmailStoreSession)constructor!.Invoke(new object[] {
+        return (EmailStore)constructor!.Invoke(new object[] {
             Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
