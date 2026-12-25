@@ -194,8 +194,7 @@ public static class HtmlRenderEngine {
         HtmlRenderStylesheetApplier.Apply(document, resources, resolved, limits, cssBudget, diagnostics);
         HtmlCssRuleBlockScanner.ValidateDocument(document, limits);
         AddPendingStylesheetDiagnostics(manifest, resources, diagnostics);
-        OfficeIMO.Drawing.OfficeFontFaceCollection fonts = HtmlRenderFontFaceLoader.Load(document, resources, resolved, limits, diagnostics, out HtmlRenderFontFaceUsage fontUsage);
-        fonts.AddRange(resolved.Fonts);
+        HtmlRenderFontFaceLoader fontFaces = HtmlRenderFontFaceLoader.Read(document, resources, resolved, limits, diagnostics);
         HtmlCssPageRuleSet pageRules = HtmlCssPageSettingsResolver.Apply(document, resolved, diagnostics, limits, cancellationToken);
         resolved.Validate();
         var operationBudget = new HtmlRenderOperationBudget();
@@ -204,6 +203,8 @@ public static class HtmlRenderEngine {
             resolved.Validate();
             styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
         }
+        OfficeIMO.Drawing.OfficeFontFaceCollection fonts = fontFaces.Load(document, styles, pageRules, cancellationToken, out HtmlRenderFontFaceUsage fontUsage);
+        fonts.AddRange(resolved.Fonts);
         if (sharedResources == null)
             HtmlRenderResourceLoader.LoadGeneratedBackgrounds(document, pageRules, styles, resourceOptions, resolved, resources, limits, cancellationToken);
         HtmlRenderSystemFontLoader.Load(document, styles, fonts, resolved, resources, diagnostics, cancellationToken, pageRules);
@@ -219,7 +220,8 @@ public static class HtmlRenderEngine {
             fonts,
             limits: limits,
             operationBudget: operationBudget,
-            cancellationToken: cancellationToken, fontUsage: fontUsage), diagnostics, document, resolved, limits);
+            cancellationToken: cancellationToken, fontUsage: fontUsage), diagnostics, document, resolved, limits,
+            current => fontFaces.LoadAdditionalStyles(document, current, pageRules, cancellationToken));
         return CompleteRender(rendered.WithSourceAccessibilityEvidence(imagesMissingNames), resolved);
     }
 
@@ -385,8 +387,7 @@ public static class HtmlRenderEngine {
         HtmlRenderStylesheetApplier.Apply(document, resources, resolved, limits, cssBudget, diagnostics);
         HtmlCssRuleBlockScanner.ValidateDocument(document, limits);
         AddPendingStylesheetDiagnostics(manifest, resources, diagnostics);
-        OfficeIMO.Drawing.OfficeFontFaceCollection fonts = HtmlRenderFontFaceLoader.Load(document, resources, resolved, limits, diagnostics, out HtmlRenderFontFaceUsage fontUsage);
-        fonts.AddRange(resolved.Fonts);
+        HtmlRenderFontFaceLoader fontFaces = HtmlRenderFontFaceLoader.Read(document, resources, resolved, limits, diagnostics);
         HtmlCssPageRuleSet pageRules = HtmlCssPageSettingsResolver.Apply(document, resolved, diagnostics, limits, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         resolved.Validate();
@@ -396,12 +397,15 @@ public static class HtmlRenderEngine {
             resolved.Validate();
             styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
         }
+        OfficeIMO.Drawing.OfficeFontFaceCollection fonts = fontFaces.Load(document, styles, pageRules, cancellationToken, out HtmlRenderFontFaceUsage fontUsage);
+        fonts.AddRange(resolved.Fonts);
         await HtmlRenderResourceLoader.LoadGeneratedBackgroundsAsync(document, pageRules, styles, resourceOptions, resolved, resources, limits, cancellationToken).ConfigureAwait(false);
         HtmlRenderSystemFontLoader.Load(document, styles, fonts, resolved, resources, diagnostics, cancellationToken, pageRules);
         cancellationToken.ThrowIfCancellationRequested();
         int imagesMissingNames = HtmlAccessibilitySourceInspection.CountImagesMissingNames(document, styles.Elements, cancellationToken);
         HtmlRenderDocument rendered = LayOutWithContainerSizes(styles, current => new HtmlRenderLayoutEngine(document, current, resolved, diagnostics, resources, pageRules, fonts,
-            limits: limits, operationBudget: operationBudget, cancellationToken: cancellationToken, fontUsage: fontUsage), diagnostics, document, resolved, limits);
+            limits: limits, operationBudget: operationBudget, cancellationToken: cancellationToken, fontUsage: fontUsage), diagnostics, document, resolved, limits,
+            current => fontFaces.LoadAdditionalStyles(document, current, pageRules, cancellationToken));
         return CompleteRender(rendered.WithSourceAccessibilityEvidence(imagesMissingNames), resolved);
     }
 
@@ -420,7 +424,8 @@ public static class HtmlRenderEngine {
         HtmlDiagnosticReport diagnostics,
         IHtmlDocument document,
         HtmlRenderOptions resolved,
-        HtmlConversionLimits limits) {
+        HtmlConversionLimits limits,
+        Action<HtmlComputedStyleSet> loadAdditionalFonts) {
         HtmlDiagnosticReport before = diagnostics.Snapshot();
         HtmlRenderLayoutEngine engine = createEngine(styles);
         HtmlRenderDocument rendered = engine.Render();
@@ -428,7 +433,9 @@ public static class HtmlRenderEngine {
         resolved.ContainerInlineSizes = engine.MeasuredContainerWidths;
         diagnostics.Clear();
         diagnostics.AddRange(before);
-        return createEngine(HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits)).Render();
+        styles = HtmlComputedStyleEngine.ComputeForRendering(document, resolved, limits);
+        loadAdditionalFonts(styles);
+        return createEngine(styles).Render();
     }
 
     private static HtmlRenderDocument CompleteRender(HtmlRenderDocument rendered, HtmlRenderOptions options) {

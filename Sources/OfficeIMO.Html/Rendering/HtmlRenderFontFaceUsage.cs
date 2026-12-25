@@ -28,18 +28,16 @@ internal sealed class HtmlRenderFontFaceUsage {
 
     internal bool DeclaresFamilies => _declared.Count > 0;
 
-    internal void RegisterAvailable(string family, OfficeFontFaceDescriptor descriptor, OfficeFontUnicodeRangeSet ranges, int order,
-        IEnumerable<int> diagnosticIndices) {
-        _declared.Add(family);
-        // Earlier rejected candidates do not degrade a face that subsequently loaded successfully.
+    /// <summary>Records the position of the CSS rule that supplied one registered face.</summary>
+    internal void SetDefinitionOrder(OfficeFontFace face, int order) {
+        _declared.Add(face.FamilyName);
+        _definitionOrder[face] = order;
+    }
+
+    /// <summary>Earlier rejected candidates do not degrade a face that subsequently loaded successfully.</summary>
+    internal void DiscountRejectedSources(IEnumerable<int> diagnosticIndices) {
         foreach (int index in diagnosticIndices) {
             if (CanAttribute(_diagnostics[index])) _diagnostics.Replace(index, WithImpact(_diagnostics[index], used: false));
-        }
-        foreach (OfficeFontFace face in _fonts.Faces) {
-            if (face.Descriptor == descriptor && ReferenceEquals(face.UnicodeRanges, ranges)
-                && string.Equals(face.FamilyName, family, StringComparison.OrdinalIgnoreCase)) {
-                _definitionOrder[face] = order;
-            }
         }
     }
 
@@ -56,6 +54,15 @@ internal sealed class HtmlRenderFontFaceUsage {
             HtmlDiagnostic diagnostic = _diagnostics[index];
             _diagnostics.Replace(index, WithImpact(diagnostic, used: false));
         }
+    }
+
+    /// <summary>Returns the position of the CSS rule that supplied a face, if one did.</summary>
+    internal bool TryGetDefinitionOrder(OfficeFontFace face, out int order) => _definitionOrder.TryGetValue(face, out order);
+
+    /// <summary>Lets the next layout pass attribute unavailable faces to its text again.</summary>
+    internal void ForgetObservedText() {
+        _observed.Clear();
+        _cachedCharacters = 0;
     }
 
     internal void Observe(string text, string? familyNames, OfficeFontFaceDescriptor descriptor) {
