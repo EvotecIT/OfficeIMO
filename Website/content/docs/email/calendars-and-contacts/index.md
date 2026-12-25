@@ -32,7 +32,7 @@ meeting.SetTemporalValue(
     "DTSTART",
     IcsTemporalValue.Zoned(new DateTime(2026, 7, 20, 9, 0, 0), "Europe/Warsaw"));
 
-IReadOnlyList<ContentLineValidationIssue> issues = calendar.Validate();
+IReadOnlyList<EmailDiagnostic> issues = calendar.Validate();
 Console.WriteLine($"{issues.Count} validation issues");
 
 calendar.Save("updated.ics");
@@ -75,7 +75,7 @@ ContentLineComponent contact = contacts.Cards[0];
 contact.SetVCardText("FN", "Ada Lovelace");
 contact.AddProperty("EMAIL", "ada@example.test").SetParameter("TYPE", "work");
 
-IReadOnlyList<ContentLineValidationIssue> issues = contacts.Validate();
+IReadOnlyList<EmailDiagnostic> issues = contacts.Validate();
 Console.WriteLine($"{issues.Count} validation issues");
 
 contacts.Save("updated.vcf");

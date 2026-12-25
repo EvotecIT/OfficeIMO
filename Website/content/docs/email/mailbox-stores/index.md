@@ -102,6 +102,7 @@ A local Notes mail database opens without Notes. Search it, export its messages,
 ### C#
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using EmailStore session = EmailStore.Open("jdoe.nsf");

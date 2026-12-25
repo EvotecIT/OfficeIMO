@@ -87,6 +87,20 @@ public sealed class ThunderbirdSummaryReaderTests {
     }
 
     [Fact]
+    public void LoadReportNamesAnInterruptedGroup() {
+        var reports = new List<OfficeConversionReport>();
+        string text = Header +
+            "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
+            "{1:^80 {(k^83:c)} [1(^81=Kept)] }\n" +
+            "@$${2{@[1(^81=Half written)]";
+
+        Read(text, new ThunderbirdSummaryLoadOptions { OnReport = reports.Add });
+
+        Assert.Contains(Assert.Single(reports).Diagnostics,
+            diagnostic => diagnostic.Code == "THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE");
+    }
+
+    [Fact]
     public void UnterminatedGroupFollowedByAnotherGroupIsIgnored() {
         string text = Header +
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +

@@ -78,6 +78,19 @@ public sealed class FastTransferMessageTests {
     }
 
     [Fact]
+    public void Load_reports_once_and_stays_silent_when_the_transfer_is_malformed() {
+        var reports = new List<OfficeConversionReport>();
+        var options = new FastTransferLoadOptions { OnReport = reports.Add };
+        byte[] source = CreateMessage();
+
+        FastTransferMessage.Load(new MemoryStream(source), options);
+        Assert.Throws<InvalidDataException>(() =>
+            FastTransferMessage.Load(new MemoryStream(source, 0, source.Length - 1), options));
+
+        Assert.Equal(1, Assert.Single(reports).ItemsWritten);
+    }
+
+    [Fact]
     public void Rejects_truncation_trailing_data_and_excessive_sizes_before_returning_an_item() {
         byte[] source = CreateMessage();
         byte[] truncated = source.Take(source.Length - 1).ToArray();

@@ -80,6 +80,7 @@ Add `Terms` to search in subjects, bodies, recipients and attachment names. The 
 plain-text snippet for each match. Every search that stops at a limit has a checkpoint for the next batch:
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using EmailStore session = EmailStore.Open("archive.pst");
@@ -120,8 +121,8 @@ var query = new EmailStoreQuery {
     Filter = EmailStoreFields.Subject.Contains("invoice") &
              EmailStoreFields.HasAttachments.EqualTo(true),
     Sort = {
-        EmailStoreFields.ReceivedAt.Descending(),
-        EmailStoreFields.Subject.Ascending()
+        new EmailStoreSort(EmailStoreFields.ReceivedAt, descending: true),
+        new EmailStoreSort(EmailStoreFields.Subject)
     },
     MaxItemsScanned = 250_000,
     MaxResults = 100
@@ -179,6 +180,7 @@ becomes invalid when its owning session is disposed.
 To go through the complete store, read one item at a time. `Diagnostics` lists what opening the store could not use:
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using EmailStore session = EmailStore.Open("archive.pst");

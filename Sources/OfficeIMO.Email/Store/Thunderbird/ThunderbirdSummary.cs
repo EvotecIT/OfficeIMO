@@ -258,14 +258,16 @@ public sealed class ThunderbirdSummary {
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <exception cref="OfficeInvalidFileException">The data is malformed. The message names the byte offset and line.</exception>
     public static ThunderbirdSummary Load(string path, ThunderbirdSummaryLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => ThunderbirdSummaryReader.Read(path, options, cancellationToken);
+        CancellationToken cancellationToken = default) => Core.Internal.OfficeReportDelivery.LoadValue("Thunderbird summary", options?.OnReport,
+            () => ThunderbirdSummaryReader.Read(path, options, cancellationToken), static summary => EmailConversionReport.Project(summary.Diagnostics));
 
     /// <summary>Loads a summary from a stream, which is read to its end and stays open.</summary>
     /// <param name="stream">Readable source stream.</param>
     /// <param name="options">Limits, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static ThunderbirdSummary Load(Stream stream, ThunderbirdSummaryLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => ThunderbirdSummaryReader.Read(stream, options, cancellationToken);
+        CancellationToken cancellationToken = default) => Core.Internal.OfficeReportDelivery.LoadValue("Thunderbird summary", options?.OnReport,
+            () => ThunderbirdSummaryReader.Read(stream, options, cancellationToken), static summary => EmailConversionReport.Project(summary.Diagnostics));
 
     /// <summary>Folder metadata, when the summary has a folder-info table.</summary>
     public ThunderbirdSummaryFolderInfo? FolderInfo { get; }

@@ -31,7 +31,8 @@ public sealed class FastTransferMessage {
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidDataException">The content is malformed or unsupported.</exception>
     public static FastTransferMessage Load(Stream stream, FastTransferLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => FastTransferMessageReader.Read(stream, options, cancellationToken);
+        CancellationToken cancellationToken = default) => Core.Internal.OfficeReportDelivery.LoadValue("FastTransfer", options?.OnReport,
+            () => FastTransferMessageReader.Read(stream, options, cancellationToken));
 
     /// <summary>Converts this message to the common email model.</summary>
     /// <param name="options">Property limits and the callback that receives the findings of the conversion, or null for the defaults.</param>

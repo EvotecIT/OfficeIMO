@@ -1645,6 +1645,8 @@ OfficeIMO.Email.FastTransferLoadOptions.MaxNestedMessageDepth.get -> int
 OfficeIMO.Email.FastTransferLoadOptions.MaxNestedMessageDepth.set -> void
 OfficeIMO.Email.FastTransferLoadOptions.MaxValueBytes.get -> int
 OfficeIMO.Email.FastTransferLoadOptions.MaxValueBytes.set -> void
+OfficeIMO.Email.FastTransferLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Email.FastTransferLoadOptions.OnReport.set -> void
 OfficeIMO.Email.FastTransferLoadOptions.String8CodePage.get -> int
 OfficeIMO.Email.FastTransferLoadOptions.String8CodePage.set -> void
 OfficeIMO.Email.FastTransferLoadOptionsFluent
@@ -4064,6 +4066,8 @@ OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.MaxTables.get -> int
 OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.MaxTables.set -> void
 OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.MaxValueBytes.get -> int
 OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.MaxValueBytes.set -> void
+OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.OnReport.set -> void
 OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptions.ThunderbirdSummaryLoadOptions() -> void
 OfficeIMO.Email.Store.ThunderbirdSummaryLoadOptionsFluent
 OfficeIMO.Email.Store.ThunderbirdSummaryMessage

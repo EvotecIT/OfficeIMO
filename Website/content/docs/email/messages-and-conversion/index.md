@@ -73,7 +73,7 @@ When you don't know whether a file is a message, a mailbox, a calendar or a cont
 ```csharp
 using OfficeIMO.Email.Data;
 
-using EmailDataOpenResult file = EmailDataArtifact.Open("unknown-file");
+using EmailDataArtifact file = EmailDataArtifact.Open("unknown-file");
 Console.WriteLine($"{file.Kind}: {file.EmailDocument?.Subject}");
 ```
 

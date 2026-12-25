@@ -21,6 +21,9 @@ public sealed class FastTransferLoadOptions {
     /// <summary>Transfer connection code page used for unlabelled String8 properties.</summary>
     public int String8CodePage { get; set; } = 1252;
 
+    /// <summary>Receives the load report once for each load that succeeds, also when nothing was found.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal void Validate() {
         if (MaxInputBytes < 4) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
         if (MaxValueBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxValueBytes));

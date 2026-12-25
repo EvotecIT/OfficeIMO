@@ -53,7 +53,7 @@ internal static class EmailToolkitSmoke {
             EmailArchiveAnalysisReport archive = store.AnalyzeArchive();
             Require(archive.ItemsProjected == 2 && archive.DuplicateCandidateGroupCount == 1, "archive candidates");
             EmailStoreSearchReport search = store.Search(new EmailStoreQuery { Terms = { "Searchable toolkit" } });
-            Require(search.Results.Count == 2 && search.Results[0].ResumeAfter.Value.Length > 0, "content search and checkpoint");
+            Require(search.Results.Count == 2 && search.Results[0].ResumeAfter?.Value.Length > 0, "content search and checkpoint");
 
             var appointment = EmailDocument.Create()
                 .OutlookItemKind(OutlookItemKind.Appointment)

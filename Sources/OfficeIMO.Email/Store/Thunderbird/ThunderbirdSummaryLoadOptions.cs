@@ -5,7 +5,6 @@ namespace OfficeIMO.Email.Store;
 public sealed class ThunderbirdSummaryLoadOptions {
     internal static ThunderbirdSummaryLoadOptions Defaults { get; } = new ThunderbirdSummaryLoadOptions();
 
-
     /// <summary>Maximum size of the summary file.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
@@ -27,6 +26,9 @@ public sealed class ThunderbirdSummaryLoadOptions {
     /// <summary>Maximum number of diagnostics kept.</summary>
     public int MaxDiagnostics { get; set; } = 1_000;
 
+    /// <summary>Receives the load report once for each load that succeeds, also when nothing was found.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal ThunderbirdSummaryLoadOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAtoms);
@@ -37,5 +39,4 @@ public sealed class ThunderbirdSummaryLoadOptions {
         ArgumentOutOfRangeException.ThrowIfNegative(MaxDiagnostics);
         return this;
     }
-
 }

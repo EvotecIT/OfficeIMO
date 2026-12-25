@@ -117,17 +117,20 @@ public sealed class CrossFormatContractTests {
     // Exports that write a folder, or commit a store through a staged file next to the destination. A stream overload can be
     // added later without changing the path form.
     private static readonly HashSet<(Type, string)> PathOnly = [
+        (typeof(Email.Store.EmailStore), "MaildirTree"),
         (typeof(Email.Store.EmailStore), "MailDirectory"),
         (typeof(Email.Store.EmailStore), "Mbox"),
+        (typeof(Email.Store.EmailStore), "MboxTree"),
         (typeof(Email.Store.EmailStore), "Messages"),
         (typeof(Email.Store.EmailStore), "Pst"),
+        (typeof(Email.Store.EmailStore), "ZimbraArchive"),
     ];
 
     // These exports have no editable model conversion.
     private static readonly Dictionary<Type, string[]> WriterOnly = new() {
         [typeof(Access.AccessTable)] = ["Csv", "Excel"],
         [typeof(Comic.ComicDocument)] = ["Cbz"],
-        [typeof(Email.Store.EmailStore)] = ["MailDirectory", "Mbox", "Messages", "Pst"],
+        [typeof(Email.Store.EmailStore)] = ["MaildirTree", "MailDirectory", "Mbox", "MboxTree", "Messages", "Pst", "ZimbraArchive"],
         [typeof(Epub.EpubDocument)] = ["Azw3"],
         [typeof(Jupyter.JupyterOutput)] = ["Csv", "Excel"],
         [typeof(Reporting.ReportDocument)] = ["Csv", "Excel", "Html", "Json", "Pdf", "Rdl", "Rtf", "Word", "Xml"],

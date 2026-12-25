@@ -65,7 +65,7 @@ file, or when a folder mixes messages, mailboxes, calendars and contacts:
 ```csharp
 using OfficeIMO.Email.Data;
 
-using EmailDataOpenResult file = EmailDataArtifact.Open("unknown-file");
+using EmailDataArtifact file = EmailDataArtifact.Open("unknown-file");
 
 Console.WriteLine(file.Kind switch {
     EmailDataArtifactKind.EmailDocument => $"Message: {file.EmailDocument!.Subject}",
@@ -703,7 +703,7 @@ Reading detects the variant of each message. A `Content-Length` counts only when
 or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
 does no harm. A line inside the declared body that starts with `From ` and contains a time such as `12:30` and a four-digit
 number still starts a new message, even in ordinary prose. When you know that a file is mboxcl or mboxcl2, set
-`EmailMailboxLoadOptions.Variant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
+`EmailMailboxLoadOptions.MboxVariant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
 message. A length that is missing, or that does not end at a `From ` line or at the end of the file, is reported as
 `EMAIL_MBOX_CONTENT_LENGTH_INVALID`, and the message ends at the next separator. A wrong length that happens to end at a later
 `From ` line is accepted without a warning, and the messages before that line stay inside the first one.
@@ -715,28 +715,22 @@ using OfficeIMO.Email;
 
 // Copies the messages with attachments. Each one is read, written and released before the next.
 // With the raw source, a signed message is copied instead of refused.
-var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
-    MessageOptions = new EmailLoadOptions { PreserveRawSource = true }
-});
-var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
-    MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
-});
-IEnumerable<EmailMailboxEntry> selected = reader.ReadEntries("archive.mbox")
+var load = new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { PreserveRawSource = true } };
+var save = new EmailMailboxSaveOptions { MessageOptions = new EmailSaveOptions { PreserveRawSource = true } };
+IEnumerable<EmailMailboxEntry> selected = EmailMailbox.ReadMessages("archive.mbox", load)
     .Select(item => item.Entry)
     .Where(entry => entry.Document.Attachments.Count > 0);
 
 using Stream destination = File.Create("export.mbox");
-EmailSaveReport report = writer.WriteEntries(selected, destination);
-report.ThrowIfLoss();
+EmailMailbox.WriteMessages(selected, destination, save);
 ```
 
 An mbox file has LF line endings, so the copies are not byte for byte the same as the source.
 
-`WriteEntries` doesn't throw when a message cannot be written without loss: it stops, leaves the file empty and says why in its
-report. `ThrowIfLoss` turns that into an exception.
+`WriteMessages` stops at a message that it may not write because of loss, leaves the file as it was and throws.
 
-`ReadEntries` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
-`WriteEntries` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
+`ReadMessages` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
+`WriteMessages` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
 the write stops early, it keeps its old content. A stream that cannot seek keeps the entries already written.
 
 ## Outlook item projections
@@ -886,7 +880,7 @@ meeting.SetProperty("SUMMARY", "Updated planning meeting");
 meeting.SetTemporalValue("DTSTART",
     IcsTemporalValue.Zoned(new DateTime(2026, 7, 20, 9, 0, 0), "Europe/Warsaw"));
 
-IReadOnlyList<ContentLineValidationIssue> calendarIssues = calendar.Validate();
+IReadOnlyList<EmailDiagnostic> calendarIssues = calendar.Validate();
 calendar.Save("updated.ics");
 
 VCardDocument contacts = VCardDocument.Load("contacts.vcf");
@@ -894,7 +888,7 @@ ContentLineComponent contact = contacts.Cards[0];
 contact.SetVCardText("FN", "Ada Lovelace");
 contact.AddProperty("EMAIL", "ada@example.com").SetParameter("TYPE", "work");
 
-IReadOnlyList<ContentLineValidationIssue> contactIssues = contacts.Validate();
+IReadOnlyList<EmailDiagnostic> contactIssues = contacts.Validate();
 contacts.Save("updated.vcf");
 ```
 
@@ -1036,9 +1030,9 @@ RTF syntax editing and semantic conversion belong to `OfficeIMO.Rtf`. Generate R
 
 `EmailDocument.Protection` detects opaque and clear-signed S/MIME plus signed or encrypted OpenPGP/MIME wrappers. It
 retains the original artifact bytes automatically, including Outlook's complete outer `multipart/signed` attachment
-for `IPM.Note.SMIME.MultipartSigned`. `EmailSmime` creates and verifies clear/opaque S/MIME, creates and decrypts
-EnvelopedData, and supports sign-then-encrypt through an explicitly supplied security provider. `EmailPgp` verifies and
-decrypts OpenPGP, and `EmailDkim` and `EmailArc` verify transport signatures; both are described below.
+for `IPM.Note.SMIME.MultipartSigned`. `message.Security` creates and verifies clear/opaque S/MIME, creates and decrypts
+EnvelopedData, and signs before it encrypts, all through the security provider you pass. With an OpenPGP provider it verifies
+and decrypts OpenPGP. It also checks DKIM and ARC transport signatures; both are described below.
 Writing an unchanged protected document in its source format emits those bytes verbatim; an edited or cross-format
 write is blocked by default because regenerating the wrapper would invalidate its cryptographic meaning.
 
@@ -1101,15 +1095,16 @@ Other envelope profiles and older targets require an exportable RSA key and repo
 
 ## DKIM and ARC verification
 
-`EmailDkim.VerifyAsync` checks every DKIM-Signature (RFC 6376) over the exact received bytes: simple and relaxed
+`message.Security.VerifyDkimAsync` checks every DKIM-Signature (RFC 6376) over the exact received bytes: simple and relaxed
 canonicalization, oversigned `h=` lists, body hashes, `rsa-sha256` and `ed25519-sha256` (RFC 8463). `rsa-sha1` and
-RSA keys under 1024 bits are refused with a `Policy` result (RFC 8301). `EmailArc.VerifyAsync` validates the ARC chain
+RSA keys under 1024 bits are refused with a `Policy` result (RFC 8301). `VerifyArcAsync` validates the ARC chain
 (RFC 8617): complete instance sets, `cv=` values, the newest ARC-Message-Signature and every ARC-Seal.
 
 OfficeIMO does not query DNS. Supply the `selector._domainkey.domain` TXT records through `IEmailDkimKeyResolver`
 (`EmailDkimStaticKeyResolver` holds a fixed set) and the signature math through `IOfficePublicKeySignatureVerifier`,
-which `OfficeSecurityProvider` from `OfficeIMO.Security` implements. Load messages with `EmailLoadOptions.PreserveRawSource`;
-a document without its original bytes is reported as not verifiable.
+which `OfficeSecurityProvider` from `OfficeIMO.Security` implements. Load messages with `EmailLoadOptions.PreserveRawSource`:
+without its original bytes, or after a change, a message throws `InvalidOperationException` instead of a failed result.
+When you have the bytes and need no message, as on a mail server, pass them to `EmailDkim.VerifyAsync` or `EmailArc.VerifyAsync`.
 
 ```csharp
 using OfficeIMO.Email;
@@ -1119,12 +1114,12 @@ EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions 
 var keys = new EmailDkimStaticKeyResolver()
     .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq...");
 
-EmailDkimVerificationResult dkim = await EmailDkim.VerifyAsync(message, keys, OfficeSecurityProvider.Default);
+EmailDkimVerificationResult dkim = await message.Security.VerifyDkimAsync(keys, OfficeSecurityProvider.Default);
 foreach (EmailDkimSignatureResult signature in dkim.Signatures) {
     Console.WriteLine($"{signature.Domain}: {signature.Result} {signature.FailureReason}");
 }
 
-EmailArcVerificationResult arc = await EmailArc.VerifyAsync(message, keys, OfficeSecurityProvider.Default);
+EmailArcVerificationResult arc = await message.Security.VerifyArcAsync(keys, OfficeSecurityProvider.Default);
 Console.WriteLine(arc.Status);
 ```
 
@@ -1451,7 +1446,7 @@ server yet, so try the import with a test account first.
 
 ### Import a FastTransfer message into a PST
 
-Use `FastTransferMessageReader` with a single framed MS-OXCFXICS message from concatenated transfer buffers.
+Use `FastTransferMessage.Load` with a single framed MS-OXCFXICS message from concatenated transfer buffers.
 `AddFastTransferItem` writes its MAPI properties, recipient rows, attachments, and embedded messages to a Unicode PST.
 Use `ToEmailDocument()` when you need the common message projection.
 
@@ -1460,7 +1455,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using var source = File.OpenRead("message.fts");
-FastTransferMessage message = FastTransferMessageReader.Read(source);
+FastTransferMessage message = FastTransferMessage.Load(source);
 using var writer = EmailStorePstWriter.Create("transfer.pst");
 EmailStoreFolderId folder = writer.AddFolder("Imported");
 writer.AddFastTransferItem(folder, message);
@@ -1483,21 +1478,20 @@ the .NET API, the OfficeIMO CLI, and PSWriteOffice.
 
 ### Thunderbird summaries
 
-Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummaryReader` reads it without
+Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummary.Load` reads it without
 Thunderbird and returns the folder info and one typed row per message:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-ThunderbirdSummary summary = ThunderbirdSummaryReader.Read("Inbox.msf");
+ThunderbirdSummary summary = ThunderbirdSummary.Load("Inbox.msf");
 Console.WriteLine($"{summary.FolderInfo?.Name}: {summary.FolderInfo?.MessageCount} messages");
 foreach (ThunderbirdSummaryMessage message in summary.Messages) {
     Console.WriteLine($"{message.Key} {message.Date:u} {message.Sender} {message.Subject} read={message.IsRead}");
 }
 ```
 
-Every table and row is also available through `summary.Tables` with raw cells. Parsing is bounded by
-`ThunderbirdSummaryReaderOptions`; malformed data raises `OfficeInvalidFileException` with the byte offset
+Parsing is bounded by `ThunderbirdSummaryLoadOptions`; malformed data raises `OfficeInvalidFileException` with the byte offset
 and line. A trailing transaction group without an end marker, left by an interrupted write, is ignored and reported
 as a `THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE` warning in `summary.Diagnostics`, so check the diagnostics when a
 complete summary matters. The summary is an index only: message bodies stay in the sibling mbox file.
@@ -1551,6 +1545,7 @@ Read the mail of a local Notes or Domino database without Notes installed. The N
 usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using EmailStore source = EmailStore.Open("mail/jdoe.nsf");
@@ -1733,13 +1728,13 @@ does not reference AngleSharp or another HTML engine.
 
 ## Inspect local email data
 
-`OfficeIMO.Email.Data.EmailDataInspector` reports metadata through the existing artifact readers:
+`EmailDataArtifact.Inspect` in `OfficeIMO.Email.Data` reports metadata through the existing artifact readers:
 
 ```csharp
 using OfficeIMO.Email.Data;
 
-EmailDataInspectionReport report = EmailDataInspector.Inspect("message.eml",
-    new EmailDataInspectionOptions { MaxSamples = 32 });
+using EmailDataArtifact file = EmailDataArtifact.Open("message.eml", EmailDataOpenOptions.CreateForInspection());
+EmailDataInspectionReport report = file.Inspect(new EmailDataInspectionOptions { MaxSamples = 32 });
 foreach (EmailDataBodyAlternative body in report.Bodies)
     Console.WriteLine($"{body.Kind}: {body.CharacterCount} UTF-16 units; charset {body.DeclaredCharset}");
 ```
@@ -1753,9 +1748,9 @@ Store and OAB inspection reports catalogs and declared counts without projecting
 entries. ICS/VCF inspection reports parsed root counts; use those format owners' `Validate()` operations for
 semantic validation. These reports do not promise completeness beyond the selected owner's catalog or read policy.
 
-The default inspection profile bounds individual messages and decoded properties to 16 MiB, store files to
-4 GiB and 10,000 items, and OAB components to 64 MiB. `OpenOptions` supplies explicit owner-specific policies;
-the overload accepting an existing `EmailDataOpenResult` keeps the caller's read policy and resource ownership.
+`EmailDataOpenOptions.CreateForInspection` bounds individual messages and decoded properties to 16 MiB, store files to
+4 GiB and 10,000 items, and OAB components to 64 MiB. Change the returned options for
+other limits, or inspect a file that is already open with your own.
 Sample truncation and a bounded signature-header scan are visible in the report. Install `OfficeIMO.Email.Html`
 for the optional HTML safety adapter. Inspection does not access the network, discover certificates, decrypt,
 verify signatures, follow linked attachments or change the source.
