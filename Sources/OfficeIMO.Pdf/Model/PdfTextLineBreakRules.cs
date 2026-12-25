@@ -2,7 +2,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Where imported text may end a line inside a word: after which dashes, and which characters may not start the next line.</summary>
 internal sealed class PdfTextLineBreakRules {
-    /// <summary>Hyphens, dashes and zero-width spaces end a line whatever stands around them, as in Microsoft Word.</summary>
+    /// <summary>Hyphens, dashes, en, em and four-per-em spaces and zero-width spaces end a line whatever stands around them, as in Microsoft Word.</summary>
     internal static readonly PdfTextLineBreakRules Default = new("-\u2010\u2012\u2013\u2014", string.Empty);
 
     /// <summary>
@@ -24,6 +24,12 @@ internal sealed class PdfTextLineBreakRules {
 
     /// <summary>Characters that stay on the line of the dash before them.</summary>
     internal string NotAtLineStart { get; }
+
+    /// <summary>What a line does with its East Asian punctuation marks to end one character later.</summary>
+    internal PdfPunctuationFit Punctuation { get; private set; }
+
+    internal PdfTextLineBreakRules WithPunctuation(PdfPunctuationFit punctuation) =>
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation };
 
     /// <summary>Whether a line can end before a character of the text because of the one that precedes it.</summary>
     internal bool BreaksBetween(char before, string text, int index) => BreaksBetween(before, text, index, this);

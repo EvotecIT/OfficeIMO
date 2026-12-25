@@ -1,18 +1,6 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>The runs that hold the start and the end of the last word, or -1 when something other than text ends the paragraph.</summary>
-    private static (int Start, int End) FindFinalWordRuns(IReadOnlyList<PdfTextRun> runs, (char Before, char After)[]? neighbors) {
-        int end = runs.Count - 1;
-        while (end >= 0 && runs[end].InlineElement == null && string.IsNullOrWhiteSpace(runs[end].Text)) end--;
-        if (end < 0 || runs[end].InlineElement != null) return (-1, -1);
-        int start = end;
-        // The word goes on into the run before for as long as nothing in this one ends it.
-        while (start > 0 && runs[start - 1].InlineElement == null &&
-            FindWordSeparator(start == end ? runs[start].Text.TrimEnd() : runs[start].Text ?? string.Empty, 0, neighbors?[start]) < 0) start--;
-        return (start, end);
-    }
-
     /// <summary>
     /// The characters around the spaces that each run starts and ends with, which can lie in other runs, or null when the text
     /// has no no-break space. Something other than text counts as a tab.
@@ -63,17 +51,6 @@ internal static partial class PdfWriter {
         string text = run.TrimEnd(' ');
         return KeepsSpacesTogether(text.Length == 0 ? runBefore : text[text.Length - 1], after);
     }
-
-    private static bool IsWhiteSpaceFrom(string text, int start) {
-        for (int index = start; index < text.Length; index++)
-            if (!char.IsWhiteSpace(text[index])) return false;
-        return true;
-    }
-
-    /// <summary>Whether only spaces follow the word read up to <paramref name="next"/>, which may end in a later run.</summary>
-    private static bool IsFinalWord((int Start, int End) finalWordRuns, int run, string text, int next, bool continues) =>
-        run >= finalWordRuns.End ? finalWordRuns.End >= 0 && IsWhiteSpaceFrom(text, next)
-            : continues && run >= finalWordRuns.Start;
 
     /// <summary>
     /// Chooses between a legal expanded prefix and a feasible compressed whole-word candidate

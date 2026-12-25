@@ -30,8 +30,7 @@ internal static partial class PdfWriter {
     private static (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) WrapRichRunsGeneral(System.Collections.Generic.IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, double? firstLineOriginOffsetPts, double tabStopWidth, PdfCreateOptions? options, System.Collections.Generic.IReadOnlyList<PdfTabStop>? tabStops = null, Func<int, double, double, double, (double Width, double Origin, double Gap)>? lineLayout = null, double? minimumLineHeight = null, PdfLineSpacing? lineSpacing = null, PdfTextWhitespaceMode? textWhitespaceMode = null, RichWrapPurpose purpose = RichWrapPurpose.Layout, double? inlineRuleWidth = null, double? firstLineInlineRuleWidth = null, PdfJustificationMode? wordJustificationMode = null, RichRowLayout? rowLayout = null, bool runsNormalized = false, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfTextWhitespaceMode whitespaceMode = textWhitespaceMode ?? options?.TextWhitespaceMode ?? PdfTextWhitespaceMode.Collapse;
-        bool compressFinalWordOnly = !wordJustificationMode.HasValue && options?.CompressLastJustifiedLine == true;
-        bool compressWordSpaces = (wordJustificationMode.HasValue || compressFinalWordOnly) && purpose == RichWrapPurpose.Layout;
+        bool compressWordSpaces = wordJustificationMode.HasValue && purpose == RichWrapPurpose.Layout;
         double fixedCompression = compressWordSpaces ? Math.Max(0D, options?.WordJustificationOverflowEms ?? 0D) * fontSize : 0D;
         var rowComposition = rowLayout == null ? null : new RichRowComposition(rowLayout);
         (double Width, double Origin, double Gap)? ResolveCurrentFrame(int index, double completed,
@@ -49,8 +48,6 @@ internal static partial class PdfWriter {
         // Where a word wider than the line starts and breaks follows Word only for text laid out as Word lays it out.
         bool followsWordLines = preserveWhitespace && options?.UseFontUnitTextLayout == true;
         var runNeighbors = followsWordLines ? FindNoBreakSpaceNeighbors(effectiveRuns) : null;
-        (int Start, int End) finalWordRuns = compressFinalWordOnly ? FindFinalWordRuns(effectiveRuns, runNeighbors) : (-1, -1);
-        bool atFinalWord = false;
         var runKerning = new RichRunKerning(options);
         PdfTextRun? currentTextRun = null;
         var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options, runNeighbors);
@@ -147,15 +144,15 @@ internal static partial class PdfWriter {
             (tabPastLineEndLine == lines.Count - 1 ? tabPastLineEnd : 0D);
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
         double MinimumLineWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) => compressWordSpaces
-            ? naturalWidth - LineCompression(MeasureWordCompressionCapacity(candidate)) : naturalWidth;
-        double LineCompression(double spaceCapacity) => compressFinalWordOnly && !atFinalWord ? 0D : EffectiveWordCompression(spaceCapacity, fixedCompression);
+            ? naturalWidth - LineCompression(MeasureWordCompressionCapacity(candidate, options)) : naturalWidth;
+        double LineCompression(double spaceCapacity) => EffectiveWordCompression(spaceCapacity, fixedCompression);
         double CompressionCandidateCapacity(RichSeg probe, IReadOnlyList<RichSeg>? continuation) {
             bool includeLeading = lines[lines.Count - 1].Count > 0 || preserveWhitespace || pendingLeadingIsTab;
             return MeasureWordCompressionCandidateCapacity(lines[lines.Count - 1],
                 includeLeading ? pendingSpaceFragments : Array.Empty<PendingSpaceFragment>(),
                 includeLeading ? pendingLeadingAdvance : 0D, includeLeading ? pendingLeadingSpaceCount : 0,
                 pendingLeadingIsTab, pendingLeadingIsExpandable, includeLeading && pendingLeadingIsOrdinarySpace,
-                pendingLeadingTabAlignment, probe, continuation);
+                pendingLeadingTabAlignment, probe, continuation, options);
         }
         double MinimumCandidateWidth(RichSeg? probe, IReadOnlyList<RichSeg>? continuation, double naturalWidth) =>
             compressWordSpaces ? naturalWidth - LineCompression(CompressionCandidateCapacity(probe!, continuation)) : naturalWidth;
@@ -355,11 +352,12 @@ internal static partial class PdfWriter {
 
         // The spaces of a justified line shrink for part of a word as they do for a whole one.
         double HyphenationCompression(RichSeg? probe) => currentRunHyphenation == null || !compressWordSpaces ? 0D
-            : LineCompression(probe == null ? MeasureWordCompressionCapacity(lines[lines.Count - 1]) : CompressionCandidateCapacity(probe, null));
+            : LineCompression(probe == null ? MeasureWordCompressionCapacity(lines[lines.Count - 1], options) : CompressionCandidateCapacity(probe, null));
 
         // The part of a word up to its own hyphen or dash is weighed like a whole word: the spaces of a justified line shrink
         // to take it unless ending the line one break earlier stretches them less.
         double DashBreakCompression(RichSeg? probe, double available, bool continuesWord, Func<double, (int Consumed, double Width)> findBreak) {
+            if (probe != null && FitsPunctuation(probe.Text)) return 0D;
             if (currentRunHyphenation != null) return HyphenationCompression(probe);
             if (!compressWordSpaces || !preserveWhitespace || probe == null || available <= 0D && !continuesWord || wordJustificationMode != PdfJustificationMode.Words) return 0D;
             double capacity = CompressionCandidateCapacity(probe, null), compression = LineCompression(capacity);
@@ -399,6 +397,31 @@ internal static partial class PdfWriter {
             double preferred = line.Skip(WordCompressionStart(line)).Sum(WordPreferredExpansionCapacity) + pendingLeadingAdvance / 2D;
             return PreferExpansion(available - width, preferred, wordWidth - available, capacity) ? consumed : null;
         }
+
+        // Whether the marks of the current run's text can make room at the line end.
+        bool FitsPunctuation(string text) => purpose == RichWrapPurpose.Layout && options != null && text.Length > 0 &&
+            CurrentPunctuation() is var punctuation && punctuation != PdfPunctuationFit.None &&
+            (wordJustificationMode.HasValue || punctuation.HasFlag(PdfPunctuationFit.AnyAlignment)) &&
+            (text.Any(character => IsEastAsianText(character) || IsCompressibleMark(character)) || EndsWithEastAsianWord(lines[lines.Count - 1]));
+
+        // Latin text goes by the East Asian text it follows without a space.
+        PdfPunctuationFit CurrentPunctuation() => ((currentRunBreakRules?.Punctuation ?? PdfPunctuationFit.None) | (PrecedingBreakRules()?.Punctuation ?? PdfPunctuationFit.None)) &
+            ~(PdfPunctuationFit.Spaces | PdfPunctuationFit.BalancedSpaces);
+
+        bool EndsWithEastAsianWord(List<RichSeg> line) => !pendingLeadingSeparator && GetUnfinishedWord(line).Any(IsEastAsianText);
+
+        // An older layout that squeezes its spaces adds words until the line is full without weighing how far it would stretch.
+        bool WeighsExpansion() => currentRunBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.Spaces) != true;
+
+        Func<string, double> PunctuationFitMeasure(string text, bool startsLine, Func<string, double> measure) {
+            RichSeg style = CreateRunKerningProbe(text.Substring(0, 1), currentTextRun!, baseFont, fontSize, options);
+            PunctuationRoom room = startsLine ? default : MeasurePunctuationRoom(lines[lines.Count - 1], text, CurrentPunctuation(), compressWordSpaces, options!);
+            PdfPunctuationFit punctuation = CurrentPunctuation();
+            return part => MeasurePunctuationFit(part, style, punctuation, room, measure, options!);
+        }
+
+        bool FitsPunctuationOnLine(List<RichSeg> line) => purpose == RichWrapPurpose.Layout &&
+            line.Any(segment => segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.AnyAlignment) == true);
 
         PdfTextLineBreakRules? PrecedingBreakRules() => lines[lines.Count - 1] is { Count: > 0 } line ? line[line.Count - 1].LineBreakRules : null;
 
@@ -940,7 +963,7 @@ internal static partial class PdfWriter {
                 leadingDecorationColor: currentRunUnderlineColor, leadingDecorationFontSize: currentRunDecorationFontSize,
                 leadingDecorationTextRise: currentRunDecorationTextRise, leadingStrikethroughStyle: currentRunStrikethroughStyle,
                 horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, sourceText: currentTextRun?.SourceText, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBox: currentTextRun?.ScriptLineBox ?? default,
-                footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true) : null;
+                footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true) { LineBreakRules = currentRunBreakRules } : null;
             if (whitespaceFootnote && currentSpaceStyle != null) {
                 int index = invisibleFootnoteAnchors!.Count - 1;
                 var anchor = invisibleFootnoteAnchors[index];
@@ -1079,7 +1102,6 @@ internal static partial class PdfWriter {
                     hadNewline = text[nextWs] == '\n';
                     idx = nextWs + 1;
                 }
-                if (compressFinalWordOnly) atFinalWord = IsFinalWord(finalWordRuns, runIndex, text, idx, nextWs < 0);
                 double tokenW = MeasureRichText(token, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                 var continuation = nextWs < 0 && runIndex + 1 < effectiveRuns.Count ? wordContinuations[runIndex + 1] : default;
                 // Only kerning and word-space compression read the probe; boundaries need kern on both sides.
@@ -1152,17 +1174,18 @@ internal static partial class PdfWriter {
                 // Stateful frame callbacks cannot be replayed to compare alternatives. In a
                 // fixed frame, keep selection separate from feasibility and source consumption.
                 // A fixed squeeze allowance (WordPerfect justification) takes any word it fits rather than weighing expansion.
-                bool preferEarlierWordBreak = wordJustificationMode == PdfJustificationMode.Words && lineLayout == null && fixedCompression <= 0D &&
+                bool preferEarlierWordBreak = (wordJustificationMode == PdfJustificationMode.Words || !WeighsExpansion()) && lineLayout == null && fixedCompression <= 0D &&
                     completeWordFits && pendingLeadingSeparator && pendingLeadingIsOrdinarySpace && !pendingLeadingIsTab &&
                     wordWidth <= maxWidthPts + RichTextWidthTolerance &&
-                    PreferWordExpansionBreak(trialLine, completeWordCapacity!.Value, lineWidth, completeWordNaturalWidth, CurrentMaxWidth());
+                    (WeighsExpansion() ? PreferWordExpansionBreak(trialLine, completeWordCapacity!.Value, lineWidth, completeWordNaturalWidth, CurrentMaxWidth())
+                        : lineWidth > CurrentMaxWidth() + RichTextWidthTolerance && trialLine.Any(IsLineTextSegment));
                 (int Consumed, double Width) FindOwnDash(double available) => FindDashBreakAcrossRuns(token, tokenW, continuation.Parts, available, string.Empty,
                     part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
                     options, currentRunBreakRules, cancellationToken);
                 if (pendingLeadingSeparator) {
                     double ownRoom = CurrentMaxWidth() + RichTextWidthTolerance - lineWidth - candidateLeading;
                     charactersToLineEnd = completeWordFits && preserveWhitespace && currentRunHyphenation == null && wordWidth > ownRoom &&
-                        wordJustificationMode == PdfJustificationMode.Words && lineLayout == null && fixedCompression <= 0D &&
+                        wordJustificationMode == PdfJustificationMode.Words && WeighsExpansion() && lineLayout == null && fixedCompression <= 0D &&
                         pendingLeadingIsOrdinarySpace && !pendingLeadingIsTab && trialLine.Any(IsLineTextSegment) &&
                         wordWidth <= maxWidthPts + RichTextWidthTolerance && options?.SplitWordsAtLineEnd != false
                             ? FindPreferredDash(tokenProbe!, ownRoom, wordWidth, completeWordCapacity!.Value, FindOwnDash) : null;
@@ -1260,12 +1283,15 @@ internal static partial class PdfWriter {
                 bool continuesOversizedWord = oversizedWordContinuation && !pendingLeadingSeparator && lastLine.Count > 0;
                 oversizedWordContinuation |= !completeWordFits && wordWidth > Math.Min(wordCapacity, maxWidthPts) + RichTextWidthTolerance;
                 double continuationBoundary = continuesOversizedWord ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
+                double MeasureToken(string part) => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
+                // The room text needs at the line end, where punctuation marks can give way.
+                Func<string, double> MeasureAtLineEnd(string text) => FitsPunctuation(text) ? PunctuationFitMeasure(text, startsLine: false, MeasureToken) : MeasureToken;
                 // East Asian text without spaces is one long word here. The line ends before a run when it may end there and
                 // the text up to the next break, which can lie in a later run, does not fit.
                 if (continuesOversizedWord && options?.BreaksBetweenIdeographs == true && token.Length > 0 &&
                     StartsBreakThatOverflows(GetUnfinishedWord(lastLine), token, tokenW, continuation.Parts,
                         currentMaxWidth + RichTextWidthTolerance - lineWidth - continuationBoundary,
-                        part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing))) {
+                        MeasureAtLineEnd(token))) {
                     StartNewLine();
                     lastLine = lines[lines.Count - 1];
                     currentMaxWidth = CurrentMaxWidth();
@@ -1488,20 +1514,25 @@ internal static partial class PdfWriter {
                 needed = lastLine.Count == 0
                     ? (pendingLeadingIsTab || preserveWhitespace ? pendingLeadingAdvance + wrappingWidth : wrappingWidth)
                     : pendingLeadingAdvance + wrappingWidth;
+                bool fitsPunctuation = FitsPunctuation(token);
+                Func<string, double> measureAtEnd = fitsPunctuation ? MeasureAtLineEnd(token) : MeasurePart;
+                // The marks of the line make room for all of the text.
+                bool fitsWithMarks = fitsPunctuation && continuation.Width <= 0D && !pendingLeadingIsTab && measureAtEnd(token) <= partAvailable;
                 (int Consumed, double Width) FindTokenBreak(double available) => TrySplitTokenAtLineEnd(token, available, options,
-                    whitespaceMode == PdfTextWhitespaceMode.Preserve, MeasurePart, out _, out double width, out int consumed, out _,
+                    whitespaceMode == PdfTextWhitespaceMode.Preserve, measureAtEnd, out _, out double width, out int consumed, out _,
                     null, wordStart, unfinishedWord, currentRunBreakRules, cancellationToken) ? (consumed, width) : (0, 0D);
                 // A word that overflows the line end wraps at its last fitting Unicode line-break
                 // opportunity (hyphen, solidus, CJK boundary) or opt-in hyphenation point, unless the
                 // options keep a word that fits a fresh line whole.
                 completeWordOverflows &= ReferenceEquals(lastLine, trialLine);
-                if ((completeWordOverflows || acrossRunsBreak > 0 || MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) &&
+                if (!fitsWithMarks && (completeWordOverflows || acrossRunsBreak > 0 || MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) &&
                     (lastLine.Count > 0 || acrossRunsBreak > 0)
                     && token.Length > 1 && acrossRunsBreak < token.Length && (continuation.Width <= 0D || acrossRunsBreak > 0) && !pendingLeadingIsTab
                     && (options?.SplitWordsAtLineEnd != false || wrappingWidth > maxWidthPts + RichTextWidthTolerance)
                     && TrySplitTokenAtLineEnd(token, partAvailable + DashBreakCompression(tokenProbe, partAvailable, continuesWord, FindTokenBreak), options,
-                        whitespaceMode == PdfTextWhitespaceMode.Preserve, MeasurePart,
+                        whitespaceMode == PdfTextWhitespaceMode.Preserve, measureAtEnd,
                         out string splitHead, out double splitHeadWidth, out int splitConsumed, out bool splitAddsHyphen, LineEndHyphenation(), wordStart, unfinishedWord, currentRunBreakRules, cancellationToken)) {
+                    if (fitsPunctuation) splitHeadWidth = MeasurePart(splitHead);
                     bool splitLeadingSpace = pendingLeadingSeparator && lineWidth != 0D;
                     double splitLeadingAdvance = splitLeadingSpace ? pendingLeadingAdvance : 0D;
                     lastLine.Add(new RichSeg(splitHead, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, splitHeadWidth, splitLeadingSpace, splitLeadingAdvance, pendingLeadingIsExpandable, PdfTabLeaderStyle.None, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, sourceText: currentTextRun?.SourceText, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBox: currentTextRun?.ScriptLineBox ?? default, footnoteReference: currentTextRun?.FootnoteReference, leadingUnderlineStyle: splitLeadingSpace ? pendingLeadingUnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, leadingDecorationColor: pendingLeadingDecorationColor, leadingDecorationFontSize: pendingLeadingDecorationFontSize, leadingDecorationTextRise: pendingLeadingDecorationTextRise, leadingStrikethroughStyle: pendingLeadingStrikethroughStyle, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: splitLeadingSpace && pendingLeadingIsOrdinarySpace));
@@ -1522,7 +1553,7 @@ internal static partial class PdfWriter {
                     needed = tokenW;
                     currentMaxWidth = CurrentMaxWidth();
                 }
-                if (((preferEarlierWordBreak || completeWordOverflows && acrossRunsBreak < token.Length) && ReferenceEquals(lastLine, trialLine) ||
+                if (!fitsWithMarks && ((preferEarlierWordBreak || completeWordOverflows && acrossRunsBreak < token.Length) && ReferenceEquals(lastLine, trialLine) ||
                      MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) && lastLine.Count > 0
                     && (token.Length > 0 || whitespaceMode != PdfTextWhitespaceMode.Preserve)) {
                     if (pendingLeadingAdvance > 0D) {
@@ -1635,9 +1666,10 @@ internal static partial class PdfWriter {
 
         List<PdfTextTokenChunk>? PlanLongTokenChunks(string token, int[] breakpoints,
             Func<string, double> measure, bool allowFinalOverflow = false, bool appendHyphen = false,
-            double? firstChunkWidth = null) {
+            double? firstChunkWidth = null, Func<string, double>? measureAfterLine = null) {
             double available = firstChunkWidth ?? Math.Max(0D, CurrentMaxWidth() - lineWidth);
-            Func<string, double>? firstChunkBoundary = lines[lines.Count - 1].Count > 0 ? MeasureLongTokenBoundary : null;
+            Func<string, double>? firstChunkBoundary = lines[lines.Count - 1].Count == 0 ? null
+                : measureAfterLine == null ? MeasureLongTokenBoundary : part => MeasureLongTokenBoundary(part) + measureAfterLine(part) - measure(part);
             var chunks = TryBuildTokenChunks(token, breakpoints, measure, available, maxWidthPts,
                 allowFinalOverflow, firstChunkBoundary, appendHyphen, allowSingleChunk: true,
                 cancellationToken: cancellationToken);
@@ -2049,11 +2081,17 @@ internal static partial class PdfWriter {
                 allowCjkBreaks: true, cancellationToken).ToArray();
             double MeasurePart(string part) => MeasureRichText(part, font, currentRunNamedFont, runFontSize, baseline,
                 options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-            var chunks = PlanLongTokenChunks(token, opportunities, MeasurePart, firstChunkWidth: firstChunkWidth);
+            bool fitsPunctuation = FitsPunctuation(token);
+            Func<string, double> measureAtEnd = fitsPunctuation ? PunctuationFitMeasure(token, startsLine: true, MeasurePart) : MeasurePart;
+            var chunks = PlanLongTokenChunks(token, opportunities, measureAtEnd, firstChunkWidth: firstChunkWidth,
+                measureAfterLine: fitsPunctuation && lines[lines.Count - 1].Count > 0 ? PunctuationFitMeasure(token, startsLine: false, MeasurePart) : null);
 
             if (chunks == null) {
                 return false;
             }
+
+            // A chunk was chosen for the room it needs; the line holds its own width.
+            if (fitsPunctuation) chunks = chunks.ConvertAll(planned => new PdfTextTokenChunk(planned.Text, MeasurePart(planned.Text)));
 
             int consumed = 0;
             int nextBreakpoint = 0;
@@ -2091,10 +2129,11 @@ internal static partial class PdfWriter {
                 }
                 int measuredEnd = consumed;
                 Func<string, double>? boundary = lines[lines.Count - 1].Count > 0 ? MeasureLongTokenBoundary : null;
-                if (!TrySelectTokenChunk(token, opportunities, MeasurePart, Math.Max(0D, CurrentMaxWidth() - lineWidth),
+                if (!TrySelectTokenChunk(token, opportunities, measureAtEnd, Math.Max(0D, CurrentMaxWidth() - lineWidth),
                     boundary, appendHyphen: false, allowFinalOverflow: false,
                     ref measuredEnd, ref nextBreakpoint, ref continuationWork, cancellationToken, out chunk))
                     throw new System.IO.InvalidDataException("A Unicode token could not continue within its resolved text interval or work budget.");
+                if (fitsPunctuation) chunk = new PdfTextTokenChunk(chunk.Text, MeasurePart(chunk.Text));
             }
 
             return true;

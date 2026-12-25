@@ -55,7 +55,6 @@ public sealed partial class PdfCreateOptions {
             KeepLastUnstableAnchoredPictureLayout = KeepLastUnstableAnchoredPictureLayout,
             LineSpaceMayRunIntoFootnotes = LineSpaceMayRunIntoFootnotes,
             WordJustificationOverflowEms = WordJustificationOverflowEms,
-            CompressLastJustifiedLine = CompressLastJustifiedLine,
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
             PageLabelPrefix = PageLabelPrefix,

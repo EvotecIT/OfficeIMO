@@ -109,11 +109,6 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal double WordJustificationOverflowEms { get; set; }
 
-    /// <summary>
-    /// Lets the last line of a justified paragraph compress its spaces to take the paragraph's final word, in a layout
-    /// where the lines before it only stretch theirs.
-    /// </summary>
-    internal bool CompressLastJustifiedLine { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
