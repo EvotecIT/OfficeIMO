@@ -44,6 +44,23 @@ public partial class Word {
         Assert.Equal(new[] { 1, expected, 2, 2 }, new[] { Page("NOTE1"), Page("NOTED"), Page("AFTER"), Page("NOTE2") });
     }
 
+    // The paragraph that ends the first section follows a page break. The next section is continuous but on other paper, so it
+    // starts a page anyway. An empty mark then needs no page of its own; one with text does.
+    [Theory]
+    [InlineData("", 2)]
+    [InlineData("<w:r><w:t>MARK</w:t></w:r>", 3)]
+    public void SaveAsPdf_EmptySectionMarkAfterAPageBreakLeavesNoBlankPageBeforeOtherPaper(string content, int pages) {
+        const string margins = "<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t>FIRST</w:t></w:r><w:r><w:br w:type=\"page\"/></w:r></w:p>" +
+            "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/>" + margins + "</w:sectPr></w:pPr>" + content + "</w:p><w:p><w:r><w:t>LAST</w:t></w:r></w:p>",
+            sectionXml: "<w:type w:val=\"continuous\"/><w:pgSz w:w=\"15840\" w:h=\"12240\" w:orient=\"landscape\"/>" + margins);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+
+        Assert.Equal(pages, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(pages).GetWords(), word => word.Text == "LAST");
+    }
+
     // With the option that keeps the tab after a number off the text indent, custom stops come first. Without one, the
     // nearer of the text indent and the next default stop counts, here 90 and 72 points into the text area for a number at 54.
     [Theory]

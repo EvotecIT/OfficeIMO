@@ -157,11 +157,19 @@ public static partial class WordPdfConverterExtensions {
         return NextNativeSectionStartsOnNewPage(node);
     }
 
-    /// <summary>A section's own type says how it starts, so the following section's properties decide.</summary>
+    /// <summary>
+    /// A section's own type says how it starts, so the following section's properties decide. A continuous section on
+    /// paper of another size cannot share the page either.
+    /// </summary>
     private static bool NextNativeSectionStartsOnNewPage(OfficeXmlNode sectionParagraph) {
+        OfficeXmlNode endingSize = sectionParagraph.WChild("pPr").WChild("sectPr").WChild("pgSz");
         for (OfficeXmlNode next = sectionParagraph.NextSibling; !next.IsNone; next = next.NextSibling) {
             OfficeXmlNode sectionProperties = next.IsW("sectPr") ? next : next.IsW("p") ? next.WChild("pPr").WChild("sectPr") : default;
-            if (sectionProperties.Exists) return sectionProperties.WChild("type").WAttr("val") is null or "nextPage";
+            if (!sectionProperties.Exists) continue;
+            OfficeXmlNode size = sectionProperties.WChild("pgSz");
+            return sectionProperties.WChild("type").WAttr("val") is null or "nextPage" ||
+                sectionProperties.WChild("type").WAttr("val") == "continuous" &&
+                (size.WAttr("w") != endingSize.WAttr("w") || size.WAttr("h") != endingSize.WAttr("h"));
         }
         return false;
     }
