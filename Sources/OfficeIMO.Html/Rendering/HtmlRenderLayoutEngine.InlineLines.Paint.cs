@@ -36,7 +36,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = 0; index < mergedLines.Length; index++) mergedLines[index] = MergeAdjacentInlineSegments(lines[index].Segments);
         IReadOnlyList<IReadOnlyList<InlineSegment>>? resolvedBidiLines = ResolveInlineParagraphSegments(
             mergedLines,
-            paragraphStyle.Direction);
+            paragraphStyle.Direction,
+            index => lines[index].HasForcedBreak);
 
         if (floatPlacements != null) {
             foreach (InlineFloatPlacement placement in floatPlacements) {
@@ -144,6 +145,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     double boxBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
                     AddGeneratedInlineBoxPaint(current, segment.Run, lineY + boxBaseline + segment.Run.Style.BaselineOffset, visuals, ownedVisuals, formattingContainer);
                 }
+                if (segment.Run.IsBidiBoundary) continue;
                 if (segment.Run.RunningStringElement != null) {
                     runningStringAssignments.AddRange(ResolveRunningStringAssignments(
                         segment.Run.RunningStringElement,
@@ -396,7 +398,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 });
             }
 
-            flowY = Math.Max(flowY, lineY + lineHeight);
+            flowY = Math.Max(flowY, Math.Max(lineY + lineHeight, lines[lineIndex].ClearedBottom));
             IReadOnlyList<InlineSegment> mergedLine = mergedLines[lineIndex];
             for (int index = 0; index < mergedLine.Count; index++)
                 logicalCharacters = Math.Max(logicalCharacters, mergedLine[index].LogicalEndProgress);

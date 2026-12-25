@@ -9,7 +9,10 @@ param(
     [ValidateSet('', 'net10.0')]
     [string] $TargetFramework = '',
     [ValidateSet('all', 'libraries', 'iwork', 'surfaces', 'tool', 'studio')]
-    [string] $ScenarioGroup = 'all'
+    [string] $ScenarioGroup = 'all',
+    # Skips the managed analyzers for the shared libraries. Use it only when another check analyzes OfficeIMO.slnx.
+    # The smoke applications keep their analyzers, and the native compiler still reports its own warnings.
+    [switch] $LibrariesAnalyzedSeparately
 )
 
 $ErrorActionPreference = 'Stop'
@@ -72,8 +75,14 @@ if ($scenarios.Count -eq 0) {
     throw 'The requested NativeAOT scenario selection is empty.'
 }
 
+$analyzedProjects = @(if ($LibrariesAnalyzedSeparately) {
+    ([xml] (Get-Content -LiteralPath (Join-Path $RepositoryRoot 'OfficeIMO.slnx') -Raw)).SelectNodes('//Project/@Path') |
+        ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Value.Replace('\', '/')) }
+})
+
 $artifactRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("OfficeIMO-AotValidation-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $artifactRoot -Force | Out-Null
+$parallelBuilds = [Math]::Min(4, [Environment]::ProcessorCount)
 $results = [System.Collections.Generic.List[object]]::new()
 $failures = [System.Collections.Generic.List[string]]::new()
 
@@ -120,27 +129,34 @@ try {
         $sdkArtifactsPath = Join-Path $artifactRoot ($scenarioDefinition.id + '-sdk')
 
         Write-Host "[$($scenarioDefinition.id)] restore and publish NativeAOT in isolated SDK state" -ForegroundColor Cyan
-        $publishArguments = [System.Collections.Generic.List[string]]::new()
         # Keep each isolated graph in foreground compiler processes so completed
         # scenarios do not leave build servers competing with the next publisher.
-        @('publish', $projectPath, '--configuration', $Configuration, '--runtime', $RuntimeIdentifier, '--artifacts-path', $sdkArtifactsPath, '--output', $publishPath,
-            '--disable-build-servers', '-m:1', '-nodeReuse:false', '-p:UseSharedCompilation=false') |
-            ForEach-Object { $publishArguments.Add($_) }
+        $sharedArguments = @($projectPath, '--configuration', $Configuration, '--runtime', $RuntimeIdentifier, '--artifacts-path', $sdkArtifactsPath,
+            '--disable-build-servers', '-nodeReuse:false', '-p:UseSharedCompilation=false')
         if ($scenarioDefinition.targetFramework) {
-            $publishArguments.Add('--framework')
-            $publishArguments.Add([string] $scenarioDefinition.targetFramework)
+            $sharedArguments += @('--framework', [string] $scenarioDefinition.targetFramework)
         }
         if ($scenarioDefinition.aotValidation) {
-            $publishArguments.Add('-p:AotValidation=true')
+            $sharedArguments += '-p:AotValidation=true'
+        }
+        if ($LibrariesAnalyzedSeparately) {
+            $sharedArguments += '-p:OfficeIMOAnalyzedSeparately=true'
         }
 
+        # Compile the libraries side by side. The native compiler needs most of a runner's memory,
+        # so it runs in its own command after the parallel build processes have exited.
         $publishOutput = [System.Collections.Generic.List[string]]::new()
-        & dotnet @publishArguments 2>&1 | ForEach-Object {
-            $publishLine = [string] $_
-            $publishOutput.Add($publishLine)
-            # Preserve compiler progress and diagnostics even if the runner exits
-            # before this publish can produce its final JSON receipt.
-            Write-Host $publishLine
+        foreach ($command in @(
+                @('build', "-m:$parallelBuilds"),
+                @('publish', '-m:1', '--no-build', '--output', $publishPath))) {
+            & dotnet $command[0] @sharedArguments @($command | Select-Object -Skip 1) 2>&1 | ForEach-Object {
+                $publishLine = [string] $_
+                $publishOutput.Add($publishLine)
+                # Preserve compiler progress and diagnostics even if the runner exits
+                # before this publish can produce its final JSON receipt.
+                Write-Host $publishLine
+            }
+            if ($LASTEXITCODE -ne 0) { break }
         }
         $publishExit = $LASTEXITCODE
         $diagnosticCodes = @([regex]::Matches(($publishOutput -join "`n"), '\b(?:IL|NETSDK|CS)\d{4}\b') |
@@ -178,6 +194,16 @@ try {
             }
             $status = if ($runExit -eq 0) { 'passed' } else { 'runtime-failed' }
             $runOutput | ForEach-Object { Write-Host $_ }
+
+            if ($LibrariesAnalyzedSeparately) {
+                # A library outside the solution would compile here without analyzers and be analyzed nowhere else.
+                $unanalyzed = @(Get-ChildItem -LiteralPath (Join-Path $sdkArtifactsPath 'obj') -Directory |
+                    Where-Object { $_.Name -like 'OfficeIMO*' -and $_.Name -notlike '*.AotSmoke' -and $_.Name -notin $analyzedProjects } |
+                    ForEach-Object Name)
+                if ($unanalyzed.Count -gt 0) {
+                    $failures.Add("$($scenarioDefinition.id): add these projects to OfficeIMO.slnx so their code is analyzed: $($unanalyzed -join ', ')")
+                }
+            }
         } else {
             $status = 'publish-blocked'
             $publishOutput | Where-Object { $_ -match '\b(?:IL|NETSDK|CS)\d{4}\b|:\s+error\s+' } | Select-Object -Unique | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }

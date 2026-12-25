@@ -45,13 +45,14 @@ public static partial class ExcelOdsConverterExtensions {
                     skippedColumns += Math.Max(0, column.EndIndex - Math.Max(effective.MaxColumns + 1, column.StartIndex) + 1L);
                     truncated = true;
                 }
+                int first = Math.Max(1, column.StartIndex);
                 int last = Math.Min(column.EndIndex, effective.MaxColumns);
-                for (int index = Math.Max(1, column.StartIndex); index <= last; index++) {
-                    OdsColumn converted = sheet.Column(index - 1L);
+                if (first > last) continue;
+                foreach (OdsColumn converted in sheet.ColumnRange(first - 1L, last - first + 1L)) {
                     converted.Hidden = column.Hidden;
                     if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value));
-                    columns++;
                 }
+                columns += last - first + 1;
             }
             foreach (ExcelRowInfo row in worksheet.Rows) {
                 if (row.Index < 1 || row.Index > effective.MaxRows) { skippedRows++; truncated = true; continue; }
@@ -308,12 +309,14 @@ public static partial class ExcelOdsConverterExtensions {
             if (worksheet.Protection != null) report.Add("worksheet-protection", OdfConversionMappingStatus.Unsupported, 1);
         }
 
+        // Charts and pivots copy text from the converted cells, so it is made writable first.
+        int replacedTexts = target.ReplaceInvalidXmlCharacters();
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry);
+            out int unsupportedRadialGeometry, ref replacedTexts);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet);
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
-            target.AddNamedRange(named.OutputName, named.Address);
+            target.AddNamedRange(named.OutputName, named.Address, SpreadsheetAddressConverter.WholeRangeBaseCellAddress(named.Address));
         }
         if (snapshot.ActiveWorksheetIndex.GetValueOrDefault() > 0) {
             report.Add("worksheet-views", OdfConversionMappingStatus.Unsupported, 1,
@@ -390,6 +393,9 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "query-tables", snapshot.QueryTablePartCount, null);
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             $"Configured limits omitted content or assignments, including {skippedCells} cells, {skippedRows} rows, {skippedColumns} columns, and {skippedMerges} merges.");
+        replacedTexts += target.ReplaceInvalidXmlCharacters();
+        if (replacedTexts > 0) report.Add("text-characters", OdfConversionMappingStatus.Approximated, replacedTexts,
+            "Control characters and unpaired surrogates, which XML cannot hold, were replaced with U+FFFD.");
         return new OdfConversionResult<OdsDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 

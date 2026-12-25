@@ -105,10 +105,11 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             var status = error is OperationCanceledException && cancellationToken.IsCancellationRequested
                 ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
-            diagnostics.Add(WorkflowDiagnostics.Create("PdfSplitFailed", error.Message, status == OfficeWorkflowStatus.Canceled
+            string message = error.Message;
+            diagnostics.Add(WorkflowDiagnostics.Create("PdfSplitFailed", message, status == OfficeWorkflowStatus.Canceled
                 ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 details: CreateFailureDetails(error)));
-            return new(id, status, error.Message, [], diagnostics);
+            return new(id, status, message, [], diagnostics) { Failure = status == OfficeWorkflowStatus.Failed ? error : null };
         } finally {
             inputs.Cleanup(diagnostics);
             if (staging is not null) TryDeleteDirectory(staging);

@@ -50,6 +50,26 @@ public sealed class EmailBody {
     internal MimeUndecodedBody? UndecodedText => UndecodedTextSource?.IfUnchanged(Text);
     internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);
     internal MimeUndecodedBody? UndecodedRtf => UndecodedRtfSource?.IfUnchanged(Rtf);
+
+    /// <summary>
+    /// Copies the bodies into a new message. The retained part headers and source bytes of the HTML part describe the
+    /// original part, so they are left out and the copy is written as a new one.
+    /// </summary>
+    internal void CopyTo(EmailBody target) {
+        target.Text = Text;
+        target.Html = Html;
+        target.Rtf = Rtf;
+        target.TextCharset = TextCharset;
+        target.HtmlCharset = HtmlCharset;
+        target.HtmlContentId = HtmlContentId;
+        target.HtmlContentLocation = HtmlContentLocation;
+        target.IsHtmlRelatedRoot = IsHtmlRelatedRoot;
+        target.UndecodedTextSource = UndecodedTextSource;
+        target.UndecodedHtmlSource = UndecodedHtmlSource;
+        target.UndecodedRtfSource = UndecodedRtfSource;
+        foreach (KeyValuePair<string, string> parameter in _relatedContentTypeParameters)
+            target._relatedContentTypeParameters[parameter.Key] = parameter.Value;
+    }
 }
 
 /// <summary>Represents a file, inline resource, or embedded item attachment.</summary>
@@ -74,6 +94,46 @@ public sealed class EmailAttachment {
     private IEmailContentSource? _undecodedSource;
     private EmailDocument? _undecodedMessage;
     private byte[]? _undecodedMessageState;
+
+    /// <summary>Copies the attachment. Content, content sources and embedded messages are shared, not duplicated.</summary>
+    internal EmailAttachment CreateCopy() {
+        var copy = new EmailAttachment {
+            IsProjectedSemanticContent = IsProjectedSemanticContent,
+            IsMimeAttachment = IsMimeAttachment,
+            IsMimeBodyPart = IsMimeBodyPart,
+            MimeTransferEncoding = MimeTransferEncoding,
+            MimeDecodingWasAmbiguous = MimeDecodingWasAmbiguous,
+            PreserveMimeHeadersOnWrite = PreserveMimeHeadersOnWrite,
+            FileName = FileName,
+            ContentType = ContentType,
+            ContentId = ContentId,
+            ContentLocation = ContentLocation,
+            IsInline = IsInline,
+            IsMimeRelated = IsMimeRelated,
+            IsHidden = IsHidden,
+            IsContactPhoto = IsContactPhoto,
+            RenderingPosition = RenderingPosition,
+            CreatedDate = CreatedDate,
+            ModifiedDate = ModifiedDate,
+            LinkedPath = LinkedPath,
+            Length = Length,
+            Content = Content,
+            ContentSource = ContentSource,
+            EmbeddedDocument = EmbeddedDocument,
+            MapiAttachMethod = MapiAttachMethod,
+            _undecodedContent = _undecodedContent,
+            _undecodedHash = _undecodedHash,
+            _undecodedSource = _undecodedSource,
+            _undecodedMessage = _undecodedMessage,
+            _undecodedMessageState = _undecodedMessageState
+        };
+        copy._mimeHeaders.AddRange(_mimeHeaders.Select(header => new EmailHeader(header.Name, header.Value, header.RawValue)));
+        copy._mapiProperties.AddRange(_mapiProperties.Select(Store.MapiPropertySnapshot.Clone));
+        copy._tnefAttributes.AddRange(_tnefAttributes);
+        foreach (KeyValuePair<string, string> parameter in _contentTypeParameters) copy._contentTypeParameters[parameter.Key] = parameter.Value;
+        foreach (KeyValuePair<string, byte[]> stream in _structuredStorageStreams) copy._structuredStorageStreams[stream.Key] = stream.Value;
+        return copy;
+    }
 
     /// <summary>Records that the current content is the encoded source, because it could not be decoded.</summary>
     internal void MarkContentUndecoded() {

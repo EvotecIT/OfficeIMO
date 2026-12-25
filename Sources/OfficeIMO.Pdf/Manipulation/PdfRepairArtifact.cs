@@ -71,6 +71,8 @@ public static class PdfRepairArtifact {
         return Create(document.GetBytesForOperation(cancellationToken), options, document.ReadOptions, cancellationToken);
     }
 
+    internal const string NothingToRepair = "The source PDF has no recovered structural defects to persist.";
+
     internal static PdfRepairArtifactResult Create(
         byte[] pdf,
         PdfRepairArtifactOptions? options,
@@ -86,10 +88,10 @@ public static class PdfRepairArtifact {
         PdfReadDocument source = PdfReadDocument.Open(pdf, lenientOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfRepairReport sourceRepairs = source.RepairReport;
-        if (effective.RequireRecoveredDefects && sourceRepairs.RepairCount == 0) {
-            throw new InvalidOperationException("The source PDF has no recovered structural defects to persist.");
+        if (effective.RequireRecoveredDefects && sourceRepairs.RepairCount == 0 && sourceRepairs.DetectionOnlyCount == 0) {
+            throw new InvalidOperationException(NothingToRepair);
         }
-        if (effective.RejectDetectedOnlyDefects && sourceRepairs.DetectionOnlyCount > 0) {
+        if (sourceRepairs.DetectionOnlyCount > 0 && (effective.RejectDetectedOnlyDefects || effective.RequireRecoveredDefects && sourceRepairs.RepairCount == 0)) {
             throw new InvalidOperationException("The source PDF contains detected-only structural defects and cannot be repaired automatically.");
         }
 
@@ -107,12 +109,16 @@ public static class PdfRepairArtifact {
             throw new NotSupportedException("Repair artifacts cannot preserve signatures, certification permissions, or usage rights through a full rewrite.");
         }
 
+        PdfFileVersion writtenVersion = default;
+        // The repairs made while reading are in the parsed objects, not in the source bytes.
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(
             pdf,
+            source,
             lenientOptions,
             outputEncryption: null,
             mutateObjectGraph: null,
             maximumOutputBytes: effective.MaxOutputBytes,
+            captureFileVersion: version => writtenVersion = version,
             cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfLoadOptions strictOptions = CreateReadOptions(
@@ -125,7 +131,7 @@ public static class PdfRepairArtifact {
         PdfRewritePreservationReport preservation = PdfRewritePreservation.Assess(
             pdf,
             output,
-            options: null,
+            new PdfRewritePreservationOptions { WriterFileVersion = writtenVersion },
             originalReadOptions: lenientOptions,
             rewrittenReadOptions: strictOptions,
             cancellationToken: cancellationToken);

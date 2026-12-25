@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Agent;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Mcp;
 
@@ -347,7 +348,8 @@ internal sealed partial class OfficeImoMcpTools {
     };
 
     private static Task<CallToolResult> ExecutePdfAsync(Func<Task<AgentPdfWorkflowResult>> action) =>
-        ExecuteSafePdfAsync(action, result => "PDF " + result.Operation + ": " + result.Status + "; " + result.ArtifactCount + " artifact(s).", result => result.Succeeded);
+        ExecuteSafePdfAsync(action, result => "PDF " + result.Operation + ": " + result.Status + "; " + result.ArtifactCount + " artifact(s)." +
+            (result.Succeeded || result.Summary is null ? "" : " " + result.Summary), result => result.Succeeded);
 
     private static async Task<CallToolResult> ExecuteSafePdfAsync<T>(Func<Task<T>> action, Func<T, string> summary,
         Func<T, bool>? succeeded = null) where T : class {
@@ -361,7 +363,7 @@ internal sealed partial class OfficeImoMcpTools {
         catch (FileNotFoundException) { return Error("The selected local input or configured OCR provider assembly was not found."); }
         catch (OperationCanceledException) { throw; }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            return Error("The operation failed (" + exception.GetType().Name + "). Check host configuration and diagnostic codes; no provider message or document text is returned.");
+            return Error(WorkflowFailureText.Describe(exception) ?? "The operation failed (" + exception.GetType().Name + "). Check host configuration and diagnostic codes; no provider message or document text is returned.");
         }
     }
 }

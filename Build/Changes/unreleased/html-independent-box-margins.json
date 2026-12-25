@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 4775,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Floated, flex, grid, inline-block and positioned boxes without padding or a border now keep the margins of their content inside, as browsers do. A card's background covers the space above its first heading and below its last paragraph, where that space used to fall outside the card or stretch it past its container. Boxes with padding or a border look the same as before."
+}

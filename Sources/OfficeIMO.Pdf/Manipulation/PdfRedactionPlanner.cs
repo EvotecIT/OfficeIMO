@@ -27,7 +27,8 @@ internal static partial class PdfRedactionPlanner {
         PdfLoadOptions? options,
         bool includeHiddenOptionalContentText,
         bool excludeGeneratedRedactionMarks,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        PdfRedactionSearchReading? searched = null) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(areas, nameof(areas));
         cancellationToken.ThrowIfCancellationRequested();
@@ -38,7 +39,7 @@ internal static partial class PdfRedactionPlanner {
 
         try {
             return PlanCore(pdf, areaArray, layoutOptions, options, includeHiddenOptionalContentText,
-                excludeGeneratedRedactionMarks, cancellationToken);
+                excludeGeneratedRedactionMarks, cancellationToken, searched);
         } catch (PdfUnsupportedTextMappingException error) {
             return CreateUnsupportedTextMappingPlan(pdf, error, options,
                 "redaction-source-text-mapping-unsupported",
@@ -53,7 +54,8 @@ internal static partial class PdfRedactionPlanner {
         PdfLoadOptions? options,
         bool includeHiddenOptionalContentText,
         bool excludeGeneratedRedactionMarks,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        PdfRedactionSearchReading? searched = null) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -73,37 +75,30 @@ internal static partial class PdfRedactionPlanner {
         }
 
         options = PdfLoadOptions.WithArtifactText(options);
-        PdfReadDocument readDocument = PdfReadDocument.Open(pdf, options, cancellationToken);
+        searched ??= new PdfRedactionSearchReading(PdfReadDocument.Open(pdf, options, cancellationToken));
+        PdfReadDocument readDocument = searched.Document;
         cancellationToken.ThrowIfCancellationRequested();
         if (!excludeGeneratedRedactionMarks) areaArray = CoverUnderlayBelowInvisibleText(readDocument, areaArray, findings, cancellationToken);
-        IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes = PdfRedactionPlan.CaptureReviewedTextObjectScopes(readDocument, areaArray);
-        cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyCollection<string> clearedFields = PdfRedactionPlan.FindClearedFields(readDocument, areaArray);
-        IReadOnlyList<string> pageIdentities = PdfRedactionPlan.CapturePageIdentities(readDocument, areaArray, reviewedTextObjectScopes, clearedFields);
+        var nestedPathPrimitivesByPage = new Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>>();
+        IReadOnlyList<string> pageIdentities = PdfRedactionPlan.CaptureReviewedPages(readDocument, areaArray, clearedFields, nestedPathPrimitivesByPage,
+            out IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentReadResult logical = PdfDocumentReadResult.From(readDocument, layoutOptions, cancellationToken);
+        PdfDocumentReadResult logical = searched.Logical ?? PdfDocumentReadResult.From(readDocument, layoutOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentInfo info = preflight.UncheckedDocumentInfo ?? PdfInspector.Inspect(pdf, options);
         var matches = new List<PdfRedactionMatch>();
-        var nestedPathPrimitivesByPage = new Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>>();
         var hiddenTextSpansByPage = new Dictionary<int, IReadOnlyList<PdfTextSpan>>();
-        var glyphTextSpansByPage = new Dictionary<int, IReadOnlyList<PdfTextSpan>>();
         var hiddenImagePlacementsByPage = new Dictionary<int, IReadOnlyList<PdfImagePlacement>>();
         var inconclusiveOptionalContentPages = new HashSet<int>();
         var staleSelectionPages = new HashSet<int>();
         var generatedMarksByPage = new Dictionary<int, HashSet<int>>();
 
-        PdfReadDocument? glyphDocument = null;
         foreach (PdfRedactionArea area in areaArray) {
             cancellationToken.ThrowIfCancellationRequested();
             if (area.GlyphSelection is PdfRedactionGlyphSelection selection && area.PageNumber <= readDocument.Pages.Count) {
-                if (!glyphTextSpansByPage.TryGetValue(area.PageNumber, out IReadOnlyList<PdfTextSpan>? glyphSpans)) {
-                    // A selection can name glyphs in hidden layers and artifacts, so resolve it against all of them.
-                    glyphDocument ??= PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(options), cancellationToken);
-                    glyphSpans = glyphDocument.Pages[area.PageNumber - 1].GetGlyphTextSpans(
-                        includeHiddenOptionalContent: true, cancellationToken: cancellationToken);
-                    glyphTextSpansByPage.Add(area.PageNumber, glyphSpans);
-                }
+                // A selection can name glyphs in hidden layers and artifacts, so resolve it against all of them.
+                IReadOnlyList<PdfTextSpan> glyphSpans = searched.GetGlyphSpans(area.PageNumber, cancellationToken);
                 bool resolved = AddSelectedGlyphMatches(area, selection, glyphSpans, matches, cancellationToken);
                 // Verification plans run on the rewritten output, where selected glyphs are expected to be gone.
                 if (!resolved && !excludeGeneratedRedactionMarks && staleSelectionPages.Add(area.PageNumber)) {
@@ -150,10 +145,7 @@ internal static partial class PdfRedactionPlanner {
             AddAnnotationMatches(area, info.Pages, matches, readDocument);
             if (area.PageNumber <= readDocument.Pages.Count) {
                 PdfReadPage page = readDocument.Pages[area.PageNumber - 1];
-                if (!nestedPathPrimitivesByPage.TryGetValue(area.PageNumber, out IReadOnlyList<PdfPageVisualPrimitive>? primitives)) {
-                    primitives = page.GetIdentityVisualPrimitives(cancellationToken);
-                    nestedPathPrimitivesByPage.Add(area.PageNumber, primitives);
-                }
+                IReadOnlyList<PdfPageVisualPrimitive> primitives = nestedPathPrimitivesByPage[area.PageNumber];
                 if (!generatedMarksByPage.TryGetValue(area.PageNumber, out HashSet<int>? generatedMarks)) {
                     generatedMarks = excludeGeneratedRedactionMarks
                         ? FindGeneratedRedactionMarks(areaArray, area.PageNumber, page, primitives) : new HashSet<int>();

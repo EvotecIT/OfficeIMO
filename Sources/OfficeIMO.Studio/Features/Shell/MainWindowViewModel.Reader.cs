@@ -183,6 +183,7 @@ public sealed partial class MainWindowViewModel {
                 };
                 viewModel.SetViewRotation(_viewRotationDegrees);
                 viewModel.LinkActivated += OnComparisonPageLinkActivated;
+                viewModel.CopyDenied += ExplainDeniedCopying;
                 return viewModel;
             }).ToArray();
             currentCancellation.Token.ThrowIfCancellationRequested();

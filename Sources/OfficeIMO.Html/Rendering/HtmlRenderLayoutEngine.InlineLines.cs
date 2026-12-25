@@ -13,6 +13,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double Width { get; private set; }
         internal bool HasFlowContent => _flowContentCount > 0;
         internal bool HasForcedBreak { get; set; }
+        /// <summary>The end of the floats that a clearing line break passes, or zero.</summary>
+        internal double ClearedBottom { get; set; }
         internal bool HasExplicitPlacement { get; private set; }
         internal double X { get; private set; }
         internal double Y { get; private set; }
@@ -80,7 +82,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // creating an in-flow line box or contributing a font strut.
         internal static bool ContributesFlowContent(HtmlInlineRun run) =>
             run.RunningStringElement == null && run.RunningElementAssignment == null
-            && run.PositionedMarkerElement == null && !run.IsFlowMarker;
+            && run.PositionedMarkerElement == null && !run.IsFlowMarker && !run.IsBidiBoundary;
 
         internal void SetSegmentWidth(int index, double width) {
             double normalized = Math.Max(0D, width);

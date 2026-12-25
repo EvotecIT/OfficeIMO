@@ -13,28 +13,28 @@ internal static partial class PdfTextEditor {
     /// positions. A match without them is marked with everything its source text covers rather than an estimated part.
     /// </summary>
     internal static IEnumerable<PdfRedactionBlockCandidate> FindLetterSpacedBlockCandidates(byte[] pdf, PdfRedactionSearchOptions search,
-        System.Text.RegularExpressions.Regex[] expressions, int[] pages, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
+        System.Text.RegularExpressions.Regex[] expressions, int[] pages, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, PdfReadDocument document) {
         foreach (string literal in search.LiteralText) {
-            foreach (PdfRedactionBlockCandidate candidate in FindLetterSpacedBlockCandidates(pdf, literal, null, _ => "literal:" + literal, search, pages, readOptions, budget))
+            foreach (PdfRedactionBlockCandidate candidate in FindLetterSpacedBlockCandidates(pdf, literal, null, _ => "literal:" + literal, search, pages, readOptions, budget, document))
                 yield return candidate;
         }
         for (int index = 0; index < expressions.Length; index++) {
             string label = "regex:" + search.RegularExpressions[index];
             foreach (PdfRedactionBlockCandidate candidate in FindLetterSpacedBlockCandidates(pdf, string.Empty, PatternRanges(expressions[index], budget), _ => label,
-                search, pages, readOptions, budget)) yield return candidate;
+                search, pages, readOptions, budget, document)) yield return candidate;
         }
         if (search.EntitySearch is null) yield break;
         foreach (PdfRedactionBlockCandidate candidate in FindLetterSpacedBlockCandidates(pdf, string.Empty, EntityRanges(search.EntitySearch, budget, search.CancellationToken),
-            static hit => hit.Match.Text, search, pages, readOptions, budget)) yield return candidate;
+            static hit => hit.Match.Text, search, pages, readOptions, budget, document)) yield return candidate;
     }
 
     private static List<PdfRedactionBlockCandidate> FindLetterSpacedBlockCandidates(byte[] pdf, string literal,
         Func<TextSearchUnit, IEnumerable<TextSearchRange>>? findRanges, Func<TextSearchHit, string> label, PdfRedactionSearchOptions search, int[] pages,
-        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
+        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, PdfReadDocument document) {
         var candidates = new List<PdfRedactionBlockCandidate>();
         Dictionary<int, TextSearchHit[]> logical = ByPage(FindHits(pdf, literal, SpacedTextOptions(search.MatchCase, pages), readOptions, budget, findRanges,
-            letterSpacedOnly: true, cancellationToken: search.CancellationToken));
-        Dictionary<int, TextSearchHit[]> glyphs = ByPage(FindGlyphHits(pdf, literal, findRanges, search.MatchCase, pages, readOptions, budget, search.CancellationToken));
+            letterSpacedOnly: true, cancellationToken: search.CancellationToken, document: document));
+        Dictionary<int, TextSearchHit[]> glyphs = ByPage(FindGlyphHits(pdf, literal, findRanges, search.MatchCase, pages, readOptions, budget, search.CancellationToken, document));
         foreach (int pageNumber in logical.Keys.Union(glyphs.Keys).OrderBy(static page => page)) {
             TextSearchHit[] read = logical.TryGetValue(pageNumber, out TextSearchHit[]? found) ? found : Array.Empty<TextSearchHit>();
             TextSearchHit[] measured = glyphs.TryGetValue(pageNumber, out found) ? found : Array.Empty<TextSearchHit>();
@@ -63,12 +63,12 @@ internal static partial class PdfTextEditor {
     /// in its logical text instead, so letter spacing alone doesn't make it fail.
     /// </summary>
     private static IReadOnlyList<TextSearchHit> FindGlyphHits(byte[] pdf, string text, Func<TextSearchUnit, IEnumerable<TextSearchRange>>? findRanges,
-        bool matchCase, int[] pages, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) {
+        bool matchCase, int[] pages, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken, PdfReadDocument? document = null) {
         try {
-            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, includeUnsafeSpans: true, letterSpacedOnly: true, cancellationToken: cancellationToken);
+            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, includeUnsafeSpans: true, letterSpacedOnly: true, cancellationToken: cancellationToken, document: document);
         } catch (PdfUnsupportedTextMappingException) {
-            if (pages.Length > 1) return pages.SelectMany(page => FindGlyphHits(pdf, text, findRanges, matchCase, new[] { page }, readOptions, budget, cancellationToken)).ToArray();
-            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, letterSpacedOnly: true, cancellationToken: cancellationToken);
+            if (pages.Length > 1) return pages.SelectMany(page => FindGlyphHits(pdf, text, findRanges, matchCase, new[] { page }, readOptions, budget, cancellationToken, document)).ToArray();
+            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, letterSpacedOnly: true, cancellationToken: cancellationToken, document: document);
         }
     }
 

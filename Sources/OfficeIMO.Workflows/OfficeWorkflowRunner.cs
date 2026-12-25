@@ -205,6 +205,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 conversionEvidence: cancelledConversionEvidence);
         } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) {
             Exception failure = ex is WorkflowConversionFailureException ? ex.InnerException! : ex;
+            string message = ex.Message;
             AddImageCodecDiagnostic(failure, diagnostics, failureStage);
             ReportInputStagingCleanupFailure(failure, diagnostics);
             inputs.Cleanup(diagnostics);
@@ -214,7 +215,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 AddConversionDiagnostics(failedConversionEvidence, diagnostics, failed.ImportDiagnosticSources);
             diagnostics.Add(WorkflowDiagnostics.Create(
                 "WorkflowFailed",
-                ex.Message,
+                message,
                 OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 failure is OfficePasswordException password
@@ -234,7 +235,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 inputBytes,
                 outputBytes: 0,
                 stopwatch.Elapsed,
-                "Workflow failed: " + ex.Message,
+                "Workflow failed: " + message,
                 diagnostics,
                 healthReport: artifact?.HealthReport,
                 signatureReport: artifact?.SignatureReport,
@@ -332,6 +333,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             : comparison.HasDifferences
                 ? "The selected page sequences differ; review the ordinal rendered comparison gallery. No semantic or moved-page alignment is inferred."
                 : "The comparison is incomplete; review the rendering limitations in the gallery.";
+        if (comparison.InputWarnings.Count > 0) summary = string.Join(" ", comparison.InputWarnings) + " " + summary;
         var report = new PdfHealthReport(
             OfficeWorkflowOperation.Compare,
             before,

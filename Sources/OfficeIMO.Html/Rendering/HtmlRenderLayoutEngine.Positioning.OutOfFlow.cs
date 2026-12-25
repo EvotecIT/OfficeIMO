@@ -417,10 +417,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !IsReplacedImageElement(request.Element)) {
             SetPositionedExplicitHeight(style, containingHeight - top.Value - bottom.Value);
         }
-        // The absolute root still establishes a formatting context when
-        // normal flow lays out its children inside the positioned layer.
-        if (ReferenceEquals(request.Element, _document.DocumentElement) && style.Display == "block")
-            style.Display = "flow-root";
+        // A positioned box lays out its own flow, which keeps the margins of its content inside.
+        if (style.Display == "block") style.Display = "flow-root";
         style.Position = "static";
         style.IsPositionedLayer = true;
         style.ZIndex = "auto";
@@ -511,7 +509,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return parentStyle ?? request.ParentStyle;
     }
 
-    private double ResolvePositionedOuterWidth(IElement element, HtmlRenderBoxStyle style, double containingWidth, double? left, double? right, int depth) {
+    private double ResolvePositionedOuterWidth(IElement element, HtmlRenderBoxStyle style, double containingWidth, double? left, double? right, int depth) =>
+        Math.Max(1D, ResolveShrinkToFitOuterWidth(element, style, containingWidth, left, right, depth));
+
+    /// <summary>Resolves the margin-box width, which negative margins can bring to zero or below.</summary>
+    private double ResolveShrinkToFitOuterWidth(IElement element, HtmlRenderBoxStyle style, double containingWidth, double? left, double? right, int depth) {
         // Replaced elements resolve auto dimensions from their intrinsic size/ratio;
         // opposing insets position the box rather than stretching its content.
         if (IsReplacedImageElement(element)) return ResolveFloatingImageOuterWidth(element, style);
@@ -519,7 +521,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double boxWidth = style.ExplicitWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets);
             if (style.MaxWidth.HasValue) boxWidth = Math.Min(boxWidth, style.MaxWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
             if (style.MinWidth.HasValue) boxWidth = Math.Max(boxWidth, style.MinWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
-            return Math.Max(1D, style.MarginLeft + boxWidth + style.MarginRight);
+            return style.MarginLeft + boxWidth + style.MarginRight;
         }
         if (left.HasValue && right.HasValue) return Math.Max(1D, containingWidth - left.Value - right.Value);
         string tag = element.TagName.ToLowerInvariant();
@@ -531,7 +533,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double controlAvailable = Math.Max(1D, containingWidth - controlStyle.MarginLeft - controlStyle.MarginRight);
             double controlContent = ResolveDefaultFormControlContentWidth(element, controlStyle, controlAvailable);
             double controlBox = ResolveFormControlBoxWidth(controlStyle, controlContent, controlAvailable);
-            return Math.Max(1D, controlStyle.MarginLeft + controlBox + controlStyle.MarginRight);
+            return controlStyle.MarginLeft + controlBox + controlStyle.MarginRight;
         }
         // Shrink-to-fit uses the same styled in-flow content as flex/grid sizing.
         // TextContent omits generated content and replaced descendants and loses child font styles.
@@ -544,7 +546,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double resolvedBoxWidth = contentWidth + style.HorizontalInsets;
         if (style.MaxWidth.HasValue) resolvedBoxWidth = Math.Min(resolvedBoxWidth, style.MaxWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
         if (style.MinWidth.HasValue) resolvedBoxWidth = Math.Max(resolvedBoxWidth, style.MinWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
-        return Math.Max(1D, resolvedBoxWidth + style.MarginLeft + style.MarginRight);
+        return resolvedBoxWidth + style.MarginLeft + style.MarginRight;
     }
 
     private static void SetPositionedExplicitWidth(HtmlRenderBoxStyle style, double targetOuterWidth) {
