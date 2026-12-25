@@ -26,6 +26,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<figure>x<figcaption>end</figcaption></figure>", 40, 30)]
     [InlineData("<figure style='writing-mode:vertical-rl;height:20px'>x</figure><p>end</p>", 0, 110)]
     [InlineData("<style>ul{padding-left:5px}li{margin-bottom:3px}</style><ul><li>x</li><li>end</li></ul>", 5, 33)]
+    [InlineData("<ul style='padding-left:initial'><li>end</li></ul>", 0, 20)]
+    [InlineData("<ul style='padding-left:revert'><li>end</li></ul>", 40, 20)]
     [InlineData("<style>h2,blockquote{margin:0}</style><h2 style='line-height:20px'>x</h2><blockquote>end</blockquote>", 0, 40)]
     [InlineData("<table cellpadding='0' cellspacing='0'><tr><td style='width:50px;height:46px'>x</td><td>end</td></tr></table>", 50, 38)]
     [InlineData("<table cellpadding='0' cellspacing='0'><thead><tr><td style='width:50px;height:46px'>x</td><th>end</th></tr></thead></table>", 50, 38)]

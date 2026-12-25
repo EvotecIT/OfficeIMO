@@ -1307,15 +1307,19 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     private void ApplyBoxValues(HtmlComputedStyle computed, double reference, double fontSize, HtmlRenderBoxStyle style) {
         ApplyAutoMargins(computed, style);
-        ResetUserAgentMargin(computed, "margin-top", ref style.MarginTop);
-        ResetUserAgentMargin(computed, "margin-right", ref style.MarginRight);
-        ResetUserAgentMargin(computed, "margin-bottom", ref style.MarginBottom);
-        ResetUserAgentMargin(computed, "margin-left", ref style.MarginLeft);
+        ResetUserAgentSpace(computed, "margin-top", ref style.MarginTop);
+        ResetUserAgentSpace(computed, "margin-right", ref style.MarginRight);
+        ResetUserAgentSpace(computed, "margin-bottom", ref style.MarginBottom);
+        ResetUserAgentSpace(computed, "margin-left", ref style.MarginLeft);
         ApplyMarginLength(computed.GetValue("margin-top"), reference, fontSize, ref style.MarginTop);
         ApplyMarginLength(computed.GetValue("margin-right"), reference, fontSize, ref style.MarginRight);
         ApplyMarginLength(computed.GetValue("margin-bottom"), reference, fontSize, ref style.MarginBottom);
         ApplyMarginLength(computed.GetValue("margin-left"), reference, fontSize, ref style.MarginLeft);
 
+        ResetUserAgentSpace(computed, "padding-top", ref style.PaddingTop);
+        ResetUserAgentSpace(computed, "padding-right", ref style.PaddingRight);
+        ResetUserAgentSpace(computed, "padding-bottom", ref style.PaddingBottom);
+        ResetUserAgentSpace(computed, "padding-left", ref style.PaddingLeft);
         ApplyLength(computed.GetValue("padding-top"), reference, fontSize, ref style.PaddingTop);
         ApplyLength(computed.GetValue("padding-right"), reference, fontSize, ref style.PaddingRight);
         ApplyLength(computed.GetValue("padding-bottom"), reference, fontSize, ref style.PaddingBottom);
@@ -1324,7 +1328,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyBorderAndOutlinePaint(computed, reference, fontSize, style);
     }
 
-    private static void ResetUserAgentMargin(HtmlComputedStyle computed, string property, ref double target) {
+    private static void ResetUserAgentSpace(HtmlComputedStyle computed, string property, ref double target) {
         if (computed.IsResetValue(property) && !computed.IsOriginRevertedValue(property)) target = 0D;
     }
 
