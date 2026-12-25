@@ -113,6 +113,32 @@ public sealed class HtmlVariableFontWeightTests {
         Assert.Equal(OfficeDiagnosticSeverity.Warning, unavailable.Severity);
     }
 
+    [Theory]
+    [InlineData("<i>Italic</i> normal")]
+    [InlineData("normal <i>Italic</i>")]
+    public void ItalicTextUsesTheObliqueInstanceNearest14Degrees(string body) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-style:oblique 5deg 20deg", "<p>" + body + "</p>"));
+        Assert.True(rendered.Fonts.TryResolveFaceForText("I", "Variable", out OfficeFontFace? face,
+            new OfficeFontFaceDescriptor(400, 100D, OfficeFontSlant.Italic)));
+        Assert.Equal(14D, face!.Descriptor.ObliqueAngleDegrees);
+    }
+
+    [Fact]
+    public void NextBestRuleSuppliesAWeightWhenTheBestRuleHasNoUsableSource() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 600",
+            "<style>@font-face{font-family:Variable;src:url('data:font/ttf;base64,AAAA');font-weight:700 900}</style><p style='font-weight:850'>Heavy</p>"));
+        Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor.Weight == 600);
+    }
+
+    [Theory]
+    [InlineData(256, false)]
+    [InlineData(257, true)]
+    public void StyleLimitIsReportedOnlyWhenStylesAreLeftOut(int count, bool reported) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:400 900",
+            "<p>" + string.Concat(Enumerable.Range(1, count).Select(weight => "<b style='font-weight:" + weight + "'>x</b>")) + "</p>"));
+        Assert.Equal(reported, rendered.NativeDiagnostics.Any(item => item.Code == "FontFaceInstanceLimitExceeded"));
+    }
+
     [Fact]
     public void LaterSourceSuppliesAWeightTheFirstSourceCannotLoad() {
         string first = Convert.ToBase64String(ReadFont("RobotoFlex.ttf")), second = Convert.ToBase64String(ReadFont("AdobeVFPrototype-Subset.otf"));

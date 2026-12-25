@@ -270,6 +270,12 @@ public sealed partial class OfficeFontFaceCollection {
         }
     }
 
+    /// <summary>Registers a face at a position; faces at later positions win when two match equally well.</summary>
+    internal void InsertFace(int index, OfficeFontFace face, bool replace) {
+        if (replace) FacesToChange[index] = face.Clone();
+        else FacesToChange.Insert(index, face.Clone());
+    }
+
     private OfficeFontFaceCollection AddRangeKeepingExisting(OfficeFontFaceCollection fonts) {
         var additions = new List<OfficeFontFace>();
         foreach (OfficeFontFace face in fonts.Faces) {

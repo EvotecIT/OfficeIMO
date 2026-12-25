@@ -14,6 +14,7 @@ internal sealed class HtmlRenderFontFaceLoader {
     private const int MaximumInstancesPerRule = 64;
     // Bounds the matching work for a document that gives every element its own style.
     private const int MaximumRequestsPerFamily = 256;
+    private const int MaximumFallbackRounds = 8;
 
     private readonly List<FontFaceRule> _rules = new();
     private readonly Dictionary<string, int> _reported = new(StringComparer.OrdinalIgnoreCase);
@@ -81,41 +82,38 @@ internal sealed class HtmlRenderFontFaceLoader {
         HtmlCssPageRuleSet? pageRules, CancellationToken cancellationToken, out HtmlRenderFontFaceUsage usage) {
         _fonts = CreateCollection();
         _usage = usage = new HtmlRenderFontFaceUsage(_fonts, _diagnostics);
-        OfficeFontFaceCollection fonts = _fonts;
-        LoadRules(_ => fonts, document, styles, pageRules, cancellationToken);
+        LoadRules(document, styles, pageRules, cancellationToken);
         return _fonts;
     }
 
-    /// <summary>
-    /// Adds the instances that recomputed styles ask for, such as a weight set by a container query. For the same
-    /// style a later rule still wins over an earlier one, and a caller-supplied face wins over both.
-    /// </summary>
+    /// <summary>Adds the instances that recomputed styles ask for, such as a weight set by a container query.</summary>
     internal void LoadAdditionalStyles(IHtmlDocument document, HtmlComputedStyleSet styles,
         HtmlCssPageRuleSet? pageRules, CancellationToken cancellationToken) {
         if (_fonts == null || _usage == null) return;
         // The next layout pass attributes its own text, because the diagnostics of this one were discarded.
         _usage.ForgetObservedText();
-        if (!_rules.Exists(static rule => rule.Styles.IsRange)) return;
-        var additional = new List<(int Order, OfficeFontFaceCollection Fonts)>();
-        LoadRules(order => {
-            OfficeFontFaceCollection fonts = CreateCollection();
-            additional.Add((order, fonts));
-            return fonts;
-        }, document, styles, pageRules, cancellationToken);
-        for (int index = additional.Count - 1; index >= 0; index--) {
-            foreach (OfficeFontFace face in additional[index].Fonts.Faces) MergeAdditional(face, additional[index].Order);
-        }
+        if (_rules.Exists(static rule => rule.Styles.IsRange)) LoadRules(document, styles, pageRules, cancellationToken);
     }
 
-    // A collection ranks later faces first, so new styles go before the registered ones, last rule first.
-    private void MergeAdditional(OfficeFontFace face, int order) {
-        OfficeFontFace? registered = _fonts!.Faces.FirstOrDefault(existing => existing.Style == face.Style
-            && string.Equals(existing.FamilyName, face.FamilyName, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(existing.ResourceFamilyName, face.ResourceFamilyName, StringComparison.OrdinalIgnoreCase));
-        if (registered != null && !(_usage!.TryGetDefinitionOrder(registered, out int existingOrder) && existingOrder < order)) return;
-        OfficeFontFaceCollection single = CreateCollection();
-        single.AddFaces(new[] { face });
-        _fonts.AddRange(single, registered == null ? OfficeFontCollisionPolicy.Keep : OfficeFontCollisionPolicy.Replace);
+    // Faces keep the order of their rules, whichever pass loads them. For the same style a later rule wins over an
+    // earlier one, and a caller-supplied face, which has no rule, wins over both.
+    private void Merge(OfficeFontFace face, int order) {
+        int position = 0;
+        bool replace = false;
+        for (int index = 0; index < _fonts!.Faces.Count; index++) {
+            OfficeFontFace existing = _fonts.Faces[index];
+            bool hasRule = _usage!.TryGetDefinitionOrder(existing, out int existingOrder);
+            if (existing.Style == face.Style
+                && string.Equals(existing.FamilyName, face.FamilyName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(existing.ResourceFamilyName, face.ResourceFamilyName, StringComparison.OrdinalIgnoreCase)) {
+                if (!hasRule || existingOrder > order) return;
+                position = index;
+                replace = true;
+                break;
+            }
+            if (hasRule && existingOrder <= order) position = index + 1;
+        }
+        _fonts.InsertFace(position, face, replace);
         _usage!.RegisterAvailable(_fonts, face.FamilyName, face.Descriptor, face.UnicodeRanges, order, Array.Empty<int>());
     }
 
@@ -124,15 +122,25 @@ internal sealed class HtmlRenderFontFaceLoader {
         FontVariationResolver = _options.Fonts?.FontVariationResolver
     };
 
-    private void LoadRules(Func<int, OfficeFontFaceCollection> selectCollection, IHtmlDocument document, HtmlComputedStyleSet styles,
+    private void LoadRules(IHtmlDocument document, HtmlComputedStyleSet styles,
         HtmlCssPageRuleSet? pageRules, CancellationToken cancellationToken) {
         string[] rangeFamilies = _rules.Where(static rule => rule.Styles.IsRange)
             .Select(static rule => rule.Definition.FamilyName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         Dictionary<string, List<OfficeFontFaceDescriptor>>? requests = rangeFamilies.Length == 0 ? null
             : HtmlRenderSystemFontLoader.CollectFamilyRequests(document, styles, _options, pageRules, rangeFamilies,
-                MaximumRequestsPerFamily, cancellationToken);
+                MaximumRequestsPerFamily + 1, cancellationToken);
         ILookup<string, FontFaceRule>? rules = requests == null ? null
             : _rules.ToLookup(static rule => rule.Key, StringComparer.OrdinalIgnoreCase);
+        // When the best rule for a style has no usable source, the next best rule supplies it.
+        for (int round = 0; round < MaximumFallbackRounds; round++) {
+            if (!LoadBestRules(requests, rules, cancellationToken) || requests == null) return;
+        }
+    }
+
+    // Returns whether a rule could not supply a style.
+    private bool LoadBestRules(Dictionary<string, List<OfficeFontFaceDescriptor>>? requests,
+        ILookup<string, FontFaceRule>? rules, CancellationToken cancellationToken) {
+        bool failed = false;
         for (int order = 0; order < _rules.Count; order++) {
             cancellationToken.ThrowIfCancellationRequested();
             FontFaceRule rule = _rules[order];
@@ -140,8 +148,8 @@ internal sealed class HtmlRenderFontFaceLoader {
             bool limited = false;
             if (rule.Styles.IsRange) {
                 List<OfficeFontFaceDescriptor> requested = requests![rule.Definition.FamilyName];
-                limited = requested.Count >= MaximumRequestsPerFamily;
-                foreach (OfficeFontFaceDescriptor request in requested) {
+                limited = requested.Count > MaximumRequestsPerFamily;
+                foreach (OfficeFontFaceDescriptor request in requested.Take(MaximumRequestsPerFamily)) {
                     OfficeFontFaceDescriptor selected = rule.Styles.Select(request);
                     if (rule.Attempted.Contains(selected) || !IsBestRule(rule, selected, request, rules![rule.Key])) continue;
                     if (rule.Attempted.Count >= MaximumInstancesPerRule) {
@@ -163,14 +171,21 @@ internal sealed class HtmlRenderFontFaceLoader {
                 rule.Attempted.Add(regular);
                 descriptors.Add(regular);
             }
-            if (descriptors.Count > 0) LoadRule(rule, descriptors, selectCollection(order), order);
+            if (descriptors.Count == 0) continue;
+            OfficeFontFaceCollection loaded = CreateCollection();
+            LoadRule(rule, descriptors, loaded, order);
+            foreach (OfficeFontFace face in loaded.Faces) Merge(face, order);
+            // Only the styles that no source supplied are left.
+            rule.Failed.UnionWith(descriptors);
+            failed |= descriptors.Count > 0;
         }
+        return failed;
     }
 
     // Upright and italic files usually declare the same weights, and only one of them serves a given style.
     private static bool IsBestRule(FontFaceRule rule, OfficeFontFaceDescriptor selected, OfficeFontFaceDescriptor requested,
         IEnumerable<FontFaceRule> sameCharacters) =>
-        sameCharacters.All(other => ReferenceEquals(rule, other)
+        sameCharacters.All(other => ReferenceEquals(rule, other) || other.Failed.Contains(other.Styles.Select(requested))
             || OfficeFontFaceCollection.CompareFaceDescriptors(other.Styles.Select(requested), selected, requested) >= 0);
 
     private void Add(HtmlCssFontFaceDefinition definition) {
@@ -214,6 +229,8 @@ internal sealed class HtmlRenderFontFaceLoader {
         internal OfficeFontUnicodeRangeSet Ranges { get; }
         /// <summary>Styles whose sources were tried, so a second layout pass does not try a failed one again.</summary>
         internal HashSet<OfficeFontFaceDescriptor> Attempted { get; } = new();
+        /// <summary>Styles that no source of the rule could supply.</summary>
+        internal HashSet<OfficeFontFaceDescriptor> Failed { get; } = new();
         /// <summary>Groups the rules that can serve the same characters of one family.</summary>
         internal string Key => Definition.FamilyName + "\n" + Definition.UnicodeRange;
     }
