@@ -3,7 +3,7 @@ using static OfficeIMO.Browser.JsonBookmarkFields;
 
 namespace OfficeIMO.Browser;
 
-/// <summary>The columns of an exported list. Values are text, whole numbers, true or false, times, or null.</summary>
+/// <summary>The columns of an exported list. Values are text, numbers, true or false, times, or null.</summary>
 internal sealed class HistoryTable<T> {
     internal HistoryTable(string name, string[] columns, Func<T, object?[]> values) => (Name, Columns, Values) = (name, columns, values);
 
@@ -19,6 +19,7 @@ internal sealed class HistoryTable<T> {
             if (values[index] is { } value) fields.Add(new KeyValuePair<string, JsonData>(name, value switch {
                 bool flag => JsonData.CreateBoolean(flag),
                 long number => JsonData.CreateNumber(number),
+                decimal number => JsonData.CreateNumber(number),
                 _ => JsonData.CreateString(HistoryWriter.Text(value)!)
             }));
         }
@@ -30,7 +31,7 @@ internal static class HistoryTable {
     internal static readonly HistoryTable<BrowserVisit> Visits = new("visits",
         new[] { "Time", "Url", "Title", "Type", "VisitCount", "DurationSeconds", "IsSynced", "IsHidden" },
         static visit => new object?[] {
-            visit.Time, visit.Url, visit.Title, visit.Type.ToString(), visit.VisitCount, visit.Duration is { } duration ? (long)duration.TotalSeconds : null, visit.IsSynced, visit.IsHidden
+            visit.Time, visit.Url, visit.Title, visit.Type.ToString(), visit.VisitCount, visit.Duration is { } duration ? (decimal)duration.Ticks / TimeSpan.TicksPerSecond : null, visit.IsSynced, visit.IsHidden
         });
 
     internal static readonly HistoryTable<BrowserDownload> Downloads = new("downloads",

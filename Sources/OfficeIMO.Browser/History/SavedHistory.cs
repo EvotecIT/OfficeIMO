@@ -28,7 +28,8 @@ internal sealed class SavedHistory : HistorySource {
                 Time = time,
                 Type = Enum.TryParse(line.Text("type"), out BrowserVisitType type) && OfficeRuntimeCompatibility.IsDefined(type) ? type : BrowserVisitType.Unknown,
                 VisitCount = line.Whole("visitCount") ?? 0,
-                Duration = line.Whole("durationSeconds") is >= 0 and < 1_000_000_000 and { } seconds ? TimeSpan.FromSeconds(seconds) : null,
+                Duration = line.TryGetProperty("durationSeconds", out JsonData duration) && duration.Kind == JsonDataKind.Number && duration.TryGetDecimal(out decimal seconds) && seconds is >= 0 and < 1_000_000_000
+                    ? TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond)) : null,
                 IsSynced = Flag(line, "isSynced"),
                 IsHidden = Flag(line, "isHidden") == true
             };

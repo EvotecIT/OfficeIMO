@@ -178,7 +178,7 @@ public sealed class SqliteDatabaseTests {
         using var stop = new CancellationTokenSource();
         Task writer = Task.Run(() => {
             using var engine = new SqliteEngine(path);
-            engine.Run("PRAGMA synchronous=OFF").Run("PRAGMA wal_autocheckpoint=20");
+            engine.Run($"PRAGMA journal_mode={mode}").Run("PRAGMA synchronous=OFF").Run("PRAGMA wal_autocheckpoint=20");
             var random = new Random(1);
             while (!stop.IsCancellationRequested) {
                 engine.Run("BEGIN").Run("UPDATE t SET amount=amount-1 WHERE a=$1", random.Next(1, 100)).Run("UPDATE t SET amount=amount+1 WHERE a=$1", random.Next(100, 200)).Run("COMMIT");
@@ -186,15 +186,19 @@ public sealed class SqliteDatabaseTests {
             }
         });
         int read = 0;
-        for (int round = 0; round < 150 && !writer.IsCompleted; round++) {
-            try {
-                using SqliteDatabase database = SqliteSnapshot.Open(path, long.MaxValue, default);
-                Assert.Equal(20000, database.Rows(database.Find("t")!, default).Sum(row => row.Integer("amount")!.Value));
-                read++;
-            } catch (IOException exception) when (exception.Message.Contains("kept changing") || exception.Message.Contains("unfinished")) { }
+        try {
+            for (int round = 0; round < 150 && !writer.IsCompleted; round++) {
+                try {
+                    using SqliteDatabase database = SqliteSnapshot.Open(path, long.MaxValue, default);
+                    Assert.Equal(20000, database.Rows(database.Find("t")!, default).Sum(row => row.Integer("amount")!.Value));
+                    read++;
+                } catch (IOException exception) when (exception.Message.Contains("kept changing") || exception.Message.Contains("unfinished")) { }
+            }
+        } finally {
+            // The folder can't be removed while the writer uses it.
+            stop.Cancel();
+            await writer;
         }
-        stop.Cancel();
-        await writer;
         Assert.True(read > 0);
     }
 
@@ -221,7 +225,8 @@ public sealed class SqliteDatabaseTests {
                 string[][]? rows = null;
                 try {
                     using SqliteDatabase database = SqliteEngine.Open(damaged);
-                    rows = queries.Keys.Select(table => SqliteEngine.Read(database, table)).ToArray();
+                    // Damage can also take a table's name away.
+                    if (queries.Keys.All(table => database.Find(table) != null)) rows = queries.Keys.Select(table => SqliteEngine.Read(database, table)).ToArray();
                 } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException) {
                     refused++;
                 }

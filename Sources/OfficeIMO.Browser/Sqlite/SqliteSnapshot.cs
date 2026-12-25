@@ -24,6 +24,8 @@ internal static class SqliteSnapshot {
                 if (attempt == Attempts) throw new IOException($"'{Path.GetFileName(path)}' {problem}");
             } catch (IOException exception) when (exception.HResult is SharingViolation or LockViolation) {
                 throw new IOException($"The browser keeps '{Path.GetFileName(path)}' locked while it runs. Close all its windows, and its background apps in the system tray, and try again.", exception);
+            } catch (UnauthorizedAccessException) when (attempt < Attempts && CanRead(path)) {
+                // Windows refuses access to a journal or log for the moment in which it is being deleted.
             } finally {
                 file?.Dispose();
                 log?.Dispose();
@@ -64,6 +66,15 @@ internal static class SqliteSnapshot {
     private static Stream Temporary() => OfficeTemporaryFile.CreateHandleOnly("officeimo-browser-", ".tmp", 81920, FileOptions.None);
 
     private static FileStream Shared(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
+
+    private static bool CanRead(string path) {
+        try {
+            Shared(path).Dispose();
+            return true;
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            return false;
+        }
+    }
 
     /// <summary>The first bytes of a file, or none when it is missing or shorter.</summary>
     private static byte[] Start(string path, int length) {

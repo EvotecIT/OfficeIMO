@@ -34,7 +34,7 @@ internal sealed class FirefoxDatabaseBookmarks {
     }
 
     internal static BrowserBookmarks Read(SqliteDatabase database, BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
-        var building = new BookmarkBuilder(options, cancellationToken);
+        var building = new BookmarkBuilder(options, new BookmarkCount(), cancellationToken);
         new FirefoxDatabaseBookmarks(database, building).Read();
         BrowserBookmarks bookmarks = building.Complete();
         bookmarks.SourceFormat = BrowserBookmarkFormat.FirefoxJson;
