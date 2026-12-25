@@ -6,6 +6,9 @@ internal sealed class StoredBookmarks {
 
     internal BrowserBookmarks Bookmarks { get; }
 
+    /// <summary>Whether these are the bookmarks the browser has now, and not those of an older copy.</summary>
+    internal bool IsCurrent { get; set; } = true;
+
     /// <summary>The allowed original files by name, without sync data.</summary>
     internal List<StoredFile> Originals { get; } = new();
 }
@@ -34,8 +37,8 @@ internal abstract class BookmarkStore {
 
     internal abstract BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken);
 
-    /// <summary>The files a restore plan depends on.</summary>
-    private protected abstract IEnumerable<ProfileFile> PlannedFiles();
+    /// <summary>Describes what a restore plan depends on, so that any change gives another text.</summary>
+    private protected abstract string DescribeState(CancellationToken cancellationToken);
 
     private protected static StoredFile ReadFile(string path, BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
         // The browser may be running, so the file is shared with it.
@@ -48,10 +51,10 @@ internal abstract class BookmarkStore {
     /// The profile's current bookmarks for a plan that only makes an import file, or null when they can't be read. The plan then
     /// lists everything as new and says why.
     /// </summary>
-    private protected BrowserBookmarks? Current(List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
+    private protected StoredBookmarks? Current(List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
         try {
-            BrowserBookmarks current = Read(new BrowserBookmarksLoadOptions().Snapshot(), cancellationToken).Bookmarks;
-            diagnostics.AddRange(current.LoadDiagnostics.Where(static diagnostic => diagnostic.LossKind == OfficeConversionLossKind.None));
+            StoredBookmarks current = Read(new BrowserBookmarksLoadOptions().Snapshot(), cancellationToken);
+            diagnostics.AddRange(current.Bookmarks.LoadDiagnostics.Where(static diagnostic => diagnostic.LossKind == OfficeConversionLossKind.None));
             return current;
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException) {
             diagnostics.Add(BookmarkFindings.Diagnostic("The profile's current bookmarks couldn't be read, so everything counts as new: " + exception.Message, OfficeConversionLossKind.None));
@@ -64,14 +67,14 @@ internal abstract class BookmarkStore {
     /// be read are the current ones, they may still hold what the user deleted since. The file then has everything, and the plan
     /// says what can end up twice.
     /// </summary>
-    private protected BrowserRestorePlan PlanHtmlImport(ProfileState state, BrowserBookmarks source, BrowserRestoreOptions options, bool isCurrent,
+    private protected BrowserRestorePlan PlanHtmlImport(ProfileState state, BrowserBookmarks source, BrowserRestoreOptions options,
         List<OfficeDiagnostic> diagnostics, string nextStep, CancellationToken cancellationToken) {
-        BrowserBookmarks? known = options.Mode == BrowserRestoreMode.Merge ? Current(diagnostics, cancellationToken) : null;
+        StoredBookmarks? known = options.Mode == BrowserRestoreMode.Merge ? Current(diagnostics, cancellationToken) : null;
         BrowserBookmarks additions = BrowserBookmarks.Create();
         additions.Chromium = source.Chromium;
-        BrowserBookmarkChanges changes = isCurrent && known != null ? additions.Merge(source, known.GetBookmarks()) : additions.ReplaceWith(source);
-        if (!isCurrent && options.Mode == BrowserRestoreMode.Merge) {
-            var older = new HashSet<string>((known?.GetBookmarks() ?? Array.Empty<BrowserBookmark>()).Select(static bookmark => BookmarkText.ComparisonKey(bookmark.Url)), StringComparer.Ordinal);
+        BrowserBookmarkChanges changes = known is { IsCurrent: true } ? additions.Merge(source, known.Bookmarks.GetBookmarks()) : additions.ReplaceWith(source);
+        if (known is { IsCurrent: false }) {
+            var older = new HashSet<string>(known.Bookmarks.GetBookmarks().Select(static bookmark => BookmarkText.ComparisonKey(bookmark.Url)), StringComparer.Ordinal);
             int both = source.GetBookmarks().Count(bookmark => older.Contains(BookmarkText.ComparisonKey(bookmark.Url)));
             diagnostics.Add(BookmarkFindings.Diagnostic("What the browser has now can't be read, so the file holds all bookmarks and those it already has can end up twice."
                 + (both == 0 ? string.Empty : $" An older copy in the profile has {both.ToString(CultureInfo.InvariantCulture)} of them."), OfficeConversionLossKind.None));

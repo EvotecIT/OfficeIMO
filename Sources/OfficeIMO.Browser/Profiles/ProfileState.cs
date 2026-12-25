@@ -2,23 +2,24 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.Browser;
 
-/// <summary>What the files a restore plan depends on looked like, to notice any change before the plan is applied.</summary>
+/// <summary>What a restore plan depends on, to notice any change before the plan is applied.</summary>
 internal sealed class ProfileState {
-    private readonly Func<IEnumerable<ProfileFile>> _files;
+    private readonly Func<CancellationToken, string> _describe;
     private readonly string _planned;
 
-    /// <param name="files">Lists the files, now and again for every comparison.</param>
+    /// <param name="describe">Describes the profile's files or bookmarks, now and again for every comparison.</param>
     /// <param name="cancellationToken">Cancels reading them.</param>
-    internal ProfileState(Func<IEnumerable<ProfileFile>> files, CancellationToken cancellationToken) {
-        _files = files;
-        _planned = Describe(cancellationToken);
+    internal ProfileState(Func<CancellationToken, string> describe, CancellationToken cancellationToken) {
+        _describe = describe;
+        _planned = describe(cancellationToken);
     }
 
     internal void ThrowIfChanged(CancellationToken cancellationToken) {
-        if (Describe(cancellationToken) != _planned) throw new InvalidOperationException("The profile's bookmarks changed after the restore was planned. Plan it again.");
+        if (_describe(cancellationToken) != _planned) throw new InvalidOperationException("The profile's bookmarks changed after the restore was planned. Plan it again.");
     }
 
-    private string Describe(CancellationToken cancellationToken) => string.Join("\n", _files().Select(file => Describe(file, cancellationToken)));
+    internal static string Describe(IEnumerable<ProfileFile> files, CancellationToken cancellationToken) =>
+        string.Join("\n", files.Select(file => Describe(file, cancellationToken)));
 
     private static string Describe(ProfileFile file, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();

@@ -10,12 +10,19 @@ public sealed class BrowserBackupOptions : OfficeOutputOptions {
     /// </summary>
     public bool IncludeOriginalFiles { get; set; } = true;
 
+    /// <summary>
+    /// Also backs up visited pages and the download list, with these filters. Null, the default, leaves them out. The backup
+    /// isn't encrypted, so consider <see cref="BrowserHistoryLoadOptions.RemoveQueryStrings"/>.
+    /// </summary>
+    /// <remarks>History can be read and exported from the backup, but not put back into a browser.</remarks>
+    public BrowserHistoryLoadOptions? History { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public BrowserBackupOptions Clone() => (BrowserBackupOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new BrowserBackupOptions { IncludeOriginalFiles = IncludeOriginalFiles };
+        var copy = new BrowserBackupOptions { IncludeOriginalFiles = IncludeOriginalFiles, History = History?.Snapshot() };
         CopyOutputOptionsTo(copy);
         return copy;
     }

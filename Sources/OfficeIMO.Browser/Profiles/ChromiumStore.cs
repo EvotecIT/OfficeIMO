@@ -12,10 +12,10 @@ internal sealed class ChromiumStore : BookmarkStore {
 
     internal ChromiumStore(BrowserProfile profile) : base(profile) { }
 
-    private protected override IEnumerable<ProfileFile> PlannedFiles() => new[] {
+    private protected override string DescribeState(CancellationToken cancellationToken) => ProfileState.Describe(new[] {
         new ProfileFile(Profile.FileIn(Bookmarks), isReadable: true), new ProfileFile(Profile.FileIn(AccountBookmarks), isReadable: true),
         new ProfileFile(Profile.FileIn(EncryptedBookmarks), isReadable: false), new ProfileFile(Profile.FileIn(EncryptedAccountBookmarks), isReadable: false)
-    };
+    }, cancellationToken);
 
     private bool Has(string name) => File.Exists(Profile.FileIn(name));
 
@@ -57,9 +57,10 @@ internal sealed class ChromiumStore : BookmarkStore {
             if (IsOutdated(AccountBookmarks, EncryptedAccountBookmarks))
                 stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The browser's encrypted copy of the account's bookmarks is newer than their file, so recent changes may be missing.", OfficeConversionLossKind.None));
         }
-        if (encrypted && !local) stored!.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The bookmarks stored on this device are encrypted and not included.", OfficeConversionLossKind.Omission));
-        if (encryptedAccount && !account) stored!.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The signed-in account's own bookmarks are encrypted and not included.", OfficeConversionLossKind.Omission));
-        return stored!;
+        stored!.IsCurrent = !(encrypted && (!local || IsOutdated(Bookmarks, EncryptedBookmarks)) || encryptedAccount && (!account || IsOutdated(AccountBookmarks, EncryptedAccountBookmarks)));
+        if (encrypted && !local) stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The bookmarks stored on this device are encrypted and not included.", OfficeConversionLossKind.Omission));
+        if (encryptedAccount && !account) stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The signed-in account's own bookmarks are encrypted and not included.", OfficeConversionLossKind.Omission));
+        return stored;
     }
 
     /// <summary>The file without its sync data and any other member this library doesn't know.</summary>
@@ -71,14 +72,14 @@ internal sealed class ChromiumStore : BookmarkStore {
     }
 
     internal override BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken) {
-        var state = new ProfileState(PlannedFiles, cancellationToken);
+        var state = new ProfileState(DescribeState, cancellationToken);
         var diagnostics = new List<OfficeDiagnostic>();
         bool syncs = Has(AccountBookmarks) || Has(EncryptedAccountBookmarks);
         // Replacing an outdated plain file would hide the bookmarks only the encrypted one has.
         if (Has(EncryptedBookmarks) && (!Has(Bookmarks) || IsOutdated(Bookmarks, EncryptedBookmarks))) {
             diagnostics.Add(BookmarkFindings.Diagnostic("The browser keeps this profile's newest bookmarks encrypted, so the restore goes through its own import.", OfficeConversionLossKind.None));
             AddSyncNotice(diagnostics, syncs);
-            return PlanHtmlImport(state, source, options, isCurrent: false, diagnostics, ImportStep, cancellationToken);
+            return PlanHtmlImport(state, source, options, diagnostics, ImportStep, cancellationToken);
         }
 
         BrowserBookmarksLoadOptions loading = new BrowserBookmarksLoadOptions { Format = BrowserBookmarkFormat.ChromiumJson }.Snapshot();

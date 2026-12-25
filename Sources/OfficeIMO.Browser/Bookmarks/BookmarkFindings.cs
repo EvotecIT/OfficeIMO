@@ -40,10 +40,10 @@ internal sealed class BookmarkFindings {
     });
 
     /// <summary>A finding that loses nothing uses <see cref="OfficeConversionLossKind.None"/> and is a warning for the reader.</summary>
-    internal static OfficeDiagnostic Diagnostic(string message, OfficeConversionLossKind kind, string? location = null) => new(
+    internal static OfficeDiagnostic Diagnostic(string message, OfficeConversionLossKind kind, string? location = null, string format = Format) => new(
         kind switch {
             OfficeConversionLossKind.None => "browser-notice",
             OfficeConversionLossKind.Approximation => OfficeDiagnosticCodes.ContentApproximated,
             _ => OfficeDiagnosticCodes.ContentOmitted
-        }, OfficeDiagnosticSeverity.Warning, message, location, Format, kind);
+        }, OfficeDiagnosticSeverity.Warning, message, location, format, kind);
 }
