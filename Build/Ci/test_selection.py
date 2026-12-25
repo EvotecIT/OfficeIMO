@@ -224,6 +224,35 @@ class SelectionTests(unittest.TestCase):
                 self.assertFalse(selection.select(repository, [path])["suites"]["powershell-macos"])
         self.assertTrue(selection.select(repository, [], full=True)["suites"]["powershell-macos"])
 
+    def test_native_aot_runs_for_its_own_inputs_only(self):
+        repository = Path(__file__).resolve().parents[2]
+        config = json.loads((repository / "Build/Ci/pr-suites.json").read_text())
+        for pattern in config["native_aot_inputs"]:
+            with self.subTest(pattern=pattern):
+                self.assertTrue(list(repository.glob(pattern)), "A native_aot_inputs entry no longer matches a file.")
+        for path, expected in {"Build/Test-AotScenarios.ps1": True, "Directory.Build.targets": True,
+                               "Sources/OfficeIMO.Word/WordDocument.cs": False, "Build/Ci/pr-suites.json": False}.items():
+            with self.subTest(path=path):
+                self.assertEqual(expected, selection.select(repository, [path])["suites"]["native-aot"])
+        self.assertTrue(selection.select(repository, [], full=True)["suites"]["native-aot"])
+
+    def test_workflow_edit_runs_native_aot_only_when_its_jobs_change(self):
+        workflow = self.root / selection.NATIVE_AOT_WORKFLOW
+        workflow.parent.mkdir(parents=True)
+        original = "env:\n  MODE: Release\n\njobs:\n  word:\n    steps: []\n\n  aot-linux: # Native\n    timeout-minutes: 90\n\n  csv: # Managed\n    steps: []\n"
+        workflow.write_text(original)
+        self.stage()
+        subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.com", "commit", "--quiet", "-m", "Base"],
+                       cwd=self.root, check=True)
+        for before, after, expected in [("  word:\n    steps: []", "  word:\n    steps: [1]", False),
+                                        ("  csv: # Managed\n    steps: []", "  csv: # Managed\n    steps: [1]", False),
+                                        ("timeout-minutes: 90", "timeout-minutes: 60", True),
+                                        ("MODE: Release", "MODE: Debug", True)]:
+            with self.subTest(after=after):
+                workflow.write_text(original.replace(before, after))
+                result = selection.select(self.root, [selection.NATIVE_AOT_WORKFLOW], base="HEAD")
+                self.assertEqual(expected, result["suites"]["native-aot"])
+
     def test_conditional_references_are_not_lost_on_another_os(self):
         path = self.root / "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj"
         path.write_text('<Project><ItemGroup Condition="false"><ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" /></ItemGroup></Project>')

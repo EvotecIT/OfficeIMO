@@ -44,6 +44,13 @@
     "Assets/**",
     "Sources/OfficeIMO.TestAssets/**"
   ],
+  "native_aot_inputs": [
+    "Build/Test-AotProjectCoverage.ps1",
+    "Build/Test-AotScenarios.ps1",
+    "Directory.Build.*",
+    "Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1",
+    "global.json"
+  ],
   "shared_inputs": [
     ".github/actions/contract-selection/**",
     "Build/Ci/select.py",

@@ -37,7 +37,7 @@ internal static partial class PdfOptimizer {
                 long candidateLengthLowerBound = effectiveOptions.MaxOutputBytes!.Value == long.MaxValue
                     ? long.MaxValue
                     : effectiveOptions.MaxOutputBytes.Value + 1L;
-                PdfRewritePreservationOptions originalPreservationOptions = CreatePreservationOptions(readOptions, effectiveOptions);
+                PdfRewritePreservationOptions originalPreservationOptions = CreatePreservationOptions(pdf, readOptions, effectiveOptions);
                 PdfRewritePreservationReport originalPreservation = PdfRewritePreservation.AssertPreserved(
                     pdf,
                     pdf,
@@ -70,7 +70,7 @@ internal static partial class PdfOptimizer {
         PdfLoadOptions candidateReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, candidate.LongLength);
         PdfOptimizationReport reportAfter = PdfDiagnostics.AnalyzeOptimization(candidate, candidateReadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        PdfRewritePreservationOptions preservationOptions = CreatePreservationOptions(readOptions, effectiveOptions, candidateReadOptions);
+        PdfRewritePreservationOptions preservationOptions = CreatePreservationOptions(pdf, readOptions, effectiveOptions, candidateReadOptions);
         PdfRewritePreservationReport candidatePreservation = PdfRewritePreservation.AssertPreserved(
             pdf,
             candidate,
@@ -197,6 +197,7 @@ internal static partial class PdfOptimizer {
         pdf.LongLength <= options.MaxOutputBytes.Value;
 
     private static PdfRewritePreservationOptions CreatePreservationOptions(
+        byte[] source,
         PdfLoadOptions? readOptions,
         PdfOptimizationOptions options,
         PdfLoadOptions? rewrittenReadOptions = null) =>
@@ -204,6 +205,7 @@ internal static partial class PdfOptimizer {
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = rewrittenReadOptions ?? readOptions,
             PreserveRevisionStructure = false,
+            WriterFileVersion = PdfPageExtractor.GetSourceFileVersion(source),
             PreserveDocumentVersionState = !options.UseObjectStreams && options.XrefFormat == PdfOptimizationXrefFormat.ClassicTable
         };
 
@@ -484,7 +486,7 @@ internal static partial class PdfOptimizer {
         int infoId = infoObjectNumber.HasValue && numberMap.TryGetValue(infoObjectNumber.Value, out int mappedInfo)
             ? mappedInfo : 0;
 
-        PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
+        PdfFileVersion fileVersion = PdfPageExtractor.GetSourceFileVersion(sourcePdf);
         return PdfOptimizationFileAssembler.Assemble(bodies, numberMap[catalogObjectNumber], infoId, fileVersion, options, trailerIdEntry);
     }
 

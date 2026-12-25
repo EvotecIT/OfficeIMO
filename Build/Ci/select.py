@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -65,7 +66,16 @@ def project_graph(root, files):
     return projects, linked_inputs
 
 
-def select(root, changed, full=False):
+NATIVE_AOT_WORKFLOW = ".github/workflows/dotnet-tests.yml"
+
+
+def native_aot_jobs(workflow):
+    """The NativeAOT jobs and the variables they share with the rest of the workflow."""
+    blocks = re.split(r"^(?=\S|  [\w-]+:\s*(?:#.*)?$)", workflow, flags=re.M)
+    return [block.rstrip() for block in blocks if re.match(r"env:|  aot-", block)]
+
+
+def select(root, changed, full=False, base=None):
     config = json.loads((root / "Build/Ci/pr-suites.json").read_text())
     files = tracked(root)
     graph, linked_inputs = project_graph(root, files)
@@ -137,6 +147,13 @@ def select(root, changed, full=False):
     shared = full or matches(config.get("shared_inputs", []))
     for key, patterns in config.get("path_suites", {}).items():
         suites[key] = shared or matches(patterns)
+    # Native compilation takes hours of runner time, so a PR runs it only for the inputs of the check itself.
+    # The workflow file changes often: only an edit to the NativeAOT jobs counts.
+    native_aot = full or matches(config.get("native_aot_inputs", []))
+    if not native_aot and NATIVE_AOT_WORKFLOW in changed:
+        previous = base and subprocess.check_output(["git", "show", f"{base}:{NATIVE_AOT_WORKFLOW}"], cwd=root).decode()
+        native_aot = not base or native_aot_jobs(previous) != native_aot_jobs((root / NATIVE_AOT_WORKFLOW).read_text())
+    suites["native-aot"] = native_aot
     if ci_only:
         narrow_names = {Path(p).stem for p in narrow}
         for key in config.get("macos_suites", []):
@@ -177,7 +194,7 @@ def main():
         changed = []
     else:
         parser.error("--base or --files is required for a pull request")
-    result = select(root, changed, full)
+    result = select(root, changed, full, args.base)
     if args.output:
         Path(args.output).write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
