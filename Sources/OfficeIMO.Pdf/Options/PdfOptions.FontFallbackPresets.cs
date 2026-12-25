@@ -62,12 +62,12 @@ public sealed partial class PdfCreateOptions {
 
     /// <summary>Reports whether text has a script that the preset hasn't looked for a font for yet.</summary>
     internal bool HasUnresolvedScriptText(string? text) =>
-        _pendingScriptRuns != null && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
+        _pendingScriptRuns != null && ResourcePolicy.AllowSystemFontEmbedding && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
         && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
 
     /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
     internal void ResolveScriptFallbacks(IEnumerable<string> text) {
-        if (_pendingScriptRuns == null) return;
+        if (_pendingScriptRuns == null || !ResourcePolicy.AllowSystemFontEmbedding) return;
         CollectScriptRuns(text, _pendingScriptRuns);
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();

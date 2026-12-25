@@ -79,6 +79,8 @@ public sealed partial class OfficeTrueTypeFont {
         if (key == "segoeui" && windows.Length > 0) {
             foreach (string file in new[] { "segoeuil.ttf", "seguili.ttf", "seguisl.ttf", "seguisli.ttf", "seguisb.ttf", "seguisbi.ttf", "seguibl.ttf", "seguibli.ttf" })
                 paths.Add(Path.Combine(windows, "Fonts", file));
+        } else if ((key is "leelawadeeui" or "nirmalaui") && windows.Length > 0) {
+            paths.Add(Path.Combine(windows, "Fonts", key == "nirmalaui" ? "NirmalaS.ttf" : "LeelUIsl.ttf"));
         }
         foreach (string path in paths) {
             // Directory matching is by file name, so "Arial" also finds Arial Black and the 23 MB
