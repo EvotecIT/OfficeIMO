@@ -87,11 +87,12 @@ namespace OfficeIMO.Word {
                 TocSourceOptions sourceOptions = GetTocSourceOptions(instruction, customStyleLevels);
                 Dictionary<string, OfficeXmlNode> styles = ReadTocStyles();
                 (int minLevel, int maxLevel) = GetConfiguredLevels();
+                string? entryType = GetTocEntryTypeFilter(instruction);
                 OfficeXmlNode body = WordFieldInventory.BodyNode(_document);
                 HashSet<OfficeXmlNode>? scope = GetTocBookmarkScope(instruction) is { } name ? FindScopedHeadingParagraphs(body, name) : null;
                 foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(body)) {
                     if (!paragraph.Is(TocNamespace, "p") || scope?.Contains(paragraph) == false) continue;
-                    if (sourceOptions.IncludeTocEntryFields && EnumerateTocEntryInstructions(paragraph).Any()) return true;
+                    if (sourceOptions.IncludeTocEntryFields && EnumerateTocEntryInstructions(paragraph).Any(code => TryReadTocEntry(code, entryType, out _, out _))) return true;
                     if (GetHeadingLevel(paragraph, customStyleLevels, sourceOptions, styles) is { } entry &&
                         (!entry.ApplyLevelRange || (entry.Level >= minLevel && entry.Level <= maxLevel)) &&
                         (WordParagraph.Wrap(_document, paragraph).Style is not { } style || WordHeadingStyleMapper.GetLevelForHeadingStyle(style) == 0) &&

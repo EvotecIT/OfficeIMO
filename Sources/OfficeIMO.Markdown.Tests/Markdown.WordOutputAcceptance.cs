@@ -116,16 +116,19 @@ public sealed class WordMarkdownOutputAcceptanceTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AChartWordDoesNotShowIsLeftOut(bool inFieldInstruction) {
+    [InlineData("hidden")]
+    [InlineData("in a field instruction")]
+    [InlineData("in the run that starts a field")]
+    public void AChartWordDoesNotShowIsLeftOut(string place) {
         using var source = WordDocument.Create();
         source.AddParagraph("Body");
         source.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries("Orders", new double[] { 10 }) }));
         using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
             var run = package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().Ancestors<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
-            if (inFieldInstruction) {
-                run.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin }));
+            var begin = new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin };
+            if (place != "hidden") {
+                if (place == "in the run that starts a field") run.PrependChild(begin);
+                else run.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(begin));
                 run.InsertAfterSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End }));
             } else run.RunProperties = new DocumentFormat.OpenXml.Wordprocessing.RunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish());
         });
@@ -177,6 +180,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
     [InlineData(@" TOC \t ""Heading 1,1,Quote,2"" ", "Quote", OfficeConversionLossKind.Approximation)]
     [InlineData(@" TOC \o ""1-3"" \f ", "", OfficeConversionLossKind.None)]
     [InlineData(@" TOC \o ""1-3"" \f ", "entry field", OfficeConversionLossKind.Approximation)]
+    [InlineData(@" TOC \o ""1-3"" \f A ", "entry field", OfficeConversionLossKind.None)]
     public void ATableOfContentsIsALossOnlyWhenItListsMoreThanHeadings(string instruction, string other, OfficeConversionLossKind loss) {
         using var source = WordDocument.Create();
         source.AddTableOfContents();

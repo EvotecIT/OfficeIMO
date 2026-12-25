@@ -51,8 +51,11 @@ internal sealed class WordGraphicText {
 
     // Word doesn't show a drawing between a field's begin and separate marks.
     private static IEnumerable<OfficeXmlNode> ShownDrawings(WordParagraph paragraph) =>
-        Drawings(paragraph.Node().Elements()).Where(drawing =>
-            WordComplexFieldRunVisibility.BeforeRun(paragraph.Node(), drawing.Ancestor(WordXml.W, "r")).IsVisible);
+        Drawings(paragraph.Node().Elements()).Where(drawing => {
+            OfficeXmlNode run = drawing.Ancestor(WordXml.W, "r");
+            return WordComplexFieldRunVisibility.BeforeRun(paragraph.Node(), run).GetVisibleRun(run, out var shown).Exists &&
+                shown?.Any(child => drawing.IsInside(child)) != false;
+        });
 
     // Follows the branch Word shows of each compatibility block, and leaves out deleted content and nested paragraphs.
     private static IEnumerable<OfficeXmlNode> Drawings(IEnumerable<OfficeXmlNode> content) {
