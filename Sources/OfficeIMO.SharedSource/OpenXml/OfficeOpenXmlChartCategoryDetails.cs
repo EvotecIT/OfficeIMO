@@ -7,26 +7,52 @@ namespace OfficeIMO.OpenXml.Internal;
 /// <summary>Reads date axes, nested categories and data tables of charts.</summary>
 internal static class OfficeOpenXmlChartCategoryDetails {
     internal static OfficeChartPlotDetails WithCategories(OfficeChartPlotDetails details, OfficeXmlNode plot, OfficeXmlNode scheme) {
-        OfficeXmlNode axis = plot.Children().ToList().FirstOrDefault(item => item.IsChart("dateAx") || item.IsChart("catAx"));
+        OfficeXmlNode axis = PrimaryCategoryAxis(plot);
         OfficeXmlNode categories = FirstCategories(plot);
         if (axis.IsChart("dateAx") && HasNumericCategories(categories)) {
             if (HasUnsupportedDateAxes(plot))
-                OfficeOpenXmlChartFidelityScope.Record("The secondary date axis is drawn with the limits and units of the primary one.");
-            details = details with {
-                DateAxis = new OfficeChartDateAxis(ReadUnit(axis, "baseTimeUnit"), axis.Child(NsC, "majorUnit").DoubleVal(),
-                    ReadUnit(axis, "majorTimeUnit"), ReadNumberFormat(axis)) {
-                    Minimum = axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(),
-                    Maximum = axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal()
-                }
-            };
+                OfficeOpenXmlChartFidelityScope.Record("All points are placed on the primary category axis, although the secondary one places them differently.");
+            details = details with { DateAxis = ReadDateAxis(axis) };
         }
         return details with { CategoryLevels = ReadLevels(axis, categories), DataTable = ReadTable(plot.Child(NsC, "dTable"), scheme) };
     }
 
-    /// <summary>Whether the plot has date axes with different limits or units. All points are drawn on the first one.</summary>
-    internal static bool HasUnsupportedDateAxes(OfficeXmlNode plot) => plot.Children(NsC, "dateAx").ToList()
-        .Select(axis => (axis.ChildVal(NsC, "baseTimeUnit"), axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(), axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal()))
-        .Distinct().Skip(1).Any();
+    // The first chart group with categories owns the primary axes, whatever their order in the file.
+    private static OfficeXmlNode PrimaryCategoryAxis(OfficeXmlNode plot) {
+        List<OfficeXmlNode> axes = CategoryAxes(plot);
+        foreach (OfficeXmlNode group in plot.Children().ToList().Where(item => item.LocalName.EndsWith("Chart", StringComparison.Ordinal)))
+            foreach (OfficeXmlNode reference in group.Children(NsC, "axId").ToList()) {
+                OfficeXmlNode axis = axes.FirstOrDefault(item => item.Child(NsC, "axId").UIntVal() is uint id && id == reference.UIntVal());
+                if (axis.Exists) return axis;
+            }
+        return axes.FirstOrDefault();
+    }
+
+    private static List<OfficeXmlNode> CategoryAxes(OfficeXmlNode plot) =>
+        plot.Children().ToList().Where(item => item.IsChart("dateAx") || item.IsChart("catAx")).ToList();
+
+    /// <summary>Whether the category axes place the same points differently. All points are drawn on the primary one.</summary>
+    internal static bool HasUnsupportedDateAxes(OfficeXmlNode plot) {
+        List<OfficeXmlNode> axes = CategoryAxes(plot);
+        OfficeXmlNode categories = FirstCategories(plot);
+        if (axes.Count < 2 || !axes.Any(axis => axis.IsChart("dateAx")) || !HasNumericCategories(categories)) return false;
+        if (axes.All(axis => axis.IsChart("dateAx")))
+            return axes.Select(axis => (axis.ChildVal(NsC, "baseTimeUnit"), axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(),
+                axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal())).Distinct().Skip(1).Any();
+        // A date axis beside an ordinary one agrees with it only when its dates follow each other without gaps.
+        OfficeXmlNode reference = categories.Child(NsC, "numRef").Child(NsC, "numCache");
+        string[] dates = (reference.Exists ? reference : categories.Child(NsC, "numLit")).Children(NsC, "pt").ToList().Select(point => point.ChildText(NsC, "v") ?? string.Empty).ToArray();
+        return axes.Where(axis => axis.IsChart("dateAx")).Any(axis => OfficeChartDrawingRenderer.DateSlots.Create(ReadDateAxis(axis), dates) is { } slots &&
+            (slots.Count != dates.Length || slots.Slots.Where((slot, index) => slot != index).Any()));
+    }
+
+    private static OfficeChartDateAxis ReadDateAxis(OfficeXmlNode axis) => new(ReadUnit(axis, "baseTimeUnit"), axis.Child(NsC, "majorUnit").DoubleVal(),
+        ReadUnit(axis, "majorTimeUnit"), ReadNumberFormat(axis)) {
+        MinorUnit = axis.Child(NsC, "minorUnit").DoubleVal(),
+        MinorTimeUnit = ReadUnit(axis, "minorTimeUnit"),
+        Minimum = axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal(),
+        Maximum = axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal()
+    };
 
     /// <summary>Reads the display format of numeric categories, resolving a source-linked format from the category cache.</summary>
     internal static string? ReadNumberFormat(OfficeXmlNode axis) {
@@ -69,11 +95,17 @@ internal static class OfficeOpenXmlChartCategoryDetails {
 
     private static OfficeChartDataTable? ReadTable(OfficeXmlNode table, OfficeXmlNode scheme) {
         if (table.IsNone) return null;
-        OfficeXmlNode properties = table.Child(NsC, "spPr"), text = table.Child(NsC, "txPr");
+        OfficeXmlNode properties = table.Child(NsC, "spPr");
         if (OfficeOpenXmlChartPlotDetails.HasUnsupportedLineFormatting(properties, scheme))
             OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the fill, line or effect that cannot be reproduced.");
         OfficeChartPointStyle? line = OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme);
-        OfficeXmlNode run = text.Child(NsA, "p").Child(NsA, "pPr").Child(NsA, "defRPr");
+        try {
+            OfficeOpenXmlChartTextReader.ReadNativeText(table.Parent.Parent, table, scheme);
+        } catch (NotSupportedException) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
+            OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the text layout that cannot be reproduced.");
+        }
+        // Office takes the font from the paragraph and ignores a list style.
+        OfficeXmlNode run = table.Child(NsC, "txPr").Child(NsA, "p").Child(NsA, "pPr").Child(NsA, "defRPr");
         OfficeFontStyle style = (run.BoolAttr("b") == true ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
             (run.BoolAttr("i") == true ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
         string? family = run.Child(NsA, "latin").Attribute("typeface");

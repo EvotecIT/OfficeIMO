@@ -56,7 +56,7 @@ public static partial class OfficeChartDrawingRenderer {
         double fontSize = layout.AxisLabelFontSize.ToPoints();
         double lineHeight = GetLabelLineHeight(layout);
         double slotWidth = plotWidth / GetCategoryIntervals(snapshot, layout);
-        List<int> slots = ThinLabels(dates.GetMajorSlots(slotWidth, fontSize).Where(slot => slot < dates.Count).ToList(), slotWidth, fontSize);
+        List<int> slots = ThinLabels(dates, slotWidth, horizontalBars: false, layout);
         string[] labels = slots.Select(dates.GetLabel).ToArray();
         double distance = slots.Count < 2 ? plotWidth : Enumerable.Range(1, slots.Count - 1).Min(index => slots[index] - slots[index - 1]) * slotWidth;
         double available = distance - LabelGap * fontSize;
@@ -71,12 +71,14 @@ public static partial class OfficeChartDrawingRenderer {
             : new DateLabels(slots, single, DateLabelDirection.Vertical, widest);
     }
 
-    // A stored label step can be shorter than a line of text.
-    private static List<int> ThinLabels(List<int> slots, double slotWidth, double fontSize) {
-        var result = new List<int>(slots.Count);
-        foreach (int slot in slots)
+    // A stored label step can be shorter than a line of text, and the layout can allow fewer labels.
+    private static List<int> ThinLabels(DateSlots dates, double slotWidth, bool horizontalBars, OfficeChartLayout layout) {
+        double fontSize = layout.AxisLabelFontSize.ToPoints();
+        var result = new List<int>();
+        foreach (int slot in dates.GetMajorSlots(slotWidth, fontSize).Where(slot => slot < dates.Count))
             if (result.Count == 0 || (slot - result[result.Count - 1]) * slotWidth >= fontSize * LabelLineHeight) result.Add(slot);
-        return result;
+        int stride = GetCategoryLabelStride(result.Count, horizontalBars, layout);
+        return stride == 1 ? result : result.Where((_, index) => index % stride == 0).ToList();
     }
 
     private static IReadOnlyList<string> WrapLabel(string text, double width, OfficeChartLayout layout, bool breakWords) {
@@ -91,8 +93,12 @@ public static partial class OfficeChartDrawingRenderer {
             if (line.Length > 0) lines.Add(line);
             line = word;
             while (breakWords && line.Length > 1 && lines.Count < 64 && MeasureAxisLabelWidth(line, layout) > breakWidth) {
-                int length = line.Length - 1;
-                while (length > 1 && MeasureAxisLabelWidth(line.Substring(0, length), layout) > breakWidth) length--;
+                // The longest beginning that fits, but at least one character.
+                int length = 1;
+                for (int upper = line.Length - 1; length < upper;) {
+                    int middle = (length + upper + 1) / 2;
+                    if (MeasureAxisLabelWidth(line.Substring(0, middle), layout) <= breakWidth) length = middle; else upper = middle - 1;
+                }
                 lines.Add(line.Substring(0, length));
                 line = line.Substring(length);
             }
@@ -134,7 +140,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool onTickMarks = UsesTickMarkCategoryPoints(snapshot, layout);
         double slotHeight = plotHeight / GetCategoryIntervals(snapshot, layout), boxHeight = GetAxisLabelBoxHeight(layout);
         double fontSize = layout.AxisLabelFontSize.ToPoints();
-        foreach (int source in ThinLabels(dates.GetMajorSlots(slotHeight, fontSize).Where(slot => slot < dates.Count).ToList(), slotHeight, fontSize)) {
+        foreach (int source in ThinLabels(dates, slotHeight, horizontalBars: true, layout)) {
             int slot = layout.ReverseCategoryAxis ? source : dates.Count - 1 - source;
             AddChartText(drawing, dates.GetLabel(source), labelLeft, plotTop + slotHeight * (slot + (onTickMarks ? 0D : 0.5D)) - boxHeight / 2D,
                 labelWidth, boxHeight, fontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
@@ -211,7 +217,7 @@ public static partial class OfficeChartDrawingRenderer {
             LevelRow row = rows[index];
             // Names that stay wider than their slot are thinned out rather than drawn over each other.
             double widest = row.Cells.Max(cell => cell.Lines.Max(line => MeasureAxisLabelWidth(line, layout)) / (cell.End - cell.Start));
-            int stride = index == 0 ? EnsureLabelStride(1, slot, widest) : 1;
+            int stride = index == 0 ? EnsureLabelStride(GetCategoryLabelStride(count, horizontalBars: false, layout), slot, widest) : 1;
             for (int position = 0; position < row.Cells.Count; position += stride) {
                 (int start, int end, IReadOnlyList<string> lines) = row.Cells[position];
                 (double left, double right) = GetSpan(start, end);
@@ -259,6 +265,19 @@ public static partial class OfficeChartDrawingRenderer {
             double from = axisX - innerWidth - (index + 1) * band, to = index == 0 ? axisX : from + band;
             AddShape(drawing, OfficeShape.Line(0D, 0D, to - from, 0D), from, At(boundary), null, axisColor, axisWidth, axisDash);
         }
+    }
+
+    // Beside a horizontal bar the names of its groups follow on as many lines as its slot holds.
+    private static IReadOnlyList<string> GetJoinedNames(string label, int category, OfficeChartCategoryLevels levels, double slot, OfficeChartLayout layout) {
+        var lines = new List<string> { label };
+        foreach (IReadOnlyList<OfficeChartCategoryGroup> level in levels.Outer)
+            if (level.FirstOrDefault(group => group.Start == category) is { } first) lines.Add(first.Name);
+        int room = (int)Math.Max(1D, Math.Floor(slot / GetLabelLineHeight(layout)));
+        if (lines.Count > room) {
+            lines.RemoveRange(room, lines.Count - room);
+            lines[room - 1] += "\u2026";
+        }
+        return lines;
     }
 
     // Nested names that are not drawn as levels follow the first category of their group on lines of their own.

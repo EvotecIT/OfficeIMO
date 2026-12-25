@@ -20,7 +20,8 @@ public static partial class OfficeChartDrawingRenderer {
 
         private DateSlots(OfficeChartDateAxis axis, OfficeChartDateUnit unit, DateTime first, DateTime[] dates, int count) {
             _axis = axis; _unit = unit; _first = first; Count = count;
-            Serials = Array.ConvertAll(dates, date => date.ToOADate());
+            // Trendlines are fitted to the start of each month or year, where its points are drawn.
+            Serials = Array.ConvertAll(dates, date => StartOf(date, unit).ToOADate());
             int[] slots = Array.ConvertAll(dates, date => GetSlot(first, date, unit));
             Slots = slots;
             Clips = slots.Any(slot => slot < 0 || slot >= count);
@@ -32,7 +33,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         internal int Count { get; }
 
-        /// <summary>The serial date of every category.</summary>
+        /// <summary>The serial date that starts the slot of every category.</summary>
         internal double[] Serials { get; }
 
         /// <summary>Whether categories lie beyond the axis limits.</summary>
@@ -59,9 +60,12 @@ public static partial class OfficeChartDrawingRenderer {
             // Forecasts lengthen the axis, but not beyond a stored limit.
             DateTime first = ToDate(axis.Minimum) ?? AddUnits(dates.Min(), -backward, unit);
             DateTime last = ToDate(axis.Maximum) ?? AddUnits(dates.Max(), forward, unit);
-            if (unit != OfficeChartDateUnit.Days) first = new DateTime(first.Year, unit == OfficeChartDateUnit.Months ? first.Month : 1, 1);
+            first = StartOf(first, unit);
             return new DateSlots(axis, unit, first, dates, Math.Max(0, GetSlot(first, last, unit)) + 1);
         }
+
+        private static DateTime StartOf(DateTime date, OfficeChartDateUnit unit) =>
+            unit == OfficeChartDateUnit.Days ? date : new DateTime(date.Year, unit == OfficeChartDateUnit.Months ? date.Month : 1, 1);
 
         private static DateTime? ToDate(double? serial) => serial is double value && IsFiniteChartValue(value)
             ? DateTime.FromOADate(Math.Floor(Math.Max(0D, Math.Min(LastSerial, value)))) : null;
@@ -127,6 +131,15 @@ public static partial class OfficeChartDrawingRenderer {
             return GetMajorSlots((int)Math.Max(1D, Math.Ceiling(least / slotWidth - 1E-6)), _unit);
         }
 
+        /// <summary>The slots that start a stored minor step. Without one they are those of the label steps.</summary>
+        internal List<int> GetMinorSlots(double slotWidth, double fontSize) {
+            if (_axis.MinorUnit is double step && step >= 1D) {
+                List<int> stored = GetMajorSlots((int)Math.Min(step, 1_000_000D), _axis.MinorTimeUnit ?? _unit);
+                if (stored.Count <= 10_000) return stored;
+            }
+            return GetMajorSlots(slotWidth, fontSize);
+        }
+
         private List<int> GetMajorSlots(int step, OfficeChartDateUnit unit) {
             var result = new List<int> { 0 };
             // A step below the base unit starts a label at every slot.
@@ -181,12 +194,14 @@ public static partial class OfficeChartDrawingRenderer {
         return Math.Max(1, UsesTickMarkCategoryPoints(snapshot, layout) ? count - 1 : count);
     }
 
-    /// <summary>The tick marks of a date axis as shares of its length, in drawing direction; null on other axes.</summary>
-    private static IReadOnlyList<double>? GetDateTickFractions(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double length, bool horizontalBars) {
+    /// <summary>The major or minor steps of a date axis as shares of its length, in drawing direction; null on other axes.</summary>
+    private static IReadOnlyList<double>? GetDateTickFractions(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double length, bool horizontalBars,
+        bool minor = false) {
         if (layout.PlotDetails?.DateSlots is not { } slots) return null;
         int intervals = GetCategoryIntervals(snapshot, layout);
         bool fromEnd = layout.ReverseCategoryAxis != horizontalBars;
-        return slots.GetMajorSlots(length / intervals, layout.AxisLabelFontSize.ToPoints()).Where(slot => slot <= intervals)
+        double slotLength = length / intervals, fontSize = layout.AxisLabelFontSize.ToPoints();
+        return (minor ? slots.GetMinorSlots(slotLength, fontSize) : slots.GetMajorSlots(slotLength, fontSize)).Where(slot => slot <= intervals)
             .Select(slot => fromEnd ? 1D - slot / (double)intervals : slot / (double)intervals).ToArray();
     }
 

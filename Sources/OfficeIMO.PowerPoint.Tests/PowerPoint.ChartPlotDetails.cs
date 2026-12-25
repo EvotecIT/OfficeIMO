@@ -46,12 +46,15 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
-    // The last date of a stored limit, of forecasts by day and by month, and bars that stay transparent despite a stored colour.
+    // The last date of a stored limit, of forecasts by day and by month, bars that stay transparent despite a stored colour,
+    // joined names beside bars, and table values that a logarithmic axis cannot plot.
     [Theory]
     [InlineData(3, "3/8/2024", null)]
     [InlineData(19, "3/17/2024", null)]
     [InlineData(21, "2025", null)]
     [InlineData(27, "Q6", "#C00000")]
+    [InlineData(35, ">North", null)]
+    [InlineData(46, ">-5<", null)]
     public void DateLimitsAndForecastsAreDrawnInStrictMode(int number, string expected, string? unexpected) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "CategoryAxes", "axis-limits");
 

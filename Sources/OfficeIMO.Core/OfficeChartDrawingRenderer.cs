@@ -611,7 +611,9 @@ public static partial class OfficeChartDrawingRenderer {
                     verticalAxisLabelsHigh ? axisLabelRightWidth : axisLabelWidth,
                     verticalAxisLabelsHigh ? OfficeAlignment.Left : OfficeAlignment.Right,
                     style,
-                    layout);
+                    layout,
+                    UsesTickMarkCategoryPoints(snapshot, layout),
+                    GetCategoryLevels(snapshot, layout) is { Joined: true } joinedLevels ? joinedLevels : null);
             }
 
             if (layout.ShowValueAxis && layout.ShowValueAxisLabels) {
@@ -1407,9 +1409,11 @@ public static partial class OfficeChartDrawingRenderer {
                     double start = (horizontal ? plotTop : plotLeft) + categorySize * slotIndex +
                         ((onTickMarks ? 0D : categorySize) - barSize * clusterBars) / 2D + barSize * barStepRatio * stackSlot;
                     return (start, start + barSize);
-                }, value => horizontal
-                    ? plotLeft + plotWidth * GetUnclampedPlotRatio(value, range.Min, range.Max)
-                    : plotTop + plotHeight * (1D - GetUnclampedPlotRatio(value, range.Min, range.Max)), horizontal,
+                }, value => {
+                    // Values that far outside leave the plot vertically either way, and stay finite as a position.
+                    double ratio = Math.Max(-1E6D, Math.Min(1E6D, GetUnclampedPlotRatio(value, range.Min, range.Max)));
+                    return horizontal ? plotLeft + plotWidth * ratio : plotTop + plotHeight * (1D - ratio);
+                }, horizontal,
                     new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
             }
         }
@@ -1522,7 +1526,7 @@ public static partial class OfficeChartDrawingRenderer {
 
             foreach (int i in GetCategoryOrder(categories.Count, layout)) {
                 if (!TryGetSeriesValue(currentSeries, i, out double value)) {
-                    AddAreaRun(geometry, ClipToDateLimits(topPoints, plotLeft, plotWidth, layout), ClipToDateLimits(bottomPoints, plotLeft, plotWidth, layout), color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
+                    AddDateLimitedAreaRun(geometry, topPoints, bottomPoints, plotLeft, plotWidth, layout, color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
                         clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
                     AddAreaRunDataLabels(labels, layout, style, categories, series, sourceSeriesIndex, runCategoryIndices, topPoints,
                         clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
@@ -1570,7 +1574,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
 
-            AddAreaRun(geometry, ClipToDateLimits(topPoints, plotLeft, plotWidth, layout), ClipToDateLimits(bottomPoints, plotLeft, plotWidth, layout), color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
+            AddDateLimitedAreaRun(geometry, topPoints, bottomPoints, plotLeft, plotWidth, layout, color, strokeWidth, dashStyle, currentSeries.ConnectLine, currentSeries.SeriesStyle,
                 clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
             AddAreaRunDataLabels(labels, layout, style, categories, series, sourceSeriesIndex, runCategoryIndices, topPoints,
                 clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);

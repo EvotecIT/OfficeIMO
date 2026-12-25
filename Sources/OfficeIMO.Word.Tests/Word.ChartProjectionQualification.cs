@@ -351,6 +351,37 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
+    // The hidden secondary axis comes first in the file and does not know dates, so it only agrees with days in a row.
+    [Theory]
+    [InlineData("45292", "45293", true)]
+    [InlineData("45292", "45301", false)]
+    public void Snapshot_TakesDatesFromThePrimaryAxisWhenTheOtherAxisAgrees(string first, string second, bool supported) {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Values", new[] { 3d, 4d }),
+            new OfficeSeries("Secondary", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary } }));
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            foreach (var categories in plot.Descendants<C.CategoryAxisData>())
+                categories.InnerXml = "<c:numRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val=\"2\"/>" +
+                    $"<c:pt idx=\"0\"><c:v>{first}</c:v></c:pt><c:pt idx=\"1\"><c:v>{second}</c:v></c:pt></c:numCache></c:numRef>";
+            foreach (var text in space.Descendants<C.TextProperties>().ToList()) text.Remove();
+            var axes = plot.Elements<C.CategoryAxis>().ToList();
+            var primary = axes.Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Bottom);
+            var secondary = axes.Single(axis => axis != primary);
+            var dates = new C.DateAxis();
+            foreach (var child in primary.ChildElements.Where(child => child is not (C.LabelAlignment or C.NoMultiLevelLabels))) dates.Append(child.CloneNode(true));
+            plot.ReplaceChild(dates, primary);
+            secondary.Remove();
+            plot.InsertBefore(secondary, dates);
+        });
+
+        bool read = chart.TryGetOfficeSnapshot(null, null, out var snapshot, out string? reason, out _);
+        Assert.True(read == supported, reason);
+        if (supported) Assert.NotNull(snapshot!.Layout!.PlotDetails!.DateAxis);
+    }
+
     [Theory]
     [InlineData("legendEntry")]
     [InlineData("rotation")]
@@ -362,6 +393,7 @@ public sealed class WordChartProjectionQualificationTests {
     [InlineData("titleParagraphs")]
     [InlineData("titleBreak")]
     [InlineData("dataTableEffect")]
+    [InlineData("dataTableRotation")]
     [InlineData("radialHierarchy")]
     [InlineData("secondaryCategory")]
     [InlineData("labelOffset")]
@@ -416,6 +448,7 @@ public sealed class WordChartProjectionQualificationTests {
             else if (feature == "titleParagraphs") native.GetFirstChild<C.Title>()!.Descendants<C.RichText>().Single().Append(new A.Paragraph(new A.Run(new A.Text("2026"))));
             else if (feature == "titleBreak") native.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!.Descendants<A.Paragraph>().Single().Append(new A.Break(), new A.Run(new A.Text("2026")));
             else if (feature == "dataTableEffect") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.ChartShapeProperties(new A.EffectList(new A.Glow(new A.RgbColorModelHex { Val = "FF0000" }) { Radius = 63500L }))), true);
+            else if (feature == "dataTableRotation") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.TextProperties(new A.BodyProperties { Rotation = -5400000 }, new A.ListStyle(), new A.Paragraph())), true);
             else if (feature == "radialHierarchy") series.GetFirstChild<C.CategoryAxisData>()!.InnerXml = "<c:multiLvlStrRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:multiLvlStrCache><c:ptCount val=\"2\"/>" +
                 "<c:lvl><c:pt idx=\"0\"><c:v>A</c:v></c:pt><c:pt idx=\"1\"><c:v>B</c:v></c:pt></c:lvl><c:lvl><c:pt idx=\"0\"><c:v>Both</c:v></c:pt></c:lvl></c:multiLvlStrCache></c:multiLvlStrRef>";
             else if (feature == "secondaryCategory") plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).GetFirstChild<C.Delete>()!.Val = false;

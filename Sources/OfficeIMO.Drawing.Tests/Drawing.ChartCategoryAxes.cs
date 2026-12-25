@@ -75,6 +75,44 @@ public sealed class DrawingChartCategoryAxisTests {
         Assert.Equal(bars[5].X - bars[0].X, trend.Shape.Width, 1);
     }
 
+    [Fact]
+    public void TrendlinesMeetPointsInTheMiddleOfTheirMonths() {
+        OfficeColor line = OfficeColor.FromRgb(7, 8, 9);
+        // January 15 and March 15 take the first and the third of three slots.
+        var series = new OfficeSeries("Series", new[] { 2D, 4D }) {
+            SeriesStyle = new OfficeChartPointStyle(Bar, showOutline: false), Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: line)
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { DateAxis = new OfficeChartDateAxis(OfficeChartDateUnit.Months, null, null, null) },
+            series, new[] { "45306", "45366" });
+
+        List<OfficeDrawingShape> bars = Bars(drawing);
+        OfficeDrawingShape trend = drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.Drawing.Shapes).Single(shape => shape.Shape.StrokeColor == line);
+        Assert.Equal(bars[0].X + bars[0].Shape.Width / 2D, trend.X, 1);
+        Assert.Equal(bars[1].X + bars[1].Shape.Width / 2D, trend.X + trend.Shape.Width, 1);
+    }
+
+    [Fact]
+    public void DateLimitsLeaveNoOutlineWhereTheyCutAnArea() {
+        OfficeColor line = OfficeColor.FromRgb(7, 8, 9);
+        var details = new OfficeChartPlotDetails { DateAxis = new OfficeChartDateAxis(null, null, null, null) { Minimum = 45354D, Maximum = 45358D } };
+        OfficeDrawing drawing = Render(OfficeChartType.Area, details,
+            new OfficeSeries("Series", new[] { 4D, 4D, 4D }) { SeriesStyle = new OfficeChartPointStyle(Bar, outlineColor: line) }, new[] { "45352", "45356", "45360" });
+
+        List<OfficeDrawingShape> outline = drawing.Shapes.Where(shape => shape.Shape.StrokeColor == line).ToList();
+        Assert.NotEmpty(outline);
+        Assert.All(outline, shape => Assert.Equal(0D, shape.Shape.Height, 3));
+    }
+
+    [Fact]
+    public void DateLabelsFollowTheLabelLimitOfTheLayout() {
+        var chart = new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "45352", "45353", "45354" }, new[] { new OfficeSeries("Series", new[] { 1D, 2D, 3D }) })) {
+            Layout = new OfficeChartLayout { MaxCategoryAxisLabels = 1, PlotDetails = new OfficeChartPlotDetails { DateAxis = new OfficeChartDateAxis(null, null, null, "m/d/yyyy") } }
+        };
+
+        Assert.Equal(new[] { "3/1/2024" }, Texts(OfficeChartDrawingRenderer.Render(chart)).Where(text => text.EndsWith("/2024", StringComparison.Ordinal)));
+    }
+
     private static double Centre(OfficeDrawing drawing, string label) =>
         drawing.Elements.OfType<OfficeDrawingText>().Where(item => item.Text == label).Select(item => item.X + item.Width / 2D).Single();
 

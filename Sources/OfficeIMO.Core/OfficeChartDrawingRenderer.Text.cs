@@ -420,13 +420,13 @@ public static partial class OfficeChartDrawingRenderer {
         }
     }
 
-    private static void AddHorizontalCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout) {
+    private static void AddHorizontalCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout,
+        bool onTickMarks, OfficeChartCategoryLevels? joinedLevels) {
         if (categories.Count == 0) {
             return;
         }
 
         int stride = GetCategoryLabelStride(categories.Count, horizontalBars: true, layout);
-        bool onTickMarks = layout.CategoryPointsOnTickMarks && categories.Count > 1;
         double slot = plotHeight / (onTickMarks ? categories.Count - 1 : categories.Count);
         if (layout.PreventLabelOverlap) {
             stride = EnsureLabelStride(stride, slot, layout.PlotDetails?.OfficeAxisSteps == true ? LeastLabelDistance * layout.AxisLabelFontSize.ToPoints() : 10D + 2D);
@@ -441,6 +441,12 @@ public static partial class OfficeChartDrawingRenderer {
             int categorySlot = GetHorizontalBarCategorySlotIndex(i, categories.Count, layout);
             double centerY = plotTop + slot * categorySlot + (onTickMarks ? 0D : slot / 2D);
             double labelHeight = GetAxisLabelBoxHeight(layout);
+            if (joinedLevels != null) {
+                IReadOnlyList<string> lines = GetJoinedNames(label, i, joinedLevels, slot, layout);
+                AddLabelLines(drawing, lines, labelLeft, centerY - (labelHeight + (lines.Count - 1) * GetLabelLineHeight(layout)) / 2D, labelWidth,
+                    style.MutedTextColor, style, layout, alignment);
+                continue;
+            }
             AddChartText(drawing, label, labelLeft, centerY - labelHeight / 2D, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }

@@ -16,6 +16,11 @@ internal enum OfficeChartDateUnit { Days, Months, Years }
 
 /// <summary>A category axis that places its points by date. A unit left out is chosen from the dates.</summary>
 internal sealed record OfficeChartDateAxis(OfficeChartDateUnit? BaseUnit, double? MajorUnit, OfficeChartDateUnit? MajorTimeUnit, string? NumberFormat) {
+    /// <summary>The stored step of minor gridlines.</summary>
+    internal double? MinorUnit { get; init; }
+
+    internal OfficeChartDateUnit? MinorTimeUnit { get; init; }
+
     /// <summary>The first serial date shown, or null to start at the first point.</summary>
     internal double? Minimum { get; init; }
 

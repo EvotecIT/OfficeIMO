@@ -46,6 +46,19 @@ public sealed class ExcelChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    [Fact]
+    public void NestedCategoriesWithHiddenCellsAreRefused() {
+        using ExcelDocument document = ExcelDocument.Load(Path.Combine(FixtureFolder, "CategoryAxes", "category-axes.xlsx"));
+        ExcelSheet sheet = document.Sheets[17];
+        ExcelChart chart = sheet.Charts.Single();
+        Assert.True(chart.TryGetSnapshot(out _));
+
+        // The names of the outer level are hidden, while all values stay visible.
+        sheet.ColumnHidden(1, true);
+
+        Assert.False(chart.TryGetSnapshot(out _));
+    }
+
     private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,
         string folder = "PlotDetails", string file = "plot-details") {
         using ExcelDocument document = ExcelDocument.Load(Path.Combine(FixtureFolder, folder, file + ".xlsx"));

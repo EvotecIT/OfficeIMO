@@ -303,4 +303,41 @@ add('High-low and drop lines of the second group', regroup(lines([C], SIX), line
 STACKED = bars([[4, 6, 3, 9, 8, 2], [3, 5, 4, 6, 7, 3]], SIX, grouping='stacked').replace('<c:axId', '<c:serLines/><c:axId', 1)
 add('Series lines beyond the maximum', STACKED, limited(g.axes(), None, 10, axis=2))
 add('Series lines below the minimum', STACKED, limited(g.axes(), 5, None, axis=2))
+# Names, gridlines, trendlines and tables in arrangements that the first deck leaves out
+def mid_category(axes):
+    return axes.replace('<c:crossBetween val="between"/>', '<c:crossBetween val="midCat"/>')
+
+
+def minor_lines(axes):
+    lines_of = '<c:%sGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="%s"/></a:solidFill></a:ln></c:spPr></c:%sGridlines>'
+    return axes.replace('<c:numFmt', lines_of % ('major', 'C00000', 'major') + lines_of % ('minor', '156082', 'minor') + '<c:numFmt', 1)
+
+
+def step(major, major_unit, minor, minor_unit, base='days'):
+    return ('<c:baseTimeUnit val="%s"/><c:majorUnit val="%d"/><c:majorTimeUnit val="%s"/><c:minorUnit val="%d"/><c:minorTimeUnit val="%s"/>'
+            % (base, major, major_unit, minor, minor_unit))
+
+
+def table_text(body='<a:bodyPr/>', style='<a:lstStyle/>'):
+    return table(paint='<c:txPr>%s%s<a:p><a:pPr><a:defRPr/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>' % (body, style))
+
+
+add('Two levels drawn as one in bars', bars([EIGHT], HALVES, direction='bar'), level_axes('l', 'b', plain=1))
+add('Three levels drawn as one in bars', bars([EIGHT], REGIONS, direction='bar'), level_axes('l', 'b', plain=1))
+add('Two levels in bars on the tick marks', bars([EIGHT], HALVES, direction='bar'), mid_category(level_axes('l', 'b')))
+add('Minor gridlines of days', lines([A], UNEVEN), minor_lines(date_axes(ticks='out')))
+add('Minor gridlines every second day', lines([A], UNEVEN), minor_lines(date_axes(units=step(7, 'days', 2, 'days'), ticks='out')))
+add('Minor gridlines of months', bars([A], MONTHS), minor_lines(date_axes(code='mmm yyyy', ticks='out')))
+add('Minor gridlines between quarters', lines([A], MONTHS), minor_lines(date_axes(units=step(3, 'months', 1, 'months', 'months'), code='mmm yyyy', ticks='out')))
+add('Minor gridlines of a year in days', lines([wave(200)], every(200, 1)), minor_lines(date_axes(ticks='out')))
+HALF_MONTHS = dates([day(2024, 1, 15), day(2024, 3, 15), day(2024, 6, 20)], 'mmm yyyy')
+add('Linear trend between the middles of months', lines([[2, 4, 7]], HALF_MONTHS).replace('<c:cat>', TREND % '<c:trendlineType val="linear"/>' + '<c:cat>', 1), date_axes(code='mmm yyyy', ticks='out'))
+add('Linear trend between the ends of years', trend('<c:trendlineType val="linear"/>', YEARS), date_axes(code='yyyy', ticks='out'))
+OUTLINED = area([A], UNEVEN).replace('<c:cat>', '<c:spPr><a:solidFill><a:srgbClr val="F2AA84"/></a:solidFill><a:ln w="28575"><a:solidFill><a:srgbClr val="156082"/></a:solidFill></a:ln></c:spPr><c:cat>', 1)
+add('Outlined area', OUTLINED, date_axes(ticks='out'))
+add('Outlined area between two days', OUTLINED, limited(date_axes(ticks='out'), march(4), march(12)))
+LOGARITHMIC = g.axes().replace('<c:orientation val="minMax"/>', '<c:logBase val="10"/><c:orientation val="minMax"/>').replace('<c:logBase val="10"/>', '', 1)
+add('Table under a logarithmic axis', bars([[20, 0, 300, -5, 40, 1000]], SIX), LOGARITHMIC + table())
+add('Table with turned text', bars([A, B], SIX), g.axes() + table_text('<a:bodyPr rot="-5400000" vert="horz"/>'))
+add('Table with a list style', bars([A, B], SIX), g.axes() + table_text(style='<a:lstStyle><a:lvl1pPr><a:defRPr sz="1400" b="1"/></a:lvl1pPr></a:lstStyle>'))
 g.build_presentation(HERE / 'axis-limits.pptx')

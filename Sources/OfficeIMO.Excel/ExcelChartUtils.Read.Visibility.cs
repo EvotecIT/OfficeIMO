@@ -57,7 +57,8 @@ namespace OfficeIMO.Excel {
                 if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count != series[index].Count) return null;
             }
             // The groups of nested categories cannot leave out single cells.
-            if (changed && seriesList.Any(HasNestedCategories)) return null;
+            if (seriesList.Any(element => HasNestedCategories(element) && (changed || HasHiddenCells(element.Child(C, "cat"))))) return null;
+            bool HasHiddenCells(OfficeXmlNode source) => GetVisibleOffsets(source, null, contextSheet, hiddenCellsBySheet) != null;
             static OfficeXmlNode CategorySource(OfficeXmlNode element) => IsXySeries(element)
                 ? element.Child(C, "xVal")
                 : element.Child(C, "cat");
@@ -109,13 +110,13 @@ namespace OfficeIMO.Excel {
 
         // The visible cells of a source range, as offsets into its cached points; null when the range does not map one
         // cell to each cached point or nothing in it is hidden.
-        private static int[]? GetVisibleOffsets(OfficeXmlNode source, int count, ExcelSheet contextSheet,
+        private static int[]? GetVisibleOffsets(OfficeXmlNode source, int? count, ExcelSheet contextSheet,
             Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells> hiddenCellsBySheet) {
             string? formula = ReferenceFormula(source, "numRef") ??
-                ReferenceFormula(source, "strRef");
+                ReferenceFormula(source, "strRef") ?? ReferenceFormula(source, "multiLvlStrRef");
             if (!TryParseSheetQualifiedRange(formula, out string sheetName, out string range) ||
                 !TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) ||
-                (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) != count) return null;
+                count != null && (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) != count) return null;
             ExcelSheet sheet;
             try {
                 sheet = contextSheet.Document[sheetName];

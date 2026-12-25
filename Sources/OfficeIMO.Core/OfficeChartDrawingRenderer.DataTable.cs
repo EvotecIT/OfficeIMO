@@ -22,7 +22,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Below columns, lines and areas the table names the categories; bars and dates keep their axis labels.
     private static bool ReplacesCategoryLabels(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
-        layout.PlotDetails is { DataTable: not null, DateSlots: null } && !IsBarChart(snapshot.ChartType);
+        layout.PlotDetails is { DataTable: not null, DateSlots: null } && !IsBarChart(snapshot.ChartType) && !IsScatterChart(snapshot.ChartType);
 
     private static DataTableGeometry CreateDataTable(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double plotWidth) {
         OfficeChartDataTable table = layout.PlotDetails!.DataTable!;
@@ -86,10 +86,11 @@ public static partial class OfficeChartDrawingRenderer {
                 left + (lineKeys ? 0.315D : 0.35D) * fontSize, rowTop + geometry.RowHeight / 2D, fontSize, lineKeys);
             AddLabelLines(drawing, new[] { series.Name }, left + geometry.NameLeft, textTop, geometry.NameWidth - geometry.NameLeft, color, style, text, OfficeAlignment.Left);
             for (int category = 0; category < count; category++) {
-                // An empty cell stays empty in the table, also when the plot shows it at zero.
-                if (!TryGetSeriesValue(series, category, out double value) || sourceIndex < stored.Series.Count &&
-                    layout.BlankDisplay != OfficeChartBlankDisplay.Zero && !TryGetSeriesValue(stored.Series[sourceIndex], category, out _)) continue;
-                value = GetSourceSeriesValue(series, category, value);
+                // The table shows stored values, also those a logarithmic axis cannot plot. An empty cell stays empty unless the plot shows it at zero.
+                if (sourceIndex >= stored.Series.Count || !TryGetSeriesValue(stored.Series[sourceIndex], category, out double value)) {
+                    if (layout.BlankDisplay != OfficeChartBlankDisplay.Zero || !TryGetSeriesValue(series, category, out value)) continue;
+                    value = GetSourceSeriesValue(series, category, value);
+                }
                 string label = FormatAxisValue(value, text, percentDefault: false, series.LineDetails?.ValueFormat);
                 AddLabelLines(drawing, new[] { label }, Math.Min(At(category), At(category + 1)), textTop, slot, color, style, text);
             }

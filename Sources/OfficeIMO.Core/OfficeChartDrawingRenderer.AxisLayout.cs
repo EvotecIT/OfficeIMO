@@ -26,7 +26,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         int count = snapshot.Data.Categories.Count;
         if (count == 0) return;
-        if (!minor && GetDateTickFractions(snapshot, layout, horizontal ? plotHeight : plotWidth, horizontal) is { } dateTicks) {
+        if (GetDateTickFractions(snapshot, layout, horizontal ? plotHeight : plotWidth, horizontal, minor) is { } dateTicks) {
             foreach (double tick in dateTicks.Where(tick => tick > 1E-6 && tick < 1D - 1E-6))
                 AddShape(drawing, horizontal ? OfficeShape.Line(0D, 0D, plotWidth, 0D) : OfficeShape.Line(0D, 0D, 0D, plotHeight),
                     horizontal ? plotLeft : plotLeft + plotWidth * tick, horizontal ? plotTop + plotHeight * tick : plotTop, null, color, lineWidth, dashStyle);
@@ -61,7 +61,9 @@ public static partial class OfficeChartDrawingRenderer {
         bool percentDefault,
         bool horizontalValueAxis) {
         if (horizontalValueAxis) {
-            return MeasureCategoryAxisLabelBandWidth(snapshot.Data.Categories, layout);
+            return Math.Max(MeasureCategoryAxisLabelBandWidth(snapshot.Data.Categories, layout),
+                GetCategoryLevels(snapshot, layout) is { Joined: true } levels
+                    ? MeasureCategoryAxisLabelBandWidth(levels.Outer.SelectMany(level => level.Select(group => group.Name)).ToArray(), layout) : 0D);
         }
 
         return MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: false);
