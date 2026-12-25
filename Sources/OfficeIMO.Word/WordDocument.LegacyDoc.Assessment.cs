@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
                 return new DocWriteAssessment(false, null, "legacy-doc-write-unsupported", "The document body is missing.");
             }
             using WordDocument writableClone = CreateWritableSnapshot();
-            CopyLegacyDocAssessmentStateTo(writableClone);
+            writableClone.AutoUpdateToc = AutoUpdateToc;
             return writableClone.AssessLegacyDocWriteCore(options);
         }
 
@@ -22,19 +22,6 @@ namespace OfficeIMO.Word {
             OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree document = model.Document;
             return document.FindChild(document.Root, OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML, "body")
                 != OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree.NoNode;
-        }
-
-        private void CopyLegacyDocAssessmentStateTo(WordDocument clone) {
-            clone.SourceFormat = SourceFormat;
-            clone.IsWord69Source = IsWord69Source;
-            clone.AutoUpdateToc = AutoUpdateToc;
-            clone._legacyDocImportDiagnostics = _legacyDocImportDiagnostics;
-            clone._legacyDocUnsupportedFeatures = _legacyDocUnsupportedFeatures;
-            clone._legacyDocPreservedFeatures = _legacyDocPreservedFeatures;
-            clone._legacyDocCompoundFeatures = _legacyDocCompoundFeatures;
-            clone._legacyDocSourceCompoundFile = _legacyDocSourceCompoundFile;
-            clone._legacyDocSourcePath = _legacyDocSourcePath;
-            clone._openXmlOriginalPackageBytes = _openXmlOriginalPackageBytes;
         }
 
         private DocWriteAssessment AssessLegacyDocWriteCore(WordSaveOptions options) {

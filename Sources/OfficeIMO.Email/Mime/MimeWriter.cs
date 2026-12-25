@@ -810,10 +810,10 @@ internal static partial class MimeWriter {
             "!#$%&'*+-/=?^_`{|}~".IndexOf(character) >= 0;
     }
 
-    private static string EncodeHeaderText(string value) {
+    private static string EncodeHeaderText(string value, bool forceEncoding = false) {
         string sanitized = MimeHeaderSafety.SanitizeValue(value);
         bool ascii = sanitized.All(character => character >= 32 && character <= 126);
-        if (ascii && sanitized.Length <= 72) return sanitized;
+        if (ascii && sanitized.Length <= 72 && !forceEncoding) return sanitized;
         const int maxEncodedBytes = 45;
         var words = new List<string>();
         var chunk = new StringBuilder();

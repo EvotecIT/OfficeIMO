@@ -408,6 +408,24 @@ public class PdfRedactionHiddenCopyTests {
         Assert.False(PdfDocument.Load(source).Redactions.VerifyAppliedPlan(plan, new PdfRedactionVerificationOptions()).IsVerified);
     }
 
+    [Fact]
+    public void UnusedFormsThatShareAndRepeatResourcesAreEachCheckedOnce() {
+        // Every form lists the next one twice, so there are 2^60 ways to the last, which leads back to the first.
+        const int count = 60, first = 6;
+        string[] forms = Enumerable.Range(0, count).Select(index => {
+            int next = first + (index + 1) % count;
+            return Stream($"/Type /XObject /Subtype /Form /BBox [0 0 99 99] /Resources << /XObject << /A {next} 0 R /B {next} 0 R >> >>", "0 0 1 1 re f");
+        }).ToArray();
+        byte[] source = Build("", "", "/XObject << /Unused 6 0 R >>",
+            "BT /F1 12 Tf 20 100 Td (SECRET) Tj ET BT /F1 12 Tf 20 50 Td (Kept) Tj ET", forms);
+
+        PdfRedactionApplyResult result = PdfDocument.Load(source).Redactions.Apply(PdfDocument.Load(source).Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("SECRET")));
+
+        Assert.True(result.IsVerified);
+        Assert.DoesNotContain("SECRET", AllContent(result.Pdf), StringComparison.Ordinal);
+        Assert.Contains("Kept", PdfDocument.Load(result.Pdf).ExtractText(), StringComparison.Ordinal);
+    }
+
     private static string AllContent(byte[] pdf) {
         var content = new StringBuilder(PdfEncoding.Latin1GetString(pdf));
         var objects = PdfSyntax.ParseObjects(pdf).Map;

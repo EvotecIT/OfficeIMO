@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool isBlock = HtmlRenderStyleResolver.IsBlockElement(element, style)
             && !(flattenInternalTableBoxes && IsInternalTableDisplay(style.Display));
         if (tag == "br") {
-            runs.Add(new HtmlInlineRun("\u2028", inheritedStyle, inheritedLink, HtmlRenderStyleResolver.DescribeSource(element), inheritedPaintOffsetX, inheritedPaintOffsetY, element));
+            runs.Add(new HtmlInlineRun("\u2028", inheritedStyle, inheritedLink, HtmlRenderStyleResolver.DescribeSource(element), inheritedPaintOffsetX, inheritedPaintOffsetY, element) { BreakClearSide = style.ClearSide });
             return;
         }
         bool isPageFloat = TryGetPageFloatSide(element, style, out _);

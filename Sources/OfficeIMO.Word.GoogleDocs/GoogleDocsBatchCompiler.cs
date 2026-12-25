@@ -9,7 +9,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             cancellationToken.ThrowIfCancellationRequested();
             var plan = GoogleDocsPlanBuilder.Build(document, options);
             var report = plan.Report;
-            var snapshot = document.Inspect();
+            using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+            var snapshot = (filled ?? document).Inspect();
             var title = ResolveTitle(document, snapshot, options);
             var batch = new GoogleDocsBatch(title, plan, report, snapshot);
 

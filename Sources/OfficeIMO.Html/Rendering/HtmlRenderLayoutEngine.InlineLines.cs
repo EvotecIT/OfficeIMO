@@ -13,6 +13,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double Width { get; private set; }
         internal bool HasFlowContent => _flowContentCount > 0;
         internal bool HasForcedBreak { get; set; }
+        /// <summary>The end of the floats that a clearing line break passes, or zero.</summary>
+        internal double ClearedBottom { get; set; }
         internal bool HasExplicitPlacement { get; private set; }
         internal double X { get; private set; }
         internal double Y { get; private set; }

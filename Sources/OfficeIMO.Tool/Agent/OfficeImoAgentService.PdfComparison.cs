@@ -35,6 +35,6 @@ internal sealed partial class OfficeImoAgentService {
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("compare", result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes }],
-            result.Diagnostics, maxOutputCharacters, summary: result.Summary);
+            result.Diagnostics, maxOutputCharacters, summary: result.Failure is null ? result.Summary : Reason(result.Failure));
     }
 }

@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>Questa password consente visualizzazione e ricerca del testo, ma limita l'estrazione dei contenuti logici. Selezione ed esame degli oggetti non sono disponibili. Riapri con la password del proprietario per l'accesso completo.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Questo documento non consente di copiarne il contenuto.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>La ricerca del testo è limitata dalle autorizzazioni del documento.</value>
   </data>

@@ -47,31 +47,36 @@ namespace OfficeIMO.Word.Html {
                         LoadOptions = document._loadState?.EmbeddedDocumentOptions
                     };
                 }
-                ExportInspection exportInspection = InspectExport(document, options);
-                // Finding an imported table of contents can split the paragraph before its field, so it runs
-                // before the list markers are resolved. With revisions, the projection finds it after the
-                // revision policy runs, so an inserted or deleted table of contents follows that policy.
-                if (!exportInspection.HasRevisions) _ = document.TableOfContents;
-                Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
-                    ReportKnownExportLimitations(document, options, exportInspection);
-                IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
-                    ? document.InspectReview().Revisions.Where(revision => IsSelectedReviewLocation(revision.LocationKind, options)).ToArray()
+                using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+                return ConvertCore(filled ?? document, options, cancellationToken);
+            }
+        }
+
+        private string ConvertCore(WordDocument document, WordHtmlExportOptions options, CancellationToken cancellationToken) {
+            ExportInspection exportInspection = InspectExport(document, options);
+            // Finding an imported table of contents can split the paragraph before its field, so it runs
+            // before the list markers are resolved. With revisions, the projection finds it after the
+            // revision policy runs, so an inserted or deleted table of contents follows that policy.
+            if (!exportInspection.HasRevisions) _ = document.TableOfContents;
+            Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
+                ReportKnownExportLimitations(document, options, exportInspection);
+            IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
+                ? document.InspectReview().Revisions.Where(revision => IsSelectedReviewLocation(revision.LocationKind, options)).ToArray()
+                : null;
+            // The tracked-change policy is applied to a copy, so the document's own story handles stay as they are.
+            WordDocument? projection = CreateTrackedChangeProjection(document, options, exportInspection.HasRevisions);
+            WordDocument source = projection ?? document;
+            try {
+                IReadOnlyList<WordFieldInfo>? fieldInfo = options.FieldPolicy == WordFieldExportPolicy.VisibleResultWithReviewMetadata && exportInspection.HasFields
+                    ? source.InspectFields().Where(field => IsSelectedFieldLocation(field.LocationKind, options)).ToArray()
                     : null;
-                // The tracked-change policy is applied to a copy, so the document's own story handles stay as they are.
-                WordDocument? projection = CreateTrackedChangeProjection(document, options, exportInspection.HasRevisions);
-                WordDocument source = projection ?? document;
-                try {
-                    IReadOnlyList<WordFieldInfo>? fieldInfo = options.FieldPolicy == WordFieldExportPolicy.VisibleResultWithReviewMetadata && exportInspection.HasFields
-                        ? source.InspectFields().Where(field => IsSelectedFieldLocation(field.LocationKind, options)).ToArray()
-                        : null;
-                    using (WordRunFormatting.BeginConversionScope())
-                    using (WordComplexFieldRunVisibility.BeginConversionScope())
-                        // A tracked-change projection is another document, so its list markers are resolved again.
-                        return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection,
-                            projection == null ? listMarkers : null, cancellationToken);
-                } finally {
-                    projection?.Dispose();
-                }
+                using (WordRunFormatting.BeginConversionScope())
+                using (WordComplexFieldRunVisibility.BeginConversionScope())
+                    // A tracked-change projection is another document, so its list markers are resolved again.
+                    return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection,
+                        projection == null ? listMarkers : null, cancellationToken);
+            } finally {
+                projection?.Dispose();
             }
         }
 

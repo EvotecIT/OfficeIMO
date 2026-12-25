@@ -57,6 +57,13 @@ internal static class PstWriterProjection {
             source.Body.Text == destination.Body.Text) accepted.Add(prefix + "/body/text-charset");
         if (destination.Body.HtmlCharset == null && source.Body.Html != null &&
             source.Body.Html == destination.Body.Html) accepted.Add(prefix + "/body/html-charset");
+        // The reader derives the text of an item that has only a rich body, so the same derivation is no difference.
+        if (source.Body.Text == null && destination.Body.Text != null && source.Body.Html == destination.Body.Html &&
+            source.Body.Rtf == destination.Body.Rtf &&
+            destination.Body.Text == PstHtmlBodyText.FromRichBody(source.Body, int.MaxValue, cancellationToken)) {
+            accepted.Add(prefix + "/body/text");
+            accepted.Add(prefix + "/mapi/p-1000-001F/0000/value");
+        }
         // A PST has no multipart containers. The body, content IDs, locations and image bytes are compared themselves.
         if (source.Body.IsHtmlRelatedRoot && source.Body.Html != null &&
             source.Body.Html == destination.Body.Html) accepted.Add(prefix + "/body/html-related-root");

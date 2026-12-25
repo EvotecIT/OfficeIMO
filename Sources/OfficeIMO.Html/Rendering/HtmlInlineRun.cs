@@ -145,6 +145,10 @@ internal sealed class HtmlInlineRun {
     internal string? BookmarkAnchorText { get; private set; }
     internal string FloatSide { get; } = "none";
     internal string ClearSide { get; } = "none";
+    // The margin box as CSS measures it. Negative margins can make it narrower than nothing, which the painted block cannot express.
+    internal double? FloatOuterWidth { get; set; }
+    // The floats that the line after this forced break has to clear.
+    internal string BreakClearSide { get; set; } = "none";
     internal bool TextTransformPending { get; private set; }
     // Suppressed text participates in casing and first-letter selection before paint.
     internal bool IsTextTransformContextOnly { get; set; }
@@ -229,7 +233,8 @@ internal sealed class HtmlInlineRun {
             IsInlineStrutMarker = IsInlineStrutMarker,
             IsSuppressedWhitespaceBreak = IsSuppressedWhitespaceBreak,
             InlineClosingAdvance = InlineClosingAdvance,
-            InlineTokenEndsRun = InlineTokenEndsRun
+            InlineTokenEndsRun = InlineTokenEndsRun,
+            BreakClearSide = BreakClearSide
         };
         return clone;
     }

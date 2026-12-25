@@ -13,6 +13,9 @@ internal sealed partial class PdfDocumentReader {
             ResolveReadOptions(readOptions));
     }
 
+    internal PdfPageInteractionMap Interactions(int pageNumber, PdfPageInteractionOptions interactionOptions, CancellationToken cancellationToken) =>
+        PdfPageInteractionMap.Create(_document.GetBytesForOperation(cancellationToken), pageNumber, interactionOptions, ResolveReadOptions(null), cancellationToken);
+
     /// <summary>Creates a shared-Drawing word, line, region, and reading-order diagnostic overlay.</summary>
     public OfficeIMO.Drawing.OfficeDrawing LayoutDebugOverlay(
         int pageNumber,

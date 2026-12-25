@@ -68,10 +68,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
     private bool _isOpening;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
     private string _documentName = "OfficeIMO Studio";
 
     [ObservableProperty]
@@ -773,6 +769,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
 
         foreach (PdfPageViewModel page in pages) {
             page.LinkActivated += OnPageLinkActivated;
+            page.CopyDenied += ExplainDeniedCopying;
             page.EditorGestureCompleted += OnPageEditorGestureCompleted;
             page.MarkupRequested += OnPageMarkupRequested;
             page.InlineFormNavigationRequested += OnInlineFormNavigationRequested;

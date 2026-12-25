@@ -15,6 +15,8 @@ public static partial class WordOdtConverterExtensions {
     private static OdfConversionResult<OdtDocument> ConvertToOdtWithEvidenceCore(WordDocument source, WordOdtExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         WordOdtExportOptions effective = WordOdtExportOptions.CreateEffective(options);
+        using WordDocument? filled = source.CreateSnapshotWithPropertyFields();
+        if (filled != null) source = filled;
         WordDocumentInfo snapshot = source.InspectForConversion();
         OdtDocument target = OdtDocument.Create();
         var report = new OdfConversionReport("DOCX", "ODT");

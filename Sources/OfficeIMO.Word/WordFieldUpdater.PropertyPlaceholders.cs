@@ -49,30 +49,66 @@ internal static partial class WordFieldUpdater {
     internal static void FillPropertyPlaceholders(WordDocument document, Dictionary<OfficeXmlNode, string?> fields) {
         FieldEvaluationState? state = null;
         foreach (MutableFieldCandidate candidate in EnumerateFields(document)) {
-            if (candidate.IsLocked || !fields.TryGetValue(candidate.Marker, out string? last)) continue;
-            WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
-            if (!ShowsDocumentProperty(parsed.FieldType) || parsed.Diagnostics.Count > 0) continue;
-
-            string text = GetResultText(candidate);
-            string? mark = candidate.UpdateMark;
-            bool placeholder = mark == PlaceholderMark && text == PlaceholderText(parsed.FieldType!.Value);
-            bool filled = mark is null or "false" && last == text;
-            if (!placeholder && !filled) continue;
-
-            state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true };
-            if (!TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out _, out _, out _)) {
-                if (!IsBlankInWord(document, parsed, filled)) {
-                    if (!filled) continue;
-                    SetResultText(document, candidate, PlaceholderText(parsed.FieldType!.Value));
-                    candidate.MarkPlaceholder();
-                    fields[candidate.Marker] = null;
-                    continue;
-                }
-                value = string.Empty;
+            if (!TryGetPropertyFieldText(document, candidate, fields, ref state, out string? value, out string? placeholder)) continue;
+            if (value == null) {
+                SetResultText(document, candidate, placeholder!);
+                candidate.MarkPlaceholder();
+            } else {
+                if (value != GetResultText(candidate)) SetResultText(document, candidate, value);
+                candidate.ClearUpdateMark();
             }
-            if (value != text) SetResultText(document, candidate, value!);
-            candidate.ClearUpdateMark();
-            fields[candidate.Marker] = value!;
+            fields[candidate.Marker] = value;
         }
+    }
+
+    /// <summary>Whether <see cref="FillPropertyPlaceholders"/> would change the text of a field.</summary>
+    internal static bool HasOutdatedPropertyPlaceholders(WordDocument document, Dictionary<OfficeXmlNode, string?> fields) {
+        if (fields.Count == 0) return false;
+        FieldEvaluationState? state = null;
+        foreach (MutableFieldCandidate candidate in EnumerateFields(document)) {
+            if (TryGetPropertyFieldText(document, candidate, fields, ref state, out string? value, out string? placeholder) &&
+                (value ?? placeholder) != GetResultText(candidate)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The same fields in a copy of the document, which lists its fields in the same order. A field without a counterpart
+    /// there is skipped, so it keeps the text it shows.
+    /// </summary>
+    internal static Dictionary<OfficeXmlNode, string?> MapFieldMarkers(WordDocument document, WordDocument copy, Dictionary<OfficeXmlNode, string?> fields) {
+        var mapped = new Dictionary<OfficeXmlNode, string?>();
+        if (fields.Count == 0) return mapped;
+        List<MutableFieldCandidate> copies = EnumerateFields(copy);
+        foreach (MutableFieldCandidate candidate in EnumerateFields(document)) {
+            if (!fields.TryGetValue(candidate.Marker, out string? text) || candidate.Sequence >= copies.Count) continue;
+            MutableFieldCandidate match = copies[candidate.Sequence];
+            if (match.PartUri == candidate.PartUri && match.InstructionText == candidate.InstructionText) mapped[match.Marker] = text;
+        }
+        return mapped;
+    }
+
+    /// <summary>
+    /// The text a tracked property field should show, or false when the field is left alone. Without a
+    /// <paramref name="value"/> the field goes back to its <paramref name="placeholder"/>.
+    /// </summary>
+    private static bool TryGetPropertyFieldText(WordDocument document, MutableFieldCandidate candidate, Dictionary<OfficeXmlNode, string?> fields,
+        ref FieldEvaluationState? state, out string? value, out string? placeholder) {
+        value = placeholder = null;
+        if (candidate.IsLocked || !fields.TryGetValue(candidate.Marker, out string? last)) return false;
+        WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
+        if (!ShowsDocumentProperty(parsed.FieldType) || parsed.Diagnostics.Count > 0) return false;
+
+        placeholder = PlaceholderText(parsed.FieldType!.Value);
+        string text = GetResultText(candidate);
+        string? mark = candidate.UpdateMark;
+        bool filled = mark is null or "false" && last == text;
+        if (!filled && !(mark == PlaceholderMark && text == placeholder)) return false;
+
+        state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true };
+        if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out value, out _, out _, out _)) return true;
+        bool blank = IsBlankInWord(document, parsed, filled);
+        value = blank ? string.Empty : null;
+        return blank || filled;
     }
 }

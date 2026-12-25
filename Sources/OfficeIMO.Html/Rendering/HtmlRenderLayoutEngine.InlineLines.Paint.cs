@@ -396,7 +396,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 });
             }
 
-            flowY = Math.Max(flowY, lineY + lineHeight);
+            flowY = Math.Max(flowY, Math.Max(lineY + lineHeight, lines[lineIndex].ClearedBottom));
             IReadOnlyList<InlineSegment> mergedLine = mergedLines[lineIndex];
             for (int index = 0; index < mergedLine.Count; index++)
                 logicalCharacters = Math.Max(logicalCharacters, mergedLine[index].LogicalEndProgress);
