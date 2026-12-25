@@ -120,11 +120,12 @@ internal static partial class OfficeJpeg2000Decoder {
     // Decodes the code-blocks behind the next rows on several threads. They are coded independently, and the samples
     // and totals are the ones a single thread produces. Without enough memory to spare, the rows decode them on request.
     private static void DecodeAhead(RowSource?[] sources, int row, Workspace workspace) {
-        if (Environment.ProcessorCount < 2) return;
+        if (Environment.ProcessorCount < 2 || !workspace.Budget.CanDecodeAhead) return;
         long width = 0L;
         int count = Math.Min(3, sources.Length);
         for (int index = 0; index < count; index++) width += sources[index]?.Width ?? 0;
         if (!workspace.Budget.Fits(width * (ConcurrentRows + workspace.BlockRows) * sizeof(float) * 8L)) return;
+        workspace.Budget.DecodesAhead = true;
         List<(BandSource Band, CodeBlock Block)> blocks = workspace.PlannedBlocks;
         blocks.Clear();
         for (int index = 0; index < count; index++) {

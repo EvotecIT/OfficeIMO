@@ -98,6 +98,15 @@ internal static partial class OfficeJpeg2000Decoder {
 
     private static OfficeJpeg2000Image Decode(byte[] bytes, OfficeJpeg2000DecodeOptions options) {
         var budget = new Budget(options.MaxWorkingBytes, options.CancellationToken);
+        try {
+            return Decode(bytes, options, budget);
+        } catch (Jpeg2000Exception) when (budget.OutOfMemory && budget.DecodesAhead) {
+            // Decoding ahead keeps larger row buffers. An image that has no room for them may still fit without.
+            return Decode(bytes, options, new Budget(options.MaxWorkingBytes, options.CancellationToken) { CanDecodeAhead = false });
+        }
+    }
+
+    private static OfficeJpeg2000Image Decode(byte[] bytes, OfficeJpeg2000DecodeOptions options, Budget budget) {
         budget.Reserve(bytes.LongLength);
         Container container = ReadContainer(bytes, options.CancellationToken);
         Codestream codestream = ReadCodestream(bytes, container.CodestreamStart, container.CodestreamEnd, budget);
@@ -135,15 +144,23 @@ internal static partial class OfficeJpeg2000Decoder {
 
         internal CancellationToken Token { get; }
 
-        /// <summary>Gives up buffers that only speed decoding up, when a required one no longer fits.</summary>
-        internal Action? ReleaseOptional { get; set; }
+        /// <summary>Whether code-blocks may be decoded before their rows are needed, which takes more memory.</summary>
+        internal bool CanDecodeAhead { get; set; } = true;
+
+        /// <summary>Whether any code-blocks were.</summary>
+        internal bool DecodesAhead { get; set; }
+
+        /// <summary>Whether a reservation failed.</summary>
+        internal bool OutOfMemory { get; private set; }
 
         internal bool Fits(long bytes) => bytes <= _maximumBytes - _reserved;
 
         internal void Reserve(long bytes) {
             Token.ThrowIfCancellationRequested();
-            if (!Fits(bytes)) ReleaseOptional?.Invoke();
-            if (bytes < 0 || !Fits(bytes)) throw new Jpeg2000Exception("The JPEG 2000 image exceeds the working memory budget.");
+            if (bytes < 0 || !Fits(bytes)) {
+                OutOfMemory = true;
+                throw new Jpeg2000Exception("The JPEG 2000 image exceeds the working memory budget.");
+            }
             _reserved += bytes;
         }
 

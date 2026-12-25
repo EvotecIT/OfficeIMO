@@ -73,9 +73,6 @@ internal static partial class OfficeJpeg2000Decoder {
         /// <summary>Scratch bytes a new decoder reserves.</summary>
         internal const long InitialBytes = MaximumCoefficients * 4L + MaximumFlags * 2L + InitialBufferLength;
 
-        /// <summary>Scratch bytes this decoder has reserved.</summary>
-        internal long ReservedBytes => InitialBytes - InitialBufferLength + _buffer.Length;
-
         // Table D.1 by the eight neighbour-significance bits: LL and LH, then HL (horizontal and vertical swapped), then HH.
         private static byte[] BuildZeroCodingLabels() {
             var labels = new byte[3 * 256];
@@ -193,7 +190,7 @@ internal static partial class OfficeJpeg2000Decoder {
             int size = Math.Max(length, _buffer.Length * 2);
             _budget.Reserve(size);
             _budget.Release(_buffer.Length);
-            _buffer = new byte[size];
+            _data = _buffer = new byte[size];
         }
 
         private void ResetContexts() {

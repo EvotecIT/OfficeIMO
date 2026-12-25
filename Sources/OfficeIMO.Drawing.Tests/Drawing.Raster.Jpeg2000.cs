@@ -79,6 +79,15 @@ public sealed class Jpeg2000DecoderTests {
         Assert.Equal(roomy!.Samples, tight!.Samples);
     }
 
+    // Two components without coded data, the first 32 times narrower. The larger row buffers that decoding ahead gives the
+    // first one leave too little for the second under this limit, where decoding on one thread fits.
+    [Fact]
+    public void DecodingAheadDoesNotRaiseTheMemoryAnImageNeeds() {
+        byte[] bytes = Convert.FromBase64String("/0//UQAsAAAAAACAAAAAgAAAAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAACByABBwEB/1IADAAAAAEAAAAAAAH/XAAEQED/kAAKAAAAAAAQAAH/kwAA/9k=");
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 246_000 }, out _, out string? failure), failure);
+        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 240_000 }, out _));
+    }
+
     // Untrusted input: truncations and byte corruptions must fail closed or decode, never throw or run away.
     [Theory]
     [InlineData("jasper-rgba-u8-cbstyle-63-all.jp2")]

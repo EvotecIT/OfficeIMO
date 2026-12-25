@@ -23,7 +23,6 @@ internal static partial class OfficeJpeg2000Decoder {
             Budget = budget;
             Blocks = blocks;
             Pool = new SamplePool(budget);
-            budget.ReleaseOptional = ReleaseHelpers;
         }
 
         private const int MaximumWorkers = 8;
@@ -46,11 +45,6 @@ internal static partial class OfficeJpeg2000Decoder {
                 workers.Add(_helpers[index]);
             }
             return workers.ToArray();
-        }
-
-        private void ReleaseHelpers() {
-            foreach (CodeBlockDecoder helper in _helpers) Budget.Release(helper.ReservedBytes);
-            _helpers.Clear();
         }
 
         internal Budget Budget { get; }
