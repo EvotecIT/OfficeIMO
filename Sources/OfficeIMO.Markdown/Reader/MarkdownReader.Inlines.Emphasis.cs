@@ -1,111 +1,264 @@
 namespace OfficeIMO.Markdown;
 
 internal static partial class MarkdownReader {
-    private enum FrameKind {
-        Root,
-        Italic,
-        Bold,
-        Strike,
-        Highlight,
-        Inserted,
-        Superscript,
-        Subscript,
+    // One run of emphasis markers found while reading an inline text. The nodes around it are collected
+    // flat; runs are matched once the whole text is read, then the nodes between two matched runs move
+    // into one formatting node.
+    private struct InlineDelimiterRun {
+        public char Marker;
+        public int Start;
+        public int Length;
+        public bool CanOpen;
+        public bool CanClose;
+        // Number of nodes read before this run.
+        public int NodeIndex;
+        // Markers not used by a match yet. A run closes with its left markers and opens with its right ones.
+        public int Remaining;
+        public int ClosedLength;
+        // The previous run that can still open, or -1.
+        public int PreviousOpener;
+        // Matches this run closes, innermost first, and matches it opens, outermost first.
+        public int FirstClosing;
+        public int LastClosing;
+        public int FirstOpening;
     }
 
-    private readonly struct InlineFrame {
-        public InlineFrame(FrameKind kind, char marker, int openLen, InlineSequence seq, int openIndex) {
-            Kind = kind;
-            Marker = marker;
-            OpenLen = openLen;
-            Seq = seq;
-            OpenIndex = openIndex;
-        }
-
-        public FrameKind Kind { get; }
-        public char Marker { get; }
-        public int OpenLen { get; }
-        public InlineSequence Seq { get; }
-        public int OpenIndex { get; }
+    private struct InlineDelimiterMatch {
+        public int Length;
+        public int OpenStart;
+        public int CloseStart;
+        public int NextClosing;
+        public int NextOpening;
     }
 
-    private static InlineFrame PeekSecondFrame(InlineFrameStack stack) {
-        InlineFrame top = stack.Pop();
-        InlineFrame second = stack.Peek();
-        stack.Push(top);
-        return second;
+    // The marker runs of one inline parse and their matches.
+    private sealed class InlineDelimiterRuns {
+        // Keeps nested link labels and the parents that wait for them from allocating.
+        private const int PoolSize = 4;
+        private const int MaximumRetainedRuns = 128;
+        [ThreadStatic] private static InlineDelimiterRuns?[]? t_pool;
+
+        // Below this opener no match exists for a closing run of the same marker, length class and
+        // ability to open, so later runs of that kind do not search there again.
+        private const int SearchFloorCount = 17;
+        private readonly int[] _searchFloors = new int[SearchFloorCount];
+        private InlineDelimiterRun[] _runs = new InlineDelimiterRun[8];
+        private InlineDelimiterMatch[] _matches = new InlineDelimiterMatch[8];
+        private int _count;
+        private int _matchCount;
+
+        internal static InlineDelimiterRuns Rent() {
+            var pool = t_pool;
+            if (pool != null) {
+                for (int i = 0; i < pool.Length; i++) {
+                    var pooled = pool[i];
+                    if (pooled != null) {
+                        pool[i] = null;
+                        pooled._count = 0;
+                        pooled._matchCount = 0;
+                        return pooled;
+                    }
+                }
+            }
+
+            return new InlineDelimiterRuns();
+        }
+
+        internal void Return() {
+            if (_runs.Length > MaximumRetainedRuns || _matches.Length > MaximumRetainedRuns) {
+                return;
+            }
+
+            var pool = t_pool ??= new InlineDelimiterRuns?[PoolSize];
+            for (int i = 0; i < pool.Length; i++) {
+                if (pool[i] == null) {
+                    pool[i] = this;
+                    return;
+                }
+            }
+        }
+
+        internal void Add(char marker, int start, int length, bool canOpen, bool canClose, int nodeIndex) {
+            if (_count == _runs.Length) {
+                Array.Resize(ref _runs, _runs.Length * 2);
+            }
+
+            _runs[_count++] = new InlineDelimiterRun {
+                Marker = marker,
+                Start = start,
+                Length = length,
+                CanOpen = canOpen,
+                CanClose = canClose,
+                NodeIndex = nodeIndex,
+                Remaining = length,
+                PreviousOpener = -1,
+                FirstClosing = -1,
+                LastClosing = -1,
+                FirstOpening = -1
+            };
+        }
+
+        // Matches every closing run with the nearest run that can open it. Runs between the two are
+        // dropped from the opener chain: formatting nodes nest and never cross.
+        private void Match() {
+            for (int i = 0; i < _searchFloors.Length; i++) {
+                _searchFloors[i] = -1;
+            }
+
+            int lastOpener = -1;
+            for (int index = 0; index < _count; index++) {
+                ref InlineDelimiterRun closer = ref _runs[index];
+                if (closer.CanClose) {
+                    int floorIndex = GetSearchFloorIndex(closer);
+                    int minimumLength = closer.Marker is '=' or '+' ? 2 : 1;
+                    while (closer.Remaining >= minimumLength) {
+                        int openerIndex = lastOpener;
+                        int length = 0;
+                        while (openerIndex > _searchFloors[floorIndex]
+                            && (length = GetMatchLength(_runs[openerIndex], closer)) == 0) {
+                            openerIndex = _runs[openerIndex].PreviousOpener;
+                        }
+
+                        if (length == 0) {
+                            _searchFloors[floorIndex] = lastOpener;
+                            break;
+                        }
+
+                        ref InlineDelimiterRun opener = ref _runs[openerIndex];
+                        AddMatch(ref opener, ref closer, length);
+                        lastOpener = opener.Remaining > 0 ? openerIndex : opener.PreviousOpener;
+                    }
+                }
+
+                if (closer.CanOpen && closer.Remaining > 0) {
+                    closer.PreviousOpener = lastOpener;
+                    lastOpener = index;
+                }
+            }
+        }
+
+        private void AddMatch(ref InlineDelimiterRun opener, ref InlineDelimiterRun closer, int length) {
+            if (_matchCount == _matches.Length) {
+                Array.Resize(ref _matches, _matches.Length * 2);
+            }
+
+            int match = _matchCount++;
+            opener.Remaining -= length;
+            closer.Remaining -= length;
+            _matches[match] = new InlineDelimiterMatch {
+                Length = length,
+                OpenStart = opener.Start + opener.ClosedLength + opener.Remaining,
+                CloseStart = closer.Start + closer.ClosedLength,
+                NextClosing = -1,
+                NextOpening = opener.FirstOpening
+            };
+            opener.FirstOpening = match;
+            closer.ClosedLength += length;
+            if (closer.LastClosing < 0) {
+                closer.FirstClosing = match;
+            } else {
+                _matches[closer.LastClosing].NextClosing = match;
+            }
+
+            closer.LastClosing = match;
+        }
+
+        // Number of markers a pair of runs uses, or 0 when the two do not match.
+        private static int GetMatchLength(in InlineDelimiterRun opener, in InlineDelimiterRun closer) {
+            if (opener.Marker != closer.Marker) {
+                return 0;
+            }
+
+            switch (closer.Marker) {
+                case '~':
+                    // One-tilde and two-tilde runs match only their own length, and as a whole.
+                    return opener.Remaining == closer.Remaining ? closer.Remaining : 0;
+                case '=':
+                case '+':
+                    return opener.Remaining >= 2 && closer.Remaining >= 2 ? 2 : 0;
+                case '^':
+                    return 1;
+                default:
+                    // A run that can both open and close matches another only when their lengths do not add
+                    // up to a multiple of three, unless both are such multiples: "*a**b*" keeps its "**".
+                    if ((opener.CanClose || closer.CanOpen)
+                        && (opener.Length + closer.Length) % 3 == 0
+                        && closer.Length % 3 != 0) {
+                        return 0;
+                    }
+
+                    return opener.Remaining >= 2 && closer.Remaining >= 2 ? 2 : 1;
+            }
+        }
+
+        private static int GetSearchFloorIndex(in InlineDelimiterRun closer) {
+            switch (closer.Marker) {
+                case '*':
+                    return closer.Length % 3 + (closer.CanOpen ? 3 : 0);
+                case '_':
+                    return 6 + closer.Length % 3 + (closer.CanOpen ? 3 : 0);
+                case '~':
+                    return closer.Length == 1 ? 12 : 13;
+                case '=':
+                    return 14;
+                case '+':
+                    return 15;
+                default:
+                    return 16;
+            }
+        }
+
+        // Rebuilds the flat node list with the formatting nodes the matched runs describe. Markers no
+        // match used stay as text.
+        internal InlineSequence Build(InlineSequence flat, MarkdownLoadOptions options, MarkdownInlineSourceMap? sourceMap) {
+            Match();
+            Stack<InlineSequence>? open = null;
+            var current = new InlineSequence(flat.NodeCount + _count) { AutoSpacing = false };
+            int node = 0;
+            for (int index = 0; index < _count; index++) {
+                ref InlineDelimiterRun run = ref _runs[index];
+                while (node < run.NodeIndex) {
+                    current.AddRaw(flat.NodeAt(node++));
+                }
+
+                for (int match = run.FirstClosing; match >= 0; match = _matches[match].NextClosing) {
+                    ref InlineDelimiterMatch pair = ref _matches[match];
+                    MarkdownInline inline = CreateFormattingInline(run.Marker, pair.Length, current, options);
+                    SetFormattingMarkerSpans(inline, sourceMap, run.Marker, pair.OpenStart, pair.Length, pair.CloseStart, pair.Length);
+                    current = open!.Pop();
+                    current.AddRaw((IMarkdownInline)inline);
+                }
+
+                if (run.Remaining > 0) {
+                    var literal = new MarkdownTextRun(RepeatCharacter(run.Marker, run.Remaining));
+                    MarkdownInlineSourceSpans.Set(literal, sourceMap?.GetSpan(run.Start + run.ClosedLength, run.Remaining));
+                    current.AddRaw(literal);
+                }
+
+                for (int match = run.FirstOpening; match >= 0; match = _matches[match].NextOpening) {
+                    (open ??= new Stack<InlineSequence>()).Push(current);
+                    current = new InlineSequence(4) { AutoSpacing = false };
+                }
+            }
+
+            while (node < flat.NodeCount) {
+                current.AddRaw(flat.NodeAt(node++));
+            }
+
+            return current;
+        }
     }
 
-    private static bool TryCloseFrame(
-        InlineFrameStack stack,
-        char marker,
-        int remaining,
-        MarkdownInlineSourceMap? sourceMap,
-        int closingIndex,
-        out int consumed) {
-        consumed = 0;
-        if (stack == null || stack.Count <= 1) return false;
-        var top = stack.Peek();
-        if (top.Marker != marker) return false;
-
-        // Close the innermost matching frame only; this avoids crossing.
-        if (top.Kind == FrameKind.Italic && remaining >= 1) {
-            stack.Pop();
-            var node = new ItalicSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, 1);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = 1;
-            return true;
-        }
-        if (top.Kind == FrameKind.Bold && remaining >= 2) {
-            stack.Pop();
-            var node = new BoldSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, 2);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = 2;
-            return true;
-        }
-        if (top.Kind == FrameKind.Strike && remaining == top.OpenLen) {
-            stack.Pop();
-            var node = new StrikethroughSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, top.OpenLen);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = top.OpenLen;
-            return true;
-        }
-        if (top.Kind == FrameKind.Highlight && remaining >= 2) {
-            stack.Pop();
-            var node = new HighlightSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, 2);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = 2;
-            return true;
-        }
-        if (top.Kind == FrameKind.Inserted && remaining >= 2) {
-            stack.Pop();
-            var node = new InsertedSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, 2);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = 2;
-            return true;
-        }
-        if (top.Kind == FrameKind.Superscript && remaining >= 1) {
-            stack.Pop();
-            var node = new SuperscriptSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, 1);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = 1;
-            return true;
-        }
-        if (top.Kind == FrameKind.Subscript && remaining >= 1) {
-            stack.Pop();
-            var node = new SubscriptSequenceInline(top.Seq);
-            SetFormattingMarkerSpans(node, sourceMap, marker, top.OpenIndex, top.OpenLen, closingIndex, 1);
-            stack.Peek().Seq.AddRaw(node);
-            consumed = 1;
-            return true;
-        }
-        return false;
-    }
+    private static MarkdownInline CreateFormattingInline(char marker, int length, InlineSequence content, MarkdownLoadOptions options) =>
+        marker switch {
+            '~' when length == 1 && !options.SingleTildeStrikethrough => new SubscriptSequenceInline(content),
+            '~' => new StrikethroughSequenceInline(content),
+            '=' => new HighlightSequenceInline(content),
+            '+' => new InsertedSequenceInline(content),
+            '^' => new SuperscriptSequenceInline(content),
+            _ when length == 2 => new BoldSequenceInline(content),
+            _ => new ItalicSequenceInline(content)
+        };
 
     private static void SetFormattingMarkerSpans(
         MarkdownInline inline,
@@ -130,387 +283,6 @@ internal static partial class MarkdownReader {
             sourceMap.GetSpan(closingIndex, closingLength));
     }
 
-    private static bool ShouldTreatSingleMarkerAsLiteralInsideBold(string text, int start, char marker, int runLen, InlineFrameStack stack, bool cjkFriendlyEmphasis, EmphasisClosingRunIndex? closingRuns) {
-        if (runLen != 1) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count <= 1) return false;
-
-        var top = stack.Peek();
-        if (top.Kind != FrameKind.Bold || top.Marker != marker || top.OpenLen != 2) return false;
-
-        int nextDoubleClose = FindNextClosingDelimiterRunIndex(text, start + 1, marker, requiredRunLength: 2, cjkFriendlyEmphasis, closingRuns);
-        if (nextDoubleClose >= 0) {
-            int trailingSingleClose = FindNextClosingDelimiterRunIndex(text, nextDoubleClose + 2, marker, requiredRunLength: 1, cjkFriendlyEmphasis, closingRuns);
-            if (trailingSingleClose >= 0) return false;
-        }
-
-        int nextRun = FindNextDelimiterRunLength(text, start + 1, marker);
-        return nextRun == 2;
-    }
-
-    private static bool ShouldTreatDelimiterRunAsLiteral(string text, int start, char marker, int runLen, InlineFrameStack stack, bool splitDoubleRunIntoDualItalic, bool cjkFriendlyEmphasis, EmphasisClosingRunIndex? closingRuns, out int literalRunLength) {
-        literalRunLength = 0;
-        if (runLen != 2) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count <= 1) return false;
-
-        var top = stack.Peek();
-        if (top.Kind != FrameKind.Italic || top.Marker != marker || top.OpenLen != 1) return false;
-
-        // Only the two innermost frames matter; copying the whole stack per delimiter was quadratic in depth.
-        if (stack.Count >= 2) {
-            var parent = PeekSecondFrame(stack);
-            // Keep the leading triple-delimiter path available for rebalancing into <em><strong>... later.
-            if (parent.Kind == FrameKind.Bold && parent.Marker == marker && parent.OpenLen == 2 && parent.Seq.NodeCount == 0) return false;
-
-            if (parent.Kind == FrameKind.Bold && parent.Marker == marker && parent.OpenLen == 2 && parent.Seq.NodeCount > 0) {
-                int trailingSingleClose = FindNextClosingDelimiterRunIndex(text, start + 2, marker, requiredRunLength: 1, cjkFriendlyEmphasis, closingRuns);
-                if (trailingSingleClose >= 0) return false;
-            }
-        }
-
-        if (splitDoubleRunIntoDualItalic) return false;
-
-        int nextRunIndex = FindNextDelimiterRunIndex(text, start + 2, marker, out int nextRun);
-        if (nextRun != 1) return false;
-
-        GetDelimiterFlags(text, nextRunIndex, marker, nextRun, cjkFriendlyEmphasis, out bool nextCanOpen, out bool nextCanClose);
-        if (nextCanOpen && !nextCanClose) return false;
-
-        literalRunLength = 2;
-        return true;
-    }
-
-    private static int FindNextDelimiterRunLength(string text, int start, char marker) {
-        _ = FindNextDelimiterRunIndex(text, start, marker, out int runLength);
-        return runLength;
-    }
-
-    private static int FindNextDelimiterRunIndex(string text, int start, char marker, out int runLength) {
-        runLength = 0;
-        if (string.IsNullOrEmpty(text)) return -1;
-        for (int i = Math.Max(0, start); i < text.Length; i++) {
-            if (text[i] != marker || IsEscapedEmphasisMarker(text, i)) continue;
-
-            int run = 1;
-            while (i + run < text.Length && text[i + run] == marker) run++;
-            runLength = run;
-            return i;
-        }
-        return -1;
-    }
-
-    private static bool TryRebalanceLeadingBoldInsideItalic(InlineFrameStack stack, char marker, int remaining, out int consumed) {
-        consumed = 0;
-        if (remaining < 2) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (stack == null || stack.Count < 3) return false;
-
-        var top = stack.Peek();
-        var parent = PeekSecondFrame(stack);
-        if (top.Kind != FrameKind.Italic || top.Marker != marker || top.OpenLen != 1) return false;
-        if (parent.Kind != FrameKind.Bold || parent.Marker != marker || parent.OpenLen != 2) return false;
-        if (parent.Seq.NodeCount != 0) return false;
-
-        stack.Pop();
-        stack.Pop();
-
-        var italic = new InlineFrame(FrameKind.Italic, marker, 1, new InlineSequence(4) { AutoSpacing = false }, parent.OpenIndex);
-        italic.Seq.AddRaw(new BoldSequenceInline(top.Seq));
-        stack.Push(italic);
-        consumed = 2;
-        return true;
-    }
-
-    private static bool TryRebalanceParentBoldWithInnerItalicIntoDualItalic(string text, int start, InlineFrameStack stack, char marker, int remaining, bool cjkFriendlyEmphasis, EmphasisClosingRunIndex? closingRuns, out int consumed) {
-        consumed = 0;
-        if (remaining != 2) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count < 3) return false;
-
-        var top = stack.Peek();
-        var parent = PeekSecondFrame(stack);
-        if (top.Kind != FrameKind.Italic || top.Marker != marker || top.OpenLen != 1) return false;
-        if (parent.Kind != FrameKind.Bold || parent.Marker != marker || parent.OpenLen != 2) return false;
-        if (parent.Seq.NodeCount == 0) return false;
-
-        int trailingSingleClose = FindNextClosingDelimiterRunIndex(text, start + 2, marker, requiredRunLength: 1, cjkFriendlyEmphasis, closingRuns);
-        if (trailingSingleClose < 0) return false;
-
-        stack.Pop();
-        stack.Pop();
-
-        var middle = new InlineSequence(4) { AutoSpacing = false };
-        for (int i = 0; i < parent.Seq.NodeCount; i++) {
-            middle.AddRaw(parent.Seq.NodeAt(i));
-        }
-
-        middle.AddRaw(new ItalicSequenceInline(top.Seq));
-
-        var outer = new InlineFrame(FrameKind.Italic, marker, 1, new InlineSequence(4) { AutoSpacing = false }, parent.OpenIndex);
-        outer.Seq.AddRaw(new ItalicSequenceInline(middle));
-        stack.Push(outer);
-        consumed = 2;
-        return true;
-    }
-
-    private static bool ShouldPreferInnerBold(InlineFrameStack stack, char marker, int remaining, bool canOpen, bool canClose) {
-        if (!canOpen || !canClose || remaining != 2) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (stack == null || stack.Count <= 1) return false;
-
-        var top = stack.Peek();
-        return top.Marker == marker && top.Kind == FrameKind.Italic;
-    }
-
-    private static bool ShouldSplitDoubleUnderscoreToLiteralAndItalic(
-        string text,
-        int start,
-        int runLen,
-        bool canOpen,
-        bool canClose,
-        EmphasisClosingRunIndex? closingRuns) {
-        if (!canOpen || canClose) return false;
-        if (runLen != 2) return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (text[start] != '_') return false;
-        if (closingRuns == null) return false;
-
-        return !closingRuns.HasRunAtLeastTwo(start + 2, '_') &&
-               closingRuns.CountSingleRuns(start + 2, '_') == 1;
-    }
-
-    private static bool ShouldSplitDoubleRunIntoRootDualItalic(
-        string text,
-        int start,
-        char marker,
-        int runLen,
-        bool canOpen,
-        bool canClose,
-        InlineFrameStack stack,
-        EmphasisClosingRunIndex? closingRuns) {
-        if (!canOpen || canClose) return false;
-        if (runLen != 2) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count != 1) return false;
-        if (closingRuns == null || closingRuns.HasRunAtLeastTwo(start + 2, marker)) return false;
-
-        return closingRuns.CountSingleRuns(start + 2, marker) >= 2;
-    }
-
-    private static int GetLiteralPrefixLengthForOddCloser(
-        string text,
-        int start,
-        char marker,
-        int runLen,
-        bool canOpen,
-        bool canClose,
-        EmphasisClosingRunIndex? closingRuns) {
-        if (!canOpen || canClose) return 0;
-        if (runLen < 2 || (runLen % 2) != 0) return 0;
-        if (marker != '*' && marker != '_') return 0;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return 0;
-        if (closingRuns == null) return 0;
-
-        int suffixStart = start + runLen;
-        int largestOddCloser = closingRuns.GetLargestRunAtMost(suffixStart, marker, runLen, odd: true);
-        int largestEvenCloser = closingRuns.GetLargestRunAtMost(suffixStart, marker, runLen, odd: false);
-
-        return largestOddCloser > largestEvenCloser ? runLen - largestOddCloser : 0;
-    }
-
-    private static bool HasFutureClosingDelimiterRun(string text, int start, char marker, int minimumRunLength, bool cjkFriendlyEmphasis) {
-        if (string.IsNullOrEmpty(text)) return false;
-        if (minimumRunLength <= 0) minimumRunLength = 1;
-
-        for (int i = Math.Max(0, start); i < text.Length; i++) {
-            if (text[i] != marker || IsEscapedEmphasisMarker(text, i)) continue;
-
-            int runLen = 1;
-            while (i + runLen < text.Length && text[i + runLen] == marker) runLen++;
-
-            GetDelimiterFlags(text, i, marker, runLen, cjkFriendlyEmphasis, out _, out bool canClose);
-            if (canClose && runLen >= minimumRunLength) return true;
-
-            i += runLen - 1;
-        }
-
-        return false;
-    }
-
-    private static int CountFutureClosingDelimiterRuns(string text, int start, char marker, int requiredRunLength, int maximumCount, bool cjkFriendlyEmphasis) {
-        if (string.IsNullOrEmpty(text)) return 0;
-        if (requiredRunLength <= 0) requiredRunLength = 1;
-        if (maximumCount <= 0) maximumCount = int.MaxValue;
-
-        int count = 0;
-        for (int i = Math.Max(0, start); i < text.Length; i++) {
-            if (text[i] != marker || IsEscapedEmphasisMarker(text, i)) continue;
-
-            int runLen = 1;
-            while (i + runLen < text.Length && text[i + runLen] == marker) runLen++;
-
-            GetDelimiterFlags(text, i, marker, runLen, cjkFriendlyEmphasis, out _, out bool canClose);
-            if (canClose && runLen == requiredRunLength) {
-                count++;
-                if (count >= maximumCount) return count;
-            }
-
-            i += runLen - 1;
-        }
-
-        return count;
-    }
-
-    private static bool ShouldTreatMixedSingleMarkerAsLiteral(
-        string text,
-        int start,
-        char marker,
-        int runLen,
-        bool canOpen,
-        bool canClose,
-        InlineFrameStack stack,
-        EmphasisClosingRunIndex? closingRuns) {
-        if (!canOpen || canClose) return false;
-        if (runLen != 1) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count <= 1) return false;
-
-        var top = stack.Peek();
-        if ((top.Kind != FrameKind.Italic && top.Kind != FrameKind.Bold) || (top.OpenLen != 1 && top.OpenLen != 2)) return false;
-        if (top.Marker == marker) return false;
-        if (closingRuns == null) return false;
-
-        int outerClose = closingRuns.FindFirstRun(start + 1, top.Marker, top.OpenLen);
-        if (outerClose < 0) return false;
-
-        int innerClose = closingRuns.FindFirstRun(start + 1, marker);
-        return innerClose < 0 || outerClose < innerClose;
-    }
-
-    private static bool ShouldTreatOppositeMarkerBeforeOuterCloseAsLiteral(string text, int start, char marker, int runLen, InlineFrameStack stack, bool cjkFriendlyEmphasis) {
-        if (runLen <= 0) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count <= 1) return false;
-
-        var top = stack.Peek();
-        if ((top.Kind != FrameKind.Italic && top.Kind != FrameKind.Bold) || top.Marker == marker) return false;
-        if (start + runLen >= text.Length) return false;
-
-        char outerMarker = top.Marker;
-        for (int i = 0; i < top.OpenLen; i++) {
-            if (start + runLen + i >= text.Length || text[start + runLen + i] != outerMarker) {
-                return false;
-            }
-        }
-
-        GetDelimiterFlags(text, start + runLen, outerMarker, top.OpenLen, cjkFriendlyEmphasis, out _, out bool outerCanClose);
-        return outerCanClose;
-    }
-
-    private static bool ShouldSplitDoubleRunIntoDualItalic(string text, int start, char marker, int runLen, InlineFrameStack stack, bool cjkFriendlyEmphasis, EmphasisClosingRunIndex? closingRuns) {
-        if (runLen != 2) return false;
-        if (marker != '*' && marker != '_') return false;
-        if (string.IsNullOrEmpty(text) || start < 0 || start >= text.Length) return false;
-        if (stack == null || stack.Count <= 1) return false;
-
-        var top = stack.Peek();
-        if (top.Kind != FrameKind.Italic || top.Marker != marker || top.OpenLen != 1) return false;
-
-        int singleClose = FindNextClosingDelimiterRunIndex(text, start + 2, marker, requiredRunLength: 1, cjkFriendlyEmphasis, closingRuns);
-        if (singleClose < 0) return false;
-
-        int immediateDoubleClose = FindNextClosingDelimiterRunIndex(text, start + 2, marker, requiredRunLength: 2, cjkFriendlyEmphasis, closingRuns);
-        if (immediateDoubleClose >= 0 && immediateDoubleClose < singleClose) return false;
-
-        if (HasOpeningDelimiterRunBefore(text, start + 2, singleClose, marker, requiredRunLength: 1, cjkFriendlyEmphasis)) return false;
-
-        int doubleClose = FindNextClosingDelimiterRunIndex(text, singleClose + 1, marker, requiredRunLength: 2, cjkFriendlyEmphasis, closingRuns);
-        if (doubleClose < 0) return false;
-
-        int afterSingle = singleClose + 1;
-        return afterSingle < text.Length && char.IsWhiteSpace(text[afterSingle]);
-    }
-
-    private static bool HasOpeningDelimiterRunBefore(string text, int start, int endExclusive, char marker, int requiredRunLength, bool cjkFriendlyEmphasis) {
-        if (string.IsNullOrEmpty(text)) return false;
-        if (requiredRunLength <= 0) requiredRunLength = 1;
-        if (endExclusive <= start) return false;
-
-        for (int i = Math.Max(0, start); i < Math.Min(text.Length, endExclusive); i++) {
-            if (text[i] != marker || IsEscapedEmphasisMarker(text, i)) continue;
-
-            int runLen = 1;
-            while (i + runLen < text.Length && text[i + runLen] == marker) runLen++;
-
-            GetDelimiterFlags(text, i, marker, runLen, cjkFriendlyEmphasis, out bool canOpen, out _);
-            if (canOpen && runLen == requiredRunLength) return true;
-
-            i += runLen - 1;
-        }
-
-        return false;
-    }
-
-    private static int FindNextClosingDelimiterIndex(string text, int start, char marker, int minimumRunLength, bool cjkFriendlyEmphasis) {
-        if (string.IsNullOrEmpty(text)) return -1;
-        if (minimumRunLength <= 0) minimumRunLength = 1;
-
-        for (int i = Math.Max(0, start); i < text.Length; i++) {
-            if (text[i] != marker || IsEscapedEmphasisMarker(text, i)) continue;
-
-            int runLen = 1;
-            while (i + runLen < text.Length && text[i + runLen] == marker) runLen++;
-
-            GetDelimiterFlags(text, i, marker, runLen, cjkFriendlyEmphasis, out _, out bool canClose);
-            if (canClose && runLen >= minimumRunLength) return i;
-
-            i += runLen - 1;
-        }
-
-        return -1;
-    }
-
-    private static int FindNextClosingDelimiterRunIndex(string text, int start, char marker, int requiredRunLength, bool cjkFriendlyEmphasis, EmphasisClosingRunIndex? closingRuns) {
-        if (string.IsNullOrEmpty(text)) return -1;
-        if (requiredRunLength <= 0) requiredRunLength = 1;
-
-        int first = Math.Max(0, start);
-        if (closingRuns != null && (marker == '*' || marker == '_') && requiredRunLength <= 2) {
-            // The index holds whole closing runs. A start inside a run is checked as the partial
-            // run a scan would see there, and the lookup continues after that run.
-            if (first < text.Length && first > 0 && text[first] == marker && text[first - 1] == marker && !IsEscapedEmphasisMarker(text, first - 1)) {
-                int partialLength = 1;
-                while (first + partialLength < text.Length && text[first + partialLength] == marker) partialLength++;
-                GetDelimiterFlags(text, first, marker, partialLength, cjkFriendlyEmphasis, out _, out bool partialCanClose);
-                if (partialCanClose && partialLength == requiredRunLength) return first;
-                first += partialLength;
-            }
-
-            return closingRuns.FindFirstRun(first, marker, requiredRunLength);
-        }
-
-        for (int i = first; i < text.Length; i++) {
-            if (text[i] != marker || IsEscapedEmphasisMarker(text, i)) continue;
-
-            int runLen = 1;
-            while (i + runLen < text.Length && text[i + runLen] == marker) runLen++;
-
-            GetDelimiterFlags(text, i, marker, runLen, cjkFriendlyEmphasis, out _, out bool canClose);
-            if (canClose && runLen == requiredRunLength) return i;
-
-            i += runLen - 1;
-        }
-
-        return -1;
-    }
-
     // Escaped punctuation is consumed as text by the inline parser and cannot participate in lookahead runs.
     private static bool IsEscapedEmphasisMarker(string text, int start) {
         int backslashes = 0;
@@ -529,8 +301,8 @@ internal static partial class MarkdownReader {
 
         bool prevWs = prev == '\0' || char.IsWhiteSpace(prev);
         bool nextWs = next == '\0' || char.IsWhiteSpace(next);
-        bool prevPunct = prev != '\0' && IsPunctuationOrSymbol(prev);
-        bool nextPunct = next != '\0' && IsPunctuationOrSymbol(next);
+        bool prevPunct = prev != '\0' && IsPunctuationOrSymbol(text, start - 1, before: true);
+        bool nextPunct = next != '\0' && IsPunctuationOrSymbol(text, nextIndex, before: false);
         bool prevCjk = IsCjkFriendlyEmphasisCharacter(prev);
         bool nextCjk = IsCjkFriendlyEmphasisCharacter(next);
 
@@ -579,7 +351,19 @@ internal static partial class MarkdownReader {
         }
     }
 
-    private static bool IsPunctuationOrSymbol(char c) => char.IsPunctuation(c) || char.IsSymbol(c);
+    // Emoji and other symbols outside the Basic Multilingual Plane are read as the surrogate pair they are.
+    private static bool IsPunctuationOrSymbol(string text, int index, bool before) {
+        char value = text[index];
+        if (char.IsSurrogate(value)) {
+            int high = before ? index - 1 : index;
+            return high >= 0
+                && high + 1 < text.Length
+                && char.IsSurrogatePair(text[high], text[high + 1])
+                && (char.IsPunctuation(text, high) || char.IsSymbol(text, high));
+        }
+
+        return char.IsPunctuation(value) || char.IsSymbol(value);
+    }
 
     private static bool IsCjkFriendlyEmphasisCharacter(char c) =>
         c is >= '\u3000' and <= '\u303F'

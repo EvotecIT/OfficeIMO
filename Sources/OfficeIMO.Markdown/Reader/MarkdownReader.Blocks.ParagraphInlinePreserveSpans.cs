@@ -73,9 +73,16 @@ internal static partial class MarkdownReader {
     /// Whether every code span that opens in text[start..end) also closes there, so none can hold the
     /// line ending. Pairs runs as <see cref="FindMatchedCodeSpanRanges"/> does.
     /// </summary>
-    private static bool ClosesCodeSpans(string text, int start, int end) {
+    private static bool ClosesCodeSpans(string text, int start, int end, bool hasHtmlDelimiter) {
         int opening = text.IndexOf('`', start, end - start);
+        int textStart = start;
         while (opening >= 0) {
+            // An escaped backtick opens nothing, so what follows may be a tag after all.
+            if (hasHtmlDelimiter && (text.IndexOf('<', textStart, opening - textStart) >= 0
+                || (opening > start && text[opening - 1] == '\\'))) {
+                return false;
+            }
+
             int length = CountBacktickRun(text, opening);
             int search = opening + length;
             while (true) {
@@ -91,10 +98,11 @@ internal static partial class MarkdownReader {
                 }
             }
 
+            textStart = search;
             opening = search < end ? text.IndexOf('`', search, end - search) : -1;
         }
 
-        return true;
+        return !hasHtmlDelimiter || text.IndexOf('<', textStart, end - textStart) < 0;
     }
 
     private static bool AnyRangeContains(List<ParagraphInlinePreserveRange> ranges, int offset) {
@@ -127,6 +135,12 @@ internal static partial class MarkdownReader {
     private static List<ParagraphInlinePreserveRange> FindMatchedCodeSpanRanges(string text) {
         var ranges = new List<ParagraphInlinePreserveRange>();
         for (var position = 0; position < text.Length;) {
+            if (text[position] == '\\' && position + 1 < text.Length) {
+                // An escaped backtick does not open a code span.
+                position += 2;
+                continue;
+            }
+
             if (text[position] != '`') {
                 position++;
                 continue;
