@@ -284,7 +284,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             new EmailStoreFolderInfo("search-folder", null, "Search Folder",
                 isSearchFolder: true)
         };
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
@@ -330,7 +330,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders { get; } =
             new[] { new EmailStoreFolderInfo("inbox", null, "Inbox") };
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {

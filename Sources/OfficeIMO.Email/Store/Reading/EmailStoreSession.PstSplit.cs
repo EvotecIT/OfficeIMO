@@ -35,9 +35,9 @@ public sealed partial class EmailStoreSession {
             sourceQuery.MaxItemsScanned,
             pageSize: int.MaxValue);
         EmailStoreTablePage page = SearchPage(query, cancellationToken);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         if (page.ScanLimitReached) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_QUERY_LIMIT",
                 "The query scan bound was reached; execution is blocked because the selected set is incomplete.",
                 OfficeDiagnosticSeverity.Error,
@@ -52,7 +52,7 @@ public sealed partial class EmailStoreSession {
             !excludedSearchFolderIds.Contains(row.Reference.FolderId.Value)).ToArray();
         int excludedSearchItems = page.Rows.Count - eligibleRows.Length;
         if (excludedSearchItems > 0) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_SEARCH_ITEMS_EXCLUDED",
                 string.Concat(excludedSearchItems.ToString(CultureInfo.InvariantCulture),
                     " search-folder item(s) are intentionally excluded by the split policy."),
@@ -88,7 +88,7 @@ public sealed partial class EmailStoreSession {
         }
         int selected = parts.Sum(part => part.Items.Count);
         if (selected < eligibleRows.Length) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_PART_LIMIT",
                 string.Concat(eligibleRows.Length - selected,
                     " selected item(s) were omitted after MaxParts=",
@@ -99,7 +99,7 @@ public sealed partial class EmailStoreSession {
         foreach (EmailStorePstSplitPlanPart part in parts) {
             ThrowIfStoreSourceDestination(part.DestinationPath, "PST split");
             if (File.Exists(part.DestinationPath) && !effective.OverwriteExisting) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_SPLIT_DESTINATION_EXISTS",
                     "A planned part already exists and FileConflict is Fail.",
                     OfficeDiagnosticSeverity.Error,
@@ -161,7 +161,7 @@ public sealed partial class EmailStoreSession {
     private StagedSplitPart WriteAndVerifySplitPart(EmailStorePstSplitPlanPart part,
         EmailStorePstSplitOptions options, CancellationToken cancellationToken) {
         string stagingPath = OfficeFileCommit.CreateStagingPath(part.DestinationPath);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         int skipped = 0;
         var conversionOptions = new EmailStorePstConversionOptions {
             FileConflict = OfficeFileConflictPolicy.Fail,
@@ -203,7 +203,7 @@ public sealed partial class EmailStoreSession {
                         folder.Id == reference.FolderId);
                     if (sourceFolder?.IsSearchFolder == true && !options.IncludeSearchFolders) {
                         skipped++;
-                        diagnostics.Add(new EmailStoreDiagnostic(
+                        diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_SPLIT_SEARCH_FOLDER_SKIPPED",
                             "A selected search-folder item was skipped because IncludeSearchFolders is false.",
                             OfficeDiagnosticSeverity.Warning,
@@ -212,7 +212,7 @@ public sealed partial class EmailStoreSession {
                     }
                     if (!folderMap.TryGetValue(reference.FolderId.Value, out string? destinationFolder)) {
                         skipped++;
-                        diagnostics.Add(new EmailStoreDiagnostic(
+                        diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_SPLIT_FOLDER_UNMAPPED",
                             "A selected item's folder was not mapped into the output part.",
                             OfficeDiagnosticSeverity.Error,
@@ -228,7 +228,7 @@ public sealed partial class EmailStoreSession {
                         (exception is InvalidDataException || exception is NotSupportedException ||
                          exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                         skipped++;
-                        diagnostics.Add(new EmailStoreDiagnostic(
+                        diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_SPLIT_ITEM_SKIPPED",
                             string.Concat("A selected item could not be read: ", exception.Message),
                             OfficeDiagnosticSeverity.Error,
@@ -333,14 +333,14 @@ public sealed partial class EmailStoreSession {
     private static bool CompletePlannedPart(ICollection<EmailStorePstSplitPlanPart> parts,
         IReadOnlyList<EmailStoreItemReference> items, long estimatedBytes, bool oversized,
         string outputBase, EmailStorePstSplitOptions options,
-        ICollection<EmailStoreDiagnostic> diagnostics) {
+        ICollection<EmailDiagnostic> diagnostics) {
         if (parts.Count >= options.MaxParts) return false;
         int number = parts.Count + 1;
         string destination = BuildSplitPartPath(outputBase, number);
         parts.Add(new EmailStorePstSplitPlanPart(number, destination, items.ToArray(),
             estimatedBytes, options.MaxEstimatedBytesPerPart, oversized));
         if (oversized) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_OVERSIZED_ITEM",
                 "One selected item alone exceeds the configured estimated part target; it remains isolated in its own part.",
                 OfficeDiagnosticSeverity.Warning,
@@ -362,7 +362,7 @@ public sealed partial class EmailStoreSession {
     private sealed class StagedSplitPart {
         internal StagedSplitPart(EmailStorePstSplitPlanPart plan, string stagingPath,
             EmailStorePstWriteReport writeReport, EmailStorePstVerificationReport verification,
-            int skippedItems, IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+            int skippedItems, IReadOnlyList<EmailDiagnostic> diagnostics) {
             Plan = plan;
             StagingPath = stagingPath;
             WriteReport = writeReport;
@@ -377,7 +377,7 @@ public sealed partial class EmailStoreSession {
         internal EmailStorePstWriteReport WriteReport { get; }
         internal EmailStorePstVerificationReport Verification { get; }
         internal int SkippedItems { get; }
-        internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+        internal IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
         internal EmailStorePstSplitPartReport ToCommittedReport() {
             var report = new EmailStorePstWriteReport(
                 Plan.DestinationPath,

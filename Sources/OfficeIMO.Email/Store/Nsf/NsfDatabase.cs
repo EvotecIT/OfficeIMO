@@ -48,7 +48,7 @@ internal sealed class NsfDatabase {
     private byte[]? _loadedRrvBucket;
     private int _loadedRrvIndex = -1;
 
-    internal NsfDatabase(NsfSource source, Action<EmailStoreDiagnostic> report, CancellationToken cancellationToken) {
+    internal NsfDatabase(NsfSource source, Action<EmailDiagnostic> report, CancellationToken cancellationToken) {
         _source = source;
         if (source.Length < FileHeaderLength) throw NsfSource.Invalid("The file header is truncated.");
         byte[] header = source.Read(0, FileHeaderLength, cancellationToken);
@@ -59,7 +59,7 @@ internal sealed class NsfDatabase {
                 " is not supported. Versions 43, 52, 53 and 55 are; compact a copy of the database in Notes or Domino to one of them.");
         }
         if (version is 53 or 55) {
-            report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_VERSION_WITHOUT_MAIL_CHECK", "The database has on-disk structure (ODS) version " +
+            report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_VERSION_WITHOUT_MAIL_CHECK", "The database has on-disk structure (ODS) version " +
                 version.ToString(CultureInfo.InvariantCulture) + ". Reading this version was checked only on application databases, not on mail.",
                 OfficeDiagnosticSeverity.Information, "nsf:header"));
         }
@@ -157,7 +157,7 @@ internal sealed class NsfDatabase {
 
     private int EntriesPerRrvBucket => (_rrvBucketLength - RrvHeaderLength) / RrvEntryLength;
 
-    private byte[]? ReadSuperblock(byte[] fileHeader, Action<EmailStoreDiagnostic> report,
+    private byte[]? ReadSuperblock(byte[] fileHeader, Action<EmailDiagnostic> report,
         CancellationToken cancellationToken) {
         var copies = new List<(uint WriteCount, long Offset, byte[] Header)>();
         for (int index = 0; index < 4; index++) {
@@ -177,11 +177,10 @@ internal sealed class NsfDatabase {
                 byte[]? current = ReadBucketMaps(header, body, NsfSource.UInt16(fileHeader, 0x3C), cancellationToken);
                 TrashCount = NsfSource.UInt32(header, 78);
                 if (index > 0) {
-                    report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_SUPERBLOCK_DAMAGED",
+                    report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_SUPERBLOCK_DAMAGED",
                         "The newest copy of the database index is damaged. An older copy was used, so the newest messages can be missing.",
-                        OfficeDiagnosticSeverity.Warning, "nsf:superblock", "open-store", null, null, null, null,
-                        EmailDiagnosticDisposition.Recovered, EmailDataLossRisk.Possible,
-                        "Repair a copy of the database with Notes or Domino and read it again."));
+                        OfficeDiagnosticSeverity.Warning, "nsf:superblock", OfficeConversionLossKind.Approximation, operation: "open-store",
+                        suggestedAction: "Repair a copy of the database with Notes or Domino and read it again."));
                 }
                 return current;
             } catch (InvalidDataException exception) {

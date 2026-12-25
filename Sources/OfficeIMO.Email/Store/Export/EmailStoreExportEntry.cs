@@ -3,7 +3,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Outcome for one item in a directory export.</summary>
 public sealed class EmailStoreExportEntry {
     internal EmailStoreExportEntry(EmailStoreItemReference reference, string? destinationPath,
-        long bytesWritten, IReadOnlyList<EmailStoreDiagnostic> diagnostics,
+        long bytesWritten, IReadOnlyList<EmailDiagnostic> diagnostics,
         string? maildirFlags = null, DateTimeOffset? receivedAt = null) {
         Reference = reference;
         DestinationPath = destinationPath;
@@ -23,7 +23,7 @@ public sealed class EmailStoreExportEntry {
     public long BytesWritten { get; }
 
     /// <summary>Read, conversion, and write diagnostics for this item.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>
     /// Maildir information flags in canonical D,F,P,R,S,T order when the export format is Maildir.

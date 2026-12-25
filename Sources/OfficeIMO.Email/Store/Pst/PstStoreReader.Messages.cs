@@ -141,7 +141,7 @@ internal sealed partial class PstStoreReader {
             } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
                 throw;
             } catch (InvalidDataException exception) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
+                _diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_RECIPIENT_TABLE",
                     exception.Message,
                     OfficeDiagnosticSeverity.Error,
@@ -287,7 +287,7 @@ internal sealed partial class PstStoreReader {
             !attachmentSubnodes.TryGetValue(embeddedNid, out PstSubnodeReference? embeddedNode)) return;
 
         if (nestedDepth >= _options.MaxNestedMessageDepth) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_EMBEDDED_DEPTH_LIMIT",
                 "An embedded message was preserved as an attachment but not projected because the configured depth limit was reached.",
                 OfficeDiagnosticSeverity.Warning,
@@ -348,7 +348,7 @@ internal sealed partial class PstStoreReader {
             includePropertyValues, _cancellationToken);
         document.Subject = PstPropertyContextReader.DecodeMarkedSubject(properties) ?? document.Subject;
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 diagnostic.Code,
                 diagnostic.Message,
                 diagnostic.Severity == OfficeDiagnosticSeverity.Error
@@ -428,7 +428,7 @@ internal sealed partial class PstStoreReader {
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_PROPERTY_CONTEXT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -472,7 +472,7 @@ internal sealed partial class PstStoreReader {
             throw;
         } catch (Exception exception) when (
             exception is InvalidDataException || exception is NotSupportedException) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_PROPERTY_CONTEXT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,

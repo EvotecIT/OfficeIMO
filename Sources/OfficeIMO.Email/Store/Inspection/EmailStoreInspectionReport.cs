@@ -64,7 +64,7 @@ public sealed class EmailStoreInspectionReport {
     public bool HasCompleteDeclaredAssociatedItemCount => FoldersWithUnknownAssociatedItemCount == 0;
 
     /// <summary>Diagnostics emitted while opening and cataloging the store.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>Whether cataloging emitted an error.</summary>
     public bool HasErrors => Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);

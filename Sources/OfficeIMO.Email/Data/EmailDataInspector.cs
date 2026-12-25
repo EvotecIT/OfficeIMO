@@ -42,7 +42,7 @@ public static class EmailDataInspector {
             }
             report.SignatureHeaderNames = Array.AsReadOnly(signatures.OrderBy(name => name, StringComparer.Ordinal).ToArray());
             report.HeaderScanTruncated = document.Headers.Count > policy.MaxHeadersInspected;
-            AddDiagnostics(opened.Email!.Diagnostics.Select(d => new EmailDataInspectionDiagnostic(Clip(d.Code)!, d.Severity.ToString())));
+            AddDiagnostics(opened.Email!.Diagnostics.Select(d => Sample(d)));
 
             void AddBody(string kind, string? text, string? charset) {
                 if (text != null) bodies.Add(new EmailDataBodyAlternative(kind, text.Length, Clip(charset)));
@@ -52,27 +52,30 @@ public static class EmailDataInspector {
             report.DeclaredItemCount = opened.Store.Folders.Any(folder => !folder.ItemCount.HasValue) ? (long?)null :
                 opened.Store.Folders.Sum(folder => (long)folder.ItemCount.GetValueOrDefault());
             report.Containers = Array.AsReadOnly(opened.Store.Folders.Take(policy.MaxSamples).Select(folder => Clip(folder.Name)!).ToArray());
-            AddDiagnostics(opened.Store.Diagnostics.Select(d => new EmailDataInspectionDiagnostic(Clip(d.Code)!, d.Severity.ToString())));
+            AddDiagnostics(opened.Store.Diagnostics.Select(d => Sample(d)));
         } else if (opened.AddressBook != null) {
             report.ContainerCount = opened.AddressBook.AddressLists.Count;
             report.DeclaredItemCount = opened.AddressBook.DeclaredEntryCount;
             // List identifiers are stable metadata and avoid projecting address-book entries.
             report.Containers = Array.AsReadOnly(opened.AddressBook.AddressLists.Take(policy.MaxSamples).Select(list => Clip(list.Id)!).ToArray());
-            AddDiagnostics(opened.AddressBook.Diagnostics.Select(d => new EmailDataInspectionDiagnostic(Clip(d.Code)!, d.Severity.ToString())));
+            AddDiagnostics(opened.AddressBook.Diagnostics.Select(d => Sample(d)));
         } else {
             report.ContentLineRootCount = opened.Calendar?.Calendars.Count ?? opened.Contact!.Cards.Count;
             // Parsing qualifies structural syntax. Full semantic validation remains the format owner's explicit operation.
         }
         cancellationToken.ThrowIfCancellationRequested(); return report;
 
-        void AddDiagnostics(IEnumerable<EmailDataInspectionDiagnostic> source) {
-            var samples = new List<EmailDataInspectionDiagnostic>();
+        void AddDiagnostics(IEnumerable<EmailDiagnostic> source) {
+            var samples = new List<EmailDiagnostic>();
             foreach (var diagnostic in source) {
                 cancellationToken.ThrowIfCancellationRequested(); report.DiagnosticCount++;
                 if (samples.Count < policy.MaxSamples) samples.Add(diagnostic);
             }
             report.Diagnostics = samples.AsReadOnly();
         }
+        // The sample leaves the message and location out, because they can quote the content.
+        EmailDiagnostic Sample(EmailDiagnostic value) => new EmailDiagnostic(Clip(value.Code)!, string.Empty, value.Severity, lossKind: value.LossKind);
+
         string? Clip(string? text) {
             if (text == null || text.Length <= policy.MaxPreviewCharacters) return text;
             int count = policy.MaxPreviewCharacters;

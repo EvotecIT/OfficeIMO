@@ -31,7 +31,7 @@ internal static class EmailConversionAnalyzer {
             // is not a pass-through. Exact MIME part reuse is excluded below instead.
             if (item.Document.Protection.IsProtected) {
                 Add(CreateLossDiagnostic(options.LossPolicy,
-                    EmailArtifactDiagnosticCodes.ProtectedContentRewrite,
+                    EmailDiagnosticCodes.ProtectedContentRewrite,
                     "The protected MIME or Outlook wrapper cannot be regenerated without invalidating its signature or encrypted payload. " +
                     "Only the unchanged message in its source format keeps it.",
                     "protection"));
@@ -46,7 +46,7 @@ internal static class EmailConversionAnalyzer {
             // Outlook formats keep the text, the HTML and its images side by side, so only MIME output has a structure to lose.
             if (item.Document.MimeRelatedHtmlAlternativeLocation is string relatedAlternativeLocation &&
                 targetFormat == EmailFileFormat.Eml && !MimeWriter.CanPreserveRelatedHtmlAlternative(item.Document)) {
-                Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.MimeStructureNotPreserved,
+                Add(CreateLossDiagnostic(options.LossPolicy, EmailDiagnosticCodes.MimeStructureNotPreserved,
                     "The original plain-text alternative and related HTML resource scope cannot be retained in the requested output.",
                     relatedAlternativeLocation));
             }
@@ -99,11 +99,7 @@ internal static class EmailConversionAnalyzer {
 
             void Add(EmailDiagnostic diagnostic) {
                 if (item.Path.Length == 0) { diagnostics.Add(diagnostic); return; }
-                diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                    item.Path + diagnostic.Location, diagnostic.Operation, diagnostic.ByteOffset,
-                    diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
-                    diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
-                    diagnostic.IsRetryable, diagnostic.LossKind));
+                diagnostics.Add(diagnostic.At(item.Path + diagnostic.Location));
             }
         }
     }
@@ -219,7 +215,7 @@ internal static class EmailConversionAnalyzer {
                 CheckAddress(recipient.Address, location);
             } else {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
-                    EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml,
+                    EmailDiagnosticCodes.RecipientRoleNotRepresentedInEml,
                     "An Outlook-specific or unknown recipient role has no equivalent RFC message header and will be omitted.", location));
             }
         }
@@ -257,13 +253,10 @@ internal static class EmailConversionAnalyzer {
                 AddMailboxAddressLoss(location);
                 return;
             }
-            diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
-                "A native message address has no resolved SMTP mailbox for its RFC message header.",
-                OfficeDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
-                EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.Confirmed,
-                "Resolve the address to SMTP or use a native message format that retains it.",
-                isRetryable: false,
-                lossKind: OfficeConversionLossKind.Omission));
+            diagnostics.Add(new EmailDiagnostic(EmailDiagnosticCodes.NativeAddressUnresolvedForEml,
+                "A native message address has no resolved SMTP mailbox for its RFC message header.", OfficeDiagnosticSeverity.Error, location,
+                OfficeConversionLossKind.Omission, "artifact-conversion",
+                suggestedAction: "Resolve the address to SMTP or use a native message format that retains it."));
         }
 
         void CheckRetainedHeaders(string name, bool singleAddress = false) {
@@ -291,7 +284,7 @@ internal static class EmailConversionAnalyzer {
 
         void AddMailboxAddressLoss(string location) {
             if (!reportedAddressLosses!.Add(location)) return;
-            diagnostics.Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
+            diagnostics.Add(CreateLossDiagnostic(options.LossPolicy, EmailDiagnosticCodes.NativeAddressUnresolvedForEml,
                 "The mailbox archive cannot represent this envelope address as an SMTP mailbox.", location));
         }
     }
@@ -323,10 +316,9 @@ internal static class EmailConversionAnalyzer {
         if (document.Properties.TryGetValue("Emlx:IsPartial", out object? partial) && partial is true) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_PARTIAL_CONTENT",
                 "The source is a partial Apple Mail message. Supported local siblings are included when recovered; missing or remote content cannot be proven complete offline.",
-                lossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
-                "source-content/emlx", "artifact-conversion", null, null, null, null,
-                lossPolicy == OfficeLossPolicy.Fail ? EmailDiagnosticDisposition.Stopped : EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Possible,
-                "Recover and verify the missing content before treating the output as a complete archive.", false, OfficeConversionLossKind.Omission));
+                lossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning, "source-content/emlx",
+                OfficeConversionLossKind.Omission, "artifact-conversion",
+                suggestedAction: "Recover and verify the missing content before treating the output as a complete archive."));
         }
         return diagnostics;
     }
@@ -467,17 +459,10 @@ internal static class EmailConversionAnalyzer {
         OfficeDiagnosticSeverity severity = policy == OfficeLossPolicy.Fail
             ? OfficeDiagnosticSeverity.Error
             : OfficeDiagnosticSeverity.Warning;
-        return new EmailDiagnostic(code, message, severity, location, "artifact-conversion", null,
-            null, null, null,
-            policy == OfficeLossPolicy.Fail
-                ? EmailDiagnosticDisposition.Stopped
-                : EmailDiagnosticDisposition.Observed,
-            EmailDataLossRisk.Confirmed,
-            policy == OfficeLossPolicy.Fail
+        return new EmailDiagnostic(code, message, severity, location, OfficeConversionLossKind.Omission, "artifact-conversion",
+            suggestedAction: policy == OfficeLossPolicy.Fail
                 ? "To save it anyway and get the loss in the report, set LossPolicy to OfficeLossPolicy.Report."
-                : "Review the regenerated artifact and its diagnostics before transport or archival use.",
-            isRetryable: false,
-            lossKind: OfficeConversionLossKind.Omission);
+                : "Review the regenerated artifact and its diagnostics before transport or archival use.");
     }
 
     private static bool IsDistributionList(EmailDocument document) =>

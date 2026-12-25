@@ -14,7 +14,7 @@ public sealed partial class EmailStoreSession {
         EmailStoreAssociatedDataOptions effective = (options ?? new EmailStoreAssociatedDataOptions()).Validated();
         IReadOnlyList<EmailStoreFolderInfo> folders = ResolveAssociatedFolders(effective);
         var items = new List<EmailStoreAssociatedItem>();
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         bool complete = true;
         int scanned = 0;
         int enumerationLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
@@ -30,7 +30,7 @@ public sealed partial class EmailStoreSession {
             cancellationToken.ThrowIfCancellationRequested();
             if (scanned >= effective.MaxItems) {
                 complete = false;
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_FAI_ITEM_LIMIT",
                     "The associated-data catalog stopped at its configured item bound.",
                     OfficeDiagnosticSeverity.Warning));
@@ -43,7 +43,7 @@ public sealed partial class EmailStoreSession {
                 EmailStoreAssociatedItem projected = ProjectAssociatedItem(
                     reference, folder, item.Document, effective.MaxXmlBytes);
                 items.Add(projected);
-                foreach (EmailStoreDiagnostic diagnostic in projected.Diagnostics) diagnostics.Add(diagnostic);
+                foreach (EmailDiagnostic diagnostic in projected.Diagnostics) diagnostics.Add(diagnostic);
                 if (projected.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                     complete = false;
                 }
@@ -53,7 +53,7 @@ public sealed partial class EmailStoreSession {
                 (exception is InvalidDataException || exception is NotSupportedException ||
                  exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                 complete = false;
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_FAI_ITEM_READ_FAILED", exception.Message,
                     OfficeDiagnosticSeverity.Error,
                     Location(reference)));
@@ -67,7 +67,7 @@ public sealed partial class EmailStoreSession {
             .Where(group => group.Count() > 1)) {
             complete = false;
             EmailStoreAssociatedItem first = group.First();
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_FAI_CONFIGURATION_CONFLICT",
                 string.Concat("Folder '", first.Folder.Name, "' contains ",
                     group.Count().ToString(CultureInfo.InvariantCulture), " configuration messages of class '",
@@ -83,7 +83,7 @@ public sealed partial class EmailStoreSession {
     private EmailStoreAssociatedItem ProjectAssociatedItem(EmailStoreItemReference reference,
         EmailStoreFolderInfo folder, EmailDocument document, int maxXmlBytes) {
         string location = Location(reference);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         string? messageClass = document.MessageClass;
         bool configurationEvidence = messageClass?.StartsWith("IPM.Configuration.",
             StringComparison.OrdinalIgnoreCase) == true ||
@@ -104,17 +104,17 @@ public sealed partial class EmailStoreSession {
             try {
                 categories = EmailStoreCategoryList.Parse(document, maxXmlBytes);
                 if (!categories.IsProtocolEnvelopeValid) {
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_CATEGORY_PROTOCOL",
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_CATEGORY_PROTOCOL",
                         "The category list XML violates one or more required Outlook category-list fields.",
                         OfficeDiagnosticSeverity.Warning, location));
                 }
             } catch (Exception exception) when (exception is InvalidDataException ||
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_CATEGORY_INVALID", exception.Message,
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_CATEGORY_INVALID", exception.Message,
                     OfficeDiagnosticSeverity.Error, location));
             }
             if (folder.SpecialFolderKind != EmailStoreSpecialFolderKind.Calendar) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_CATEGORY_FOLDER",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_CATEGORY_FOLDER",
                     "Outlook category-list configuration is expected in the Calendar special folder.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
@@ -123,7 +123,7 @@ public sealed partial class EmailStoreSession {
             kind = EmailStoreAssociatedItemKind.ViewDefinition;
             view = new EmailStoreViewDefinition(document);
             if (!view.IsProtocolEnvelopeValid) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_VIEW_PROTOCOL",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_VIEW_PROTOCOL",
                     "The named-view message does not have a valid version-8 descriptor envelope.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
@@ -131,12 +131,12 @@ public sealed partial class EmailStoreSession {
             kind = EmailStoreAssociatedItemKind.RuleOrganizer;
             rules = new EmailStoreRuleOrganizer(document);
             if (!rules.IsProtocolEnvelopeValid) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_RULE_PROTOCOL",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_RULE_PROTOCOL",
                     "The Rule FAI message does not have the Microsoft-defined class and subject envelope.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
             if (folder.SpecialFolderKind != EmailStoreSpecialFolderKind.Inbox) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_RULE_FOLDER",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_RULE_FOLDER",
                     "Outlook Rule FAI messages are expected in the Inbox folder.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
@@ -145,12 +145,12 @@ public sealed partial class EmailStoreSession {
             kind = EmailStoreAssociatedItemKind.SearchFolderDefinition;
             search = new EmailStoreSearchFolderDefinition(document);
             if (!search.IsProtocolEnvelopeValid) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_SEARCH_PROTOCOL",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_SEARCH_PROTOCOL",
                     "The search-folder definition does not have a valid fixed header and required properties.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
             if (folder.SpecialFolderKind != EmailStoreSpecialFolderKind.CommonViews) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_SEARCH_FOLDER",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_SEARCH_FOLDER",
                     "Persistent search-folder definitions are expected in the Common Views folder.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
@@ -164,7 +164,7 @@ public sealed partial class EmailStoreSession {
         if (document.Mapi.FindRaw(MapiKnownProperties.PidLid.PropertyDefinitionStream) != null) {
             folderFields = new EmailStoreFolderUserPropertyCatalog(folder.Id, messageClass, document.UserProperties);
             if (folderFields.State != OutlookUserPropertyDefinitionState.Valid) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_FOLDER_FIELDS_INVALID",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_FOLDER_FIELDS_INVALID",
                     folderFields.Error ?? "The associated PropertyDefinition stream is not valid.",
                     OfficeDiagnosticSeverity.Warning, location));
             }

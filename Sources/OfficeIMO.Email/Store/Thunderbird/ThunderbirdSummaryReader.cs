@@ -22,13 +22,13 @@ public static class ThunderbirdSummaryReader {
         ArgumentNullException.ThrowIfNull(stream);
         ThunderbirdSummaryReaderOptions effective = (options ?? ThunderbirdSummaryReaderOptions.Defaults).Validated();
         byte[] data = ReadBounded(stream, effective.MaxInputBytes, cancellationToken);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         var parser = new MorkParser(data, effective, diagnostics);
         parser.Parse(cancellationToken);
         return Project(parser, diagnostics, effective, cancellationToken);
     }
 
-    internal static ThunderbirdSummary Project(MorkParser parser, List<EmailStoreDiagnostic> diagnostics,
+    internal static ThunderbirdSummary Project(MorkParser parser, List<EmailDiagnostic> diagnostics,
         ThunderbirdSummaryReaderOptions options, CancellationToken cancellationToken) {
         var tables = new List<ThunderbirdSummaryTable>(parser.Tables.Count);
         ThunderbirdSummaryTable? messageTable = null;
@@ -56,7 +56,7 @@ public static class ThunderbirdSummaryReader {
         foreach (ThunderbirdSummaryRow row in messageRows) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!uint.TryParse(row.Id, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint key)) {
-                AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_MESSAGE_KEY_INVALID",
+                AddDiagnostic(diagnostics, options, EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_MESSAGE_KEY_INVALID",
                     "A message row identifier is not a 32-bit message key; the row was skipped.",
                     OfficeDiagnosticSeverity.Warning, "row/" + row.Id));
                 continue;
@@ -64,7 +64,7 @@ public static class ThunderbirdSummaryReader {
             messages.Add(new ThunderbirdSummaryMessage(key, row.Cells, decodeDiagnostics));
             // Flush per message so header warnings never grow past the diagnostic bound on a large summary.
             foreach (EmailDiagnostic diagnostic in decodeDiagnostics) {
-                AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
+                AddDiagnostic(diagnostics, options, EmailDiagnostic.ForStore(diagnostic.Code, diagnostic.Message,
                     OfficeDiagnosticSeverity.Warning, diagnostic.Location));
             }
             decodeDiagnostics.Clear();
@@ -74,15 +74,15 @@ public static class ThunderbirdSummaryReader {
             ? new ThunderbirdSummaryFolderInfo(folderTable.Rows[0].Cells)
             : null;
         if (messageTable == null && messages.Count == 0 && folderInfo == null) {
-            AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_NO_MESSAGE_TABLE",
+            AddDiagnostic(diagnostics, options, EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_NO_MESSAGE_TABLE",
                 "The Mork data has no Thunderbird message or folder-info table.",
                 OfficeDiagnosticSeverity.Information, null));
         }
         return new ThunderbirdSummary(folderInfo, messages, tables, diagnostics);
     }
 
-    private static void AddDiagnostic(List<EmailStoreDiagnostic> diagnostics, ThunderbirdSummaryReaderOptions options,
-        EmailStoreDiagnostic diagnostic) {
+    private static void AddDiagnostic(List<EmailDiagnostic> diagnostics, ThunderbirdSummaryReaderOptions options,
+        EmailDiagnostic diagnostic) {
         if (diagnostics.Count < options.MaxDiagnostics) diagnostics.Add(diagnostic);
     }
 

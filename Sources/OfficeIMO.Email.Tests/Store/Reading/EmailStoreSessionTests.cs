@@ -555,7 +555,7 @@ public sealed class EmailStoreSessionTests {
         public string? DisplayName => "Test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
@@ -611,7 +611,7 @@ public sealed class EmailStoreSessionTests {
         public string? DisplayName => "Test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>

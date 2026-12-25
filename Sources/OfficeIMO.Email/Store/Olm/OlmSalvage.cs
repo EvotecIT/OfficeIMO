@@ -36,7 +36,7 @@ internal sealed class OlmSalvage {
     private readonly EmailStoreSalvageWriter _output;
     private readonly CancellationToken _cancellationToken;
     private readonly long _length;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly Dictionary<string, long> _entryOffsets = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _damagedEntries = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Repair> _repairedEntries = new Dictionary<string, Repair>(StringComparer.OrdinalIgnoreCase);
@@ -494,7 +494,7 @@ internal sealed class OlmSalvage {
         _failures.Add(new EmailStoreSalvageEntry("olm:entry:" + normalized, EmailStoreSalvageStatus.NotRecovered,
             normalized, entry.LocalHeaderOffset, 0, entry.ExpandedSize >= 0 ? entry.ExpandedSize : null, null,
             entry.LocalHeaderOffset, code, null, null, null, 0,
-            new[] { new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Error, normalized) }));
+            new[] { EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Error, normalized) }));
 
     /// <summary>Records that this copy of an XML path supplies the recovered records, including its offset.</summary>
     private void Admit(string normalized, ZipEntry entry) {
@@ -745,7 +745,7 @@ internal sealed class OlmSalvage {
             catalogRead = true;
 
             // Isolated failures keep their rows even when the reader's diagnostic catalog fills up.
-            foreach (EmailStoreDiagnostic diagnostic in reader.IsolatedFailures) {
+            foreach (EmailDiagnostic diagnostic in reader.IsolatedFailures) {
                 if (diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID" && diagnostic.Location != null &&
                     OlmStoreReader.TryNormalizeArchivePath(diagnostic.Location, out string entryPath)) {
                     long? offset = EntryOffset(entryPath);
@@ -763,7 +763,7 @@ internal sealed class OlmSalvage {
                     _diagnostics.Add(diagnostic);
                 }
             }
-            foreach (EmailStoreDiagnostic diagnostic in reader.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in reader.Diagnostics) {
                 if (diagnostic.Code != "EMAIL_STORE_OLM_XML_INVALID" && diagnostic.Code != "EMAIL_STORE_OLM_ITEM_UNREADABLE" &&
                     diagnostic.Code != "EMAIL_STORE_OLM_ATTACHMENT_MISSING" && diagnostic.Code != "EMAIL_STORE_OLM_ATTACHMENT_PATH_MISSING") {
                     _diagnostics.Add(diagnostic);
@@ -816,7 +816,7 @@ internal sealed class OlmSalvage {
 
     private EmailStoreSalvageEntry ExportItem(OlmStoreReader reader, RecoveryEntry entry, int index,
         EmailStoreExportPathBuilder paths, EmailFileFormat format) {
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         string location = entry.Path.Replace('\\', '/') + "#" + index.ToString(CultureInfo.InvariantCulture);
         var reference = new EmailStoreItemReference(ItemPrefix + location, entry.FolderId, false, false);
         long? sourceOffset = entry.Offset;
@@ -826,7 +826,7 @@ internal sealed class OlmSalvage {
             _repairedEntries.TryGetValue(normalizedEntry, out Repair repair)) {
             damageOffset = repair.Offset;
             damageCode = "EMAIL_STORE_OLM_SALVAGE_ENTRY_REPAIRED";
-            diagnostics.Add(new EmailStoreDiagnostic(damageCode,
+            diagnostics.Add(EmailDiagnostic.ForStore(damageCode,
                 "The record came from a damaged XML entry and cannot be verified: " + repair.Reason,
                 OfficeDiagnosticSeverity.Warning, location));
         }
@@ -846,7 +846,7 @@ internal sealed class OlmSalvage {
                 item.Document.AttachmentList.Remove(attachment);
                 if (string.IsNullOrWhiteSpace(attachment.ContentLocation)) {
                     damageCode ??= "EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING";
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING",
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING",
                         "An attachment record has no archive entry path, so its content was not recovered: " +
                         (attachment.FileName ?? "(unnamed)"), OfficeDiagnosticSeverity.Warning, location));
                     continue;
@@ -855,7 +855,7 @@ internal sealed class OlmSalvage {
                 bool damaged = _damagedEntries.TryGetValue(attachmentPath, out long attachmentOffset);
                 damageOffset ??= damaged ? attachmentOffset : null;
                 damageCode ??= "EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING";
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING",
                     damaged
                         ? "The attachment entry is damaged and was not recovered: " + attachmentPath
                         : "The attachment entry is missing from the archive: " + attachmentPath,
@@ -874,7 +874,7 @@ internal sealed class OlmSalvage {
         } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
                                              exception is UnauthorizedAccessException || exception is NotSupportedException ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
             return new EmailStoreSalvageEntry(reference.Id.Value, EmailStoreSalvageStatus.NotRecovered, location,
                 sourceOffset, 0, null, null, damageOffset, damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED",
@@ -1115,10 +1115,10 @@ internal sealed class OlmSalvage {
 
     private void Add(string code, string message, OfficeDiagnosticSeverity severity, long? offset,
         string? location = null) =>
-        _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity,
+        _diagnostics.Add(EmailDiagnostic.ForStore(code, message, severity,
             location ?? (offset.HasValue ? "offset 0x" + offset.Value.ToString("x", CultureInfo.InvariantCulture) : null),
-            "salvage", offset, null, null, null, EmailDiagnosticDisposition.Recovered,
-            severity == OfficeDiagnosticSeverity.Error ? EmailDataLossRisk.Confirmed : EmailDataLossRisk.Possible, null));
+            severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation,
+            operation: "salvage", byteOffset: offset));
 
     private static uint UInt32(byte[] bytes, int offset) =>
         BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, 4));

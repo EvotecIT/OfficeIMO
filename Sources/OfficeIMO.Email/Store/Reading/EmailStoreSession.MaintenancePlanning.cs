@@ -26,7 +26,7 @@ public sealed partial class EmailStoreSession {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(
                 EmailStoreMaintenanceAction.RecoveryExport,
                 "The bounded source scan found items outside normal folder contents tables.",
-                executableByOfficeImo: true, EmailDataLossRisk.None));
+                executableByOfficeImo: true, OfficeConversionLossKind.None));
         }
         bool invalid = validation.ItemsFailed > 0 || validation.Diagnostics.Any(item =>
             item.Severity == OfficeDiagnosticSeverity.Error);
@@ -34,12 +34,12 @@ public sealed partial class EmailStoreSession {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(
                 EmailStoreMaintenanceAction.VerifiedRewrite,
                 "Validation found source defects; plan a distinct-destination PST rewrite and require strict semantic verification.",
-                executableByOfficeImo: true, EmailDataLossRisk.Possible));
+                executableByOfficeImo: true, OfficeConversionLossKind.Approximation));
         } else if (invalid) {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(
                 EmailStoreMaintenanceAction.ManualIntervention,
                 "Validation found defects for a format without a native verified rewrite path.",
-                executableByOfficeImo: false, EmailDataLossRisk.Unknown));
+                executableByOfficeImo: false, OfficeConversionLossKind.Unassessed));
         }
         bool inspectionIncomplete = validation.WasTruncated
             || validation.StructuralValidationWasTruncated
@@ -49,12 +49,12 @@ public sealed partial class EmailStoreSession {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(
                 EmailStoreMaintenanceAction.CompleteInspection,
                 "One or more item, recovery, structural page, block, or byte bounds stopped inspection before the selected source was fully examined.",
-                executableByOfficeImo: true, EmailDataLossRisk.None));
+                executableByOfficeImo: true, OfficeConversionLossKind.None));
         }
         if (recommendations.Count == 0) {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(
                 EmailStoreMaintenanceAction.None, "The complete selected source contained no defect or orphan signal.",
-                executableByOfficeImo: false, EmailDataLossRisk.None));
+                executableByOfficeImo: false, OfficeConversionLossKind.None));
         }
         string verifiedFingerprint = GetDurableSourceFingerprint(cancellationToken);
         if (!StringComparer.Ordinal.Equals(fingerprint, verifiedFingerprint)) {

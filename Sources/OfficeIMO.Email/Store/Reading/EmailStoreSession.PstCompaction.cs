@@ -12,16 +12,16 @@ public sealed partial class EmailStoreSession {
         EmailStorePstCompactionOptions effective = (options ??
             new EmailStorePstCompactionOptions()).Validated();
         string destination = Path.GetFullPath(destinationPath);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         if (Format != EmailStoreFormat.Pst) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_COMPACT_SOURCE_FORMAT",
                 "Verified PST compaction requires a PST source. Use SaveAsPst for other store formats.",
                 OfficeDiagnosticSeverity.Error,
                 destination));
         }
         if (IsPstPasswordProtected) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_COMPACT_PASSWORD_UNSUPPORTED",
                 "The managed writer cannot preserve legacy PST password protection, so compaction is blocked.",
                 OfficeDiagnosticSeverity.Error,
@@ -30,14 +30,14 @@ public sealed partial class EmailStoreSession {
         try {
             ThrowIfStoreSourceDestination(destination, "PST compaction");
         } catch (InvalidOperationException exception) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_COMPACT_DESTINATION_SOURCE",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
                 destination));
         }
         if (File.Exists(destination) && !effective.OverwriteExisting) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_COMPACT_DESTINATION_EXISTS",
                 "The compacted destination already exists and FileConflict is Fail.",
                 OfficeDiagnosticSeverity.Error,
@@ -80,13 +80,13 @@ public sealed partial class EmailStoreSession {
             if (reference.IsOrphaned) orphaned++;
             selected++;
         }
-        if (limit) diagnostics.Add(new EmailStoreDiagnostic(
+        if (limit) diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_COMPACT_ITEM_LIMIT",
             string.Concat("At least one item was omitted after MaxItems=",
                 effective.MaxItems.ToString(CultureInfo.InvariantCulture), "."),
             OfficeDiagnosticSeverity.Error,
             destination));
-        if (excludedSearch > 0) diagnostics.Add(new EmailStoreDiagnostic(
+        if (excludedSearch > 0) diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_COMPACT_SEARCH_ITEMS_EXCLUDED",
             string.Concat(excludedSearch.ToString(CultureInfo.InvariantCulture),
                 " search-folder item(s) are intentionally excluded by the compaction policy."),

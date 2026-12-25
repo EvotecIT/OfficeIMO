@@ -349,7 +349,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
 
             Assert.Equal("Bounded summary", summary.Subject);
             Assert.True(summary.HasAttachments);
-            EmailStoreDiagnostic diagnostic = Assert.Single(session.Diagnostics,
+            EmailDiagnostic diagnostic = Assert.Single(session.Diagnostics,
                 item => item.Code == "EMAIL_MIME_BASE64_INVALID");
             Assert.Equal("The invalid Base64 payload was preserved without decoding.", diagnostic.Message);
         } finally {

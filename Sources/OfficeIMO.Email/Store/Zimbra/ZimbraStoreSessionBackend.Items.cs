@@ -59,7 +59,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         ZimbraEncodedValue? encoded = ParseEncoded(metadata, item.Id, budget);
         if (encoded != null) {
             ZimbraContactProjection.Apply(document, encoded, FindAddress,
-                (code, message) => _diagnostics.Add(new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, item.Id)));
+                (code, message) => _diagnostics.Add(EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, item.Id)));
         }
         if (!item.Source.HasContent) return document;
         // Photos and files of a contact are the parts of a MIME message, described in the same order by the metadata.
@@ -335,14 +335,12 @@ internal sealed partial class ZimbraStoreSessionBackend {
     }
 
     private void Report(string code, string message, string itemId) =>
-        _diagnostics.Add(new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, itemId));
+        _diagnostics.Add(EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, itemId));
 
     private void AddDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            _diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                diagnostic.Location == null ? itemId : string.Concat(itemId, "/", diagnostic.Location),
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
-                diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable));
+            _diagnostics.Add(diagnostic.InStore(
+                diagnostic.Location == null ? itemId : string.Concat(itemId, "/", diagnostic.Location)));
         }
     }
 }

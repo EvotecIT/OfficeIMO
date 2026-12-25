@@ -126,7 +126,7 @@ public sealed class OutlookRecurrenceIcsConverterTests {
 
         Assert.True(warning.Report.Succeeded);
         Assert.False(warning.Report.IsLossless);
-        OutlookRecurrenceIcsIssue warningIssue = Assert.Single(warning.Report.Issues,
+        EmailDiagnostic warningIssue = Assert.Single(warning.Report.Issues,
             issue => issue.Code == "ICAL_RRULE_PART_UNSUPPORTED");
         OfficeConversionReport warningReport = warning.Report;
         Assert.Equal(OfficeConversionLossKind.Omission, warningIssue.LossKind);
@@ -137,7 +137,7 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         Assert.ThrowsAny<OfficeConversionException>(warningReport.ThrowIfLoss);
         Assert.Null(error.Recurrence);
         Assert.False(error.Report.Succeeded);
-        OutlookRecurrenceIcsIssue errorIssue = Assert.Single(error.Report.Issues,
+        EmailDiagnostic errorIssue = Assert.Single(error.Report.Issues,
             issue => issue.Code == "ICAL_DAILY_FILTER_UNSUPPORTED");
         Assert.Equal(OfficeConversionLossKind.Failure, errorIssue.LossKind);
         Assert.Equal(OfficeConversionLossKind.Failure,

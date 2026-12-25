@@ -129,7 +129,7 @@ internal sealed class EmailStoreSalvageWriter {
     }
 
     /// <summary>Moves a completed spill file to its destination; returns false when the destination exists.</summary>
-    internal bool CommitRaw(string spillPath, string path, string itemId, ICollection<EmailStoreDiagnostic> diagnostics) {
+    internal bool CommitRaw(string spillPath, string path, string itemId, ICollection<EmailDiagnostic> diagnostics) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (File.Exists(path) && !_options.OverwriteExisting) {
             diagnostics.Add(DestinationExists(path, itemId));
@@ -142,7 +142,7 @@ internal sealed class EmailStoreSalvageWriter {
 
     /// <summary>Serializes a projected document; returns the bytes written, or -1 when nothing was committed.</summary>
     internal long WriteDocument(EmailDocument document, string path, EmailFileFormat format, string itemId,
-        ICollection<EmailStoreDiagnostic> diagnostics) {
+        ICollection<EmailDiagnostic> diagnostics) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (File.Exists(path) && !_options.OverwriteExisting) {
             diagnostics.Add(DestinationExists(path, itemId));
@@ -156,15 +156,7 @@ internal sealed class EmailStoreSalvageWriter {
                 stream.Flush();
             }
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
-                // Disposition and loss risk travel with the diagnostic so the report can classify conversion loss.
-                diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
-                    diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
-                    : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
-                    : OfficeDiagnosticSeverity.Information,
-                    diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location,
-                    diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
-                    diagnostic.MaximumValue, diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
-                    diagnostic.IsRetryable));
+                diagnostics.Add(diagnostic.InStore(diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location));
             }
             if (result.HasErrors) return -1;
             OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, _options.OverwriteExisting
@@ -177,23 +169,23 @@ internal sealed class EmailStoreSalvageWriter {
     }
 
     internal string? WriteManifest(IReadOnlyList<EmailStoreSalvageEntry> entries,
-        ICollection<EmailStoreDiagnostic> diagnostics) {
+        ICollection<EmailDiagnostic> diagnostics) {
         if (!_options.WriteManifest) return null;
         string path = Path.Combine(Root, EmailStoreSalvage.ManifestFileName);
         if (_sourcePath != null && EmailStorePathIdentity.AreEquivalent(path, _sourcePath)) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_IS_SOURCE",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_MANIFEST_IS_SOURCE",
                 "The salvage manifest path is the source file, so no manifest was written.",
                 OfficeDiagnosticSeverity.Error, path));
             return null;
         }
         if (File.Exists(path) && !_options.OverwriteExisting) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_EXISTS",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_MANIFEST_EXISTS",
                 "The salvage manifest already exists and FileConflict is Fail.",
                 OfficeDiagnosticSeverity.Warning, path));
             return null;
         }
         // Source-level findings (limits, unreadable structures, incomplete discovery) follow the item rows.
-        EmailStoreDiagnostic[] source = diagnostics.Where(static diagnostic =>
+        EmailDiagnostic[] source = diagnostics.Where(static diagnostic =>
             diagnostic.Severity != OfficeDiagnosticSeverity.Information).ToArray();
         string? temporaryPath = OfficeFileCommit.CreateStagingPath(path);
         try {
@@ -216,7 +208,7 @@ internal sealed class EmailStoreSalvageWriter {
                         Escape(entry.DestinationPath == null ? string.Empty : RelativePath(entry.DestinationPath)),
                         entry.Diagnostics.Count.ToString(CultureInfo.InvariantCulture)));
                 }
-                foreach (EmailStoreDiagnostic diagnostic in source) {
+                foreach (EmailDiagnostic diagnostic in source) {
                     writer.WriteLine(string.Join("\t",
                         Escape("source:" + diagnostic.Code),
                         diagnostic.Severity.ToString(),
@@ -233,7 +225,7 @@ internal sealed class EmailStoreSalvageWriter {
             temporaryPath = null;
             return path;
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_FAILED", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_MANIFEST_FAILED", exception.Message,
                 OfficeDiagnosticSeverity.Error, path));
             return null;
         } finally {
@@ -249,8 +241,8 @@ internal sealed class EmailStoreSalvageWriter {
 
     private static string Escape(string value) => value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
-    private static EmailStoreDiagnostic DestinationExists(string path, string itemId) =>
-        new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_DESTINATION_EXISTS",
+    private static EmailDiagnostic DestinationExists(string path, string itemId) =>
+        EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_DESTINATION_EXISTS",
             "The destination artifact already exists and FileConflict is Fail.",
             OfficeDiagnosticSeverity.Error, itemId + " -> " + path);
 }

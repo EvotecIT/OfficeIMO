@@ -34,7 +34,7 @@ public sealed class EmailStorePstSplitPlan {
         EmailStorePstSplitOptions options, EmailStoreQueryPlan queryPlan,
         int itemsScanned, int matchedItems, bool scanLimitReached, int unknownSizeItems,
         IReadOnlyList<EmailStorePstSplitPlanPart> parts,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         _owner = owner;
         OutputBasePath = outputBasePath;
         Options = options;
@@ -64,7 +64,7 @@ public sealed class EmailStorePstSplitPlan {
     /// <summary>Deterministic output partitions.</summary>
     public IReadOnlyList<EmailStorePstSplitPlanPart> Parts { get; }
     /// <summary>Planning, size, conflict, and limit diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Total selected items.</summary>
     public int SelectedItems => Parts.Sum(part => part.Items.Count);
     /// <summary>Total estimated bytes across parts.</summary>

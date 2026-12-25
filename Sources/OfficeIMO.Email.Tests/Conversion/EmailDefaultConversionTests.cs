@@ -53,11 +53,11 @@ public sealed class EmailDefaultConversionTests {
 
         Assert.DoesNotContain("hidden@example.test", Encoding.UTF8.GetString(output.ToArray()));
         Assert.False(report.HasLoss);
-        EmailDiagnostic omitted = Assert.Single(report.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.BccRecipientsOmitted);
+        EmailDiagnostic omitted = Assert.Single(report.NativeDiagnostics, item => item.Code == EmailDiagnosticCodes.BccRecipientsOmitted);
         Assert.Contains(nameof(EmailSaveOptions.IncludeBccHeader), omitted.Message);
 
         EmailSaveReport included = document.Save(new MemoryStream(), new EmailSaveOptions { IncludeBccHeader = true });
-        Assert.DoesNotContain(included.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.BccRecipientsOmitted);
+        Assert.DoesNotContain(included.NativeDiagnostics, item => item.Code == EmailDiagnosticCodes.BccRecipientsOmitted);
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class EmailDefaultConversionTests {
 
         EmailSaveReport report = document.Save(new MemoryStream(), new EmailSaveOptions { Format = format });
 
-        Assert.Equal(lost, report.NativeDiagnostics.Any(item => item.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml &&
+        Assert.Equal(lost, report.NativeDiagnostics.Any(item => item.Code == EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml &&
             item.Severity == OfficeDiagnosticSeverity.Warning && item.Message.Contains("PidTagFlagStatus")));
     }
 

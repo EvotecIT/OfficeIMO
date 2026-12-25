@@ -46,7 +46,7 @@ public sealed class ExternalEmailStoreCorpusTests {
                 _ = session.ReadItem(reference, safeProjection);
             }
 
-            EmailStoreDiagnostic[] tableFailures = session.Diagnostics.Where(diagnostic =>
+            EmailDiagnostic[] tableFailures = session.Diagnostics.Where(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_PST_TABLE_CONTEXT").ToArray();
             if (tableFailures.Length > 0) {
                 failures.Add(string.Concat(

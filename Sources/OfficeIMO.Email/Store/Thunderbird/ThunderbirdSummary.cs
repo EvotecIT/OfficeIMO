@@ -243,7 +243,7 @@ public sealed class ThunderbirdSummary {
 
     internal ThunderbirdSummary(ThunderbirdSummaryFolderInfo? folderInfo,
         IReadOnlyList<ThunderbirdSummaryMessage> messages, IReadOnlyList<ThunderbirdSummaryTable> tables,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         FolderInfo = folderInfo;
         Messages = messages;
         Tables = tables;
@@ -260,7 +260,7 @@ public sealed class ThunderbirdSummary {
     public IReadOnlyList<ThunderbirdSummaryTable> Tables { get; }
 
     /// <summary>Non-fatal issues found while reading.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     internal static string? Get(IReadOnlyDictionary<string, string> cells, string column) =>
         cells.TryGetValue(column, out string? value) ? value : null;

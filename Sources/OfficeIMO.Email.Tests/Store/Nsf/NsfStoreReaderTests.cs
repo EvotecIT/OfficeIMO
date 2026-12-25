@@ -106,7 +106,7 @@ public sealed class NsfStoreReaderTests {
         using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal(new[] { "Kept" }, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
-        EmailStoreDiagnostic others = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OTHER_DOCUMENTS");
+        EmailDiagnostic others = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OTHER_DOCUMENTS");
         Assert.StartsWith("3 ", others.Message);
     }
 
@@ -258,9 +258,9 @@ public sealed class NsfStoreReaderTests {
 
         Assert.Equal(new[] { "First", "Second", "Third" }, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
         Assert.Equal(new[] { ("Projects", (int?)0), ("mail", 3) }, session.Folders.Select(item => (item.Name, item.ItemCount)));
-        EmailStoreDiagnostic diagnostic = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FOLDER_UNREADABLE");
+        EmailDiagnostic diagnostic = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FOLDER_UNREADABLE");
         Assert.Contains("Projects", diagnostic.Message);
-        Assert.Equal(EmailDataLossRisk.Possible, diagnostic.DataLossRisk);
+        Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
     }
 
     // The expected characters come from the ICU table of LMBCS exceptions and the code page that ICU assigns to each group.
@@ -896,7 +896,7 @@ public sealed class NsfStoreReaderTests {
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         Assert.Equal("Plan", session.ReadItem(reference).Document.Subject);
         Assert.Equal("Inbox", Assert.Single(session.Folders).Name);
-        EmailStoreDiagnostic[] found = session.Diagnostics.Where(item => item.Code == "EMAIL_STORE_NSF_VERSION_WITHOUT_MAIL_CHECK").ToArray();
+        EmailDiagnostic[] found = session.Diagnostics.Where(item => item.Code == "EMAIL_STORE_NSF_VERSION_WITHOUT_MAIL_CHECK").ToArray();
         Assert.Equal(expected ? 1 : 0, found.Length);
         Assert.All(found, item => Assert.Equal(OfficeDiagnosticSeverity.Information, item.Severity));
         Assert.All(found, item => Assert.Contains("version " + version.ToString(CultureInfo.InvariantCulture), item.Message));
@@ -979,7 +979,7 @@ public sealed class NsfStoreReaderTests {
         Assert.Equal(hasBody ? "Text" : null, item.Document.Body.Text);
         Assert.Equal(!hasBody, item.ContentAvailability.IsPotentiallyPartial);
         Assert.Equal(hasBody ? false : null, session.ReadSummary(reference).HasAttachments);
-        EmailStoreDiagnostic[] found = session.Diagnostics.Where(diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_STORED_FORM").ToArray();
+        EmailDiagnostic[] found = session.Diagnostics.Where(diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_STORED_FORM").ToArray();
         Assert.Equal(hasBody ? 0 : 1, found.Length);
         Assert.All(found, diagnostic => Assert.Contains("\"Approved Mail\"", diagnostic.Message));
     }

@@ -40,7 +40,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
     public string DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
     public EmailStoreReadResources Resources => _resources;
 
     public IDisposable? BeginBulkRead(CancellationToken cancellationToken) => null;
@@ -101,7 +101,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
             else if (source.HasContent) IndexFile(source, folders, skipped, cancellationToken);
         }
         foreach (KeyValuePair<string, int> kind in skipped) {
-            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_ITEMS_UNSUPPORTED",
+            _diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_ITEMS_UNSUPPORTED",
                 string.Concat(kind.Value.ToString(CultureInfo.InvariantCulture), " ", kind.Key,
                     " in the export have no place in a mail store and were skipped.")));
         }
@@ -122,7 +122,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
             case ZimbraItemType.Message:
             case ZimbraItemType.Chat:
                 if (!source.HasContent) {
-                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_CONTENT_MISSING",
+                    _diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_CONTENT_MISSING",
                         "A message has a description but no content, so it was skipped.", source.Path));
                     return;
                 }
@@ -157,7 +157,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
         CancellationToken cancellationToken) {
         string path = source.Path;
         if (path.EndsWith(".err", StringComparison.OrdinalIgnoreCase)) {
-            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_EXPORT_ERROR",
+            _diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_EXPORT_ERROR",
                 "Zimbra could not export the content of an item and left an error marker in its place.", path));
             return;
         }
@@ -180,7 +180,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
             parts = Array.Empty<KeyValuePair<OutlookItemKind, Func<string>>>();
         }
         if (parts.Count == 0) {
-            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_CONTENT_INVALID",
+            _diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_CONTENT_INVALID",
                 "A contact or calendar file has no readable items.", path));
         }
         for (int part = 0; part < parts.Count; part++) {

@@ -24,7 +24,7 @@ public static class EmailMailMerge {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(records);
         MailMergeMessageTemplate prepared = MailMergeMessageTemplate.Create(template);
-        string[] problems = prepared.Findings.Issues.Where(issue => issue.PreventsMerge).Select(issue => issue.Message).ToArray();
+        string[] problems = prepared.Findings.Issues.Where(issue => issue.Severity == OfficeDiagnosticSeverity.Error).Select(issue => issue.Message).ToArray();
         if (problems.Length > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, problems));
         return Merge(prepared, records, options?.Copy() ?? new EmailMailMergeOptions(), cancellationToken);
     }
@@ -41,7 +41,7 @@ public static class EmailMailMerge {
             foreach (KeyValuePair<string, EmailMailMergePart> name in findings.RecordNames.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)) {
                 string own = MailMergeTemplateFindings.WithoutThis(name.Key);
                 if (supplied.Contains(name.Key) || supplied.Contains(own) || supplied.Contains(own.Split('.')[0])) continue;
-                findings.Add(EmailMailMergeTemplateIssueKind.MissingValue, name.Value, name.Key, "'" + name.Key + "' has no supplied value.", preventsMerge: false);
+                findings.Add(EmailDiagnosticCodes.MergeMissingValue, name.Value, name.Key, "'" + name.Key + "' has no supplied value.", preventsMerge: false);
             }
         }
         return new EmailMailMergeTemplateInspection(findings.FieldNames, findings.SectionNames, findings.EachNames, findings.Issues);

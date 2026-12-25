@@ -110,7 +110,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
             .OrderBy(subject => subject, StringComparer.Ordinal).ToArray();
     }
 
-    private static string Describe(IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+    private static string Describe(IEnumerable<EmailDiagnostic> diagnostics) =>
         string.Join(Environment.NewLine, diagnostics.Select(diagnostic =>
             diagnostic.Severity + " " + diagnostic.Code + ": " + diagnostic.Message + " @" + diagnostic.Location));
 }

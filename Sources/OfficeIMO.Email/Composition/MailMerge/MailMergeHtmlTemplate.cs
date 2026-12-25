@@ -187,7 +187,7 @@ internal sealed class MailMergeHtmlTemplate {
             int found = from < to ? _html.IndexOf("{{", from, to - from, StringComparison.Ordinal) : -1;
             if (found >= 0) {
                 string text = _html.Substring(found, Math.Min(to - found, 60));
-                _findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.HtmlBody, text,
+                _findings.Add(EmailDiagnosticCodes.MergeUnsupportedLocation, EmailMailMergePart.HtmlBody, text,
                     "'" + text + "' is inside the <" + element + "> tag but not in an attribute value.");
             }
         }
@@ -210,7 +210,7 @@ internal sealed class MailMergeHtmlTemplate {
         if (nodes == null) return;
         bool refresh = element == "meta" && name == "content" && _html.IndexOf("refresh", start, end - start, StringComparison.OrdinalIgnoreCase) >= 0;
         if (refresh || CodeElements.Contains(element) || name.StartsWith("on", StringComparison.Ordinal) || name == "srcdoc" || isUrl && MailMergeUrl.HasUnsafeScheme(value, allowImageData: false)) {
-            _findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.HtmlBody, name,
+            _findings.Add(EmailDiagnosticCodes.MergeUnsupportedLocation, EmailMailMergePart.HtmlBody, name,
                 "The '" + name + "' attribute of <" + element + "> can run code, so it cannot hold merge fields.");
             return;
         }
@@ -237,7 +237,7 @@ internal sealed class MailMergeHtmlTemplate {
         if (text.IndexOf("{{", StringComparison.Ordinal) < 0) return next;
         if (name is "script" or "xmp") {
             if (!MailMergeMarkerSpan.Find(text).Any(span => span.Marker != null)) return next;
-            _findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.HtmlBody, name,
+            _findings.Add(EmailDiagnosticCodes.MergeUnsupportedLocation, EmailMailMergePart.HtmlBody, name,
                 "A <" + name + "> element cannot hold merge fields.");
             return next;
         }

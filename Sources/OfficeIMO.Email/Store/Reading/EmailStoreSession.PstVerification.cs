@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Store;
 public sealed partial class EmailStoreSession {
     private EmailStorePstVerificationReport VerifyPstConversion(EmailStorePstWriteReport writeReport,
         PstConversionMappingJournal mappings, EmailStorePstConversionOptions options,
-        IList<EmailStoreDiagnostic> diagnostics, string? manifestStagingPath,
+        IList<EmailDiagnostic> diagnostics, string? manifestStagingPath,
         CancellationToken cancellationToken,
         IReadOnlyDictionary<EmailStoreSpecialFolderKind, string>? expectedFolderRoles = null) =>
         VerifyStagedPst(writeReport, mappings,
@@ -21,7 +21,7 @@ public sealed partial class EmailStoreSession {
     /// </summary>
     internal static EmailStorePstVerificationReport VerifyStagedPst(EmailStorePstWriteReport writeReport,
         PstConversionMappingJournal mappings, EmailSemanticComparisonOptions semanticOptions,
-        int maxVerificationIssues, IList<EmailStoreDiagnostic> diagnostics,
+        int maxVerificationIssues, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken,
         Func<PstConversionItemMap, EmailStoreItemReadOptions, CancellationToken, EmailStoreItem?>? readSourceItem = null,
         string? manifestStagingPath = null,
@@ -71,7 +71,7 @@ public sealed partial class EmailStoreSession {
                     folder != null && folder.SpecialFolderKind == expected.Key &&
                     folder.ClassificationSource == EmailStoreFolderClassificationSource.SourceIdentifier) continue;
                 failedFolderRoles++;
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_VERIFY_FOLDER_ROLE",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_PST_VERIFY_FOLDER_ROLE",
                     "The staged destination did not reproduce the planned native " + expected.Key + " default-folder role.",
                     OfficeDiagnosticSeverity.Error, expected.Value));
             }
@@ -134,14 +134,14 @@ public sealed partial class EmailStoreSession {
         if (manifest != null) manifestPath = manifest.Complete(
             mappings.Count, matched, mismatched, failed);
         if (mismatched > 0) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_VERIFY_MISMATCH",
                 string.Concat(mismatched.ToString(CultureInfo.InvariantCulture),
                     " converted item(s) did not match the source semantic projection."),
                 OfficeDiagnosticSeverity.Error, destinationPath));
         }
         if (failed > 0) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_VERIFY_FAILED",
                 string.Concat(failed.ToString(CultureInfo.InvariantCulture),
                     " converted item(s) could not be reopened and verified."),
@@ -173,7 +173,7 @@ public sealed partial class EmailStoreSession {
     }
 
     private static void ThrowIfStagedCatalogIncomplete(EmailStoreSession destination) {
-        EmailStoreDiagnostic? incomplete =
+        EmailDiagnostic? incomplete =
             destination.Diagnostics.FirstOrDefault(diagnostic => diagnostic.IndicatesIncompleteCatalog);
         if (incomplete != null)
             throw new InvalidDataException("The staged PST reported an incomplete catalog or read failure (" + incomplete.Code + ").");

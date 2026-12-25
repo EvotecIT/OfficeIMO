@@ -205,10 +205,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
     private static EmailDocument CompleteEmlx(EmailStoreReadResult result, EmailLoadOptions options, string? filePath,
         EmailStoreReadResources? resources) {
         EmailDocument[] documents = result.Store.Folders.SelectMany(static folder => folder.Items).Select(static item => item.Document).ToArray();
-        var diagnostics = new List<EmailDiagnostic>(result.Diagnostics.Select(static diagnostic => new EmailDiagnostic(
-            diagnostic.Code, diagnostic.Message, diagnostic.Severity, diagnostic.Location, diagnostic.Operation,
-            diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
-            diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable)));
+        var diagnostics = new List<EmailDiagnostic>(result.Diagnostics.Select(static diagnostic => diagnostic.AsMessageFinding()));
         if (documents.Length != 1) {
             diagnostics.Add(new EmailDiagnostic(EmlxMessageCountDiagnosticCode,
                 $"The EMLX artifact contained {documents.Length} messages; exactly one was expected.", OfficeDiagnosticSeverity.Error));

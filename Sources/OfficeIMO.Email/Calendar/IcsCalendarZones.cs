@@ -50,7 +50,7 @@ internal sealed class IcsCalendarZones {
         error = null;
         try {
             var budget = new IcsExpansionBudget(MaxCandidates, CancellationToken.None);
-            IcsClock read = IcsClock.FromComponent(component, budget, new List<ContentLineValidationIssue>());
+            IcsClock read = IcsClock.FromComponent(component, budget, new List<EmailDiagnostic>());
             // The transitions are read when they are needed. Read them now, while there is someone to tell.
             read.GetOffset(new DateTime(LastCheckedYear, 1, 1).Ticks);
             if (budget.IsExhausted) {

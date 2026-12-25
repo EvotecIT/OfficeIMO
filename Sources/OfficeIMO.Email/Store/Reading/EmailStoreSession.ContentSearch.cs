@@ -19,7 +19,7 @@ public sealed partial class EmailStoreSession {
         using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
 
         var results = new List<EmailStoreContentSearchResult>();
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         int scanned = 0;
         int skipped = 0;
         bool stoppedAtItemLimit = false;
@@ -86,7 +86,7 @@ public sealed partial class EmailStoreSession {
                      exception is KeyNotFoundException ||
                      exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     skipped++;
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED",
                         exception.Message,
                         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }

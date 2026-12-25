@@ -207,7 +207,7 @@ public sealed class EmailConversationGraphTests {
         public string? DisplayName => "Conversation graph test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {

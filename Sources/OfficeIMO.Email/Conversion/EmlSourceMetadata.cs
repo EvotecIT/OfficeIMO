@@ -100,7 +100,7 @@ internal static class EmlSourceMetadata {
             }
             if (state.Count > 0) yield return Create(OfficeLossPolicy.Report, state);
             if (omitsBcc) {
-                yield return new EmailDiagnostic(EmailArtifactDiagnosticCodes.BccRecipientsOmitted,
+                yield return new EmailDiagnostic(EmailDiagnosticCodes.BccRecipientsOmitted,
                     "The Bcc recipients are left out so that the file does not show them to the other recipients. " + IncludeBcc,
                     OfficeDiagnosticSeverity.Information, "recipients/bcc");
             }
@@ -116,7 +116,7 @@ internal static class EmlSourceMetadata {
             if (names.Length > MaximumNames) {
                 listed += " and " + (names.Length - MaximumNames).ToString(CultureInfo.InvariantCulture) + " more";
             }
-            return EmailConversionAnalyzer.CreateLossDiagnostic(policy, EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+            return EmailConversionAnalyzer.CreateLossDiagnostic(policy, EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                 "The message content is kept, but EML has no place for this Outlook metadata: " + listed + "." + advice, "source-metadata");
         }
     }

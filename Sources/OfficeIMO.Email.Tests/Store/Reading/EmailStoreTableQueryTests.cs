@@ -225,7 +225,7 @@ public sealed class EmailStoreTableQueryTests {
         public string? DisplayName => "Table test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         internal void InsertNewerMatchingItem() => _references.Insert(0,
             Reference("inserted-before-token", "inbox", "alpha inserted", 10, true));

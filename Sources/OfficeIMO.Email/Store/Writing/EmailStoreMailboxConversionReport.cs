@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreMailboxConversionFolder {
     internal EmailStoreMailboxConversionFolder(string sourceFolderId, string? parentFolderId,
         string name, string destinationPath, int succeededCount, int failedCount, long bytesWritten,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourceFolderId = new EmailStoreFolderId(sourceFolderId);
         ParentFolderId = parentFolderId == null ? null : new EmailStoreFolderId(parentFolderId);
         Name = name;
@@ -40,7 +40,7 @@ public sealed class EmailStoreMailboxConversionFolder {
     public long BytesWritten { get; }
 
     /// <summary>Read, conversion and publication diagnostics for this folder and its messages.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }
 
 /// <summary>Aggregate result of a staged, whole-mailbox conversion between store formats.</summary>
@@ -51,7 +51,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
         EmailStoreMailboxFormat targetFormat, string destinationPath, bool committed,
         bool wasTruncated, OfficeLossPolicy lossPolicy,
         IReadOnlyList<EmailStoreMailboxConversionFolder> folders,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourceFormat = sourceFormat;
         TargetFormat = targetFormat;
         DestinationPath = destinationPath;
@@ -85,7 +85,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
     public IReadOnlyList<EmailStoreMailboxConversionFolder> Folders { get; }
 
     /// <summary>Session, staging and commit diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Messages written across all folders.</summary>
     public int SucceededCount => Folders.Sum(static folder => folder.SucceededCount);
@@ -108,12 +108,12 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
 
-    internal static IReadOnlyList<OfficeDiagnostic> Project(IReadOnlyList<EmailStoreDiagnostic> diagnostics,
+    internal static IReadOnlyList<OfficeDiagnostic> Project(IReadOnlyList<EmailDiagnostic> diagnostics,
         IReadOnlyList<EmailStoreMailboxConversionFolder> folders, bool wasTruncated, string destinationPath) {
         int failed = folders.Sum(static folder => folder.FailedCount);
         return EmailStoreFidelityProjection.ProjectExport(
             diagnostics,
-            folders.Select(static folder => (IEnumerable<EmailStoreDiagnostic>)folder.Diagnostics),
+            folders.Select(static folder => (IEnumerable<EmailDiagnostic>)folder.Diagnostics),
             wasTruncated,
             "EMAIL_STORE_MAILBOX_CONVERSION_TRUNCATED",
             "The configured message bound stopped conversion before every source message was attempted.",

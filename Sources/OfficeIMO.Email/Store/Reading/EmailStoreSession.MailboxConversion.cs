@@ -28,7 +28,7 @@ public sealed partial class EmailStoreSession {
         EmailStoreMailboxConversionOptions effective = EmailStoreMailboxConversionOptions.Snapshot(options);
         string destination = TrimTrailingSeparators(Path.GetFullPath(destinationDirectory));
         ThrowIfStoreSourceDestination(destination, "Mailbox conversion");
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         var folders = new List<EmailStoreMailboxConversionFolder>();
         bool truncated = false;
 
@@ -63,20 +63,20 @@ public sealed partial class EmailStoreSession {
             }
             budget.ThrowIfExceeded();
 
-            IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
+            IReadOnlyList<EmailDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
             bool hasLoss = EmailStoreMailboxConversionReport.Project(candidateDiagnostics, folders, truncated,
                 destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
             int written = folders.Sum(static folder => folder.SucceededCount);
             int failed = folders.Sum(static folder => folder.FailedCount);
-            IEnumerable<EmailStoreDiagnostic> reported = folders.SelectMany(static folder => folder.Diagnostics).Concat(candidateDiagnostics);
+            IEnumerable<EmailDiagnostic> reported = folders.SelectMany(static folder => folder.Diagnostics).Concat(candidateDiagnostics);
             if (effective.LossPolicy == OfficeLossPolicy.Fail && hasLoss) {
                 refusal = EmailStoreFidelityProjection.BlockedMessage("Mailbox conversion", reported);
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_LOSS_BLOCKED",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_MAILBOX_CONVERSION_LOSS_BLOCKED",
                     "The staged mailbox reported a loss and was discarded because LossPolicy is Fail.",
                     OfficeDiagnosticSeverity.Error, destination));
             } else if (written == 0 && failed > 0) {
                 refusal = EmailStoreFidelityProjection.NothingWrittenMessage(reported);
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
                     "Every selected message failed, so no mailbox was committed.",
                     OfficeDiagnosticSeverity.Error, destination));
             } else {
@@ -98,7 +98,7 @@ public sealed partial class EmailStoreSession {
                     if (writesFile) File.Delete(staging);
                     else Directory.Delete(staging, recursive: true);
                 } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
                         exception.Message, OfficeDiagnosticSeverity.Warning, staging));
                 }
             }
@@ -133,9 +133,9 @@ public sealed partial class EmailStoreSession {
             string stagedFile = Path.Combine(folderDirectory, MboxFolderFileName);
             string finalFile = string.Concat(destination, stagedFile.Substring(staging.Length));
             string folderName = Path.GetFileName(folderDirectory);
-            EmailStoreDiagnostic? rename = EmailStoreExportPathBuilder.DescribeRenamedFolder(folder.Name,
+            EmailDiagnostic? rename = EmailStoreExportPathBuilder.DescribeRenamedFolder(folder.Name,
                 folderName.Substring(0, folderName.Length - MboxFolderSuffix.Length), Path.GetDirectoryName(finalFile)!);
-            EmailStoreDiagnostic[] renamed = rename == null ? Array.Empty<EmailStoreDiagnostic>() : new[] { rename };
+            EmailDiagnostic[] renamed = rename == null ? Array.Empty<EmailDiagnostic>() : new[] { rename };
             if (remaining == 0) {
                 // The item bound, or a failure with ContinueOnError off, stopped conversion. Later folders keep
                 // their place in the tree and their messages count as not attempted.
@@ -213,7 +213,7 @@ public sealed partial class EmailStoreSession {
 
     private bool ConvertToMaildirTree(string staging, string destination,
         EmailStoreMailboxConversionOptions options, EmailStoreExportBudget budget, List<EmailStoreMailboxConversionFolder> results,
-        List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         EmailStoreExportReport report = SaveAsMailDirectory(staging, EmailStoreNativeDirectoryExportOptions.Snapshot(new EmailStoreNativeDirectoryExportOptions {
             LossPolicy = options.LossPolicy,
             FileConflict = OfficeFileConflictPolicy.Fail,
@@ -224,7 +224,7 @@ public sealed partial class EmailStoreSession {
             MessageOptions = options.CreateMessageOptions(),
             SkipSearchFolders = true
         }), budget, cancellationToken);
-        diagnostics.AddRange(CollectFolderDiagnostics(report.NativeDiagnostics, Array.Empty<EmailStoreDiagnostic>(),
+        diagnostics.AddRange(CollectFolderDiagnostics(report.NativeDiagnostics, Array.Empty<EmailDiagnostic>(),
             staging, destination));
         bool truncated = report.WasTruncated;
         if (!options.ContinueOnError && report.Entries.Any(static entry => !entry.Succeeded)) {
@@ -258,24 +258,21 @@ public sealed partial class EmailStoreSession {
         return truncated;
     }
 
-    private IReadOnlyList<EmailStoreDiagnostic> CollectFolderDiagnostics(
-        IEnumerable<EmailStoreDiagnostic> reportDiagnostics, IEnumerable<EmailStoreDiagnostic> itemDiagnostics,
+    private IReadOnlyList<EmailDiagnostic> CollectFolderDiagnostics(
+        IEnumerable<EmailDiagnostic> reportDiagnostics, IEnumerable<EmailDiagnostic> itemDiagnostics,
         string staging, string destination) {
         // Export reports repeat the session diagnostics; the conversion report lists those once.
-        var session = new HashSet<EmailStoreDiagnostic>(Diagnostics);
+        var session = new HashSet<EmailDiagnostic>(Diagnostics);
         return reportDiagnostics.Where(diagnostic => !session.Contains(diagnostic))
             .Concat(itemDiagnostics)
             .Select(diagnostic => RebaseDiagnostic(diagnostic, staging, destination)).ToArray();
     }
 
-    private static EmailStoreDiagnostic RebaseDiagnostic(EmailStoreDiagnostic diagnostic, string staging,
+    private static EmailDiagnostic RebaseDiagnostic(EmailDiagnostic diagnostic, string staging,
         string destination) {
         if (diagnostic.Location == null ||
             !diagnostic.Location.StartsWith(staging, StringComparison.Ordinal)) return diagnostic;
-        return new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-            string.Concat(destination, diagnostic.Location.Substring(staging.Length)), diagnostic.Operation,
-            diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
-            diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable);
+        return diagnostic.At(string.Concat(destination, diagnostic.Location.Substring(staging.Length)));
     }
 
     private static string TrimTrailingSeparators(string path) {

@@ -172,7 +172,7 @@ internal sealed partial class PstStoreWriterCore {
             writer.Write(folder.UnreadItemCount);
         }
         writer.Write(_diagnostics.Count);
-        foreach (EmailStoreDiagnostic diagnostic in _diagnostics) {
+        foreach (EmailDiagnostic diagnostic in _diagnostics) {
             writer.Write(diagnostic.Code);
             writer.Write(diagnostic.Message);
             writer.Write((int)diagnostic.Severity);
@@ -316,7 +316,7 @@ internal sealed partial class PstStoreWriterCore {
             throw new InvalidDataException("The PST writer checkpoint diagnostic count is invalid.");
         }
         for (int index = 0; index < diagnosticCount; index++) {
-            state.Diagnostics.Add(new EmailStoreDiagnostic(reader.ReadString(), reader.ReadString(),
+            state.Diagnostics.Add(EmailDiagnostic.ForStore(reader.ReadString(), reader.ReadString(),
                 (OfficeDiagnosticSeverity)reader.ReadInt32(), ReadNullableString(reader)));
         }
         if (version >= 3) {
@@ -512,7 +512,7 @@ internal sealed partial class PstStoreWriterCore {
         internal byte[]? ApplicationState { get; set; }
         internal PstNamedPropertyWriter NamedProperties { get; set; } = null!;
         internal List<FolderState> Folders { get; } = new List<FolderState>();
-        internal List<EmailStoreDiagnostic> Diagnostics { get; } = new List<EmailStoreDiagnostic>();
+        internal List<EmailDiagnostic> Diagnostics { get; } = new List<EmailDiagnostic>();
 
         internal EmailStorePstWriterOptions CreateOptions(string checkpointPath,
             IProgress<OfficeProgress>? progress) => EmailStorePstWriterOptions.Snapshot(new EmailStorePstWriterOptions {

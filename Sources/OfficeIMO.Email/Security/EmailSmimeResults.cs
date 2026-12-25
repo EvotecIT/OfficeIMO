@@ -109,21 +109,3 @@ public sealed class EmailSmimeProcessingResult {
     public bool IsSuccessful => Decryption.Decrypted &&
         (Verification == null || Verification.IsCryptographicallyValid);
 }
-
-/// <summary>Stable S/MIME trust-policy diagnostic identifiers.</summary>
-public static class EmailSmimeDiagnosticCodes {
-    /// <summary>Signer identity evidence was projected.</summary>
-    public const string SignerIdentity = "EMAIL_SMIME_SIGNER_IDENTITY";
-    /// <summary>Signer certificate-chain outcome.</summary>
-    public const string ChainStatus = "EMAIL_SMIME_CHAIN_STATUS";
-    /// <summary>Signer revocation outcome.</summary>
-    public const string RevocationStatus = "EMAIL_SMIME_REVOCATION_STATUS";
-    /// <summary>Signer timestamp outcome.</summary>
-    public const string TimestampStatus = "EMAIL_SMIME_TIMESTAMP_STATUS";
-    /// <summary>Verification used an offline/no-download trust policy.</summary>
-    public const string OfflinePolicy = "EMAIL_SMIME_OFFLINE_POLICY";
-    /// <summary>Decryption completed before signature verification.</summary>
-    public const string DecryptThenVerify = "EMAIL_SMIME_DECRYPT_THEN_VERIFY";
-    /// <summary>The decrypted opaque entity was retained because it was not classified as signed-data.</summary>
-    public const string InnerOpaqueNotSigned = "EMAIL_SMIME_INNER_OPAQUE_NOT_SIGNED";
-}

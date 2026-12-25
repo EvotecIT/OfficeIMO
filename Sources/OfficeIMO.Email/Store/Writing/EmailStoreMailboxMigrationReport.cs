@@ -3,7 +3,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Read-only destination and source-folder checks for a Thunderbird mailbox migration.</summary>
 public sealed class EmailStoreMailboxMigrationPlan {
     internal EmailStoreMailboxMigrationPlan(string sourcePath, string destinationDirectory, string checkpointDirectory,
-        int folderCount, IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        int folderCount, IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourcePath = sourcePath;
         DestinationDirectory = destinationDirectory;
         CheckpointDirectory = checkpointDirectory;
@@ -22,7 +22,7 @@ public sealed class EmailStoreMailboxMigrationPlan {
     /// <summary>Whether the source and destination passed the read-only planning checks.</summary>
     public bool CanMigrate => Diagnostics.All(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Error);
     /// <summary>Source catalog and destination diagnostics. Planning does not read or preflight message payloads.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }
 
 /// <summary>Counts at a durable migration checkpoint.</summary>
@@ -44,7 +44,7 @@ public sealed class EmailStoreMailboxMigrationProgress {
 /// <summary>Reconciliation of reopened Thunderbird mailboxes with the migration manifest.</summary>
 public sealed class EmailStoreMailboxMigrationVerification {
     internal EmailStoreMailboxMigrationVerification(int folderCount, int itemCount, int attachmentCount,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         FolderCount = folderCount;
         ItemCount = itemCount;
         AttachmentCount = attachmentCount;
@@ -60,14 +60,14 @@ public sealed class EmailStoreMailboxMigrationVerification {
     /// <summary>Number of reopened top-level by-value attachment payloads verified.</summary>
     public int AttachmentCount { get; }
     /// <summary>Missing, changed, or unexpected destination evidence.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }
 
 /// <summary>Result of a resumable Thunderbird mailbox migration.</summary>
 public sealed class EmailStoreMailboxMigrationReport {
     internal EmailStoreMailboxMigrationReport(string destinationDirectory, string checkpointDirectory,
         bool isCommitted, bool wasResumed, int inspectedItems, int writtenItems, int skippedItems,
-        bool hasLoss, EmailStoreMailboxMigrationVerification? verification, IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        bool hasLoss, EmailStoreMailboxMigrationVerification? verification, IReadOnlyList<EmailDiagnostic> diagnostics) {
         DestinationDirectory = destinationDirectory;
         CheckpointDirectory = checkpointDirectory;
         IsCommitted = isCommitted;
@@ -99,5 +99,5 @@ public sealed class EmailStoreMailboxMigrationReport {
     /// <summary>Reopen result when verification ran.</summary>
     public EmailStoreMailboxMigrationVerification? Verification { get; }
     /// <summary>Source, conversion, publication, and recovery diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

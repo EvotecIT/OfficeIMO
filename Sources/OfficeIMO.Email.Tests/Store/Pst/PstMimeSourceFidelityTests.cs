@@ -118,7 +118,7 @@ public sealed class PstMimeSourceFidelityTests {
             "<key>flags</key><integer>" + flags.ToString(CultureInfo.InvariantCulture) + "</integer>" +
             "<key>subject</key><string>Plain</string>")), out EmailStorePstConversionReport report);
 
-        EmailStoreDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
+        EmailDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING");
         Assert.Equal(OfficeDiagnosticSeverity.Information, bookkeeping.Severity);
         foreach (string value in new[] { "conversation-id=48213", "date-last-viewed=1640995200", "remote-id=4711",

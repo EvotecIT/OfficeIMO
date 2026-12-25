@@ -38,7 +38,7 @@ public sealed partial class IcsDocument {
     /// <paramref name="issues"/>. Deviations with one sensible reading are reported as warnings.
     /// </summary>
     internal static IcsRecurrenceRule? ReadExpandableRule(ContentLineComponent component,
-        ContentLineProperty property, ICollection<ContentLineValidationIssue> issues) {
+        ContentLineProperty property, ICollection<EmailDiagnostic> issues) {
         ContentLineProperty effective = property;
         IcsRecurrenceRule? rule = null;
         try {
@@ -80,10 +80,10 @@ public sealed partial class IcsDocument {
                 }
             }
         }
-        var found = new List<ContentLineValidationIssue>();
+        var found = new List<EmailDiagnostic>();
         ValidateRecurrenceRule(component, effective, found);
         bool usable = true;
-        foreach (ContentLineValidationIssue issue in found) {
+        foreach (EmailDiagnostic issue in found) {
             // Both bounds can be applied together, and an UNTIL of another form still names a date or an instant.
             bool isReadable = issue.Code == "ICAL_RRULE_COUNT_UNTIL_CONFLICT" ||
                 issue.Code == "ICAL_RRULE_UNTIL_TYPE_MISMATCH";
@@ -149,14 +149,14 @@ public sealed partial class IcsDocument {
                 if (!_budget.IsExhausted) continue;
                 Report("ICAL_OCCURRENCE_CANDIDATE_LIMIT",
                     "MaxCandidates was reached here, so this component and those after it are incomplete.",
-                    OfficeDiagnosticSeverity.Warning, item.Location, EmailDiagnosticDisposition.Stopped,
+                    OfficeDiagnosticSeverity.Warning, item.Location, OfficeConversionLossKind.Failure,
                     nameof(IcsOccurrenceExpansionOptions.MaxCandidates), _options.MaxCandidates);
                 break;
             }
             IReadOnlyList<IcsOccurrence> occurrences = _collector.ToSortedList();
             if (_collector.IsTruncated)
                 Report("ICAL_OCCURRENCE_LIMIT", "MaxOccurrences was reached, so later occurrences were left out.",
-                    OfficeDiagnosticSeverity.Warning, "VCALENDAR", EmailDiagnosticDisposition.Stopped,
+                    OfficeDiagnosticSeverity.Warning, "VCALENDAR", OfficeConversionLossKind.Failure,
                     nameof(IcsOccurrenceExpansionOptions.MaxOccurrences), _options.MaxOccurrences);
             return new IcsOccurrenceExpansionResult(occurrences, _diagnostics.AsReadOnly(), _budget.Used,
                 _budget.IsExhausted || _collector.IsTruncated);
@@ -193,7 +193,7 @@ public sealed partial class IcsDocument {
                     else superseded = located;
                     Report("ICAL_COMPONENT_UID_DUPLICATE",
                         "Another component with the same UID is a later revision, so this one was not expanded.",
-                        OfficeDiagnosticSeverity.Warning, superseded.Location, EmailDiagnosticDisposition.Skipped);
+                        OfficeDiagnosticSeverity.Warning, superseded.Location, OfficeConversionLossKind.Omission);
                 }
             }
             return result;
@@ -235,11 +235,11 @@ public sealed partial class IcsDocument {
                     OfficeDiagnosticSeverity.Warning, master.Source.Location + "/EXRULE");
             foreach (ContentLineProperty property in component.GetProperties("RRULE")) {
                 if (!_budget.TrySpend()) return;
-                var issues = new List<ContentLineValidationIssue>();
+                var issues = new List<EmailDiagnostic>();
                 IcsRecurrenceRule? rule = ReadExpandableRule(component, property, issues);
-                foreach (ContentLineValidationIssue issue in issues)
+                foreach (EmailDiagnostic issue in issues)
                     Report(issue.Code, issue.Message, issue.Severity, master.Source.Location + "/RRULE",
-                        rule == null ? EmailDiagnosticDisposition.Skipped : EmailDiagnosticDisposition.Recovered);
+                        rule == null ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation);
                 if (rule != null) ExpandRule(rule);
             }
             return;
@@ -305,7 +305,7 @@ public sealed partial class IcsDocument {
                     if (value.Kind == IcsTemporalValueKind.Date != (master.Start.Kind == IcsTemporalValueKind.Date)) {
                         Report("ICAL_RDATE_TYPE_MISMATCH",
                             "An RDATE value is a date while DTSTART has a time, or the reverse, and was not expanded.",
-                            OfficeDiagnosticSeverity.Error, location, EmailDiagnosticDisposition.Skipped);
+                            OfficeDiagnosticSeverity.Error, location, OfficeConversionLossKind.Omission);
                         continue;
                     }
                     IcsClock? clock = series.Clocks.Get(value, master.Clock, location);
@@ -378,7 +378,7 @@ public sealed partial class IcsDocument {
                     id.Kind == IcsTemporalValueKind.Date != (master.Start.Kind == IcsTemporalValueKind.Date)) {
                     Report("ICAL_RECURRENCE_ID_TYPE_MISMATCH",
                         "RECURRENCE-ID is a date while DTSTART has a time, or the reverse; it was matched to the series by its date.",
-                        OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Recovered);
+                        OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Approximation);
                     original = WithLocal(master.Start, id.Kind == IcsTemporalValueKind.Date
                         ? id.Value + master.StartLocal.TimeOfDay
                         : id.Kind == IcsTemporalValueKind.UtcDateTime
@@ -456,7 +456,7 @@ public sealed partial class IcsDocument {
                     if (isDate != (master.Start.Kind == IcsTemporalValueKind.Date))
                         Report("ICAL_EXDATE_TYPE_MISMATCH",
                             "EXDATE and DTSTART mix dates and date-times; occurrences on the EXDATE date were excluded.",
-                            OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Recovered);
+                            OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Approximation);
                     if (isDate) {
                         excludedDates.Add(value.Value);
                         continue;
@@ -500,7 +500,7 @@ public sealed partial class IcsDocument {
                             ? "The series has no DTSTART, so it cannot be expanded."
                             : "The component has no date, so it has no place in a time window.",
                         recurs ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Information,
-                        source.Location, EmailDiagnosticDisposition.Skipped);
+                        source.Location, OfficeConversionLossKind.Omission);
                     return null;
                 }
                 // A task with only a due time takes place at that time.
@@ -530,7 +530,7 @@ public sealed partial class IcsDocument {
                             : new IcsSpan(0, endClock.Resolve(end.Value).UtcTicks - instant.UtcTicks);
                         if (length.Days < 0 || length.ExactTicks < 0) {
                             Report("ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID", endName + " is earlier than DTSTART and was ignored.",
-                                OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Recovered);
+                                OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Approximation);
                         } else {
                             span = length;
                         }
@@ -597,15 +597,15 @@ public sealed partial class IcsDocument {
 
         private void ReportInvalidValue(string location) => Report("ICAL_TEMPORAL_VALUE_INVALID",
             "A date, time or duration is invalid here and was ignored.", OfficeDiagnosticSeverity.Error, location,
-            EmailDiagnosticDisposition.Skipped);
+            OfficeConversionLossKind.Omission);
 
         private void Report(string code, string message, OfficeDiagnosticSeverity severity, string location,
-            EmailDiagnosticDisposition disposition = EmailDiagnosticDisposition.Observed, string? limitName = null,
+            OfficeConversionLossKind lossKind = OfficeConversionLossKind.None, string? limitName = null,
             long? limit = null) {
             if (!_reported.Add((code, location))) return;
-            _diagnostics.Add(new EmailDiagnostic(code, message, severity, location, "ExpandOccurrences", null,
-                limitName, null, limit, disposition, EmailDataLossRisk.None,
-                limitName == null ? null : "Use a shorter window or raise the named limit."));
+            _diagnostics.Add(new EmailDiagnostic(code, message, severity, location, lossKind, "ExpandOccurrences",
+                limitName: limitName, maximumValue: limit,
+                suggestedAction: limitName == null ? null : "Use a shorter window or raise the named limit."));
         }
 
         /// <summary>Finds the clock for a value, preferring the calendar's own VTIMEZONE over the system time zones.</summary>
@@ -637,7 +637,7 @@ public sealed partial class IcsDocument {
                     _expander.Report("ICAL_TIMEZONE_UNRESOLVED",
                         "The time zone '" + id + "' is neither defined in the calendar nor known to the system, " +
                         "so this value has no place in time.",
-                        OfficeDiagnosticSeverity.Error, location, EmailDiagnosticDisposition.Skipped);
+                        OfficeDiagnosticSeverity.Error, location, OfficeConversionLossKind.Omission);
                 return clock;
             }
 
@@ -648,17 +648,17 @@ public sealed partial class IcsDocument {
                 _components ??= ReadComponents();
                 if (_components.TryGetValue(id, out int index)) {
                     string location = _location + "/VTIMEZONE[" + index.ToString(CultureInfo.InvariantCulture) + "]";
-                    var issues = new List<ContentLineValidationIssue>();
+                    var issues = new List<EmailDiagnostic>();
                     try {
                         IcsClock clock = IcsClock.FromComponent(_calendar.Components[index], _expander._budget, issues);
-                        foreach (ContentLineValidationIssue issue in issues)
+                        foreach (EmailDiagnostic issue in issues)
                             _expander.Report(issue.Code, issue.Message, issue.Severity, location,
-                                EmailDiagnosticDisposition.Recovered);
+                                OfficeConversionLossKind.Approximation);
                         return clock;
                     } catch (InvalidDataException exception) {
                         _expander.Report("ICAL_TIMEZONE_INVALID",
                             exception.Message + " The system time zone of the same name is used when there is one.",
-                            OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Skipped);
+                            OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission);
                     }
                 }
                 return IcsSystemTimeZones.TryFind(id, out TimeZoneInfo zone) ? IcsClock.FromSystem(zone) : null;

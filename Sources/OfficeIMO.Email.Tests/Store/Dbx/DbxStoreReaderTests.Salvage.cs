@@ -73,7 +73,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(5 * FragmentPayload, entry.RecoveredBytes);
             Assert.Equal(0x12340, entry.DamageOffset);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_FRAGMENT_INVALID", entry.DamageCode);
-            EmailStoreDiagnostic detached = Assert.Single(report.NativeDiagnostics,
+            EmailDiagnostic detached = Assert.Single(report.NativeDiagnostics,
                 diagnostic => diagnostic.Code == "EMAIL_STORE_DBX_SALVAGE_UNATTACHED_FRAGMENTS");
             Assert.Equal(0xf524, detached.ByteOffset);
             Assert.StartsWith("15 ", detached.Message, StringComparison.Ordinal);
@@ -93,7 +93,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(EmailStoreSalvageStatus.Recovered, entry.Status);
             Assert.Null(entry.IsInActiveIndex);
             Assert.Equal(WelcomeMimeSha256, Sha256(File.ReadAllBytes(entry.DestinationPath!)));
-            EmailStoreDiagnostic index = Assert.Single(report.NativeDiagnostics);
+            EmailDiagnostic index = Assert.Single(report.NativeDiagnostics);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_INDEX_DAMAGED", index.Code);
             Assert.Equal(0xabcde0, index.ByteOffset);
         });

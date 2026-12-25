@@ -41,7 +41,7 @@ public sealed partial class EmailStoreSession {
     // if the manifest cannot be installed. Compensate for a subsequent PST failure.
     private static void PublishPstWithManifest(string pstStage, string pstDestination,
         string manifestStage, string manifestDestination, bool overwrite,
-        List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         using var publication = new PstPublicationLocks(new[] { pstDestination, manifestDestination }, cancellationToken);
         void PublishPst() => CommitStagedPst(pstStage, pstDestination, overwrite, cancellationToken);
 
@@ -56,7 +56,7 @@ public sealed partial class EmailStoreSession {
                     EmailStorePathIdentity.GetPhysicalIdentityKey(candidate), StringComparison.Ordinal),
                 installedFileMatchesExpected: IsInstalledManifest,
                 beforeCommitFinalized: _ => PublishPst(), backupCleanupFailed: (backup, exception) =>
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_MANIFEST_BACKUP_RETAINED",
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_PST_MANIFEST_BACKUP_RETAINED",
                         exception.Message, OfficeDiagnosticSeverity.Information, backup)));
             if (!published) throw new IOException("The verification manifest changed during PST publication.");
             return;

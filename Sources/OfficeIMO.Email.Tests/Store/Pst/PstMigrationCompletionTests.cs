@@ -224,75 +224,30 @@ public sealed class PstMigrationCompletionTests {
         Assert.Equal("Kept item", output.ReadSummary(item).Subject);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Legacy_checkpoint_resumes_only_when_ordinary_folders_have_ordinary_destinations(bool collapsedTrash) {
+    [Fact]
+    public void Checkpoint_written_by_version_4_0_is_refused_and_can_be_discarded() {
         using var sandbox = new MigrationSandbox();
         string source = sandbox.PathFor("source.pst");
         string destination = sandbox.PathFor("destination.pst");
-        string checkpoint = sandbox.PathFor("legacy.checkpoint");
-        CreatePstWithOrdinaryTrash(source);
-        var options = new EmailStorePstConversionOptions {
-            CheckpointPath = checkpoint,
-            IncludeSearchFolders = false,
-            VerifyAfterWrite = false
-        };
-
+        string checkpoint = sandbox.PathFor("previous.checkpoint");
+        CreatePst(source);
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(destination,
+            new EmailStorePstWriterOptions { CheckpointPath = checkpoint, RetainCheckpointOnDispose = true })) {
+            byte[] state = new PstConversionCheckpointState { WriterDestination = destination }.Serialize();
+            Encoding.ASCII.GetBytes("OIMOMIG1").CopyTo(state, 0);
+            writer.Checkpoint(state);
+        }
         using EmailStoreSession input = EmailStoreSession.Open(source);
-        EmailStoreFolderInfo trash = Assert.Single(input.Folders, folder => folder.Name == "Trash");
-        EmailStoreFolderInfo project = Assert.IsType<EmailStoreFolderInfo>(input.FolderCatalog.GetParent(trash.Id));
-        WriteLegacyCheckpoint(input, project, trash, destination, checkpoint, options, collapsedTrash);
 
-        if (collapsedTrash) {
-            InvalidDataException failure = Assert.Throws<InvalidDataException>(() => input.SaveAsPst(destination, options));
-            Assert.Contains(nameof(EmailStoreConverter.DeletePstConversionCheckpoint), failure.Message, StringComparison.Ordinal);
-            Assert.True(File.Exists(checkpoint));
-            Assert.False(File.Exists(destination));
-            EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
-            Assert.False(File.Exists(checkpoint));
-        } else {
-            var report = input.SaveAsPst(destination, options);
-            Assert.True(report.WasResumed);
-            using EmailStoreSession output = EmailStoreSession.Open(destination);
-            EmailStoreFolderInfo copiedTrash = Assert.Single(output.Folders, folder => folder.Name == "Trash");
-            Assert.Equal(project.Name, output.FolderCatalog.GetParent(copiedTrash.Id)?.Name);
-            Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(copiedTrash.Id)));
-            Assert.False(File.Exists(checkpoint));
-        }
-    }
+        NotSupportedException failure = Assert.Throws<NotSupportedException>(() =>
+            input.SaveAsPst(destination, new EmailStorePstConversionOptions { CheckpointPath = checkpoint }));
 
-    private static void WriteLegacyCheckpoint(EmailStoreSession input, EmailStoreFolderInfo project,
-        EmailStoreFolderInfo trash, string destination, string checkpoint,
-        EmailStorePstConversionOptions options, bool collapsedTrash) {
-        // Use the real v1 migration payload and writer checkpoint envelope. The older converter
-        // assigned a reserved destination using the source folder role even when inferred by name.
-        using EmailStorePstWriter writer = EmailStorePstWriter.Create(destination,
-            new EmailStorePstWriterOptions { CheckpointPath = checkpoint, RetainCheckpointOnDispose = true });
-        var state = new PstConversionCheckpointState {
-            SourceFormat = input.Format,
-            SourceLength = input.SourceLength,
-            CatalogFingerprint = input.GetCatalogFingerprint(),
-            DurableFingerprint = input.GetDurableSourceFingerprint(),
-            OptionsFingerprint = options.GetMigrationFingerprint(destination),
-            WriterDestination = destination
-        };
-        foreach (EmailStoreFolderInfo folder in input.Folders) {
-            if (folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier) continue;
-            if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root ||
-                folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree)
-                state.FolderMap.Add(folder.Id.Value, writer.RootFolderId.Value);
-            else if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.DeletedItems)
-                state.FolderMap.Add(folder.Id.Value, writer.DeletedItemsFolderId);
-            else if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.SearchRoot)
-                state.FolderMap.Add(folder.Id.Value, writer.SearchRootFolderId.Value);
-        }
-
-        EmailStoreFolderId parent = writer.AddFolder(project.Name);
-        state.FolderMap.Add(project.Id.Value, parent.Value);
-        state.FolderMap.Add(trash.Id.Value, collapsedTrash ? writer.DeletedItemsFolderId :
-            writer.AddFolder(trash.Name, parent, trash.ContainerClass).Value);
-        writer.Checkpoint(state.Serialize());
+        Assert.Contains("4.0", failure.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(destination));
+        Assert.True(File.Exists(checkpoint));
+        EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
+        Assert.False(File.Exists(checkpoint));
+        Assert.False(input.SaveAsPst(destination, new EmailStorePstConversionOptions { CheckpointPath = checkpoint }).WasResumed);
     }
 
     private static void CreatePstWithOrdinaryTrash(string path) {
@@ -347,7 +302,7 @@ public sealed class PstMigrationCompletionTests {
         mappings.Add(1, directReference, directReference.FolderId.Value, directReference.Id.Value, digest);
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
             EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
-                new List<EmailStoreDiagnostic>(), CancellationToken.None));
+                new List<EmailDiagnostic>(), CancellationToken.None));
         Assert.Contains("contents table", failure.Message, StringComparison.Ordinal);
     }
 
@@ -380,7 +335,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.Contains(report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING" &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Warning &&
-            diagnostic.Disposition == EmailDiagnosticDisposition.Skipped);
+            diagnostic.LossKind == OfficeConversionLossKind.Omission);
         using EmailStoreSession output = EmailStoreSession.Open(merged);
         Assert.Equal(preservedSubject, output.ReadSummary(Assert.Single(output.EnumerateItems())).Subject);
 
@@ -391,7 +346,7 @@ public sealed class PstMigrationCompletionTests {
         mappings.Add(1, readable, readable.FolderId.Value, readable.Id.Value, digest);
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
             EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
-                new List<EmailStoreDiagnostic>(), CancellationToken.None));
+                new List<EmailDiagnostic>(), CancellationToken.None));
         Assert.Contains("EMAIL_STORE_PST_CONTENTS_ITEM_MISSING", failure.Message, StringComparison.Ordinal);
     }
 

@@ -13,7 +13,7 @@ internal sealed partial class OlmStoreReader {
     private readonly EmailStoreDiagnosticCollection _diagnostics = new EmailStoreDiagnosticCollection();
     // Isolated entry and item failures, kept apart from the capped diagnostic catalog so each one still has a
     // recovery row. Their number is bounded by the entry and item limits.
-    private readonly List<EmailStoreDiagnostic> _isolatedFailures = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _isolatedFailures = new List<EmailDiagnostic>();
     private readonly Dictionary<string, EmailStoreFolder> _folders =
         new Dictionary<string, EmailStoreFolder>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ZipArchiveEntry> _entries =
@@ -110,12 +110,12 @@ internal sealed partial class OlmStoreReader {
         return item;
     }
 
-    internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    internal IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
 
     /// <summary>Entries and items skipped in isolation mode, each one reported even after the diagnostic cap.</summary>
-    internal IReadOnlyList<EmailStoreDiagnostic> IsolatedFailures => _isolatedFailures;
+    internal IReadOnlyList<EmailDiagnostic> IsolatedFailures => _isolatedFailures;
 
-    private void AddFailure(EmailStoreDiagnostic diagnostic) {
+    private void AddFailure(EmailDiagnostic diagnostic) {
         _diagnostics.Add(diagnostic);
         if (_isolateItemFailures) _isolatedFailures.Add(diagnostic);
     }
@@ -162,8 +162,8 @@ internal sealed partial class OlmStoreReader {
 
     private void AddIgnoredArchiveEntryDiagnostic(ZipArchiveEntry entry, string code, string message, string location) {
         _diagnostics.Add(IsXmlEntry(entry)
-            ? EmailStoreDiagnostic.CatalogOmission(code, message, location)
-            : new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
+            ? EmailDiagnostic.CatalogOmission(code, message, location)
+            : EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, location));
     }
 
     private void IndexEmptyMessageFolder(string normalizedPath) {
@@ -200,19 +200,19 @@ internal sealed partial class OlmStoreReader {
             } else if (string.Equals(rootName, "notes", StringComparison.OrdinalIgnoreCase)) {
                 ReadItems(entry, root, "note", OutlookItemKind.Note);
             } else {
-                _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_UNSUPPORTED",
+                _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_XML_UNSUPPORTED",
                     "This XML entry is outside the supported OLM item collections and was not projected.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore && _isolateItemFailures &&
                                                                  exception.LimitName != nameof(EmailStoreReaderOptions.MaxItemCount)) {
-            AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
+            AddFailure(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException ||
                                              exception is IOException) {
-            AddFailure(new EmailStoreDiagnostic(
+            AddFailure(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_OLM_XML_INVALID",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -241,7 +241,7 @@ internal sealed partial class OlmStoreReader {
                                                                          exception is InvalidDataException ||
                                                                          exception is FormatException ||
                                                                          exception is XmlException)) {
-                AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_ITEM_UNREADABLE", exception.Message,
+                AddFailure(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_ITEM_UNREADABLE", exception.Message,
                     OfficeDiagnosticSeverity.Error, location));
                 index++;
                 continue;

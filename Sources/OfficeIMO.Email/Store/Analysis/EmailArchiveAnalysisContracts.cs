@@ -79,7 +79,7 @@ public sealed class EmailArchiveAnalysisReport {
         IReadOnlyList<EmailArchiveDistributionBucket> folders, int otherFolders, IReadOnlyList<EmailArchiveDistributionBucket> months,
         int otherMonths, int unknownDates, IReadOnlyList<EmailArchiveDuplicateCandidateGroup> groups, int groupCount,
         long estimatedBytes, IReadOnlyList<EmailArchiveLargeAttachment> attachments, int largeCount, int unknownSizes,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, int diagnosticCount, bool sourceWarnings) {
+        IReadOnlyList<EmailDiagnostic> diagnostics, int diagnosticCount, bool sourceWarnings) {
         SourceFingerprint = fingerprint; ItemsScanned = scanned; ItemsProjected = projected; ItemsFailed = failed;
         PartialItemsExcludedFromCandidates = partial; StoppedAtItemLimit = scanLimit;
         Folders = folders; ItemsInOtherFolders = otherFolders; UtcMonths = months; ItemsInOtherMonths = otherMonths;
@@ -128,7 +128,7 @@ public sealed class EmailArchiveAnalysisReport {
     /// <summary>Rows with a zero, negative or unknown available length. This can include empty attachments.</summary>
     public int AttachmentsWithoutPositiveSize { get; }
     /// <summary>Bounded diagnostic sample, without exception content or body previews.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Total source and analysis diagnostics.</summary>
     public int DiagnosticCount { get; }
 }

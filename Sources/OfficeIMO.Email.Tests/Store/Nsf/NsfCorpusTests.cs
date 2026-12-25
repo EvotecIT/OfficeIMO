@@ -193,7 +193,7 @@ public sealed class NsfCorpusTests {
     private static Dictionary<uint, NsfFields> ReadNotes(string file, string hash, int version, out int files) {
         files = 0;
         using var stream = new MemoryStream(File.ReadAllBytes(Verify(file, hash)));
-        var reported = new List<EmailStoreDiagnostic>();
+        var reported = new List<EmailDiagnostic>();
         var database = new NsfDatabase(new NsfSource(stream), reported.Add, default);
         Assert.Contains("version " + version.ToString(CultureInfo.InvariantCulture), Assert.Single(reported).Message);
         var notes = new Dictionary<uint, NsfFields>();

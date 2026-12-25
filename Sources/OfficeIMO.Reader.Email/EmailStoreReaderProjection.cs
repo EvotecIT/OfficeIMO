@@ -276,7 +276,7 @@ internal static class EmailStoreReaderProjection {
         return resolved;
     }
 
-    internal static EmailDiagnostic MapDiagnostic(EmailStoreDiagnostic diagnostic) {
+    internal static EmailDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) {
         OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
             ? OfficeDiagnosticSeverity.Error
             : diagnostic.Severity == OfficeDiagnosticSeverity.Information

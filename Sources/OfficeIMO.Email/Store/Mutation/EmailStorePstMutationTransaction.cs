@@ -15,7 +15,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
     private readonly DateTime _sourceLastWriteTimeUtc;
     private readonly string _sourceIdentity;
     private readonly Dictionary<string, FolderState> _folders;
-    private readonly List<EmailStoreDiagnostic> _diagnostics;
+    private readonly List<EmailDiagnostic> _diagnostics;
     private PstMutationTransactionLock? _transactionLock;
     private EmailStoreSession? _source;
     private Dictionary<string, ItemState>? _items;
@@ -34,7 +34,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         _sourceIdentity = transactionLock.Identity;
         _folders = source.Folders.ToDictionary(folder => folder.Id.Value,
             folder => new FolderState(folder, source.IsOfficeImoWriterStore), StringComparer.Ordinal);
-        _diagnostics = new List<EmailStoreDiagnostic>(source.Diagnostics);
+        _diagnostics = new List<EmailDiagnostic>(source.Diagnostics);
         _transactionLock = transactionLock;
         RootFolderId = ResolveRootFolderId(source.Folders);
     }

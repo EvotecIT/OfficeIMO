@@ -206,7 +206,7 @@ public static partial class EmailSmime {
             (content.Protection.Kind == EmailProtectionKind.SmimeClearSigned ||
              opaqueContentKind == OpaqueCmsContentKind.SignedData)) {
             diagnostics.Add(new EmailDiagnostic(
-                EmailSmimeDiagnosticCodes.DecryptThenVerify,
+                EmailDiagnosticCodes.SmimeDecryptThenVerify,
                 "The outer S/MIME envelope was decrypted before the inner protected MIME entity was verified.",
                 OfficeDiagnosticSeverity.Information,
                 "message/protection"));
@@ -219,7 +219,7 @@ public static partial class EmailSmime {
                 ? "The decrypted inner opaque S/MIME entity contains enveloped-data. It was retained without adding a verification stage."
                 : "The decrypted inner opaque S/MIME entity could not be classified as signed-data. It was retained without adding a verification stage.";
             diagnostics.Add(new EmailDiagnostic(
-                EmailSmimeDiagnosticCodes.InnerOpaqueNotSigned,
+                EmailDiagnosticCodes.SmimeInnerOpaqueNotSigned,
                 message,
                 OfficeDiagnosticSeverity.Information,
                 "message/protection/decrypted-content"));
@@ -232,7 +232,7 @@ public static partial class EmailSmime {
         CmsVerificationOptions options, ICollection<EmailDiagnostic> diagnostics) {
         if (options.CertificateValidation.DisableCertificateDownloads) {
             diagnostics.Add(new EmailDiagnostic(
-                EmailSmimeDiagnosticCodes.OfflinePolicy,
+                EmailDiagnosticCodes.SmimeOfflinePolicy,
                 "Certificate downloads were disabled. Chain, revocation, and timestamp results reflect the supplied offline trust material and revocation policy.",
                 OfficeDiagnosticSeverity.Information,
                 "message/protection/trust"));
@@ -240,16 +240,16 @@ public static partial class EmailSmime {
         foreach (CmsSignerVerificationResult signer in result.Signers) {
             string location = "message/protection/signers/" + signer.SignerIndex.ToString(CultureInfo.InvariantCulture);
             diagnostics.Add(new EmailDiagnostic(
-                EmailSmimeDiagnosticCodes.SignerIdentity,
+                EmailDiagnosticCodes.SmimeSignerIdentity,
                 string.Concat("Signer subject: ", signer.Subject ?? "unknown", "; issuer: ",
                     signer.Issuer ?? "unknown", "; serial: ", signer.SerialNumber ?? "unknown", "."),
                 OfficeDiagnosticSeverity.Information,
                 location));
-            AddStatusDiagnostic(diagnostics, EmailSmimeDiagnosticCodes.ChainStatus,
+            AddStatusDiagnostic(diagnostics, EmailDiagnosticCodes.SmimeChainStatus,
                 "Certificate chain", signer.CertificateValidation.ChainStatus, location + "/chain");
-            AddStatusDiagnostic(diagnostics, EmailSmimeDiagnosticCodes.RevocationStatus,
+            AddStatusDiagnostic(diagnostics, EmailDiagnosticCodes.SmimeRevocationStatus,
                 "Certificate revocation", signer.CertificateValidation.RevocationStatus, location + "/revocation");
-            AddStatusDiagnostic(diagnostics, EmailSmimeDiagnosticCodes.TimestampStatus,
+            AddStatusDiagnostic(diagnostics, EmailDiagnosticCodes.SmimeTimestampStatus,
                 "Signature timestamp", signer.TimestampStatus, location + "/timestamp");
         }
     }

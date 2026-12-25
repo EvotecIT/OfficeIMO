@@ -1,38 +1,10 @@
 namespace OfficeIMO.Email;
 
-/// <summary>One structured recurrence/iCalendar conversion issue.</summary>
-public sealed class OutlookRecurrenceIcsIssue {
-    internal OutlookRecurrenceIcsIssue(string code, string message, OfficeDiagnosticSeverity severity) {
-        Code = code;
-        Message = message;
-        Severity = severity;
-        LossKind = ResolveLossKind(code, severity);
-    }
-    /// <summary>Stable machine-readable issue code.</summary>
-    public string Code { get; }
-    /// <summary>Human-readable explanation.</summary>
-    public string Message { get; }
-    /// <summary>Issue severity.</summary>
-    public OfficeDiagnosticSeverity Severity { get; }
-    /// <summary>Exact fidelity-loss category represented by this issue.</summary>
-    public OfficeConversionLossKind LossKind { get; }
-
-    private static OfficeConversionLossKind ResolveLossKind(
-        string code,
-        OfficeDiagnosticSeverity severity) => severity switch {
-            OfficeDiagnosticSeverity.Information => OfficeConversionLossKind.None,
-            OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
-            _ when code == "ICAL_EXCEPTION_EXTENSION_REQUIRED" || code == "ICAL_RRULE_PART_UNSUPPORTED" =>
-                OfficeConversionLossKind.Omission,
-            _ => OfficeConversionLossKind.Approximation
-        };
-}
-
 /// <summary>Structured evidence for a recurrence/iCalendar conversion.</summary>
 public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionReport {
-    private readonly List<OutlookRecurrenceIcsIssue> _issues = new List<OutlookRecurrenceIcsIssue>();
+    private readonly List<EmailDiagnostic> _issues = new List<EmailDiagnostic>();
     private readonly List<OfficeDiagnostic> _fidelityDiagnostics = new List<OfficeDiagnostic>();
-    private readonly IReadOnlyList<OutlookRecurrenceIcsIssue> _readOnlyIssues;
+    private readonly IReadOnlyList<EmailDiagnostic> _readOnlyIssues;
     private readonly IReadOnlyList<OfficeDiagnostic> _readOnlyFidelityDiagnostics;
     /// <summary>Creates an empty recurrence conversion report.</summary>
     public OutlookRecurrenceIcsConversionReport() {
@@ -40,7 +12,7 @@ public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRepor
         _readOnlyFidelityDiagnostics = _fidelityDiagnostics.AsReadOnly();
     }
     /// <summary>Conversion issues in discovery order.</summary>
-    public IReadOnlyList<OutlookRecurrenceIcsIssue> Issues => _readOnlyIssues;
+    public IReadOnlyList<EmailDiagnostic> Issues => _readOnlyIssues;
     /// <summary>Whether no error prevented a trustworthy result.</summary>
     public bool Succeeded => _issues.All(issue => issue.Severity != OfficeDiagnosticSeverity.Error);
     /// <summary>Whether no warning or error indicates information loss.</summary>
@@ -51,8 +23,15 @@ public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRepor
     /// <summary>Whether recurrence conversion approximated, omitted, or failed to preserve source content.</summary>
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
+    private static OfficeConversionLossKind ResolveLossKind(string code, OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Information => OfficeConversionLossKind.None,
+        OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
+        _ when code == "ICAL_EXCEPTION_EXTENSION_REQUIRED" || code == "ICAL_RRULE_PART_UNSUPPORTED" => OfficeConversionLossKind.Omission,
+        _ => OfficeConversionLossKind.Approximation
+    };
+
     internal void Add(string code, string message, OfficeDiagnosticSeverity severity) {
-        var issue = new OutlookRecurrenceIcsIssue(code, message, severity);
+        var issue = new EmailDiagnostic(code, message, severity, lossKind: ResolveLossKind(code, severity));
         _issues.Add(issue);
         _fidelityDiagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(
             issue.Code,

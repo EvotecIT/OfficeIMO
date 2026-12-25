@@ -2,7 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Result of a bounded email-store read.</summary>
 public sealed class EmailStoreReadResult {
-    internal EmailStoreReadResult(EmailStore store, IReadOnlyList<EmailStoreDiagnostic> diagnostics, long bytesRead) {
+    internal EmailStoreReadResult(EmailStore store, IReadOnlyList<EmailDiagnostic> diagnostics, long bytesRead) {
         Store = store;
         Diagnostics = diagnostics;
         BytesRead = bytesRead;
@@ -12,7 +12,7 @@ public sealed class EmailStoreReadResult {
     public EmailStore Store { get; }
 
     /// <summary>Structured diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>Source length validated by the reader.</summary>
     public long BytesRead { get; }

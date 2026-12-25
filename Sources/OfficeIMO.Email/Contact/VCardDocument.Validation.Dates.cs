@@ -2,7 +2,7 @@ namespace OfficeIMO.Email;
 
 public sealed partial class VCardDocument {
     private static void ValidateDateProperties(ContentLineComponent card, VCardVersion version,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty birthday in card.GetProperties("BDAY"))
             ValidateDateProperty(card, birthday, version, issues);
         if (version == VCardVersion.V4_0) {
@@ -12,7 +12,7 @@ public sealed partial class VCardDocument {
     }
 
     private static void ValidateDateProperty(ContentLineComponent card, ContentLineProperty property,
-        VCardVersion version, ICollection<ContentLineValidationIssue> issues) {
+        VCardVersion version, ICollection<EmailDiagnostic> issues) {
         if (IsValidDateProperty(property, version)) return;
         issues.Add(Issue("VCARD_DATE_VALUE_INVALID",
             property.Name + " does not contain a value allowed by this vCard version.",
@@ -20,7 +20,7 @@ public sealed partial class VCardDocument {
     }
 
     private static void ValidateRevisionProperties(ContentLineComponent card, VCardVersion version,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty revision in card.GetProperties("REV")) {
             if (IsValidRevisionProperty(revision, version)) continue;
             issues.Add(Issue("VCARD_REV_VALUE_INVALID",

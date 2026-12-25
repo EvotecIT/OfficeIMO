@@ -12,7 +12,7 @@ public sealed partial class EmailStoreSession {
         var folders = new Dictionary<string, int>(StringComparer.Ordinal);
         var months = new Dictionary<string, int>(StringComparer.Ordinal);
         var candidates = new Dictionary<string, ArchiveCandidateAccumulator>(StringComparer.Ordinal);
-        var large = new List<EmailArchiveLargeAttachment>(); var diagnostics = new List<EmailStoreDiagnostic>();
+        var large = new List<EmailArchiveLargeAttachment>(); var diagnostics = new List<EmailDiagnostic>();
         var semanticPolicy = new EmailSemanticComparisonOptions {
             Profile = EmailSemanticComparisonProfile.Deduplication,
             IncludeAttachmentContent = false,
@@ -73,7 +73,7 @@ public sealed partial class EmailStoreSession {
                 failed++;
                 // A date may already have been counted when semantic matching failed.
                 if (!dateCounted) unknownDates++;
-                AddDiagnostic(new EmailStoreDiagnostic("EMAIL_ARCHIVE_ANALYSIS_ITEM_FAILED",
+                AddDiagnostic(EmailDiagnostic.ForStore("EMAIL_ARCHIVE_ANALYSIS_ITEM_FAILED",
                     "The selected item could not be fully analyzed (" + exception.GetType().Name + ").",
                     OfficeDiagnosticSeverity.Warning, reference.Id.Value));
             }
@@ -82,9 +82,9 @@ public sealed partial class EmailStoreSession {
         if (!string.Equals(fingerprint, GetDurableSourceFingerprint(cancellationToken), StringComparison.Ordinal))
             throw new IOException("The archive source changed during analysis.");
         bool sourceWarnings = false;
-        foreach (EmailStoreDiagnostic diagnostic in Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in Diagnostics) {
             sourceWarnings |= diagnostic.Severity != OfficeDiagnosticSeverity.Information;
-            AddDiagnostic(new EmailStoreDiagnostic(diagnostic.Code, "The source reported " + diagnostic.Code + ".", diagnostic.Severity, diagnostic.Location));
+            AddDiagnostic(EmailDiagnostic.ForStore(diagnostic.Code, "The source reported " + diagnostic.Code + ".", diagnostic.Severity, diagnostic.Location));
         }
         int groupCount = 0; long estimate = 0; var groups = new List<EmailArchiveDuplicateCandidateGroup>();
         foreach (ArchiveCandidateAccumulator candidate in candidates.Values.OrderBy(candidate => candidate.FirstOrdinal)) {
@@ -101,7 +101,7 @@ public sealed partial class EmailStoreSession {
             if (buckets.Count == policy.MaxDistributionBuckets) return false;
             buckets.Add(key, 1); return true;
         }
-        void AddDiagnostic(EmailStoreDiagnostic diagnostic) {
+        void AddDiagnostic(EmailDiagnostic diagnostic) {
             diagnosticCount++; if (diagnostics.Count < policy.MaxDiagnostics) diagnostics.Add(diagnostic);
         }
         IReadOnlyList<EmailArchiveDistributionBucket> Buckets(Dictionary<string, int> buckets) => Array.AsReadOnly(buckets

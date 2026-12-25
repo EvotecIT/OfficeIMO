@@ -17,7 +17,7 @@ public sealed class EmailStoreSalvageEntry {
     internal EmailStoreSalvageEntry(string itemId, EmailStoreSalvageStatus status, string sourceLocation,
         long? sourceOffset, long recoveredBytes, long? declaredBytes, bool? isInActiveIndex,
         long? damageOffset, string? damageCode, OutlookItemKind? kind, string? subject,
-        string? destinationPath, long bytesWritten, IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        string? destinationPath, long bytesWritten, IReadOnlyList<EmailDiagnostic> diagnostics) {
         ItemId = new EmailStoreItemId(itemId);
         Status = status;
         SourceLocation = sourceLocation;
@@ -64,5 +64,5 @@ public sealed class EmailStoreSalvageEntry {
     /// <summary>Artifact length.</summary>
     public long BytesWritten { get; }
     /// <summary>Damage, conversion, and write diagnostics for this item.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

@@ -93,8 +93,8 @@ internal sealed class EmailStoreExportPathBuilder {
         EscapeDeviceName(SanitizeSegmentByUtf8Bytes(name, 80, maximumBytes - 1, "folder", EmailStoreSegmentCharacters.Folder));
 
     /// <summary>Tells which name a folder got when a directory cannot have its own.</summary>
-    internal static EmailStoreDiagnostic? DescribeRenamedFolder(string name, string segment, string path) =>
-        string.Equals(name, segment, StringComparison.Ordinal) ? null : new EmailStoreDiagnostic(
+    internal static EmailDiagnostic? DescribeRenamedFolder(string name, string segment, string path) =>
+        string.Equals(name, segment, StringComparison.Ordinal) ? null : EmailDiagnostic.ForStore(
             "EMAIL_STORE_EXPORT_FOLDER_RENAMED",
             string.Concat("The folder '", name, "' was written as '", segment, "', because a directory cannot have its name on every system or another folder already uses it."),
             OfficeDiagnosticSeverity.Information, path);

@@ -534,7 +534,7 @@ public sealed class OlmSalvageTests {
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverOlmToDirectory(input, "archive.olm", destination);
 
             // Recovery skips the later copy before decoding it, so only one copy reaches the rebuilt archive.
-            EmailStoreDiagnostic duplicate = Assert.Single(report.NativeDiagnostics,
+            EmailDiagnostic duplicate = Assert.Single(report.NativeDiagnostics,
                 diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_DUPLICATE_ENTRY");
             Assert.Equal("salvage", duplicate.Operation);
             Assert.Equal("Local/Attachments/file.bin", duplicate.Location);

@@ -6,7 +6,7 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
 
     internal EmailStoreExportReport(string destinationDirectory, bool wasTruncated,
         string? manifestPath, IReadOnlyList<EmailStoreExportEntry> entries,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         DestinationDirectory = destinationDirectory;
         WasTruncated = wasTruncated;
         ManifestPath = manifestPath;
@@ -38,7 +38,7 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
     public IReadOnlyList<EmailStoreExportEntry> Entries { get; }
 
     /// <summary>Session-level and manifest diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Number of successfully written artifacts.</summary>
     public int SucceededCount => Entries.Count(item => item.Succeeded);

@@ -33,13 +33,13 @@ public sealed class EmailSmimeTests {
         Assert.Equal(signedEntity, result.SignedMimeEntity);
         Assert.Equal("Hello from clear-signed S/MIME", result.SignedContent?.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.SignerIdentity);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeSignerIdentity);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.ChainStatus);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeChainStatus);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.RevocationStatus);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeRevocationStatus);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.TimestampStatus);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeTimestampStatus);
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed class EmailSmimeTests {
         Assert.True(result.Verification?.IsCryptographicallyValid);
         Assert.Equal("Nested confidential body", result.Content?.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.DecryptThenVerify);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeDecryptThenVerify);
         Assert.NotNull(read.Document.RawSource);
     }
 
@@ -256,9 +256,9 @@ public sealed class EmailSmimeTests {
         Assert.Null(result.Verification);
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.Content?.Protection.Kind);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.InnerOpaqueNotSigned);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeInnerOpaqueNotSigned);
         Assert.DoesNotContain(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.DecryptThenVerify);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeDecryptThenVerify);
     }
 
     [Fact]

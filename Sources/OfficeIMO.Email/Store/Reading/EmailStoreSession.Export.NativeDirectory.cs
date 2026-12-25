@@ -39,7 +39,7 @@ public sealed partial class EmailStoreSession {
         ThrowIfStoreSourceDestination(root, "Native directory export");
         Directory.CreateDirectory(root);
         var entries = new List<EmailStoreExportEntry>();
-        var exportDiagnostics = new List<EmailStoreDiagnostic>();
+        var exportDiagnostics = new List<EmailDiagnostic>();
         var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         var messageWriter = new EmailDocumentWriter(effective.MessageOptions);
         var emlxWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
@@ -82,7 +82,7 @@ public sealed partial class EmailStoreSession {
             string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             try {
                 if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
-                    exportDiagnostics.Add(new EmailStoreDiagnostic(
+                    exportDiagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
                         "The export manifest already exists and FileConflict is Fail.",
                         OfficeDiagnosticSeverity.Warning, candidate));
@@ -92,14 +92,14 @@ public sealed partial class EmailStoreSession {
                     WriteFolderManifest(root, paths, !effective.SkipSearchFolders, effective.FileConflict, exportDiagnostics);
                 }
             } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
-                exportDiagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_MANIFEST_FAILED",
+                exportDiagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_MANIFEST_FAILED",
                     exception.Message, OfficeDiagnosticSeverity.Error, candidate));
             }
         }
         if (maildirItemsWithoutFlags.Count > 0) {
             // The reader restores the state from the manifest, so it is only lost when no manifest was written.
             exportDiagnostics.Add(manifestPath != null
-                ? new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY",
+                ? EmailDiagnostic.ForStore("EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY",
                     "The destination file system does not permit the Maildir ':2,' suffix, so read, flagged, answered and other message state is in the export manifest. OfficeIMO restores it from there; other Maildir programs show these messages as new.",
                     OfficeDiagnosticSeverity.Information, root)
                 : MaildirFlagsNotWritten(root, "Messages affected: " + string.Join(", ", maildirItemsWithoutFlags.Take(20)) +
@@ -115,7 +115,7 @@ public sealed partial class EmailStoreSession {
         EmailStoreExportPathBuilder paths, IDictionary<string, bool> infoSuffixSupport,
         List<string> itemsWithoutFlags,
         CancellationToken cancellationToken) {
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         string? destinationPath = null;
         long bytesWritten = 0;
         string? temporaryPath = null;
@@ -178,7 +178,7 @@ public sealed partial class EmailStoreSession {
                                              exception is IOException || exception is UnauthorizedAccessException ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_EXPORT_FAILED", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_MAILDIR_EXPORT_FAILED", exception.Message,
                 OfficeDiagnosticSeverity.Error, "item/" + reference.Id.Value));
         } finally {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);
@@ -215,23 +215,20 @@ public sealed partial class EmailStoreSession {
         return false;
     }
 
-    private static EmailStoreDiagnostic MaildirReceivedTimeUnknown(string location, bool usesMessageDate) => usesMessageDate
-        ? new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE",
+    private static EmailDiagnostic MaildirReceivedTimeUnknown(string location, bool usesMessageDate) => usesMessageDate
+        ? EmailDiagnostic.ForStore("EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE",
             "The message has no received time, so its file has the date of the message, and mail programs show that as the received time.",
             OfficeDiagnosticSeverity.Information, location)
-        : new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FILE_TIME_NOT_WRITTEN",
+        : EmailDiagnostic.ForStore("EMAIL_STORE_MAILDIR_FILE_TIME_NOT_WRITTEN",
             "The message has no received time and the file system did not accept a file time, so the time of the export reads as the received time.",
-            OfficeDiagnosticSeverity.Warning, location, "export-maildir", byteOffset: null, limitName: null,
-            actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Possible,
+            OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Approximation, operation: "export-maildir",
             suggestedAction: "Write the manifest, or export to a file system that keeps file times.");
 
-    private static EmailStoreDiagnostic MaildirFlagsNotWritten(string location, string? messages = null) =>
-        new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_NOT_WRITTEN",
+    private static EmailDiagnostic MaildirFlagsNotWritten(string location, string? messages = null) =>
+        EmailDiagnostic.ForStore("EMAIL_STORE_MAILDIR_FLAGS_NOT_WRITTEN",
             "The destination file system does not permit the Maildir ':2,' suffix and no export manifest was written, so read, flagged, answered and other message state is not in the output." +
-            (messages == null ? string.Empty : " " + messages),
-            OfficeDiagnosticSeverity.Warning, location, "export-maildir", byteOffset: null, limitName: null,
-            actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
-            suggestedAction: "Write the manifest, or export to a file system that permits ':' in file names.");
+            (messages == null ? string.Empty : " " + messages), OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission,
+            operation: "export-maildir", suggestedAction: "Write the manifest, or export to a file system that permits ':' in file names.");
 
     private static bool GetMaildirInfoSuffixSupport(string directory,
         IDictionary<string, bool> supportByDirectory) {
@@ -267,7 +264,7 @@ public sealed partial class EmailStoreSession {
     private EmailStoreExportEntry ExportEmlxItem(EmailStoreItemReference reference,
         bool writesManifest, OfficeFileCommit.ConflictPolicy conflict, OfficeLossPolicy lossPolicy, EmailStoreExportBudget budget, EmailStoreEmlxWriter writer,
         bool includeMetadata, EmailStoreExportPathBuilder paths, CancellationToken cancellationToken) {
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         string? destinationPath = null;
         long bytesWritten = 0;
         string? temporaryPath = null;
@@ -303,7 +300,7 @@ public sealed partial class EmailStoreSession {
                                              exception is IOException || exception is UnauthorizedAccessException ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_EXPORT_FAILED", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EMLX_EXPORT_FAILED", exception.Message,
                 OfficeDiagnosticSeverity.Error, "item/" + reference.Id.Value));
         } finally {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);

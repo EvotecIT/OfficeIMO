@@ -32,23 +32,3 @@ public enum EmailAttachmentContentLifetime {
     /// </summary>
     OperationScoped = 1
 }
-
-/// <summary>Stable diagnostic identifiers emitted by artifact preservation and conversion.</summary>
-public static class EmailArtifactDiagnosticCodes {
-    /// <summary>The preserved source was not selected because the structured model changed.</summary>
-    public const string PreservedSourceModelChanged = "EMAIL_RAW_SOURCE_SKIPPED_MODEL_CHANGED";
-    /// <summary>A protected wrapper would need an invalidating rewrite.</summary>
-    public const string ProtectedContentRewrite = "EMAIL_PROTECTED_CONTENT_REWRITE";
-    /// <summary>Source-specific metadata cannot be represented in EML.</summary>
-    public const string SourceMetadataNotRepresentedInEml = "EMAIL_SOURCE_METADATA_NOT_REPRESENTED_IN_EML";
-    /// <summary>Regenerating EML would lose a MIME container or a part's role within it.</summary>
-    public const string MimeStructureNotPreserved = "EMAIL_MIME_STRUCTURE_NOT_PRESERVED";
-    /// <summary>Regenerating EML would normalize a structured RFC address list to a flat projection.</summary>
-    public const string MimeAddressStructureNotPreserved = "EMAIL_MIME_ADDRESS_STRUCTURE_NOT_PRESERVED";
-    /// <summary>A recipient role has no equivalent RFC message header.</summary>
-    public const string RecipientRoleNotRepresentedInEml = "EMAIL_RECIPIENT_ROLE_NOT_REPRESENTED_IN_EML";
-    /// <summary>A native address lacks the portable SMTP mailbox required for its EML header.</summary>
-    public const string NativeAddressUnresolvedForEml = "EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML";
-    /// <summary>Bcc recipients were left out of EML because <see cref="EmailSaveOptions.IncludeBccHeader"/> is off.</summary>
-    public const string BccRecipientsOmitted = "EMAIL_BCC_RECIPIENTS_OMITTED";
-}

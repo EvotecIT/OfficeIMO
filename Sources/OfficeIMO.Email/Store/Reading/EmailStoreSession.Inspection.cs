@@ -21,7 +21,7 @@ public sealed partial class EmailStoreSession {
         if (effective.Mode == EmailStoreValidationMode.Shallow) {
             return new EmailStoreValidationReport(
                 effective.Mode, 0, 0, 0, false,
-                Diagnostics.Concat(structural?.Diagnostics ?? Array.Empty<EmailStoreDiagnostic>()).ToArray(),
+                Diagnostics.Concat(structural?.Diagnostics ?? Array.Empty<EmailDiagnostic>()).ToArray(),
                 effective.VerifyStructuralIntegrity, structural);
         }
 
@@ -39,7 +39,7 @@ public sealed partial class EmailStoreSession {
         int failed = 0;
         int orphaned = 0;
         bool truncated = false;
-        var validationDiagnostics = new List<EmailStoreDiagnostic>();
+        var validationDiagnostics = new List<EmailDiagnostic>();
         using IDisposable? bulkRead = effective.Mode == EmailStoreValidationMode.FullItems
             ? BeginBulkRead(cancellationToken) : BeginBulkSummaryRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
@@ -58,15 +58,15 @@ public sealed partial class EmailStoreSession {
                 }
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore) {
                 failed++;
-                validationDiagnostics.Add(EmailStoreDiagnostic.FromLimit(exception,
+                validationDiagnostics.Add(EmailDiagnostic.FromStoreLimit(exception,
                     "store-validation", string.Concat("item/", reference.Id.Value),
-                    EmailDiagnosticDisposition.Skipped, "EMAIL_STORE_VALIDATION_ITEM_LIMIT"));
+                    OfficeConversionLossKind.Omission, "EMAIL_STORE_VALIDATION_ITEM_LIMIT"));
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
                 exception is NotSupportedException ||
                 exception is KeyNotFoundException) {
                 failed++;
-                validationDiagnostics.Add(new EmailStoreDiagnostic(
+                validationDiagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_VALIDATION_ITEM_FAILED",
                     exception.Message,
                     OfficeDiagnosticSeverity.Error,
@@ -74,8 +74,8 @@ public sealed partial class EmailStoreSession {
             }
         }
 
-        EmailStoreDiagnostic[] diagnostics = Diagnostics
-            .Concat(structural?.Diagnostics ?? Array.Empty<EmailStoreDiagnostic>())
+        EmailDiagnostic[] diagnostics = Diagnostics
+            .Concat(structural?.Diagnostics ?? Array.Empty<EmailDiagnostic>())
             .Concat(validationDiagnostics)
             .ToArray();
         return new EmailStoreValidationReport(

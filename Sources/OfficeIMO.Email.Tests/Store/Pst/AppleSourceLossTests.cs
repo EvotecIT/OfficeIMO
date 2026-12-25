@@ -40,6 +40,6 @@ public sealed class AppleSourceLossTests {
         Assert.True(item.ContentAvailability.IndeterminateParts.HasFlag(EmailStoreItemReadParts.AttachmentContent));
         Assert.False(item.ContentAvailability.AvailableParts.HasFlag(EmailStoreItemReadParts.AttachmentContent));
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(document, EmailFileFormat.Eml);
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_EMLX_PARTIAL_CONTENT" && diagnostic.DataLossRisk == EmailDataLossRisk.Possible);
+        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_EMLX_PARTIAL_CONTENT" && diagnostic.LossKind != OfficeConversionLossKind.None);
     }
 }

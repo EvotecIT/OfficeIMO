@@ -11,7 +11,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private readonly string _destination;
     private readonly string _workspace;
     private readonly EmailStoreMailboxMigrationOptions _options;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly string _requestFingerprint;
     private int _nextSourceDiagnostic;
     private bool _reportedSourceError;
@@ -205,7 +205,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                     if (folders[index].IsRenamed)
                         journal.Append("note", ThunderbirdMigrationJournal.Number(index), FolderRenamed, "1");
                 }
-                foreach (EmailStoreDiagnostic diagnostic in _diagnostics.Where(static diagnostic => diagnostic.Code != FolderRenamed)) {
+                foreach (EmailDiagnostic diagnostic in _diagnostics.Where(static diagnostic => diagnostic.Code != FolderRenamed)) {
                     journal.Append("note", "-", diagnostic.Code, diagnostic.IndicatesIncompleteCatalog ? "1" : "0");
                 }
                 if (initialCatalogLoss) RecordCatalogLoss(journal, state);
@@ -285,23 +285,23 @@ internal sealed partial class ThunderbirdMailboxMigration {
         try {
             verified = ThunderbirdMigrationBundle.Inspect(bundle, cancellationToken);
             return new EmailStoreMailboxMigrationVerification(verified.FolderCount, verified.ItemCount,
-                verified.AttachmentCount, Array.Empty<EmailStoreDiagnostic>());
+                verified.AttachmentCount, Array.Empty<EmailDiagnostic>());
         } catch (Exception exception) when (exception is InvalidDataException or IOException or
             UnauthorizedAccessException or FormatException or ArgumentException or OverflowException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             verified = null;
             return new EmailStoreMailboxMigrationVerification(0, 0, 0, new[] {
-                new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED",
+                EmailDiagnostic.ForStore("EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED",
                     exception.Message, OfficeDiagnosticSeverity.Error, bundle)
             });
         }
     }
 
-    private void AddSourceDiagnostics(IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+    private void AddSourceDiagnostics(IReadOnlyList<EmailDiagnostic> diagnostics) {
         // The PST session appends diagnostics. The report already sampled the prefix during planning.
         for (; _nextSourceDiagnostic < diagnostics.Count; _nextSourceDiagnostic++) {
             bool reportFull = _diagnostics.Count >= ReportDiagnosticLimit;
             if (reportFull && _reportedSourceError) return;
-            EmailStoreDiagnostic diagnostic = diagnostics[_nextSourceDiagnostic];
+            EmailDiagnostic diagnostic = diagnostics[_nextSourceDiagnostic];
             bool isError = diagnostic.Severity == OfficeDiagnosticSeverity.Error;
             if (reportFull && !isError) continue;
             _diagnostics.Add(diagnostic);
@@ -311,7 +311,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private void Add(string code, string message, OfficeDiagnosticSeverity severity, string? location = null) {
         if (_diagnostics.Count < ReportDiagnosticLimit || severity == OfficeDiagnosticSeverity.Error)
-            _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity, location));
+            _diagnostics.Add(EmailDiagnostic.ForStore(code, message, severity, location));
     }
 
     private EmailStoreMailboxMigrationReport Result(ThunderbirdMigrationCheckpoint state, bool committed,

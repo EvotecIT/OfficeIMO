@@ -59,14 +59,14 @@ internal sealed class PstNamedPropertyWriter {
     /// properties whose ID stays the same.
     /// </summary>
     internal IReadOnlyList<MapiProperty> Map(IReadOnlyCollection<MapiProperty> properties,
-        Action<EmailStoreDiagnostic>? reportDiagnostic, string location) {
+        Action<EmailDiagnostic>? reportDiagnostic, string location) {
         var result = new List<MapiProperty>(properties.Count);
         foreach (MapiProperty property in properties) {
             ushort propertyId = property.PropertyId;
             MapiNamedProperty? name = property.Name;
             if (name == null && propertyId >= 0x8000) {
                 name = new MapiNamedProperty(OfficeImoUnknownPropertySet, propertyId);
-                reportDiagnostic?.Invoke(new EmailStoreDiagnostic(
+                reportDiagnostic?.Invoke(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_WRITE_NAMED_PROPERTY_PLACEHOLDER",
                     string.Concat("Named property 0x", propertyId.ToString("X4",
                         CultureInfo.InvariantCulture),

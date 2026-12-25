@@ -7,7 +7,7 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
     internal EmailStoreRecoveryExportReport(string destinationDirectory,
         EmailStoreRecoveryReport discovery, string? manifestPath,
         IReadOnlyList<EmailStoreExportEntry> entries,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         DestinationDirectory = destinationDirectory;
         Discovery = discovery;
         ManifestPath = manifestPath;
@@ -35,7 +35,7 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
     /// <summary>Per-recovered-item export outcomes.</summary>
     public IReadOnlyList<EmailStoreExportEntry> Entries { get; }
     /// <summary>Discovery, source, export, and manifest diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Successfully preserved recovered items.</summary>
     public int RecoveredCount => Entries.Count(entry => entry.Succeeded);
     /// <summary>Recovered references that could not be read or serialized.</summary>

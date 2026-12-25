@@ -76,7 +76,7 @@ public sealed class EmailSaveReport : OfficeConversionReport {
 
     private string Describe(string message) {
         EmailDiagnostic? diagnostic = NativeDiagnostics.FirstOrDefault(static item => item.Severity == OfficeDiagnosticSeverity.Error)
-            ?? NativeDiagnostics.FirstOrDefault(static item => item.DataLossRisk != EmailDataLossRisk.None);
+            ?? NativeDiagnostics.FirstOrDefault(static item => item.HasEstablishedLoss);
         if (diagnostic == null) return message + ".";
         string description = string.Concat(message, ": ", diagnostic.Code, ": ", diagnostic.Message);
         if (LossDisposition != EmailConversionLossDisposition.Blocked) return description;

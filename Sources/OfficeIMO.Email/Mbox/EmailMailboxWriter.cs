@@ -192,7 +192,7 @@ public sealed class EmailMailboxWriter {
             blocked
                 ? EmailConversionLossDisposition.Blocked
                 : hasAcceptedLoss || diagnostics.Any(item =>
-                    item.DataLossRisk != EmailDataLossRisk.None ||
+                    item.HasEstablishedLoss ||
                     item.Severity == OfficeDiagnosticSeverity.Error)
                     ? EmailConversionLossDisposition.Accepted
                     : EmailConversionLossDisposition.None,
@@ -209,13 +209,8 @@ public sealed class EmailMailboxWriter {
             eml = messageOutput.ToArray();
         }
         foreach (EmailDiagnostic diagnostic in messageResult.NativeDiagnostics) {
-            diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
-                    diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location)),
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName,
-                diagnostic.ActualValue, diagnostic.MaximumValue, diagnostic.Disposition,
-                diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable,
-                diagnostic.LossKind));
+            diagnostics.Add(diagnostic.At(string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
+                    diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location))));
         }
         if (messageResult.LossDisposition == EmailConversionLossDisposition.Accepted) {
             hasAcceptedLoss = true;

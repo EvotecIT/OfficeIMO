@@ -8,16 +8,16 @@ public static partial class EmailStoreConverter {
         string fullPath = Path.GetFullPath(checkpointPath);
         if (!PstStoreWriterCore.TryReadCheckpointApplicationState(fullPath,
                 out byte[]? applicationState)) return;
-        PstConversionCheckpointState state = PstConversionCheckpointState.Deserialize(
+        string? mappingPath = PstConversionCheckpointState.ReadMappingPath(
             applicationState ?? throw new InvalidDataException(
                 "The PST writer checkpoint has no migration state."));
         string expectedMappingPath = string.Concat(fullPath, ".verify-map");
-        if (state.MappingPath != null && !EmailStorePathIdentity.AreEquivalent(
-                state.MappingPath, expectedMappingPath)) {
+        if (mappingPath != null && !EmailStorePathIdentity.AreEquivalent(
+                mappingPath, expectedMappingPath)) {
             throw new InvalidDataException(
                 "The migration verification journal path is inconsistent.");
         }
-        try { if (state.MappingPath != null && File.Exists(expectedMappingPath)) File.Delete(expectedMappingPath); }
+        try { if (mappingPath != null && File.Exists(expectedMappingPath)) File.Delete(expectedMappingPath); }
         catch (UnauthorizedAccessException) { throw; }
         catch (IOException) { throw; }
         EmailStorePstWriter.DeleteCheckpoint(fullPath);

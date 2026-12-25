@@ -21,7 +21,7 @@ internal sealed partial class PstStoreWriterCore {
     private static readonly Lazy<PstWriterSpace> FixedStructure = new Lazy<PstWriterSpace>(MeasureFixedStructure);
 
     private PstWriterSpace _folderSpace;
-    private List<EmailStoreDiagnostic>? _pendingDiagnostics;
+    private List<EmailDiagnostic>? _pendingDiagnostics;
     private bool _pendingLossDropped;
     private bool _pendingInformationDropped;
 
@@ -62,7 +62,7 @@ internal sealed partial class PstStoreWriterCore {
         uint nextMessageIndex = _nextMessageIndex;
         int namedProperties = _namedProperties.Count;
         PstWriterRollbackPoint point = _file.CaptureRollbackPoint();
-        _pendingDiagnostics = new List<EmailStoreDiagnostic>();
+        _pendingDiagnostics = new List<EmailDiagnostic>();
         _pendingLossDropped = false;
         _pendingInformationDropped = false;
         PstWriterTableSpace table = isAssociated ? folder.Associated : folder.Contents;
@@ -80,9 +80,9 @@ internal sealed partial class PstStoreWriterCore {
             _nodes.Add(new PstWriterNode(itemNid, folder.Nid, message.Context.DataBid, message.Context.SubnodeBid));
             _items.Add(folder.Nid, itemNid, isAssociated, tableProperties);
             _file.ReleaseRollbackPoint();
-            List<EmailStoreDiagnostic> diagnostics = _pendingDiagnostics;
+            List<EmailDiagnostic> diagnostics = _pendingDiagnostics;
             _pendingDiagnostics = null;
-            foreach (EmailStoreDiagnostic diagnostic in diagnostics) Report(diagnostic);
+            foreach (EmailDiagnostic diagnostic in diagnostics) Report(diagnostic);
             // The pending list was full, so the report is full too once it is replayed.
             if (_pendingInformationDropped) NoteInformationOmitted();
             if (_pendingLossDropped) _diagnosticsTruncated = true;

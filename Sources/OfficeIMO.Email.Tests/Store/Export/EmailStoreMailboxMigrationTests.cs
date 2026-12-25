@@ -289,7 +289,7 @@ public sealed class EmailStoreMailboxMigrationTests {
 
         AssertCommittedAndVerified(report);
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code is
-            EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml or EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml);
+            EmailDiagnosticCodes.NativeAddressUnresolvedForEml or EmailDiagnosticCodes.RecipientRoleNotRepresentedInEml);
         EmailDocument reopened = new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination)).First().Entry.Document;
         Assert.Contains(reopened.Recipients, recipient =>
             recipient.Kind == EmailRecipientKind.Room && recipient.Address.Address == "room@example.test");
@@ -329,8 +329,8 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.True(verification.IsSuccessful);
         Assert.Equal(2, verification.ItemCount);
         Assert.Equal(2, verification.AttachmentCount);
-        EmailStoreDiagnostic[] omissions = report.Diagnostics
-            .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml).ToArray();
+        EmailDiagnostic[] omissions = report.Diagnostics
+            .Where(diagnostic => diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml).ToArray();
         Assert.True(omissions.Length == 5, string.Join("\n", omissions.Select(omission => omission.Location)));
         Assert.All(omissions, omission => Assert.Equal(OfficeDiagnosticSeverity.Warning, omission.Severity));
         Assert.DoesNotContain(omissions, omission => omission.Location?.EndsWith("/headers/from", StringComparison.Ordinal) == true);
@@ -357,7 +357,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Equal("kept.bin", attachment.FileName);
         Assert.Equal(AttachmentBytes, attachment.Content);
         Assert.DoesNotContain("/o=Example", File.ReadAllText(mailbox), StringComparison.Ordinal);
-        Assert.Contains(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
+        Assert.Contains(EmailDiagnosticCodes.NativeAddressUnresolvedForEml,
             File.ReadAllText(Path.Combine(fixture.Destination, ManifestName)), StringComparison.Ordinal);
     }
 
@@ -369,7 +369,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.False(report.IsCommitted);
         Assert.True(report.HasLoss);
         Assert.False(Directory.Exists(fixture.Destination));
-        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml);
     }
 
     [Fact]

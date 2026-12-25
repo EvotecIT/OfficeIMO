@@ -52,7 +52,7 @@ public sealed partial class EmailStoreSession : IDisposable {
     }
 
     /// <summary>Structured diagnostics emitted while opening or reading the session.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics {
+    public IReadOnlyList<EmailDiagnostic> Diagnostics {
         get { ThrowIfDisposed(); return _backend.Diagnostics; }
     }
 

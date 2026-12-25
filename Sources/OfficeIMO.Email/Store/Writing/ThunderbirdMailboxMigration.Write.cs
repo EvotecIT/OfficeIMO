@@ -106,7 +106,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         EmailDocument document = item.Document;
         var sourceLoss = session.Diagnostics.Skip(previousDiagnostics)
-            .Where(static diagnostic => diagnostic.IndicatesIncompleteCatalog || diagnostic.DataLossRisk != EmailDataLossRisk.None)
+            .Where(static diagnostic => diagnostic.IndicatesIncompleteCatalog || diagnostic.HasEstablishedLoss)
             .Select(static diagnostic => diagnostic.Code).ToList();
         if (item.ContentAvailability.IsPotentiallyPartial) sourceLoss.Add("EMAIL_STORE_MAILBOX_MIGRATION_PARTIAL_MESSAGE");
         int flags = ThunderbirdMboxStatus.GetFlags(document, out bool deleted);
@@ -144,7 +144,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             OfficeDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Warning;
             if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) severity = OfficeDiagnosticSeverity.Information;
             string location = "item/" + reference.Id.Value;
-            if (diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml && diagnostic.Location != null)
+            if (diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml && diagnostic.Location != null)
                 location += "/" + diagnostic.Location;
             Add(diagnostic.Code, diagnostic.Message, severity, location);
         }
@@ -166,7 +166,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return true;
     }
 
-    private static bool IsWriteLoss(EmailDiagnostic diagnostic) => diagnostic.DataLossRisk != EmailDataLossRisk.None ||
+    private static bool IsWriteLoss(EmailDiagnostic diagnostic) => diagnostic.HasEstablishedLoss ||
         diagnostic.LossKind != OfficeConversionLossKind.None || diagnostic.Severity == OfficeDiagnosticSeverity.Error;
 
     private bool SkipItem(EmailStoreItemReference reference, int folderIndex, ThunderbirdMigrationCheckpoint state,
@@ -190,7 +190,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             state.WrittenItems, state.SkippedItems));
     }
 
-    private bool HasSourceCatalogLoss(IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+    private bool HasSourceCatalogLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
         for (; _nextCatalogDiagnostic < diagnostics.Count; _nextCatalogDiagnostic++) {
             // Leave the first loss available until a checkpoint journals it.
             if (diagnostics[_nextCatalogDiagnostic].IndicatesIncompleteCatalog) return true;

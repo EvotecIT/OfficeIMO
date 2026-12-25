@@ -38,7 +38,7 @@ public sealed class EmailDataInspectionReport {
     /// <summary>Total diagnostics supplied by the selected owner.</summary>
     public int DiagnosticCount { get; internal set; }
     /// <summary>Bounded code/severity samples. Raw diagnostic text can contain private data and is omitted.</summary>
-    public IReadOnlyList<EmailDataInspectionDiagnostic> Diagnostics { get; internal set; } = Array.Empty<EmailDataInspectionDiagnostic>();
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; internal set; } = Array.Empty<EmailDiagnostic>();
     /// <summary>Whether diagnostic samples were omitted.</summary>
     public bool DiagnosticsTruncated => Diagnostics.Count < DiagnosticCount;
 }
@@ -73,13 +73,4 @@ public sealed class EmailDataAttachmentMetadata {
     public bool IsEmbeddedMessage { get; }
     /// <summary>Whether a linked path exists; the path itself is omitted and never followed.</summary>
     public bool IsLinked { get; }
-}
-
-/// <summary>A privacy-conscious diagnostic sample.</summary>
-public sealed class EmailDataInspectionDiagnostic {
-    internal EmailDataInspectionDiagnostic(string code, string severity) { Code = code; Severity = severity; }
-    /// <summary>Bounded owner diagnostic code.</summary>
-    public string Code { get; }
-    /// <summary>Owner severity.</summary>
-    public string Severity { get; }
 }

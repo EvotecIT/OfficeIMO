@@ -21,7 +21,7 @@ public sealed partial class EmailStoreSession {
             cancellationToken.ThrowIfCancellationRequested();
             if (folder.IsSearchFolder) continue;
             string path = folders.GetPath(folder);
-            var diagnostics = new List<EmailStoreDiagnostic>();
+            var diagnostics = new List<EmailDiagnostic>();
             int succeeded = 0;
             int failed = 0;
             long bytes = 0;
@@ -56,7 +56,7 @@ public sealed partial class EmailStoreSession {
     /// <summary>Returns the item bytes written, or -1 when the item is not in the archive.</summary>
     private long WriteZimbraItem(EmailStoreItemReference reference, EmailStoreFolderInfo folder, string path, int number,
         ref string? view, ZimbraArchiveWriter archive, FileStream content, EmailDocumentWriter writer,
-        List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         string location = string.Concat("item/", reference.Id.Value);
         EmailDocument document;
         string? extension;
@@ -66,7 +66,7 @@ public sealed partial class EmailStoreSession {
             AddContentAvailabilityDiagnostic(item, "export-zimbra", diagnostics);
             extension = ZimbraFolderPaths.GetExtension(document, folder);
             if (extension == null) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_ITEM_KIND_UNSUPPORTED",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_ZIMBRA_ITEM_KIND_UNSUPPORTED",
                     "Zimbra's import has no file form for this kind of item, so it was not written.",
                     OfficeDiagnosticSeverity.Error, location));
                 return -1;
@@ -98,12 +98,12 @@ public sealed partial class EmailStoreSession {
                 content.Write(bytes, 0, bytes.Length);
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner is OfficeLimitOwners.EmailStore or OfficeLimitOwners.Email) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_ITEM_LIMIT", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_ITEM_LIMIT", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
             return -1;
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or IOException or
             UnauthorizedAccessException or OfficeConversionException) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_ITEM_FAILED", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_ITEM_FAILED", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
             return -1;
         }
@@ -123,7 +123,7 @@ public sealed partial class EmailStoreSession {
     }
 
     private static void AddZimbraStateDiagnostics(EmailDocument document, string extension, EmailStoreFolderInfo folder,
-        ref string? view, string location, List<EmailStoreDiagnostic> diagnostics) {
+        ref string? view, string location, List<EmailDiagnostic> diagnostics) {
         bool isMessage = extension == ".eml";
         var state = new List<string>();
         if (isMessage && MboxStatusFlags.IsAnswered(document)) state.Add("answered");
@@ -138,21 +138,20 @@ public sealed partial class EmailStoreSession {
                 location));
         }
         if (document.Task != null && !isMessage) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_TASK_PLACEMENT",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_ZIMBRA_TASK_PLACEMENT",
                 "Zimbra's import takes calendar files for appointments and may refuse a task in a task folder.",
                 OfficeDiagnosticSeverity.Warning, location));
             return;
         }
         view ??= extension;
         if (view != extension) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_FOLDER_MIXED",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_ZIMBRA_FOLDER_MIXED",
                 "A Zimbra folder holds one kind of item, so the import may refuse this one.",
                 OfficeDiagnosticSeverity.Warning, location));
         }
     }
 
-    private static EmailStoreDiagnostic ZimbraLoss(string code, string message, string location) =>
-        new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location, "export-zimbra", byteOffset: null,
-            limitName: null, actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
-            suggestedAction: null);
+    private static EmailDiagnostic ZimbraLoss(string code, string message, string location) =>
+        EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission,
+            operation: "export-zimbra");
 }

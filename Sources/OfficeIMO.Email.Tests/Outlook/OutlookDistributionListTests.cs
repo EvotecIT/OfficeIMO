@@ -54,7 +54,7 @@ public sealed class OutlookDistributionListTests {
         Assert.Equal(2, oneOff.Length);
         Assert.Equal(OutlookDistributionList.CalculateChecksum(members.Cast<byte[]>()),
             result.Mapi.GetNullableValue(MapiKnownProperties.PidLid.DistributionListChecksum));
-        Assert.True(result.DistributionList.Validate().IsValid);
+        Assert.DoesNotContain(result.DistributionList.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -74,11 +74,10 @@ public sealed class OutlookDistributionListTests {
             OneOffEntryId = OutlookEntryIdCodec.EncodeOneOff(new EmailAddress("member@example.test"))
         });
 
-        OutlookDistributionListValidationReport report = list.Validate();
+        IReadOnlyList<EmailDiagnostic> issues = list.Validate();
 
-        Assert.False(report.IsValid);
-        Assert.Contains(report.Issues, issue => issue.Code == "OUTLOOK_DISTLIST_MEMBERS_TOO_LARGE" && issue.IsError);
-        Assert.Contains(report.Issues, issue => issue.Code == "OUTLOOK_DISTLIST_CHECKSUM_MISMATCH" && !issue.IsError);
+        Assert.Contains(issues, issue => issue.Code == "OUTLOOK_DISTLIST_MEMBERS_TOO_LARGE" && issue.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Contains(issues, issue => issue.Code == "OUTLOOK_DISTLIST_CHECKSUM_MISMATCH" && issue.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.Equal(OutlookDistributionList.MaxMemberPropertyBytes, list.Members[0].EntryId!.Length);
     }
 

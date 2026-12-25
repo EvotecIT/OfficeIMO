@@ -46,7 +46,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 if (hasTime) received = parsed;
             }
             result[item] = new MaildirManifestState(needsFlags ? values[1] : null, hasTime, received);
-        }, exception => new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_MANIFEST_UNREADABLE",
+        }, exception => EmailDiagnostic.ForStore("EMAIL_STORE_MAILDIR_MANIFEST_UNREADABLE",
             "Message state or exact received times could not be fully restored from the export manifest: " + exception.Message,
             waiting.ContainsValue(true) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, ExportManifestName),
             cancellationToken);
@@ -71,7 +71,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 roleSource = EmailStoreFolderClassificationSource.None;
             }
             _folderManifest[path] = new FolderManifestEntry(UnescapeManifestText(values[1]), role, roleSource);
-        }, exception => new EmailStoreDiagnostic("EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE",
+        }, exception => EmailDiagnostic.ForStore("EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE",
             "Original folder names and roles could not be fully restored from the folder manifest: " + exception.Message,
             OfficeDiagnosticSeverity.Warning, FolderManifestName), cancellationToken);
     }
@@ -107,7 +107,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     /// <summary>Streams the named columns of a manifest in the root of the tree. Rows of another width are skipped.</summary>
     private void ReadManifest(string name, string[] required, string? optional, Action<string[]> addRow,
-        Func<Exception, EmailStoreDiagnostic> describeFailure, CancellationToken cancellationToken) {
+        Func<Exception, EmailDiagnostic> describeFailure, CancellationToken cancellationToken) {
         string path = Path.Combine(_root, name);
         if (!File.Exists(path)) return;
         try {

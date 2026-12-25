@@ -58,7 +58,7 @@ public sealed class EmailStoreReminderQueueItem {
 /// <summary>Bounded, sorted reminder queue and completeness evidence.</summary>
 public sealed class EmailStoreReminderQueue {
     internal EmailStoreReminderQueue(IReadOnlyList<EmailStoreReminderQueueItem> items,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, DateTimeOffset asOf,
+        IReadOnlyList<EmailDiagnostic> diagnostics, DateTimeOffset asOf,
         int scannedItems, int excludedFolders, bool isComplete) {
         Items = items;
         Diagnostics = diagnostics;
@@ -71,7 +71,7 @@ public sealed class EmailStoreReminderQueue {
     /// <summary>Rows sorted by signal time, folder ID, then item ID.</summary>
     public IReadOnlyList<EmailStoreReminderQueueItem> Items { get; }
     /// <summary>Per-item and bound diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>UTC instant used to classify state.</summary>
     public DateTimeOffset AsOf { get; }
     /// <summary>Normal item references examined.</summary>

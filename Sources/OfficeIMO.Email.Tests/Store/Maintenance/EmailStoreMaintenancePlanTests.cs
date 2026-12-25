@@ -22,7 +22,7 @@ public sealed class EmailStoreMaintenancePlanTests {
                 Assert.Single(plan.Recommendations).Action);
             Assert.Equal(before, Hash(File.ReadAllBytes(message)));
             Assert.Throws<NotSupportedException>(() =>
-                ((IList<EmailStoreDiagnostic>)plan.Validation.Diagnostics).Clear());
+                ((IList<EmailDiagnostic>)plan.Validation.Diagnostics).Clear());
             Assert.Throws<NotSupportedException>(() =>
                 ((IList<EmailStoreItemReference>)plan.Recovery.RecoveredItems).Clear());
             Assert.Throws<NotSupportedException>(() =>

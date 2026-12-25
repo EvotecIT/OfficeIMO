@@ -9,7 +9,7 @@ internal sealed class EmailConversationGraphBuilder {
     private readonly EmailStoreSession _session;
     private readonly EmailConversationGraphOptions _options;
     private readonly CancellationToken _cancellationToken;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly List<EmailConversationOrphanReply> _orphans = new List<EmailConversationOrphanReply>();
     private readonly Dictionary<string, MutableEdge> _edges =
         new Dictionary<string, MutableEdge>(StringComparer.Ordinal);
@@ -56,14 +56,14 @@ internal sealed class EmailConversationGraphBuilder {
         EmailConversation[] conversations = BuildConversations(states, edges);
 
         if (itemLimitReached) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_ITEM_LIMIT",
                 string.Concat("At least one item was omitted after MaxItems=",
                     _options.MaxItems.ToString(CultureInfo.InvariantCulture), "."),
                 OfficeDiagnosticSeverity.Warning));
         }
         if (_edgeLimitReached) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_EDGE_LIMIT",
                 string.Concat("Additional links were omitted after MaxEdges=",
                     _options.MaxEdges.ToString(CultureInfo.InvariantCulture), "."),
@@ -126,7 +126,7 @@ internal sealed class EmailConversationGraphBuilder {
             summary.InternetReferences, _options.MaxReferencesPerItem, out referencesTruncated);
         if (referencesTruncated) {
             _readIncomplete = true;
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_REFERENCE_LIMIT",
                 string.Concat("References exceeded MaxReferencesPerItem=",
                     _options.MaxReferencesPerItem.ToString(CultureInfo.InvariantCulture), "."),
@@ -218,7 +218,7 @@ internal sealed class EmailConversationGraphBuilder {
                 distinct[0].HasStrongEvidence = true;
                 child.HasStrongEvidence = true;
             } else if (distinct.Count > 1) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
+                _diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_CONVERSATION_INDEX_PARENT_AMBIGUOUS",
                     "Multiple items published the exact parent conversation index; no parent was guessed.",
                     OfficeDiagnosticSeverity.Warning,
@@ -312,7 +312,7 @@ internal sealed class EmailConversationGraphBuilder {
     private string? ValidConversationIndex(byte[]? value, string location) {
         if (value == null || value.Length == 0) return null;
         if (value.Length < 22 || (value.Length - 22) % 5 != 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_INDEX_INVALID",
                 "ConversationIndex must contain a 22-byte root followed by zero or more 5-byte child blocks.",
                 OfficeDiagnosticSeverity.Warning,
@@ -411,8 +411,8 @@ internal sealed class EmailConversationGraphBuilder {
         _options.ContinueOnItemError && (exception is InvalidDataException ||
             exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
-    private static EmailStoreDiagnostic ReadDiagnostic(EmailStoreItemReference reference,
-        Exception exception, string part) => new EmailStoreDiagnostic(
+    private static EmailDiagnostic ReadDiagnostic(EmailStoreItemReference reference,
+        Exception exception, string part) => EmailDiagnostic.ForStore(
         "EMAIL_STORE_CONVERSATION_ITEM_READ",
         string.Concat("Conversation graph could not read item ", part, ": ", exception.Message),
         OfficeDiagnosticSeverity.Error,

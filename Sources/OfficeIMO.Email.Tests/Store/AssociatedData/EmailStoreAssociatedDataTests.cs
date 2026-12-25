@@ -114,7 +114,7 @@ public sealed class EmailStoreAssociatedDataTests {
         var document = EmailDocument.Create().MessageClass("IPM.Configuration.Test");
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingDatatypes, 2);
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingXmlStream, xml);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
 
         var data = new EmailStoreConfigurationData(document, 1024 * 1024, diagnostics, "test");
 

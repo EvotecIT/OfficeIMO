@@ -9,16 +9,16 @@ public sealed partial class IcsDocument {
         StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Validates stable RFC 5545 structure without rejecting unknown or extension properties.</summary>
-    public IReadOnlyList<ContentLineValidationIssue> Validate() {
-        var issues = new List<ContentLineValidationIssue>();
+    public IReadOnlyList<EmailDiagnostic> Validate() {
+        var issues = new List<EmailDiagnostic>();
         if (_calendars.Count == 0) {
-            issues.Add(new ContentLineValidationIssue("ICAL_ROOT_REQUIRED",
+            issues.Add(ContentLineFinding.Create("ICAL_ROOT_REQUIRED",
                 "The iCalendar document must contain at least one VCALENDAR root.",
                 OfficeDiagnosticSeverity.Error, "VCALENDAR"));
         }
         foreach (ContentLineComponent calendar in _calendars) {
             if (!string.Equals(calendar.Name, "VCALENDAR", StringComparison.OrdinalIgnoreCase)) {
-                issues.Add(new ContentLineValidationIssue("ICAL_ROOT_INVALID",
+                issues.Add(ContentLineFinding.Create("ICAL_ROOT_INVALID",
                     "Every iCalendar document root must be VCALENDAR.",
                     OfficeDiagnosticSeverity.Error, calendar.Name));
             }
@@ -59,7 +59,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateComponent(ContentLineComponent component, ContentLineComponent parent,
-        ICollection<ContentLineValidationIssue> issues, ISet<ContentLineComponent> active,
+        ICollection<EmailDiagnostic> issues, ISet<ContentLineComponent> active,
         IReadOnlyDictionary<(string Name, string Uid), ContentLineComponent> recurrenceMasters,
         int depth) {
         if (depth > ContentLineComponent.MaxTraversalDepth) {
@@ -174,7 +174,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateRecurrenceRule(ContentLineComponent component, ContentLineProperty ruleProperty,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         try {
             IcsRecurrenceRule rule = IcsRecurrenceRule.Parse(ruleProperty.Value);
             var seenParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -223,7 +223,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateUniquePrimaryComponentIdentifiers(ContentLineComponent calendar,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         var identifiers = new HashSet<string>(StringComparer.Ordinal);
         foreach (ContentLineComponent component in calendar.Components) {
             string name = component.Name.ToUpperInvariant();
@@ -240,7 +240,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateKnownComponentParent(ContentLineComponent component,
-        ContentLineComponent parent, string name, ICollection<ContentLineValidationIssue> issues) {
+        ContentLineComponent parent, string name, ICollection<EmailDiagnostic> issues) {
         string parentName = parent.Name.ToUpperInvariant();
         bool valid = name == "VEVENT" || name == "VTODO" || name == "VJOURNAL" ||
                      name == "VFREEBUSY" || name == "VTIMEZONE"
@@ -263,7 +263,7 @@ public sealed partial class IcsDocument {
 
     private static void ValidateTemporalCardinality(ContentLineComponent component,
         ContentLineComponent parent, string name,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         if (name == "VEVENT") {
             bool requiresStart = !parent.GetProperties("METHOD").Any(IsValidTokenValue) ||
                 component.GetFirstProperty("RRULE") != null;
@@ -301,7 +301,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateUtcOffset(ContentLineComponent component, string propertyName,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty property in component.GetProperties(propertyName)) {
             if (IsValidUtcOffset(property.Value)) continue;
             issues.Add(Issue("ICAL_TIMEZONE_OFFSET_INVALID",
@@ -324,7 +324,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateTemporalEndpoint(ContentLineComponent component, string endpointName,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty? startProperty = component.GetFirstProperty("DTSTART");
         ContentLineProperty? endpointProperty = component.GetFirstProperty(endpointName);
         if (startProperty == null || endpointProperty == null ||
@@ -360,7 +360,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateTimeZoneReferences(ContentLineComponent component, ISet<string> definedTimeZones,
-        ICollection<ContentLineValidationIssue> issues, ISet<ContentLineComponent> active, int depth) {
+        ICollection<EmailDiagnostic> issues, ISet<ContentLineComponent> active, int depth) {
         if (depth > ContentLineComponent.MaxTraversalDepth || !active.Add(component)) return;
         try {
             foreach (ContentLineProperty property in component.Properties) {
@@ -420,7 +420,7 @@ public sealed partial class IcsDocument {
 
     private static void ValidateRecurrenceUntil(ContentLineComponent component,
         ContentLineProperty ruleProperty, IcsRecurrenceRule rule,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         string? untilText = rule.GetValue("UNTIL");
         if (untilText == null) return;
         if (!TryParseRecurrenceUntil(untilText, out IcsTemporalValue until)) {
@@ -457,7 +457,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateAlarmTriggers(ContentLineComponent component, ContentLineComponent parent,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty trigger in component.GetProperties("TRIGGER")) {
             ContentLineParameter[] valueParameters = trigger.Parameters.Where(parameter =>
                 string.Equals(parameter.Name, "VALUE", StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -493,7 +493,7 @@ public sealed partial class IcsDocument {
 
     private static void ValidateRelativeAlarmAnchor(ContentLineComponent alarm, ContentLineComponent parent,
         ContentLineProperty trigger, IReadOnlyList<ContentLineParameter> relatedParameters,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         string relationship = relatedParameters.FirstOrDefault()?.Values.FirstOrDefault() ?? "START";
         if (string.Equals(relationship, "START", StringComparison.OrdinalIgnoreCase)) {
             if (parent.GetFirstProperty("DTSTART") == null) {
@@ -517,7 +517,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateAlarmRepetition(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty[] durations = component.GetProperties("DURATION").ToArray();
         ContentLineProperty[] repeats = component.GetProperties("REPEAT").ToArray();
         ValidateSingle(component, "DURATION", required: false, issues);
@@ -555,7 +555,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateDurations(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty[] durations = component.GetProperties("DURATION").ToArray();
         if (durations.Length > 1) {
             issues.Add(Issue("ICAL_PROPERTY_CARDINALITY", "DURATION must not occur more than once.",
@@ -676,7 +676,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateSingle(ContentLineComponent component, string propertyName, bool required,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty[] properties = component.GetProperties(propertyName).ToArray();
         if (required && properties.Length == 0)
             issues.Add(Issue("ICAL_PROPERTY_REQUIRED", propertyName + " is required.",
@@ -687,7 +687,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateUniqueIdentifierValues(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty identifier in component.GetProperties("UID")) {
             if (!string.IsNullOrWhiteSpace(identifier.Value)) continue;
             issues.Add(Issue("ICAL_UID_INVALID", "UID must contain a non-empty globally unique identifier.",
@@ -696,7 +696,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidatePropertyGroups(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty property in component.Properties) {
             if (string.IsNullOrEmpty(property.Group)) continue;
             issues.Add(Issue("ICAL_PROPERTY_GROUP_FORBIDDEN",
@@ -705,9 +705,9 @@ public sealed partial class IcsDocument {
         }
     }
 
-    private static ContentLineValidationIssue Issue(string code, string message,
+    private static EmailDiagnostic Issue(string code, string message,
         OfficeDiagnosticSeverity severity, ContentLineComponent component,
         ContentLineProperty? property = null, string? propertyName = null) =>
-        new ContentLineValidationIssue(code, message, severity, component.Name,
+        ContentLineFinding.Create(code, message, severity, component.Name,
             property?.Name ?? propertyName);
 }

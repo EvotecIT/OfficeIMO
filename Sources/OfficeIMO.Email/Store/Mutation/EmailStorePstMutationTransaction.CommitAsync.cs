@@ -59,7 +59,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                     verificationMappings.Add(new VerificationMapping(item,
                         destinationFolder, destinationItem.Value));
                     if (item.Source?.IsOrphaned == true) {
-                        _diagnostics.Add(new EmailStoreDiagnostic(
+                        _diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and retained.",
                             OfficeDiagnosticSeverity.Information, item.Id));

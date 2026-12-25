@@ -49,7 +49,7 @@ internal sealed partial class PstStoreReader {
         MapiKnownProperties.PidTag.IpmDraftsEntryId);
     private readonly EmailStoreReaderOptions _options;
     private readonly EmailStoreSessionLifetime _lifetime;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly Dictionary<uint, PstNodeReference> _folderNodes = new Dictionary<uint, PstNodeReference>();
     private readonly List<EmailStoreFolderInfo> _folderInfos = new List<EmailStoreFolderInfo>();
     private CancellationToken _cancellationToken;
@@ -75,7 +75,7 @@ internal sealed partial class PstStoreReader {
     internal string? DisplayName => _displayName;
     internal long SourceLength => _sourceLength;
     internal IReadOnlyList<EmailStoreFolderInfo> Folders => _folderInfos;
-    internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    internal IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
     internal bool IsPasswordProtected => _isPasswordProtected;
     internal bool IsOfficeImoWriterStore => _isOfficeImoWriterStore;
 
@@ -156,7 +156,7 @@ internal sealed partial class PstStoreReader {
             // other data hides what it holds, so that is reported.
             if (_folderNodes.TryGetValue(node.Nid, out PstNodeReference? kept)) {
                 if (kept.DataBid != node.DataBid || kept.SubnodeBid != node.SubnodeBid) {
-                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                    _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                         "EMAIL_STORE_PST_FOLDER_DUPLICATE",
                         "The node B-tree lists the folder twice with different data; the second record was skipped.",
                         string.Concat("folder/", FormatId(node.Nid))));
@@ -393,7 +393,7 @@ internal sealed partial class PstStoreReader {
             int? rawNid = row.GetNullableMapiValue(MapiKnownProperties.PidTag.LtpRowId);
             if (!rawNid.HasValue) {
                 if (!missingRowIdReported) {
-                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                    _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                         "EMAIL_STORE_PST_CONTENTS_ROW_ID_MISSING",
                         "At least one contents-table row has no readable item identifier.", location));
                     missingRowIdReported = true;
@@ -404,7 +404,7 @@ internal sealed partial class PstStoreReader {
             if (!TryGetNode(nid, out PstNodeReference? itemNode) ||
                 itemNode == null ||
                 itemNode.Type != (isAssociated ? 0x08 : 0x04)) {
-                _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                     "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING",
                     string.Concat("The ", kind, " table references unavailable item NID 0x",
                         nid.ToString("X", CultureInfo.InvariantCulture), "."),
@@ -414,7 +414,7 @@ internal sealed partial class PstStoreReader {
             if (itemNode.ParentNid != folderNid) {
                 // A search folder lists messages that other folders hold, so its rows are not a loss.
                 if (_folderNodes[folderNid].Type == 0x03) continue;
-                _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                     "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT",
                     string.Concat("The ", kind, " table lists item NID 0x", nid.ToString("X", CultureInfo.InvariantCulture),
                         ", which belongs to folder NID 0x", itemNode.ParentNid.ToString("X", CultureInfo.InvariantCulture),
@@ -478,7 +478,7 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddTableDiagnostic(Exception exception, string location) {
-        _diagnostics.Add(new EmailStoreDiagnostic(
+        _diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_TABLE_CONTEXT",
             exception.Message,
             OfficeDiagnosticSeverity.Error,
@@ -486,7 +486,7 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddTableCellDiagnostic(string message, string location) {
-        _diagnostics.Add(new EmailStoreDiagnostic(
+        _diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_TABLE_CELL",
             message,
             OfficeDiagnosticSeverity.Warning,
@@ -494,7 +494,7 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddMissingParentDiagnostic(PstNodeReference node) {
-        _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+        _diagnostics.Add(EmailDiagnostic.CatalogOmission(
             "EMAIL_STORE_PST_ORPHAN_ITEM",
             string.Concat("Item 0x", node.Nid.ToString("X", CultureInfo.InvariantCulture),
                 " references a folder that is not present in the NBT."),

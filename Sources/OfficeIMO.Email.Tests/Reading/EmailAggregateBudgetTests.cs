@@ -39,8 +39,7 @@ public sealed class EmailAggregateBudgetTests {
 
         Assert.Equal(nameof(EmailLoadOptions.MaxTotalAttachmentBytes), exception.LimitName);
         EmailDiagnostic diagnostic = EmailDiagnostic.FromLimit(exception, "Read");
-        Assert.Equal(EmailDiagnosticDisposition.Stopped, diagnostic.Disposition);
-        Assert.Equal(EmailDataLossRisk.None, diagnostic.DataLossRisk);
+        Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);
         Assert.False(string.IsNullOrWhiteSpace(diagnostic.SuggestedAction));
         Assert.Equal(exception.Actual, diagnostic.ActualValue);
     }

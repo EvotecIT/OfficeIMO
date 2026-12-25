@@ -3,7 +3,7 @@ namespace OfficeIMO.Email;
 public sealed partial class IcsDocument {
     private static void ValidateRegisteredRecurrenceParts(ContentLineComponent component,
         ContentLineProperty ruleProperty, IcsRecurrenceRule rule,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (IcsRecurrencePart part in rule.Parts) {
             bool valid;
             switch (part.Name.ToUpperInvariant()) {
@@ -59,7 +59,7 @@ public sealed partial class IcsDocument {
 
     private static void ValidateRecurrenceRelationships(ContentLineComponent component,
         ContentLineProperty ruleProperty, IcsRecurrenceRule rule,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         string frequency = rule.Frequency ?? string.Empty;
         bool yearly = string.Equals(frequency, "YEARLY", StringComparison.OrdinalIgnoreCase);
         bool monthly = string.Equals(frequency, "MONTHLY", StringComparison.OrdinalIgnoreCase);

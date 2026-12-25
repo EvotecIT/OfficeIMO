@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreContentSearchReport {
     internal EmailStoreContentSearchReport(
         IReadOnlyList<EmailStoreContentSearchResult> results,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics,
+        IReadOnlyList<EmailDiagnostic> diagnostics,
         int itemsScanned,
         int itemsSkipped,
         bool stoppedAtItemLimit,
@@ -22,7 +22,7 @@ public sealed class EmailStoreContentSearchReport {
     /// <summary>Matches collected in this batch.</summary>
     public IReadOnlyList<EmailStoreContentSearchResult> Results { get; }
     /// <summary>Search-specific diagnostics. Store-open diagnostics remain on the session.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Item references processed in this batch.</summary>
     public int ItemsScanned { get; }
     /// <summary>Corrupt or over-limit items skipped in this batch.</summary>

@@ -3,7 +3,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Outcome for one source item appended to an mbox export.</summary>
 public sealed class EmailStoreMboxExportEntry {
     internal EmailStoreMboxExportEntry(EmailStoreItemReference reference, long bytesWritten,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         Reference = reference;
         BytesWritten = bytesWritten;
         Diagnostics = diagnostics;
@@ -16,7 +16,7 @@ public sealed class EmailStoreMboxExportEntry {
     public long BytesWritten { get; }
 
     /// <summary>Read and conversion diagnostics for this entry.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>Whether an mbox entry was appended without an error diagnostic.</summary>
     public bool Succeeded => BytesWritten > 0 &&

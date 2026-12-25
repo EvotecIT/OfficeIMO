@@ -7,7 +7,7 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
     internal EmailStorePstConversionReport(EmailStoreFormat sourceFormat,
         EmailStorePstWriteReport writeReport, int sourceFolders, int convertedItems,
         int skippedItems, EmailStorePstVerificationReport? verification,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, EmailStoreSourceIdentity sourceIdentity,
+        IReadOnlyList<EmailDiagnostic> diagnostics, EmailStoreSourceIdentity sourceIdentity,
         bool wasResumed, int? inspectedItems = null, bool wasTruncated = false) {
         SourceFormat = sourceFormat;
         WriteReport = writeReport;
@@ -59,7 +59,7 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
     /// <summary>Post-write semantic verification, or null when verification was disabled.</summary>
     public EmailStorePstVerificationReport? Verification { get; }
     /// <summary>Combined conversion and PST writer diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Privacy-safe exact source identity checked before and after migration.</summary>
     public EmailStoreSourceIdentity SourceIdentity { get; }
     /// <summary>True when this run continued an integrity-checked migration checkpoint.</summary>

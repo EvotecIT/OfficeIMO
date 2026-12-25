@@ -31,9 +31,9 @@ public sealed partial class EmailStoreSession {
         if (throwOnFailure) OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), destination);
         string directory = Path.GetDirectoryName(destination) ?? Path.GetFullPath(".");
         Directory.CreateDirectory(directory);
-        var reportDiagnostics = new List<EmailStoreDiagnostic>();
+        var reportDiagnostics = new List<EmailDiagnostic>();
         if (File.Exists(destination) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
-            reportDiagnostics.Add(new EmailStoreDiagnostic(
+            reportDiagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_DESTINATION_EXISTS",
                 "The destination mailbox already exists and FileConflict is Fail.",
                 OfficeDiagnosticSeverity.Error,
@@ -83,14 +83,14 @@ public sealed partial class EmailStoreSession {
             bulkRead?.Dispose();
             if (throwOnFailure) budget.ThrowIfExceeded();
 
-            IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics =
+            IReadOnlyList<EmailDiagnostic> candidateDiagnostics =
                 Diagnostics.Concat(reportDiagnostics).ToArray();
             var candidateReport = new EmailStoreMboxExportReport(
                 destination, truncated, entries, candidateDiagnostics);
             if (throwOnFailure && effective.LossPolicy == OfficeLossPolicy.Fail && candidateReport.HasLoss) {
                 refusal = EmailStoreFidelityProjection.BlockedMessage("Mbox export",
                     candidateDiagnostics.Concat(entries.SelectMany(static entry => entry.Diagnostics)));
-                reportDiagnostics.Add(new EmailStoreDiagnostic(
+                reportDiagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_MBOX_STRICT_REJECTED",
                     "The staged mailbox reported fidelity loss and was not committed because LossPolicy is Fail.",
                     OfficeDiagnosticSeverity.Error,
@@ -102,7 +102,7 @@ public sealed partial class EmailStoreSession {
                 budget.ReportCompleted(effective, entries.Count, destination);
             } else {
                 refusal = EmailStoreFidelityProjection.NothingWrittenMessage(entries.SelectMany(static entry => entry.Diagnostics));
-                reportDiagnostics.Add(new EmailStoreDiagnostic(
+                reportDiagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
                     "Every selected item failed, so no mailbox was committed.",
                     OfficeDiagnosticSeverity.Error,
@@ -110,7 +110,7 @@ public sealed partial class EmailStoreSession {
             }
         } catch (Exception exception) when (
             !throwOnFailure && (exception is IOException || exception is UnauthorizedAccessException)) {
-            reportDiagnostics.Add(new EmailStoreDiagnostic(
+            reportDiagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_COMMIT_FAILED",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -121,7 +121,7 @@ public sealed partial class EmailStoreSession {
                     File.Delete(temporary);
                 } catch (Exception exception) when (
                     exception is IOException || exception is UnauthorizedAccessException) {
-                    reportDiagnostics.Add(new EmailStoreDiagnostic(
+                    reportDiagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
                         exception.Message,
                         OfficeDiagnosticSeverity.Warning,
@@ -166,7 +166,7 @@ public sealed partial class EmailStoreSession {
         var writer = new EmailDocumentWriter(effective.MessageOptions);
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         var entries = new List<EmailStoreExportEntry>();
-        var exportDiagnostics = new List<EmailStoreDiagnostic>();
+        var exportDiagnostics = new List<EmailDiagnostic>();
         var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         bool truncated = false;
         int attempted = 0;
@@ -196,7 +196,7 @@ public sealed partial class EmailStoreSession {
         if (effective.Output.WriteManifest) {
             string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             if (File.Exists(candidate) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
-                exportDiagnostics.Add(new EmailStoreDiagnostic(
+                exportDiagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
                     "The export manifest already exists and FileConflict is Fail.",
                     OfficeDiagnosticSeverity.Warning,
@@ -208,7 +208,7 @@ public sealed partial class EmailStoreSession {
                     WriteFolderManifest(root, paths, includeSearchFolders: true, effective.FileConflict, exportDiagnostics);
                 } catch (Exception exception) when (
                     exception is IOException || exception is UnauthorizedAccessException) {
-                    exportDiagnostics.Add(new EmailStoreDiagnostic(
+                    exportDiagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_EXPORT_MANIFEST_FAILED",
                         exception.Message,
                         OfficeDiagnosticSeverity.Error,
@@ -232,13 +232,13 @@ public sealed partial class EmailStoreSession {
     /// Compares the source again after the last message. The files are already in place then, so a change is an error of the
     /// report, which lists them, and not an exception that would hide them.
     /// </summary>
-    private void EndDirectoryExport(IDisposable? bulkRead, string root, List<EmailStoreDiagnostic> diagnostics) {
+    private void EndDirectoryExport(IDisposable? bulkRead, string root, List<EmailDiagnostic> diagnostics) {
         try {
             bulkRead?.Dispose();
             ValidateSourceReadInPlace();
         } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
                                              exception is UnauthorizedAccessException) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_SOURCE_CHANGED",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_SOURCE_CHANGED",
                 "The source changed during the export, so the written files can hold content that was not in it when it was opened. " +
                 "Open it again and repeat the export. " + exception.Message,
                 OfficeDiagnosticSeverity.Error, root));
@@ -268,7 +268,7 @@ public sealed partial class EmailStoreSession {
     private EmailStoreExportEntry ExportItem(EmailStoreItemReference reference,
         EmailFileFormat format, bool writesManifest, OfficeFileCommit.ConflictPolicy conflict, OfficeLossPolicy lossPolicy, EmailDocumentWriter writer,
         EmailStoreExportBudget budget, EmailStoreExportPathBuilder paths, CancellationToken cancellationToken) {
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         string? destinationPath = null;
         long bytesWritten = 0;
         string? temporaryPath = null;
@@ -282,7 +282,7 @@ public sealed partial class EmailStoreSession {
             string path = paths.GetItemPath(reference, item.Document.Subject, format);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             if (File.Exists(path) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_EXPORT_DESTINATION_EXISTS",
                     "The destination artifact already exists and FileConflict is Fail.",
                     OfficeDiagnosticSeverity.Error,
@@ -310,7 +310,7 @@ public sealed partial class EmailStoreSession {
         } catch (Exception exception) when (
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -320,7 +320,7 @@ public sealed partial class EmailStoreSession {
             exception is NotSupportedException ||
             exception is IOException ||
             exception is UnauthorizedAccessException) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -333,7 +333,7 @@ public sealed partial class EmailStoreSession {
 
     private EmailStoreMboxExportEntry AppendMboxEntry(EmailStoreItemReference reference,
         EmailMailboxWriter writer, Stream output, EmailStoreExportBudget budget, CancellationToken cancellationToken) {
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         long bytesWritten = 0;
         long initialLength = output.Length;
         try {
@@ -360,7 +360,7 @@ public sealed partial class EmailStoreSession {
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             RollBackMboxEntry(output, initialLength);
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -371,7 +371,7 @@ public sealed partial class EmailStoreSession {
             exception is IOException ||
             exception is UnauthorizedAccessException) {
             RollBackMboxEntry(output, initialLength);
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -416,31 +416,10 @@ public sealed partial class EmailStoreSession {
         output.Position = initialLength;
     }
 
-    internal static EmailStoreDiagnostic ConvertDiagnostic(EmailDiagnostic diagnostic, string itemId) =>
-        new EmailStoreDiagnostic(
-            diagnostic.Code,
-            diagnostic.Message,
-            diagnostic.Severity == OfficeDiagnosticSeverity.Error
-                ? OfficeDiagnosticSeverity.Error
-                : diagnostic.Severity == OfficeDiagnosticSeverity.Information
-                    ? OfficeDiagnosticSeverity.Information
-                    : OfficeDiagnosticSeverity.Warning,
-            diagnostic.Location == null
-                ? string.Concat("item/", itemId)
-                : string.Concat("item/", itemId, "/", diagnostic.Location),
-            diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
-            diagnostic.MaximumValue, diagnostic.Disposition, ResolveDataLossRisk(diagnostic),
-            diagnostic.SuggestedAction, diagnostic.IsRetryable);
-
-    private static EmailDataLossRisk ResolveDataLossRisk(EmailDiagnostic diagnostic) {
-        if (diagnostic.DataLossRisk != EmailDataLossRisk.None) return diagnostic.DataLossRisk;
-        return diagnostic.LossKind switch {
-            OfficeConversionLossKind.None => EmailDataLossRisk.None,
-            OfficeConversionLossKind.Approximation => EmailDataLossRisk.Possible,
-            OfficeConversionLossKind.Unassessed => EmailDataLossRisk.Unknown,
-            _ => EmailDataLossRisk.Confirmed
-        };
-    }
+    internal static EmailDiagnostic ConvertDiagnostic(EmailDiagnostic diagnostic, string itemId) =>
+        diagnostic.InStore(diagnostic.Location == null
+            ? string.Concat("item/", itemId)
+            : string.Concat("item/", itemId, "/", diagnostic.Location));
 
     /// <summary>
     /// Whether the export can leave its manifest beside the messages. Asked before the first message is written, so one
@@ -498,11 +477,11 @@ public sealed partial class EmailStoreSession {
     /// Writes the name and the role of every folder beside the messages, because a directory name can hold neither.
     /// </summary>
     private void WriteFolderManifest(string root, EmailStoreExportPathBuilder paths, bool includeSearchFolders,
-        OfficeFileConflictPolicy conflict, List<EmailStoreDiagnostic> diagnostics) {
+        OfficeFileConflictPolicy conflict, List<EmailDiagnostic> diagnostics) {
         if (!paths.PreservesHierarchy) return;
         string path = Path.Combine(root, MailboxDirectoryStoreSessionBackend.FolderManifestName);
         if (File.Exists(path) && conflict == OfficeFileConflictPolicy.Fail) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
                 "The folder manifest already exists and FileConflict is Fail.", OfficeDiagnosticSeverity.Warning, path));
             return;
         }
@@ -522,10 +501,9 @@ public sealed partial class EmailStoreSession {
                         GetRelativePath(root, folderPath));
                     // The line break can take one character of the limit.
                     if (row.Length < MailboxDirectoryStoreSessionBackend.MaxManifestRowLength) writer.WriteLine(row);
-                    else diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST",
+                    else diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST",
                         "The name of this folder is too long for the folder manifest, so its original name and role are not kept.",
-                        OfficeDiagnosticSeverity.Warning, folderPath, "export-manifest", byteOffset: null, limitName: null,
-                        actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
+                        OfficeDiagnosticSeverity.Warning, folderPath, OfficeConversionLossKind.Omission, operation: "export-manifest",
                         suggestedAction: "Give the folder a shorter name."));
                 }
             }
@@ -539,14 +517,14 @@ public sealed partial class EmailStoreSession {
     /// <param name="paths">Directories of the export.</param>
     /// <param name="diagnostics">Receives one entry for each folder that got another name.</param>
     /// <param name="createsEmptyFolders">Whether folders without messages become directories too.</param>
-    private void AddRenamedFolderDiagnostics(EmailStoreExportPathBuilder paths, List<EmailStoreDiagnostic> diagnostics,
+    private void AddRenamedFolderDiagnostics(EmailStoreExportPathBuilder paths, List<EmailDiagnostic> diagnostics,
         bool createsEmptyFolders = false) {
         if (!paths.PreservesHierarchy) return;
         foreach (EmailStoreFolderInfo folder in Folders) {
             string path = paths.GetFolderPath(folder.Id.Value);
             string segment = Path.GetFileName(path);
             int unique = segment.LastIndexOf("__", StringComparison.Ordinal);
-            EmailStoreDiagnostic? rename = EmailStoreExportPathBuilder.DescribeRenamedFolder(
+            EmailDiagnostic? rename = EmailStoreExportPathBuilder.DescribeRenamedFolder(
                 folder.Name, unique < 0 ? segment : segment.Substring(0, unique), path);
             if (rename != null && (createsEmptyFolders && !folder.IsSearchFolder || Directory.Exists(path))) diagnostics.Add(rename);
         }
@@ -565,46 +543,40 @@ public sealed partial class EmailStoreSession {
 
     // The message writer sees only the content that was read, so what the source lacks has to be added for each message.
     private void AddContentAvailabilityDiagnostic(EmailStoreItem item, string operation,
-        List<EmailStoreDiagnostic> diagnostics) {
+        List<EmailDiagnostic> diagnostics) {
         if (Format == EmailStoreFormat.Nsf && item.ContentAvailability.IsPotentiallyPartial) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_ITEM_INCOMPLETE",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_ITEM_INCOMPLETE",
                 "Some content of this message could not be read from the database, so the result does not have it.",
-                OfficeDiagnosticSeverity.Warning, item.Id.Value, operation,
-                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
-                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
-                "The other diagnostics of this message say what is missing."));
+                OfficeDiagnosticSeverity.Warning, item.Id.Value, OfficeConversionLossKind.Omission, operation: operation,
+                suggestedAction: "The other diagnostics of this message say what is missing."));
         }
         if (Format != EmailStoreFormat.Ost) return;
 
         EmailStoreItemContentAvailability availability = item.ContentAvailability;
         if (availability.IsHeaderOnly == true) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_HEADER_ONLY",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_OST_HEADER_ONLY",
                 "Outlook marked this item as header-only. The conversion can include only the contents cached in the OST.",
-                OfficeDiagnosticSeverity.Warning, item.Id.Value, operation,
-                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
-                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
-                "Download the full item in Outlook and retry with an updated copy of the OST."));
+                OfficeDiagnosticSeverity.Warning, item.Id.Value, OfficeConversionLossKind.Omission, operation: operation,
+                suggestedAction: "Download the full item in Outlook and retry with an updated copy of the OST."));
         } else if (availability.IsMarkedForDownload && availability.IndeterminateParts != EmailStoreItemReadParts.None) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_DOWNLOAD_PENDING",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_OST_DOWNLOAD_PENDING",
                 "Outlook marked this item for download. Completeness of the cached content could not be established.",
-                OfficeDiagnosticSeverity.Information, item.Id.Value, operation,
-                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
-                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.None,
-                "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));
+                OfficeDiagnosticSeverity.Information, item.Id.Value, operation: operation,
+                suggestedAction: "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));
         }
     }
 
     /// <summary>Whether a message stays out of the export because it would lose something the message writer does not see.</summary>
-    private static bool RefusesLoss(OfficeLossPolicy lossPolicy, string itemId, List<EmailStoreDiagnostic> diagnostics) {
+    private static bool RefusesLoss(OfficeLossPolicy lossPolicy, string itemId, List<EmailDiagnostic> diagnostics) {
         if (lossPolicy != OfficeLossPolicy.Fail || !diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) return false;
-        diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_LOSS_REFUSED",
+        diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_LOSS_REFUSED",
             "The message was not written because it would lose content and LossPolicy is Fail. Set LossPolicy to Report to write it and keep the loss in the report.",
             OfficeDiagnosticSeverity.Error, "item/" + itemId));
         return true;
     }
 
     private static void AddReceivedDateExportDiagnostic(EmailDocument document, EmailFileFormat format,
-        bool writeManifest, string itemId, ICollection<EmailStoreDiagnostic> diagnostics,
+        bool writeManifest, string itemId, ICollection<EmailDiagnostic> diagnostics,
         bool includeEmlxMetadata = false) {
         if (writeManifest || !document.ReceivedDate.HasValue) return;
         bool hasEmlxMetadata = format == EmailFileFormat.Emlx && includeEmlxMetadata;
@@ -617,11 +589,9 @@ public sealed partial class EmailStoreSession {
         string message = hasEmlxMetadata
             ? "EMLX metadata stores whole-second received times and the preservation manifest is disabled."
             : "The received time has no MIME Received timestamp and the preservation manifest is disabled.";
-        diagnostics.Add(new EmailStoreDiagnostic(code, message,
-            OfficeDiagnosticSeverity.Warning, string.Concat("item/", itemId),
-            format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml", null,
-            null, null, null, hasEmlxMetadata ? EmailDiagnosticDisposition.Observed : EmailDiagnosticDisposition.Skipped,
-            EmailDataLossRisk.Possible,
-            "Enable the preservation manifest to retain the received time beside the exported artifact."));
+        diagnostics.Add(EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, string.Concat("item/", itemId),
+            hasEmlxMetadata ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission,
+            operation: format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml",
+            suggestedAction: "Enable the preservation manifest to retain the received time beside the exported artifact."));
     }
 }

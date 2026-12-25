@@ -12,7 +12,7 @@ internal sealed class MorkParser {
 
     private readonly byte[] _data;
     private readonly ThunderbirdSummaryReaderOptions _options;
-    private readonly List<EmailStoreDiagnostic> _diagnostics;
+    private readonly List<EmailDiagnostic> _diagnostics;
     private readonly Dictionary<string, string> _columns = new Dictionary<string, string>(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
     private readonly Dictionary<MorkKey, MorkRow> _rows = new Dictionary<MorkKey, MorkRow>();
@@ -22,7 +22,7 @@ internal sealed class MorkParser {
     private readonly List<byte> _literal = new List<byte>();
     private int _position;
 
-    internal MorkParser(byte[] data, ThunderbirdSummaryReaderOptions options, List<EmailStoreDiagnostic> diagnostics) {
+    internal MorkParser(byte[] data, ThunderbirdSummaryReaderOptions options, List<EmailDiagnostic> diagnostics) {
         _data = data;
         _options = options;
         _diagnostics = diagnostics;
@@ -83,7 +83,7 @@ internal sealed class MorkParser {
         int close = FindGroupEnd(contentStart);
         // Groups do not nest: a new start marker before this group's end means this group was never committed.
         if (close < 0 || StartsWithAt("@$${", close)) {
-            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " has no end marker; its changes were ignored, as Thunderbird does for an interrupted write."),
                 OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             if (close < 0) {
@@ -102,7 +102,7 @@ internal sealed class MorkParser {
         string closeId = Encoding.ASCII.GetString(_data, close + 4, closeIdEnd - close - 4);
         if (!SameGroupId(closeId, groupId)) {
             // The end marker belongs to another group, so this group was never committed under its own id.
-            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " ends with the marker of group ", closeId, "; its changes were ignored."),
                 OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             _position = closeIdEnd + 2;
@@ -518,7 +518,7 @@ internal sealed class MorkParser {
 
     private void AddUnresolved(string kind, string id) {
         if (_diagnostics.Count >= _options.MaxDiagnostics) return;
-        _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM",
+        _diagnostics.Add(EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM",
             string.Concat("A Mork ", kind, " reference ^", id, " has no dictionary entry."),
             OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
     }

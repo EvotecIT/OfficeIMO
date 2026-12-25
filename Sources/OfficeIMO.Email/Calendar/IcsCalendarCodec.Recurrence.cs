@@ -45,7 +45,7 @@ internal static partial class IcsCalendarCodec {
             }
 
             OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(rule, options);
-            foreach (OutlookRecurrenceIcsIssue issue in result.Report.Issues) {
+            foreach (EmailDiagnostic issue in result.Report.Issues) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_" + issue.Code, issue.Message,
                     issue.Severity == OfficeDiagnosticSeverity.Information
                         ? OfficeDiagnosticSeverity.Information

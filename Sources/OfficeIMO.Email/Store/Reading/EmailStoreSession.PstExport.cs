@@ -24,7 +24,7 @@ public sealed partial class EmailStoreSession {
         var sourceIdentity = new EmailStoreSourceIdentity(Format, SourceLength,
             GetCatalogFingerprint(cancellationToken), GetDurableSourceFingerprint(cancellationToken));
         string optionsFingerprint = effective.GetMigrationFingerprint(destination);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         string? stagingPath = null;
         string? manifestStagingPath = effective.VerificationManifestPath == null
             ? null
@@ -46,7 +46,6 @@ public sealed partial class EmailStoreSession {
                 state = PstConversionCheckpointState.Deserialize(applicationState ??
                     throw new InvalidDataException("The PST writer checkpoint has no migration state."));
                 ValidateResumedMigration(state, sourceIdentity, optionsFingerprint, destination, effective);
-                ValidateResumedBuiltInFolderMappings(writer, state.FolderMap);
                 diagnostics.AddRange(state.Diagnostics);
                 stagingPath = effective.VerifyAfterWrite ? state.WriterDestination : null;
                 if (effective.VerifyAfterWrite) {
@@ -116,7 +115,7 @@ public sealed partial class EmailStoreSession {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (sourceOrdinal == effective.MaxItems) {
                     truncated = true;
-                    diagnostics.Add(EmailStoreDiagnostic.FromLimit(
+                    diagnostics.Add(EmailDiagnostic.FromStoreLimit(
                         EmailStoreLimit.Exceeded(nameof(effective.MaxItems), probeLimit, effective.MaxItems),
                         "PST conversion", code: "EMAIL_STORE_PST_CONVERT_ITEM_LIMIT"));
                     break;
@@ -134,7 +133,7 @@ public sealed partial class EmailStoreSession {
                 if (!state.FolderMap.TryGetValue(reference.FolderId.Value, out string? destinationFolder)) {
                     state.SkippedItems++;
                     state.InspectedItems++;
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_CONVERT_FOLDER_UNMAPPED",
                         "An item was skipped because its source folder could not be mapped.",
                         OfficeDiagnosticSeverity.Error, reference.Id.Value));
@@ -152,7 +151,7 @@ public sealed partial class EmailStoreSession {
                     (exception is InvalidDataException || exception is NotSupportedException ||
                      exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     state.SkippedItems++;
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED",
                         string.Concat("A source item could not be read: ", exception.Message),
                         OfficeDiagnosticSeverity.Error, reference.Id.Value));
@@ -169,7 +168,7 @@ public sealed partial class EmailStoreSession {
                     }
                     state.ConvertedItems = conversionOrdinal;
                     if (reference.IsOrphaned) {
-                        diagnostics.Add(new EmailStoreDiagnostic(
+                        diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_CONVERT_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and copied.",
                             OfficeDiagnosticSeverity.Information, reference.Id.Value));
@@ -263,21 +262,21 @@ public sealed partial class EmailStoreSession {
         }
     }
 
-    private void IncludeMigrationSourceDiagnostics(List<EmailStoreDiagnostic> diagnostics) {
-        var seen = new HashSet<(string, string, string?, OfficeDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)>(
+    private void IncludeMigrationSourceDiagnostics(List<EmailDiagnostic> diagnostics) {
+        var seen = new HashSet<(string, string, string?, OfficeDiagnosticSeverity, OfficeConversionLossKind)>(
             diagnostics.Select(MigrationDiagnosticKey));
-        foreach (EmailStoreDiagnostic diagnostic in Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in Diagnostics) {
             if (seen.Add(MigrationDiagnosticKey(diagnostic))) diagnostics.Add(diagnostic);
         }
     }
 
-    private static (string, string, string?, OfficeDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)
-        MigrationDiagnosticKey(EmailStoreDiagnostic diagnostic) =>
-            (diagnostic.Code, diagnostic.Message, diagnostic.Location, diagnostic.Severity, diagnostic.Disposition, diagnostic.DataLossRisk);
+    private static (string, string, string?, OfficeDiagnosticSeverity, OfficeConversionLossKind)
+        MigrationDiagnosticKey(EmailDiagnostic diagnostic) =>
+            (diagnostic.Code, diagnostic.Message, diagnostic.Location, diagnostic.Severity, diagnostic.LossKind);
 
     private static void CheckpointMigrationInterval(EmailStorePstWriter writer,
         PstConversionMappingJournal? mappings, PstConversionCheckpointState state,
-        IList<EmailStoreDiagnostic> diagnostics, EmailStorePstConversionOptions options) {
+        IList<EmailDiagnostic> diagnostics, EmailStorePstConversionOptions options) {
         if (options.CheckpointPath == null ||
             state.InspectedItems % options.CheckpointIntervalItems != 0) return;
         CommitMigrationCheckpoint(writer, mappings, state, diagnostics);
@@ -285,7 +284,7 @@ public sealed partial class EmailStoreSession {
 
     private static void CommitMigrationCheckpoint(EmailStorePstWriter writer,
         PstConversionMappingJournal? mappings, PstConversionCheckpointState state,
-        IList<EmailStoreDiagnostic> diagnostics) {
+        IList<EmailDiagnostic> diagnostics) {
         if (mappings != null) {
             state.MappingLength = mappings.FlushDurable();
             state.MappingCount = mappings.Count;
@@ -385,7 +384,7 @@ public sealed partial class EmailStoreSession {
     }
 
     private Dictionary<string, string> CreatePstFolderMap(EmailStorePstWriter writer,
-        EmailStorePstConversionOptions options, IList<EmailStoreDiagnostic> diagnostics) {
+        EmailStorePstConversionOptions options, IList<EmailDiagnostic> diagnostics) {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (EmailStoreFolderInfo folder in Folders) {
             string? builtIn = GetBuiltInDestinationFolder(writer, folder);
@@ -408,7 +407,7 @@ public sealed partial class EmailStoreSession {
                 else if (!map.TryGetValue(parentId.Value, out parent)) continue;
                 map[folder.Id.Value] = writer.CopyFolder(folder.Name, parent, folder.ContainerClass);
                 if (folder.IsSearchFolder) {
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_CONVERT_SEARCH_FOLDER_STATIC",
                         "A search folder was copied as a static folder; its dynamic search definition is not regenerated.",
                         OfficeDiagnosticSeverity.Warning, folder.Id.Value));
@@ -420,27 +419,12 @@ public sealed partial class EmailStoreSession {
 
         foreach (EmailStoreFolderInfo folder in pending) {
             map[folder.Id.Value] = writer.CopyFolder(folder.Name, writer.RootFolderId.Value, folder.ContainerClass);
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_CONVERT_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to the destination root.",
                 OfficeDiagnosticSeverity.Warning, folder.Id.Value));
         }
         return map;
-    }
-
-    private void ValidateResumedBuiltInFolderMappings(EmailStorePstWriter writer,
-        IReadOnlyDictionary<string, string> folderMap) {
-        EmailStoreFolderId root = writer.RootFolderId;
-        string deleted = writer.DeletedItemsFolderId;
-        EmailStoreFolderId search = writer.SearchRootFolderId;
-        foreach (EmailStoreFolderInfo folder in Folders) {
-            if (!folderMap.TryGetValue(folder.Id.Value, out string? mapped) ||
-                (mapped != root.Value && mapped != deleted && mapped != search.Value) ||
-                mapped == GetBuiltInDestinationFolder(writer, folder)) continue;
-            throw new InvalidDataException(
-                "The checkpoint maps an ordinary source folder to a built-in PST folder. " +
-                "Discard it with EmailStoreConverter.DeletePstConversionCheckpoint and restart the migration.");
-        }
     }
 
     private static string? GetBuiltInDestinationFolder(EmailStorePstWriter writer, EmailStoreFolderInfo folder) =>
@@ -453,7 +437,7 @@ public sealed partial class EmailStoreSession {
         };
 
     private IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> ConfigurePstMigrationFolderRoles(
-        EmailStorePstWriter writer, IReadOnlyDictionary<string, string> folderMap, List<EmailStoreDiagnostic> diagnostics) {
+        EmailStorePstWriter writer, IReadOnlyDictionary<string, string> folderMap, List<EmailDiagnostic> diagnostics) {
         var roles = new Dictionary<EmailStoreSpecialFolderKind, string>();
         foreach (EmailStoreFolderInfo folder in Folders) {
             EmailStoreSpecialFolderKind role = folder.SpecialFolderKind;
@@ -469,7 +453,7 @@ public sealed partial class EmailStoreSession {
                 roles[role] = destination;
             } else if (!diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED" && diagnostic.Location == folder.Id.Value)) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED",
                     "A native default-folder role could not be assigned in the destination PST.",
                     OfficeDiagnosticSeverity.Warning, folder.Id.Value));
             }

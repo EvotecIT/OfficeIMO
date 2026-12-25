@@ -78,7 +78,7 @@ public static class EmailContactConsolidation {
                 card.Properties.Add(property);
             }
         }
-        ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
+        EmailDiagnostic? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         if (invalid != null) throw new InvalidOperationException("Selected contact fields are invalid: " + invalid.Code + ".");
         document.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = review.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();

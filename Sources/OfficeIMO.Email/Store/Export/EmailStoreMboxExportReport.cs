@@ -6,7 +6,7 @@ public sealed class EmailStoreMboxExportReport : OfficeConversionReport {
 
     internal EmailStoreMboxExportReport(string? destinationPath, bool wasTruncated,
         IReadOnlyList<EmailStoreMboxExportEntry> entries,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         DestinationPath = destinationPath;
         WasTruncated = wasTruncated;
         Entries = entries;
@@ -34,7 +34,7 @@ public sealed class EmailStoreMboxExportReport : OfficeConversionReport {
     public IReadOnlyList<EmailStoreMboxExportEntry> Entries { get; }
 
     /// <summary>Session and destination diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Successfully appended message count.</summary>
     public int SucceededCount => Entries.Count(item => item.Succeeded);

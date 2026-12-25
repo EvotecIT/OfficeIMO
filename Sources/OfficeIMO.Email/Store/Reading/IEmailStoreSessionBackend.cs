@@ -5,7 +5,7 @@ internal interface IEmailStoreSessionBackend : IDisposable {
     string? DisplayName { get; }
     long SourceLength { get; }
     IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     IEnumerable<EmailStoreItemReference> EnumerateItems(
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken);
     EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference, CancellationToken cancellationToken);

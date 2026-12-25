@@ -17,7 +17,7 @@ public sealed partial class EmailStoreSession {
             : new HashSet<EmailStoreFolderId>(scopedFolders.Where(IsOutsideReminderDomain)
                 .Select(folder => folder.Id));
         var rows = new List<EmailStoreReminderQueueItem>();
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         bool complete = true;
         int scanned = 0;
         bool stopped = false;
@@ -42,7 +42,7 @@ public sealed partial class EmailStoreSession {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (scanned >= effective.MaxItemsScanned) {
                     complete = false;
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_SCAN_LIMIT",
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_REMINDER_SCAN_LIMIT",
                         "The reminder queue stopped at its configured item scan bound.",
                         OfficeDiagnosticSeverity.Warning));
                     stopped = true;
@@ -66,7 +66,7 @@ public sealed partial class EmailStoreSession {
                                 : EmailStoreReminderState.Pending;
                     if (rows.Count >= effective.MaxResults) {
                         complete = false;
-                        diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_RESULT_LIMIT",
+                        diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_REMINDER_RESULT_LIMIT",
                             "The reminder queue stopped at its configured result bound.",
                             OfficeDiagnosticSeverity.Warning));
                         stopped = true;
@@ -81,7 +81,7 @@ public sealed partial class EmailStoreSession {
                     (exception is InvalidDataException || exception is NotSupportedException ||
                      exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     complete = false;
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_ITEM_FAILED",
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_REMINDER_ITEM_FAILED",
                         exception.Message, OfficeDiagnosticSeverity.Error,
                         string.Concat("folder/", reference.FolderId.Value, "/item/", reference.Id.Value)));
                 }

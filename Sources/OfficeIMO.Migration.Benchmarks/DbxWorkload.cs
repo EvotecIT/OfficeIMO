@@ -160,8 +160,8 @@ internal sealed class DbxWorkload : MigrationWorkload {
             throw new InvalidDataException("The DBX attachment bytes changed.");
     }
 
-    private static void AddDiagnostics(IEnumerable<EmailStoreDiagnostic> source, List<string> result) {
-        foreach (EmailStoreDiagnostic diagnostic in source) {
+    private static void AddDiagnostics(IEnumerable<EmailDiagnostic> source, List<string> result) {
+        foreach (EmailDiagnostic diagnostic in source) {
             result.Add(diagnostic.Code + ":" + diagnostic.Severity);
             throw new InvalidDataException("DBX validation reported an unexpected diagnostic: " + diagnostic.Code);
         }

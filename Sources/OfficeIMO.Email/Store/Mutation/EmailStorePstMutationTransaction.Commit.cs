@@ -60,7 +60,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                     verificationMappings.Add(new VerificationMapping(item,
                         destinationFolder, destinationItem.Value));
                     if (item.Source?.IsOrphaned == true) {
-                        _diagnostics.Add(new EmailStoreDiagnostic(
+                        _diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and retained.",
                             OfficeDiagnosticSeverity.Information, item.Id));
@@ -314,7 +314,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             }
             if (expectedParentAvailable &&
                 string.Equals(folder.ParentId, expectedParent, StringComparison.Ordinal)) continue;
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_MUTATE_FOLDER_PARENT_RECOVERED",
                 "A source-identified system folder had an invalid parent and was attached to its canonical destination parent.",
                 OfficeDiagnosticSeverity.Warning, folder.Id));
@@ -349,7 +349,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         IDictionary<string, string> folderMap,
         IDictionary<string, string?> folderParentMap) {
         MapOrdinaryFolder(writer, folder, writer.RootFolderId.Value, folderMap, folderParentMap);
-        _diagnostics.Add(new EmailStoreDiagnostic(
+        _diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_MUTATE_FOLDER_PARENT_RECOVERED",
             "A non-root folder with a missing, self-referencing, or cyclic parent was attached to the destination root.",
             OfficeDiagnosticSeverity.Warning, folder.Id));
@@ -366,7 +366,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         if (folder.ClassificationSource == EmailStoreFolderClassificationSource.SourceIdentifier &&
             folder.SpecialFolderKind != EmailStoreSpecialFolderKind.Unknown &&
             !PstStoreWriterCore.SupportsSpecialFolderKind(folder.SpecialFolderKind)) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_MUTATE_SPECIAL_FOLDER_UNSUPPORTED",
                 "A source-identified special-folder role cannot be authored by the managed PST writer.",
                 OfficeDiagnosticSeverity.Warning, folder.Id));
@@ -374,7 +374,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         folderMap[folder.Id] = writer.CopyFolder(folder.Name, parent, folder.ContainerClass, role);
         folderParentMap[folder.Id] = parent;
         if (folder.IsSearchFolder) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_MUTATE_SEARCH_FOLDER_STATIC",
                 "A source search folder is retained as a static folder because its dynamic search definition cannot be regenerated.",
                 OfficeDiagnosticSeverity.Warning, folder.Id));
@@ -513,13 +513,13 @@ public sealed partial class EmailStorePstMutationTransaction {
         }
 
         if (mismatchedFolders > 0 || failedFolders > 0 || unexpectedFolders > 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_FAILED",
                 "One or more staged folders did not match the intended hierarchy and metadata.",
                 OfficeDiagnosticSeverity.Error, stagingPath));
         }
         if (mismatchedItems > 0 || failedItems > 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_MUTATE_VERIFY_ITEM_FAILED",
                 "One or more staged items could not be reopened with the intended semantic projection.",
                 OfficeDiagnosticSeverity.Error, stagingPath));
@@ -540,7 +540,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     private void FailOnFidelityDiagnostics() {
         CaptureSourceDiagnostics();
         if (_options.LossPolicy != OfficeLossPolicy.Fail) return;
-        EmailStoreDiagnostic[] fidelity = _diagnostics.Where(diagnostic =>
+        EmailDiagnostic[] fidelity = _diagnostics.Where(diagnostic =>
             diagnostic.Severity != OfficeDiagnosticSeverity.Information).ToArray();
         if (fidelity.Length > 0) {
             throw new InvalidOperationException(
@@ -552,7 +552,7 @@ public sealed partial class EmailStorePstMutationTransaction {
 
     private void CaptureSourceDiagnostics() {
         if (_source == null) return;
-        foreach (EmailStoreDiagnostic diagnostic in _source.Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in _source.Diagnostics) {
             if (_diagnostics.Any(existing =>
                 existing.Severity == diagnostic.Severity &&
                 string.Equals(existing.Code, diagnostic.Code, StringComparison.Ordinal) &&

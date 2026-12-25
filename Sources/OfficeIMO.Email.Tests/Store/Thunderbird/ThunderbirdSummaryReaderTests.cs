@@ -195,7 +195,7 @@ public sealed class ThunderbirdSummaryReaderTests {
         byte[] data = Encoding.UTF8.GetBytes(Header +
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
             "{1:^80 {(k^83:c)} [1(^81=First)] [2(^81=Second)] }\n");
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         var parser = new MorkParser(data, ThunderbirdSummaryReaderOptions.Defaults, diagnostics);
         parser.Parse(CancellationToken.None);
         using var cancellation = new CancellationTokenSource();

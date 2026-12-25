@@ -241,7 +241,7 @@ public static class EmailStoreItemReader {
 
     private static void AddNewStoreDiagnostics(EmailStoreSession session,
         ICollection<EmailDiagnostic> target, ref int diagnosticCursor) {
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics = session.Diagnostics;
+        IReadOnlyList<EmailDiagnostic> diagnostics = session.Diagnostics;
         while (diagnosticCursor < diagnostics.Count) {
             target.Add(EmailStoreReaderProjection.MapDiagnostic(diagnostics[diagnosticCursor++]));
         }

@@ -150,7 +150,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         string destination = Path.Combine(_root, "out");
         var progress = new FirstReport(() => source.SetLength(source.Length + 512));
 
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics = recovery
+        IReadOnlyList<EmailDiagnostic> diagnostics = recovery
             ? session.SaveRecoverableItemsAsDirectory(destination,
                 new EmailStoreRecoveryExportOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress }).NativeDiagnostics
             : session.SaveAsMessages(destination,

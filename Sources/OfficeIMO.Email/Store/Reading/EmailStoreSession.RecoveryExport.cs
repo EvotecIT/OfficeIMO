@@ -43,14 +43,14 @@ public sealed partial class EmailStoreSession {
             if (budget.Exceeded || !entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
 
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         EndDirectoryExport(bulkRead, root, diagnostics);
         bool sourceChanged = diagnostics.Count > 0;
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
             string candidate = Path.Combine(root, "officeimo-email-store-recovery.tsv");
             if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_RECOVERY_MANIFEST_EXISTS",
                     "The recovery manifest already exists and FileConflict is Fail.",
                     OfficeDiagnosticSeverity.Warning,
@@ -61,7 +61,7 @@ public sealed partial class EmailStoreSession {
                     manifestPath = candidate;
                 } catch (Exception exception) when (
                     exception is IOException || exception is UnauthorizedAccessException) {
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_RECOVERY_MANIFEST_FAILED",
                         exception.Message,
                         OfficeDiagnosticSeverity.Error,

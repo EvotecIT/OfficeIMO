@@ -12,7 +12,7 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
         IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> folderIdMap,
         IReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> itemIdMap,
         IReadOnlyList<EmailStorePstMutationOperationResult> operationResults,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourcePath = sourcePath;
         BackupPath = backupPath;
         Plan = plan;
@@ -102,7 +102,7 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
     public IReadOnlyList<EmailStorePstMutationOperationResult> OperationResults { get; }
 
     /// <summary>Combined transaction, writer, and verification diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Category-preserving Store mutation diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

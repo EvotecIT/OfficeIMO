@@ -57,7 +57,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend {
     public string? DisplayName { get; }
     public long SourceLength => _sourceLength;
     public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
 
     public EmailStoreReadResources Resources => _resources;
 
@@ -160,10 +160,10 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend {
             throw ConvertLimit(exception);
         } catch (InvalidDataException exception) when (
             exception.Message.StartsWith("EMAIL_MBOX_ENVELOPE_MISSING", StringComparison.Ordinal)) {
-            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+            _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                 "EMAIL_MBOX_ENVELOPE_MISSING",
                 "The mailbox does not begin with an mbox From separator.",
-                severity: OfficeDiagnosticSeverity.Error, disposition: EmailDiagnosticDisposition.Stopped));
+                severity: OfficeDiagnosticSeverity.Error, lossKind: OfficeConversionLossKind.Failure));
             offset = stream.Length;
         }
         if (offset != stream.Length) {
@@ -191,19 +191,10 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend {
 
     private void AddDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
-                ? OfficeDiagnosticSeverity.Error
-                : diagnostic.Severity == OfficeDiagnosticSeverity.Information
-                    ? OfficeDiagnosticSeverity.Information
-                    : OfficeDiagnosticSeverity.Warning;
             string location = diagnostic.Location == null
                 ? itemId
                 : string.Concat(itemId, "/", diagnostic.Location);
-            _diagnostics.Add(new EmailStoreDiagnostic(
-                diagnostic.Code, diagnostic.Message, severity, location,
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName,
-                diagnostic.ActualValue, diagnostic.MaximumValue, diagnostic.Disposition,
-                diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable));
+            _diagnostics.Add(diagnostic.InStore(location));
         }
     }
 

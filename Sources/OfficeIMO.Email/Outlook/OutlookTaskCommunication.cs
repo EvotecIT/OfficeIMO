@@ -46,30 +46,6 @@ public enum OutlookTaskHistoryKind {
     Assigned = 5
 }
 
-/// <summary>A validation issue found in the wire shape of a task communication.</summary>
-public sealed class OutlookTaskCommunicationValidationIssue {
-    internal OutlookTaskCommunicationValidationIssue(string code, string message, bool isError) {
-        Code = code;
-        Message = message;
-        IsError = isError;
-    }
-    /// <summary>Stable machine-readable issue code.</summary>
-    public string Code { get; }
-    /// <summary>Human-readable explanation.</summary>
-    public string Message { get; }
-    /// <summary>Whether the issue prevents a conforming task communication.</summary>
-    public bool IsError { get; }
-}
-
-/// <summary>Validation result for an Outlook task communication.</summary>
-public sealed class OutlookTaskCommunicationValidationReport {
-    internal OutlookTaskCommunicationValidationReport(IReadOnlyList<OutlookTaskCommunicationValidationIssue> issues) => Issues = issues;
-    /// <summary>Detected issues.</summary>
-    public IReadOnlyList<OutlookTaskCommunicationValidationIssue> Issues { get; }
-    /// <summary>Whether no error-level issue was detected.</summary>
-    public bool IsValid => !Issues.Any(issue => issue.IsError);
-}
-
 /// <summary>Typed task lifecycle envelope and its required embedded task payload.</summary>
 public sealed class OutlookTaskCommunication {
     /// <summary>Communication kind derived from, or written to, the message class.</summary>
@@ -91,22 +67,22 @@ public sealed class OutlookTaskCommunication {
     }
 
     /// <summary>Validates the semantic payload and the original attachment wire shape, when available.</summary>
-    public OutlookTaskCommunicationValidationReport Validate() {
-        var issues = new List<OutlookTaskCommunicationValidationIssue>();
+    public IReadOnlyList<EmailDiagnostic> Validate() {
+        var issues = new List<EmailDiagnostic>();
         if (Kind == OutlookTaskCommunicationKind.None)
-            issues.Add(new OutlookTaskCommunicationValidationIssue("TASK_COMMUNICATION_KIND_NONE", "A task communication kind is required.", true));
+            issues.Add(new EmailDiagnostic("TASK_COMMUNICATION_KIND_NONE", "A task communication kind is required.", OfficeDiagnosticSeverity.Error));
         if (EmbeddedTask == null)
-            issues.Add(new OutlookTaskCommunicationValidationIssue("TASK_COMMUNICATION_PAYLOAD_MISSING", "The first attachment does not contain an embedded task.", true));
+            issues.Add(new EmailDiagnostic("TASK_COMMUNICATION_PAYLOAD_MISSING", "The first attachment does not contain an embedded task.", OfficeDiagnosticSeverity.Error));
         else if (EmbeddedTask.Task == null || !((EmbeddedTask.MessageClass ?? "IPM.Task").StartsWith("IPM.Task", StringComparison.OrdinalIgnoreCase)))
-            issues.Add(new OutlookTaskCommunicationValidationIssue("TASK_COMMUNICATION_PAYLOAD_NOT_TASK", "The embedded payload is not an Outlook task.", true));
+            issues.Add(new EmailDiagnostic("TASK_COMMUNICATION_PAYLOAD_NOT_TASK", "The embedded payload is not an Outlook task.", OfficeDiagnosticSeverity.Error));
         if (PayloadAttachment != null) {
             if (PayloadAttachment.MapiAttachMethod != 5)
-                issues.Add(new OutlookTaskCommunicationValidationIssue("TASK_COMMUNICATION_ATTACH_METHOD", "The task payload attachment must use embedded-message method 5.", true));
+                issues.Add(new EmailDiagnostic("TASK_COMMUNICATION_ATTACH_METHOD", "The task payload attachment must use embedded-message method 5.", OfficeDiagnosticSeverity.Error));
             if (!PayloadAttachment.IsHidden)
-                issues.Add(new OutlookTaskCommunicationValidationIssue("TASK_COMMUNICATION_ATTACHMENT_VISIBLE", "The task payload attachment must be hidden.", true));
+                issues.Add(new EmailDiagnostic("TASK_COMMUNICATION_ATTACHMENT_VISIBLE", "The task payload attachment must be hidden.", OfficeDiagnosticSeverity.Error));
             if (PayloadAttachment.RenderingPosition != -1)
-                issues.Add(new OutlookTaskCommunicationValidationIssue("TASK_COMMUNICATION_RENDERING_POSITION", "The task payload attachment must use rendering position -1.", true));
+                issues.Add(new EmailDiagnostic("TASK_COMMUNICATION_RENDERING_POSITION", "The task payload attachment must use rendering position -1.", OfficeDiagnosticSeverity.Error));
         }
-        return new OutlookTaskCommunicationValidationReport(issues);
+        return issues.AsReadOnly();
     }
 }

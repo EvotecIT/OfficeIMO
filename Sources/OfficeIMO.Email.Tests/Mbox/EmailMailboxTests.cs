@@ -272,8 +272,7 @@ public sealed class EmailMailboxTests {
         EmailDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics,
             item => item.Code == "EMAIL_OUTLOOK_ITEM_EML_REPRESENTATION_MISSING");
         Assert.Equal("artifact-conversion", diagnostic.Operation);
-        Assert.Equal(EmailDataLossRisk.Confirmed, diagnostic.DataLossRisk);
-        Assert.Equal(EmailDiagnosticDisposition.Observed, diagnostic.Disposition);
+        Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         Assert.StartsWith("message[0]/", diagnostic.Location, StringComparison.Ordinal);
         Assert.False(string.IsNullOrWhiteSpace(diagnostic.SuggestedAction));
         Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);

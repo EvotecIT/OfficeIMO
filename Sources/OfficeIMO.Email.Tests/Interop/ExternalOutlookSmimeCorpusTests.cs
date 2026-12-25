@@ -64,7 +64,7 @@ public sealed class ExternalOutlookSmimeCorpusTests {
             Assert.True(nestedResult.Verification?.IsCryptographicallyValid,
                 Describe(nestedResult.Verification?.Cryptography));
             Assert.Contains(nestedResult.Diagnostics, diagnostic =>
-                diagnostic.Code == EmailSmimeDiagnosticCodes.DecryptThenVerify);
+                diagnostic.Code == EmailDiagnosticCodes.SmimeDecryptThenVerify);
             Assert.Single(nestedResult.Verification!.Cryptography!.Signers);
         }
     }
