@@ -28,7 +28,7 @@ internal static class EmailReportReader {
                 original = index;
             }
         }
-        if (reportPart == null) return ReadFailedRecipients(document);
+        if (reportPart == null) return ReadFailedRecipients(document, isReportContainer);
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
@@ -61,12 +61,14 @@ internal static class EmailReportReader {
     }
 
     // Exim bounces that predate delivery status notifications name the failed addresses in this field only.
-    private static EmailReport? ReadFailedRecipients(EmailDocument document) {
+    private static EmailReport? ReadFailedRecipients(EmailDocument document, bool isReportContainer) {
         string[] values = MimeHeaderParser.GetValues(document.Headers, "X-Failed-Recipients").ToArray();
         if (values.Length == 0 || !IsAutomaticBounce(document)) return null;
         string[] addresses = values.SelectMany(value => MimeAddressParser.ParseMany(value))
             .Select(address => EmailSmtpAddress.NormalizeValue(address.Address)).Where(address => address != null).Select(address => address!)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxGroups).ToArray();
+            // The part before "@" can differ by case alone; the domain cannot.
+            .GroupBy(address => EmailSmtpAddress.ComparisonKey(new EmailAddress(address)) ?? address, StringComparer.Ordinal)
+            .Select(group => group.First()).Take(MaxGroups).ToArray();
         if (addresses.Length == 0) return null;
         var diagnostics = new List<EmailDiagnostic>();
         if (addresses.Length == MaxGroups) {
@@ -78,6 +80,7 @@ internal static class EmailReportReader {
         EmailReportField[] fields = ToFields(document.Headers.Where(header => header.Name.Equals("X-Failed-Recipients", StringComparison.OrdinalIgnoreCase)));
         return new EmailReport(EmailReportKind.DeliveryStatus, diagnostics) {
             Source = EmailReportSource.Header,
+            IsReportContainer = isReportContainer,
             Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
             DeliveryStatus = new EmailDeliveryStatusReport {
                 Recipients = addresses.Select(address => new EmailDeliveryStatusRecipient {
@@ -91,8 +94,12 @@ internal static class EmailReportReader {
 
     // The field alone could be on any message, so the message must also look like one a mail system sent by itself.
     private static bool IsAutomaticBounce(EmailDocument document) {
-        string? automatic = MimeHeaderParser.GetValue(document.Headers, "Auto-Submitted")?.Trim();
-        if (automatic != null && !automatic.StartsWith("no", StringComparison.OrdinalIgnoreCase)) return true;
+        // RFC 3834: a keyword, which can carry comments and parameters. "no" says that a person sent the message.
+        string? automatic = MimeHeaderParser.GetValue(document.Headers, "Auto-Submitted");
+        if (automatic != null) {
+            string keyword = MimeDateParser.RemoveComments(automatic, out _).Split(';')[0].Trim();
+            if (keyword.Length > 0 && !keyword.Equals("no", StringComparison.OrdinalIgnoreCase)) return true;
+        }
         if (MimeHeaderParser.GetRawValue(document.Headers, "Return-Path")?.Trim() == "<>") return true;
         string? from = EmailSmtpAddress.SelectPortableEnvelopeAddress(document.From, document.Headers, "From")?.Address;
         return from != null && from.StartsWith("mailer-daemon@", StringComparison.OrdinalIgnoreCase);

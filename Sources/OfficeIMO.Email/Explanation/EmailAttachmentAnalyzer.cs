@@ -75,6 +75,7 @@ internal static class EmailAttachmentAnalyzer {
             findings.Gap(Area, "Attached messages were not examined.");
             (Kind program, readsAsText) = await CheckMessageBytesAsync(attachment, cancellationToken).ConfigureAwait(false);
             kind = program;
+            summary.DetectedContentType = GetContentType(kind);
         } else {
             if (attachment.Content == null && attachment.ContentSource == null) {
                 findings.Gap(Area, "The content of some attachments was not loaded, so only their names and types were checked.");
@@ -286,10 +287,13 @@ internal static class EmailAttachmentAnalyzer {
     }
 
     // The sender chooses the declared type, so a program can be declared as an attached message. An Outlook message
-    // attached to another has no bytes of its own to check.
+    // attached to another has no bytes of its own to check. A message read from EML has, so bytes that were not loaded
+    // are unknown.
     private static async Task<(Kind Program, bool ReadsAsText)> CheckMessageBytesAsync(EmailAttachment attachment,
         CancellationToken cancellationToken) {
-        if (attachment.Content == null && attachment.ContentSource == null) return (Kind.Unknown, true);
+        if (attachment.Content == null && attachment.ContentSource == null) {
+            return (Kind.Unknown, attachment.EmbeddedDocument!.Format != EmailFileFormat.Eml);
+        }
         if (attachment.HasUndecodedContent) return (Kind.Unknown, false);
         try {
             using Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false);

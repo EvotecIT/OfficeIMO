@@ -238,6 +238,18 @@ public sealed class EmailReportTests {
         EmailFinding finding = Assert.Single((await EmailExplainer.ExplainAsync(bounce)).Findings, item => item.Area == EmailExplanationArea.Report);
         Assert.Equal("X-Failed-Recipients", finding.Evidence["source"]);
 
+        // Local parts can differ by case alone, and only the domain is compared without it.
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nContent-Type: multipart/report; boundary=b\n" +
+            "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\n--b\n\nx\n--b--\n")), out EmailReport? cased));
+        Assert.Equal(new[] { "Ann@example.net", "ann@example.net" }, cased!.DeliveryStatus!.Recipients.Select(item => item.FinalRecipient!.Value));
+        Assert.True(cased.IsReportContainer);
+
+        // Neither an empty field nor "no" says that a mail system sent the message.
+        foreach (string automatic in new[] { "", "(by hand) no", "No; x=1" }) {
+            Assert.False(EmailReport.TryRead(EmailDocument.Load(Ascii("From: olga@example.com\nAuto-Submitted: " + automatic +
+                "\nX-Failed-Recipients: nobody@example.net\n" + body)), out _));
+        }
+
         // More recipients than are read must not look like the whole list.
         string many = string.Join(",\n ", Enumerable.Range(1, 10001).Select(index => "r" + index + "@example.net"));
         Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nX-Failed-Recipients: " + many + "\n" + body)), out EmailReport? cut));

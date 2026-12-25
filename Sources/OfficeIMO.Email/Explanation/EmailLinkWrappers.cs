@@ -36,7 +36,8 @@ internal static class EmailLinkWrappers {
         if (!safeLinks && link.Host is not ("urldefense.com" or "urldefense.us" or "urldefense.proofpoint.com")) return null;
 
         value = EmailLinkTarget.RemoveIgnored(value);
-        int start = value.IndexOf(':') + 1;
+        // A link without a scheme starts at its slashes; a colon further on belongs to the destination.
+        int start = EmailLinkTarget.StartsWithHost(value) ? 0 : value.IndexOf(':') + 1;
         while (start < value.Length && value[start] is '/' or '\\') start++;
         while (start < value.Length && value[start] is not ('/' or '\\' or '?' or '#')) start++;
         string rest = value.Substring(start);

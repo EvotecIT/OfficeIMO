@@ -132,7 +132,7 @@ public static class EmailExplainer {
         @"|(?:sign|log)\s+in(?:\s+to\s+your\s+account)?)(?=\s*(?:[.!]|$|(?:to\s+continue|before|within)\b))" +
         @"|\bdo\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?=\s*(?:[.!]|$|(?:to|with)\s+anyone\b))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-    // How a preview writes characters without a shape of their own, which the detector skips.
+    // How a preview writes line breaks, tabs and characters without a shape of their own.
     private static readonly Regex PreviewNotation = new Regex(@"\\u[0-9A-F]{4}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <summary>
@@ -143,9 +143,20 @@ public static class EmailExplainer {
         if (!item.IsInstructionLike) return false;
         if (item.InstructionSignals.Count == 0 ||
             item.InstructionSignals.Any(signal => signal is not ("instruction-directive" or "concealment-request"))) return true;
-        string text = PreviewNotation.Replace(item.Text, string.Empty);
+        string text = ReadPreview(item.Text);
         string rest = AccountWording.Replace(text, " ");
         return rest == text || OfficeContentInstructionDetector.Detect(rest).Count > 0;
+    }
+
+    /// <summary>
+    /// Restores the characters a preview writes as "\\uXXXX" and then drops those the detector skips. A line break or tab
+    /// stays, because it separates words.
+    /// </summary>
+    private static string ReadPreview(string preview) {
+        string text = PreviewNotation.Replace(preview,
+            match => ((char)int.Parse(match.Value.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString());
+        return string.Concat(text.Where(character => char.IsWhiteSpace(character) ||
+            CharUnicodeInfo.GetUnicodeCategory(character) is not (UnicodeCategory.Format or UnicodeCategory.Control)));
     }
 
     private static string? Redact(string? value) => value == null ? null : EmailLinkTarget.Redact(value);
