@@ -24,7 +24,7 @@ public sealed class EmailHtmlCompositionResult {
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }
 
-/// <summary>Quotes the original through the canonical untrusted HTML policy without copying attachments or loading resources.</summary>
+/// <summary>Quotes the original through the canonical untrusted HTML policy without loading resources.</summary>
 public static class EmailHtmlComposer {
     /// <summary>Creates a reply with safely encoded authored text and a bounded HTML quotation.</summary>
     public static EmailHtmlCompositionResult Reply(EmailDocument original, EmailAddress from, string text,
@@ -32,7 +32,8 @@ public static class EmailHtmlComposer {
     /// <summary>Creates a reply to all intended original recipients, with safe HTML quotation.</summary>
     public static EmailHtmlCompositionResult ReplyAll(EmailDocument original, EmailAddress from, string text,
         EmailHtmlCompositionOptions? options = null) => Compose(original, from, text, 1, options);
-    /// <summary>Creates a forward draft with safe HTML quotation and no inherited recipients or attachments.</summary>
+    /// <summary>Creates a forward draft with safe HTML quotation and no recipients. Set
+    /// <see cref="EmailCompositionOptions.IncludeAttachments"/> on <see cref="EmailHtmlCompositionOptions.Composition"/> to take the original attachments along.</summary>
     public static EmailHtmlCompositionResult Forward(EmailDocument original, EmailAddress from, string text,
         EmailHtmlCompositionOptions? options = null) => Compose(original, from, text, 2, options);
 
@@ -43,7 +44,7 @@ public static class EmailHtmlComposer {
         if (effective.MaxProjectionChars <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxProjectionChars must be positive.");
         var policy = effective.Composition ?? throw new ArgumentException("A composition policy is required.", nameof(options));
         var corePolicy = new EmailCompositionOptions { QuoteOriginal = false, MaxQuoteChars = policy.MaxQuoteChars,
-            MaxReferences = policy.MaxReferences, Date = policy.Date };
+            MaxReferences = policy.MaxReferences, Date = policy.Date, IncludeAttachments = policy.IncludeAttachments };
         foreach (string address in policy.OwnAddresses) corePolicy.OwnAddresses.Add(address);
         var composition = mode == 0 ? EmailComposer.Reply(original, from, text, corePolicy)
             : mode == 1 ? EmailComposer.ReplyAll(original, from, text, corePolicy) : EmailComposer.Forward(original, from, text, corePolicy);
@@ -81,7 +82,7 @@ public static class EmailHtmlComposer {
                 }
             }
             diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_RESOURCES_OMITTED",
-                "Resource references, resource elements, form controls and inline attachments are excluded by quotation policy."));
+                "The quotation leaves out resource references, pictures, other resource elements and form controls."));
             string quote = body?.InnerHtml ?? string.Empty;
             // Never clip markup mid-tag. A large rich quote becomes a scalar-safe text quotation.
             if (index.Truncated || quote.Length > policy.MaxQuoteChars) {

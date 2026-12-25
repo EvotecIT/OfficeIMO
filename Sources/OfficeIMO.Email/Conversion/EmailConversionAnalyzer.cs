@@ -90,6 +90,12 @@ internal static class EmailConversionAnalyzer {
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
             for (int index = 0; index < attachments.Count; index++) {
                 EmailAttachment attachment = attachments[index];
+                if (attachment.HasReplacedOriginalContent) {
+                    Add(CreateLossDiagnostic(options.LossPolicy, "EMAIL_ATTACHED_MESSAGE_CONTENT_CONFLICT",
+                        "The Content of an attached message was changed and no longer matches its EmbeddedDocument, which is what gets written. " +
+                        "Set EmbeddedDocument to null to write the Content, or Content to null to write the EmbeddedDocument.",
+                        string.Concat("attachment/", index.ToString(CultureInfo.InvariantCulture), "/content")));
+                }
                 if (targetFormat == EmailFileFormat.Eml && MimeWriter.WritesRetainedPart(attachment)) continue;
                 if (attachment.EmbeddedDocument == null) continue;
                 bool taskPayload = targetFormat != EmailFileFormat.Eml && index == 0 &&

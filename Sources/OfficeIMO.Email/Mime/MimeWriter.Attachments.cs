@@ -72,6 +72,15 @@ internal static partial class MimeWriter {
         }
     }
 
+    /// <summary>True when a message part can hold the content byte for byte: only CR LF line ends and nothing that needs encoding.</summary>
+    internal static bool CarriesMessageUnchanged(byte[] content) {
+        for (int index = 0; index < content.Length; index++) {
+            if (content[index] == '\n' && (index == 0 || content[index - 1] != '\r')) return false;
+        }
+        using var input = new MemoryStream(content, writable: false);
+        return FindMessageTransferEncoding(input, long.MaxValue) != null;
+    }
+
     /// <summary>Copies message content and gives lines that end with LF alone the CR LF that mail requires.</summary>
     private static void WriteMessageContent(Stream output, Stream input) {
         var buffer = new byte[81920];

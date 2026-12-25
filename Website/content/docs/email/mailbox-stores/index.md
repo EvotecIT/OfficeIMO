@@ -57,21 +57,19 @@ officeimo agent search-email archive.pst --query invoice --take 10
 ### C#
 
 ```csharp
-using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-Directory.CreateDirectory("messages");
-
 using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
-int index = 0;
+EmailStoreExportReport report = session.SaveAsMessages("messages");
 
-foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
-    EmailDocument message = session.ReadItem(reference).Document;
-    message.Save(Path.Combine("messages", $"{index++:D6}.eml"));
+Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Succeeded)) {
+    Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
 }
 ```
 
-Build file names from stable identifiers, not from subjects: subjects are untrusted input.
+The export makes a folder for each mailbox folder and names each file after its subject and item identifier. One damaged
+message doesn't stop the rest. Set `EmailStoreExportOptions.Format` to write MSG instead of EML.
 
 ## Read an mbox file
 
@@ -119,7 +117,7 @@ foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) {
 }
 ```
 
-The reader supports file versions 43 and 52, the defaults of release 9 and of releases 10 to 14.5. All messages come back in one folder, because Notes folders are not read yet. Encrypted databases are refused, and attachments or messages that cannot be read are listed in the diagnostics. Internet mail and its attachments were checked against public databases with file version 43. Notes rich-text mail and mail with file version 52 were only tested with generated databases so far, so compare a few messages before a large migration.
+The reader supports file versions 43 and 52, the defaults of release 9 and of releases 10 to 14.5. It also reads the optional versions 53 and 55, which were checked only on application databases. Messages come back in their Notes folders. A message that is in several folders is listed once, and `Document.Properties["Nsf:Folders"]` has all of them. Encrypted databases are refused, and attachments or messages that cannot be read are listed in the diagnostics. Internet mail and its attachments were checked against public databases with file version 43. Notes rich-text mail and mail with file version 52 were only tested with generated databases so far, so compare a few messages before a large migration.
 
 ## Convert an OST, OLM, or mbox store to PST
 

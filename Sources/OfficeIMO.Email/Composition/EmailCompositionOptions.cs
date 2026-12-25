@@ -7,6 +7,11 @@ public sealed class EmailCompositionOptions {
     public IList<string> OwnAddresses { get; } = new List<string>();
     /// <summary>Whether to append a plain-text quote. HTML quotation is supplied by the optional HTML bridge.</summary>
     public bool QuoteOriginal { get; set; } = true;
+    /// <summary>
+    /// Whether a forward takes the attachments of the original with it. Replies never do. Inline pictures become ordinary
+    /// attachments, because the quotation does not show them. Content is shared, so keep the original open until the draft is saved.
+    /// </summary>
+    public bool IncludeAttachments { get; set; }
     /// <summary>Maximum quoted UTF-16 code units; truncation preserves Unicode scalar boundaries.</summary>
     public int MaxQuoteChars { get; set; } = 256 * 1024;
     /// <summary>Maximum threading identifiers retained, including the immediate parent.</summary>
@@ -20,8 +25,9 @@ public sealed class EmailCompositionResult {
     internal EmailCompositionResult(EmailDocument document, IReadOnlyList<EmailDiagnostic> diagnostics) {
         Document = document; Diagnostics = diagnostics;
     }
-    /// <summary>Composed draft. Source headers, signatures, Bcc, MAPI metadata and attachments are not copied.</summary>
+    /// <summary>Composed draft. Source headers, signatures, Bcc and MAPI metadata are not copied, and attachments only
+    /// into a forward with <see cref="EmailCompositionOptions.IncludeAttachments"/>.</summary>
     public EmailDocument Document { get; }
-    /// <summary>Unresolved recipients, missing plain text, and bounded quotation/threading decisions.</summary>
+    /// <summary>Unresolved recipients, missing plain text, omitted attachments, and bounded quotation/threading decisions.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

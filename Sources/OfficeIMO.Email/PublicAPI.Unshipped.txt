@@ -6199,3 +6199,9 @@ static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.FolderId(this Of
 static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
 static OfficeIMO.Email.Store.EmailStoreSelectionFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreSelection!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
+OfficeIMO.Email.EmailAttachmentExtractionOptions.UseOriginalNames.get -> bool
+OfficeIMO.Email.EmailAttachmentExtractionOptions.UseOriginalNames.set -> void
+OfficeIMO.Email.EmailCompositionOptions.IncludeAttachments.get -> bool
+OfficeIMO.Email.EmailCompositionOptions.IncludeAttachments.set -> void
+static OfficeIMO.Email.EmailAttachmentExtractionOptionsFluent.UseOriginalNames(this OfficeIMO.Email.EmailAttachmentExtractionOptions! emailAttachmentExtractionOptions, bool value = true) -> OfficeIMO.Email.EmailAttachmentExtractionOptions!
+static OfficeIMO.Email.EmailCompositionOptionsFluent.IncludeAttachments(this OfficeIMO.Email.EmailCompositionOptions! emailCompositionOptions, bool value = true) -> OfficeIMO.Email.EmailCompositionOptions!
