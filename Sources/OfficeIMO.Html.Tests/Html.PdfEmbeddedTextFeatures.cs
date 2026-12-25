@@ -93,14 +93,17 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
     }
 
-    [Fact]
-    public void ReorderedLeftToRightGlyphsKeepTheirSourceText() {
-        var options = new HtmlPdfExportOptions { SystemFontFallback = false, TextShapingProvider = new SwappingProvider() };
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReorderedLeftToRightGlyphsKeepTheirSourceText(bool oneCluster) {
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false, TextShapingProvider = new SwappingProvider(oneCluster) };
         options.Fonts.Add("Swapped", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, 'A', 'B'));
         byte[] pdf = HtmlConversionDocument.Parse("<p style='margin:0;font:32px Swapped'>AB</p>").ConvertToPdfWithEvidence(options).ToBytes();
 
         Assert.Contains("/FontFile2 ", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.Equal("AB", PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
+        Assert.Contains(PdfCore.PdfDocument.Load(pdf).Render.Drawing(1).Elements, element => element is OfficeDrawingGroup { ActualText: "AB" });
     }
 
     [Fact]
@@ -151,9 +154,10 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         Put(component + 12, 20_000);
     }
 
-    private sealed class SwappingProvider : IOfficeTextShapingProvider {
+    private sealed class SwappingProvider(bool oneCluster) : IOfficeTextShapingProvider {
         public OfficeTextShapingResult? ShapeText(OfficeTextShapingRequest request) => request.Text != "AB" ? null
-            : new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(2, "B", 1, 600), new OfficeShapedGlyph(1, "A", 0, 600) });
+            : new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(3, "B", 1, 600), new OfficeShapedGlyph(2, "A", 0, 600) }, advanceAdjustments: null,
+                logicalClusterStarts: oneCluster ? new[] { 0, 0 } : null);
     }
 
     [Theory]

@@ -65,7 +65,8 @@ internal sealed class PdfCanvasGlyphRun {
     internal static bool NeedsReplacementText(string text, IReadOnlyList<OfficePlacedGlyph> glyphs) {
         if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(text)) {
             for (int index = 1; index < glyphs.Count; index++)
-                if (glyphs[index].ClusterStart < glyphs[index - 1].ClusterStart) return true;
+                if (glyphs[index].ClusterStart < glyphs[index - 1].ClusterStart
+                    || glyphs[index].TextIndex < glyphs[index - 1].TextIndex) return true;
             return false;
         }
         var infos = new PdfGlyphInfo[glyphs.Count];

@@ -65,7 +65,7 @@ public sealed partial class PdfReadPage {
             ActualTextReplayFrame frame = stack.Pop();
             OfficeDrawing parent = stack.Count > 0 ? stack.Peek().Drawing : drawing;
             if (frame.Drawing.Elements.Count == 0) return;
-            if (CanReplaceActualTextDrawing(frame.Drawing, frame.Scope.Owner.HasVisibleDrawingText, cancellationToken)) {
+            if (CanReplaceActualTextDrawing(frame.Drawing, frame.Scope.Owner, cancellationToken)) {
                 parent.AddActualTextDrawing(frame.Scope.Text, frame.Drawing,
                     frame.Scope.Owner.DrawingAnchorX, frame.Scope.Owner.DrawingAnchorY);
             } else {
@@ -74,9 +74,10 @@ public sealed partial class PdfReadPage {
         }
     }
 
-    // One text element already carries its own logical text, so text is replaced only when a line has several.
-    private static bool CanReplaceActualTextDrawing(OfficeDrawing drawing, bool hasText, CancellationToken cancellationToken) =>
-        (!hasText || drawing.Elements.Count > 1) && IsActualTextPaint(drawing, hasText, cancellationToken);
+    // One text element already carries its own logical text, so text is replaced only when a line has several or its glyphs were reordered.
+    private static bool CanReplaceActualTextDrawing(OfficeDrawing drawing, TextContentParser.MarkedContentState owner, CancellationToken cancellationToken) =>
+        (!owner.HasVisibleDrawingText || owner.HasReorderedDrawingText || drawing.Elements.Count > 1)
+        && IsActualTextPaint(drawing, owner.HasVisibleDrawingText, cancellationToken);
 
     private static bool IsActualTextPaint(OfficeDrawing drawing, bool allowText, CancellationToken cancellationToken) {
         bool hasPaint = false;
