@@ -13,7 +13,7 @@ internal readonly struct OutlookAllDayDates {
 
     internal DateTime First { get; }
     internal DateTime After { get; }
-    /// <summary>False when the start is not midnight in the zone the item names, or its rules are not readable. It can then belong to either day.</summary>
+    /// <summary>False when the start is not midnight in the zone the item names, or the rules of a zone are not readable. The item can then be on other days.</summary>
     internal bool IsCertain { get; }
 
     /// <summary>Finds the dates of an item with a start. Without a time zone the nearest midnight is the best answer.</summary>
@@ -26,10 +26,17 @@ internal readonly struct OutlookAllDayDates {
             appointment.LegacyTimeZone != null || appointment.TimeZoneStructure != null ||
             appointment.RecurrenceTimeZone != null || appointment.RecurrenceTimeZoneDefinition != null;
         // Clocks that go forward at midnight skip it, and the day then starts later.
-        bool isCertain = !namesZone || local.TimeOfDay == TimeSpan.Zero || isConverted && local.TimeOfDay < TimeSpan.FromHours(12) &&
-            start.Value.UtcTicks > 0 && ToLocal(start.Value.ToUniversalTime().AddTicks(-1), timeZone, out _).Date < local.Date;
+        bool isCertain = !namesZone || isConverted && (local.TimeOfDay == TimeSpan.Zero || local.TimeOfDay < TimeSpan.FromHours(12) &&
+            start.Value.UtcTicks > 0 && ToLocal(start.Value.ToUniversalTime().AddTicks(-1), timeZone, out _).Date < local.Date);
         DateTime first = ToNearestDate(local);
-        DateTime after = end.HasValue ? ToNearestDate(ToLocal(end.Value, AsUsable(appointment.EndTimeZone) ?? timeZone, out _)) : first;
+        DateTime after = first;
+        if (end.HasValue) {
+            // Without a zone of its own the end is in the zone of the start.
+            OutlookTimeZoneDefinition? endZone = AsUsable(appointment.EndTimeZone);
+            bool namesEndZone = appointment.EndTimeZone != null || appointment.EndTimeZoneDefinition != null;
+            after = ToNearestDate(ToLocal(end.Value, endZone ?? timeZone, out bool isEndConverted));
+            isCertain &= namesEndZone ? endZone != null && isEndConverted : !namesZone || isEndConverted;
+        }
         return new OutlookAllDayDates(first, after > first || first == DateTime.MaxValue.Date ? after : first.AddDays(1), isCertain);
     }
 

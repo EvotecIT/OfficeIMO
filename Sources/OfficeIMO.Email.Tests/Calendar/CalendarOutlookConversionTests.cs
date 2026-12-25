@@ -172,7 +172,7 @@ public sealed class CalendarOutlookConversionTests {
     }
 
     // Outlook stores an all-day item as midnight in its time zone. The last column is the time zone: its hours from UTC, or
-    // Warsaw, where summer time starts on 29 March 2026.
+    // Warsaw or London, where summer time starts on 29 March 2026.
     [Theory]
     [InlineData("2026-12-23T23:00Z", "2026-12-24T23:00Z", "2026-12-24", "2026-12-25", "Warsaw")]
     [InlineData("2026-12-25T12:00Z", "2026-12-26T12:00Z", "2026-12-26", "2026-12-27", "12")]
@@ -180,6 +180,7 @@ public sealed class CalendarOutlookConversionTests {
     [InlineData("2026-12-26T08:00Z", "2026-12-27T08:00Z", "2026-12-26", "2026-12-27", "-8")]
     [InlineData("2026-03-27T23:00Z", "2026-03-29T22:00Z", "2026-03-28", "2026-03-30", "Warsaw")]
     [InlineData("2026-10-23T22:00Z", "2026-10-25T23:00Z", "2026-10-24", "2026-10-26", "Warsaw")]
+    [InlineData("2026-03-28T00:00Z", "2026-03-29T23:00Z", "2026-03-28", "2026-03-30", "London")]
     [InlineData("2026-12-25T12:00Z", "2026-12-26T12:00Z", "2026-12-26", "2026-12-27", "")]
     [InlineData("2026-12-26T08:00Z", "2026-12-27T08:00Z", "2026-12-26", "2026-12-27", "")]
     public void AllDayAppointmentKeepsItsDateInItsTimeZone(string start, string end, string firstDay, string dayAfter, string zone) {
@@ -189,7 +190,7 @@ public sealed class CalendarOutlookConversionTests {
             var appointment = new OutlookAppointment {
                 IsAllDay = true, Start = DateTimeOffset.Parse(start, CultureInfo.InvariantCulture), End = DateTimeOffset.Parse(end, CultureInfo.InvariantCulture)
             };
-            OutlookTimeZoneRule? rule = zone.Length == 0 ? null : zone == "Warsaw" ? WarsawRule()
+            OutlookTimeZoneRule? rule = zone.Length == 0 ? null : zone == "Warsaw" ? WarsawRule() : zone == "London" ? LondonRule()
                 : new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2, BiasMinutes = -60 * int.Parse(zone, CultureInfo.InvariantCulture) };
             if (rule != null && place == "old rule") appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = rule };
             else if (rule != null) {
@@ -218,12 +219,12 @@ public sealed class CalendarOutlookConversionTests {
     }
 
     // New Zealand is 12 hours ahead in July. Its midnight is a date, any other time there can belong to two days, and a zone
-    // without rules says nothing about a time that is not midnight in UTC.
+    // without rules says nothing about the day. An end without a zone is in the zone of the start.
     [Theory]
     [InlineData("rules", "2026-07-14T12:00Z", "2026-07-15")]
     [InlineData("rules", "2026-07-14T10:00Z", null)]
     [InlineData("rules", "2026-07-14T00:00Z", null)]
-    [InlineData("name", "2026-07-14T00:00Z", "2026-07-14")]
+    [InlineData("name", "2026-07-14T00:00Z", null)]
     [InlineData("name", "2026-07-14T12:00Z", null)]
     [InlineData("old rule", "2026-07-14T12:00Z", "2026-07-15")]
     [InlineData("old rule", "2026-07-14T00:00Z", null)]
@@ -245,6 +246,23 @@ public sealed class CalendarOutlookConversionTests {
         }
         ContentLineComponent written = Assert.Single(EmailPortableContentExport.ToCalendar(Appointment(appointment)).Document.GetComponents("VEVENT"));
         Assert.Equal(IcsTemporalValue.Date(DateTime.Parse(date, CultureInfo.InvariantCulture)), written.GetTemporalValue("DTSTART"));
+        Assert.Equal(IcsTemporalValue.Date(DateTime.Parse(date, CultureInfo.InvariantCulture).AddDays(1)), written.GetTemporalValue("DTEND"));
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("unreadable")]
+    public void AllDayAppointmentIsNotWrittenWhenTheZoneOfItsEndIsNotReadable(string zone) {
+        var definition = new OutlookTimeZoneDefinition { KeyName = "New Zealand Standard Time" };
+        definition.Rules.Add(new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2, BiasMinutes = -720 });
+        var start = new DateTimeOffset(2026, 7, 14, 12, 0, 0, TimeSpan.Zero);
+        var appointment = new OutlookAppointment { IsAllDay = true, Start = start, End = start.AddDays(1), StartTimeZone = definition };
+        if (zone == "name") appointment.EndTimeZone = new OutlookTimeZoneDefinition { KeyName = "Somewhere" };
+        else appointment.EndTimeZoneDefinition = new byte[] { 1, 2, 3 };
+
+        Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(Appointment(appointment)));
+        // The page shows the stored times, because it cannot name the days.
+        Assert.Contains("14 July 2026 12:00", System.Net.WebUtility.HtmlDecode(Appointment(appointment).ToHtml()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -588,6 +606,12 @@ public sealed class CalendarOutlookConversionTests {
         EffectiveYear = 1601, Flags = 2, BiasMinutes = -60, DaylightBiasMinutes = -60,
         StandardTransition = new OutlookTimeZoneTransition(0, 10, 0, 5, 3, 0),
         DaylightTransition = new OutlookTimeZoneTransition(0, 3, 0, 5, 2, 0)
+    };
+
+    private static OutlookTimeZoneRule LondonRule() => new OutlookTimeZoneRule {
+        EffectiveYear = 1601, Flags = 2, DaylightBiasMinutes = -60,
+        StandardTransition = new OutlookTimeZoneTransition(0, 10, 0, 5, 2, 0),
+        DaylightTransition = new OutlookTimeZoneTransition(0, 3, 0, 5, 1, 0)
     };
 
     private static OutlookTimeZoneDefinition WarsawDefinition() {
