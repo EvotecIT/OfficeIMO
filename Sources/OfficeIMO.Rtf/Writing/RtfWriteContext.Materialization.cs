@@ -43,6 +43,7 @@ internal sealed partial class RtfWriteContext {
         (source.TabStops.Count == 0 && resolved.TabStops.Count > 0) ||
         (!source.TopBorder.HasAnyValue && resolved.TopBorder.HasAnyValue) || (!source.LeftBorder.HasAnyValue && resolved.LeftBorder.HasAnyValue) ||
         (!source.BottomBorder.HasAnyValue && resolved.BottomBorder.HasAnyValue) || (!source.RightBorder.HasAnyValue && resolved.RightBorder.HasAnyValue) ||
+        (!source.BetweenBorder.HasAnyValue && resolved.BetweenBorder.HasAnyValue) ||
         (!source.Frame.HasAnyValue && resolved.Frame.HasAnyValue) || (!source.LegacyNumbering.HasAnyValue && resolved.LegacyNumbering.HasAnyValue);
 
     private bool HasMaterializedParagraphSpacing(RtfParagraph source, RtfParagraph resolved, bool before) {

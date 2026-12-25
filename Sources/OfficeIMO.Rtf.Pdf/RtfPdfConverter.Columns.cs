@@ -59,16 +59,16 @@ internal static partial class RtfPdfConverter {
         double usedWidth = definitions == null ? RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720) * (count - 1)
             : section.Columns.Take(count).Select((column, index) => column.WidthTwips!.Value + (index + 1 < count ? column.SpaceAfterTwips ?? 0 : 0)).Sum(RtfPdfMapping.TwipsToPoints);
         bool fits = definitions == null ? usedWidth < pageWidth - 1D : usedWidth <= pageWidth + 0.001D;
-        if (section.Columns.Count > 0 && definitions == null || !fits || count > 12 || section.ColumnSpaceTwips < 0 ||
-            (section.Direction ?? document.Settings.Direction) == RtfTextDirection.RightToLeft) {
+        if (section.Columns.Count > 0 && definitions == null || !fits || count > 12 || section.ColumnSpaceTwips < 0) {
             AddConversionWarning(options, "SectionColumnsFlattened", "Section/Columns",
-                "Right-to-left RTF section columns, or columns without usable widths or wider than the page, were flattened to ordinary flow.", RtfConversionAction.Flattened);
+                "RTF section columns without usable widths or wider than the page were flattened to ordinary flow.", RtfConversionAction.Flattened);
             RenderBlocks(document, blocks, pdf, options, state);
             return;
         }
         var columns = new PdfCore.PdfMultiColumnOptions {
             ColumnCount = count,
             Gap = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720)),
+            RightToLeft = (section.Direction ?? document.Settings.Direction) == RtfTextDirection.RightToLeft,
             SeparatorColor = section.ColumnSeparator ? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0, 0, 0) : null,
             SeparatorWidth = global::OfficeIMO.OfficeLength.Points(section.ColumnSeparator ? 0.5 : 0)
         };

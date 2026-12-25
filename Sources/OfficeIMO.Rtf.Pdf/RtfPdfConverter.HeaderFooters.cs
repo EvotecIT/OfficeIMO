@@ -72,11 +72,16 @@ internal static partial class RtfPdfConverter {
             return _ => {
                 for (int index = 0; index < story.Paragraphs.Count; index++) {
                     RtfParagraph paragraph = story.Paragraphs[index];
+                    int framed = RenderFrame(document, story.Paragraphs, index, pdf, pageOptions, options, runningState, runningStory: true);
+                    if (framed > 0) {
+                        index += framed - 1;
+                        continue;
+                    }
                     options.CancellationToken.ThrowIfCancellationRequested();
                     RecordRunningParagraphDiagnostics(document, paragraph, options);
                     var runs = new List<PdfCore.PdfTextRun>();
                     AppendParagraphRuns(document, paragraph, runs, options, runningState, collectNotes: false,
-                        context: PdfInlineProjectionContext.RunningStory);
+                        context: PdfInlineProjectionContext.InlinePictures);
                     EnsureParagraphLineBoxStrut(document, paragraph, runs, runningState);
                     AddParagraph(document, paragraph, pdf, runs, pageOptions, options,
                         index > 0 ? story.Paragraphs[index - 1] : null, index + 1 < story.Paragraphs.Count ? story.Paragraphs[index + 1] : null);

@@ -179,7 +179,8 @@ internal static partial class RtfHtmlWriter {
             builder.Append("<span data-officeimo-rtf-list-marker=\"true\" style=\"position:absolute;inset-inline-end:100%;white-space:pre");
             AppendMarkerStyle(builder, markerFormat!, document);
             builder.Append("\">");
-            builder.Append(Encode(markerFormat!.Text + (marker!.Separator.Length > 0 ? "\u00A0\u00A0" : string.Empty)));
+            string separator = marker!.Separator.Length > 0 ? "\u00A0\u00A0" : string.Empty;
+            builder.Append(Encode(AppendMarkerPicture(builder, marker.Formatting.Level, markerFormat!, options) ? separator : markerFormat!.Text + separator));
             builder.Append("</span>");
         }
         AppendInlines(builder, paragraph.Inlines, options, document, paragraph);

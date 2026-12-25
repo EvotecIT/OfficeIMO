@@ -70,10 +70,10 @@ internal static partial class PdfWriter {
         }
 
         bool drawn = false;
-        drawn |= DrawPanelHBorder(sb, top, x, x2, y2, artifact, grid: grid);
-        drawn |= DrawPanelVBorder(sb, right, x2, y2, y, artifact, grid: grid);
-        drawn |= DrawPanelHBorder(sb, bottom, x, x2, y, artifact, grid: grid);
-        drawn |= DrawPanelVBorder(sb, left, x, y2, y, artifact, grid: grid);
+        drawn |= DrawPanelHBorder(sb, top, x, x2, y2, 1D, left, right, artifact, grid);
+        drawn |= DrawPanelVBorder(sb, right, x2, y2, y, 1D, top, bottom, artifact, grid);
+        drawn |= DrawPanelHBorder(sb, bottom, x, x2, y, -1D, left, right, artifact, grid);
+        drawn |= DrawPanelVBorder(sb, left, x, y2, y, -1D, top, bottom, artifact, grid);
         return drawn;
     }
 
@@ -95,23 +95,30 @@ internal static partial class PdfWriter {
         };
     }
 
-    private static bool DrawPanelHBorder(StringBuilder sb, PdfPanelBorder? border, double x1, double x2, double y, bool artifact = false, PaintGrid? grid = null) {
-        if (border?.Color == null || border.Width.ToPoints() <= 0) {
-            return false;
-        }
-
-        DrawHLine(sb, border.Color.Value, border.Width.ToPoints(), x1, x2, y, artifact, grid: grid);
+    // outward is the direction away from the panel. The outer lines of two double sides meet at the outer corner, the inner ones at the inner.
+    private static bool DrawPanelHBorder(StringBuilder sb, PdfPanelBorder? border, double x1, double x2, double y, double outward,
+        PdfPanelBorder? left, PdfPanelBorder? right, bool artifact, PaintGrid? grid) {
+        if (!IsRenderablePanelBorderSide(border)) return false;
+        double pair = border!.PairOffset;
+        double leftPair = GetPanelPairOffset(left);
+        double rightPair = GetPanelPairOffset(right);
+        DrawStyledHLine(sb, border.Color!.Value, border.Width.ToPoints(), border.DashStyle, x1 - leftPair, x2 + rightPair, y + outward * pair, artifact, grid: grid);
+        if (pair > 0D) DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle, x1 + leftPair, x2 - rightPair, y - outward * pair, artifact, grid: grid);
         return true;
     }
 
-    private static bool DrawPanelVBorder(StringBuilder sb, PdfPanelBorder? border, double x, double yTop, double yBottom, bool artifact = false, PaintGrid? grid = null) {
-        if (border?.Color == null || border.Width.ToPoints() <= 0) {
-            return false;
-        }
-
-        DrawVLine(sb, border.Color.Value, border.Width.ToPoints(), x, yTop, yBottom, artifact, grid: grid);
+    private static bool DrawPanelVBorder(StringBuilder sb, PdfPanelBorder? border, double x, double yTop, double yBottom, double outward,
+        PdfPanelBorder? top, PdfPanelBorder? bottom, bool artifact, PaintGrid? grid) {
+        if (!IsRenderablePanelBorderSide(border)) return false;
+        double pair = border!.PairOffset;
+        double topPair = GetPanelPairOffset(top);
+        double bottomPair = GetPanelPairOffset(bottom);
+        DrawStyledVLine(sb, border.Color!.Value, border.Width.ToPoints(), border.DashStyle, x + outward * pair, yTop + topPair, yBottom - bottomPair, artifact, grid: grid);
+        if (pair > 0D) DrawStyledVLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle, x - outward * pair, yTop - topPair, yBottom + bottomPair, artifact, grid: grid);
         return true;
     }
+
+    private static double GetPanelPairOffset(PdfPanelBorder? side) => IsRenderablePanelBorderSide(side) ? side!.PairOffset : 0D;
 
     private static void DrawRectangle(StringBuilder sb, global::OfficeIMO.OfficeColor? fillColor, global::OfficeIMO.OfficeColor? strokeColor, double strokeWidth, OfficeIMO.Drawing.OfficeStrokeDashStyle strokeDashStyle, OfficeIMO.Drawing.OfficeStrokeLineCap? strokeLineCap, OfficeIMO.Drawing.OfficeStrokeLineJoin? strokeLineJoin, double x, double y, double w, double h) {
         if (!fillColor.HasValue && (!strokeColor.HasValue || strokeWidth <= 0)) {

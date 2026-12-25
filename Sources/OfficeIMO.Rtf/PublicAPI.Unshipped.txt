@@ -778,6 +778,8 @@ OfficeIMO.Rtf.RtfListLevel.Numbers.set -> void
 OfficeIMO.Rtf.RtfListLevel.PictureIndex.get -> int?
 OfficeIMO.Rtf.RtfListLevel.PictureIndex.set -> void
 OfficeIMO.Rtf.RtfListLevel.PictureNoSize.get -> bool
+OfficeIMO.Rtf.RtfListLevel.Picture.get -> OfficeIMO.Rtf.RtfImage?
+OfficeIMO.Rtf.RtfListLevel.Picture.set -> void
 OfficeIMO.Rtf.RtfListLevel.PictureNoSize.set -> void
 OfficeIMO.Rtf.RtfListLevel.RtfListLevel(int levelIndex, OfficeIMO.Rtf.RtfListKind kind = OfficeIMO.Rtf.RtfListKind.Decimal) -> void
 OfficeIMO.Rtf.RtfListLevel.Space.get -> OfficeIMO.OfficeLength?
@@ -1108,6 +1110,7 @@ OfficeIMO.Rtf.RtfParagraph.AutoHyphenation.get -> bool?
 OfficeIMO.Rtf.RtfParagraph.AutoHyphenation.set -> void
 OfficeIMO.Rtf.RtfParagraph.BackgroundColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Rtf.RtfParagraph.BackgroundColor.set -> void
+OfficeIMO.Rtf.RtfParagraph.BetweenBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
 OfficeIMO.Rtf.RtfParagraph.BottomBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
 OfficeIMO.Rtf.RtfParagraph.ClearListText() -> OfficeIMO.Rtf.RtfParagraph!
 OfficeIMO.Rtf.RtfParagraph.ContextualSpacing.get -> bool?
@@ -1195,6 +1198,7 @@ OfficeIMO.Rtf.RtfParagraphBorder.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Rtf.RtfParagraphBorder.Width.set -> void
 OfficeIMO.Rtf.RtfParagraphBorderFluent
 OfficeIMO.Rtf.RtfParagraphBorderSide
+OfficeIMO.Rtf.RtfParagraphBorderSide.Between = 4 -> OfficeIMO.Rtf.RtfParagraphBorderSide
 OfficeIMO.Rtf.RtfParagraphBorderSide.Bottom = 2 -> OfficeIMO.Rtf.RtfParagraphBorderSide
 OfficeIMO.Rtf.RtfParagraphBorderSide.Left = 1 -> OfficeIMO.Rtf.RtfParagraphBorderSide
 OfficeIMO.Rtf.RtfParagraphBorderSide.Right = 3 -> OfficeIMO.Rtf.RtfParagraphBorderSide
@@ -1485,6 +1489,7 @@ OfficeIMO.Rtf.RtfStyle.BasedOnStyleId.get -> int?
 OfficeIMO.Rtf.RtfStyle.BasedOnStyleId.set -> void
 OfficeIMO.Rtf.RtfStyle.Bold.get -> bool?
 OfficeIMO.Rtf.RtfStyle.Bold.set -> void
+OfficeIMO.Rtf.RtfStyle.BetweenBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
 OfficeIMO.Rtf.RtfStyle.BottomBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
 OfficeIMO.Rtf.RtfStyle.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Rtf.RtfStyle.Color.set -> void
@@ -2065,6 +2070,8 @@ static OfficeIMO.Rtf.RtfListLevelFluent.NumberFormat(this OfficeIMO.Rtf.RtfListL
 static OfficeIMO.Rtf.RtfListLevelFluent.NumberFormatN(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, int? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.Numbers(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, string? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.PictureIndex(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, int? value) -> OfficeIMO.Rtf.RtfListLevel!
+static OfficeIMO.Rtf.RtfListLevelFluent.Picture(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.Rtf.RtfImage? value) -> OfficeIMO.Rtf.RtfListLevel!
+static OfficeIMO.Rtf.RtfListLevelFluent.Picture(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, System.Action<OfficeIMO.Rtf.RtfImage!>! configure) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.PictureNoSize(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, bool value = true) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.Space(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.StartAt(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, int? value) -> OfficeIMO.Rtf.RtfListLevel!
@@ -2193,6 +2200,7 @@ static OfficeIMO.Rtf.RtfParagraphFluent.AutoHyphenation(this OfficeIMO.Rtf.RtfPa
 static OfficeIMO.Rtf.RtfParagraphFluent.BackgroundColor(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeColor? value) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.BackgroundColorIndex(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, int? colorIndex) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.Border(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.Rtf.RtfParagraphBorderSide side, OfficeIMO.Rtf.RtfBorderStyle style, OfficeIMO.OfficeLength? width = null, int? colorIndex = null) -> OfficeIMO.Rtf.RtfParagraph!
+static OfficeIMO.Rtf.RtfParagraphFluent.BetweenBorder(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.BottomBorder(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.ContextualSpacing(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, bool? enabled = true) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.DirectAlignment(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Rtf.RtfParagraph!
@@ -2368,6 +2376,7 @@ static OfficeIMO.Rtf.RtfStyleFluent.BackgroundColor(this OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.BasedOnStyleId(this OfficeIMO.Rtf.RtfStyle! rtfStyle, int? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Bold(this OfficeIMO.Rtf.RtfStyle! rtfStyle, bool? value = true) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Border(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.Rtf.RtfParagraphBorderSide side, OfficeIMO.Rtf.RtfBorderStyle style, OfficeIMO.OfficeLength? width = null, int? colorIndex = null) -> OfficeIMO.Rtf.RtfStyle!
+static OfficeIMO.Rtf.RtfStyleFluent.BetweenBorder(this OfficeIMO.Rtf.RtfStyle! rtfStyle, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.BottomBorder(this OfficeIMO.Rtf.RtfStyle! rtfStyle, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Color(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Compose(this OfficeIMO.Rtf.RtfStyle! rtfStyle, bool value = true) -> OfficeIMO.Rtf.RtfStyle!

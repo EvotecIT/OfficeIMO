@@ -332,7 +332,7 @@ public class RtfPdfConverterTests {
         run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.CapsStyle = RtfCapsStyle.SmallCaps;
         run.CharacterScalePercent = 80;
-        run.Outline = true;
+        run.Emboss = true;
         run.LanguageId = 1045;
         run.RevisionKind = RtfRevisionKind.Inserted;
 

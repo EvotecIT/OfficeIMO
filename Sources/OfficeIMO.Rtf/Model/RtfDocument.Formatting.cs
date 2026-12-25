@@ -57,6 +57,7 @@ public sealed partial class RtfDocument {
             InheritBorder(result.LeftBorder, style.LeftBorder);
             InheritBorder(result.BottomBorder, style.BottomBorder);
             InheritBorder(result.RightBorder, style.RightBorder);
+            InheritBorder(result.BetweenBorder, style.BetweenBorder);
             if (!result.Frame.HasAnyValue) result.Frame.CopyFrom(style.Frame);
             if (!result.LegacyNumbering.HasAnyValue) result.LegacyNumbering.CopyFrom(style.LegacyNumbering);
         }

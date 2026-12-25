@@ -442,27 +442,27 @@ internal static partial class RtfSemanticReader {
                     _pendingCellProperties.TextFlow = RtfTableCellTextFlow.TopToBottomRightToLeftVertical;
                     return true;
                 case "clbrdrt":
-                    state.CurrentParagraphBorderSide = null;
+                    state.CurrentParagraphBorderSides = null;
                     BeginPendingCellBorder(RtfTableCellBorderSide.Top);
                     return true;
                 case "clbrdrl":
-                    state.CurrentParagraphBorderSide = null;
+                    state.CurrentParagraphBorderSides = null;
                     BeginPendingCellBorder(RtfTableCellBorderSide.Left);
                     return true;
                 case "clbrdrb":
-                    state.CurrentParagraphBorderSide = null;
+                    state.CurrentParagraphBorderSides = null;
                     BeginPendingCellBorder(RtfTableCellBorderSide.Bottom);
                     return true;
                 case "clbrdrr":
-                    state.CurrentParagraphBorderSide = null;
+                    state.CurrentParagraphBorderSides = null;
                     BeginPendingCellBorder(RtfTableCellBorderSide.Right);
                     return true;
                 case "cldglu":
-                    state.CurrentParagraphBorderSide = null;
+                    state.CurrentParagraphBorderSides = null;
                     BeginPendingCellBorder(RtfTableCellBorderSide.TopLeftToBottomRight);
                     return true;
                 case "cldgll":
-                    state.CurrentParagraphBorderSide = null;
+                    state.CurrentParagraphBorderSides = null;
                     BeginPendingCellBorder(RtfTableCellBorderSide.TopRightToBottomLeft);
                     return true;
                 case "cellx":

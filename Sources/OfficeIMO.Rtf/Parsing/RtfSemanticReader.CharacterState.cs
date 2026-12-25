@@ -85,13 +85,14 @@ internal static partial class RtfSemanticReader {
         public int? ShadingForegroundColorIndex { get; set; }
         public int? ShadingPatternPercent { get; set; }
         public RtfShadingPattern ShadingPattern { get; set; } = RtfShadingPattern.None;
-        public RtfParagraphBorderSide? CurrentParagraphBorderSide { get; set; }
+        public IReadOnlyList<RtfParagraphBorderSide>? CurrentParagraphBorderSides { get; set; }
 
         public RtfPageBorderSide? CurrentPageBorderSide { get; set; }
         public RtfParagraphBorder TopBorder { get; } = new RtfParagraphBorder();
         public RtfParagraphBorder LeftBorder { get; } = new RtfParagraphBorder();
         public RtfParagraphBorder BottomBorder { get; } = new RtfParagraphBorder();
         public RtfParagraphBorder RightBorder { get; } = new RtfParagraphBorder();
+        public RtfParagraphBorder BetweenBorder { get; } = new RtfParagraphBorder();
         public bool PageBreakBefore { get => DirectPageBreakBefore ?? false; set => DirectPageBreakBefore = value; }
 
         /// <summary>Authored PageBreakBefore override. Null inherits from the selected style; an explicit default clears that style value.</summary>
@@ -189,7 +190,7 @@ internal static partial class RtfSemanticReader {
                 ShadingForegroundColorIndex = ShadingForegroundColorIndex,
                 ShadingPatternPercent = ShadingPatternPercent,
                 ShadingPattern = ShadingPattern,
-                CurrentParagraphBorderSide = CurrentParagraphBorderSide,
+                CurrentParagraphBorderSides = CurrentParagraphBorderSides,
                 CurrentPageBorderSide = CurrentPageBorderSide,
                 DirectPageBreakBefore = DirectPageBreakBefore,
                 DirectKeepWithNext = DirectKeepWithNext,
@@ -224,6 +225,7 @@ internal static partial class RtfSemanticReader {
             CopyBorder(LeftBorder, clone.LeftBorder);
             CopyBorder(BottomBorder, clone.BottomBorder);
             CopyBorder(RightBorder, clone.RightBorder);
+            CopyBorder(BetweenBorder, clone.BetweenBorder);
             return clone;
         }
 
@@ -298,12 +300,13 @@ internal static partial class RtfSemanticReader {
             ShadingForegroundColorIndex = null;
             ShadingPatternPercent = null;
             ShadingPattern = RtfShadingPattern.None;
-            CurrentParagraphBorderSide = null;
+            CurrentParagraphBorderSides = null;
             CurrentPageBorderSide = null;
             ClearBorder(TopBorder);
             ClearBorder(LeftBorder);
             ClearBorder(BottomBorder);
             ClearBorder(RightBorder);
+            ClearBorder(BetweenBorder);
             DirectPageBreakBefore = null;
             DirectKeepWithNext = null;
             DirectKeepLinesTogether = null;
@@ -335,13 +338,18 @@ internal static partial class RtfSemanticReader {
                     return LeftBorder;
                 case RtfParagraphBorderSide.Bottom:
                     return BottomBorder;
+                case RtfParagraphBorderSide.Between:
+                    return BetweenBorder;
                 default:
                     return RightBorder;
             }
         }
 
-        public RtfParagraphBorder? GetCurrentParagraphBorder() {
-            return CurrentParagraphBorderSide.HasValue ? GetParagraphBorder(CurrentParagraphBorderSide.Value) : null;
+        /// <summary>Applies one border control to the side it follows, or to all four after a box control.</summary>
+        public bool UpdateCurrentParagraphBorders(Action<RtfParagraphBorder> update) {
+            if (CurrentParagraphBorderSides == null) return false;
+            foreach (RtfParagraphBorderSide side in CurrentParagraphBorderSides) update(GetParagraphBorder(side));
+            return true;
         }
 
         private static void CopyBorder(RtfParagraphBorder source, RtfParagraphBorder destination) {

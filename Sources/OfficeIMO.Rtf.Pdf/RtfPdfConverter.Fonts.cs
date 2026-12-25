@@ -229,7 +229,7 @@ internal static partial class RtfPdfConverter {
                 var storyNumbering = new RtfListNumbering(document);
                 foreach (RtfParagraph paragraph in story.Paragraphs)
                     CollectReferencedFontIds(document, paragraph, options, fontIds, text, storyNumbering,
-                        context: PdfInlineProjectionContext.RunningStory);
+                        context: PdfInlineProjectionContext.InlinePictures);
             }
 
             void CollectStories(RtfPageSetup setup, IReadOnlyList<RtfHeaderFooter> declarations) {
@@ -257,10 +257,8 @@ internal static partial class RtfPdfConverter {
                     splitBodyParagraph: !inTableCell);
             } else if (block is RtfTable table && options.Includes(RtfPdfContent.Tables)) {
                 if (inTableCell) {
-                    // Nested tables paint plain text in the default family;
-                    // source run fonts and note bodies are not projected.
+                    // Where a nested table cannot be laid out, its plain text is painted in the default family.
                     CollectFlattenedTableText(table, text);
-                    continue;
                 }
                 foreach (IReadOnlyList<RtfTableGridCell> row in RtfTableGrid.Create(table).Rows) {
                     foreach (RtfTableGridCell cell in row) {
@@ -338,7 +336,7 @@ internal static partial class RtfPdfConverter {
                 case RtfShape shape:
                     AddPlain(shape.ToPlainText());
                     break;
-                case RtfImage image when context == PdfInlineProjectionContext.RunningStory:
+                case RtfImage image when context == PdfInlineProjectionContext.InlinePictures:
                     PdfCore.PdfTextRun? prepared = PrepareRunningInlineImage(image, options, paragraph, inlineIndex);
                     if (prepared != null) runs.Add(prepared);
                     break;

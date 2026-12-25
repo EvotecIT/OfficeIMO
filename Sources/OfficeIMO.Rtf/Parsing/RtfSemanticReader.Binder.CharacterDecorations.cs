@@ -61,7 +61,7 @@ internal static partial class RtfSemanticReader {
 
         private void BeginCharacterBorder(CharacterState state) {
             state.CurrentCharacterBorderActive = true;
-            state.CurrentParagraphBorderSide = null;
+            state.CurrentParagraphBorderSides = null;
             state.CurrentPageBorderSide = null;
             _currentRowBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;

@@ -2790,7 +2790,13 @@ static OfficeIMO.Pdf.PdfLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Pdf.PdfLo
 *REMOVED*static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingY(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
 OfficeIMO.Pdf.PdfElementBuilder.Padding(OfficeIMO.OfficeInsets padding) -> OfficeIMO.Pdf.PdfElementBuilder!
 OfficeIMO.Pdf.PdfPanelStyle.Padding.get -> OfficeIMO.OfficeInsets
+OfficeIMO.Pdf.PdfPanelBorder.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle
+OfficeIMO.Pdf.PdfPanelBorder.DashStyle.set -> void
+OfficeIMO.Pdf.PdfPanelBorder.LineStyle.get -> OfficeIMO.Pdf.PdfCellBorderLineStyle
+OfficeIMO.Pdf.PdfPanelBorder.LineStyle.set -> void
 OfficeIMO.Pdf.PdfPanelStyle.Padding.set -> void
+static OfficeIMO.Pdf.PdfPanelBorderFluent.DashStyle(this OfficeIMO.Pdf.PdfPanelBorder! pdfPanelBorder, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Pdf.PdfPanelBorder!
+static OfficeIMO.Pdf.PdfPanelBorderFluent.LineStyle(this OfficeIMO.Pdf.PdfPanelBorder! pdfPanelBorder, OfficeIMO.Pdf.PdfCellBorderLineStyle value) -> OfficeIMO.Pdf.PdfPanelBorder!
 static OfficeIMO.Pdf.PdfPanelStyleFluent.Padding(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeInsets value) -> OfficeIMO.Pdf.PdfPanelStyle!
 OfficeIMO.Pdf.PdfTextPreflight
 static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeAdvancedLayout(string! text, byte[]? fontData = null, string! source = "", string? fontName = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextShapingDiagnostic!>!

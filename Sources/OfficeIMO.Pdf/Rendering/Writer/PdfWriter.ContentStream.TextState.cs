@@ -33,7 +33,7 @@ internal sealed partial class ContentStreamBuilder {
         internal bool _lastNumberPrecise;
         // Made on first use: most builders write an operator or two and never encode glyph codes.
         internal int[] _codeBuffer = Array.Empty<int>();
-        internal bool _syntheticBold, _syntheticWeightScope;
+        internal bool _syntheticBold, _syntheticWeightScope, _outlined;
         internal int _textObjectStart;
         internal OfficeColor _textEntryFillColor = OfficeColor.Black;
         internal int _textEntryRenderingMode;
@@ -55,7 +55,7 @@ internal sealed partial class ContentStreamBuilder {
             _showFontSize = 0; _lastNumber = 0;
             _penOffset = 0; _gridPosition = 0; _gridDrift = 0; _gridStart = 0; _gridStartLayout = 0; _paintedFontSize = 0; _onGrid = false; _gridAfterSpace = false; _gridRestart = false; _gridPlacement = null;
             _lastNumberPrecise = false;
-            _syntheticBold = false; _syntheticWeightScope = false;
+            _syntheticBold = false; _syntheticWeightScope = false; _outlined = false;
             _textObjectStart = 0;
             _textEntryFillColor = OfficeColor.Black;
             _textEntryRenderingMode = 0;

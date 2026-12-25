@@ -47,6 +47,18 @@ internal static partial class RtfHtmlReader {
                 overrides.Add(listOverride);
             }
 
+            foreach (RtfListLevel level in definitions.SelectMany(item => item.Levels)
+                .Concat(overrides.SelectMany(item => item.LevelOverrides).Select(item => item.Formatting).OfType<RtfListLevel>())) {
+                if (!level.PictureIndex.HasValue) continue;
+                string prefix = "picture." + level.PictureIndex.Value.ToString(CultureInfo.InvariantCulture);
+                byte[] data = DecodeBytes(ReadString(values, prefix + ".data"));
+                if (data.Length == 0) continue;
+                level.Picture = new RtfImage(ParseImageFormat(ReadString(values, prefix + ".format")), data) {
+                    DesiredWidthTwips = ReadInt(values, prefix + ".width"),
+                    DesiredHeightTwips = ReadInt(values, prefix + ".height")
+                };
+            }
+
             if (definitions.Count > 0) {
                 _document.ReplaceListDefinitions(definitions);
             }

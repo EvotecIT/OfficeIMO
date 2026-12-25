@@ -77,6 +77,7 @@ public static partial class WordRtfConverterExtensions {
         }
 
         WriteParagraphDirection(flow, direction);
+        WriteParagraphFrame(flow, source.Frame);
 
         if (source.SpaceBeforeTwips.HasValue) {
             destination.SpacingBefore= ((source.SpaceBeforeTwips.Value) is { } wordLength4961 ? global::OfficeIMO.OfficeLength.Points((wordLength4961) / 20D) : (global::OfficeIMO.OfficeLength?)null);

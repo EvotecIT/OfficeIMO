@@ -29,6 +29,7 @@ public static partial class WordRtfConverterExtensions {
         CopyParagraphBorder(source.Borders.LeftStyle, source.Borders.LeftSize, source.Borders.LeftSpace, source.Borders.LeftColorValue, destination.LeftBorder, document);
         CopyParagraphBorder(source.Borders.BottomStyle, source.Borders.BottomSize, source.Borders.BottomSpace, source.Borders.BottomColorValue, destination.BottomBorder, document);
         CopyParagraphBorder(source.Borders.RightStyle, source.Borders.RightSize, source.Borders.RightSpace, source.Borders.RightColorValue, destination.RightBorder, document);
+        CopyWordBorder(source.Borders.Edge("between"), destination.BetweenBorder, source._document, document);
     }
 
     private static void CopyParagraphBorder(WordBorderStyle? style, OfficeLength? width, OfficeLength? space, string? colorHex, RtfParagraphBorder destination, RtfDocument document) {
@@ -84,6 +85,10 @@ public static partial class WordRtfConverterExtensions {
         ApplyParagraphBorder(source.LeftBorder, style => destination.Borders.LeftStyle = style, width => destination.Borders.LeftSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.LeftSpace = space, color => destination.Borders.LeftColorValue = color, document);
         ApplyParagraphBorder(source.BottomBorder, style => destination.Borders.BottomStyle = style, width => destination.Borders.BottomSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.BottomSpace = space, color => destination.Borders.BottomColorValue = color, document);
         ApplyParagraphBorder(source.RightBorder, style => destination.Borders.RightStyle = style, width => destination.Borders.RightSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.RightSpace = space, color => destination.Borders.RightColorValue = color, document);
+        if (source.BetweenBorder.HasAnyValue) {
+            OfficeXmlNode borders = GetOrAddParagraphProperties(destination).GetOrAddChild(WordXml.W, "pBdr", WPPrView.Order);
+            borders.Append(CreateWordParagraphBorder(borders, "between", source.BetweenBorder, document));
+        }
     }
 
     private static void CopyParagraphShadingPattern(WordShadingPattern? source, RtfParagraph destination) {

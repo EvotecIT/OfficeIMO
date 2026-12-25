@@ -42,106 +42,71 @@ public class RtfFrameLossDiagnosticTests {
     }
 
     [Theory]
-    [InlineData("body")]
-    [InlineData("table")]
-    [InlineData("footnote")]
-    [InlineData("endnote")]
-    [InlineData("header")]
-    [InlineData("footer")]
-    public void EffectiveFrameLossIsReportedByDirectAndBridgeRoutesWithoutChangingSource(string story) {
+    [InlineData("body", false)]
+    [InlineData("header", false)]
+    [InlineData("footer", false)]
+    [InlineData("table", true)]
+    [InlineData("footnote", true)]
+    [InlineData("endnote", true)]
+    public void PdfPlacesFramesAndReportsThoseItCannotPosition(string story, bool flattened) {
         RtfDocument source = RtfDocument.Create();
-        source.AddStyle(7, "Positioned").Frame.Size(OfficeLength.Points(180)).Position(horizontalOffset: OfficeLength.Points(72), verticalOffset: OfficeLength.Points(36));
+        source.AddStyle(7, "Positioned").Frame.Size(OfficeLength.Points(180)).Position(horizontalOffset: OfficeLength.Points(216), verticalOffset: OfficeLength.Points(36));
         source.AddParagraph("BODY");
-        RtfParagraph framed = AddParagraph(source, story);
-        framed.Style(7).AddText("FRAMEDMARKER");
+        AddParagraph(source, story).Style(7).AddText("FRAMEDMARKER");
         string original = source.ToRtf();
 
-        PdfCore.PdfDocumentConversionResult direct = source.ConvertToPdfWithEvidence();
-        PdfCore.PdfConversionWarning directWarning = Assert.Single(direct.Warnings,
-            warning => warning.Code == "ParagraphFrameFlattened");
-        Assert.Equal(OfficeConversionLossKind.Approximation, directWarning.LossKind);
-        Assert.True(direct.HasLoss);
-        Assert.ThrowsAny<OfficeConversionException>(() => direct.ThrowIfLoss());
-        Assert.Contains("FRAMEDMARKER", PdfCore.PdfReadDocument.Open(direct.ToBytes(),
-            new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).ExtractText(), StringComparison.Ordinal);
+        PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence();
 
-        RtfConversionResult<WordDocument> bridge = source.ConvertToWordWithEvidence();
-        using WordDocument word = bridge.Value;
-        if (story is "header" or "footer") {
-            WordHeaderFooter runningStory = story == "header"
-                ? Assert.IsType<WordHeader>(word.PageSetup.GetHeader(OfficeHeaderFooterKind.Default))
-                : Assert.IsType<WordFooter>(word.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
-            Assert.Contains("FRAMEDMARKER", string.Concat(runningStory.Paragraphs.Select(item => item.Text)), StringComparison.Ordinal);
-            var section = Assert.Single(word.Sections);
-            Assert.False(section.PageSetup.DifferentFirstPage);
-            string relationshipId = story == "header"
-                ? Assert.Single(WordPartXml.SectionProperties(section).Elements<W.HeaderReference>(),
-                    reference => reference.Type?.Value == W.HeaderFooterValues.Default).Id!.Value!
-                : Assert.Single(WordPartXml.SectionProperties(section).Elements<W.FooterReference>(),
-                    reference => reference.Type?.Value == W.HeaderFooterValues.Default).Id!.Value!;
-            var part = WordPackageXml.OpenSaved(word).MainDocumentPart!.GetPartById(relationshipId);
-            string nativeText = part switch {
-                DocumentFormat.OpenXml.Packaging.HeaderPart header => header.Header!.InnerText,
-                DocumentFormat.OpenXml.Packaging.FooterPart footer => footer.Footer!.InnerText,
-                _ => throw new InvalidOperationException("The running-story reference must resolve to its native part.")
-            };
-            Assert.Contains("FRAMEDMARKER", nativeText, StringComparison.Ordinal);
-        }
-        RtfConversionDiagnostic bridgeWarning = Assert.Single(bridge.Report.NativeDiagnostics,
-            diagnostic => diagnostic.Code == "RtfWordParagraphFramesFlattened");
-        Assert.Equal(RtfConversionAction.Flattened, bridgeWarning.Action);
-        Assert.Equal(1, bridgeWarning.Count);
-        Assert.True(bridge.HasLoss);
-        Assert.Throws<RtfConversionLossException>(() => bridge.ThrowIfLoss());
-        using var output = new MemoryStream();
-        PdfCore.PdfSaveResult saved = word.ConvertToPdfWithEvidence().WithSourceConversionReport(bridge.Report).Save(output);
-        Assert.True(saved.Succeeded);
-        Assert.True(saved.HasLoss);
-        Assert.Contains(saved.ConversionDiagnostics, diagnostic => diagnostic.Code == "RtfWordParagraphFramesFlattened" &&
-            diagnostic.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.Throws<RtfConversionLossException>(() => saved.ThrowIfLoss());
-        byte[] savedPdf = output.ToArray();
-        Assert.Contains("FRAMEDMARKER", PdfCore.PdfReadDocument.Open(savedPdf,
-            new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).ExtractText(), StringComparison.Ordinal);
-        if (story is "header" or "footer") {
-            // Running stories are tagged pagination artifacts. Ordinary text
-            // extraction excludes them; that is not evidence of missing paint.
-            Assert.DoesNotContain("FRAMEDMARKER", PdfCore.PdfReadDocument.Open(savedPdf).ExtractText(), StringComparison.Ordinal);
-        }
+        Assert.Equal(flattened ? 1 : 0, result.Warnings.Count(warning => warning.Code == "ParagraphFrameFlattened"));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        var word = Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), item => item.Text == "FRAMEDMARKER");
+        // The offset counts from the column, which starts at the one-inch margin.
+        if (!flattened) Assert.Equal(288D, word.BoundingBox.Left, 0);
         Assert.Equal(original, source.ToRtf());
-        Assert.False(framed.Frame.HasAnyValue);
     }
 
-    [Fact]
-    public void FrameWarningsAreScopedToEachConversionAndDirectSaveReport() {
+    [Theory]
+    [InlineData("", 150)]
+    [InlineData(@"\pvpg\posy3000\phpg\posx3000", 150)]
+    [InlineData(@"\nowrap\absh30000\phpg\posx30000", 1)]
+    [InlineData(@"\absh30000\posx2147483647\posy2147483647", 1)]
+    public void FramesLargerThanThePageStillExportAndKeepTheirText(string frame, int lines) {
+        string text = string.Join(@"\par ", Enumerable.Range(1, lines).Select(line => "LINE" + line));
+        RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi\pard\absw4000" + frame + " " + text + @"\par\pard BODY\par}");
+
+        PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence();
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        string[] words = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToArray();
+        Assert.Contains("BODY", words);
+        if (lines == 1) return;
+        Assert.Equal(lines, words.Count(word => word.StartsWith("LINE", StringComparison.Ordinal)));
+        Assert.Single(result.Warnings, warning => warning.Code == "ParagraphFrameFlattened");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FramesSurviveTheWayThroughWord(bool inStyle) {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("FRAMEDMARKER").Frame.WidthTwips = 3600;
-        var options = new RtfPdfExportOptions();
-        for (int index = 0; index < 2; index++) {
-            using var output = new MemoryStream();
-            PdfCore.PdfSaveResult saved = source.ConvertToPdfWithEvidence(options).Save(output);
-            Assert.Single(saved.Warnings, warning => warning.Code == "ParagraphFrameFlattened");
-            Assert.True(saved.HasLoss);
-            Assert.Contains("FRAMEDMARKER", PdfCore.PdfReadDocument.Open(output.ToArray()).ExtractText(), StringComparison.Ordinal);
+        RtfParagraph paragraph = source.AddParagraph("FRAMEDMARKER");
+        RtfParagraphFrame frame = paragraph.Frame;
+        if (inStyle) {
+            frame = source.AddStyle(7, "Positioned").Frame;
+            paragraph.Style(7);
         }
-        RtfDocument plain = RtfDocument.Create();
-        plain.AddParagraph("PLAINMARKER");
-        Assert.DoesNotContain(plain.ConvertToPdfWithEvidence(options).Warnings, warning => warning.Code == "ParagraphFrameFlattened");
-        var wordResult = plain.ConvertToWordWithEvidence();
-        wordResult.ThrowIfLoss();
-        using WordDocument word = wordResult.Value;
-    }
+        frame.Size(OfficeLength.Points(180)).Position(horizontalOffset: OfficeLength.Points(72), verticalOffset: OfficeLength.Points(36));
 
-    [Fact]
-    public void SkippedAndInactiveRunningStoriesDoNotReportFrameFlattening() {
-        RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("BODY");
-        source.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("INACTIVE").Frame.WidthTwips = 3600;
-        source.AddHeader().AddParagraph("SKIPPED").Frame.WidthTwips = 3600;
+        RtfConversionResult<WordDocument> converted = source.ConvertToWordWithEvidence();
+        converted.ThrowIfLoss();
+        using WordDocument word = converted.Value;
+        RtfConversionResult<RtfDocument> back = word.ConvertToRtfWithEvidence();
 
-        Assert.DoesNotContain(source.ConvertToPdfWithEvidence(new RtfPdfExportOptions { Content = RtfPdfContent.Default & ~RtfPdfContent.HeaderFooters }).Warnings,
-            warning => warning.Code == "ParagraphFrameFlattened");
-        Assert.Single(source.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "ParagraphFrameFlattened");
+        Assert.DoesNotContain(back.Report.NativeDiagnostics, item => item.Code == "WordRtfParagraphFramesFlattened");
+        RtfDocument parsed = RtfDocument.Parse(back.Value.ToRtf());
+        RtfParagraph result = Assert.Single(parsed.Paragraphs, item => item.ToPlainText() == "FRAMEDMARKER");
+        RtfParagraphFrame actual = result.Frame.HasAnyValue ? result.Frame : Assert.Single(parsed.Styles, item => item.Name == "Positioned").Frame;
+        Assert.Equal((3600, 1440, 720), (actual.WidthTwips, actual.HorizontalPositionTwips, actual.VerticalPositionTwips));
     }
 
     [Fact]
@@ -156,40 +121,6 @@ public class RtfFrameLossDiagnosticTests {
         RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "WordRtfNegativeTabsOmitted");
         Assert.Equal(RtfConversionAction.Omitted, warning.Action);
         Assert.Equal(1440, Assert.Single(Assert.Single(result.Value.Paragraphs).TabStops).PositionTwips);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WordFramesReportFlatteningWhenTheirTextIsConvertedToRtf(bool inStyle) {
-        using WordDocument word = WordDocument.Create();
-        WordParagraph paragraph = word.AddParagraph("FRAMEDMARKER");
-        var frame = new W.FrameProperties();
-        frame.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", "w",
-            "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "3600"));
-        if (inStyle) {
-            WordPartXml.EditStyles(word, partXml => partXml.Append(
-                new W.Style(new W.StyleParagraphProperties(frame)) {
-                    Type = W.StyleValues.Paragraph, StyleId = "Positioned"
-                }));
-            paragraph.StyleId("Positioned");
-        } else {
-            paragraph.Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(frame, true));
-        }
-        string paragraphXml = paragraph.Xml().OuterXml;
-        string stylesXml = WordPartXml.Styles(word).OuterXml;
-
-        RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
-
-        RtfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics,
-            item => item.Code == "WordRtfParagraphFramesFlattened");
-        Assert.Equal(RtfConversionAction.Flattened, diagnostic.Action);
-        Assert.Equal(1, diagnostic.Count);
-        Assert.True(result.HasLoss);
-        Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
-        Assert.Contains("FRAMEDMARKER", string.Concat(result.Value.Paragraphs.Select(item => item.ToPlainText())), StringComparison.Ordinal);
-        Assert.Equal(paragraphXml, paragraph.Xml().OuterXml);
-        Assert.Equal(stylesXml, WordPartXml.Styles(word).OuterXml);
     }
 
     private static RtfParagraph AddParagraph(RtfDocument document, string story) {

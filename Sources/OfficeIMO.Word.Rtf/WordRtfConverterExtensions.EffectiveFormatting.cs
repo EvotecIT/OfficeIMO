@@ -99,6 +99,8 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode direct = source.ParagraphPropertiesNode();
         List<OfficeXmlNode> styles = StyleProperties(word, source.StyleId, "paragraph", "pPr").ToList();
         List<OfficeXmlNode> table = WordRunFormatting.EnumerateTableRunPropertySources(source.ParagraphNode, WordRunFormatting.GetStylesRoot(word), "pPr").ToList();
+        if (direct.ModelChild("framePr").Exists) CopyParagraphFrame(new[] { direct }.Concat(styles), destination.Frame);
+        if (ReadToggle(direct.ModelChild("suppressOverlap")) is { } separate) destination.Frame.NoOverlap = separate;
         if (table.Count > 0) {
             List<OfficeXmlNode> own = new[] { direct }.Concat(styles).ToList();
             if (FirstAttribute(own, "spacing", "before") == null) destination.SpaceBeforeTwips ??= ParseInt(FirstAttribute(table, "spacing", "before"));

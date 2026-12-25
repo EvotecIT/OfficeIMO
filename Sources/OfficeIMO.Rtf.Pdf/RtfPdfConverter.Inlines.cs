@@ -174,7 +174,7 @@ internal static partial class RtfPdfConverter {
         return true;
     }
 
-    private enum PdfInlineProjectionContext { Text, RunningStory }
+    private enum PdfInlineProjectionContext { Text, InlinePictures }
 
     private static void AppendParagraphRuns(RtfDocument document, RtfParagraph paragraph, List<PdfCore.PdfTextRun> runs, RtfPdfExportOptions options, PdfRenderState state, bool collectNotes = true, string? inheritedLinkUri = null, string? inheritedLinkDestinationName = null, string? inheritedLinkContents = null, PdfInlineProjectionContext context = PdfInlineProjectionContext.Text) {
         RecordParagraphFrameDiagnostic(document, paragraph, options, "Paragraph/Frame");
@@ -207,7 +207,7 @@ internal static partial class RtfPdfConverter {
                 case RtfGeneratedText generatedText:
                     AppendGeneratedText(document, paragraph, generatedText, runs, options, state, collectNotes);
                     break;
-                case RtfImage image when context == PdfInlineProjectionContext.RunningStory:
+                case RtfImage image when context == PdfInlineProjectionContext.InlinePictures:
                     AppendInlineImage(image, runs, options, paragraph, inlineIndex);
                     break;
                 case RtfObject rtfObject:
@@ -254,6 +254,7 @@ internal static partial class RtfPdfConverter {
         string? linkDestinationName = run.Hyperlink == null && linkUri == null ? inheritedLinkDestinationName : null;
         string? linkContents = (linkUri != null || linkDestinationName != null) && run.Hyperlink == null ? inheritedLinkContents : null;
 
+        PdfCore.PdfRunEffects? effects = CreateRunEffects(document, run);
         foreach ((string segment, OfficeLength? size) in GetCasedSegments(text, run, state.FontOptions.DefaultFontSize)) {
             // Spaces alone cannot carry a link.
             bool linked = !string.IsNullOrWhiteSpace(segment);
@@ -280,6 +281,7 @@ internal static partial class RtfPdfConverter {
             }
             if (run.CharacterSpacingTwips is int spacing && spacing != 0) pdfRun = pdfRun.WithCharacterSpacing(OfficeLength.Points(RtfPdfMapping.TwipsToPoints(spacing)));
             if (run.CharacterScalePercent is > 0 and not 100) pdfRun = pdfRun.WithHorizontalTextScaling(run.CharacterScalePercent.Value);
+            pdfRun.Effects = effects;
             if (run.CharacterOffsetHalfPoints is int offset && offset != 0) pdfRun.BaselineShift = offset / 2D;
             runs.Add(pdfRun);
         }
@@ -304,13 +306,27 @@ internal static partial class RtfPdfConverter {
         static bool IsSmall(char character) => char.IsLower(character) || character == ' ';
     }
 
+    private static PdfCore.PdfRunEffects? CreateRunEffects(RtfDocument document, RtfRun run) {
+        RtfCharacterBorder border = run.CharacterBorder;
+        bool bordered = border.Style != RtfBorderStyle.None;
+        if (!bordered && !run.Outline && !run.Shadow) return null;
+        return new PdfCore.PdfRunEffects {
+            BorderColor = bordered ? RtfPdfMapping.ToPdfColor(document, border.ColorIndex) ?? OfficeColor.Black : null,
+            BorderWidth = border.Width is { } width && width > OfficeLength.Zero ? width.ToPoints() : 0.5D,
+            BorderDashStyle = RtfPdfMapping.ToPdfDashStyle(border.Style),
+            BorderLineStyle = border.Style == RtfBorderStyle.Double ? PdfCore.PdfCellBorderLineStyle.TwoLine : PdfCore.PdfCellBorderLineStyle.Standard,
+            Outline = run.Outline,
+            Shadow = run.Shadow
+        };
+    }
+
     private static void ReportUnsupportedRunFormatting(RtfRun run, RtfPdfExportOptions options) {
         var features = new List<string>();
         if (run.Hidden && options.Includes(RtfPdfContent.HiddenText)) features.Add("hidden-visibility");
         // PDF shares one decoration color between the underline and strike.
         if (run.UnderlineStyle > OfficeTextDecorationStyle.Words
             || (run.Underline && run.Strikethrough && run.UnderlineColorIndex is > 0)) features.Add("underline-style-or-color");
-        if (run.Outline || run.Shadow || run.Emboss || run.Imprint) {
+        if (run.Emboss || run.Imprint) {
             features.Add("text-effects");
         }
         if (run.HighlightColorIndex.HasValue && run.CharacterBackgroundColorIndex.HasValue) {
@@ -318,7 +334,6 @@ internal static partial class RtfPdfConverter {
         }
         if (run.CharacterShadingForegroundColorIndex.HasValue || run.CharacterShadingPatternPercent.HasValue
             || run.CharacterShadingPattern != RtfShadingPattern.None) features.Add("character-shading");
-        if (run.CharacterBorder.HasAnyValue) features.Add("character-border");
         if (run.StyleId.HasValue || run.Direction.HasValue || run.LanguageId.HasValue) {
             features.Add("style-direction-or-language");
         }
@@ -379,14 +394,24 @@ internal static partial class RtfPdfConverter {
         RtfListMarker? marker = state.NextListMarker(paragraph);
         if (marker == null) return;
         if (!marker.IsNumberFormatSupported) AddConversionWarning(options, "ListNumberFormatFlattened", "Paragraph/List", "The requested numbering format was represented by decimal marker text.", RtfConversionAction.Flattened);
-        if (marker.Formatting.Level.PictureIndex.HasValue) AddConversionWarning(options, "ListPictureFlattened", "Paragraph/List", "The picture bullet was represented by its text marker.", RtfConversionAction.Flattened);
-        if (marker.Text.Length == 0) return;
+        RtfListLevel level = marker.Formatting.Level;
+        PdfCore.PdfTextRun? picture = level.Picture == null ? null : CreateMarkerPicture(level, ResolveListMarkerFormat(document, paragraph, marker), options, state);
+        if (level.PictureIndex.HasValue && picture == null) AddConversionWarning(options, "ListPictureFlattened", "Paragraph/List", "The picture bullet was represented by its text marker.", RtfConversionAction.Flattened);
+        if (marker.Text.Length == 0 && picture == null) return;
         RtfRun format = ResolveListMarkerFormat(document, paragraph, marker);
-        if (format.Text.Length > 0) AppendRun(document, format, runs, options, state, collectNotes: false);
+        if (picture != null) runs.Add(picture);
+        else if (format.Text.Length > 0) AppendRun(document, format, runs, options, state, collectNotes: false);
         if (marker.Separator.Length == 0) return;
         // The space after the marker belongs to it but carries none of its decoration.
         runs.Add(new PdfCore.PdfTextRun(marker.Separator, fontSize: format.FontSize,
             standardFont: state.ResolveFont(format.FontId, bold: false, italic: false), fontFamily: state.ResolveFontFamily(format.FontId)));
+    }
+
+    private static PdfCore.PdfTextRun? CreateMarkerPicture(RtfListLevel level, RtfRun format, RtfPdfExportOptions options, PdfRenderState state) {
+        if (!TryGetRenderableImage(level.Picture!, options, "Paragraph/List/Picture", out byte[] bytes)) return null;
+        (double width, double height) = RtfListPictures.GetSize(level, (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints());
+        RtfImageLayout layout = level.Picture!.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
+        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(level.Picture, layout), baselineOffset: OfficeLength.Zero));
     }
 
     /// <summary>The marker takes the face and size of the text it shares the line with, and the emphasis of the paragraph's style.</summary>

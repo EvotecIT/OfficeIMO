@@ -51,7 +51,8 @@ public class RtfFormattingConversionTests {
             new W.StyleName { Val = "Report" },
             new W.TableStyleProperties(
                 new W.RunPropertiesBaseStyle(new W.Bold(), new W.Color { Val = "FFFFFF" }),
-                new W.TableStyleConditionalFormattingTableCellProperties(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "1F3864" })) {
+                new W.TableStyleConditionalFormattingTableCellProperties(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "1F3864" },
+                    new W.TableCellMargin(new W.LeftMargin { Width = "720", Type = W.TableWidthUnitValues.Dxa }))) {
                 Type = W.TableStyleOverrideValues.FirstRow
             }) { Type = W.StyleValues.Table, StyleId = "Report" }));
         WordTable table = word.AddTable(2, 1);
@@ -68,6 +69,7 @@ public class RtfFormattingConversionTests {
         Assert.True(headerText.Bold);
         Assert.Equal(0xFF, rtf.GetColor(headerText.ForegroundColorIndex!.Value)!.Red);
         Assert.Null(converted.Rows[1].Cells[0].BackgroundColorIndex);
+        Assert.Equal(new int?[] { 720, 108 }, converted.Rows.Select(row => row.Cells[0].PaddingLeftTwips ?? row.PaddingLeftTwips ?? row.CellGapTwips));
         Assert.False(Assert.Single(converted.Rows[1].Cells[0].Paragraphs).Runs.Single(run => run.Text == "Body").Bold);
     }
 
@@ -237,6 +239,68 @@ public class RtfFormattingConversionTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
 
         Assert.Contains(pdf.GetPage(1).Letters, letter => letter.Value == "X");
+    }
+
+    [Fact]
+    public void PdfDrawsCharacterBordersOutlineAndShadow() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red0\green112\blue192;}\pard\fs24 Plain {\chbrdr\brdrs\brdrw20\brdrcf1 boxed}{\chbrdr\brdrs\brdrw20\brdrcf1\b  words} {\outl hollow} {\shad shaded}\par}");
+
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(PortableOptions());
+
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "RunFormattingFlattened");
+        byte[] bytes = result.ToBytes();
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var boxed = pdf.GetPage(1).GetWords().First(word => word.Text == "boxed").BoundingBox;
+        var words = pdf.GetPage(1).GetWords().First(word => word.Text.StartsWith("words", StringComparison.Ordinal)).BoundingBox;
+        var lines = pdf.GetPage(1).Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle()!.Value).ToArray();
+        // Two runs with the same border share one frame: four lines around both.
+        Assert.Equal(4, lines.Length);
+        Assert.InRange(lines.Min(line => line.Left), boxed.Left - 3D, boxed.Left);
+        Assert.InRange(lines.Max(line => line.Right), words.Right, words.Right + 3D);
+        Assert.Contains("1 Tr", System.Text.Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
+        // The shadow repeats the glyphs without repeating the text.
+        Assert.Equal("Plain boxed words hollow shaded", PdfCore.PdfReadDocument.Open(bytes).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void RightToLeftSectionsFillTheirColumnsFromTheRight() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw12240\margl1440\margr1440\sectd\cols2\colno1\colw5760\colsr360\colno2\colw3240\rtlsect\pard FIRST\par\column SECOND\par}");
+
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence();
+
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "SectionColumnsFlattened");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        double Left(string text) => pdf.GetPage(1).GetWords().Single(word => word.Text == text).BoundingBox.Left;
+        double textLeft = 540D - 288D;
+        Assert.Equal(textLeft, Left("FIRST"), 0);
+        Assert.Equal(textLeft - 18D - 162D, Left("SECOND"), 0);
+    }
+
+    [Fact]
+    public void PictureBulletsKeepTheirPicture() {
+        const string png = "89504e470d0a1a0a0000000d494844520000001000000010080200000090916836000000164944415478da635058e040126218d530aa61f86a0000f9f90010b725bc980000000049454e44ae426082";
+        RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi{\*\listtable{\*\listpicture{\*\shppict{\pict\pngblip\picw16\pich16\picwgoal240\pichgoal240 " + png + @"}}{\nonshppict{\pict\wmetafile8 00}}}
+{\list{\listlevel\levelnfc23\levelstartat1\levelpicture0{\leveltext\'01\u8226 ?;}{\levelnumbers;}\fi-360\li720}\listid1}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\pard\ls1\ilvl0\fi-360\li720\fs24 Item\par}");
+        byte[] expected = Assert.Single(source.ListDefinitions).Levels[0].Picture!.Data;
+
+        using WordDocument word = source.ToWord();
+        Assert.Empty(word.ValidateDocument());
+        foreach (RtfDocument returned in new[] {
+            RtfDocument.Parse(source.ToRtf()),
+            RtfDocument.Parse(word.ToRtf().ToRtf()),
+            HtmlConversionDocument.Parse(source.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile())).ToRtf()
+        }) {
+            RtfImage picture = returned.ListDefinitions.SelectMany(definition => definition.Levels).Single(level => level.Picture != null).Picture!;
+            Assert.Equal(expected, picture.Data);
+            Assert.Equal(12D, picture.DesiredWidth!.Value.ToPoints(), 1);
+        }
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(source.ToPdf(PortableOptions()).ToBytes());
+        var page = pdf.GetPage(1);
+        var bullet = Assert.Single(page.GetImages()).Bounds;
+        Assert.Equal(10.8D, bullet.Height, 1);
+        Assert.True(bullet.Right < Assert.Single(page.GetWords()).BoundingBox.Left);
     }
 
     private static RtfPdfExportOptions PortableOptions() => new() {
