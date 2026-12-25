@@ -779,7 +779,7 @@ namespace OfficeIMO.Word.Html {
                             currentParagraph.AddTab();
                             break;
                         }
-                    case "span" when element.ClassList.Contains(HtmlWordRoundTripMarkers.PageBreakClass): {
+                    case "span" when element.ClassList.Contains(HtmlWordRoundTripMarkers.PageBreakClass) && !element.HasChildNodes: {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                             currentParagraph.AddBreak(WordBreakType.Page);
                             break;

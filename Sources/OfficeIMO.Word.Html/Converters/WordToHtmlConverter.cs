@@ -396,7 +396,8 @@ namespace OfficeIMO.Word.Html {
             // A drop cap is a framed paragraph of its own in Word; its letters open the paragraph after it.
             WordParagraph? pendingDropCap = null;
             WordParagraph? dropCapOwner = null;
-            TextLook bodyLook = StyleTextLook(document, null);
+            bool overStylesheet = WritesTextOverStylesheet(options);
+            TextLook bodyLook = overStylesheet ? StylesheetLook : StyleTextLook(document, null);
             string? pageAlignment = WritesPageTextRules(options) ? AlignmentCss(DefaultParagraphSources(document)) : null;
             var paragraphLooks = new Dictionary<string, TextLook>(StringComparer.Ordinal);
 
@@ -415,7 +416,11 @@ namespace OfficeIMO.Word.Html {
 
             // What a paragraph's styles change on its text, over what the page already gives it.
             List<string> InheritedTextCss(IElement? parent, WordParagraph para, int headingLevel) {
-                List<string> css = TextLookCss(ParagraphLook(para), CarriesStyle(para, headingLevel) ? OwnStyleLook(para.StyleId) : bodyLook, options);
+                TextLook look = ParagraphLook(para);
+                TextLook inherited = headingLevel > 0 && overStylesheet && !(options.IncludeParagraphClasses && !string.IsNullOrEmpty(para.StyleId))
+                    ? StylesheetLook with { HalfPoints = -1, Bold = !look.Bold }
+                    : CarriesStyle(para, headingLevel) ? OwnStyleLook(para.StyleId) : bodyLook;
+                List<string> css = TextLookCss(look, inherited, options);
                 RemoveCellStyles(parent, css);
                 return css;
             }
@@ -500,11 +505,24 @@ namespace OfficeIMO.Word.Html {
 
                 INode ApplyRunStyleDecorations(WordParagraph run, string? styleId, INode node, string source) {
                     OfficeXmlNode direct = run.RunPropertiesNode();
+                    // The character style's underline and position win over the paragraph style's; strikes set by both cancel out.
+                    bool ofParagraph = styleId == para.StyleId;
+                    bool FromCharacterStyle(string name) => ofParagraph && StyleProperty(run.CharacterStyleId, "character", name).Exists;
+                    bool Cancels(string name) => IsExplicitlyDisabled(direct.WChild(name)) ||
+                        StyleProperty(run.CharacterStyleId, "character", name).IsOn() && StyleProperty(para.StyleId, "paragraph", name).IsOn();
                     return ApplyStyleDefinitionTextDecorations(document, htmlDoc, styleId, node, source,
-                        suppressUnderline: direct.WChild("u").WVal() == "none",
-                        suppressStrike: IsExplicitlyDisabled(direct.WChild("strike")),
-                        suppressDoubleStrike: IsExplicitlyDisabled(direct.WChild("dstrike")),
-                        suppressVerticalPosition: direct.WChild("vertAlign").WVal() != null);
+                        suppressUnderline: direct.WChild("u").WVal() == "none" || FromCharacterStyle("u"),
+                        suppressStrike: Cancels("strike"),
+                        suppressDoubleStrike: Cancels("dstrike"),
+                        suppressVerticalPosition: direct.WChild("vertAlign").WVal() != null || FromCharacterStyle("vertAlign"));
+                }
+
+                OfficeXmlNode StyleProperty(string? styleId, string type, string name) {
+                    if (string.IsNullOrEmpty(styleId)) return OfficeXmlNode.None;
+                    foreach (OfficeXmlNode properties in StyleTextSources(document, styleId, type)) {
+                        if (properties.WChild(name) is { Exists: true } property) return property;
+                    }
+                    return OfficeXmlNode.None;
                 }
 
                 INode CreateRunTextNode(WordParagraph run) {
@@ -959,10 +977,8 @@ namespace OfficeIMO.Word.Html {
                         node = inlineCode;
                     }
 
-                    TextLook runLook = paragraphLook;
-                    if (!isHtmlDeletedText && !isHtmlInsertedText && !isHtmlMarkedText && !run.IsHyperlink) {
-                        runLook = CharacterTextLook(run, paragraphLook, includeStyle: !options.IncludeRunClasses);
-                    }
+                    TextLook runLook = CharacterTextLook(run, paragraphLook, includeStyle: !options.IncludeRunClasses &&
+                        !isHtmlDeletedText && !isHtmlInsertedText && !isHtmlMarkedText && !run.IsHyperlink);
                     bool styleBold = runLook.Bold && !paragraphLook.Bold, styleItalic = runLook.Italic && !paragraphLook.Italic;
                     if (run.Bold || styleBold) {
                         var strong = CreateOutputElement(htmlDoc, "strong");
@@ -1029,12 +1045,12 @@ namespace OfficeIMO.Word.Html {
 
                     // One span carries the run's font, size, capitalisation and colours; its class and language join it.
                     var runCss = new List<(string Css, string Source)>();
-                    if (!handledHtmlStyle) {
-                        // The strong and em elements write bold and italic a character style turns on.
-                        runLook = runLook with { Bold = runLook.Bold && !styleBold, Italic = runLook.Italic && !styleItalic };
-                        if (!lookOnParagraph) runCss.AddRange(TextLookCss(paragraphLook, bodyLook, options).Select(css => (css, "RunFormatting:paragraph-style")));
-                        if (runLook != paragraphLook) runCss.AddRange(TextLookCss(runLook, paragraphLook, options).Select(css => (css, "RunFormatting:character-style")));
-                    }
+                    // An element such as code or kbd stands for the character style; bold and italic the run turns off still count.
+                    if (handledHtmlStyle) runLook = CharacterTextLook(run, paragraphLook, includeStyle: false);
+                    // The strong and em elements write bold and italic a character style turns on.
+                    else runLook = runLook with { Bold = runLook.Bold && !styleBold, Italic = runLook.Italic && !styleItalic };
+                    if (!lookOnParagraph) runCss.AddRange(TextLookCss(paragraphLook, bodyLook, options).Select(css => (css, "RunFormatting:paragraph-style")));
+                    if (runLook != paragraphLook) runCss.AddRange(TextLookCss(runLook, paragraphLook, options).Select(css => (css, "RunFormatting:character-style")));
                     if (options.IncludeFontStyles && RunFontCss(parent, para, run, wrappedInCode, characterClassEmitted: options.IncludeRunClasses && !handledHtmlStyle) is { } runFont) {
                         runCss.Add(($"font-family:{FontFamilyCss(runFont)}", "RunFontStyle"));
                     }
@@ -1707,7 +1723,7 @@ namespace OfficeIMO.Word.Html {
                 BordersOf(para) is var borders && IsVisibleBorder(borders.BottomStyle) && !IsVisibleBorder(borders.TopStyle) &&
                 !IsVisibleBorder(borders.LeftStyle) && !IsVisibleBorder(borders.RightStyle) &&
                 // The text can start after a bookmark or an empty first run.
-                !para.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text) || run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation);
+                !para.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text) || run.IsFootnote || run.IsEndnote || run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation);
 
             List<WordParagraph> CollectBorderGroup(IReadOnlyList<WordElement> elements, int index, WordParagraph start) {
                 var members = new List<WordParagraph> { start };

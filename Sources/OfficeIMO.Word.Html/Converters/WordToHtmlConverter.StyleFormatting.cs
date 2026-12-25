@@ -97,6 +97,17 @@ namespace OfficeIMO.Word.Html {
             options.Theme == null && options.Style == OfficeHtmlStyle.WordLike && options.ExportProfile == WordHtmlExportProfile.SemanticDocument;
 
         /// <summary>
+        /// Whether text starts from the WordLike stylesheet alone, as in a fragment or with an external stylesheet, so its
+        /// elements write what the document's styles change. A theme, another style or the caller's own CSS keeps its design.
+        /// </summary>
+        private static bool WritesTextOverStylesheet(WordHtmlExportOptions options) =>
+            !WritesPageTextRules(options) && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None &&
+            options.Theme == null && options.Style == OfficeHtmlStyle.WordLike && options.ExportProfile == WordHtmlExportProfile.SemanticDocument;
+
+        /// <summary>The look the WordLike stylesheet gives body text; a heading's own size and weight always differ from it.</summary>
+        private static TextLook StylesheetLook => new(null, 22, false, false, false, false, 0);
+
+        /// <summary>
         /// The page's rules for body text and headings, from the default paragraph style and the heading styles, so a
         /// paragraph writes only what its own style changes.
         /// </summary>
@@ -106,7 +117,7 @@ namespace OfficeIMO.Word.Html {
             TextLook body = StyleTextLook(document, null);
             string? bodyAlignment = AlignmentCss(DefaultParagraphSources(document));
             var css = new StringBuilder();
-            AppendRule("body", TextLookCss(body, new TextLook(null, 22, false, false, false, false, 0), options), bodyAlignment);
+            AppendRule("body", TextLookCss(body, StylesheetLook, options), bodyAlignment);
 
             WordStyleCatalog styles = WordStyleCatalog.For(document);
             for (int level = 1; level <= 6; level++) {
@@ -179,7 +190,11 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode shownBorders = shown.CreateElement(WordXml.W, "pBdr");
             foreach (string side in BorderGroupEdges) {
                 OfficeXmlNode edge = sources.Select(borders => borders.WChild(side)).FirstOrDefault(value => value.Exists);
-                if (edge.Exists) shownBorders.Append(edge.Clone());
+                if (edge.IsNone) continue;
+                OfficeXmlNode copy = edge.Clone();
+                if (copy.WAttr("color") is null or "auto" && WordConverterNodes.ResolveBorderColorHex(edge, paragraph._document) is { } color)
+                    copy.SetAttribute(WordXml.W, "color", color);
+                shownBorders.Append(copy);
             }
             shown.Append(shownBorders);
             return new WordParagraphBorders(paragraph._document, () => shown, _ => shown);

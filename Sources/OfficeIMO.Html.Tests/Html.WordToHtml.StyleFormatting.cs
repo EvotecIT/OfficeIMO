@@ -31,11 +31,21 @@ public class HtmlWordToHtmlStyleFormatting {
 
     [Fact]
     public void ATitleWithALineBelowKeepsItsWordsAfterAnEmptyFirstRun() {
-        IElement paragraph = Export("Title", "<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"4F81BD\"/></w:pBdr></w:pPr>",
+        IElement paragraph = Export("Title", "<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:themeColor=\"accent1\"/></w:pBdr></w:pPr>",
             emptyFirstRun: true).QuerySelector("p")!;
 
         Assert.Equal("text", paragraph.TextContent);
-        Assert.Contains("border-bottom:1pt solid #4f81bd", paragraph.GetAttribute("style"));
+        Assert.Matches("border-bottom:1pt solid #(?!000000)", paragraph.GetAttribute("style"));
+    }
+
+    [Fact]
+    public void AParagraphWithALineBelowAndOnlyANoteKeepsTheNote() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.Borders.BottomStyle = WordBorderStyle.Single;
+        paragraph.AddFootnote("The note");
+
+        Assert.Contains("The note", document.ToHtml());
     }
 
     [Fact]
@@ -56,11 +66,19 @@ public class HtmlWordToHtmlStyleFormatting {
         Assert.Equal(expected, Export("Lead", paragraphStyle, new W.RunProperties(new W.RunStyle { Val = "Loud" })).QuerySelector("p")!.InnerHtml);
 
     [Fact]
-    public void TheHeadingRuleFollowsTheDocumentsHeadingStyle() {
-        IDocument page = Export("Heading1", "<w:pPr><w:spacing w:before=\"240\" w:after=\"60\"/><w:jc w:val=\"center\"/></w:pPr><w:rPr><w:b w:val=\"0\"/><w:color w:val=\"C00000\"/><w:sz w:val=\"44\"/></w:rPr>");
+    public void CharacterStyleUnderlineAndPositionReplaceTheParagraphStyles() =>
+        Assert.Equal("<sub>text</sub>", Export("Lead", "<w:rPr><w:u w:val=\"single\"/><w:vertAlign w:val=\"superscript\"/></w:rPr>",
+            new W.RunProperties(new W.RunStyle { Val = "Low" })).QuerySelector("p")!.InnerHtml);
 
-        Assert.Equal("<h1>text</h1>", page.QuerySelector("h1")!.OuterHtml);
-        Assert.Contains("h1{font-size:22pt;font-weight:normal;color:#c00000;margin-top:12pt;margin-bottom:3pt;text-align:center}", page.QuerySelector("style")!.TextContent);
+    [Theory]
+    [InlineData(OfficeHtmlShell.Document, null)]
+    // A fragment has no heading rule of the document, so the heading carries its look.
+    [InlineData(OfficeHtmlShell.Fragment, "text-align:center;font-size:22pt;font-weight:normal;color:#c00000")]
+    public void HeadingsFollowTheDocumentsHeadingStyle(OfficeHtmlShell shell, string? inline) {
+        IDocument page = Export("Heading1", "<w:pPr><w:spacing w:before=\"240\" w:after=\"60\"/><w:jc w:val=\"center\"/></w:pPr><w:rPr><w:b w:val=\"0\"/><w:color w:val=\"C00000\"/><w:sz w:val=\"44\"/></w:rPr>", shell: shell);
+
+        Assert.Equal(inline, page.QuerySelector("h1")!.GetAttribute("style"));
+        if (inline == null) Assert.Contains("h1{font-size:22pt;font-weight:normal;color:#c00000;margin-top:12pt;margin-bottom:3pt;text-align:center}", page.QuerySelector("style")!.TextContent);
     }
 
     [Fact]
@@ -78,7 +96,8 @@ public class HtmlWordToHtmlStyleFormatting {
         Assert.Equal("textnext page", again.TextContent);
     }
 
-    private static IDocument Export(string styleId, string styleContent, W.RunProperties? run = null, W.NumberingProperties? properties = null, bool breakInText = false, bool emptyFirstRun = false) {
+    private static IDocument Export(string styleId, string styleContent, W.RunProperties? run = null, W.NumberingProperties? properties = null, bool breakInText = false, bool emptyFirstRun = false,
+        OfficeHtmlShell shell = OfficeHtmlShell.Document) {
         using var source = WordDocument.Create();
         source.AddParagraph("text");
         source.AddList(WordListStyle.Numbered).AddItem("other");
@@ -88,6 +107,7 @@ public class HtmlWordToHtmlStyleFormatting {
             string name = styleId == "Heading1" ? "heading 1" : styleId;
             styles.Append(new W.Style($"<w:style {Namespace} w:type=\"paragraph\" w:styleId=\"{styleId}\"><w:name w:val=\"{name}\"/>{styleContent}</w:style>"));
             styles.Append(new W.Style($"<w:style {Namespace} w:type=\"character\" w:styleId=\"Loud\"><w:name w:val=\"Loud\"/><w:rPr><w:b/></w:rPr></w:style>"));
+            styles.Append(new W.Style($"<w:style {Namespace} w:type=\"character\" w:styleId=\"Low\"><w:name w:val=\"Low\"/><w:rPr><w:u w:val=\"none\"/><w:vertAlign w:val=\"subscript\"/></w:rPr></w:style>"));
 
             W.Body body = package.MainDocumentPart.Document!.Body!;
             foreach (W.Paragraph other in body.Elements<W.Paragraph>().Skip(1).ToArray()) other.Remove();
@@ -102,6 +122,6 @@ public class HtmlWordToHtmlStyleFormatting {
             if (emptyFirstRun) paragraph.Append(new W.Run(new W.Text(string.Empty)));
             paragraph.Append(text);
         });
-        return new HtmlParser().ParseDocument(edited.ToHtml());
+        return new HtmlParser().ParseDocument(edited.ToHtml(new WordHtmlExportOptions { DocumentOutput = { Shell = shell } }));
     }
 }
