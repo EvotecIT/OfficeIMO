@@ -372,7 +372,6 @@ internal static partial class RtfSemanticReader {
                 _currentRow != null ||
                 _currentNote != null ||
                 _currentHeaderFooter != null ||
-                _currentShape != null ||
                 _inlineCaptureDepth > 0) {
                 _currentParagraph.AddImage(image);
                 return;

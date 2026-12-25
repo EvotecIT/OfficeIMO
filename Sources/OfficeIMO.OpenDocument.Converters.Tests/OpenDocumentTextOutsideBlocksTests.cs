@@ -38,7 +38,7 @@ public sealed class OpenDocumentTextOutsideBlocksTests {
     [Fact]
     public void Spreadsheet_PageVariantsKeepTheCommonFooterOrShowNone() {
         byte[] file = Flat("spreadsheet", string.Empty,
-            "<style:header-left><text:p>Even</text:p></style:header-left><style:footer-first><text:p/></style:footer-first><style:footer><text:p>Common</text:p></style:footer>",
+            "<style:header-left><text:p>Even</text:p></style:header-left><style:footer-first><text:p/></style:footer-first><style:footer-left style:display=\"false\"/><style:footer><text:p>Common</text:p></style:footer>",
             "<table:table table:name=\"Data\"><table:table-row><table:table-cell/></table:table-row></table:table>");
         using ExcelDocument workbook = OdsDocument.Load(new MemoryStream(file)).ToExcel();
 
@@ -51,15 +51,16 @@ public sealed class OpenDocumentTextOutsideBlocksTests {
 
     [Fact]
     public void Drawing_DrawsTheTextOfATableAndOfALinkedShape() {
-        byte[] file = Flat("drawing", string.Empty, string.Empty,
+        byte[] file = Flat("drawing", "<style:style style:name=\"grow\" style:family=\"graphic\"><style:graphic-properties draw:auto-grow-height=\"true\" draw:auto-grow-width=\"false\" draw:textarea-vertical-align=\"top\"/></style:style>", string.Empty,
             "<draw:page draw:name=\"p\" draw:master-page-name=\"Standard\"><draw:frame " + Box + "><table:table><table:table-row>" +
             "<table:table-cell><text:p>Cellword</text:p><office:annotation><text:p>Commentword</text:p></office:annotation></table:table-cell><table:table-cell><text:p>Nextword</text:p></table:table-cell></table:table-row></table:table></draw:frame>" +
             // Seven equal shares of this width add up to a little more than the width.
             "<draw:frame " + Box + "><table:table><table:table-row>" + string.Concat(Enumerable.Repeat("<table:table-cell><text:p>7th</text:p></table:table-cell>", 7)) + "</table:table-row></table:table></draw:frame>" +
+            "<draw:a><draw:frame svg:x=\"2cm\" svg:y=\"9cm\" svg:width=\"8cm\" svg:height=\"0.1cm\" draw:style-name=\"grow\"><draw:text-box><text:p>Growingword</text:p></draw:text-box></draw:frame></draw:a>" +
             "<draw:a><draw:rect " + Box + "><text:p>Linkedword</text:p></draw:rect></draw:a><draw:frame " + Box + "><draw:object><math:math><math:mfrac><math:mrow><math:mi>a</math:mi><math:mo>+</math:mo><math:mi>b</math:mi></math:mrow><math:mn>2</math:mn></math:mfrac></math:math></draw:object></draw:frame></draw:page>");
         string svg = OfficeDrawingSvgExporter.ToSvg(OdgDocument.Load(new MemoryStream(file)).Pages[0].ToDrawing());
 
-        foreach (string word in new[] { "Cellword", "Nextword", "Linkedword", "(a+b)/2", "7th" }) Assert.Contains(word, svg);
+        foreach (string word in new[] { "Cellword", "Nextword", "Linkedword", "Growingword", "(a+b)/2", "7th" }) Assert.Contains(word, svg);
         Assert.DoesNotContain("Commentword", svg);
     }
 

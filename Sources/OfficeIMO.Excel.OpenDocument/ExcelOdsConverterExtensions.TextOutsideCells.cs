@@ -49,6 +49,7 @@ public static partial class ExcelOdsConverterExtensions {
             .OrderBy(static element => element.Name.LocalName is "header" or "footer" ? 0 : 1)) {
             ExcelSheetPageSetup setup = sheet.PageSetup;
             string kind = story.Name.LocalName;
+            // LibreOffice and Excel hide the variants of a master whose pages all share the ordinary header, so hidden means unused.
             if (kind is not ("header" or "footer" or "header-first" or "footer-first" or "header-left" or "footer-left") ||
                 !OdfBoolean.ReadCompatible((string?)story.Attribute(OdfNamespaces.Style + "display"), true)) continue;
             var sections = new[] { "region-left", "region-center", "region-right" }

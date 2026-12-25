@@ -46,13 +46,18 @@ internal static partial class RtfSemanticReader {
 
         /// <summary>Reads the text boxes of a drawing written for Word 95 and earlier. Its lines and other forms stay in the syntax only.</summary>
         private bool TryReadDrawingObject(RtfGroup group, CharacterState state, int depth) {
-            var shapes = new List<(RtfShape Shape, int X, int Y, int Width, int Height)>();
+            var shapes = new List<(RtfShape? Shape, int X, int Y, int Width, int Height)>();
             foreach (RtfNode node in group.Children) {
                 if (node is RtfGroup { Destination: "dptxbxtext" } text) {
                     var shape = new RtfShape();
                     ReadShapeText(text, shape, state, depth);
-                    shapes.Add((shape, 0, 0, 0, 0));
-                } else if (node is RtfControlWord { Parameter: int value } control && shapes.Count > 0) {
+                    // The place of a text box is written before or after its text.
+                    if (shapes.Count == 0 || shapes[shapes.Count - 1].Shape != null) shapes.Add((shape, 0, 0, 0, 0));
+                    else shapes[shapes.Count - 1] = shapes[shapes.Count - 1] with { Shape = shape };
+                } else if (node is RtfControlWord { Name: "dptxbx" or "dpline" or "dprect" or "dpellipse" or "dparc" or "dppolyline" or "dpcallout" or "dpgroup" or "dpendgroup" }) {
+                    shapes.Add((null, 0, 0, 0, 0));
+                } else if (node is RtfControlWord { Parameter: int value } control) {
+                    if (shapes.Count == 0) shapes.Add((null, 0, 0, 0, 0));
                     var current = shapes[shapes.Count - 1];
                     switch (control.Name) {
                         case "dpx": current.X = value; break;
@@ -63,10 +68,10 @@ internal static partial class RtfSemanticReader {
                     shapes[shapes.Count - 1] = current;
                 }
             }
-            shapes.RemoveAll(static item => item.Shape.TextBoxParagraphs.Count == 0);
+            shapes.RemoveAll(static item => item.Shape == null || item.Shape.TextBoxParagraphs.Count == 0);
             if (shapes.Count == 0) return false;
-            foreach ((RtfShape shape, int x, int y, int width, int height) in shapes) {
-                shape.AddInstruction("shpleft", x);
+            foreach ((RtfShape? shape, int x, int y, int width, int height) in shapes) {
+                shape!.AddInstruction("shpleft", x);
                 shape.AddInstruction("shptop", y);
                 shape.AddInstruction("shpright", AddTwips(x, width));
                 shape.AddInstruction("shpbottom", AddTwips(y, height));

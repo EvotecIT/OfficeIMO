@@ -74,6 +74,14 @@ public sealed class RtfTextOutsideParagraphsTests {
     }
 
     [Fact]
+    public void AnOldTextBoxKeepsThePlaceWrittenBeforeOrAfterItsText() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A {\*\do\dptxbx\dpx10\dpy20\dpxsize300\dpysize90{\dptxbxtext\pard One\par}\dptxbx{\dptxbxtext\pard Two\par}\dpx40\dpy50\dpxsize60\dpysize70\dprect\dpx1\dpy2\dpxsize3\dpysize4}\par}");
+        string rtf = document.ToRtf();
+        Assert.Contains(@"\shpleft10\shptop20\shpright310\shpbottom110", rtf);
+        Assert.Contains(@"\shpleft40\shptop50\shpright100\shpbottom120", rtf);
+    }
+
+    [Fact]
     public void ACommentInsideAFootnoteReachesMarkdown() {
         RtfDocument document = RtfDocument.Create();
         var comment = new RtfNote(RtfNoteKind.Annotation);
