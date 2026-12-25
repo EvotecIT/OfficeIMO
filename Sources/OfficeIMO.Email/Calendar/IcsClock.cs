@@ -31,10 +31,10 @@ internal abstract class IcsClock {
 
     internal static IcsClock FromSystem(TimeZoneInfo zone) => new SystemClock(zone);
 
-    /// <summary>Reads the rules of a VTIMEZONE component.</summary>
+    /// <summary>Reads the rules of a VTIMEZONE component and adds what needed interpretation to the issues.</summary>
     /// <exception cref="InvalidDataException">The component does not define usable rules.</exception>
-    internal static IcsClock FromComponent(ContentLineComponent timeZone, IcsExpansionBudget budget) =>
-        new ComponentClock(timeZone, budget);
+    internal static IcsClock FromComponent(ContentLineComponent timeZone, IcsExpansionBudget budget,
+        ICollection<ContentLineValidationIssue> issues) => new ComponentClock(timeZone, budget, issues);
 
     private sealed class SystemClock : IcsClock {
         private readonly TimeZoneInfo _zone;
@@ -58,12 +58,13 @@ internal abstract class IcsClock {
         private Transition[] _transitions = Array.Empty<Transition>();
         private long _coveredTicks = -1;
 
-        internal ComponentClock(ContentLineComponent timeZone, IcsExpansionBudget budget) {
+        internal ComponentClock(ContentLineComponent timeZone, IcsExpansionBudget budget,
+            ICollection<ContentLineValidationIssue> issues) {
             _budget = budget;
             foreach (ContentLineComponent component in timeZone.Components) {
                 if (string.Equals(component.Name, "STANDARD", StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(component.Name, "DAYLIGHT", StringComparison.OrdinalIgnoreCase))
-                    _observances.Add(new Observance(component));
+                    _observances.Add(new Observance(component, budget, issues));
             }
             if (_observances.Count == 0)
                 throw new InvalidDataException("VTIMEZONE does not contain a STANDARD or DAYLIGHT observance.");
@@ -145,7 +146,8 @@ internal abstract class IcsClock {
             private readonly List<IcsRecurrenceRule> _rules = new List<IcsRecurrenceRule>();
             private readonly List<DateTime> _dates = new List<DateTime>();
 
-            internal Observance(ContentLineComponent component) {
+            internal Observance(ContentLineComponent component, IcsExpansionBudget budget,
+                ICollection<ContentLineValidationIssue> issues) {
                 IcsTemporalValue? start = component.GetTemporalValue("DTSTART");
                 if (!start.HasValue || start.Value.Kind != IcsTemporalValueKind.FloatingDateTime)
                     throw new InvalidDataException("A VTIMEZONE observance requires a floating DTSTART.");
@@ -155,15 +157,17 @@ internal abstract class IcsClock {
                 OffsetTo = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETTO")?.Value,
                     allowSeconds: true);
                 foreach (ContentLineProperty property in component.GetProperties("RRULE")) {
-                    var issues = new List<ContentLineValidationIssue>();
-                    IcsRecurrenceRule? rule = IcsDocument.ReadExpandableRule(component, property, issues);
+                    var found = new List<ContentLineValidationIssue>();
+                    IcsRecurrenceRule? rule = IcsDocument.ReadExpandableRule(component, property, found);
                     if (rule == null)
-                        throw new InvalidDataException(issues.First(issue =>
+                        throw new InvalidDataException(found.First(issue =>
                             issue.Severity == OfficeDiagnosticSeverity.Error).Message);
+                    foreach (ContentLineValidationIssue issue in found) issues.Add(issue);
                     _rules.Add(rule);
                 }
                 foreach (ContentLineProperty property in component.GetProperties("RDATE")) {
                     foreach (string text in property.Value.Split(',')) {
+                        if (!budget.TrySpend()) return;
                         if (!IcsTemporalValue.TryParseValue(text, "DATE-TIME", null, out IcsTemporalValue date) ||
                             date.Kind != IcsTemporalValueKind.FloatingDateTime)
                             throw new InvalidDataException("A VTIMEZONE observance RDATE is not a floating date-time.");

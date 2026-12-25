@@ -198,6 +198,76 @@ public sealed class IcsOccurrenceExpansionTests {
     }
 
     [Fact]
+    public void OmittingSkippedTimesCoversDatesAndChangesToo() {
+        var omit = new IcsOccurrenceExpansionOptions { OmitSkippedLocalTimes = true };
+        string start = NewYork + Event("DTSTART;TZID=America/New_York:20260308T023000");
+        string date = NewYork + Event("DTSTART;TZID=America/New_York:20260307T023000", "RDATE;TZID=America/New_York:20260308T023000");
+        string change = NewYork +
+            Component("VEVENT", "UID:s\r\nDTSTART;TZID=America/New_York:20260308T090000\r\nRRULE:FREQ=DAILY;COUNT=2\r\n") +
+            Component("VEVENT", "UID:s\r\nRECURRENCE-ID;TZID=America/New_York:20260308T090000\r\nDTSTART;TZID=America/New_York:20260308T023000\r\n");
+
+        Assert.Equal("20260308T033000", Starts(Expand(start, "20260301", "20260401")));
+        Assert.Equal("", Starts(Expand(start, "20260301", "20260401", omit)));
+        Assert.Equal("20260307T023000,20260308T033000", Starts(Expand(date, "20260301", "20260401")));
+        Assert.Equal("20260307T023000", Starts(Expand(date, "20260301", "20260401", omit)));
+        Assert.Equal("20260308T033000,20260309T090000", Starts(Expand(change, "20260301", "20260401")));
+        Assert.Equal("20260309T090000", Starts(Expand(change, "20260301", "20260401", omit)));
+    }
+
+    [Theory]
+    [InlineData("20260601T000000", "20260603T000000")]
+    [InlineData("20260602T103000", "20260602T110000")]
+    public void PeriodSetsTheLengthOfAnOccurrenceTheSeriesAlreadyHas(string from, string to) {
+        // The periods repeat DTSTART, a rule occurrence and an earlier RDATE.
+        IcsDocument document = IcsDocument.Parse(Calendar(Event("DTSTART:20260601T090000Z", "DURATION:PT1H",
+            "RRULE:FREQ=DAILY;COUNT=2", "RDATE:20260602T100000Z",
+            "RDATE;VALUE=PERIOD:20260601T090000Z/PT3H,20260602T090000Z/PT3H,20260602T100000Z/PT2H")));
+
+        IcsOccurrenceExpansionResult result = document.ExpandOccurrences(Time(from), Time(to));
+
+        string[] expected = { "20260601T120000", "20260602T120000", "20260602T120000" };
+        Assert.Equal(from == "20260601T000000" ? expected : expected.Skip(1), result.Occurrences.Select(item =>
+            item.End.Value.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture)));
+
+        static DateTimeOffset Time(string value) => new DateTimeOffset(DateTime.ParseExact(value, "yyyyMMdd'T'HHmmss",
+            CultureInfo.InvariantCulture), TimeSpan.Zero);
+    }
+
+    [Fact]
+    public void ChangesThatMoveTwoOccurrencesToOneTimeKeepBoth() {
+        string content = Component("VEVENT", "UID:s\r\nDTSTART:20260101T090000Z\r\nRRULE:FREQ=DAILY;COUNT=6\r\n") +
+            Component("VEVENT", "UID:s\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20260102T090000Z\r\nDTSTART:20260101T090000Z\r\n") +
+            Component("VEVENT", "UID:s\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20260105T090000Z\r\nDTSTART:20260102T090000Z\r\n");
+
+        IcsOccurrenceExpansionResult result = Expand(content, "20260103", "20260104");
+
+        Assert.Equal(new[] { 4, 6 }, result.Occurrences.Select(item => item.RecurrenceId.Value.Day).OrderBy(day => day));
+        Assert.All(result.Occurrences, item => Assert.Equal(new DateTime(2026, 1, 3, 9, 0, 0), item.Start.Value));
+    }
+
+    [Fact]
+    public void DateOnlyChangeWithoutStartKeepsTheTimeOfTheSeries() {
+        string content = Component("VEVENT", "UID:s\r\nDTSTART:20260601T090000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\n") +
+            Component("VEVENT", "UID:s\r\nRECURRENCE-ID;VALUE=DATE:20260602\r\nSTATUS:CANCELLED\r\n");
+
+        IcsOccurrenceExpansionResult result = Expand(content, "20260601", "20260701");
+
+        Assert.Equal("20260601T090000,20260602T090000,20260603T090000", Starts(result));
+        Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCancelled));
+        Assert.Equal(IcsTemporalValueKind.Date, result.Occurrences[1].RecurrenceId.Kind);
+        Assert.Equal("ICAL_RECURRENCE_ID_TYPE_MISMATCH", Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void TaskWithOnlyADueDateEndsOnThatDate() {
+        IcsOccurrence task = Assert.Single(Expand(Component("VTODO", "UID:t\r\nDUE;VALUE=DATE:20260610\r\n"),
+            "20260601", "20260701").Occurrences);
+
+        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 6, 10)), task.Start);
+        Assert.Equal(task.Start, task.End);
+    }
+
+    [Fact]
     public void TimesMovedOntoAnotherOccurrenceCountOnce() {
         // 02:00 and 02:30 do not exist and land on 03:00 and 03:30, which the rule also names.
         IcsOccurrenceExpansionResult result = Expand(NewYork + Event("DTSTART;TZID=America/New_York:20260308T010000",
@@ -448,6 +518,28 @@ public sealed class IcsOccurrenceExpansionTests {
 
         Assert.Equal("2026-06-01T09:00:00-04:00", Instant(Assert.Single(result.Occurrences)));
         Assert.Equal("ICAL_TIMEZONE_INVALID", Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void EmbeddedTimeZoneReportsInterpretedRulesAndCountsItsDates() {
+        const string start = "BEGIN:VTIMEZONE\r\nTZID:Custom\r\nBEGIN:STANDARD\r\nDTSTART:20200101T000000\r\n" +
+            "TZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\n";
+        const string end = "\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+        string item = Event("DTSTART;TZID=Custom:20260601T090000");
+
+        IcsOccurrenceExpansionResult interpreted = Expand(start + "RRULE:FREQ=YEARLY;X-NOTE=1" + end + item, "20260101", "20270101");
+        Assert.Equal("2026-06-01T09:00:00+01:00", Instant(Assert.Single(interpreted.Occurrences)));
+        EmailDiagnostic diagnostic = Assert.Single(interpreted.Diagnostics);
+        Assert.Equal("ICAL_RRULE_PART_UNSUPPORTED", diagnostic.Code);
+        Assert.Equal("VCALENDAR[0]/VTIMEZONE[0]", diagnostic.Location);
+
+        // The invalid value after the limit is never reached, so reading stopped inside the list.
+        string dates = "RDATE:" + string.Join(",", Enumerable.Repeat("20210101T000000", 50)) + ",invalid";
+        IcsOccurrenceExpansionResult limited = Expand(start + dates + end + item, "20260101", "20270101",
+            new IcsOccurrenceExpansionOptions { MaxCandidates = 20 });
+        Assert.True(limited.Truncated);
+        Assert.Empty(limited.Occurrences);
+        Assert.Equal("ICAL_OCCURRENCE_CANDIDATE_LIMIT", Assert.Single(limited.Diagnostics).Code);
     }
 
     private static IcsOccurrenceExpansionResult Expand(string content, string from, string to,
