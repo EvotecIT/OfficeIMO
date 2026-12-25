@@ -609,6 +609,35 @@ string? customValue = item.Mapi.GetValueOrDefault(customName);
 item.Mapi.Set(customName, "Retained with the artifact");
 ```
 
+### Calendars and Outlook items
+
+`EmailPortableContentImport.FromCalendar` turns an ICS file into Outlook items for MSG or PST, one per event or task:
+
+```csharp
+EmailPortableContentImportResult imported =
+    EmailPortableContentImport.FromCalendar(IcsDocument.Load("team.ics"));
+
+foreach (EmailDiagnostic diagnostic in imported.Diagnostics)
+    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+imported.Documents[0].Save("meeting.msg");
+```
+
+- A series and its changed occurrences become one item. `METHOD` decides whether an event is an appointment, a meeting
+  request, a cancellation or a response. Journal entries and free/busy data are reported and not imported.
+- The `UID` is kept in the meeting identifiers Outlook uses, so a request, its updates, its cancellation and the
+  responses stay together in both directions.
+- `OutlookAppointment.Organizer` names the organizer when somebody else sent the message, such as a calendar service or
+  the attendee who responds.
+- Time zone rules from Google, Exchange, Outlook, Zimbra and Apple calendars are read. Without a `VTIMEZONE`, the zone is
+  looked up on the system; one that is still unknown is reported.
+- All-day items use the date in their own time zone.
+- Outlook keeps every changed occurrence between its neighbours, one a day. An occurrence that doesn't fit, `RDATE`, and
+  rules Outlook has no pattern for block the conversion under the default policy. With `OfficeLossPolicy.Report` that
+  occurrence is left out, and the diagnostic names it.
+- An Outlook item has one reminder. It is taken from the first alarm that shows or plays something, and the others are
+  reported.
+- `EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE` names the properties an Outlook item can't hold.
+
 ### Calendar occurrences
 
 `IcsDocument.ExpandOccurrences` lists the occurrences of events, tasks and journal entries that overlap a time window:
