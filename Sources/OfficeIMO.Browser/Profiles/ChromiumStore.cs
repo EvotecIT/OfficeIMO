@@ -1,0 +1,196 @@
+namespace OfficeIMO.Browser;
+
+/// <summary>Bookmarks of Chrome, Edge, Brave and other Chromium browsers.</summary>
+internal sealed class ChromiumStore : BookmarkStore {
+    internal const string Bookmarks = "Bookmarks", AccountBookmarks = "AccountBookmarks";
+    // Newer versions keep these next to the plain files or instead of them. They are renamed during a restore and never opened.
+    internal const string EncryptedBookmarks = "EncryptedBookmarks2", EncryptedAccountBookmarks = "EncryptedAccountBookmarks2";
+
+    private const string ImportStep = "Open the browser's import settings (chrome://settings/importData, or edge://settings/profiles/importBrowsingData in Edge), choose the bookmarks HTML file, and pick this file.";
+
+    private static readonly HashSet<string> KeptMembers = new(StringComparer.Ordinal) { "checksum", "checksum_sha256", "roots", "version" };
+
+    internal ChromiumStore(BrowserProfile profile) : base(profile) { }
+
+    private bool Has(string name) => File.Exists(Profile.FileIn(name));
+
+    /// <summary>
+    /// The browser writes both files together, so a clear gap means it stopped writing the plain one, or rebuilt the encrypted
+    /// one from it after a restore.
+    /// </summary>
+    private bool IsEncryptedNewer() => Has(EncryptedBookmarks)
+        && File.GetLastWriteTimeUtc(Profile.FileIn(EncryptedBookmarks)) - File.GetLastWriteTimeUtc(Profile.FileIn(Bookmarks)) > TimeSpan.FromMinutes(5);
+
+    internal override StoredBookmarks Read(BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
+        options.Format = BrowserBookmarkFormat.ChromiumJson;
+        bool local = Has(Bookmarks), account = Has(AccountBookmarks), encrypted = Has(EncryptedBookmarks), encryptedAccount = Has(EncryptedAccountBookmarks);
+        if (!local && !account) {
+            if (encrypted || encryptedAccount) {
+                throw new NotSupportedException(
+                    "This browser keeps the profile's bookmarks only in an encrypted file. Export them to HTML in its bookmark manager and load that file.");
+            }
+            throw new FileNotFoundException("The profile has no bookmarks yet.", Profile.FileIn(Bookmarks));
+        }
+        StoredBookmarks? stored = null;
+        if (local) {
+            StoredFile file = ReadFile(Profile.FileIn(Bookmarks), options, cancellationToken);
+            stored = new StoredBookmarks(BookmarkReader.Read(file.Content, options, cancellationToken));
+            stored.Originals.Add(Sanitized(file));
+            if (IsEncryptedNewer())
+                stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The browser's encrypted copy is newer than the bookmarks file, so recent changes may be missing.", OfficeConversionLossKind.None));
+        }
+        if (account) {
+            StoredFile file = ReadFile(Profile.FileIn(AccountBookmarks), options, cancellationToken);
+            BrowserBookmarks own = BookmarkReader.Read(file.Content, options, cancellationToken);
+            if (stored == null) stored = new StoredBookmarks(own);
+            else {
+                stored.Bookmarks.Append(own);
+                stored.Bookmarks.LoadDiagnostics.AddRange(own.LoadDiagnostics);
+            }
+            stored.Originals.Add(Sanitized(file));
+        }
+        if (encrypted && !local) stored!.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The bookmarks stored on this device are encrypted and not included.", OfficeConversionLossKind.Omission));
+        if (encryptedAccount && !account) stored!.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The signed-in account's own bookmarks are encrypted and not included.", OfficeConversionLossKind.Omission));
+        return stored!;
+    }
+
+    /// <summary>The file without its sync data and any other member this library doesn't know.</summary>
+    private static StoredFile Sanitized(StoredFile file) {
+        JsonMembers.Member[] members = JsonMembers.Read(BookmarkReader.Json(file.Content)).ToArray();
+        if (members.All(static member => KeptMembers.Contains(member.Name))) return file;
+        string text = "{" + string.Join(",", members.Where(static member => KeptMembers.Contains(member.Name)).Select(static member => "\n\"" + member.Name + "\": " + member.Text)) + "\n}";
+        return new StoredFile(file.Name, new UTF8Encoding(false).GetBytes(text), file.Modified);
+    }
+
+    internal override BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken) {
+        var diagnostics = new List<OfficeDiagnostic>();
+        bool syncs = Has(AccountBookmarks) || Has(EncryptedAccountBookmarks);
+        // Replacing an outdated plain file would hide the bookmarks only the encrypted one has.
+        if (Has(EncryptedBookmarks) && (!Has(Bookmarks) || IsEncryptedNewer())) {
+            diagnostics.Add(BookmarkFindings.Diagnostic("The browser keeps this profile's newest bookmarks encrypted, so the restore goes through its own import.", OfficeConversionLossKind.None));
+            AddSyncNotice(diagnostics, syncs);
+            return PlanHtmlImport(source, options, diagnostics, ImportStep, cancellationToken);
+        }
+
+        BrowserBookmarksLoadOptions loading = new BrowserBookmarksLoadOptions { Format = BrowserBookmarkFormat.ChromiumJson }.Snapshot();
+        StoredFile? file = Has(Bookmarks) ? ReadFile(Profile.FileIn(Bookmarks), loading, cancellationToken) : null;
+        BrowserBookmarks target = file == null ? BrowserBookmarks.Create()
+            : OfficeInvalidFile.Read(BrowserBookmarks.LimitOwner, () => BookmarkReader.Read(file.Content, loading, cancellationToken));
+        AddSyncNotice(diagnostics, syncs || target.HasSyncData);
+        IReadOnlyList<BrowserBookmark>? account = null;
+        if (Has(AccountBookmarks)) {
+            StoredFile own = ReadFile(Profile.FileIn(AccountBookmarks), loading, cancellationToken);
+            account = OfficeInvalidFile.Read(BrowserBookmarks.LimitOwner, () => BookmarkReader.Read(own.Content, loading, cancellationToken)).GetBookmarks();
+            if (options.Mode == BrowserRestoreMode.Replace)
+                diagnostics.Add(BookmarkFindings.Diagnostic("Bookmarks the browser keeps for the signed-in account stay as they are.", OfficeConversionLossKind.None));
+        }
+
+        var findings = new BookmarkFindings();
+        BookmarkWriter.AddExtraRootLoss(source, findings);
+        BrowserBookmarks adapted = ChromiumBookmarkWriter.Adapt(source, findings);
+        BrowserBookmarkChanges changes = options.Mode == BrowserRestoreMode.Merge ? target.Merge(adapted, account) : target.ReplaceWith(adapted);
+        byte[] bytes = ChromiumBookmarkWriter.Write(target, findings, cancellationToken);
+        diagnostics.AddRange(findings.Diagnostics);
+        long items = target.Nodes().LongCount();
+        return new BrowserRestorePlan(Profile, BrowserRestoreMethod.WriteProfile, changes, diagnostics, token => {
+            ThrowIfRefused(options, diagnostics);
+            OfficeOutputBytes.Check(bytes, options);
+            if (options.Mode == BrowserRestoreMode.Merge && changes.Added.Count == 0)
+                return new BrowserRestoreReport(BrowserRestoreMethod.WriteProfile, null, 0, diagnostics, Array.Empty<string>(), "The browser already has these bookmarks.");
+            IReadOnlyList<string> kept = Replace(file, bytes, token);
+            return new BrowserRestoreReport(BrowserRestoreMethod.WriteProfile, Profile.FileIn(Bookmarks), items, diagnostics, kept, "Start the browser and check the bookmarks.");
+        });
+    }
+
+    private IReadOnlyList<string> Replace(StoredFile? planned, byte[] bytes, CancellationToken cancellationToken) {
+        string path = Profile.FileIn(Bookmarks), encrypted = Profile.FileIn(EncryptedBookmarks);
+        ThrowIfInUse();
+        ThrowIfChanged(planned, path);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        string stamp = ".officeimo-" + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff", CultureInfo.InvariantCulture);
+        string? copy = planned == null ? null : path + stamp, moved = File.Exists(encrypted) ? encrypted + stamp : null;
+        bool isMoved = false, isStarted = false;
+        try {
+            if (copy != null) WritePrivate(copy, Sanitized(planned!).Content, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+            ThrowIfInUse();
+            ThrowIfChanged(planned, path);
+            // A browser that finds its encrypted copy prefers it and would ignore the restored file. Without it, the plain file counts.
+            if (moved != null) {
+                File.Move(encrypted, moved);
+                isMoved = true;
+            }
+            isStarted = true;
+            WritePrivate(path, bytes, planned == null ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, CancellationToken.None);
+            if (!File.ReadAllBytes(path).SequenceEqual(bytes)) throw new IOException("The restored bookmarks file doesn't hold what was written.");
+        } catch (Exception exception) {
+            try {
+                if (isMoved) {
+                    File.Move(moved!, encrypted);
+                    isMoved = false;
+                }
+                // The swap is one step, so a failed write usually leaves the old file, which may also be the reason it failed.
+                if (isStarted && planned == null) DeleteOwn(path, bytes);
+                else if (isStarted && !IsUnchanged(planned, path)) WritePrivate(path, planned!.Content, OfficeFileConflictPolicy.Replace, CancellationToken.None);
+                if (copy != null) File.Delete(copy);
+            } catch (Exception undo) when (undo is IOException or UnauthorizedAccessException) {
+                throw new IOException("The restore failed and the previous bookmarks couldn't be put back. "
+                    + (copy != null ? $"They are kept in '{copy}'" : "The profile had none before") + (isMoved ? $"; rename '{moved}' back to '{EncryptedBookmarks}'." : "."),
+                    new AggregateException(exception, undo));
+            }
+            throw;
+        }
+        return new[] { copy, moved }.OfType<string>().ToArray();
+    }
+
+    private static bool IsUnchanged(StoredFile? planned, string path) =>
+        planned == null ? !File.Exists(path) : File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(planned.Content);
+
+    private static void DeleteOwn(string path, byte[] written) {
+        if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(written)) File.Delete(path);
+    }
+
+    private static void ThrowIfChanged(StoredFile? planned, string path) {
+        if (!IsUnchanged(planned, path)) throw new InvalidOperationException("The profile's bookmarks changed after the restore was planned. Plan it again.");
+    }
+
+    private void ThrowIfInUse() {
+        // The browser locks its data folder, which is the profile's parent, or the profile itself in Opera.
+        foreach (string folder in new[] { Path.GetDirectoryName(Profile.Path), Profile.Path }.OfType<string>()) {
+            if (IsLocked(Path.Combine(folder, "lockfile")) || HasRunningOwner(folder)) {
+                throw new InvalidOperationException(
+                    $"The browser is using the profile '{Profile.Name}'. Close all its windows, and its background apps in the system tray, and try again.");
+            }
+        }
+    }
+
+    // On Windows the browser holds this file open; one left by a crash opens fine.
+    private static bool IsLocked(string path) {
+        try {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return false;
+        } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
+            return false;
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            return true;
+        }
+    }
+
+    // On Linux and macOS it makes a link to "host-process" instead. The link has no target, so only a listing finds it.
+    private static bool HasRunningOwner(string folder) {
+        if (OfficeRuntimeCompatibility.IsWindows || !Directory.EnumerateFileSystemEntries(folder, "SingletonLock").Any()) return false;
+#if NET8_0_OR_GREATER
+        string? owner = new FileInfo(Path.Combine(folder, "SingletonLock")).LinkTarget;
+        int dash = owner?.LastIndexOf('-') ?? -1;
+        if (dash > 0 && owner!.Substring(0, dash) == Environment.MachineName && int.TryParse(owner.Substring(dash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int id)) {
+            try {
+                using var process = System.Diagnostics.Process.GetProcessById(id);
+                return true;
+            } catch (ArgumentException) {
+                return false;
+            }
+        }
+#endif
+        return true;
+    }
+}

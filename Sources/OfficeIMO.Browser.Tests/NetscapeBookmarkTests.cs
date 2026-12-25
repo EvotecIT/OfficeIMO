@@ -1,0 +1,113 @@
+namespace OfficeIMO.Browser.Tests;
+
+public sealed class NetscapeBookmarkTests {
+    private const string Header = "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n";
+
+    [Fact]
+    public void AChromiumExportIsRead() {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse(Header + """
+            <H1>Bookmarks</H1>
+            <DL><p>
+                <DT><H3 ADD_DATE="1772000000" LAST_MODIFIED="1772000100" PERSONAL_TOOLBAR_FOLDER="true">Lesezeichenleiste</H3>
+                <DL><p>
+                    <DT><A HREF="https://example.com/?a=1&amp;b=2" ADD_DATE="1772000000" ICON="data:image/png;base64,AAAA">Fish &amp; chips &lt;3</A>
+                    <DT><H3 ADD_DATE="1772000000">Nested</H3>
+                    <DL><p>
+                        <DT><A HREF="javascript:void(0)">Script</A>
+                    </DL><p>
+                    <DT><A HREF="https://example.com/after">After</A>
+                </DL><p>
+                <DT><A HREF="https://example.org/">Outside</A>
+            </DL><p>
+            """);
+
+        Assert.Equal("Lesezeichenleiste", bookmarks.Toolbar.Title);
+        Assert.Equal(new[] {
+            "toolbar/Fish & chips <3 -> https://example.com/?a=1&b=2|2026-02-25T06:13:20.0000000+00:00||||", "toolbar/Nested/|2026-02-25T06:13:20.0000000+00:00|",
+            "toolbar/Nested/Script -> javascript:void(0)|||||", "toolbar/After -> https://example.com/after|||||", "other/Outside -> https://example.org/|||||"
+        }, BrowserTestFiles.Describe(bookmarks));
+        Assert.Contains("ICON=\"data:image/png;base64,AAAA\"", BrowserTestFiles.Text(bookmarks, BrowserBookmarkFormat.NetscapeHtml));
+    }
+
+    [Fact]
+    public void AFirefoxExportIsRead() {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse(Header + """
+            <H1>Lesezeichen-Menü</H1>
+            <DL><p>
+                <DT><A HREF="https://example.com/" ADD_DATE="1772000000" LAST_MODIFIED="1772000100" SHORTCUTURL="ex" TAGS="news,work">Tagged</A>
+                <DD>First line
+            second line
+                <HR>    <DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Symbolleiste</H3>
+                <DL><p>
+                    <DT><A HREF="https://example.com/bar">Bar</A>
+                </DL><p>
+                <DT><H3 UNFILED_BOOKMARKS_FOLDER="true">Weitere</H3>
+                <DL><p>
+                    <DT><A HREF="https://example.com/other">Other</A>
+                </DL><p>
+            </DL>
+            """);
+
+        Assert.Equal(new[] {
+            "toolbar/Bar -> https://example.com/bar|||||",
+            "menu/Tagged -> https://example.com/|2026-02-25T06:13:20.0000000+00:00|2026-02-25T06:15:00.0000000+00:00|news,work|ex|First line\nsecond line", "menu/---||",
+            "other/Other -> https://example.com/other|||||"
+        }, BrowserTestFiles.Describe(bookmarks).Select(line => line.Replace("\r", "")));
+    }
+
+    [Fact]
+    public void ASafariExportIsRead() {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse(Header + """
+            <H1>Bookmarks</H1>
+            <DT><H3 FOLDED>Favorites</H3>
+            <DL><p>
+            <DT><A HREF="https://example.com/">Fav</A>
+            </DL><p>
+            <DT><H3 FOLDED id="com.apple.ReadingList">Reading List</H3>
+            <DL><p>
+            <DT><A HREF="https://example.com/later">Later</A>
+            </DL><p>
+            """);
+        Assert.Equal(new[] { "toolbar/Fav -> https://example.com/|||||", "reading/Later -> https://example.com/later|||||" }, BrowserTestFiles.Describe(bookmarks));
+    }
+
+    [Fact]
+    public void HtmlHoldsTheWholeModel() {
+        BrowserBookmarks sample = BrowserTestFiles.Sample();
+        Assert.Equal(BrowserTestFiles.Describe(sample), BrowserTestFiles.Describe(BrowserTestFiles.Reopen(sample, BrowserBookmarkFormat.NetscapeHtml)));
+        sample.Menu.Remove(sample.Menu.Children[0]);
+        Assert.Equal(BrowserTestFiles.Describe(sample), BrowserTestFiles.Describe(BrowserTestFiles.Reopen(sample, BrowserBookmarkFormat.NetscapeHtml)));
+    }
+
+    [Fact]
+    public void NothingInTheFileCanLeaveItsPlaceInThePage() {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse(Header + "<DL><p><DT><A HREF=\"https://example.com/\" ONCLICK=\"alert(1)\" style='x' DATA-NOTE='\"><script>'>Title</A></DL>");
+        bookmarks.Other.AddBookmark("</A><script>alert(1)</script>", "javascript:alert(\"1\")//\"><img src=x>");
+        bookmarks.Other.AddFolder("</H3><script>");
+
+        string html = BrowserTestFiles.Text(bookmarks, BrowserBookmarkFormat.NetscapeHtml);
+
+        Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<img", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("ONCLICK", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("style", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(BrowserTestFiles.Describe(bookmarks), BrowserTestFiles.Describe(BrowserTestFiles.Reopen(bookmarks, BrowserBookmarkFormat.NetscapeHtml)));
+    }
+
+    [Theory]
+    [InlineData("iso-8859-2", 0xBF, "ż")]
+    [InlineData("no-such-charset", 0xE9, "é")]
+    public void OldExportsUseTheirCodePage(string charset, int letter, string expected) {
+        byte[] html = Encoding.ASCII.GetBytes($"<META CONTENT=\"text/html; charset={charset}\"><DL><DT><A HREF=\"http://example.com/\">?</A></DL>");
+        html[Array.IndexOf(html, (byte)'?')] = (byte)letter;
+        Assert.Equal(expected, BrowserBookmarks.Load(new MemoryStream(html)).GetBookmarks()[0].Title);
+    }
+
+    [Theory]
+    [InlineData("1772000000123")]
+    [InlineData("1772000000123456")]
+    public void DatesInSmallerUnitsAreRecognized(string date) {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse($"<DL><DT><A HREF=\"http://example.com/\" ADD_DATE=\"{date}\">A</A></DL>");
+        Assert.Equal(new DateTime(2026, 2, 25, 6, 13, 20), bookmarks.GetBookmarks()[0].Added!.Value.UtcDateTime, TimeSpan.FromSeconds(1));
+    }
+}

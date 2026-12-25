@@ -1,0 +1,108 @@
+using System.IO.Compression;
+
+namespace OfficeIMO.Browser.Tests;
+
+public sealed class BrowserBackupTests {
+    private static BrowserBackup Create(TemporaryFolder folder, BrowserBackupOptions? options = null) {
+        string chrome = File.ReadAllText(BrowserTestFiles.Fixture("chrome-159.json"));
+        folder.Write("Chrome/Local State", "{\"profile\":{\"info_cache\":{\"Default\":{\"name\":\"Home\",\"user_name\":\"someone@example.com\"}}}}");
+        folder.Write("Chrome/Default/Bookmarks", chrome.Substring(0, chrome.LastIndexOf(',')) + ", \"sync_metadata\": \"secret-token\", \"version\": 1 }");
+        folder.Write("Chrome/Default/Login Data", "secret-password");
+        folder.Write("Chrome/Default/Cookies", "secret-cookie");
+        folder.Write("Chrome/New/Preferences", "{\"secret\":1}");
+        folder.Write("Firefox/x.work/prefs.js", "secret-setting");
+        folder.Write("Firefox/x.work/bookmarkbackups/bookmarks-2026-03-01_4_b.json", File.ReadAllBytes(BrowserTestFiles.Fixture("firefox-backup.json")));
+        string safari = File.ReadAllText(BrowserTestFiles.Fixture("safari.plist"));
+        folder.Write("Safari/Bookmarks.plist", safari.Replace("<key>WebBookmarkFileVersion</key>", "<key>Sync</key><dict><key>ServerID</key><string>secret-server</string></dict><key>WebBookmarkFileVersion</key>"));
+        return BrowserBackup.Create(new[] { "Chrome", "Firefox/x.work", "Safari" }.SelectMany(name => BrowserProfile.Find(folder.At(name))), folder.At("backup.zip"), options);
+    }
+
+    [Fact]
+    public void ABackupHoldsOnlyBookmarksAndOpensAgain() {
+        using var folder = new TemporaryFolder();
+        BrowserBackup created = Create(folder);
+        BrowserBackup backup = BrowserBackup.Load(folder.At("backup.zip"));
+
+        Assert.Equal(created.Created, backup.Created);
+        Assert.Equal(new[] { (BrowserKind.Chromium, "Home", 4), (BrowserKind.Firefox, "work", 3), (BrowserKind.Safari, "Safari", 3) },
+            backup.Profiles.Select(profile => (profile.Browser, profile.Name, profile.BookmarkCount)));
+        // The browser's own file is there, with the fields only it has.
+        Assert.Contains("019928ea-9986-4ae7-96ef-7c7bac5271cb", BrowserTestFiles.Text(backup.Profiles[0].LoadBookmarks(), BrowserBookmarkFormat.ChromiumJson));
+        Assert.Equal(BrowserTestFiles.Describe(BrowserBookmarks.Load(BrowserTestFiles.Fixture("firefox-backup.json"))), BrowserTestFiles.Describe(backup.Profiles[1].LoadBookmarks()));
+        Assert.Equal(BrowserTestFiles.Describe(BrowserBookmarks.Load(BrowserTestFiles.Fixture("safari.plist"))), BrowserTestFiles.Describe(backup.Profiles[2].LoadBookmarks()));
+        Assert.Contains(backup.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission && diagnostic.Message.Contains("\"New\""));
+
+        using ZipArchive archive = ZipFile.OpenRead(folder.At("backup.zip"));
+        Assert.Equal(new[] {
+            "manifest.json", "profiles/1/bookmarks.html", "profiles/1/bookmarks.json", "profiles/1/original/Bookmarks", "profiles/2/bookmarks.html", "profiles/2/bookmarks.json",
+            "profiles/2/original/bookmarks-2026-03-01_4_b.json", "profiles/3/bookmarks.html", "profiles/3/bookmarks.json"
+        }, archive.Entries.Select(entry => entry.FullName).OrderBy(name => name, StringComparer.Ordinal));
+        foreach (ZipArchiveEntry entry in archive.Entries) {
+            using var reader = new StreamReader(entry.Open());
+            string text = reader.ReadToEnd();
+            Assert.DoesNotContain("secret", text);
+            Assert.DoesNotContain("someone@", text);
+            Assert.DoesNotContain(folder.Root.Replace("\\", "\\\\"), text);
+        }
+    }
+
+    [Fact]
+    public void TheMostPortableFormLosesNothingTheModelHas() {
+        using var folder = new TemporaryFolder();
+        BrowserBackup backup = Create(folder, new BrowserBackupOptions { IncludeOriginalFiles = false });
+        Assert.Equal(BrowserTestFiles.Describe(BrowserBookmarks.Load(BrowserTestFiles.Fixture("chrome-159.json"))), BrowserTestFiles.Describe(backup.Profiles[0].LoadBookmarks()));
+        Assert.Equal(BrowserTestFiles.Describe(BrowserBookmarks.Load(BrowserTestFiles.Fixture("safari.plist"))), BrowserTestFiles.Describe(backup.Profiles[2].LoadBookmarks()));
+    }
+
+    [Fact]
+    public void ABackupRestoresIntoAnotherBrowser() {
+        using var folder = new TemporaryFolder();
+        BrowserBackup backup = Create(folder);
+        folder.Write("Target/Local State", "{}");
+        folder.Write("Target/Default/Preferences", "{}");
+        BrowserProfile target = Assert.Single(BrowserProfile.Find(folder.At("Target")));
+        foreach (BrowserBackupProfile profile in backup.Profiles) target.PlanRestore(profile.LoadBookmarks()).Apply();
+
+        // Firefox's saved search has no meaning in Chromium; one address is in two of the profiles.
+        Assert.Equal(4 + 2 + 2, target.LoadBookmarks().GetBookmarks().Count);
+    }
+
+    [Theory]
+    [InlineData("changed")]
+    [InlineData("missing")]
+    [InlineData("extra")]
+    [InlineData("outside")]
+    [InlineData("newer")]
+    public void AChangedBackupIsRefused(string change) {
+        using var folder = new TemporaryFolder();
+        Create(folder);
+        using (ZipArchive archive = ZipFile.Open(folder.At("backup.zip"), ZipArchiveMode.Update)) {
+            const string file = "profiles/1/bookmarks.json";
+            if (change is "changed" or "missing") archive.GetEntry(file)!.Delete();
+            if (change is "changed" or "extra" or "outside") {
+                using var writer = new StreamWriter(archive.CreateEntry(change == "changed" ? file : change == "extra" ? "profiles/1/more.txt" : "../outside.txt").Open());
+                writer.Write("{}");
+            }
+            if (change == "newer") {
+                string manifest;
+                using (var reader = new StreamReader(archive.GetEntry("manifest.json")!.Open())) manifest = reader.ReadToEnd();
+                archive.GetEntry("manifest.json")!.Delete();
+                using var writer = new StreamWriter(archive.CreateEntry("manifest.json").Open());
+                writer.Write(manifest.Replace("\"version\":1", "\"version\":2"));
+            }
+        }
+        Exception failure = Assert.ThrowsAny<Exception>(() => BrowserBackup.Load(folder.At("backup.zip")));
+        Assert.IsType(change == "newer" ? typeof(NotSupportedException) : typeof(OfficeInvalidFileException), failure);
+    }
+
+    [Fact]
+    public void ABackupThatWouldMissAProfileCanBeRefused() {
+        using var folder = new TemporaryFolder();
+        Assert.Throws<OfficeConversionException>(() => Create(folder, new BrowserBackupOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.False(File.Exists(folder.At("backup.zip")));
+        Assert.Throws<InvalidOperationException>(() => BrowserBackup.Create(BrowserProfile.Find(folder.At("Chrome/New")), folder.At("backup.zip")));
+        folder.Write("backup.zip", "kept");
+        Assert.Throws<IOException>(() => Create(folder, new BrowserBackupOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+        Assert.Equal("kept", File.ReadAllText(folder.At("backup.zip")));
+    }
+}
