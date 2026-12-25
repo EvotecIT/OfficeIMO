@@ -1460,6 +1460,7 @@ OfficeIMO.Email.EmailPortableContentExportResult<TDocument>.Document.get -> TDoc
 OfficeIMO.Email.EmailPortableContentExportResult<TDocument>.Report.get -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Email.EmailPortableContentExportResult<TDocument>.RetainedSemanticSource.get -> bool
 OfficeIMO.Email.EmailPortableContentExportResult<TDocument>.ToBytes() -> byte[]!
+OfficeIMO.Email.EmailPortableContentImport
 OfficeIMO.Email.EmailProcessingBudgetSnapshot
 OfficeIMO.Email.EmailProcessingBudgetSnapshot.AttachmentBytes.get -> long
 OfficeIMO.Email.EmailProcessingBudgetSnapshot.AttachmentCount.get -> int
@@ -1527,6 +1528,7 @@ OfficeIMO.Email.EmailReport.Feedback.get -> OfficeIMO.Email.EmailFeedbackReport?
 OfficeIMO.Email.EmailReport.Kind.get -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReport.OriginalHeaders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
 OfficeIMO.Email.EmailReport.OriginalMessageAttachmentIndex.get -> int?
+OfficeIMO.Email.EmailReport.Source.get -> OfficeIMO.Email.EmailReportSource
 OfficeIMO.Email.EmailReportField
 OfficeIMO.Email.EmailReportField.Name.get -> string!
 OfficeIMO.Email.EmailReportField.Value.get -> string!
@@ -1534,6 +1536,9 @@ OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.DeliveryStatus = 0 -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.Disposition = 1 -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.Feedback = 2 -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportSource
+OfficeIMO.Email.EmailReportSource.Header = 1 -> OfficeIMO.Email.EmailReportSource
+OfficeIMO.Email.EmailReportSource.ReportPart = 0 -> OfficeIMO.Email.EmailReportSource
 OfficeIMO.Email.EmailReportTypedValue
 OfficeIMO.Email.EmailReportTypedValue.Type.get -> string?
 OfficeIMO.Email.EmailReportTypedValue.Value.get -> string!
@@ -4586,6 +4591,7 @@ OfficeIMO.Email.VCardVersion.V2_1 = 21 -> OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V3_0 = 30 -> OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V4_0 = 40 -> OfficeIMO.Email.VCardVersion
 abstract OfficeIMO.Email.Store.EmailStoreFilter.Kind.get -> OfficeIMO.Email.Store.EmailStoreFilterKind
+const OfficeIMO.Email.EmailArtifactDiagnosticCodes.BccRecipientsOmitted = "EMAIL_BCC_RECIPIENTS_OMITTED" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.MimeAddressStructureNotPreserved = "EMAIL_MIME_ADDRESS_STRUCTURE_NOT_PRESERVED" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.MimeStructureNotPreserved = "EMAIL_MIME_STRUCTURE_NOT_PRESERVED" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml = "EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML" -> string!
@@ -4593,7 +4599,7 @@ const OfficeIMO.Email.EmailArtifactDiagnosticCodes.PreservedSourceModelChanged =
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.ProtectedContentRewrite = "EMAIL_PROTECTED_CONTENT_REWRITE" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml = "EMAIL_RECIPIENT_ROLE_NOT_REPRESENTED_IN_EML" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml = "EMAIL_SOURCE_METADATA_NOT_REPRESENTED_IN_EML" -> string!
-const OfficeIMO.Email.EmailSemanticComparer.CurrentSchemaVersion = 2 -> int
+const OfficeIMO.Email.EmailSemanticComparer.CurrentSchemaVersion = 3 -> int
 const OfficeIMO.Email.EmailSmimeDiagnosticCodes.ChainStatus = "EMAIL_SMIME_CHAIN_STATUS" -> string!
 const OfficeIMO.Email.EmailSmimeDiagnosticCodes.DecryptThenVerify = "EMAIL_SMIME_DECRYPT_THEN_VERIFY" -> string!
 const OfficeIMO.Email.EmailSmimeDiagnosticCodes.InnerOpaqueNotSigned = "EMAIL_SMIME_INNER_OPAQUE_NOT_SIGNED" -> string!
@@ -4727,6 +4733,8 @@ static OfficeIMO.Email.Data.EmailDataOpenOptionsFluent.ExpectedKind(this OfficeI
 static OfficeIMO.Email.Data.EmailDataOpenOptionsFluent.Store(this OfficeIMO.Email.Data.EmailDataOpenOptions! emailDataOpenOptions, OfficeIMO.Email.Store.EmailStoreReaderOptions! value) -> OfficeIMO.Email.Data.EmailDataOpenOptions!
 static OfficeIMO.Email.Data.EmailDataOpenOptionsFluent.Store(this OfficeIMO.Email.Data.EmailDataOpenOptions! emailDataOpenOptions, System.Action<OfficeIMO.Email.Store.EmailStoreReaderOptions!>! configure) -> OfficeIMO.Email.Data.EmailDataOpenOptions!
 static OfficeIMO.Email.Data.EmailDataOpenOptionsFluent.UseStreamingEmailReader(this OfficeIMO.Email.Data.EmailDataOpenOptions! emailDataOpenOptions, bool value = true) -> OfficeIMO.Email.Data.EmailDataOpenOptions!
+static OfficeIMO.Email.EmailAddress.Parse(string! value) -> OfficeIMO.Email.EmailAddress!
+static OfficeIMO.Email.EmailAddress.TryParse(string? value, out OfficeIMO.Email.EmailAddress? address) -> bool
 static OfficeIMO.Email.EmailAddressFluent.Address(this OfficeIMO.Email.EmailAddress! emailAddress, string? value) -> OfficeIMO.Email.EmailAddress!
 static OfficeIMO.Email.EmailAddressFluent.AddressType(this OfficeIMO.Email.EmailAddress! emailAddress, string? value) -> OfficeIMO.Email.EmailAddress!
 static OfficeIMO.Email.EmailAddressFluent.DisplayName(this OfficeIMO.Email.EmailAddress! emailAddress, string? value) -> OfficeIMO.Email.EmailAddress!
@@ -4956,6 +4964,7 @@ static OfficeIMO.Email.EmailPortableContentExportOptionsFluent.LossPolicy(this O
 static OfficeIMO.Email.EmailPortableContentExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.EmailPortableContentExportOptions! emailPortableContentExportOptions, long value) -> OfficeIMO.Email.EmailPortableContentExportOptions!
 static OfficeIMO.Email.EmailPortableContentExportOptionsFluent.MaxSourceBytes(this OfficeIMO.Email.EmailPortableContentExportOptions! emailPortableContentExportOptions, long value) -> OfficeIMO.Email.EmailPortableContentExportOptions!
 static OfficeIMO.Email.EmailPortableContentExportOptionsFluent.Progress(this OfficeIMO.Email.EmailPortableContentExportOptions! emailPortableContentExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.EmailPortableContentExportOptions!
+static OfficeIMO.Email.EmailPortableContentImport.FromVCards(OfficeIMO.Email.VCardDocument! cards, int maxItems = 1000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDocument!>!>!
 static OfficeIMO.Email.EmailRecipientFluent.Address(this OfficeIMO.Email.EmailRecipient! emailRecipient, OfficeIMO.Email.EmailAddress! value) -> OfficeIMO.Email.EmailRecipient!
 static OfficeIMO.Email.EmailRecipientFluent.Address(this OfficeIMO.Email.EmailRecipient! emailRecipient, System.Action<OfficeIMO.Email.EmailAddress!>! configure) -> OfficeIMO.Email.EmailRecipient!
 static OfficeIMO.Email.EmailRecipientFluent.Kind(this OfficeIMO.Email.EmailRecipient! emailRecipient, OfficeIMO.Email.EmailRecipientKind value) -> OfficeIMO.Email.EmailRecipient!

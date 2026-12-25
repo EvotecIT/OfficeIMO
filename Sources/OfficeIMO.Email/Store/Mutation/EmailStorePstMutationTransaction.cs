@@ -273,8 +273,10 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             SpecialFolderKind = folder.SpecialFolderKind;
             ClassificationSource = folder.ClassificationSource;
             IsSearchFolder = folder.IsSearchFolder;
-            IsMappedSystemFolder = isOfficeImoWriterStore && folder.IsSearchFolder &&
-                PstStoreWriterCore.IsWriterOwnedSearchFolderId(folder.Id.Value);
+            // Every PST has this folder. Outlook creates and fills it itself, always with the same identifier and name.
+            IsMappedSystemFolder = folder.IsSearchFolder &&
+                PstStoreWriterCore.IsSpamSearchFolderId(folder.Id.Value) &&
+                (isOfficeImoWriterStore || folder.Name == PstStoreWriterCore.SpamSearchFolderName);
         }
 
         internal FolderState(string id, string parentId, string name, string? containerClass) {

@@ -11,15 +11,19 @@ public sealed partial class EmailStoreSession {
         IReadOnlyDictionary<EmailStoreSpecialFolderKind, string>? expectedFolderRoles = null) =>
         VerifyStagedPst(writeReport, mappings,
             options.VerificationOptions ?? CreatePrivateVerificationOptions(options.MaxNestedMessageDepth),
-            options.MaxVerificationIssues, diagnostics, cancellationToken, ReadItem, manifestStagingPath,
+            options.MaxVerificationIssues, diagnostics, cancellationToken,
+            (mapping, readOptions, token) => ReadItem(mapping.Source, readOptions, token), manifestStagingPath,
             expectedFolderRoles, new[] { _options });
 
-    /// <summary>Reopens a staged PST and verifies each mapping against source items or captured fingerprints.</summary>
+    /// <summary>
+    /// Reopens a staged PST and verifies each mapping against its captured fingerprint, its source item or both. A source
+    /// reader can return null for an item that its source no longer provides.
+    /// </summary>
     internal static EmailStorePstVerificationReport VerifyStagedPst(EmailStorePstWriteReport writeReport,
         PstConversionMappingJournal mappings, EmailSemanticComparisonOptions semanticOptions,
         int maxVerificationIssues, IList<EmailStoreDiagnostic> diagnostics,
         CancellationToken cancellationToken,
-        Func<EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken, EmailStoreItem>? readSourceItem = null,
+        Func<PstConversionItemMap, EmailStoreItemReadOptions, CancellationToken, EmailStoreItem?>? readSourceItem = null,
         string? manifestStagingPath = null,
         IReadOnlyDictionary<EmailStoreSpecialFolderKind, string>? expectedFolderRoles = null,
         IEnumerable<EmailStoreReaderOptions>? sourceReadBounds = null) {
@@ -89,18 +93,15 @@ public sealed partial class EmailStoreSession {
                     mapping.Source.IsAssociated, isOrphaned: false);
                 EmailStoreItem destinationItem = destination.ReadItem(
                     destinationReference, readOptions, cancellationToken);
-                bool isMatch;
-                if (readSourceItem != null) {
-                    EmailStoreItem sourceItem = readSourceItem(mapping.Source, readOptions, cancellationToken);
+                if (mapping.SourceFingerprint == null && readSourceItem == null)
+                    throw new InvalidDataException("The PST verification mapping has no source fingerprint.");
+                bool isMatch = mapping.SourceFingerprint != null && EmailSemanticComparer.CreateFingerprint(
+                    destinationItem.Document, semanticOptions, cancellationToken).Digest.SequenceEqual(mapping.SourceFingerprint);
+                // Equal fingerprints need no source. Otherwise only the values tell what the PST writer added itself.
+                if (!isMatch && readSourceItem?.Invoke(mapping, readOptions, cancellationToken) is EmailStoreItem sourceItem) {
                     comparison = PstWriterProjection.Compare(
                         sourceItem.Document, destinationItem.Document, semanticOptions, cancellationToken);
                     isMatch = comparison.IsMatch;
-                } else {
-                    byte[] expected = mapping.SourceFingerprint ??
-                        throw new InvalidDataException("The PST verification mapping has no source fingerprint.");
-                    byte[] actual = EmailSemanticComparer.CreateFingerprint(
-                        destinationItem.Document, semanticOptions, cancellationToken).Digest;
-                    isMatch = actual.SequenceEqual(expected);
                 }
                 if (isMatch) {
                     matched++;

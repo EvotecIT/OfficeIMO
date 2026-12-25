@@ -4,7 +4,23 @@ namespace OfficeIMO.Rtf;
 
 internal static partial class RtfSemanticReader {
     private sealed partial class Binder {
-        private static string CollectPlainText(RtfGroup group, int ansiCodePage, int unicodeSkipCount = 1) {
+        private static string CollectPlainText(RtfGroup group, int ansiCodePage, int unicodeSkipCount = 1) =>
+            WithoutControlCharacters(CollectListText(group, ansiCodePage, unicodeSkipCount));
+
+        /// <summary>Text removed of the control characters a damaged file can hold. No document format can store them.</summary>
+        private static string WithoutControlCharacters(string text) {
+            int index = 0;
+            while (index < text.Length && !IsRemoved(text[index])) index++;
+            if (index == text.Length) return text;
+            var kept = new StringBuilder(text, 0, index, text.Length);
+            for (; index < text.Length; index++) if (!IsRemoved(text[index])) kept.Append(text[index]);
+            return kept.ToString();
+
+            static bool IsRemoved(char value) => value < ' ' && value is not ('\t' or '\n' or '\r') || value is '\u007F' or '\uFFFE' or '\uFFFF';
+        }
+
+        /// <summary>The text of a list level, where control characters stand for level numbers.</summary>
+        private static string CollectListText(RtfGroup group, int ansiCodePage, int unicodeSkipCount) {
             var builder = new StringBuilder();
             var state = new PlainTextState {
                 AnsiCodePage = ansiCodePage,
@@ -34,7 +50,7 @@ internal static partial class RtfSemanticReader {
             }
 
             FlushPendingSurrogate(builder, state);
-            return builder.ToString();
+            return WithoutControlCharacters(builder.ToString());
         }
 
         private static void CollectPlainText(RtfNode node, StringBuilder builder, PlainTextState state, int ansiCodePage) {

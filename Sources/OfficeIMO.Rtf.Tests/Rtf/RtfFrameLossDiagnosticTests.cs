@@ -151,6 +151,20 @@ public class RtfFrameLossDiagnosticTests {
         Assert.Single(source.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "ParagraphFrameFlattened");
     }
 
+    [Fact]
+    public void WordTabStopsLeftOfTheMarginAreReportedAndOmitted() {
+        using WordDocument word = WordDocument.Create();
+        WordParagraph paragraph = word.AddParagraph("TABS");
+        paragraph.Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.Tabs(
+            new W.TabStop { Val = W.TabStopValues.Left, Position = -720 }, new W.TabStop { Val = W.TabStopValues.Left, Position = 1440 }), true));
+
+        RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
+
+        RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "WordRtfNegativeTabsOmitted");
+        Assert.Equal(RtfConversionAction.Omitted, warning.Action);
+        Assert.Equal(1440, Assert.Single(Assert.Single(result.Value.Paragraphs).TabStops).PositionTwips);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -225,5 +239,14 @@ public class RtfFrameLossDiagnosticTests {
                 document.AddParagraph().AddNoteReference(note);
                 return note.AddParagraph();
         }
+    }
+
+    [Theory]
+    [InlineData(@"{\rtf1\deftab-7 Text}")]
+    [InlineData(@"{\rtf1\paperw-5\margl-100 Text}")]
+    public void RtfSettingsWordCannotStoreAreReportedAsOmitted(string source) {
+        RtfConversionResult<WordDocument> result = RtfDocument.Parse(source).ConvertToWordWithEvidence();
+        using WordDocument word = result.Value;
+        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == "RtfWordSettingsOutOfRangeOmitted" && item.Action == RtfConversionAction.Omitted);
     }
 }

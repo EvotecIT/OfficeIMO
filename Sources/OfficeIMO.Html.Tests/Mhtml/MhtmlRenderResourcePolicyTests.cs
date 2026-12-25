@@ -153,4 +153,12 @@ public sealed class MhtmlRenderResourcePolicyTests {
             foreach (HtmlRenderVisual child in Walk(children)) yield return child;
         }
     }
+
+    [Fact]
+    public async Task LayoutLimitOfImageExportKeepsItsOwnException() {
+        var document = MhtmlDocument.Create("<p>Archive</p>");
+        HtmlPdfExportOptions layout = CreateOptions();
+        layout.MaxOutputBytes = 1;
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.ToImagesAsync(new MhtmlImageExportOptions { LayoutOptions = layout }));
+    }
 }

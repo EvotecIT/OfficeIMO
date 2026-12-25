@@ -25,7 +25,7 @@ public sealed partial class EmailStoreSession {
     // throwOnFailure is false for one folder of a mailbox conversion, which decides about loss and failure once, over all folders.
 
     private EmailStoreMboxExportReport SaveAsMbox(string destinationPath, EmailStoreMboxExportOptions effective,
-        EmailStoreExportBudget budget, bool throwOnFailure, CancellationToken cancellationToken) {
+        EmailStoreExportBudget budget, bool throwOnFailure, CancellationToken cancellationToken, Action<int>? reportItem = null) {
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "Mbox export");
         if (throwOnFailure) OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), destination);
@@ -48,6 +48,7 @@ public sealed partial class EmailStoreSession {
         bool truncated = false;
         bool commit = false;
         string? refusal = null;
+        using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         try {
             using (var output = new FileStream(
                 temporary, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 64 * 1024)) {
@@ -68,7 +69,8 @@ public sealed partial class EmailStoreSession {
                     EmailStoreMboxExportEntry entry = AppendMboxEntry(
                         reference, writer, output, budget, cancellationToken);
                     entries.Add(entry);
-                    budget.ReportItem(effective, entries.Count, destination);
+                    if (reportItem == null) budget.ReportItem(effective, entries.Count, destination);
+                    else reportItem(entries.Count);
                     if (budget.Exceeded) {
                         truncated = true;
                         break;
@@ -77,6 +79,8 @@ public sealed partial class EmailStoreSession {
                 }
                 output.Flush();
             }
+            // A source that changed during the export throws here, before anything is published.
+            bulkRead?.Dispose();
             if (throwOnFailure) budget.ThrowIfExceeded();
 
             IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics =
@@ -140,7 +144,12 @@ public sealed partial class EmailStoreSession {
     /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreNativeDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
     /// </summary>
     /// <remarks>A message that cannot be read or written stays in the report as a failed entry, and the export goes on when
-    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set.</remarks>
+    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set. The source is compared with the opened one before the first and after
+    /// the last message. When it changed in between, the report has the error <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c> and
+    /// <see cref="EmailStoreExportReport.HasErrors"/> is set. The files in the report are then written, but can hold changed
+    /// content. Of a PST, OST or NSF only the length and the last write time are compared, after the last message.</remarks>
+    /// <exception cref="InvalidDataException">An mbox, OLM or DBX file changed after the session was opened and before the
+    /// export started. No message is written.</exception>
     /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
     /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
     /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
@@ -163,6 +172,7 @@ public sealed partial class EmailStoreSession {
         int attempted = 0;
         bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root,
             MailboxDirectoryStoreSessionBackend.ExportManifestName, effective.FileConflict);
+        using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(effective.Selection.ToEnumeration(), cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (attempted >= effective.Selection.MaxItems) {
@@ -180,6 +190,7 @@ public sealed partial class EmailStoreSession {
             }
             if (!entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
+        EndDirectoryExport(bulkRead, root, exportDiagnostics);
 
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
@@ -194,6 +205,7 @@ public sealed partial class EmailStoreSession {
                 try {
                     WriteExportManifest(candidate, root, entries, effective.FileConflict == OfficeFileConflictPolicy.Replace);
                     manifestPath = candidate;
+                    WriteFolderManifest(root, paths, includeSearchFolders: true, effective.FileConflict, exportDiagnostics);
                 } catch (Exception exception) when (
                     exception is IOException || exception is UnauthorizedAccessException) {
                     exportDiagnostics.Add(new EmailStoreDiagnostic(
@@ -205,6 +217,7 @@ public sealed partial class EmailStoreSession {
             }
         }
 
+        AddRenamedFolderDiagnostics(paths, exportDiagnostics);
         budget.ThrowIfExceeded();
         budget.ReportCompleted(effective, entries.Count, root);
         return AcceptDirectoryExport(new EmailStoreExportReport(
@@ -213,6 +226,23 @@ public sealed partial class EmailStoreSession {
             manifestPath,
             entries,
             Diagnostics.Concat(exportDiagnostics).ToArray()), effective.LossPolicy);
+    }
+
+    /// <summary>
+    /// Compares the source again after the last message. The files are already in place then, so a change is an error of the
+    /// report, which lists them, and not an exception that would hide them.
+    /// </summary>
+    private void EndDirectoryExport(IDisposable? bulkRead, string root, List<EmailStoreDiagnostic> diagnostics) {
+        try {
+            bulkRead?.Dispose();
+            ValidateSourceReadInPlace();
+        } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
+                                             exception is UnauthorizedAccessException) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_SOURCE_CHANGED",
+                "The source changed during the export, so the written files can hold content that was not in it when it was opened. " +
+                "Open it again and repeat the export. " + exception.Message,
+                OfficeDiagnosticSeverity.Error, root));
+        }
     }
 
     /// <summary>Returns the report, or throws it when the caller asked for a loss to be an error.</summary>
@@ -464,12 +494,66 @@ public sealed partial class EmailStoreSession {
         }
     }
 
-    private static string GetRelativePath(string root, string path) {
-        var rootUri = new Uri(AppendDirectorySeparator(root));
-        var pathUri = new Uri(path);
-        return Uri.UnescapeDataString(rootUri.MakeRelativeUri(pathUri).ToString())
-            .Replace('/', Path.DirectorySeparatorChar);
+    /// <summary>
+    /// Writes the name and the role of every folder beside the messages, because a directory name can hold neither.
+    /// </summary>
+    private void WriteFolderManifest(string root, EmailStoreExportPathBuilder paths, bool includeSearchFolders,
+        OfficeFileConflictPolicy conflict, List<EmailStoreDiagnostic> diagnostics) {
+        if (!paths.PreservesHierarchy) return;
+        string path = Path.Combine(root, MailboxDirectoryStoreSessionBackend.FolderManifestName);
+        if (File.Exists(path) && conflict == OfficeFileConflictPolicy.Fail) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
+                "The folder manifest already exists and FileConflict is Fail.", OfficeDiagnosticSeverity.Warning, path));
+            return;
+        }
+        string temporaryPath = OfficeFileCommit.CreateStagingPath(path);
+        try {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))) {
+                writer.WriteLine("FolderId\tParentId\tName\tRole\tRoleSource\tRelativePath");
+                foreach (EmailStoreFolderInfo folder in Folders) {
+                    if (folder.IsSearchFolder && !includeSearchFolders) continue;
+                    string folderPath = paths.GetFolderPath(folder.Id.Value);
+                    string row = string.Join("\t",
+                        MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.Id.Value),
+                        MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.ParentId?.Value ?? string.Empty),
+                        MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.Name),
+                        folder.SpecialFolderKind.ToString(), folder.ClassificationSource.ToString(),
+                        GetRelativePath(root, folderPath));
+                    // The line break can take one character of the limit.
+                    if (row.Length < MailboxDirectoryStoreSessionBackend.MaxManifestRowLength) writer.WriteLine(row);
+                    else diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST",
+                        "The name of this folder is too long for the folder manifest, so its original name and role are not kept.",
+                        OfficeDiagnosticSeverity.Warning, folderPath, "export-manifest", byteOffset: null, limitName: null,
+                        actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
+                        suggestedAction: "Give the folder a shorter name."));
+                }
+            }
+            OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, conflict == OfficeFileConflictPolicy.Replace
+                ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+        } finally {
+            OfficeFileCommit.DeleteIfExists(temporaryPath);
+        }
     }
+
+    /// <param name="paths">Directories of the export.</param>
+    /// <param name="diagnostics">Receives one entry for each folder that got another name.</param>
+    /// <param name="createsEmptyFolders">Whether folders without messages become directories too.</param>
+    private void AddRenamedFolderDiagnostics(EmailStoreExportPathBuilder paths, List<EmailStoreDiagnostic> diagnostics,
+        bool createsEmptyFolders = false) {
+        if (!paths.PreservesHierarchy) return;
+        foreach (EmailStoreFolderInfo folder in Folders) {
+            string path = paths.GetFolderPath(folder.Id.Value);
+            string segment = Path.GetFileName(path);
+            int unique = segment.LastIndexOf("__", StringComparison.Ordinal);
+            EmailStoreDiagnostic? rename = EmailStoreExportPathBuilder.DescribeRenamedFolder(
+                folder.Name, unique < 0 ? segment : segment.Substring(0, unique), path);
+            if (rename != null && (createsEmptyFolders && !folder.IsSearchFolder || Directory.Exists(path))) diagnostics.Add(rename);
+        }
+    }
+
+    private static string GetRelativePath(string root, string path) =>
+        path.Substring(AppendDirectorySeparator(root).Length);
 
     private static string AppendDirectorySeparator(string path) =>
         path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)

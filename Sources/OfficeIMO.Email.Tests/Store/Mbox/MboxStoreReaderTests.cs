@@ -85,15 +85,17 @@ public sealed class MboxStoreReaderTests {
     }
 
     [Fact]
-    public void OpeningMboxEnforcesAggregateAttachmentBytesAcrossItems() {
+    public void MboxCountsTheAttachmentsOfOneItemWhenOpenedAndOfAllItemsWhenReadAtOnce() {
         using var stream = new MemoryStream(CreateMailboxWithAttachments());
         var options = new EmailStoreReaderOptions {
             MaxAttachmentBytes = 10,
             MaxTotalAttachmentBytes = 10
         };
 
-        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(stream, "attachments.mbox", options));
+        using EmailStoreSession session = EmailStoreSession.Open(stream, "attachments.mbox", options);
+        Assert.All(session.EnumerateItems(), reference =>
+            Assert.Equal(6, Assert.Single(session.ReadItem(reference).Document.Attachments).Content!.Length));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => session.ReadAll());
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
         Assert.Equal(12, exception.Actual);

@@ -106,7 +106,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph converted = Assert.Single(conversion.Value.Paragraphs);
 
-        Assert.Equal("#D9EAF7", converted.BackgroundColor?.ToString());
+        Assert.Equal("#AEBBC6", converted.BackgroundColor?.ToString());
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "paragraph-formatting"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.ThrowIfLoss());

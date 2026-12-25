@@ -74,15 +74,20 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         }
 
         AddValue(prefix + "/outlook-item-kind", document.OutlookItemKind);
-        AddValue(prefix + "/message-class", document.MessageClass);
+        AddValue(prefix + "/message-class", IsDeduplication && string.IsNullOrEmpty(document.MessageClass) &&
+            document.OutlookItemKind is OutlookItemKind.Message or OutlookItemKind.Unknown ? "IPM.Note" : document.MessageClass);
         AddValue(prefix + "/body/text", document.Body.Text);
         AddValue(prefix + "/body/html", document.Body.Html);
         AddValue(prefix + "/body/rtf", document.Body.Rtf);
-        AddValue(prefix + "/body/text-charset", document.Body.TextCharset);
-        AddValue(prefix + "/body/html-charset", document.Body.HtmlCharset);
-        AddValue(prefix + "/body/html-content-id", document.Body.HtmlContentId);
+        // Relative references in the HTML start from this address.
         AddValue(prefix + "/body/html-content-location", document.Body.HtmlContentLocation);
-        AddValue(prefix + "/body/html-related-root", document.Body.IsHtmlRelatedRoot);
+        // Only MIME says how a body was encoded and placed, so the same message in another format has none of this.
+        if (!IsDeduplication) {
+            AddValue(prefix + "/body/text-charset", document.Body.TextCharset);
+            AddValue(prefix + "/body/html-charset", document.Body.HtmlCharset);
+            AddValue(prefix + "/body/html-content-id", document.Body.HtmlContentId);
+            AddValue(prefix + "/body/html-related-root", document.Body.IsHtmlRelatedRoot);
+        }
         AddValue(prefix + "/protection/kind", document.Protection.Kind);
         AddValue(prefix + "/protection/message-class", document.Protection.IsProtected
             ? document.Protection.MessageClass
@@ -103,10 +108,16 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         }
     }
 
+    private bool IsDeduplication => _options.Profile == EmailSemanticComparisonProfile.Deduplication;
+
     private void AddRecipients(EmailDocument document, string prefix) {
         _recipientCount = checked(_recipientCount + document.Recipients.Count);
-        for (int index = 0; index < document.Recipients.Count; index++) {
-            EmailRecipient recipient = document.Recipients[index];
+        // MIME keeps the header order and Outlook groups the recipients by kind.
+        EmailRecipient[] recipients = IsDeduplication
+            ? document.Recipients.OrderBy(recipient => recipient.Kind).ToArray()
+            : document.Recipients.ToArray();
+        for (int index = 0; index < recipients.Length; index++) {
+            EmailRecipient recipient = recipients[index];
             string path = string.Concat(prefix, "/recipients/", index.ToString("D8", CultureInfo.InvariantCulture));
             AddValue(path + "/kind", recipient.Kind);
             MsgPropertyBuilder properties = MsgWriter.CreateRecipientProperties(recipient, index);

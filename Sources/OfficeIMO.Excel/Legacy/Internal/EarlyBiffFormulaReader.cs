@@ -108,7 +108,7 @@ internal static class EarlyBiffFormulaReader {
         bytes[0] = (byte)(bytes.Length - 2);
         bytes[1] = (byte)((bytes.Length - 2) >> 8);
         if (!BiffFormulaTextReader.TryRead(bytes, 0, row, column,
-                Array.Empty<BiffExternSheetReference>(), Array.Empty<string>(), Array.Empty<string?>(), out formula)
+                Array.Empty<BiffExternSheetReference>(), Array.Empty<string>(), Array.Empty<BiffDefinedNameEntry>(), out formula)
             || formula!.Length > 8192) {
             formula = null;
             return false;

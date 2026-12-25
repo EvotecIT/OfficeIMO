@@ -113,6 +113,7 @@ public sealed class EmailStorePstWriter : IDisposable {
     public EmailStoreFolderId AddFolder(string name, EmailStoreFolderId? parentFolderId = null,
         string? containerClass = null) {
         ThrowIfUnavailable();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
         return new EmailStoreFolderId(_core.AddFolder(name, parentFolderId?.Value, containerClass,
             EmailStoreSpecialFolderKind.Unknown));
     }
@@ -125,7 +126,15 @@ public sealed class EmailStorePstWriter : IDisposable {
     public EmailStoreFolderId AddFolder(string name, EmailStoreSpecialFolderKind specialFolderKind,
         EmailStoreFolderId? parentFolderId = null, string? containerClass = null) {
         ThrowIfUnavailable();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
         return new EmailStoreFolderId(_core.AddFolder(name, parentFolderId?.Value, containerClass, specialFolderKind));
+    }
+
+    /// <summary>Adds a folder copied from another store. Its name can be empty, as Outlook leaves the store root.</summary>
+    internal string CopyFolder(string name, string parentFolderId, string? containerClass,
+        EmailStoreSpecialFolderKind specialFolderKind = EmailStoreSpecialFolderKind.Unknown) {
+        ThrowIfUnavailable();
+        return _core.AddFolder(name, parentFolderId, containerClass, specialFolderKind);
     }
 
     /// <summary>Writes one message or typed Outlook item into a folder.</summary>

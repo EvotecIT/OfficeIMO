@@ -13,19 +13,12 @@ namespace OfficeIMO.Word.Html {
             double? width, double? height) {
             if (original.Width <= 0D || original.Height <= 0D) return;
 
-            if (width.HasValue && height.HasValue) {
-                image.Width = OfficeIMO.OfficeLength.Pixels(width.Value);
-                image.Height = OfficeIMO.OfficeLength.Pixels(height.Value);
-            } else if (width.HasValue) {
-                image.Width = OfficeIMO.OfficeLength.Pixels(width.Value);
-                image.Height = OfficeIMO.OfficeLength.Pixels(original.Height * width.Value / original.Width);
-            } else if (height.HasValue) {
-                image.Width = OfficeIMO.OfficeLength.Pixels(original.Width * height.Value / original.Height);
-                image.Height = OfficeIMO.OfficeLength.Pixels(height.Value);
-            } else {
-                image.Width = OfficeIMO.OfficeLength.Pixels(original.Width);
-                image.Height = OfficeIMO.OfficeLength.Pixels(original.Height);
-            }
+            double newWidth = width ?? (height.HasValue ? original.Width * height.Value / original.Height : original.Width);
+            double newHeight = height ?? (width.HasValue ? original.Height * width.Value / original.Width : original.Height);
+            // Far beyond any page, and still within the range Word stores.
+            double scale = Math.Min(1D, 100_000D / Math.Max(newWidth, newHeight));
+            image.Width = OfficeLength.Pixels(newWidth * scale);
+            image.Height = OfficeLength.Pixels(newHeight * scale);
         }
 
         /// <summary>

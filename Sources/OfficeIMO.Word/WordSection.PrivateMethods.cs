@@ -312,7 +312,7 @@ namespace OfficeIMO.Word {
         internal static List<WordList> GetAllDocumentsLists(WordDocument document) {
             using var numberingPass = WordListNumberingResolver.BeginReadOnlyPass(document);
             OfficeXmlNode numbering = document.GetNumberingNode(create: false);
-            int[] numberIds = numbering.WElements("num").Select(instance => instance.WInt32("numId")!.Value).ToArray();
+            int[] numberIds = numbering.WElements("num").Select(instance => instance.WInt32("numId")).OfType<int>().ToArray();
 
             // Each list owns the wrappers of its items. Resolving every paragraph's list membership once
             // replaces one full paragraph walk per numbering instance; an id that repeats takes the walk again so

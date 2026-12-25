@@ -551,6 +551,17 @@ _Dependency footprint:_ `System.Text.Json` and `System.Text.Encoding.CodePages` 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no external parser or runtime dependency.
 
+#### [OfficeIMO.Browser](../Sources/OfficeIMO.Browser/README.md)
+
+- [x] Bookmarks of Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari, from exported files or a named profile
+- [x] Netscape HTML, Chromium JSON, Firefox JSON and `jsonlz4`, CSV, Markdown and OPML output with a report of what the target can't hold
+- [x] Merging and duplicates by normalized address
+- [x] Backups with a documented manifest and SHA-256 checks, and planned restores that keep the replaced files
+
+Passwords, cookies, form data, payment cards, sessions, settings, extensions and sync data are never read or backed up. Backups aren't encrypted.
+
+_Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Archives`, `OfficeIMO.Csv`, `OfficeIMO.Json` and `OfficeIMO.Opml`; no browser, database or network dependency.
+
 #### [OfficeIMO.Project](../Sources/OfficeIMO.Project/README.md)
 
 - [x] Microsoft Project XML create, read, edit, validate, and source-preserving save

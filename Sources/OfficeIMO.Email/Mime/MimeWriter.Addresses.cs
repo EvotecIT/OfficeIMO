@@ -50,6 +50,9 @@ internal static partial class MimeWriter {
             if (quoted) {
                 if (character == '\\') index++;
                 else if (character == '"') quoted = false;
+            } else if (comment > 0 && character is '\\' or '"') {
+                // A quotation mark has no meaning in a comment, and a backslash hides the next character.
+                if (character == '\\') index++;
             } else if (character == '"') {
                 quoted = true;
             } else if (character == '(') {

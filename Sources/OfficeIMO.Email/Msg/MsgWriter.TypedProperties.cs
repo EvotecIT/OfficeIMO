@@ -94,8 +94,8 @@ internal static partial class MsgWriter {
             properties.Set(MapiKnownProperties.PidLid.BirthdayLocal, item.Birthday);
             properties.Set(MapiKnownProperties.PidLid.WeddingAnniversaryLocal, item.WeddingAnniversary);
             properties.Set(MapiKnownProperties.PidLid.Private, item.IsPrivate);
-            properties.Set(MapiKnownProperties.PidLid.HasPicture,
-                item.HasPicture ?? document.Attachments.Any(attachment => attachment.IsContactPhoto));
+            // Outlook looks for the picture attachment when the flag is set.
+            properties.Set(MapiKnownProperties.PidLid.HasPicture, document.Attachments.Any(attachment => attachment.IsContactPhoto));
             properties.Set(MapiKnownProperties.PidLid.ContactHtml, item.Html);
             AddContactAddressProperties(properties, item);
             AddContactPhoneProperties(properties, item.Phones);
@@ -182,6 +182,9 @@ internal static partial class MsgWriter {
     }
 
     private static void AddContactAddressProperties(MsgPropertyBuilder properties, OutlookContact contact) {
+        // The business address fills an empty work address, unless it is the home or other address used for mail.
+        OutlookPostalAddress work = contact.BusinessAddress.HasSameLocation(contact.HomeAddress) ||
+            contact.BusinessAddress.HasSameLocation(contact.OtherAddress) ? contact.WorkAddress : contact.BusinessAddress;
         AddFixedAddress(properties, contact.BusinessAddress, MapiKnownProperties.PidTag.StreetAddress,
             MapiKnownProperties.PidTag.Locality, MapiKnownProperties.PidTag.StateOrProvince,
             MapiKnownProperties.PidTag.PostalCode, MapiKnownProperties.PidTag.Country,
@@ -197,21 +200,23 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.PostalAddress, contact.BusinessAddress.Formatted);
         properties.Set(MapiKnownProperties.PidLid.HomeAddress, contact.HomeAddress.Formatted);
         properties.Set(MapiKnownProperties.PidLid.WorkAddress,
-            contact.WorkAddress.Formatted ?? contact.BusinessAddress.Formatted);
+            contact.WorkAddress.Formatted ?? work.Formatted);
         properties.Set(MapiKnownProperties.PidLid.OtherAddress, contact.OtherAddress.Formatted);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressStreet,
-            contact.WorkAddress.Street ?? contact.BusinessAddress.Street);
+            contact.WorkAddress.Street ?? work.Street);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressCity,
-            contact.WorkAddress.City ?? contact.BusinessAddress.City);
+            contact.WorkAddress.City ?? work.City);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressState,
-            contact.WorkAddress.StateOrProvince ?? contact.BusinessAddress.StateOrProvince);
+            contact.WorkAddress.StateOrProvince ?? work.StateOrProvince);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressPostalCode,
-            contact.WorkAddress.PostalCode ?? contact.BusinessAddress.PostalCode);
+            contact.WorkAddress.PostalCode ?? work.PostalCode);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressCountry,
-            contact.WorkAddress.Country ?? contact.BusinessAddress.Country);
+            contact.WorkAddress.Country ?? work.Country);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressPostOfficeBox,
-            contact.WorkAddress.PostOfficeBox ?? contact.BusinessAddress.PostOfficeBox);
-        properties.Set(MapiKnownProperties.PidLid.WorkAddressCountryCode, contact.WorkAddress.CountryCode);
+            contact.WorkAddress.PostOfficeBox ?? work.PostOfficeBox);
+        bool isOtherCountry = contact.WorkAddress.Country is { Length: > 0 } country && country != work.Country;
+        properties.Set(MapiKnownProperties.PidLid.WorkAddressCountryCode,
+            string.IsNullOrEmpty(contact.WorkAddress.CountryCode) && !isOtherCountry ? work.CountryCode : contact.WorkAddress.CountryCode);
     }
 
     private static void AddFixedAddress(MsgPropertyBuilder properties, OutlookPostalAddress address,

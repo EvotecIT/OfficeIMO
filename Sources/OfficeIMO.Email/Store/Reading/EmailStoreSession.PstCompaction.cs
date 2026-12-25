@@ -58,6 +58,7 @@ public sealed partial class EmailStoreSession {
         int unknown = 0;
         long estimate = effective.FixedPstOverheadBytes;
         bool limit = false;
+        using IDisposable? bulkRead = BeginBulkSummaryRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (scanned >= effective.MaxItems) { limit = true; break; }

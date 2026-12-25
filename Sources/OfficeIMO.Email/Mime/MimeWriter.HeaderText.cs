@@ -55,7 +55,7 @@ internal static partial class MimeWriter {
     /// </summary>
     internal static bool HasOverlongLine(EmailHeader header) {
         string name = MimeHeaderSafety.SanitizeName(header.Name);
-        if (header.RawValue != null || name.Length + header.Value.Length < MaximumLineLength - 2 || ManagedHeaders.Contains(name)) return false;
+        if (header.RawValue != null || name.Length + Encoding.UTF8.GetByteCount(header.Value) < MaximumLineLength - 2 || ManagedHeaders.Contains(name)) return false;
         return FormatHeaderField(name, header.Value).Split('\n').Any(line =>
             Encoding.UTF8.GetByteCount(line.TrimEnd('\r')) > MaximumLineLength);
     }

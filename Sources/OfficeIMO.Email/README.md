@@ -338,7 +338,18 @@ if (report.CanWrite) {
 Ordinary Outlook messages convert to EML under the default policy. The conversation is written as `Thread-Topic` and
 `Thread-Index`, and store bookkeeping such as entry identifiers, sizes and code pages is left out. Follow-up flags,
 reactions, custom properties, hidden Bcc recipients and other values EML can't hold block the conversion, and the
-diagnostic names them.
+diagnostic names them. Outlook contacts, appointments and tasks convert when their vCard or iCalendar part holds the
+data; the diagnostic lists only what that part leaves out.
+
+On a message that was created or read from EML, the same state is reported as a warning and the message is saved. Bcc
+recipients are left out of EML so that the other recipients don't see them, which `EMAIL_BCC_RECIPIENTS_OMITTED` reports
+as information. Set `IncludeBccHeader` to write them.
+
+`Save(stream)` and `ToBytes()` write EML unless `EmailSaveOptions.Format` names another format, also for a message that
+was loaded from MSG. Pass `new EmailSaveOptions { Format = message.Format }` to keep the source format.
+
+`EmailDocument.Load` refuses files that hold no message, such as `.ics`, `.vcf` and mailbox stores, and names the class
+that reads them.
 
 Use `OfficeLossPolicy.Report` only when the application has made an explicit decision to accept a documented
 loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
@@ -371,8 +382,9 @@ For plain Outlook messages, `EMAIL_RECIPIENT_ROLE_NOT_REPRESENTED_IN_EML` report
 and Resource. `EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML` stops the write when an address needed for an EML header
 lacks a resolved SMTP mailbox. Use the resolved address or choose a native output format to retain it.
 
-Regenerating a message with DKIM, DomainKey, or ARC signatures is blocked by default because serialization can
-invalidate those signatures. Set
+Outlook formats have no place where a DKIM, DomainKey, or ARC signature stays valid, so saving as MSG, OFT or TNEF only
+reports it as information. Regenerating EML with these signatures is blocked by default because serialization can
+invalidate them. Set
 `SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures`
 to remove the signature chain from the output, or `PreserveSignatureMarkup` to retain it with an invalidation warning.
 The enum is in the `OfficeIMO` namespace. Neither option verifies signatures or overrides the separate S/MIME loss
@@ -389,7 +401,8 @@ produce warnings. The byte limit applies to decoded attachment bytes before text
 
 Semantic comparison hashes a canonical, versioned projection rather than serialized bytes. The migration profile
 normalizes store identity and serialization details, the strict profile includes representation details, and the
-deduplication profile excludes synchronization and modification state:
+deduplication profile excludes synchronization and modification state, and MIME details such as the charset, so an EML
+message matches its MSG copy. Compare only fingerprints with the same `SchemaVersion`:
 
 ```csharp
 EmailSemanticComparisonReport comparison = EmailSemanticComparer.Compare(source, destination);
@@ -525,6 +538,27 @@ EmailPortableContentExportResult<VCardDocument> cards =
         new EmailPortableContentExportOptions { MaxOutputBytes = 8 * 1024 * 1024 });
 File.WriteAllBytes("contacts.vcf", cards.ToBytes());
 ```
+
+`EmailPortableContentImport.FromVCards` goes the other way and returns one contact item for every card:
+
+```csharp
+using VCardDocument file = VCardDocument.Load("contacts.vcf");
+OfficeConversionResult<IReadOnlyList<EmailDocument>> contacts = EmailPortableContentImport.FromVCards(file);
+foreach (EmailDocument contact in contacts.Value) {
+    Console.WriteLine($"{contact.Contact!.DisplayName}: {contact.Contact.Email1.Address}");
+}
+```
+
+Each contact keeps its source card, so EML and vCard output repeat it in full. `contacts.Report` names card properties
+that a contact has no field for, such as `X-SOCIALPROFILE`, and saving such a contact in an Outlook format needs
+`OfficeLossPolicy.Report`. Labels and identifiers of the program that wrote the card, such as `X-ABLabel` and `UID`, are
+listed as information and don't block a save. An anniversary, a spouse, a manager, an assistant or a child that Apple
+Contacts marks with a label goes to its own contact field. A `PHOTO` that is only a web address, as in many Google
+exports, is never downloaded. The contact saves without a picture, and the report has a warning.
+
+An embedded contact photo is an attachment with `IsContactPhoto` set on the message and `PHOTO` in the vCard. The year
+1604 in `Birthday` or `WeddingAnniversary` means that the year isn't known, as in Apple's cards. It is read from `--MMDD`
+and written with `X-APPLE-OMIT-YEAR`.
 
 `EmailPortableContentCollection.ToCalendars` keeps separate VCALENDAR roots rather than combining timezone,
 UID or METHOD scopes. Collection output has one aggregate byte limit and an item limit. The source byte limit
@@ -794,15 +828,23 @@ The result serializes with `System.Text.Json`.
 | Codes | What they report |
 | --- | --- |
 | `EMAIL_DELIVERY_NO_PATH`, `EMAIL_DELIVERY_DATE_MISSING`, `EMAIL_DELIVERY_DATE_INVALID`, `EMAIL_DELIVERY_DATE_ORDER`, `EMAIL_DELIVERY_SLOW_HOP` | Missing path, unreadable or contradicting dates, and hops slower than `SlowHopThreshold` |
-| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere |
+| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere; information for SPF and DKIM when every DMARC statement of the same server is a pass that names no domain but the author's. Equal statements are one finding |
 | `EMAIL_AUTH_DKIM_NONE`, `EMAIL_AUTH_DKIM_PASSED`, `EMAIL_AUTH_DKIM_FAILED`, `EMAIL_AUTH_DKIM_NOT_VERIFIED`, `EMAIL_AUTH_DKIM_PARTIAL_BODY`, `EMAIL_AUTH_DKIM_OTHER_DOMAIN` | DKIM signatures checked here, and whether they belong to the author's domain |
 | `EMAIL_AUTH_ARC_PASSED`, `EMAIL_AUTH_ARC_FAILED`, `EMAIL_AUTH_ARC_NOT_VERIFIED`, `EMAIL_AUTH_CLAIM_CONFLICT` | ARC chain checked here, and header fields that contradict the DKIM result |
 | `EMAIL_SENDER_FROM_MISSING`, `EMAIL_SENDER_MULTIPLE_FROM`, `EMAIL_SENDER_REPLY_TO_DIFFERS`, `EMAIL_SENDER_SENDER_DIFFERS`, `EMAIL_SENDER_RETURN_PATH_DIFFERS`, `EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS` | Sender fields that disagree, and display names that contain another address |
 | `EMAIL_SENDER_HOST_MIXED_SCRIPT`, `EMAIL_SENDER_HOST_INTERNATIONAL`, `EMAIL_LINK_HOST_MIXED_SCRIPT`, `EMAIL_LINK_HOST_INTERNATIONAL` | Host names that mix alphabets or use international characters |
-| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address, or that have a user name before the host |
+| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address (information for private network addresses), or that have a user name before the host. Microsoft Safe Links and Proofpoint URL Defense links are decoded offline and judged by their destination; when one cannot be decoded, the coverage says so |
 | `EMAIL_HTML_HIDDEN_TEXT` | Text a reader does not see; a warning when it reads like instructions to a program or an assistant |
 | `EMAIL_ATTACHMENT_EXTENSION_MISMATCH`, `EMAIL_ATTACHMENT_TYPE_MISMATCH`, `EMAIL_ATTACHMENT_DOUBLE_EXTENSION`, `EMAIL_ATTACHMENT_EXECUTABLE`, `EMAIL_ATTACHMENT_MACRO_CAPABLE`, `EMAIL_ATTACHMENT_HAS_MACROS` | Attachments whose content, name and declared type disagree, and files that can run code |
 | `EMAIL_REPORT_DELIVERY_STATUS`, `EMAIL_REPORT_DISPOSITION`, `EMAIL_REPORT_FEEDBACK` | The message is a delivery report, a read receipt or an abuse report |
+
+A mailing list that replaces the author in `From` lowers the reply finding to information when the list fields name the
+`From` address as the list; the display name finding also needs ` via ` in the name, or the named address in `Reply-To`,
+`X-Original-From` or `X-Original-Sender`. Senders can write those fields, so the findings stay listed. A `.com` name,
+common for attached messages named after their subject, counts as a program unless the content has no recognized format,
+is read completely within the limit as UTF-8 or ASCII text and no document extension precedes it, as in `invoice.pdf.com`.
+Every other program extension counts whatever type the message declares. A script saved as `.txt`, `.md` or `.log` with no
+executable declared type is a text file.
 
 Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target
 differ, and mail services send with their own return path. Content is recognized by its signature for common document,
@@ -824,7 +866,10 @@ if (EmailReport.TryRead(message, out EmailReport? report) && report!.DeliverySta
 
 `Disposition` and `Feedback` hold the other two kinds, and `OriginalHeaders` the headers of the message the report is
 about when it includes them. Each report also keeps all its fields in order, including extensions. Reports are as easy to
-forge as any other message. Outlook's own non-delivery items, which hold MAPI properties instead of a report part, are not read.
+forge as any other message.
+
+Some Exim bounces have no report part. An automatically sent message with an `X-Failed-Recipients` field is read as a
+delivery status with `Source` set to `Header`: it names the failed recipients, without status or diagnostic code. Outlook's own non-delivery items, which hold MAPI properties instead of a report part, are not read.
 
 ## OpenPGP
 
@@ -951,10 +996,42 @@ Mbox output writes one `mbox` file per folder inside nested `Name.mbox` director
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
 the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
 manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
-`WriteMaildirManifest = false` the state counts as a loss. By default the conversion commits what the destination can hold and lists every
-loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
+`WriteMaildirManifest = false` the state counts as a loss. The received time of a Maildir message is the time of its
+file, as other mail programs expect, and the manifest keeps the exact value. A message without one gets its own date as
+the file time, which `EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE` lists when there is no manifest. Without any date the
+file is from 1970, which OfficeIMO reads as no time. When a directory comes from another program, a `Received` header
+in the message goes first, then the file time, but never later than the delivery time in the file name. By default the
+conversion commits what the destination can hold and lists every loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
 `OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
+
+Directories keep the folder names, except for characters that Windows, macOS or Linux does not allow, reserved device
+names, dots and spaces at the ends, and names over 80 characters. `EMAIL_STORE_EXPORT_FOLDER_RENAMED` lists each folder
+that got another name. Exports that write a manifest also write `officeimo-email-store-folders.tsv` with the original
+name and role of every folder, and OfficeIMO restores both when it opens the directory, so a PST made from it has its
+default folders again. In that file `\t`, `\r`, `\n` and `\\` stand for a tab, the two line breaks and a backslash in a
+name. `EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST` lists a folder whose name is too long for it. An mbox tree has no
+manifest, so there the changed names stay.
+
+### Large stores
+
+Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
+index, and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the
+whole store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
+size.
+
+One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
+temporary files until the session closes. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
+source, whichever is larger, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
+new session.
+
+Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around
+every message. When it changed in between, conversions, merges, splits and exports to a single file publish nothing and
+throw, a merge also with `ContinueOnSourceError`. `SaveAsMessages` and `SaveAsMailDirectory` write one file per message
+as they go, so they return their report with the error `EMAIL_STORE_EXPORT_SOURCE_CHANGED`: `HasErrors` is set, `Entries`
+lists the written files, and these can hold changed content. A PST, OST or NSF is not compared as a whole. These exports
+check its length and last write time after the last message, and other operations do not check it, so work on a copy of a
+store that is in use.
 
 ### Zimbra TGZ exports
 
@@ -1091,7 +1168,7 @@ export reports an omitted arrival time or loss of sub-second EMLX precision.
 
 ### HCL Notes and Domino NSF
 
-Read the mail of a local Notes or Domino database without Notes installed. All messages are in one folder, and the
+Read the mail of a local Notes or Domino database without Notes installed. The Notes folders are store folders, and the
 usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
 
 ```csharp
@@ -1111,12 +1188,22 @@ Internet mail is rebuilt from its stored header fields and MIME parts. Notes ric
 HTML with character styles, lists, tables, web links and pictures. Attachments are returned with their original
 bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
 
+A Notes message can be in several folders. It is listed once, so that an export has it once: in the trash or junk
+folder, otherwise in the first folder of the user by name, otherwise in the inbox if it is there.
+`Document.Properties["Nsf:Folders"]` has the paths of all its folders as a `string[]`. Notes keeps no list for sent mail
+and drafts, so those are recognised by their fields, as the Notes views do. A message that is in no folder and is neither
+sent mail nor a draft is listed in a folder with the name of the database. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
+
 The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
-14.5. Other versions and encrypted databases are refused with an error that says why. Folders, the read state,
-calendar entries and contacts are not read. Encrypted messages, attachments with LZ1 compression and attachments kept
-outside the database are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows
-that it is incomplete. See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md)
-for what has been verified.
+14.5. It also reads the optional versions 53 and 55, which were checked only on application databases, not on mail;
+a diagnostic says so. Other versions and encrypted databases are refused with an error that says why. The read state,
+calendar entries and contacts are not read. Encrypted messages, attachments kept outside the database and messages
+whose text is only in a form stored with them are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's
+`ContentAvailability` shows that it is incomplete. See the [support
+matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for what has been
+verified. The inbox and one LZ1 attachment were checked on databases made by Notes and Domino. Messages in several
+folders, in folders of the user and in the sent, draft, junk and trash folders were checked only on generated
+databases.
 
 ### Recovering damaged DBX and OLM files
 

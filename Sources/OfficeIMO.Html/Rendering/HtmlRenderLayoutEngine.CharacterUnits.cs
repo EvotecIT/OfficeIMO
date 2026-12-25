@@ -17,9 +17,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return double.IsNaN(advance) || double.IsInfinity(advance) || advance < 0D ? style.Font.Size * 0.5D : advance;
     }
 
-    private bool TryResolveLength(string? value, double reference, HtmlRenderBoxStyle style, out double result) =>
-        HtmlRenderCssValues.TryLength(value, reference, style.Font.Size, _styleResolver.RootFontSize,
+    private bool TryResolveLength(string? value, double reference, HtmlRenderBoxStyle style, out double result) {
+        if (!HtmlRenderCssValues.TryLength(value, reference, style.Font.Size, _styleResolver.RootFontSize,
             CssViewportWidth,
             CssViewportHeight,
-            style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out result, style.CharacterAdvance);
+            style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out result, style.CharacterAdvance)) return false;
+        result = HtmlRenderCssValues.LayoutLength(result);
+        return true;
+    }
 }

@@ -73,10 +73,11 @@ internal static partial class PowerPointSlideImageRenderer {
         double tableWidth,
         double tableHeight,
         OfficeXmlNode colorScheme) {
-        OfficeColor fillColor = ResolveTableCellFillColor(table, cell, row, column, tableStyle, colorScheme);
+        OfficeXmlNode colorMap = ResolveTableColorMap(table);
+        OfficeColor fillColor = ResolveTableCellFillColor(table, cell, row, column, tableStyle, colorScheme, colorMap);
 
         OfficeTransform? transform = CreateTableCellTransform(table, cellLeft, cellTop, tableLeft, tableTop, tableWidth, tableHeight);
-        drawing.AddBorderBox(cellLeft, cellTop, cellWidth, cellHeight, fillColor, ResolveTableCellBorders(table, cell, row, column, rowSpan, columnSpan, tableStyle, colorScheme), transform);
+        drawing.AddBorderBox(cellLeft, cellTop, cellWidth, cellHeight, fillColor, ResolveTableCellBorders(table, cell, row, column, rowSpan, columnSpan, tableStyle, colorScheme, colorMap), transform);
     }
 
     private static double[] CreateTableColumnWidths(PowerPointTable table, double tableWidth) {

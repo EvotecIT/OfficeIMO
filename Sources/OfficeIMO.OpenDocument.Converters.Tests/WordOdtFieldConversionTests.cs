@@ -308,7 +308,7 @@ public sealed class WordOdtFieldConversionTests {
     }
 
     [Fact]
-    public void FormattedWordFieldResultReportsFormattingLossAlongsideCachedText() {
+    public void FormattedWordFieldKeepsItsFormattingAndStaysAField() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
         paragraph.AddText("Page ");
@@ -320,16 +320,13 @@ public sealed class WordOdtFieldConversionTests {
             Instruction = " NUMPAGES "
         }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
-        Assert.Equal("Page 7 of 12", Assert.Single(conversion.Value.Paragraphs).Text);
-        Assert.Contains(conversion.Report.Mappings, mapping =>
-            mapping.Feature == "field-result-formatting" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Contains(conversion.Report.Mappings, mapping =>
-            mapping.Feature == "fields" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
-            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        OdtParagraph converted = Assert.Single(source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }).Value.Paragraphs);
+        Assert.Equal("Page 7 of 12", converted.Text);
+        Assert.Equal(new[] { OdtFieldKind.PageNumber, OdtFieldKind.PageCount }, converted.Fields.Select(field => field.Kind));
+        OdtSpan number = Assert.Single(converted.Spans, span => span.Text == "7");
+        Assert.True(number.Bold);
+        Assert.Equal(OfficeColor.Parse("336699"), number.Color);
     }
 
     [Fact]

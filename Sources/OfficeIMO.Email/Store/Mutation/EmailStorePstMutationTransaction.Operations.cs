@@ -396,7 +396,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     private static void EnsureWritableItemFolder(FolderState folder) {
         if (folder.IsMappedSystemFolder) {
             throw new InvalidOperationException(
-                "Items cannot be added or moved into the writer-owned search folder.");
+                "Items cannot be added or moved into the spam search folder of the PST.");
         }
     }
 

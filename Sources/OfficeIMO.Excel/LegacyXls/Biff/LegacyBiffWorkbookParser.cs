@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var externSheets = new List<BiffExternSheetReference>();
             var boundSheetNames = new List<string>();
             var boundSheetProjectedSheetIndexes = new List<int?>();
-            var definedNameTable = new List<string?>();
+            var definedNameTable = new List<BiffDefinedNameEntry>();
             LegacyXlsExternalReference? currentExternalReference = null;
             BiffRecord? addInBook = null;
             LegacyXlsExternalCellCache? currentExternalCellCache = null;
@@ -184,7 +184,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
 
                     continue;
-                } else if (BiffDrawingMetadataReader.TryRead(record, sheetName: null, out LegacyXlsDrawingRecord? drawingRecord, decodedImageBudget)) {
+                } else if (BiffDrawingMetadataReader.TryRead(record.Type == (ushort)BiffRecordType.DrawingGroup ? JoinDrawingGroup(records, ref i) : record,
+                    sheetName: null, out LegacyXlsDrawingRecord? drawingRecord, decodedImageBudget)) {
                     workbook.MutableDrawingRecords.Add(drawingRecord!);
                     if (record.Type == (ushort)BiffRecordType.DrawingGroup || drawingRecord!.HasSupportedDrawingMetadata) {
                         continue;
@@ -433,6 +434,21 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
+        /// <summary>
+        /// The drawing group with its whole image store. A group longer than one record goes on in further records of its own
+        /// type, in Continue records, or in both.
+        /// </summary>
+        private static BiffRecord JoinDrawingGroup(IReadOnlyList<BiffRecord> records, ref int index) {
+            BiffRecord first = records[index];
+            using var joined = new MemoryStream();
+            joined.Write(first.Payload, 0, first.Payload.Length);
+            while (index + 1 < records.Count && records[index + 1].Type is (ushort)BiffRecordType.Continue or (ushort)BiffRecordType.DrawingGroup) {
+                byte[] payload = records[++index].Payload;
+                joined.Write(payload, 0, payload.Length);
+            }
+            return new BiffRecord(first.Type, first.Offset, joined.ToArray());
+        }
+
         private static IReadOnlyList<byte[]> CollectContinuedPayloads(IReadOnlyList<BiffRecord> records, ref int index) {
             BiffRecord first = records[index];
             int lastIndex = index;
@@ -660,13 +676,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static void PopulateDefinedNameTable(IReadOnlyList<BiffRecord> records, List<string?> definedNameTable, Biff5FormulaConverter? biff5Formulas) {
+        private static void PopulateDefinedNameTable(IReadOnlyList<BiffRecord> records, List<BiffDefinedNameEntry> definedNameTable, Biff5FormulaConverter? biff5Formulas) {
             foreach (BiffRecord record in records) {
                 if (record.Type != (ushort)BiffRecordType.Lbl) {
                     continue;
                 }
 
-                definedNameTable.Add(TryReadDefinedNameTableEntry(record.Payload, out string? name, biff5Formulas) ? name : null);
+                definedNameTable.Add(TryReadDefinedNameTableEntry(record.Payload, out string? name, biff5Formulas)
+                    ? new BiffDefinedNameEntry(name, BiffRecordReader.ReadUInt16(record.Payload, 8)) : default);
             }
         }
 
@@ -705,7 +722,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<int?> boundSheetProjectedSheetIndexes,
-            List<string?> definedNameTable,
+            List<BiffDefinedNameEntry> definedNameTable,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
             List<XlsImportDiagnostic> diagnostics,
             Biff5FormulaConverter? biff5Formulas) {

@@ -23,7 +23,7 @@ namespace OfficeIMO.Word {
         /// so their formatting survives, while other controls stay one run. Equations are runs of text on one line.
         /// </summary>
         internal WordDocumentInfo InspectForConversion(WordContentControlExpansion contentControls = WordContentControlExpansion.TextControls, bool equations = true) =>
-            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, contentControls, equations);
+            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, contentControls, equations, keepSource: true);
 
         /// <summary>Inspects text and metadata without resolving formatting, tab stops, images or statistics.</summary>
         internal WordDocumentInfo InspectTextStructure(CancellationToken cancellationToken = default) =>
@@ -34,10 +34,10 @@ namespace OfficeIMO.Word {
         /// It has no statistics; text-only structure also skips formatting, tab stops and images.
         /// </summary>
         internal WordDocumentInfo InspectForReader(bool textStructureOnly, CancellationToken cancellationToken) =>
-            Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
+            Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken, WordContentControlExpansion.Pictures);
 
         private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken,
-            WordContentControlExpansion contentControls = WordContentControlExpansion.None, bool equations = false) {
+            WordContentControlExpansion contentControls = WordContentControlExpansion.None, bool equations = false, bool keepSource = false) {
             cancellationToken.ThrowIfCancellationRequested();
             using var bodySections = UseBodySectionSnapshot();
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
@@ -60,6 +60,7 @@ namespace OfficeIMO.Word {
                 ContentControls = contentControls,
                 ReaderStyles = forReader ? GetStyleDefinitionsRoot() : null,
                 Equations = equations || forReader,
+                KeepSource = keepSource,
                 CancellationToken = cancellationToken
             };
 
@@ -209,11 +210,14 @@ namespace OfficeIMO.Word {
                 BookmarkName = bookmarkStart.WAttr("name"),
                 BookmarkId = bookmarkStart.WInt32("id"),
             };
+            if (expansionContext.KeepSource) snapshot.Source = paragraphNode;
             snapshot.StyleName = ResolveParagraphStyleName(paragraphNode, snapshot.StyleId, expansionContext);
             if (WordListNumberingResolver.TryResolve(paragraphNode, this, out WordListNumberingResolver.ResolvedNumbering numbering)) {
                 WordParagraph listParagraph = WordParagraph.Wrap(this, paragraphNode);
                 snapshot.IsListItem = true;
-                snapshot.IsOrderedList = WordDocumentTraversal.GetListInfo(listParagraph)?.Ordered;
+                WordDocumentTraversal.ListInfo? list = WordDocumentTraversal.GetListInfo(listParagraph);
+                snapshot.IsOrderedList = list?.Ordered;
+                if (expansionContext.KeepSource) snapshot.NumberingLevel = list;
                 snapshot.ListLevel = numbering.Level;
                 snapshot.ListStyleName = expansionContext.ListStyleNameFor(listParagraph);
                 if (expansionContext.ListMarkers.TryGetValue(listParagraph, out WordDocumentTraversal.ResolvedListMarker listMarker)) {
@@ -304,6 +308,16 @@ namespace OfficeIMO.Word {
                 runIndex++;
             }
             if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
+            if (expansionContext.ReaderStyles.HasValue && WordGraphicText.IsIn(paragraph)) {
+                // The Reader gets the words of the paragraph's charts and SmartArt after its text.
+                foreach (WordGraphicText graphic in WordGraphicText.Read(paragraph)) {
+                    string words = string.Join("\n", (graphic.Chart?.Title is { } title ? new[] { title } : Array.Empty<string>()).Concat(graphic.Lines));
+                    if (words.Length == 0) continue;
+                    if (!string.IsNullOrEmpty(snapshot.Text)) words = "\n" + words;
+                    snapshot.AddRun(new WordRunInfo { Text = words });
+                    snapshot.Text += words;
+                }
+            }
 
             WordRunInfo? ReadRun(OfficeXmlNode item) {
                 if (item.NamespaceId == WordXml.M) {
@@ -345,9 +359,10 @@ namespace OfficeIMO.Word {
 
                 var images = run.GetPositionedImages().Select(positionedImage =>
                     new WordPositionedImageSnapshot(positionedImage.Offset,
-                        BuildInlineImageSnapshot(positionedImage.Image, expansionContext.IncludeImageBytes))).ToArray();
+                        BuildInlineImageSnapshot(positionedImage.Image, expansionContext))).ToArray();
                 OfficeColor? authoredColor = run.Color;
                 return new WordRunInfo {
+                    Source = expansionContext.KeepSource ? run : null,
                     Text = runText,
                     NonTextBreaks = nonTextBreaks,
                     Bold = run.Bold,
@@ -390,6 +405,8 @@ namespace OfficeIMO.Word {
                 bool hidden = !fieldVisibility.IsVisible, hasOpenField = fieldVisibility.HasOpenField;
                 List<WordRunInfo> result = ReadFieldResult(field);
                 bool hasFormat = resultRuns.Any(resultRun => resultRun.WChild("rPr").Elements().Any(child => !child.Is(W, "noProof")));
+                bool onlyText = !field.ModelDescendants("fldSimple").Any() && field.Elements().All(child => child.Is(W, "r")) &&
+                    resultRuns.All(resultRun => resultRun.Elements().All(child => child.Is(W, "rPr") || child.Is(W, "t")));
                 snapshot.AddInlineField(new WordInlineFieldInfo {
                     RunIndex = index,
                     Instruction = field.WAttr("instr") ?? string.Empty,
@@ -402,9 +419,8 @@ namespace OfficeIMO.Word {
                     IsHiddenInstructionContent = hidden,
                     ResultRuns = hidden ? Array.Empty<WordRunInfo>() : result,
                     HasFormattedResult = hasFormat,
-                    HasUnsupportedResultContent = hasFormat || field.ModelDescendants("fldSimple").Any() ||
-                        field.Elements().Any(child => !child.Is(W, "r")) ||
-                        resultRuns.Any(resultRun => resultRun.Elements().Any(child => !child.Is(W, "rPr") && !child.Is(W, "t")))
+                    HasUnsupportedResultContent = hasFormat || !onlyText,
+                    HasOnlyTextResult = onlyText
                 });
             }
 
@@ -473,17 +489,18 @@ namespace OfficeIMO.Word {
             return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordShadingPattern pattern), pattern, token);
         }
 
-        private static WordInlineImageInfo BuildInlineImageSnapshot(WordImage image, bool includeImageBytes) => new WordInlineImageInfo {
+        private static WordInlineImageInfo BuildInlineImageSnapshot(WordImage image, InspectionExpansionContext context) => new WordInlineImageInfo {
             FilePath = string.IsNullOrWhiteSpace(image.FilePath) ? null : image.FilePath,
             FileName = image.FileName,
             ContentType = ResolveImageContentType(image),
-            Bytes = !includeImageBytes || !image.HasContent ? null : image.ToBytes(),
+            Bytes = !context.IncludeImageBytes || !image.HasContent ? null : image.ToBytes(),
             AltText = image.AltText,
             AltTextTitle = image.AltTextTitle,
             Width = image.Width,
             Height = image.Height,
             IsInline = image.WrapText == WordTextWrapping.InLineWithText,
             WrapText = image.WrapText?.ToString(),
+            Source = context.KeepSource ? image : null,
         };
 
         private IReadOnlyDictionary<string, string?> BuildParagraphStyleNameLookup() {
@@ -521,6 +538,7 @@ namespace OfficeIMO.Word {
                 rowCells.Add(row.Cells);
             }
             var snapshot = new WordTableInfo {
+                Source = expansionContext.KeepSource ? table : null,
                 RowCount = rows.Count,
                 ColumnCount = rows.Count == 0 ? 0 : rowCells.Max(cells => cells.Count),
                 LogicalColumnCount = rows.Count == 0 ? 0 : WordTableXml.DeclaredGridColumnCount(table.TableNode),
@@ -556,6 +574,7 @@ namespace OfficeIMO.Word {
                 for (int columnIndex = 0; columnIndex < cells.Count; columnIndex++) {
                     var cell = cells[columnIndex];
                     var cellSnapshot = new WordTableCellInfo {
+                        Source = expansionContext.KeepSource ? cell : null,
                         ColumnIndex = columnIndex,
                         LogicalColumnIndex = logicalColumn,
                         HasHorizontalMerge = cell.HasHorizontalMerge,

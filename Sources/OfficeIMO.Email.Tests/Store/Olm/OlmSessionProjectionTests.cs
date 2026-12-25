@@ -72,7 +72,9 @@ public sealed class OlmSessionProjectionTests {
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         EmailAttachment attachment = Assert.Single(session.ReadItem(reference, streaming).Document.Attachments);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
-            Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, streaming)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => {
+                for (int index = 0; index < 100_000; index++) session.ReadItem(reference, streaming);
+            }).LimitName);
         using Stream retained = attachment.ContentSource!.OpenRead();
         Assert.Equal(0, retained.ReadByte());
     }

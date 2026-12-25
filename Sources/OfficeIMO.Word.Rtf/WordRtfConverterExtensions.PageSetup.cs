@@ -39,20 +39,20 @@ public static partial class WordRtfConverterExtensions {
             document.PageSetup.Orientation = OfficePageOrientation.Landscape;
         }
 
-        if (rtfDocument.PageSetup.PaperWidthTwips.HasValue) {
-            document.PageSetup.Size.Width= ((ToUInt32Value(rtfDocument.PageSetup.PaperWidthTwips.Value)) is { } wordLength2068 ? global::OfficeIMO.OfficeLength.Points((wordLength2068) / 20D) : (global::OfficeIMO.OfficeLength?)null);
+        if (rtfDocument.PageSetup.PaperWidthTwips is > 0) {
+            document.PageSetup.Size.Width = OfficeLength.Points(rtfDocument.PageSetup.PaperWidthTwips.Value / 20D);
         }
 
-        if (rtfDocument.PageSetup.PaperHeightTwips.HasValue) {
-            document.PageSetup.Size.Height= ((ToUInt32Value(rtfDocument.PageSetup.PaperHeightTwips.Value)) is { } wordLength2245 ? global::OfficeIMO.OfficeLength.Points((wordLength2245) / 20D) : (global::OfficeIMO.OfficeLength?)null);
+        if (rtfDocument.PageSetup.PaperHeightTwips is > 0) {
+            document.PageSetup.Size.Height = OfficeLength.Points(rtfDocument.PageSetup.PaperHeightTwips.Value / 20D);
         }
 
-        if (rtfDocument.PageSetup.MarginLeftTwips.HasValue) {
-            document.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(rtfDocument.PageSetup.MarginLeftTwips.Value)) / 20D);
+        if (rtfDocument.PageSetup.MarginLeftTwips is >= 0) {
+            document.PageSetup.Margins.Left = OfficeLength.Points(rtfDocument.PageSetup.MarginLeftTwips.Value / 20D);
         }
 
-        if (rtfDocument.PageSetup.MarginRightTwips.HasValue) {
-            document.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(rtfDocument.PageSetup.MarginRightTwips.Value)) / 20D);
+        if (rtfDocument.PageSetup.MarginRightTwips is >= 0) {
+            document.PageSetup.Margins.Right = OfficeLength.Points(rtfDocument.PageSetup.MarginRightTwips.Value / 20D);
         }
 
         if (rtfDocument.PageSetup.MarginTopTwips.HasValue) {
@@ -63,16 +63,16 @@ public static partial class WordRtfConverterExtensions {
             document.PageSetup.Margins.Bottom= ((rtfDocument.PageSetup.MarginBottomTwips.Value) is { } wordLength2911 ? global::OfficeIMO.OfficeLength.Points((wordLength2911) / 20D) : (global::OfficeIMO.OfficeLength?)null);
         }
 
-        if (rtfDocument.PageSetup.GutterWidthTwips.HasValue) {
-            document.PageSetup.Margins.Gutter = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(rtfDocument.PageSetup.GutterWidthTwips.Value)) / 20D);
+        if (rtfDocument.PageSetup.GutterWidthTwips is >= 0) {
+            document.PageSetup.Margins.Gutter = OfficeLength.Points(rtfDocument.PageSetup.GutterWidthTwips.Value / 20D);
         }
 
-        if (rtfDocument.PageSetup.HeaderDistanceTwips.HasValue) {
-            document.PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(rtfDocument.PageSetup.HeaderDistanceTwips.Value)) / 20D);
+        if (rtfDocument.PageSetup.HeaderDistanceTwips is >= 0) {
+            document.PageSetup.Margins.HeaderDistance = OfficeLength.Points(rtfDocument.PageSetup.HeaderDistanceTwips.Value / 20D);
         }
 
-        if (rtfDocument.PageSetup.FooterDistanceTwips.HasValue) {
-            document.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(rtfDocument.PageSetup.FooterDistanceTwips.Value)) / 20D);
+        if (rtfDocument.PageSetup.FooterDistanceTwips is >= 0) {
+            document.PageSetup.Margins.FooterDistance = OfficeLength.Points(rtfDocument.PageSetup.FooterDistanceTwips.Value / 20D);
         }
 
         ApplyFirstPageHeaderFooterSelection(document.Sections[0], rtfDocument.PageSetup.DifferentFirstPageHeaderFooter);
@@ -99,18 +99,8 @@ public static partial class WordRtfConverterExtensions {
     private static int? ParseUInt16(string? value) =>
         WordXml.ParseUInt32(value) is uint parsed && parsed <= ushort.MaxValue ? (int)parsed : null;
 
-    private static uint ToUInt32Value(int value) {
-        if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), "Twip value cannot be negative.");
-        return (uint)value;
-    }
-
-    private static short ToInt16Value(int value, string parameterName) {
-        if (value < 0 || value > short.MaxValue) {
-            throw new ArgumentOutOfRangeException(parameterName, "Line-numbering value must fit in a signed 16-bit OpenXML value.");
-        }
-
-        return (short)value;
-    }
+    // A damaged RTF file can hold a number that Word cannot store. The setting is then left out, so Word's default applies.
+    private static int? NoteStart(int? value) => value is >= 0 and <= ushort.MaxValue ? value : null;
 
     private static void CopyPageNumbering(OfficeXmlNode source, RtfPageSetup destination) {
         if (source.IsNone) {
@@ -341,7 +331,7 @@ public static partial class WordRtfConverterExtensions {
                 ToWordNoteNumberFormat(source.FootnoteNumberFormat),
                 ToWordFootnotePlacement(source.FootnotePlacement),
                 restartNumbering: ToWordNoteRestart(source.FootnoteRestart),
-                startNumber: source.FootnoteStartNumber);
+                startNumber: NoteStart(source.FootnoteStartNumber));
         }
 
         if (hasEndnoteSettings) {
@@ -349,7 +339,7 @@ public static partial class WordRtfConverterExtensions {
                 ToWordNoteNumberFormat(source.EndnoteNumberFormat),
                 ToWordEndnotePlacement(source.EndnotePlacement),
                 restartNumbering: source.EndnoteRestart == RtfNoteNumberRestart.EachPage ? null : ToWordNoteRestart(source.EndnoteRestart),
-                startNumber: source.EndnoteStartNumber);
+                startNumber: NoteStart(source.EndnoteStartNumber));
         }
     }
 
@@ -413,14 +403,14 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode sectionProperties = destination.Node();
         OfficeXmlNode lineNumberType = sectionProperties.CreateElement(WordXml.W, "lnNumType");
         lineNumberType.SetAttribute(WordXml.W, "restart", ToWordLineNumberRestart(source.Restart));
-        if (source.CountBy.HasValue) {
+        if (source.CountBy is >= 0 and <= short.MaxValue) {
             lineNumberType.SetAttribute(WordXml.W, "countBy",
-                ToInt16Value(source.CountBy.Value, nameof(source.CountBy)).ToString(CultureInfo.InvariantCulture));
+                source.CountBy.Value.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (source.StartNumber.HasValue) {
+        if (source.StartNumber is >= 0 and <= short.MaxValue) {
             lineNumberType.SetAttribute(WordXml.W, "start",
-                ToInt16Value(source.StartNumber.Value, nameof(source.StartNumber)).ToString(CultureInfo.InvariantCulture));
+                source.StartNumber.Value.ToString(CultureInfo.InvariantCulture));
         }
 
         if (source.DistanceFromTextTwips.HasValue) {

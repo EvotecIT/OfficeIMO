@@ -24,7 +24,10 @@ public sealed class EmailStorePstMergeOptions {
     /// random secret created for each merge.
     /// </summary>
     public EmailSemanticComparisonOptions? DeduplicationOptions { get; set; }
-    /// <summary>Whether an unreadable source is diagnosed and the remaining sources continue.</summary>
+    /// <summary>
+    /// Whether an unreadable source is diagnosed and the remaining sources continue. An mbox, OLM or DBX source that changes while
+    /// its items are merged always stops the merge, and no PST is published.
+    /// </summary>
     public bool ContinueOnSourceError { get; set; } = true;
     /// <summary>Whether a permanently unreadable item is diagnosed and skipped.</summary>
     public bool ContinueOnItemError { get; set; } = true;

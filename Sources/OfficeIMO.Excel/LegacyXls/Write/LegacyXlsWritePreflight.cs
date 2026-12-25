@@ -211,10 +211,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             } else if (!LegacyXlsCommentWriter.SupportsWorksheetComments(sheet, fontTable, out string? commentReason)) {
                 Omit(sheet, Codes.Comment, commentReason ?? "comments");
             }
-
-            if (worksheetPart.FirstPartOfKind(ExcelPartKind.Drawings).Exists) {
-                Omit(sheet, Codes.Drawing, "drawings, images, or charts");
-            }
         }
 
         private static void InspectWorksheetCells(ExcelSheet sheet,
@@ -298,6 +294,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal const string Phonetic = "xls-write-phonetic";
             internal const string Comment = "xls-write-comment";
             internal const string Drawing = "xls-write-drawing";
+            internal const string Picture = "xls-write-picture";
             internal const string Formula = "xls-write-formula";
             internal const string FormulaResult = "xls-write-formula-result";
             internal const string CellValue = "xls-write-cell-value";

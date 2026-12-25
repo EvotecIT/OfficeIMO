@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4841,
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "HTML exported from Word files now shows the formatting that comes from paragraph, character and table styles: text colour, size, bold, italic, capitals and letter spacing, plus alignment, indents, borders and shading. Heading rules follow the document's own heading styles. Page breaks and \"page break before\" start a new page when the HTML is printed or converted to PDF, and importing the HTML brings page breaks inside a paragraph back to Word. A paragraph with a line below it, such as a Title, keeps its words when its text starts after a bookmark."
+}

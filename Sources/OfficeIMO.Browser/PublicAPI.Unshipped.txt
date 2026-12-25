@@ -1,0 +1,191 @@
+#nullable enable
+OfficeIMO.Browser.BrowserBackup
+OfficeIMO.Browser.BrowserBackup.Created.get -> System.DateTimeOffset
+OfficeIMO.Browser.BrowserBackup.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Browser.BrowserBackup.FilePath.get -> string?
+OfficeIMO.Browser.BrowserBackup.Profiles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBackupProfile!>!
+OfficeIMO.Browser.BrowserBackupLoadOptions
+OfficeIMO.Browser.BrowserBackupLoadOptions.BrowserBackupLoadOptions() -> void
+OfficeIMO.Browser.BrowserBackupLoadOptions.MaxEntryCount.get -> int
+OfficeIMO.Browser.BrowserBackupLoadOptions.MaxEntryCount.set -> void
+OfficeIMO.Browser.BrowserBackupLoadOptions.MaxExpandedBytes.get -> long
+OfficeIMO.Browser.BrowserBackupLoadOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Browser.BrowserBackupLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Browser.BrowserBackupLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Browser.BrowserBackupLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Browser.BrowserBackupLoadOptions.OnReport.set -> void
+OfficeIMO.Browser.BrowserBackupLoadOptionsFluent
+OfficeIMO.Browser.BrowserBackupOptions
+OfficeIMO.Browser.BrowserBackupOptions.BrowserBackupOptions() -> void
+OfficeIMO.Browser.BrowserBackupOptions.Clone() -> OfficeIMO.Browser.BrowserBackupOptions!
+OfficeIMO.Browser.BrowserBackupOptions.IncludeOriginalFiles.get -> bool
+OfficeIMO.Browser.BrowserBackupOptions.IncludeOriginalFiles.set -> void
+OfficeIMO.Browser.BrowserBackupOptionsFluent
+OfficeIMO.Browser.BrowserBackupProfile
+OfficeIMO.Browser.BrowserBackupProfile.BookmarkCount.get -> int
+OfficeIMO.Browser.BrowserBackupProfile.Browser.get -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserBackupProfile.BrowserVersion.get -> string?
+OfficeIMO.Browser.BrowserBackupProfile.FolderName.get -> string!
+OfficeIMO.Browser.BrowserBackupProfile.LoadBookmarks(OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBookmarks!
+OfficeIMO.Browser.BrowserBackupProfile.Name.get -> string!
+OfficeIMO.Browser.BrowserBookmark
+OfficeIMO.Browser.BrowserBookmark.Description.get -> string?
+OfficeIMO.Browser.BrowserBookmark.Description.set -> void
+OfficeIMO.Browser.BrowserBookmark.Keyword.get -> string?
+OfficeIMO.Browser.BrowserBookmark.Keyword.set -> void
+OfficeIMO.Browser.BrowserBookmark.Tags.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Browser.BrowserBookmark.Url.get -> string!
+OfficeIMO.Browser.BrowserBookmark.Url.set -> void
+OfficeIMO.Browser.BrowserBookmarkChanges
+OfficeIMO.Browser.BrowserBookmarkChanges.Added.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmarkNode!>!
+OfficeIMO.Browser.BrowserBookmarkChanges.AlreadyPresent.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmark!>!
+OfficeIMO.Browser.BrowserBookmarkChanges.Removed.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmarkNode!>!
+OfficeIMO.Browser.BrowserBookmarkDuplicate
+OfficeIMO.Browser.BrowserBookmarkDuplicate.Bookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmark!>!
+OfficeIMO.Browser.BrowserBookmarkDuplicate.Url.get -> string!
+OfficeIMO.Browser.BrowserBookmarkFolder
+OfficeIMO.Browser.BrowserBookmarkFolder.AddBookmark(string! title, string! url, int? index = null) -> OfficeIMO.Browser.BrowserBookmark!
+OfficeIMO.Browser.BrowserBookmarkFolder.AddFolder(string! title, int? index = null) -> OfficeIMO.Browser.BrowserBookmarkFolder!
+OfficeIMO.Browser.BrowserBookmarkFolder.AddSeparator(int? index = null) -> OfficeIMO.Browser.BrowserBookmarkSeparator!
+OfficeIMO.Browser.BrowserBookmarkFolder.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmarkNode!>!
+OfficeIMO.Browser.BrowserBookmarkFolder.Remove(OfficeIMO.Browser.BrowserBookmarkNode! node) -> bool
+OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.ChromiumJson = 1 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.Csv = 5 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.FirefoxJson = 2 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.FirefoxJsonLz4 = 3 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.Markdown = 6 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.NetscapeHtml = 0 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.Opml = 7 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkFormat.SafariPropertyList = 4 -> OfficeIMO.Browser.BrowserBookmarkFormat
+OfficeIMO.Browser.BrowserBookmarkNode
+OfficeIMO.Browser.BrowserBookmarkNode.Added.get -> System.DateTimeOffset?
+OfficeIMO.Browser.BrowserBookmarkNode.Added.set -> void
+OfficeIMO.Browser.BrowserBookmarkNode.Modified.get -> System.DateTimeOffset?
+OfficeIMO.Browser.BrowserBookmarkNode.Modified.set -> void
+OfficeIMO.Browser.BrowserBookmarkNode.Parent.get -> OfficeIMO.Browser.BrowserBookmarkFolder?
+OfficeIMO.Browser.BrowserBookmarkNode.Title.get -> string!
+OfficeIMO.Browser.BrowserBookmarkNode.Title.set -> void
+OfficeIMO.Browser.BrowserBookmarkSeparator
+OfficeIMO.Browser.BrowserBookmarks
+OfficeIMO.Browser.BrowserBookmarks.Dispose() -> void
+OfficeIMO.Browser.BrowserBookmarks.FilePath.get -> string?
+OfficeIMO.Browser.BrowserBookmarks.FindDuplicates() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmarkDuplicate!>!
+OfficeIMO.Browser.BrowserBookmarks.GetBookmarks() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmark!>!
+OfficeIMO.Browser.BrowserBookmarks.Menu.get -> OfficeIMO.Browser.BrowserBookmarkFolder!
+OfficeIMO.Browser.BrowserBookmarks.Merge(OfficeIMO.Browser.BrowserBookmarks! source) -> OfficeIMO.Browser.BrowserBookmarkChanges!
+OfficeIMO.Browser.BrowserBookmarks.Mobile.get -> OfficeIMO.Browser.BrowserBookmarkFolder!
+OfficeIMO.Browser.BrowserBookmarks.Other.get -> OfficeIMO.Browser.BrowserBookmarkFolder!
+OfficeIMO.Browser.BrowserBookmarks.ReadingList.get -> OfficeIMO.Browser.BrowserBookmarkFolder!
+OfficeIMO.Browser.BrowserBookmarks.Roots.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserBookmarkFolder!>!
+OfficeIMO.Browser.BrowserBookmarks.Save(OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Browser.BrowserBookmarks.Save(System.IO.Stream! stream, OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Browser.BrowserBookmarks.Save(string! path, OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Browser.BrowserBookmarks.SaveAsync(OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Browser.BrowserBookmarks.SaveAsync(System.IO.Stream! stream, OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Browser.BrowserBookmarks.SaveAsync(string! path, OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Browser.BrowserBookmarks.SourceFormat.get -> OfficeIMO.Browser.BrowserBookmarkFormat?
+OfficeIMO.Browser.BrowserBookmarks.ToBytes(OfficeIMO.Browser.BrowserBookmarksSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Browser.BrowserBookmarks.Toolbar.get -> OfficeIMO.Browser.BrowserBookmarkFolder!
+OfficeIMO.Browser.BrowserBookmarksCreateOptions
+OfficeIMO.Browser.BrowserBookmarksCreateOptions.BrowserBookmarksCreateOptions() -> void
+OfficeIMO.Browser.BrowserBookmarksCreateOptions.ToolbarTitle.get -> string!
+OfficeIMO.Browser.BrowserBookmarksCreateOptions.ToolbarTitle.set -> void
+OfficeIMO.Browser.BrowserBookmarksCreateOptionsFluent
+OfficeIMO.Browser.BrowserBookmarksLoadOptions
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.BrowserBookmarksLoadOptions() -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.Format.get -> OfficeIMO.Browser.BrowserBookmarkFormat?
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.Format.set -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxDepth.get -> int
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxDepth.set -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxNodes.get -> int
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxNodes.set -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.OnReport.set -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent
+OfficeIMO.Browser.BrowserBookmarksSaveOptions
+OfficeIMO.Browser.BrowserBookmarksSaveOptions.BrowserBookmarksSaveOptions() -> void
+OfficeIMO.Browser.BrowserBookmarksSaveOptions.Clone() -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+OfficeIMO.Browser.BrowserBookmarksSaveOptions.Format.get -> OfficeIMO.Browser.BrowserBookmarkFormat?
+OfficeIMO.Browser.BrowserBookmarksSaveOptions.Format.set -> void
+OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent
+OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserKind.Brave = 3 -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserKind.Chrome = 1 -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserKind.Chromium = 0 -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserKind.Edge = 2 -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserKind.Firefox = 4 -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserKind.Safari = 5 -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserProfile
+OfficeIMO.Browser.BrowserProfile.Browser.get -> OfficeIMO.Browser.BrowserKind
+OfficeIMO.Browser.BrowserProfile.BrowserVersion.get -> string?
+OfficeIMO.Browser.BrowserProfile.IsDefault.get -> bool
+OfficeIMO.Browser.BrowserProfile.LoadBookmarks(OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBookmarks!
+OfficeIMO.Browser.BrowserProfile.Name.get -> string!
+OfficeIMO.Browser.BrowserProfile.Path.get -> string!
+OfficeIMO.Browser.BrowserProfile.PlanRestore(OfficeIMO.Browser.BrowserBookmarks! bookmarks, OfficeIMO.Browser.BrowserRestoreOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserRestorePlan!
+OfficeIMO.Browser.BrowserRestoreMethod
+OfficeIMO.Browser.BrowserRestoreMethod.ImportFile = 1 -> OfficeIMO.Browser.BrowserRestoreMethod
+OfficeIMO.Browser.BrowserRestoreMethod.WriteProfile = 0 -> OfficeIMO.Browser.BrowserRestoreMethod
+OfficeIMO.Browser.BrowserRestoreMode
+OfficeIMO.Browser.BrowserRestoreMode.Merge = 0 -> OfficeIMO.Browser.BrowserRestoreMode
+OfficeIMO.Browser.BrowserRestoreMode.Replace = 1 -> OfficeIMO.Browser.BrowserRestoreMode
+OfficeIMO.Browser.BrowserRestoreOptions
+OfficeIMO.Browser.BrowserRestoreOptions.BrowserRestoreOptions() -> void
+OfficeIMO.Browser.BrowserRestoreOptions.Clone() -> OfficeIMO.Browser.BrowserRestoreOptions!
+OfficeIMO.Browser.BrowserRestoreOptions.ImportFilePath.get -> string?
+OfficeIMO.Browser.BrowserRestoreOptions.ImportFilePath.set -> void
+OfficeIMO.Browser.BrowserRestoreOptions.Mode.get -> OfficeIMO.Browser.BrowserRestoreMode
+OfficeIMO.Browser.BrowserRestoreOptions.Mode.set -> void
+OfficeIMO.Browser.BrowserRestoreOptionsFluent
+OfficeIMO.Browser.BrowserRestorePlan
+OfficeIMO.Browser.BrowserRestorePlan.Apply(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserRestoreReport!
+OfficeIMO.Browser.BrowserRestorePlan.Changes.get -> OfficeIMO.Browser.BrowserBookmarkChanges!
+OfficeIMO.Browser.BrowserRestorePlan.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Browser.BrowserRestorePlan.Method.get -> OfficeIMO.Browser.BrowserRestoreMethod
+OfficeIMO.Browser.BrowserRestorePlan.Profile.get -> OfficeIMO.Browser.BrowserProfile!
+OfficeIMO.Browser.BrowserRestoreReport
+OfficeIMO.Browser.BrowserRestoreReport.KeptFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Browser.BrowserRestoreReport.Method.get -> OfficeIMO.Browser.BrowserRestoreMethod
+OfficeIMO.Browser.BrowserRestoreReport.NextStep.get -> string!
+static OfficeIMO.Browser.BrowserBackup.Create(System.Collections.Generic.IEnumerable<OfficeIMO.Browser.BrowserProfile!>! profiles, string! path, OfficeIMO.Browser.BrowserBackupOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBackup!
+static OfficeIMO.Browser.BrowserBackup.Load(System.IO.Stream! stream, OfficeIMO.Browser.BrowserBackupLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBackup!
+static OfficeIMO.Browser.BrowserBackup.Load(string! path, OfficeIMO.Browser.BrowserBackupLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBackup!
+static OfficeIMO.Browser.BrowserBackupLoadOptionsFluent.Configure(this OfficeIMO.Browser.BrowserBackupLoadOptions! browserBackupLoadOptions, System.Action<OfficeIMO.Browser.BrowserBackupLoadOptions!>! configure) -> OfficeIMO.Browser.BrowserBackupLoadOptions!
+static OfficeIMO.Browser.BrowserBackupLoadOptionsFluent.MaxEntryCount(this OfficeIMO.Browser.BrowserBackupLoadOptions! browserBackupLoadOptions, int value) -> OfficeIMO.Browser.BrowserBackupLoadOptions!
+static OfficeIMO.Browser.BrowserBackupLoadOptionsFluent.MaxExpandedBytes(this OfficeIMO.Browser.BrowserBackupLoadOptions! browserBackupLoadOptions, long value) -> OfficeIMO.Browser.BrowserBackupLoadOptions!
+static OfficeIMO.Browser.BrowserBackupLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Browser.BrowserBackupLoadOptions! browserBackupLoadOptions, long value) -> OfficeIMO.Browser.BrowserBackupLoadOptions!
+static OfficeIMO.Browser.BrowserBackupOptionsFluent.Configure(this OfficeIMO.Browser.BrowserBackupOptions! browserBackupOptions, System.Action<OfficeIMO.Browser.BrowserBackupOptions!>! configure) -> OfficeIMO.Browser.BrowserBackupOptions!
+static OfficeIMO.Browser.BrowserBackupOptionsFluent.FileConflict(this OfficeIMO.Browser.BrowserBackupOptions! browserBackupOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Browser.BrowserBackupOptions!
+static OfficeIMO.Browser.BrowserBackupOptionsFluent.IncludeOriginalFiles(this OfficeIMO.Browser.BrowserBackupOptions! browserBackupOptions, bool value = true) -> OfficeIMO.Browser.BrowserBackupOptions!
+static OfficeIMO.Browser.BrowserBackupOptionsFluent.LossPolicy(this OfficeIMO.Browser.BrowserBackupOptions! browserBackupOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Browser.BrowserBackupOptions!
+static OfficeIMO.Browser.BrowserBackupOptionsFluent.MaxOutputBytes(this OfficeIMO.Browser.BrowserBackupOptions! browserBackupOptions, long value) -> OfficeIMO.Browser.BrowserBackupOptions!
+static OfficeIMO.Browser.BrowserBackupOptionsFluent.Progress(this OfficeIMO.Browser.BrowserBackupOptions! browserBackupOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Browser.BrowserBackupOptions!
+static OfficeIMO.Browser.BrowserBookmarks.Create(OfficeIMO.Browser.BrowserBookmarksCreateOptions? options = null) -> OfficeIMO.Browser.BrowserBookmarks!
+static OfficeIMO.Browser.BrowserBookmarks.Load(System.IO.Stream! stream, OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBookmarks!
+static OfficeIMO.Browser.BrowserBookmarks.Load(string! path, OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBookmarks!
+static OfficeIMO.Browser.BrowserBookmarks.LoadAsync(System.IO.Stream! stream, OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Browser.BrowserBookmarks!>!
+static OfficeIMO.Browser.BrowserBookmarks.LoadAsync(string! path, OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Browser.BrowserBookmarks!>!
+static OfficeIMO.Browser.BrowserBookmarksCreateOptionsFluent.ToolbarTitle(this OfficeIMO.Browser.BrowserBookmarksCreateOptions! browserBookmarksCreateOptions, string! value) -> OfficeIMO.Browser.BrowserBookmarksCreateOptions!
+static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.Configure(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, System.Action<OfficeIMO.Browser.BrowserBookmarksLoadOptions!>! configure) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
+static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.Format(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, OfficeIMO.Browser.BrowserBookmarkFormat? value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
+static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.MaxDepth(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, int value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
+static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, long value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
+static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.MaxNodes(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, int value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
+static OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent.Configure(this OfficeIMO.Browser.BrowserBookmarksSaveOptions! browserBookmarksSaveOptions, System.Action<OfficeIMO.Browser.BrowserBookmarksSaveOptions!>! configure) -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+static OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent.FileConflict(this OfficeIMO.Browser.BrowserBookmarksSaveOptions! browserBookmarksSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+static OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent.Format(this OfficeIMO.Browser.BrowserBookmarksSaveOptions! browserBookmarksSaveOptions, OfficeIMO.Browser.BrowserBookmarkFormat? value) -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+static OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent.LossPolicy(this OfficeIMO.Browser.BrowserBookmarksSaveOptions! browserBookmarksSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+static OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Browser.BrowserBookmarksSaveOptions! browserBookmarksSaveOptions, long value) -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+static OfficeIMO.Browser.BrowserBookmarksSaveOptionsFluent.Progress(this OfficeIMO.Browser.BrowserBookmarksSaveOptions! browserBookmarksSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Browser.BrowserBookmarksSaveOptions!
+static OfficeIMO.Browser.BrowserProfile.Find(string! folder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Browser.BrowserProfile!>!
+static OfficeIMO.Browser.BrowserProfile.GetDefaultFolder(OfficeIMO.Browser.BrowserKind browser) -> string?
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.Configure(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, System.Action<OfficeIMO.Browser.BrowserRestoreOptions!>! configure) -> OfficeIMO.Browser.BrowserRestoreOptions!
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.FileConflict(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Browser.BrowserRestoreOptions!
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.ImportFilePath(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, string? value) -> OfficeIMO.Browser.BrowserRestoreOptions!
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.LossPolicy(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Browser.BrowserRestoreOptions!
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.MaxOutputBytes(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, long value) -> OfficeIMO.Browser.BrowserRestoreOptions!
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.Mode(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, OfficeIMO.Browser.BrowserRestoreMode value) -> OfficeIMO.Browser.BrowserRestoreOptions!
+static OfficeIMO.Browser.BrowserRestoreOptionsFluent.Progress(this OfficeIMO.Browser.BrowserRestoreOptions! browserRestoreOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Browser.BrowserRestoreOptions!

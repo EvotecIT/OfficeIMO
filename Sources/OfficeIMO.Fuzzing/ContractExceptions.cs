@@ -15,10 +15,21 @@ namespace OfficeIMO.Fuzzing;
 internal static class ContractExceptions {
     public static bool IsExpected(Exception exception) {
         Exception current = Unwrap(exception);
+        // A conversion reports what stopped it as the inner exception, so a defect stays visible behind the wrapper.
+        if (current is OfficeConversionException { InnerException: { } cause }) return IsRefusal(cause) || IsExpected(cause);
         if (current is InvalidDataException or System.Xml.XmlException or NotSupportedException
             or System.Security.Cryptography.CryptographicException) return true;
         Type type = current.GetType();
         return type.Namespace is { } ns && ns.StartsWith("OfficeIMO", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether a converter stopped on purpose, for example for a line taller than the page. The converter throws these itself
+    /// with a message for the caller; the same types from the runtime, such as an empty sequence, are defects.
+    /// </summary>
+    private static bool IsRefusal(Exception cause) {
+        if (cause.GetType() != typeof(ArgumentException) && cause.GetType() != typeof(InvalidOperationException)) return false;
+        return cause.StackTrace?.TrimStart().StartsWith("at OfficeIMO.", StringComparison.Ordinal) == true;
     }
 
     /// <summary>Returns the exception that describes the failure, skipping reflection and aggregate wrappers.</summary>
@@ -38,6 +49,7 @@ internal static class ContractExceptions {
     /// <summary>A stable bucket for de-duplicating findings: exception type plus the first OfficeIMO frame.</summary>
     public static string Bucket(Exception exception) {
         Exception current = Unwrap(exception);
+        while (current is OfficeConversionException { InnerException: { } cause }) current = Unwrap(cause);
         string frame = "unknown";
         string? trace = current.StackTrace;
         if (trace is not null) {

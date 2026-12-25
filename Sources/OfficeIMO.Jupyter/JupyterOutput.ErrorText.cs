@@ -34,7 +34,7 @@ public sealed partial class JupyterOutput {
         } else if (_traceback.ValueKind == JsonValueKind.Array) {
             foreach (JsonElement line in _traceback.EnumerateArray()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (line.ValueKind == JsonValueKind.String) yield return line.GetString()!;
+                if (line.ValueKind == JsonValueKind.String) yield return JupyterJson.Text(line);
             }
         }
     }

@@ -42,7 +42,13 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `wordperfect`, `old-word-processors` | The same reader on WordPerfect, Works, Write, Ami Pro, WordStar and Word Pro |
 | `vcard`, `icalendar`, `tnef` | The same reader on contacts and calendars, `EmailDocument.Load` on `winmail.dat` |
 
+| `convert-<format>` | Every file that can be read is converted to PDF, HTML, Markdown and images where the format has a route: Office formats, PDF, RTF, HTML, Markdown, OpenDocument, EPUB, EML, MSG, OneNote, Visio, Jupyter, AsciiDoc, LaTeX, XPS, DjVu, MOBI, FB2, MHTML and CHM |
+
 `dotnet OfficeIMO.Fuzzing.dll list` prints the same list.
+
+A conversion that fails while it writes its output raises `OfficeConversionException`, which holds the cause. A cause that
+OfficeIMO raised on purpose, such as a font without the needed glyph or a line taller than the page, is a refusal. A
+framework exception below it is a defect like any other.
 
 ## Running
 
@@ -55,6 +61,10 @@ repository.
 ./Build/Fuzzing/Invoke-Fuzzing.ps1 -OutputPath ~/fuzz/officeimo -Seconds 600 -Parallel 4
 ./Build/Fuzzing/Invoke-Fuzzing.ps1 -OutputPath ~/fuzz/officeimo -Target pdf-load,pdf-render -Seconds 3600 -SkipBuild
 ```
+
+The conversion targets run many engines on each input, which is 10 to 40 times slower with coverage instrumentation. Run
+them on an uninstrumented build (skip the `instrument` command) and without network access, because a mutated document can
+name any address.
 
 Two engines are available:
 
@@ -160,10 +170,24 @@ together with crafted files that repeat or nest content on purpose. They found t
 - **Metafile bitmaps.** Every record of an EMF or WMF could decode the same very large bitmap again. The bitmaps of one
   picture now share a limit of 400 million pixels, and a picture that passes it is reported as incomplete.
 
+The conversion targets ran for 4 to 5 minutes each without coverage instrumentation. No input kept a conversion busy
+without end. The defects were raw framework exceptions, grouped by cause:
+
+- **Numbers a format cannot store.** Negative page sizes, tab stops and font sizes in RTF, huge CSS lengths, page margins
+  larger than the page and very wide outlines failed the document that was being written. They are now ignored or limited.
+- **Control characters.** RTF and HTML text could hold characters that no document format can store. They are dropped.
+- **Names and links.** HTML element names, attribute names and language tags that XML does not allow failed the EPUB, and
+  a link with a control character or an unusual host name failed the PDF.
+- **Missing parts.** An unknown token, a missing embedded document or a part of the wrong kind in a DOCX or XLSX file
+  raised `InvalidOperationException` or `ArgumentOutOfRangeException`; these are now `OfficeInvalidFileException`.
+- **Notebook text.** JSON strings with invalid UTF-8, or with half of an escaped surrogate pair, failed only when a
+  conversion read them. The first is now rejected while loading and the second reads as U+FFFD.
+- **Structure.** An HTML list item outside a list and a LaTeX item with an unclosed argument failed the conversion.
+
 ## Not covered yet
 
 - The libFuzzer engine, the workflow and the OSS-Fuzz build have not been run end to end; the runs above used the
   local engine on macOS.
-- Writers, converters and renderers other than PDF page 1 are reached only through what the load paths call.
+- Editing and saving a damaged document in its own format is reached only through conversions.
 - iWork, Access, Project, Jupyter, and the CSV and data readers have no targets yet. HEIC images are read up to their
   layout; their HEVC data is decoded by the operating system, which the harness doesn't exercise.

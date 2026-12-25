@@ -3,7 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Indexes an mbox aggregate with one-message memory and decodes selected entries on demand.</summary>
-internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend {
     private const string FolderId = "mbox:folder:root";
     private readonly Stream? _stream;
     private readonly Func<Stream>? _openSource;
@@ -17,7 +17,6 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
     private readonly Dictionary<string, MboxItem> _itemsById =
         new Dictionary<string, MboxItem>(StringComparer.Ordinal);
     private readonly IReadOnlyList<EmailStoreFolderInfo> _folders;
-    private bool _bulkReadActive;
 
     internal MboxStoreSessionBackend(Stream stream, string? sourceName,
         EmailStoreReaderOptions options, CancellationToken cancellationToken, bool isSnapshot = false) {
@@ -26,6 +25,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         _resources = new EmailStoreReadResources(options);
         _ownsResources = true;
         _sourceLength = stream.Length;
+        _resources.SourceBytes = _sourceLength;
         DisplayName = GetDisplayName(sourceName);
         _sourceGuard = new EmailStoreSourceGuard(stream, _sourceLength, options.MaxInputBytes, _resources.Dispose, cancellationToken, isSnapshot);
         try { Index(stream, cancellationToken); _sourceGuard.Validate(stream, cancellationToken); }
@@ -59,18 +59,10 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
     public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
 
-    internal IDisposable BeginBulkRead(CancellationToken cancellationToken) {
-        if (_bulkReadActive) throw new InvalidOperationException("An mbox bulk read is already active.");
-        ValidateBulkSource(cancellationToken);
-        _bulkReadActive = true;
-        return new BulkReadScope(this, cancellationToken);
-    }
+    public EmailStoreReadResources Resources => _resources;
 
-    private void ValidateBulkSource(CancellationToken cancellationToken) {
-        Stream source = _openSource?.Invoke() ?? _stream!;
-        try { _sourceGuard.Validate(source, cancellationToken); }
-        finally { if (_openSource != null) source.Dispose(); }
-    }
+    public IDisposable? BeginBulkRead(CancellationToken cancellationToken) =>
+        _sourceGuard.BeginBulkRead(_openSource ?? (() => _stream!), ownsStream: _openSource != null, cancellationToken);
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
@@ -109,17 +101,17 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
                 maximumMessages: 1);
             Stream source = _openSource?.Invoke() ?? _stream!;
             try {
-                _sourceGuard.Validate(source, cancellationToken, verifyFingerprint: !_bulkReadActive);
+                _sourceGuard.Validate(source, cancellationToken);
                 using (var input = new EmailStoreSegmentStream(source, item.Offset, item.Length)) {
                     if (options.PreferStreamingAttachmentContent) {
                         using EmailReadResult result = MboxSelectedMessageReader.Read(input, mailboxOptions,
                             cancellationToken, out EmailMailboxEntry mailboxEntry);
-                        _sourceGuard.Validate(source, cancellationToken, verifyFingerprint: !_bulkReadActive);
+                        _sourceGuard.Validate(source, cancellationToken);
                         _resources.Adopt(result);
                         entry = new EmailMailboxEntryReadResult(mailboxEntry, result.Diagnostics, item.Length);
                     } else {
                         entry = MboxStreamReader.ReadEntry(input, mailboxOptions, cancellationToken);
-                        _sourceGuard.Validate(source, cancellationToken, verifyFingerprint: !_bulkReadActive);
+                        _sourceGuard.Validate(source, cancellationToken);
                     }
                 }
             } finally {
@@ -142,27 +134,8 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
 
     public void Dispose() { if (_ownsResources) _resources.Dispose(); }
 
-    private sealed class BulkReadScope : IDisposable {
-        private readonly MboxStoreSessionBackend _owner;
-        private readonly CancellationToken _cancellationToken;
-        private bool _disposed;
-
-        internal BulkReadScope(MboxStoreSessionBackend owner, CancellationToken cancellationToken) {
-            _owner = owner;
-            _cancellationToken = cancellationToken;
-        }
-
-        public void Dispose() {
-            if (_disposed) return;
-            _disposed = true;
-            _owner._bulkReadActive = false;
-            _owner.ValidateBulkSource(_cancellationToken);
-        }
-    }
-
     private void Index(Stream stream, CancellationToken cancellationToken) {
         long offset = 0;
-        long totalAttachmentBytes = 0;
         var mailboxOptions = CreateMailboxOptions(
             EmailStoreMessageReader.CreateOptions(_options, includeAttachmentContent: false, includeEmbeddedMessages: false),
             _options.MaxItemCount);
@@ -171,8 +144,6 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
             foreach (EmailMailboxEntryReadResult result in
                      new EmailMailboxReader(mailboxOptions).ReadEntries(stream, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                totalAttachmentBytes = EmailStoreAttachmentBudget.AddDocument(
-                    result.Entry.Document, totalAttachmentBytes, _options.MaxTotalAttachmentBytes);
                 string id = "mbox:item:" + index.ToString("D8", CultureInfo.InvariantCulture);
                 var summary = new EmailStoreItemSummary(
                     result.Entry.Document,

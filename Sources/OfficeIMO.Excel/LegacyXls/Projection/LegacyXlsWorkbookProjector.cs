@@ -414,8 +414,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     currentSheet.SetImportedDataTable(dataTable);
                 }
 
-                if (legacySheet.DefaultColumnWidth.HasValue) {
-                    currentSheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(legacySheet.DefaultColumnWidth.Value), save: false);
+                if (legacySheet.DefaultColumnWidth is double defaultWidth) {
+                    currentSheet.SetDefaultColumnWidthExact(defaultWidth, save: false);
                 }
 
                 // COLINFO records describe column ranges. Each uncovered part of a range becomes one column

@@ -11,6 +11,7 @@ using OfficeIMO.Data.Conversions;
 using OfficeIMO.DocBook;
 using OfficeIMO.Excel;
 using OfficeIMO.GoogleWorkspace.Auth.GoogleApis;
+using OfficeIMO.Browser;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
@@ -34,6 +35,15 @@ OpmlDocument opml = OpmlDocument.Create();
 opml.AddOutline("AOT root").AddChild("AOT child");
 if (OpmlDocument.Parse(opml.ToOpml()).Outlines.Single().Children.Single().Text != "AOT child") {
     throw new InvalidOperationException("The OPML create/write/reopen path did not survive NativeAOT.");
+}
+
+BrowserBookmarks bookmarks = BrowserBookmarks.Create();
+bookmarks.Toolbar.AddFolder("AOT folder").AddBookmark("AOT bookmark", "https://example.com/");
+foreach (BrowserBookmarkFormat format in new[] { BrowserBookmarkFormat.NetscapeHtml, BrowserBookmarkFormat.ChromiumJson, BrowserBookmarkFormat.FirefoxJsonLz4 }) {
+    byte[] saved = bookmarks.ToBytes(new BrowserBookmarksSaveOptions { Format = format });
+    if (BrowserBookmarks.Load(new MemoryStream(saved)).GetBookmarks().Single().Title != "AOT bookmark") {
+        throw new InvalidOperationException($"The {format} bookmark create/write/reopen path did not survive NativeAOT.");
+    }
 }
 
 DocBookDocument docBook = DocBookDocument.Create();

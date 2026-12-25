@@ -188,7 +188,7 @@ internal static partial class RtfSemanticReader {
                             textHidden = !control.HasParameter || control.Parameter != 0;
                             break;
                         case "fs":
-                            if (control.Parameter.HasValue) {
+                            if (control.Parameter is > 0) {
                                 fontSize = control.Parameter.Value / 2d;
                             }
                             break;

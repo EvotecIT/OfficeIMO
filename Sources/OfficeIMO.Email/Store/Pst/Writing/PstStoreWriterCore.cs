@@ -8,6 +8,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private const uint SearchRootNid = 0x8042;
     private const uint DeletedItemsNid = 0x8062;
     private const uint SpamSearchFolderNid = 0x2223;
+    internal const string SpamSearchFolderName = "SPAM Search Folder 2";
 
     private readonly string _destinationPath;
     private readonly string _temporaryPath;
@@ -61,7 +62,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
             EmailStoreSpecialFolderKind.SearchRoot);
         AddSystemFolder(DeletedItemsNid, IpmSubtreeNid, "Deleted Items", "IPF.Note", false,
             EmailStoreSpecialFolderKind.DeletedItems);
-        AddSystemFolder(SpamSearchFolderNid, RootFolderNid, "SPAM Search Folder 2", "IPF.Note", true,
+        AddSystemFolder(SpamSearchFolderNid, RootFolderNid, SpamSearchFolderName, "IPF.Note", true,
             EmailStoreSpecialFolderKind.Unknown);
         ReportProgress(OfficeProgressStage.Rendering);
     }
@@ -105,13 +106,13 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _folders.Remove(SpamSearchFolderNid);
     }
 
-    internal static bool IsWriterOwnedSearchFolderId(string id) => string.Equals(
+    internal static bool IsSpamSearchFolderId(string id) => string.Equals(
         id, FormatId(SpamSearchFolderNid), StringComparison.Ordinal);
 
     internal string AddFolder(string name, string? parentFolderId, string? containerClass,
         EmailStoreSpecialFolderKind specialFolderKind) {
         ThrowIfUnavailable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
         if (_userFolderCount >= _options.MaxFolders) {
             throw EmailLimit.Exceeded(nameof(EmailStorePstWriterOptions.MaxFolders), _userFolderCount + 1L,
                 _options.MaxFolders);
@@ -147,7 +148,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
 
     internal void ConfigureFolderMetadata(string folderId, string name, string? containerClass) {
         ThrowIfUnavailable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
         FolderState folder = _folders[ParseFolderId(folderId)];
         UnregisterFolder(folder);
         folder.Name = name;

@@ -69,4 +69,11 @@ public sealed class RtfNormalizationReportTests {
             System.IO.File.Delete(path);
         }
     }
+
+    [Fact]
+    public void Removed_Control_Characters_Are_Reported_And_Storable_Ones_Kept() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A\u0?B\u133?C\par}");
+        Assert.Equal("AB\u0085C", document.Paragraphs[0].ToPlainText());
+        Assert.Throws<RtfConversionLossException>(() => document.ToRtfResult().ThrowIfLoss());
+    }
 }

@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
         internal static OfficeXmlNode Read(byte[] bytes, int length, OfficeXmlNamespaces.Table namespaces) {
             var reader = new OfficeXmlPullReader(bytes, length, namespaces, processMarkupCompatibility: false);
             while (reader.Read() && reader.NodeKind != OfficeXmlNodeKind.StartElement) { }
-            if (!reader.IsElement(Spreadsheet, "worksheet")) throw new InvalidOperationException("Worksheet is null.");
+            if (!reader.IsElement(Spreadsheet, "worksheet")) throw new OfficeInvalidFileException(OfficeLimitOwners.Excel, "The worksheet part has no worksheet element.");
 
             OfficeXmlTree tree = OfficeXmlTree.Create(namespaces, Spreadsheet, "worksheet");
             var root = new OfficeXmlNode(tree, tree.Root);

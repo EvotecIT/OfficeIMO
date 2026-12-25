@@ -17,6 +17,8 @@ namespace OfficeIMO.Word.Html {
         internal const string TabAlignmentAttribute = "data-word-tab-alignment";
         internal const string TabPositionAttribute = "data-word-tab-position";
         internal const string TabLeaderAttribute = "data-word-tab-leader";
+        // A page break inside a paragraph.
+        internal const string PageBreakClass = "word-page-break";
         // A section's page borders, drawn over its page box, and where they are measured from.
         internal const string PageBorderClass = "word-page-border";
         internal const string PageBorderOffsetAttribute = "data-word-page-border-offset";

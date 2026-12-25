@@ -81,6 +81,8 @@ public sealed class EmailAttachment {
     private readonly List<TnefAttribute> _tnefAttributes = new List<TnefAttribute>();
     private readonly List<EmailHeader> _mimeHeaders = new List<EmailHeader>();
     internal bool IsProjectedSemanticContent { get; set; }
+    /// <summary>Whether this is the picture that the vCard of the document holds.</summary>
+    internal bool IsReadFromVCard { get; set; }
     internal bool IsMimeAttachment { get; set; }
     internal bool IsMimeBodyPart { get; set; }
     // Location of the multipart entity that holds this part; null for sources without a MIME structure.
@@ -91,6 +93,7 @@ public sealed class EmailAttachment {
     internal string? MimeTransferEncoding { get; set; }
     internal bool MimeDecodingWasAmbiguous { get; set; }
     internal bool PreserveMimeHeadersOnWrite { get; set; }
+    private byte[]? _content;
     private byte[]? _undecodedContent;
     private byte[]? _undecodedHash;
     private IEmailContentSource? _undecodedSource;
@@ -101,6 +104,7 @@ public sealed class EmailAttachment {
     internal EmailAttachment CreateCopy() {
         var copy = new EmailAttachment {
             IsProjectedSemanticContent = IsProjectedSemanticContent,
+            IsReadFromVCard = IsReadFromVCard,
             IsMimeAttachment = IsMimeAttachment,
             IsMimeBodyPart = IsMimeBodyPart,
             MimeTransferEncoding = MimeTransferEncoding,
@@ -118,8 +122,8 @@ public sealed class EmailAttachment {
             CreatedDate = CreatedDate,
             ModifiedDate = ModifiedDate,
             LinkedPath = LinkedPath,
-            Length = Length,
             Content = Content,
+            Length = Length,
             ContentSource = ContentSource,
             EmbeddedDocument = EmbeddedDocument,
             MapiAttachMethod = MapiAttachMethod,
@@ -208,11 +212,19 @@ public sealed class EmailAttachment {
     /// <summary>Linked attachment path for by-reference attachment methods.</summary>
     public string? LinkedPath { get; set; }
 
-    /// <summary>Decoded payload length.</summary>
+    /// <summary>
+    /// Decoded payload length. Setting <see cref="Content"/> updates it. A reader that leaves the content out still sets the length.
+    /// </summary>
     public long Length { get; set; }
 
-    /// <summary>Decoded content when requested by reader options.</summary>
-    public byte[]? Content { get; set; }
+    /// <summary>Decoded content when requested by reader options. Setting it also sets <see cref="Length"/>.</summary>
+    public byte[]? Content {
+        get => _content;
+        set {
+            _content = value;
+            if (value != null) Length = value.LongLength;
+        }
+    }
 
     /// <summary>
     /// Reopenable decoded content used when retaining a byte array is undesirable. Writers prefer

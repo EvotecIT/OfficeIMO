@@ -19,7 +19,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
             document = item.Kind == OutlookItemKind.Message
                 ? ReadMessage(item, options, budget, cancellationToken)
                 : metadata == null
-                    ? ReadPart(item, budget, cancellationToken)
+                    ? ReadPart(item, options, budget, cancellationToken)
                     : item.Kind == OutlookItemKind.Contact
                         ? ReadContact(item, metadata, options, budget, cancellationToken)
                         : ReadCalendarItem(item, metadata, options, budget, cancellationToken);
@@ -185,12 +185,12 @@ internal sealed partial class ZimbraStoreSessionBackend {
         }
     }
 
-    private EmailDocument ReadPart(Item item, DecodedBudget budget, CancellationToken cancellationToken) {
+    private EmailDocument ReadPart(Item item, EmailStoreItemReadOptions options, DecodedBudget budget, CancellationToken cancellationToken) {
         bool isContact = item.Kind == OutlookItemKind.Contact;
         string? text = null;
         try {
             text = ReadParts(item.Source, isContact, cancellationToken)[item.Part].Value();
-        } catch (InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeInvalidFileException) {
             // Reported below; the other items of the file stay readable.
         }
         budget.Charge(text);
@@ -202,7 +202,9 @@ internal sealed partial class ZimbraStoreSessionBackend {
             }
         } else if (text != null) {
             var diagnostics = new List<EmailDiagnostic>();
-            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard");
+            // The file is within the message limit. The card was written again from it, which can fold its lines more often.
+            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard", ContentLineLoadOptions.ForOwnOutput(new UTF8Encoding(false).GetBytes(text)),
+                options.Includes(EmailStoreItemReadParts.AttachmentContent));
             AddDiagnostics(diagnostics, item.Id);
             if (projected) {
                 AddSource(document, text, "text/vcard");
@@ -232,7 +234,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         for (int index = 0; index < bytes.Length; index++) {
             if (bytes[index] < 0x20 && bytes[index] is not ((byte)'\t' or (byte)'\r' or (byte)'\n') || bytes[index] == 0x7F) bytes[index] = (byte)' ';
         }
-        var load = new ContentLineLoadOptions { MaxInputBytes = Math.Max(1, _options.MaxMessageBytes) };
+        var load = ContentLineLoadOptions.ForSize(_options.MaxMessageBytes);
         IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> parts;
         try {
             if (isContact) {
@@ -241,7 +243,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
                         VCardDocument single = VCardDocument.Create();
                         single.Cards.Clear();
                         single.Cards.Add(card);
-                        return single.ToVCard();
+                        return single.ToVCard(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
                     })).ToArray();
             } else {
                 parts = ZimbraCalendarProjection.Split(IcsDocument.Load(bytes, load, cancellationToken));

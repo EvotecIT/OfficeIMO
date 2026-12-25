@@ -92,10 +92,28 @@ public sealed partial class OdtList {
     }
 
     /// <summary>Counts this list's items without showing a label, which an empty number format stands for.</summary>
-    internal OdtList HiddenNumbering(OdtLabelSpacing spacing) {
-        Numbering(OdtNumberFormat.Decimal, suffix: string.Empty, spacing: spacing);
+    internal OdtList HiddenNumbering(OdtLabelSpacing spacing, string prefix = "") {
+        Numbering(OdtNumberFormat.Decimal, prefix, suffix: string.Empty, spacing: spacing);
         Level!.SetAttributeValue(Style + "num-format", string.Empty);
         return this;
+    }
+
+    /// <summary>Places the label and text of this list's level, in points, and sets the character of a bullet.</summary>
+    internal void SetLevelLayout(double left, double firstLine, string? bullet) {
+        XElement? level = Level;
+        if (level == null) return;
+        if (bullet != null) level.SetAttributeValue(Text + "bullet-char", bullet);
+        XElement? alignment = level.Descendants(Style + "list-level-label-alignment").FirstOrDefault();
+        if (alignment == null) {
+            alignment = new XElement(Style + "list-level-label-alignment", new XAttribute(Text + "label-followed-by", "listtab"));
+            level.ReplaceNodes(new XElement(Style + "list-level-properties",
+                new XAttribute(Text + "list-level-position-and-space-mode", "label-alignment"), alignment));
+        }
+        string indent = OdfLength.Format(OfficeLength.Points(left))!;
+        if ((string?)alignment.Attribute(Text + "label-followed-by") == "listtab") alignment.SetAttributeValue(Text + "list-tab-stop-position", indent);
+        alignment.SetAttributeValue(OdfNamespaces.Fo + "margin-left", indent);
+        alignment.SetAttributeValue(OdfNamespaces.Fo + "text-indent", OdfLength.Format(OfficeLength.Points(firstLine)));
+        _document.MarkPartDirty(_document.GetPartPath(_element));
     }
 
     /// <summary>Identifier of the preceding list explicitly continued by this list.</summary>

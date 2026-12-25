@@ -12,8 +12,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         double fontSize,
         double rootFontSize,
         out double result,
-        out bool isCalculated) =>
-        HtmlRenderCssValues.TryLength(
+        out bool isCalculated) {
+        if (!HtmlRenderCssValues.TryLength(
             value,
             reference,
             fontSize,
@@ -24,5 +24,8 @@ internal sealed partial class HtmlRenderStyleResolver {
             _activeContainerHeight,
             out result,
             out isCalculated,
-            _activeCharacterAdvance, _activeUprightVerticalText, _lengthExpressions);
+            _activeCharacterAdvance, _activeUprightVerticalText, _lengthExpressions)) return false;
+        result = HtmlRenderCssValues.LayoutLength(result);
+        return true;
+    }
 }

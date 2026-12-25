@@ -132,7 +132,9 @@
   <Project Path="Sources/OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.AsciiDoc/OfficeIMO.AsciiDoc.csproj" />
   <Project Path="Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj" />
+  <Project Path="Sources/OfficeIMO.Browser.Tests/OfficeIMO.Browser.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Bibliography/OfficeIMO.Bibliography.csproj" />
+  <Project Path="Sources/OfficeIMO.Browser/OfficeIMO.Browser.csproj" />
   <Project Path="Sources/OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.ChartForgeX.Markdown/OfficeIMO.ChartForgeX.Markdown.csproj" />
   <Project Path="Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj" />

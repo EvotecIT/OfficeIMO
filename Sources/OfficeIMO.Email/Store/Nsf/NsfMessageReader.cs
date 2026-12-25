@@ -85,7 +85,8 @@ internal sealed class NsfMessageReader {
         var writer = new NsfMimeWriter(fields, Array.Empty<NsfAttachment>(), headers, _options.MaxMessageBytes, _cancellationToken);
         var diagnostics = new List<EmailDiagnostic>();
         try {
-            writer.WriteHeaders(note);
+            string? failure = writer.WriteHeaders(note, skipOverLimit: true);
+            if (failure != null) ReportUnavailable("An internet header field cannot be read: " + failure);
             try {
                 writer.WriteParts(parts, headersOnly: true);
             } catch (InvalidDataException) {
@@ -104,7 +105,7 @@ internal sealed class NsfMessageReader {
 
     /// <summary>Tells whether reading the message returns attachments, or null when content is missing that can include some.</summary>
     private bool? HasAttachments(NsfNote note, NsfFields fields, List<NsfValue> parts, bool hasOtherContent) {
-        bool isComplete = !hasOtherContent && !IsBodyEncrypted(note, parts.Count > 0) && !IsTruncated(note, fields) &&
+        bool isComplete = !hasOtherContent && !IsBodyEncrypted(note, parts.Count > 0) && !IsTruncated(note, fields) && !HasOnlyStoredForm(note) &&
             !note.Items.Any(IsMissingContent);
         try {
             List<NsfAttachment> attachments = ReadAttachments(fields, out bool isReadable);
@@ -132,7 +133,7 @@ internal sealed class NsfMessageReader {
         return isComplete ? false : null;
     }
 
-    internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, EmailStoreItemReadOptions options,
+    internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, string[] folders, EmailStoreItemReadOptions options,
         EmailStoreReadResources resources) {
         long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
             _options.MaxDecodedPropertyBytesPerItem);
@@ -169,10 +170,12 @@ internal sealed class NsfMessageReader {
             if (note.Items.Any(IsMissingContent))
                 ReportUnavailable("The database has no value for a part of the message.", attachmentsIncomplete: true);
             ReportNoteState(note, fields);
+            if (HasOnlyStoredForm(note)) ReportStoredForm(fields);
 
             document.Properties["EmailStore:Format"] = EmailStoreFormat.Nsf.ToString();
             document.Properties["EmailStore:FolderId"] = folderId;
             document.Properties["EmailStore:ItemId"] = itemId;
+            if (folders.Length > 0) document.Properties["Nsf:Folders"] = folders;
             if (_unavailableParts > 0) document.Properties["Nsf:UnavailablePartCount"] = _unavailableParts;
             if (_attachmentsIncomplete) document.Properties["Nsf:AttachmentsIncomplete"] = true;
 
@@ -205,7 +208,7 @@ internal sealed class NsfMessageReader {
         if (count > _options.MaxAttachmentsPerItem) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), count, _options.MaxAttachmentsPerItem);
         }
-        long total = EmailStoreAttachmentBudget.AddDocument(document, 0, _options.MaxTotalAttachmentBytes);
+        long total = EmailStoreAttachmentBudget.Measure(document, _options.MaxTotalAttachmentBytes);
         foreach (long length in pictures.Select(picture => (long)picture.Content.Length).Concat(attachments.Select(file => file.Length))) {
             if (length > _options.MaxAttachmentBytes) {
                 throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, _options.MaxAttachmentBytes);
@@ -257,6 +260,7 @@ internal sealed class NsfMessageReader {
                 continue;
             }
             if (attachment == null) continue;
+            if (attachment.HasDamagedTime) fields.ReportDamagedValue();
             attachments.Add(attachment);
         }
         return attachments;
@@ -299,6 +303,22 @@ internal sealed class NsfMessageReader {
             OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
             EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
             "Open the message in Notes with the recipient's ID and save it without encryption."));
+    }
+
+    /// <summary>True for a message without a body that shows the text of a form, of which it has a copy.</summary>
+    private static bool HasOnlyStoredForm(NsfNote note) =>
+        !note.Items.Any(item => item.Is(BodyField) && (item.HasContent || item.IsPlaceholder)) &&
+        note.Items.Any(item => (item.Is("$Body") || item.Is("$Body_StoredForm")) && item.HasContent);
+
+    // The form mixes its text with fields, formulas and conditions that hide paragraphs, so the text that Notes shows is not certain.
+    private void ReportStoredForm(NsfFields fields) {
+        string? name = (fields.Text("$TITLE") ?? fields.Text("$TITLE_StoredForm"))?.Split('|')[0].Trim();
+        _unavailableParts++;
+        _attachmentsIncomplete = true;
+        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_STORED_FORM", "The message has no body of its own. Its text is in the form " +
+            (string.IsNullOrEmpty(name) ? string.Empty : "\"" + name + "\" ") + "that is stored with the message, which cannot be read.",
+            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
+            EmailDataLossRisk.Confirmed, "Open the message in Notes to see its text."));
     }
 
     private void ReportOtherContent() =>
@@ -416,8 +436,14 @@ internal sealed class NsfMessageReader {
         document.MessageClass ??= "IPM.Note";
         document.Subject ??= fields.Text("Subject");
         document.MessageId ??= fields.Text("$MessageID");
-        document.Date ??= fields.Time("PostedDate");
-        document.ReceivedDate ??= fields.Time("DeliveredDate");
+        // The stored dates are read even when the header has them, so that a damaged one is reported.
+        DateTimeOffset? posted = fields.Time("PostedDate");
+        DateTimeOffset? delivered = fields.Time("DeliveredDate");
+        DateTimeOffset? created = fields.Time("$Created");
+        DateTimeOffset? modified = note.ReadModified(out bool isModifiedDamaged);
+        if (isModifiedDamaged) fields.ReportDamagedValue();
+        document.Date ??= posted;
+        document.ReceivedDate ??= delivered;
         if (document.From == null) {
             EmailAddress? author = Addresses(fields, "From", "INetFrom").FirstOrDefault();
             EmailAddress? principal = Addresses(fields, "Principal", "INetPrincipal").FirstOrDefault();
@@ -431,8 +457,8 @@ internal sealed class NsfMessageReader {
         AddMissingRecipients(document, fields, "ReplyTo", "INetReplyTo", EmailRecipientKind.ReplyTo);
 
         EmailMessageMetadata metadata = document.MessageMetadata;
-        metadata.CreatedDate ??= fields.Time("$Created");
-        metadata.ModifiedDate ??= note.Modified;
+        metadata.CreatedDate ??= created;
+        metadata.ModifiedDate ??= modified;
         metadata.InReplyToId ??= fields.Text("In_Reply_To");
         metadata.InternetReferences ??= fields.Text("References");
         metadata.Importance ??= fields.Text("Importance") switch {

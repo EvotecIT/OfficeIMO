@@ -229,7 +229,7 @@ public sealed class PstWriterTests {
     }
 
     [Fact]
-    public void LazySessionReadsShareTheConfiguredPstAttachmentAggregateBudget() {
+    public void LazySessionReadsCountTheAttachmentsOfOneItemAtATime() {
         string path = TemporaryPstPath();
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
@@ -254,13 +254,15 @@ public sealed class PstWriterTests {
                 });
             EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
 
-            Assert.Single(session.ReadItem(references[0]).Document.Attachments);
-            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
-                () => session.ReadItem(references[1]));
+            Assert.All(references.Concat(references), reference =>
+                Assert.Equal(6, Assert.Single(session.ReadItem(reference).Document.Attachments).Content!.Length));
+            Assert.Equal(2, session.SaveAsMbox(path + ".mbox").SucceededCount);
 
+            // Reading the whole store at once keeps every attachment, so there the limit covers all of them.
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => session.ReadAll());
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-            Assert.Equal(12, exception.Actual);
         } finally {
+            TryDelete(path + ".mbox");
             TryDelete(path);
         }
     }

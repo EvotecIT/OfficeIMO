@@ -371,9 +371,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                 "A source-identified special-folder role cannot be authored by the managed PST writer.",
                 OfficeDiagnosticSeverity.Warning, folder.Id));
         }
-        folderMap[folder.Id] = role == EmailStoreSpecialFolderKind.Unknown
-            ? writer.AddFolder(folder.Name, new EmailStoreFolderId(parent), folder.ContainerClass).Value
-            : writer.AddFolder(folder.Name, role, new EmailStoreFolderId(parent), folder.ContainerClass).Value;
+        folderMap[folder.Id] = writer.CopyFolder(folder.Name, parent, folder.ContainerClass, role);
         folderParentMap[folder.Id] = parent;
         if (folder.IsSearchFolder) {
             _diagnostics.Add(new EmailStoreDiagnostic(

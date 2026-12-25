@@ -41,6 +41,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         DConName = 0x0052,
         DefColWidth = 0x0055,
         DefaultRowHeight = 0x0225,
+        DxGCol = 0x0099,
         Dimensions = 0x0200,
         DVal = 0x01B2,
         Dv = 0x01BE,

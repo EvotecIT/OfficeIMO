@@ -134,9 +134,11 @@ public sealed partial class EmailStoreSession {
 
         var staged = new List<StagedSplitPart>(plan.Parts.Count);
         try {
-            foreach (EmailStorePstSplitPlanPart part in plan.Parts) {
-                cancellationToken.ThrowIfCancellationRequested();
-                staged.Add(WriteAndVerifySplitPart(part, plan.Options, cancellationToken));
+            using (BeginItemStream(cancellationToken)) {
+                foreach (EmailStorePstSplitPlanPart part in plan.Parts) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    staged.Add(WriteAndVerifySplitPart(part, plan.Options, cancellationToken));
+                }
             }
             CommitSplitSet(staged, plan.Options.OverwriteExisting, cancellationToken);
             var reports = staged.Select(item => item.ToCommittedReport()).ToArray();

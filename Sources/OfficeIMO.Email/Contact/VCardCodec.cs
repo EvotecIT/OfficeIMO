@@ -1,44 +1,30 @@
 namespace OfficeIMO.Email;
 
 internal static partial class VCardCodec {
+    /// <summary>
+    /// Reads a card as the contact of the document. The text comes from a message unless limits are given. Without the photo
+    /// content the picture is still listed, with its type and length.
+    /// </summary>
     internal static bool TryProject(string text, EmailDocument document, IList<EmailDiagnostic> diagnostics,
-        string location) {
+        string location, ContentLineLoadOptions? limits = null, bool includePhotoContent = true) {
         int projectionDiagnosticStart = diagnostics.Count;
         List<VCardProperty> properties;
         try {
-            properties = Parse(text.TrimStart('\uFEFF'), diagnostics, location);
+            properties = NormalizeVendorProperties(Parse(text.TrimStart('\uFEFF'), diagnostics, location, limits));
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PARSE_INVALID", exception.Message,
-                OfficeDiagnosticSeverity.Warning, location));
+            diagnostics.Add(exception is OfficeLimitExceededException limit
+                ? EmailLimit.PartNotRead("EMAIL_VCARD_LIMIT_EXCEEDED", limit, "vCard", "contact", location)
+                : new EmailDiagnostic("EMAIL_VCARD_PARSE_INVALID", exception.Message, OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
             return false;
         }
         if (!properties.Any(property => property.Name == "BEGIN" &&
             property.Value.Equals("VCARD", StringComparison.OrdinalIgnoreCase))) return false;
-        document.MimeSemanticProjectionIsIncomplete |= diagnostics.Skip(projectionDiagnosticStart).Any(diagnostic =>
+        VCardProjectionDetails details = GetDetails(document);
+        if (diagnostics.Skip(projectionDiagnosticStart).Any(diagnostic =>
             diagnostic.Code == "EMAIL_MIME_QUOTED_PRINTABLE_INVALID" ||
-            diagnostic.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED");
-
-        int cardCount = properties.Count(property => property.Name == "BEGIN" &&
-            property.Value.Equals("VCARD", StringComparison.OrdinalIgnoreCase));
-        VCardProperty[] versions = properties.Where(property => property.Name == "VERSION").ToArray();
-        document.MimeSemanticProjectionIsIncomplete |= cardCount > 1 ||
-            versions.Length != 1 || !versions[0].Value.Trim().Equals("3.0", StringComparison.OrdinalIgnoreCase) ||
-            properties.Any(property => property.Group != null) ||
-            HasDuplicateVCardSingletons(properties) ||
-            HasUnprojectedExtension(properties) ||
-            HasUnpreservedPropertyParameters(properties) ||
-            properties.Count(property => property.Name == "EMAIL") > 3 || properties.Any(property =>
-            property.Name == "PHOTO" || property.Name == "KEY" || property.Name == "LOGO" ||
-            property.Name == "GENDER" || property.Name == "GEO" || property.Name == "TZ" ||
-            property.Name == "RELATED" || property.Name == "MEMBER" || property.Name == "AGENT" ||
-            property.Name == "SORT-STRING" || property.Name == "MAILER" || property.Name == "UID" ||
-            property.Name == "SOURCE" || property.Name == "FBURL" || property.Name == "CALURI" ||
-            property.Name == "CALADRURI" || property.Name == "SOUND" || property.Name == "PRODID" ||
-            property.Name == "REV" || property.Name == "KIND" &&
-            !property.Value.Trim().Equals("individual", StringComparison.OrdinalIgnoreCase) ||
-            property.Name == "CLASS" &&
-            !ParseVCardSensitivity(property.Value).HasValue);
+            diagnostic.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED")) details.AddLost("text that could not be decoded");
+        AssessProperties(properties, details);
 
         var contact = document.Contact ?? new OutlookContact();
         document.Contact = contact;
@@ -51,47 +37,50 @@ internal static partial class VCardCodec {
         contact.MiddleName = ValueAt(name, 2);
         contact.Prefix = ValueAt(name, 3);
         contact.Generation = ValueAt(name, 4);
+        if (name.Skip(5).Any(value => !string.IsNullOrWhiteSpace(value))) details.AddLost("N (more than five parts)");
         contact.DisplayName = Unescape(GetValue(properties, "FN"));
         string[] nickNames = SplitEscaped(GetValue(properties, "NICKNAME"), ',');
         contact.NickName = ValueAt(nickNames, 0);
-        document.MimeSemanticProjectionIsIncomplete |= nickNames.Skip(1)
-            .Any(value => !string.IsNullOrWhiteSpace(value));
+        if (nickNames.Skip(1).Any(value => !string.IsNullOrWhiteSpace(value))) details.AddLost("NICKNAME (more than one)");
+        if (string.IsNullOrWhiteSpace(contact.DisplayName)) {
+            // An older card can have the name in parts only.
+            string fullName = string.Join(" ", new[] { contact.Prefix, contact.GivenName, contact.MiddleName, contact.Surname, contact.Generation }
+                .Where(value => value != null));
+            contact.DisplayName = fullName.Length > 0 ? fullName : ValueAt(SplitEscaped(GetValue(properties, "ORG"), ';'), 0) ?? string.Empty;
+        }
         if (string.IsNullOrWhiteSpace(document.Subject)) document.Subject = contact.DisplayName;
 
         string[] organization = SplitEscaped(GetValue(properties, "ORG"), ';');
         contact.CompanyName = ValueAt(organization, 0);
         contact.Department = ValueAt(organization, 1);
-        document.MimeSemanticProjectionIsIncomplete |= organization.Skip(2)
-            .Any(value => !string.IsNullOrWhiteSpace(value));
+        if (organization.Skip(2).Any(value => !string.IsNullOrWhiteSpace(value))) details.AddLost("ORG (more than two units)");
         contact.JobTitle = Unescape(GetValue(properties, "TITLE"));
         contact.Profession = Unescape(GetValue(properties, "ROLE"));
         contact.Language = Unescape(GetValue(properties, "LANG"));
-        VCardProperty[] instantMessagingAddresses = properties.Where(property => property.Name == "IMPP").ToArray();
-        contact.InstantMessagingAddress = instantMessagingAddresses.Length == 0
-            ? null
-            : Unescape(instantMessagingAddresses[0].Value);
-        document.MimeSemanticProjectionIsIncomplete |= instantMessagingAddresses.Length > 1;
+        contact.InstantMessagingAddress = GetValue(properties, "IMPP") is { } instantMessagingAddress ? Unescape(instantMessagingAddress) : null;
         string? birthday = GetValue(properties, "BDAY");
         string? anniversary = GetValue(properties, "ANNIVERSARY");
-        contact.Birthday = ParseDate(birthday);
-        contact.WeddingAnniversary = ParseDate(anniversary);
-        document.MimeSemanticProjectionIsIncomplete |=
-            !string.IsNullOrWhiteSpace(birthday) && !contact.Birthday.HasValue ||
-            !string.IsNullOrWhiteSpace(anniversary) && !contact.WeddingAnniversary.HasValue;
-        int? sensitivity = ParseVCardSensitivity(GetValue(properties, "CLASS"));
+        contact.Birthday = ReadDate(properties, "BDAY");
+        contact.WeddingAnniversary = ReadDate(properties, "ANNIVERSARY");
+        if (!string.IsNullOrWhiteSpace(birthday) && !contact.Birthday.HasValue) details.AddLost("BDAY");
+        if (!string.IsNullOrWhiteSpace(anniversary) && !contact.WeddingAnniversary.HasValue) details.AddLost("ANNIVERSARY");
+        string? classification = GetValue(properties, "CLASS");
+        int? sensitivity = ParseVCardSensitivity(classification);
+        if (!string.IsNullOrWhiteSpace(classification) && !sensitivity.HasValue) details.AddLost("CLASS");
+        string? kind = GetValue(properties, "KIND")?.Trim();
+        if (!string.IsNullOrEmpty(kind) && !kind!.Equals("individual", StringComparison.OrdinalIgnoreCase)) details.AddLost("KIND");
         contact.IsPrivate = sensitivity.HasValue ? sensitivity.Value != 0 : (bool?)null;
         if (sensitivity.HasValue) document.MessageMetadata.Sensitivity = sensitivity;
 
-        bool emailProjectionIncomplete = ApplyEmails(properties, contact);
-        bool phoneProjectionIncomplete = ApplyPhones(properties, contact.Phones);
-        document.MimeSemanticProjectionIsIncomplete |= emailProjectionIncomplete ||
-            phoneProjectionIncomplete ||
-            HasAddressSlotOverflow(properties) || HasUnprojectedAddressComponents(properties) ||
-            HasUnsupportedAddressTypes(properties) || HasUrlSlotOverflow(properties) ||
-            HasUnsupportedUrlTypes(properties);
+        ApplyEmails(properties, contact, details);
+        ApplyPhones(properties, contact.Phones, details);
         ApplyAddresses(properties, contact);
         ApplyUrls(properties, contact);
         ApplyExtensions(properties, contact);
+        if (!ApplyPhoto(properties, document, includePhotoContent)) {
+            if (IsPhotoAddress(GetValue(properties, "PHOTO"))) details.HasPhotoAddress = true;
+            else details.AddLost("PHOTO");
+        }
         HashSet<string>? categories = null;
         foreach (VCardProperty property in properties.Where(property => property.Name == "CATEGORIES")) {
             categories ??= new HashSet<string>(document.MessageMetadata.Categories, StringComparer.OrdinalIgnoreCase);
@@ -108,9 +97,10 @@ internal static partial class VCardCodec {
         if (!string.IsNullOrWhiteSpace(note)) {
             if (document.Body.Text == null) document.Body.Text = note;
             else if (!string.Equals(document.Body.Text, note, StringComparison.Ordinal)) {
-                document.MimeSemanticProjectionIsIncomplete = true;
+                details.AddLost("NOTE");
             }
         }
+        document.MimeSemanticProjectionIsIncomplete |= details.Lost.Count > 0;
         return true;
     }
 
@@ -150,7 +140,11 @@ internal static partial class VCardCodec {
         string.Equals(contentType, "text/directory", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(profile, "vcard", StringComparison.OrdinalIgnoreCase);
 
-    private static byte[] Create(EmailDocument document, long maxOutputBytes, CancellationToken cancellationToken) {
+    /// <summary>Writes the card without reading the picture.</summary>
+    internal static byte[] CreateWithoutPhoto(EmailDocument document, long maxOutputBytes) =>
+        Create(document, maxOutputBytes, CancellationToken.None, includePhoto: false);
+
+    private static byte[] Create(EmailDocument document, long maxOutputBytes, CancellationToken cancellationToken, bool includePhoto = true) {
         OutlookContact contact = document.Contact ?? new OutlookContact();
         var output = new EmailContentLineOutput(maxOutputBytes, cancellationToken);
         AppendLine(output, "BEGIN:VCARD");
@@ -167,9 +161,8 @@ internal static partial class VCardCodec {
         AppendText(output, "TITLE", contact.JobTitle);
         AppendText(output, "ROLE", contact.Profession);
         AppendText(output, "LANG", contact.Language);
-        if (contact.Birthday.HasValue) AppendLine(output, string.Concat("BDAY:", FormatDate(contact.Birthday.Value)));
-        if (contact.WeddingAnniversary.HasValue) AppendLine(output,
-            string.Concat("ANNIVERSARY:", FormatDate(contact.WeddingAnniversary.Value)));
+        WriteDate(output, "BDAY", contact.Birthday);
+        WriteDate(output, "ANNIVERSARY", contact.WeddingAnniversary);
         if (document.MessageMetadata.Sensitivity == 3) AppendLine(output, "CLASS:CONFIDENTIAL");
         else if (document.MessageMetadata.Sensitivity == 1 || document.MessageMetadata.Sensitivity == 2 ||
             contact.IsPrivate == true) AppendLine(output, "CLASS:PRIVATE");
@@ -181,10 +174,7 @@ internal static partial class VCardCodec {
         WriteEmail(output, contact.Email2, "HOME", false);
         WriteEmail(output, contact.Email3, "OTHER", false);
         WritePhones(output, contact.Phones);
-        WriteAddress(output, contact.BusinessAddress, "WORK");
-        WriteAddress(output, contact.HomeAddress, "HOME");
-        WriteAddress(output, contact.OtherAddress, "OTHER");
-        WriteAddress(output, contact.WorkAddress, "WORK");
+        WriteAddresses(output, contact);
         if (!string.IsNullOrWhiteSpace(contact.BusinessHomePage)) AppendLine(output,
             string.Concat("URL;TYPE=WORK:", EscapeUri(contact.BusinessHomePage!)));
         if (!string.IsNullOrWhiteSpace(contact.PersonalHomePage)) AppendLine(output,
@@ -201,8 +191,6 @@ internal static partial class VCardCodec {
         AppendText(output, "X-MS-FILE-AS", contact.FileAs);
         AppendText(output, "X-MS-INITIALS", contact.Initials);
         AppendText(output, "X-MS-HTML", contact.Html);
-        if (contact.HasPicture.HasValue) AppendLine(output,
-            string.Concat("X-OFFICEIMO-HAS-PICTURE:", contact.HasPicture.Value ? "TRUE" : "FALSE"));
         WriteEmailMetadata(output, contact.Email1, 1);
         WriteEmailMetadata(output, contact.Email2, 2);
         WriteEmailMetadata(output, contact.Email3, 3);
@@ -214,25 +202,29 @@ internal static partial class VCardCodec {
             string.Join(",", document.MessageMetadata.Categories.Where(category => !string.IsNullOrWhiteSpace(category))
                 .Select(Escape))));
         AppendText(output, "NOTE", document.Body.Text);
+        if (includePhoto) WritePhoto(output, document, maxOutputBytes, cancellationToken);
         AppendLine(output, "END:VCARD");
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 
-    private static bool ApplyEmails(IEnumerable<VCardProperty> properties, OutlookContact contact) {
+    private static void ApplyEmails(IEnumerable<VCardProperty> properties, OutlookContact contact, VCardProjectionDetails details) {
         VCardProperty[] emails = properties.Where(property => property.Name == "EMAIL").ToArray();
         OutlookContactEmailAddress[] targets = { contact.Email1, contact.Email2, contact.Email3 };
         var used = new bool[targets.Length];
-        bool incomplete = false;
         foreach (VCardProperty email in emails) {
-            string types = email.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
+            string types = GetTypes(email);
             int preferredIndex = ContainsType(types, "HOME") ? 1 : ContainsType(types, "OTHER") ? 2 :
                 ContainsType(types, "WORK") ? 0 : -1;
             int index = preferredIndex >= 0 && !used[preferredIndex]
                 ? preferredIndex
                 : Array.FindIndex(used, value => !value);
-            if (index < 0) break;
-            incomplete |= preferredIndex >= 0 && index != preferredIndex ||
-                HasUnsupportedEmailSlot(email, index, types);
+            if (index < 0) {
+                string address = Unescape(email.Value);
+                if (targets.All(target => target.Address != address)) details.AddLost("EMAIL (more than three)");
+                continue;
+            }
+            if (index == 0) AssessTypes(email, details, "INTERNET", "WORK", "PREF");
+            else AssessTypes(email, details, "INTERNET", index == 1 ? "HOME" : "OTHER");
             used[index] = true;
             targets[index].Address = Unescape(email.Value);
             targets[index].AddressType = "SMTP";
@@ -243,21 +235,24 @@ internal static partial class VCardCodec {
             targets[index].OriginalDisplayName = UnescapeOrNull(GetValue(properties,
                 string.Concat(prefix, "-ORIGINAL-DISPLAY-NAME")));
         }
-        return incomplete;
     }
 
-    private static bool ApplyPhones(IEnumerable<VCardProperty> properties, OutlookContactPhones phones) {
-        var counts = new Dictionary<VCardPhoneSlot, int>();
-        bool incomplete = false;
+    private static void ApplyPhones(IEnumerable<VCardProperty> properties, OutlookContactPhones phones, VCardProjectionDetails details) {
+        var numbers = new Dictionary<VCardPhoneSlot, List<string>>();
         foreach (VCardProperty property in properties.Where(property => property.Name == "TEL")) {
             string types = property.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
-            string value = Unescape(property.Value);
+            string value = ReadPhone(property.Value);
             VCardPhoneSlot slot = GetPhoneSlot(types);
-            int count = counts.TryGetValue(slot, out int current) ? current + 1 : 1;
-            counts[slot] = count;
-            int capacity = slot == VCardPhoneSlot.Home || slot == VCardPhoneSlot.Work ||
-                slot == VCardPhoneSlot.General ? 2 : 1;
-            incomplete |= count > capacity || HasUnsupportedPhoneSlot(property, slot, count, types);
+            // The second number without a known type goes to the field for other numbers.
+            if (slot == VCardPhoneSlot.General && numbers.ContainsKey(slot)) slot = VCardPhoneSlot.Other;
+            AssessTypes(property, details, GetExpressedPhoneTypes(slot));
+            if (!numbers.TryGetValue(slot, out List<string>? known)) numbers.Add(slot, known = new List<string>());
+            if (known.Count >= (slot is VCardPhoneSlot.Home or VCardPhoneSlot.Work ? 2 : 1)) {
+                if (known.Contains(value)) continue;
+                details.AddLost("TEL (more numbers of a type than a contact has)");
+                known[known.Count - 1] = value;
+            } else known.Add(value);
+            int count = known.Count;
             switch (slot) {
                 case VCardPhoneSlot.Mobile: phones.Mobile = value; break;
                 case VCardPhoneSlot.Assistant: phones.Assistant = value; break;
@@ -281,13 +276,9 @@ internal static partial class VCardCodec {
                     if (count == 1) phones.Business = value;
                     else phones.Business2 = value;
                     break;
-                default:
-                    if (count == 1) phones.Primary = value;
-                    else phones.Other = value;
-                    break;
+                default: phones.Primary = value; break;
             }
         }
-        return incomplete;
     }
 
     private static VCardPhoneSlot GetPhoneSlot(string types) {
@@ -310,13 +301,19 @@ internal static partial class VCardCodec {
         return VCardPhoneSlot.General;
     }
 
-    private static void ApplyAddresses(IEnumerable<VCardProperty> properties, OutlookContact contact) {
-        int workIndex = 0;
-        foreach (VCardProperty property in properties.Where(property => property.Name == "ADR")) {
-            string types = property.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
-            OutlookPostalAddress target = ContainsType(types, "HOME") ? contact.HomeAddress :
-                ContainsType(types, "WORK") && workIndex++ > 0 ? contact.WorkAddress :
-                ContainsType(types, "WORK") ? contact.BusinessAddress : contact.OtherAddress;
+    private static void ApplyAddresses(IReadOnlyList<VCardProperty> properties, OutlookContact contact) {
+        Dictionary<string, string> countryCodes = IndexByGroup(properties, "X-ABADR");
+        foreach (KeyValuePair<VCardProperty, VCardAddressSlot> item in AssignAddresses(properties)) {
+            VCardProperty property = item.Key;
+            OutlookPostalAddress target = GetAddress(contact, item.Value);
+            if (property.Name == "LABEL") {
+                target.Formatted = Unescape(property.Value);
+                continue;
+            }
+            // Apple keeps the country code of an address in the same group.
+            if (property.Group != null && countryCodes.TryGetValue(property.Group, out string? countryCode)) {
+                target.CountryCode = Unescape(countryCode).Trim().ToUpperInvariant();
+            }
             string[] values = SplitEscaped(property.Value, ';');
             target.PostOfficeBox = ValueAt(values, 0);
             target.Street = ValueAt(values, 2);
@@ -326,18 +323,14 @@ internal static partial class VCardCodec {
             target.Country = ValueAt(values, 6);
             if (property.Parameters.TryGetValue("LABEL", out string? label)) target.Formatted = Unescape(label);
         }
-        int labelWorkIndex = 0;
-        foreach (VCardProperty property in properties.Where(property => property.Name == "LABEL")) {
-            string types = property.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
-            OutlookPostalAddress target = ContainsType(types, "HOME") ? contact.HomeAddress :
-                ContainsType(types, "WORK") && labelWorkIndex++ > 0 ? contact.WorkAddress :
-                ContainsType(types, "WORK") ? contact.BusinessAddress : contact.OtherAddress;
-            target.Formatted = Unescape(property.Value);
+        if (GetMailingSlot(properties) is { } mailing) {
+            contact.BusinessAddress.CopyLocationFrom(GetAddress(contact, mailing));
+            if (GetValue(properties, MailingLabelProperty) is { } label) contact.BusinessAddress.Formatted = Unescape(label);
         }
-        contact.BusinessAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-BUSINESS-COUNTRY-CODE"));
-        contact.HomeAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-HOME-COUNTRY-CODE"));
-        contact.OtherAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-OTHER-COUNTRY-CODE"));
-        contact.WorkAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-WORK-COUNTRY-CODE"));
+        contact.BusinessAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-BUSINESS-COUNTRY-CODE") ?? contact.BusinessAddress.CountryCode);
+        contact.HomeAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-HOME-COUNTRY-CODE") ?? contact.HomeAddress.CountryCode);
+        contact.OtherAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-OTHER-COUNTRY-CODE") ?? contact.OtherAddress.CountryCode);
+        contact.WorkAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-WORK-COUNTRY-CODE") ?? contact.WorkAddress.CountryCode);
     }
 
     private static void ApplyUrls(IEnumerable<VCardProperty> properties, OutlookContact contact) {
@@ -417,17 +410,30 @@ internal static partial class VCardCodec {
         address.CountryCode }
         .All(string.IsNullOrWhiteSpace);
 
-    private static List<VCardProperty> Parse(string text, IList<EmailDiagnostic> diagnostics, string location) {
+    private static List<VCardProperty> Parse(string text, IList<EmailDiagnostic> diagnostics, string location, ContentLineLoadOptions? limits) {
         var result = new List<VCardProperty>();
-        foreach (ContentLineComponent root in VCardDocument.Parse(text).Cards) {
+        foreach (ContentLineComponent root in VCardDocument.Parse(text, limits).Cards) {
             result.Add(new VCardProperty("BEGIN", root.Name, null));
+            bool isLegacy = root.GetFirstProperty("VERSION")?.Value.Trim() == "2.1";
             foreach (ContentLineProperty source in root.Properties) {
                 VCardProperty property = ProjectProperty(source, diagnostics, location);
+                if (isLegacy) property.Value = EscapeLegacyBackslashes(property.Value);
                 result.Add(property);
             }
             result.Add(new VCardProperty("END", root.Name, null));
         }
         return result;
+    }
+
+    // vCard 2.1 escapes only the separators. Any other backslash is part of the text, as in a file path.
+    private static string EscapeLegacyBackslashes(string value) {
+        if (value.IndexOf('\\') < 0) return value;
+        var result = new StringBuilder(value.Length + 8);
+        for (int index = 0; index < value.Length; index++) {
+            result.Append(value[index]);
+            if (value[index] == '\\' && (index + 1 == value.Length || value[index + 1] is not (';' or ','))) result.Append('\\');
+        }
+        return result.ToString();
     }
 
     internal static string ReadTextValue(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) =>
@@ -436,7 +442,9 @@ internal static partial class VCardCodec {
     private static VCardProperty ProjectProperty(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) {
         var property = new VCardProperty(source.Name.ToUpperInvariant(), source.Value, source.Group);
         foreach (ContentLineParameter parameter in source.Parameters) {
-            string parameterName = parameter.Values.Count == 0 ? "TYPE" : parameter.Name;
+            // vCard 2.1 also writes a type or an encoding without its parameter name.
+            string parameterName = parameter.Values.Count > 0 ? parameter.Name
+                : parameter.Name.ToUpperInvariant() is "QUOTED-PRINTABLE" or "BASE64" or "8BIT" or "7BIT" ? "ENCODING" : "TYPE";
             string parameterValue = parameter.Values.Count == 0
                 ? parameter.Name
                 : string.Join(",", parameter.Values);
@@ -541,7 +549,8 @@ internal static partial class VCardCodec {
             }
             char escaped = value[++index];
             if (escaped == 'n' || escaped == 'N') result.Append('\n');
-            else if (escaped == ',' || escaped == ';' || escaped == '\\') result.Append(escaped);
+            // Google and older Apple cards also escape the colon, mostly in web addresses.
+            else if (escaped is ',' or ';' or ':' or '\\') result.Append(escaped);
             else result.Append('\\').Append(escaped);
         }
         return result.ToString();

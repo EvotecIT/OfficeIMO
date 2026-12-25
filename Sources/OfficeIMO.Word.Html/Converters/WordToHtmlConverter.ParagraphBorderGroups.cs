@@ -16,11 +16,11 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// What two consecutive paragraphs must share for Word to draw them in one border box: the
-        /// same direct border on every edge and the same side indents. Null when the paragraph has
+        /// same border on every edge and the same side indents. Null when the paragraph has
         /// no visible top, left, bottom or right border.
         /// </summary>
         private static string? GetParagraphBorderGroupKey(WordParagraph paragraph) {
-            var borders = paragraph.Borders;
+            var borders = BordersOf(paragraph);
             if (!IsVisibleBorder(borders.TopStyle) && !IsVisibleBorder(borders.LeftStyle) &&
                 !IsVisibleBorder(borders.BottomStyle) && !IsVisibleBorder(borders.RightStyle)) {
                 return null;
@@ -38,8 +38,9 @@ namespace OfficeIMO.Word.Html {
                     .Append(edge.WAttr("shadow")).Append('|')
                     .Append(edge.WAttr("frame")).Append(';');
             }
-            key.Append(paragraph.IndentStart?.ToTwips().ToString(CultureInfo.InvariantCulture)).Append(';')
-                .Append(paragraph.IndentEnd?.ToTwips().ToString(CultureInfo.InvariantCulture));
+            ShownIndent indent = IndentOf(paragraph);
+            key.Append(indent.Start.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(indent.End.ToString(CultureInfo.InvariantCulture));
             return key.ToString();
         }
 

@@ -62,12 +62,12 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        private static OfficeColor? ResolveTableStyleFillColor(PowerPointTable table, int row, int column, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme) {
+        private static OfficeColor? ResolveTableStyleFillColor(PowerPointTable table, int row, int column, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) {
             foreach (OfficeXmlNode region in EnumerateApplicableTableStyleRegions(table, row, column, tableStyle)) {
                 OfficeXmlNode fill = region.Child(D, "tcStyle").Child(D, "fill");
                 if (!fill.Child(D, "noFill").IsNone) return OfficeColor.Transparent;
                 OfficeXmlNode solidFill = fill.Child(D, "solidFill");
-                OfficeColor? color = OfficeXmlThemeColors.ResolveColor(solidFill, colorScheme);
+                OfficeColor? color = OfficeXmlThemeColors.ResolveColor(solidFill, colorScheme, colorMap: colorMap);
                 if (color.HasValue) {
                     return color;
                 }
@@ -93,12 +93,12 @@ namespace OfficeIMO.PowerPoint {
             return styles;
         }
 
-        private static OfficeBorderSide? ResolveTableStyleBorderSide(PowerPointTable table, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, TableCellBorderEdge edge, OfficeXmlNode colorScheme) {
+        private static OfficeBorderSide? ResolveTableStyleBorderSide(PowerPointTable table, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, TableCellBorderEdge edge, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) {
             foreach (OfficeXmlNode region in EnumerateApplicableTableStyleRegions(table, row, column, tableStyle)) {
                 OfficeXmlNode borders = region.Child(D, "tcStyle").Child(D, "tcBdr");
                 OfficeXmlNode outline = ResolveTableStyleBorderOutline(table, row, column, rowSpan, columnSpan, borders, edge);
                 if (!outline.IsNone) {
-                    return ResolveTableCellBorderSide(outline, colorScheme);
+                    return ResolveTableCellBorderSide(outline, colorScheme, colorMap);
                 }
             }
 
