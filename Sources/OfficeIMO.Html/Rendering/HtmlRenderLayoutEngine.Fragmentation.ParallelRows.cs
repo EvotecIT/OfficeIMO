@@ -1,13 +1,28 @@
+using AngleSharp.Dom;
+
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    private readonly HashSet<IElement> _rowsWithLostFragmentation = new();
+
+    /// <summary>
+    /// Remembers whether the last layout of a grid or flex row left out a forced break, or a table header or footer
+    /// that has to repeat on later pages.
+    /// </summary>
+    private void RecordRowFragmentation(IElement element, bool ignoredBreak, bool repeatsEveryTable, double height) {
+        bool lost = ignoredBreak || !repeatsEveryTable
+            && height > ResolvePageBodyContentHeight(1, _pageRules.ResolveGeometry(1, null, _options)) + 0.0001D;
+        if (lost) _rowsWithLostFragmentation.Add(element); else _rowsWithLostFragmentation.Remove(element);
+    }
+
     /// <summary>
     /// Resolves the breaks of grid items and row flex items. A break before or after an item moves the
     /// whole row, once for all its items. A break inside an item applies when the items beside it have ended.
     /// </summary>
     private IReadOnlyList<HtmlRenderForcedBreak> ResolveParallelForcedBreaks(
         IReadOnlyList<(HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)> items,
-        IReadOnlyList<(double Start, double End)> rows) {
+        IReadOnlyList<(double Start, double End)> rows, out bool ignored) {
+        ignored = false;
         if (rows.Count == 0 || !items.Any(item => item.Block.BreakBefore != HtmlPageBreakTarget.None
             || item.Block.BreakAfter != HtmlPageBreakTarget.None || item.Block.ForcedBreaks.Count > 0))
             return Array.Empty<HtmlRenderForcedBreak>();
@@ -25,12 +40,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     || other.EndRow <= item.FirstRow || other.FirstRow >= item.EndRow || EndsBefore(other, item.Y + cut.Offset))) {
                     interior.TryGetValue(item.Y + cut.Offset, out HtmlPageBreakTarget earlier);
                     interior[item.Y + cut.Offset] = Combine(earlier, cut.Target);
-                }
+                } else ignored |= ApplicableForcedFlowBreak(cut.Target) != HtmlPageBreakTarget.None;
             }
         }
         for (int row = 1; row < rows.Count; row++) {
-            if (boundaries[row] == HtmlPageBreakTarget.None
-                || items.Any(item => item.FirstRow < row && item.EndRow > row && !EndsBefore(item, rows[row].Start))) continue;
+            if (boundaries[row] == HtmlPageBreakTarget.None) continue;
+            if (items.Any(item => item.FirstRow < row && item.EndRow > row && !EndsBefore(item, rows[row].Start))) {
+                ignored = true;
+                continue;
+            }
             interior.TryGetValue(rows[row].Start, out HtmlPageBreakTarget earlier);
             interior[rows[row].Start] = Combine(earlier, boundaries[row]);
         }

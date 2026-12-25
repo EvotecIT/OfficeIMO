@@ -375,12 +375,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A grid or a flex row on body places its children beside each other, which separate root blocks cannot do.
         bool arrangedBody = _options.Mode == HtmlRenderMode.Paged
             && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
-            && !RequiresSeparateRootBlocks(root, rootStyle);
+            && !RequiresSeparateRootBlocks(root);
         if (arrangedBody) {
             HtmlRenderFlowBlock arranged = LayoutRootElement(root, contentWidth, rootStyle);
-            // Containers do not repeat the header and footer of a table on every page yet; separate blocks do.
-            if (arranged.Height <= ResolvePageBodyContentHeight(1, _pageRules.ResolveGeometry(1, null, _options)) + 0.0001D
-                || root.QuerySelector("thead,tfoot") == null) return new[] { arranged };
+            // Separate blocks keep every forced break and repeat every table header.
+            if (!_rowsWithLostFragmentation.Any(row => ContainsElementOrSelf(root, row))) return new[] { arranged };
         }
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.
@@ -429,8 +428,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Whether the content of a grid or flex row body relies on blocks that break and adapt to each page on their own.</summary>
-    private bool RequiresSeparateRootBlocks(IElement root, HtmlRenderBoxStyle rootStyle) {
-        if (HasDescendantPageDirective(root)) return true;
+    private bool RequiresSeparateRootBlocks(IElement root) {
+        if (HasDescendantPageDirective(root, namedPagesOnly: true)) return true;
         HtmlCssPageGeometry first = _pageRules.ResolveGeometry(1, null, _options);
         for (int page = 2; page <= 3; page++) {
             HtmlCssPageGeometry next = _pageRules.ResolveGeometry(page, null, _options);
@@ -438,40 +437,33 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (Math.Abs(first.Width - next.Width) > 0.0001D || Math.Abs(first.Height - next.Height) > 0.0001D
                 || Math.Abs(first.ContentWidth - next.ContentWidth) > 0.0001D) return true;
         }
-        return HasUnsupportedArrangedContent(root, rootStyle.Display == "grid");
+        return HasGeneratedImageItems(root);
     }
 
-    /// <summary>Looks at the items of the body, including those inside <c>display: contents</c>.</summary>
-    private bool HasUnsupportedArrangedContent(IElement root, bool grid) {
+    /// <summary>Whether body, or a <c>display: contents</c> element in it, generates an image. Container items have none.</summary>
+    private bool HasGeneratedImageItems(IElement root) {
         var parents = new Stack<IElement>();
         parents.Push(root);
         while (parents.Count > 0) {
             IElement parent = parents.Pop();
-            // Container items have no generated images.
             if (new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
                 _generatedContent.TryGetContent(parent, kind, out HtmlGeneratedContent generated)
                 && generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image))) return true;
             foreach (IElement child in parent.Children) {
                 CheckCancellation();
-                if (!_computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)) continue;
-                if (computed.GetValue("display").Trim().Equals("contents", StringComparison.OrdinalIgnoreCase)) {
-                    parents.Push(child);
-                } else if (grid && new[] { "break-before", "page-break-before", "break-after", "page-break-after" }.Any(property =>
-                    computed.GetValue(property).Trim().ToLowerInvariant() is "avoid" or "avoid-page")) {
-                    // Grid rows do not keep a heading with the row after it.
-                    return true;
-                }
+                if (_computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)
+                    && computed.GetValue("display").Trim().Equals("contents", StringComparison.OrdinalIgnoreCase)) parents.Push(child);
             }
         }
         return false;
     }
 
-    private bool HasDescendantPageDirective(IElement root) {
+    private bool HasDescendantPageDirective(IElement root, bool namedPagesOnly = false) {
         bool HasDirective(HtmlComputedStyle computed) => IsPageDirective(computed.GetValue("page"), namedPage: true)
-            || IsPageDirective(computed.GetValue("break-before"))
-            || IsPageDirective(computed.GetValue("page-break-before"))
-            || IsPageDirective(computed.GetValue("break-after"))
-            || IsPageDirective(computed.GetValue("page-break-after"));
+            || !namedPagesOnly && (IsPageDirective(computed.GetValue("break-before"))
+                || IsPageDirective(computed.GetValue("page-break-before"))
+                || IsPageDirective(computed.GetValue("break-after"))
+                || IsPageDirective(computed.GetValue("page-break-after")));
         bool HasGeneratedDirective(IElement element) => _computedStyles.HasPseudoElements
             && new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
                 _generatedContent.TryGetContent(element, kind, out _)

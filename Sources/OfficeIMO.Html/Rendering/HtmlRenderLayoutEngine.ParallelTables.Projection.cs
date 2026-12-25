@@ -49,7 +49,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (fragment == null || fragment.End <= cursor.Offset + 0.0001D) break;
                     if (fragment.SuppressedHeader || fragment.SuppressedFooter || fragment.Forced)
                         cursor.Losses.Add(fragment);
-                    if (fragment.Header != null) {
+                    // A margin below the table does not bring its header to another page.
+                    if (fragment.Header != null && cursor.Offset < cursor.PaintEnd - 0.0001D) {
                         AppendParallelTablePaint(cursor, fragment.Header.Visuals, bandStart + used);
                         used += fragment.HeaderHeight;
                     }
@@ -129,11 +130,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed class ParallelTableCursor {
-        internal ParallelTableCursor(HtmlRenderFlowBlock block) => Block = block;
+        internal ParallelTableCursor(HtmlRenderFlowBlock block) {
+            Block = block;
+            PaintEnd = LastAtomicParallelVisualBottom(block.Visuals);
+        }
         internal HtmlRenderFlowBlock Block { get; }
         internal double Offset { get; set; }
         internal double End { get; set; }
         internal double ContentEnd { get; init; }
+        internal double PaintEnd { get; }
         internal bool Complete => Offset >= Block.Height - 0.0001D;
         internal List<HtmlRenderVisual> Visuals { get; } = new();
         internal List<double> Breaks { get; } = new();

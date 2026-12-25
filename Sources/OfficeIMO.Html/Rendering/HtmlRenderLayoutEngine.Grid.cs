@@ -242,13 +242,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             (item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY, item.Row, item.Row + item.RowSpan)).ToArray();
         var rowBounds = Enumerable.Range(0, rowCount).Select(row =>
             (contentY + rows.Positions[row], contentY + rows.Positions[row] + rows.Sizes[row])).ToArray();
-        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds);
+        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak);
         itemKeepRanges = itemKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks));
         // An item alone in its row can repeat its table header and footer without moving a neighbor.
         GridItem[] repeatingItems = items.Where(item => (item.Block!.ContinuationGroups.Count > 0 || item.Block.TrailingGroups.Count > 0)
             && item.RowSpan == 1 && item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D
             && items.All(other => ReferenceEquals(other, item)
                 || other.Row + other.RowSpan <= item.Row || other.Row > item.Row)).ToArray();
+        RecordRowFragmentation(element, ignoredBreak, parallelTables || items.All(item => repeatingItems.Contains(item)
+            || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), outerHeight);
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
             sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight));

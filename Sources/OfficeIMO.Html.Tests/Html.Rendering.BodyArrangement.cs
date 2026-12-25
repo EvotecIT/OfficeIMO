@@ -49,6 +49,22 @@ public sealed partial class HtmlRenderingTests {
         for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
     }
 
+    /// <summary>A forced page break in the main column keeps the sidebar beside it, unless the sidebar continues past the break.</summary>
+    [Theory]
+    [InlineData("display:grid;grid-template-columns:100px 1fr", 1, 100D)]
+    [InlineData("display:flex", 1, 100D)]
+    [InlineData("display:grid;grid-template-columns:100px 1fr", 6, 0D)]
+    [InlineData("display:flex", 6, 0D)]
+    public void HtmlPagedBody_KeepsAForcedBreakInOneColumn(string style, int sideLines, double mainX) {
+        HtmlRenderDocument rendered = RenderArrangedBody(style, "<aside style='width:100px'>"
+            + string.Concat(Enumerable.Repeat("<p>Side</p>", sideLines))
+            + "</aside><main><p>One</p><p style='break-before:page'>Two</p></main>");
+
+        Assert.Equal(2, rendered.Pages.Count);
+        Assert.Equal(mainX, FindBodyText(rendered, 0, "One").X, 1);
+        Assert.Equal(0D, FindBodyText(rendered, 1, "Two").Y, 0);
+    }
+
     [Theory]
     [InlineData("body")]
     [InlineData("section")]
