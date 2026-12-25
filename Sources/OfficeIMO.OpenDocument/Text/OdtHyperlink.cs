@@ -117,6 +117,8 @@ public sealed class OdtHyperlink {
     internal OdfStyle EnsureStyle() => _document.Styles.EnsureAutomaticStyle(
         EnsureMaterialized(), OdfNamespaces.Text + "style-name", OdfStyleFamily.Text, "ofL", _partPath);
 
+    internal bool HidesText => Resolve(style => style.HidesText) == true;
+
     private T? Resolve<T>(Func<OdfStyle, T?> selector) where T : struct =>
         OdfInlineStyleResolver.Resolve(_document.Styles, _element, _partPath, selector);
 

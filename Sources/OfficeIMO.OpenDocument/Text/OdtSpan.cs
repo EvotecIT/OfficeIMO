@@ -58,6 +58,7 @@ public sealed class OdtSpan {
     internal OdfTextDecorationType? NativeLineThroughType { get => Resolve(style => style.NativeLineThroughType); set => EnsureStyle().NativeLineThroughType = value; }
     /// <summary>Whether the effective line-through uses a non-solid ODF decoration style.</summary>
     internal bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
+    internal bool HidesText => Resolve(style => style.HidesText) == true;
     internal OdfLength? FontSizeValue => Resolve(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
     public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue)); set => EnsureStyle().FontSize = value; }

@@ -152,7 +152,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
     }
 
     [Fact]
-    public void AlternateHeaderTableIsReportedAsLossBeforeWordConversion() {
+    public void AlternateHeaderKeepsItsTableInWord() {
         OdtDocument odt = OdtDocument.Create();
         odt.AddParagraph("Body");
         odt.PageLayout.EnsureFirstHeader().AddParagraph("Visible first header");
@@ -161,17 +161,14 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         firstHeader.Add(new XElement(OdfNamespaces.Table + "table",
             new XElement(OdfNamespaces.Table + "table-row",
                 new XElement(OdfNamespaces.Table + "table-cell",
-                    new XElement(OdfNamespaces.Text + "p", "Unmapped table text")))));
+                    new XElement(OdfNamespaces.Text + "p", "Table text")))));
         odt.Package.MarkXmlDirty("styles.xml");
 
         OdfConversionResult<WordDocument> conversion = odt.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
         Assert.Equal("Visible first header", Assert.Single(word.Sections[0].PageSetup.FirstPageHeader.Paragraphs).Text);
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "header-footer-blocks" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => odt.ConvertToWordWithEvidence(new OdtWordExportOptions {
-            LossPolicy = OfficeLossPolicy.Fail
-        }));
+        Assert.Equal("Table text", Assert.Single(word.Sections[0].PageSetup.FirstPageHeader.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
+        Assert.False(conversion.Report.HasLoss);
     }
 
     [Fact]

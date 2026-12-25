@@ -3,23 +3,19 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    private static int CountNonSolidTextDecorations(OdtDocument document) {
-        int count = document.ContentBlocks.Sum(block => block.Paragraph != null
-            ? CountNonSolidTextDecorations(block.Paragraph)
-            : EnumerateTableParagraphs(block.Table!).Sum(CountNonSolidTextDecorations));
+    private static int CountNonSolidTextDecorations(OdtDocument document, OdtWordExportOptions options) {
+        int count = EnumerateStoryParagraphs(document, document.TextBody).Sum(CountNonSolidTextDecorations);
         count += EnumerateOdtHeaderFooters(document.PageLayout)
-            .Where(part => part.IsDisplayed)
-            .Sum(part => part.Paragraphs.Sum(CountNonSolidTextDecorations));
+            .Where(part => part.IsDisplayed && options.IncludeHeadersAndFooters)
+            .Sum(part => EnumerateStoryParagraphs(document, part.Element).Sum(CountNonSolidTextDecorations));
         return count;
     }
 
-    private static int CountUnsupportedWritingModes(OdtDocument document) {
-        int count = document.ContentBlocks.Sum(block => block.Paragraph != null
-            ? IsUnsupportedWritingMode(block.Paragraph.WritingMode) ? 1 : 0
-            : EnumerateTableParagraphs(block.Table!).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
+    private static int CountUnsupportedWritingModes(OdtDocument document, OdtWordExportOptions options) {
+        int count = EnumerateStoryParagraphs(document, document.TextBody).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode));
         count += EnumerateOdtHeaderFooters(document.PageLayout)
-            .Where(part => part.IsDisplayed)
-            .Sum(part => part.Paragraphs.Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
+            .Where(part => part.IsDisplayed && options.IncludeHeadersAndFooters)
+            .Sum(part => EnumerateStoryParagraphs(document, part.Element).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
         return count;
     }
 

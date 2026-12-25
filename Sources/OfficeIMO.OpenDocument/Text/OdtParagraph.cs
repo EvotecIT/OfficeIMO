@@ -167,6 +167,7 @@ public sealed class OdtParagraph {
     internal bool UsesNonSolidLineThroughStyle =>
         ResolveStyleValue(style => style.UsesNonSolidLineThroughStyle) == true;
 
+    internal bool HidesText => ResolveStyleValue(style => style.HidesText) == true;
     internal OdfLength? FontSizeValue => ResolveStyleValue(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
     public OfficeLength? FontSize {
