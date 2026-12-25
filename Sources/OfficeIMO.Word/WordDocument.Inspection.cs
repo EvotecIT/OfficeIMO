@@ -310,7 +310,7 @@ namespace OfficeIMO.Word {
                     if (!fieldVisibility.IsVisible) return null;
                     hasEquation = true;
                     return new WordRunInfo {
-                        Text = WordMath.GetText(item),
+                        Text = OfficeMathText.GetText(item),
                         EquationCount = item.Is(WordXml.M, "oMath") ? 1 : item.Descendants(WordXml.M, "oMath").Count
                     };
                 }
