@@ -19,6 +19,8 @@ public partial class HtmlRenderingTests {
     [InlineData("<p style='padding:2px'></p>", 28)]
     [InlineData("<p style='font-size:0'>hidden</p>", 34)]
     [InlineData("<p style='font-size:0'><a href='#x'><b>hidden</b></a></p>", 34)]
+    [InlineData("<p style='font-size:0'>&nbsp;</p>", 34)]
+    [InlineData("<style>i::before{content:'x';font-size:0;vertical-align:top}</style><p><i></i></p>", 34)]
     [InlineData("<p><span style='font-size:0;vertical-align:top'>hidden</span></p>", 34)]
     [InlineData("<p style='font-size:0'> <span style='display:none'>x</span><span style='position:absolute'>x</span> </p>", 17)]
     [InlineData("<div style='font-size:0;margin:0'> <div style='font-size:10px'>a</div> <div style='font-size:10px'>b</div> </div>", 44)]
@@ -36,6 +38,14 @@ public partial class HtmlRenderingTests {
     [InlineData("<section style='border-bottom:1px solid'><p>x</p><p style='margin:20px 0 3px'></p></section><p>end</p>", 55)]
     public void HtmlBlocks_EmptyOnesAtTheEdgeOfABoxJoinItsMargin(string content, int distance) =>
         Assert.Equal(distance, EmptyBlockDistance(content));
+
+    [Theory]
+    [InlineData("<section><p>x</p><div style='position:relative;margin:0 0 20px'><b>end</b></div></section>", 34)]
+    [InlineData("<section><p>x</p><div style='position:relative;margin:12px 0 20px'><b>end</b></div></section>", 39)]
+    [InlineData("<section><div style='position:relative;margin:12px 0 20px'><b>end</b></div><p>x</p></section>", 30)]
+    [InlineData("<section style='border-top:1px solid'><div></div><div style='position:relative;margin:12px 0'><b>end</b></div></section>", 30)]
+    public void HtmlBlocks_EmptyOnesKeepTheirPositionedContentInPlace(string content, int distance) =>
+        Assert.Equal(distance, EmptyBlockDistance("<style>b{position:absolute;top:0;left:0;font-weight:400}</style>" + content));
 
     private static double EmptyBlockDistance(string content) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(

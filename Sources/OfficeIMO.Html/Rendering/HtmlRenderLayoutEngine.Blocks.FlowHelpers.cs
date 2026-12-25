@@ -83,14 +83,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool ContainsZeroSizeText(IElement element, HtmlRenderBoxStyle style, double width) {
         foreach (INode node in element.ChildNodes) {
             if (node is IText text) {
-                if (style.Font.Size <= 0D && !string.IsNullOrWhiteSpace(text.Data)) return true;
+                if (HasZeroSizeText(text.Data, style)) return true;
             } else if (node is IElement child && !ShouldSkipElement(child)) {
                 HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, style);
-                if (childStyle.Display == "inline" && childStyle.FloatSide == "none" && childStyle.Position is not ("absolute" or "fixed")
-                    && ContainsZeroSizeText(child, childStyle, width)) return true;
+                if (IsInFlowInline(childStyle) && ContainsZeroSizeText(child, childStyle, width)) return true;
             }
         }
-        return false;
+        return HasGeneratedText(HtmlPseudoElementKind.Before) || HasGeneratedText(HtmlPseudoElementKind.After);
+
+        bool HasGeneratedText(HtmlPseudoElementKind kind) => _generatedContent.TryGet(element, kind, out string generated)
+            && _styleResolver.TryResolvePseudo(element, kind, width, style, out HtmlRenderBoxStyle generatedStyle)
+            && IsInFlowInline(generatedStyle) && HasZeroSizeText(generated, generatedStyle);
+        // A non-breaking space isn't collapsed, so it makes a line as well.
+        static bool HasZeroSizeText(string text, HtmlRenderBoxStyle textStyle) =>
+            textStyle.Font.Size <= 0D && text.Trim(' ', '\t', '\r', '\n', '\f').Length > 0;
+        static bool IsInFlowInline(HtmlRenderBoxStyle inline) => inline.Display == "inline" && inline.FloatSide == "none"
+            && inline.Position is not ("absolute" or "fixed");
     }
 
     // The margins of empty blocks at the start of a box join the margin of the first block with content.
@@ -111,31 +119,36 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             group = group.Combine(child.CollapsibleMarginBottomGroup);
             emptyAdvance += child.NormalFlowAdvance;
-            children[index] = WithoutMargins(child);
+            children[index] = WithoutMargins(child, top: 0D);
         }
         return group;
     }
 
     private HtmlCollapsedMargin CollapseTrailingChildMargins(IList<HtmlRenderFlowBlock> children, int start) {
+        int index = children.Count - 1;
+        while (index > start && children[index].CollapsesThrough && children[index - 1].HasCollapsibleMargins
+            && !StartsPageMarginGroup(children[index - 1], children[index])) index--;
+
         var group = new HtmlCollapsedMargin(0D);
-        for (int index = children.Count - 1; index >= start && children[index].HasCollapsibleMargins; index--) {
+        for (; index < children.Count; index++) {
             HtmlRenderFlowBlock child = children[index];
-            group = group.Combine(child.CollapsibleMarginBottomGroup);
-            if (!child.CollapsesThrough) {
+            if (child.CollapsesThrough) {
+                group = group.Combine(child.CollapsibleMarginTopGroup);
+                children[index] = WithoutMargins(child, group.Value);
+            } else {
                 children[index] = child.AdjustTrailingFlowSpace(child.CollapsibleMarginBottom)
                     .WithCollapsibleMargins(child.CollapsibleMarginTop, 0D, child.OwnerElement!, topGroup: child.CollapsibleMarginTopGroup);
-                break;
             }
-            bool startsPage = index > start && StartsPageMarginGroup(children[index - 1], child);
-            group = group.Combine(child.CollapsibleMarginTopGroup);
-            children[index] = WithoutMargins(child);
-            if (startsPage) break;
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
         }
         return group;
     }
 
-    private static HtmlRenderFlowBlock WithoutMargins(HtmlRenderFlowBlock empty) =>
-        empty.AdjustLeadingFlowSpace(empty.NormalFlowAdvance).WithCollapsibleMargins(0D, 0D, empty.OwnerElement!, collapsesThrough: true);
+    // Positioned content of an empty block stays at the given distance, although the block takes no room itself.
+    private static HtmlRenderFlowBlock WithoutMargins(HtmlRenderFlowBlock empty, double top) {
+        HtmlRenderFlowBlock placed = empty.AdjustLeadingFlowSpace(empty.CollapsibleMarginTop - top);
+        return placed.AdjustTrailingFlowSpace(placed.NormalFlowAdvance).WithCollapsibleMargins(0D, 0D, empty.OwnerElement!, collapsesThrough: true);
+    }
 
     private static bool CanCollapseThroughEmptyBlock(
         HtmlRenderBoxStyle style,
