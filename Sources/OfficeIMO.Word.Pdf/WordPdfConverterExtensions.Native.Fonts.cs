@@ -85,7 +85,8 @@ namespace OfficeIMO.Word.Pdf {
                     ? substitutes.Count > 0 && !PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _) : null;
 
             /// <summary>Whether a run holds Arabic or Hebrew letters.</summary>
-            public bool HasRightToLeftText { get; set; }
+            /// <summary>The Arabic and Hebrew characters of the text.</summary>
+            public HashSet<int> RightToLeftText { get; } = new();
 
             // Each family has one entry per face, because its faces can cover different characters.
             private readonly Dictionary<string, NativeRightToLeftSubstitute?[]> _rightToLeftSubstitutes = new(StringComparer.OrdinalIgnoreCase);
@@ -127,7 +128,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 NativeRightToLeftSubstitute? Find(byte[] font) {
-                    if (OfficeOpenTypeReader.TryCreate(font) is not { } own || own.MapGlyph(0x0628) != 0 && own.MapGlyph(0x05D0) != 0) return null;
+                    if (OfficeOpenTypeReader.TryCreate(font) is not { } own || own.MapGlyph(0x0628) != 0 && own.MapGlyph(0x05D0) != 0 && RightToLeftText.All(codePoint => own.MapGlyph(codePoint) != 0)) return null;
                     string name = GetNativeRightToLeftSubstitute(own);
                     register(name);
                     PdfCore.PdfStandardFont? slot = null;

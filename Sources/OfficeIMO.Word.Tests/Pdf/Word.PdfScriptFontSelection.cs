@@ -113,6 +113,22 @@ public sealed class WordPdfScriptFontSelectionTests {
         Assert.All(drawn, letter => Assert.Contains(expected.Replace(" ", string.Empty), letter.FontName!.Replace(" ", string.Empty), StringComparison.Ordinal));
     }
 
+    // An embedded subset can hold some Arabic and Hebrew letters and lack others.
+    [Fact]
+    public void ArabicLetterASubsetFontLacksTakesTheSubstitute() {
+        using WordDocument document = WordDocument.Create();
+        AddRun(document, "\u0628 \u0627", new W.RunFonts { Ascii = Latin, HighAnsi = Latin });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', '\u0628', '\u05D0'), 2, 11, 5, 5)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0628')));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        string FontOf(string letter) => Assert.Single(pdf.GetPage(1).Letters, item => item.Value == letter).FontName!;
+        Assert.Contains(Latin.Replace(" ", string.Empty), FontOf("\u0628").Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.Contains("Arial", FontOf("\u0627"), StringComparison.Ordinal);
+    }
+
     private static void AddRun(WordDocument document, string text, W.RunFonts fonts) =>
         document.AddParagraph(text).EditRun(run => run.RunProperties = new W.RunProperties(fonts));
 

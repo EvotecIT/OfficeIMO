@@ -386,7 +386,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            if (nativeFontMap.HasRightToLeftText)
+            if (nativeFontMap.RightToLeftText.Count > 0)
                 nativeFontMap.RegisterRightToLeftSubstitutes(pdfOptions, family => {
                     if (pdfOptions.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(family), out _) ||
                         pdfOptions.TryResolveEmbeddedFontFamilySlot(family, out _) ||
