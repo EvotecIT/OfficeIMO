@@ -35,6 +35,43 @@ public partial class Word {
         Assert.Equal(TableRuleY(pdf, "SECOND"), TableRuleY(pdf, "FIRST"), 2);
     }
 
+    [Fact]
+    public void SaveAsPdf_TableStyleWithoutBandSizeDrawsNoBands() {
+        using var document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style("<w:style " + TableRuleNamespace +
+            " w:type=\"table\" w:customStyle=\"1\" w:styleId=\"Banded\"><w:name w:val=\"Banded\"/><w:tblStylePr w:type=\"band1Horz\"><w:pPr><w:jc w:val=\"right\"/></w:pPr></w:tblStylePr></w:style>")));
+        using var pdf = OpenTableRulePdf(document, TableRuleTable("<w:tblStyle w:val=\"Banded\"/>", new[] { 4000 },
+            TableRuleRow("", TableRuleCell(4000, TableRuleParagraph("ONE"))), TableRuleRow("", TableRuleCell(4000, TableRuleParagraph("TWO")))));
+
+        Assert.Equal(TableRuleX(pdf, "TWO"), TableRuleX(pdf, "ONE"), 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TableStyleRowAlignmentPlacesTheTable() {
+        using var document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style("<w:style " + TableRuleNamespace +
+            " w:type=\"table\" w:customStyle=\"1\" w:styleId=\"Centred\"><w:name w:val=\"Centred\"/><w:trPr><w:jc w:val=\"center\"/></w:trPr></w:style>")));
+        using var pdf = OpenTableRulePdf(document, TableRuleTable("<w:tblStyle w:val=\"Centred\"/>", new[] { 2000 },
+            TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("CENTRED")))));
+
+        // A 100 pt table in the middle of a 320 pt text area starts 110 pt after the margin.
+        Assert.InRange(TableRuleX(pdf, "CENTRED"), 40D + 109D, 40D + 117D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TableWithMissingStyleStartsWhereAPlainTableDoes() {
+        double Start(string style) {
+            using var document = WordDocument.Create();
+            WordPartXml.EditSettings(document, settings => {
+                foreach (var setting in settings.Descendants<W.CompatibilitySetting>().Where(item => item.Name?.Value == W.CompatSettingNameValues.CompatibilityMode)) setting.Val = "14";
+            });
+            using var pdf = OpenTableRulePdf(document, TableRuleTable(style, new[] { 2000 }, TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("CELL")))));
+            return TableRuleX(pdf, "CELL");
+        }
+
+        Assert.Equal(Start(""), Start("<w:tblStyle w:val=\"NotThere\"/>"), 2);
+    }
+
     [Theory]
     [InlineData("<w:trHeight w:val=\"12000\" w:hRule=\"atLeast\"/>", 1)]
     [InlineData("<w:trHeight w:val=\"12000\" w:hRule=\"exact\"/>", 1)]

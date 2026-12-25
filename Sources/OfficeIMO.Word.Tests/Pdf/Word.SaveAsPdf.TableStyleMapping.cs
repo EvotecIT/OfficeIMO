@@ -394,6 +394,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableStyleBandingConditionalBorders.docx"));
         WordPartXml.EditStyles(document, styles => styles.Append(new Style(
             new StyleName { Val = "Generic Band Border Table" },
+            new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
             new TableStyleProperties(
                 new TableStyleConditionalFormattingTableCellProperties(
                     new TableCellBorders(
@@ -439,6 +440,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableStyleConditionalMargins.docx"));
         WordPartXml.EditStyles(document, styles => styles.Append(new Style(
             new StyleName { Val = "Generic Conditional Margin Table" },
+            new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
             new TableStyleProperties(
                 new TableStyleConditionalFormattingTableCellProperties(
                     new TableCellMargin(

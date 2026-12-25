@@ -115,7 +115,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeTableConditionalStyleDefaults band1VerticalStyle = NativeTableConditionalStyleDefaults.Empty;
             NativeTableConditionalStyleDefaults band2HorizontalStyle = NativeTableConditionalStyleDefaults.Empty;
             NativeTableConditionalStyleDefaults band2VerticalStyle = NativeTableConditionalStyleDefaults.Empty;
-            int rowBandSize = 1, columnBandSize = 1;
+            // Word paints no bands when the style leaves their size out.
+            int rowBandSize = 0, columnBandSize = 0;
 
             foreach (OfficeXmlNode style in styleChain) {
                 OfficeXmlNode runProperties = style.WChild("rPr");
@@ -147,7 +148,8 @@ namespace OfficeIMO.Word.Pdf {
                     cellSpacing = resolvedCellSpacing;
                     separateCellBorders = spacingDeclaration.WAttr("type") == "dxa";
                 }
-                alignment = WordConverterNodes.ReadTableAlignment(tableProperties.WChild("jc"), rightToLeft) ?? alignment;
+                alignment = WordConverterNodes.ReadTableAlignment(style.WChild("trPr").WChild("jc"), rightToLeft) ??
+                    WordConverterNodes.ReadTableAlignment(tableProperties.WChild("jc"), rightToLeft) ?? alignment;
 
                 OfficeXmlNode margins = tableProperties.WChild("tblCellMar");
                 if (margins.Exists) {
