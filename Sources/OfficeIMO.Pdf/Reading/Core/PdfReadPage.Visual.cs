@@ -1128,10 +1128,11 @@ public sealed partial class PdfReadPage {
         var type3PaintChannelCache = new Type3PaintChannelCache();
         var activeType3PaintChannelStreams = new HashSet<PdfStream>();
         bool hasType3Fonts = fonts.Values.Any(static font => font.Type3 != null);
-        bool needsInvocationDiscovery = invokedResources.HasObjectPaint || hasType3Fonts ||
-            requireSupportedType3Content || initialFillPattern.HasValue || initialStrokePattern.HasValue ||
-            resources?.Items.ContainsKey("Pattern") == true || resources?.Items.ContainsKey("Shading") == true;
-        if (needsInvocationDiscovery) _ = PdfPageXObjectInvocationParser.Parse(
+        // Discovery collects the names of the patterns and shadings to prepare from the resources.
+        bool declaresPatternsOrShadings = resources?.Items.ContainsKey("Pattern") == true || resources?.Items.ContainsKey("Shading") == true;
+        // It is also where text without a CID in a predefined CMap is refused on pages that paint images or forms.
+        bool checksPredefinedText = invokedResources.HasObjectPaint && fonts.Values.Any(static font => font.PredefinedCMap != null);
+        if (declaresPatternsOrShadings || checksPredefinedText) _ = PdfPageXObjectInvocationParser.Parse(
                 content,
                 baseTransform,
                 pageHeight,
@@ -1285,8 +1286,8 @@ public sealed partial class PdfReadPage {
             operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
 
         // Primitive extraction already applied the graphics state and clipping.
-        // Without invocations, Type 3 paint or observers this pass has no output.
-        if (!invokedResources.HasObjectPaint && !hasType3Fonts && !requireSupportedType3Content &&
+        // Without invoked forms, Type 3 paint or observers this pass has no output.
+        if (!(invokedResources.HasObjectPaint && HasFormXObjects(resources)) && !hasType3Fonts && !requireSupportedType3Content &&
             unrenderedPatternVisitor == null && graphicsStateVisitor == null) return;
 
         foreach (PdfPageXObjectInvocation invocation in PdfPageXObjectInvocationParser.Parse(
