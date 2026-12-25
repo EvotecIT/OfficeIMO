@@ -26,6 +26,12 @@ public static partial class OfficeChartDrawingRenderer {
 
         int count = snapshot.Data.Categories.Count;
         if (count == 0) return;
+        if (!minor && GetDateTickFractions(snapshot, layout, horizontal ? plotHeight : plotWidth, horizontal) is { } dateTicks) {
+            foreach (double tick in dateTicks.Where(tick => tick > 1E-6 && tick < 1D - 1E-6))
+                AddShape(drawing, horizontal ? OfficeShape.Line(0D, 0D, plotWidth, 0D) : OfficeShape.Line(0D, 0D, 0D, plotHeight),
+                    horizontal ? plotLeft : plotLeft + plotWidth * tick, horizontal ? plotTop + plotHeight * tick : plotTop, null, color, lineWidth, dashStyle);
+            return;
+        }
         bool pointsAtEdges = IsLineChart(snapshot.ChartType) || IsAreaChart(snapshot.ChartType) || UsesTickMarkCategoryPoints(snapshot, layout);
         int intervals = pointsAtEdges ? count - 1 : count;
         if (intervals <= 0) return;
@@ -97,7 +103,7 @@ public static partial class OfficeChartDrawingRenderer {
         double widest = 0D;
         int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
         for (int i = 0; i < categories.Count; i += stride) {
-            string label = categories[i] ?? string.Empty;
+            string label = FormatCategoryAxisLabel(categories[i] ?? string.Empty, layout);
             if (!string.IsNullOrWhiteSpace(label)) {
                 if (label.Length > MaximumMeasuredCategoryLabelCharacters) {
                     label = label.Substring(0, MaximumMeasuredCategoryLabelCharacters);

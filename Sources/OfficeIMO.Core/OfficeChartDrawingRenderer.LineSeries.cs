@@ -81,8 +81,12 @@ public static partial class OfficeChartDrawingRenderer {
             if (currentSeries.ConnectLine && currentSeries.SeriesStyle?.ShowOutline != false) {
                 OfficePoint[] outlinePoints = points;
                 bool[] outlinePlotted = plotted;
+                if (layout.PlotDetails?.DateSlots is { } dates) {
+                    outlinePoints = Array.ConvertAll(dates.Order, index => points[index]);
+                    outlinePlotted = Array.ConvertAll(dates.Order, index => plotted[index]);
+                }
                 if (layout.BlankDisplay == OfficeChartBlankDisplay.Span)
-                    CompactPlottedPoints(points, plotted, out outlinePoints, out outlinePlotted);
+                    CompactPlottedPoints(outlinePoints, outlinePlotted, out outlinePoints, out outlinePlotted);
                 OfficeStrokeLineJoin? lineJoin = currentSeries.SeriesStyle?.OutlineJoin;
                 if (currentSeries.LineDetails?.Smooth == true) {
                     outlinePoints = CreateSmoothLine(outlinePoints, outlinePlotted, out List<bool> visible).ToArray();

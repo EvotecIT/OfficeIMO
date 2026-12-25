@@ -8,12 +8,13 @@ namespace OfficeIMO.OpenXml.Internal {
             out OfficeChartType kind, out double bubbleScale, out OfficeChartBubbleSizeMode bubbleMode) {
             kind = default; bubbleScale = 100; bubbleMode = OfficeChartBubbleSizeMode.Area;
             OfficeXmlNode plot = chart.Child(NsC, "plotArea");
-            // The layout reader reports a data table that a best-effort export leaves out.
-            if (plot.IsNone || !plot.Child(NsC, "dTable").IsNone && !OfficeOpenXmlChartFidelityScope.AllowsApproximation ||
+            if (plot.IsNone ||
                 chart.Parent.Children().ToList().Any(element => element.LocalName == "userShapes")) return null;
             var layers = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(plot.Children().ToList()
                 .Where(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal)), maximumPoints);
             if (layers.Count == 0) return null;
+            if (!OfficeOpenXmlChartFidelityScope.AllowsApproximation &&
+                OfficeOpenXmlChartPlotDetails.HasUnsupportedLineFormatting(plot.Child(NsC, "dTable").Child(NsC, "spPr"), scheme)) return null;
             ValidatePlotBudget(plot, maximumPoints);
             // The classic c:style number only supplies automatic colours, which the series reader
             // resolves. Office does not consult the cs:chartStyle and cs:colorStyle parts when it
@@ -111,8 +112,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (!approximate) return true;
                 OfficeOpenXmlChartFidelityScope.Record("High-low lines are only drawn on line and stock charts.");
             }
-            if (!approximate && (OfficeOpenXmlChartPlotDetails.HasStyledUpDownBars(layer) ||
-                OfficeOpenXmlChartPlotDetails.HasUnsupportedUpDownBars(layer, scheme) ||
+            if (!approximate && (OfficeOpenXmlChartPlotDetails.HasUnsupportedUpDownBars(layer, scheme) ||
                 OfficeOpenXmlChartPlotDetails.HasUnsupportedLines(layer, scheme))) return true;
             // Inverted patterns and gradients keep the series fill, which the series reader reports.
             if (!approximate && layer.IsChart("barChart") && layer.Children().ToList().Where(element => element.LocalName == "ser")
@@ -164,7 +164,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 var value = axes.SingleOrDefault(axis => axis.IsChart("valAx"));
                 if (category.IsNone || value.IsNone) return false;
                 if (category.IsChart("dateAx") && !OfficeOpenXmlChartFidelityScope.AllowsApproximation &&
-                    !OfficeOpenXmlChartPlotDetails.LooksEvenlySpaced(category)) return false;
+                    OfficeOpenXmlChartCategoryDetails.HasUnsupportedDateAxis(category)) return false;
                 bool secondary = groups.Read(layer) == OfficeChartAxisGroup.Secondary;
                 bool horizontal = layer.IsChart("barChart") && layer.ChildVal(NsC, "barDir") == "bar";
                 if (secondary && horizontal) return false;
@@ -220,7 +220,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
                 if (!seriesLength.HasValue) return true;
                 if (scatter || bubble) continue;
-                if (!series.Child(NsC, "cat").Child(NsC, "multiLvlStrRef").IsNone) return true;
+                // Nested names are drawn along a straight axis only.
+                if (series.Child(NsC, "cat").Child(NsC, "multiLvlStrRef").Exists &&
+                    !(layer.IsChart("barChart") || layer.IsChart("lineChart") || layer.IsChart("areaChart") || layer.IsChart("stockChart"))) return true;
                 var categories = OfficeOpenXmlChartCacheReader.ReadCachedStrings(series.Child(NsC, "cat"), maximumPoints);
                 if (categories.Count != seriesLength.Value ||
                     sharedCategories != null && !sharedCategories.SequenceEqual(categories, StringComparer.Ordinal)) return true;

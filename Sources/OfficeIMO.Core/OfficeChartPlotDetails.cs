@@ -3,7 +3,31 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO;
 
 /// <summary>Native line and marker details of one series that the static renderer draws.</summary>
-internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, bool AutomaticWidth = false);
+internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, bool AutomaticWidth = false) {
+    /// <summary>The number format of the source values, which a data table shows.</summary>
+    internal string? ValueFormat { get; init; }
+}
+
+/// <summary>The step of a date axis.</summary>
+internal enum OfficeChartDateUnit { Days, Months, Years }
+
+/// <summary>A category axis that places its points by date. A unit left out is chosen from the dates.</summary>
+internal sealed record OfficeChartDateAxis(OfficeChartDateUnit? BaseUnit, double? MajorUnit, OfficeChartDateUnit? MajorTimeUnit, string? NumberFormat);
+
+/// <summary>One name of an outer category level and the first category it covers.</summary>
+internal sealed record OfficeChartCategoryGroup(int Start, string Name);
+
+/// <summary>The outer levels of nested categories, innermost first. Joined levels are written below each category name.</summary>
+internal sealed record OfficeChartCategoryLevels(IReadOnlyList<IReadOnlyList<OfficeChartCategoryGroup>> Outer, bool Joined);
+
+/// <summary>The table of values below the plot.</summary>
+internal sealed record OfficeChartDataTable(bool ShowKeys, bool ShowHorizontalBorders, bool ShowVerticalBorders, bool ShowOutline,
+    OfficeColor? BorderColor, double BorderWidth) {
+    internal OfficeColor? TextColor { get; init; }
+    internal string? FontFamily { get; init; }
+    internal double? FontSize { get; init; }
+    internal OfficeFontStyle? FontStyle { get; init; }
+}
 
 /// <summary>Which points a pie-of-pie or bar-of-pie chart moves to its second plot.</summary>
 internal enum OfficeChartSecondPlotSplit { Automatic, Position, Percent, Value, Custom }
@@ -57,6 +81,15 @@ internal sealed record OfficeChartPlotDetails {
     internal OfficeChartUpDownBars? UpDownBars { get; init; }
 
     internal OfficeChartSecondPlot? SecondPlot { get; init; }
+
+    internal OfficeChartDateAxis? DateAxis { get; init; }
+
+    internal OfficeChartCategoryLevels? CategoryLevels { get; init; }
+
+    internal OfficeChartDataTable? DataTable { get; init; }
+
+    /// <summary>The place of every category on the date axis, set while the chart is rendered.</summary>
+    internal OfficeChartDrawingRenderer.DateSlots? DateSlots { get; init; }
 
     /// <summary>Whether automatic value axes use Office's intervals.</summary>
     internal bool OfficeAxisSteps { get; init; }

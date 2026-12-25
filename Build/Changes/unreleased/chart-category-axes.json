@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Images and PDFs of Word, Excel and PowerPoint charts now include data tables, place the points of a date axis by date and draw every level of nested categories. Date labels follow Office's steps and turn when they don't fit, and up and down bars take their colours from the chart style."
+}

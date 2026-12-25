@@ -80,8 +80,8 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddUpDownBars(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartUpDownBars bars, CategoryValues values,
         double plotLeft, double plotTop, double plotWidth, double plotHeight, ValueRange range, OfficeChartLayout layout, bool reversed) {
         int count = values.First.Length;
-        int intervals = UsesTickMarkCategoryPoints(snapshot, layout) ? count - 1 : count;
-        double width = Math.Max(1D, plotWidth / Math.Max(1, intervals) / (1D + bars.GapWidthPercent / 100D));
+        int intervals = GetCategoryIntervals(snapshot, layout);
+        double width = Math.Max(1D, plotWidth / intervals / (1D + bars.GapWidthPercent / 100D));
         for (int category = 0; category < count; category++) {
             double first = values.First[category], last = values.Last[category];
             if (double.IsNaN(first) || double.IsNaN(last)) continue;
