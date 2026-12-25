@@ -512,7 +512,9 @@ internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgr
         using HashAlgorithm hash = SHA256.Create();
         byte[] identity = Encoding.UTF8.GetBytes("OfficeIMO.CFF.FontProgram.v1\n" + variationIdentity);
         hash.TransformBlock(identity, 0, identity.Length, identity, 0);
-        hash.TransformFinalBlock(data, 0, data.Length);
+        // The final call returns a copy of its input, which here would be the whole font.
+        hash.TransformBlock(data, 0, data.Length, data, 0);
+        hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
         return "sha256:" + ToLowerHex(hash.Hash!);
     }
 

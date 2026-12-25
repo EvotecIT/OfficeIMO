@@ -10,11 +10,12 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (_declarationFacts.TryGetValue(identity, out DeclarationFacts facts)) return facts;
         // Computed ordinary declarations already contain resolved var() values;
         // unused inherited custom payloads cannot affect character-unit sizing.
+        PropertyNameFacts names = computed.CombineCascadeNameFacts(static name => ClassifyPropertyName(name));
         facts = new DeclarationFacts(computed.Properties.Any(pair =>
                 !pair.Key.StartsWith("--", StringComparison.Ordinal) && ContainsCharacterUnit(pair.Value)),
-            computed.HasCascadeStateMatching(IsLogicalPropertyName),
-            computed.HasCascadeStateMatching(IsOptionalLayoutGroupProperty),
-            computed.HasCascadeStateMatching(IsPaintProperty),
+            (names & PropertyNameFacts.Logical) != 0,
+            (names & PropertyNameFacts.OptionalLayoutGroup) != 0,
+            (names & PropertyNameFacts.Paint) != 0,
             // Background percentages resolve against the painted box. A background shorthand always carries some.
             computed.Properties.Any(pair => pair.Value.IndexOf('%') >= 0
                 && !pair.Key.StartsWith("--", StringComparison.Ordinal)
@@ -22,6 +23,22 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (_declarationFacts.Count < MaximumDeclarationFacts) _declarationFacts.Add(identity, facts);
         return facts;
     }
+
+    // What a property name says on its own, worked out once for each supported property. Any other name, such as a
+    // custom property, comes from the document and is never kept. The table has its own class so that it is built
+    // after the resolver's other static lists, which the checks read.
+    private static class SupportedPropertyFacts {
+        internal static readonly Dictionary<string, PropertyNameFacts> ByName =
+            HtmlComputedStyleEngine.SupportedPropertyNames.ToDictionary(static name => name, ReadPropertyNameFacts, StringComparer.Ordinal);
+    }
+
+    private static PropertyNameFacts ClassifyPropertyName(string name) =>
+        SupportedPropertyFacts.ByName.TryGetValue(name, out PropertyNameFacts facts) ? facts : ReadPropertyNameFacts(name);
+
+    private static PropertyNameFacts ReadPropertyNameFacts(string name) =>
+        (IsLogicalPropertyName(name) ? PropertyNameFacts.Logical : 0)
+        | (IsOptionalLayoutGroupProperty(name) ? PropertyNameFacts.OptionalLayoutGroup : 0)
+        | (IsPaintProperty(name) ? PropertyNameFacts.Paint : 0);
 
     private static bool IsOptionalLayoutGroupProperty(string name) =>
         string.Equals(name, "all", StringComparison.OrdinalIgnoreCase)
