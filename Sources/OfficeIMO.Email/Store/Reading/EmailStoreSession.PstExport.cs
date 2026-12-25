@@ -147,7 +147,7 @@ public sealed partial class EmailStoreSession {
                 }
                 EmailStoreItem? item = null;
                 try {
-                    item = ReadItem(reference, readOptions, cancellationToken);
+                    item = ReadStreamedItem(reference, readOptions, cancellationToken);
                 } catch (Exception exception) when (effective.ContinueOnError &&
                     (exception is InvalidDataException || exception is NotSupportedException ||
                      exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {

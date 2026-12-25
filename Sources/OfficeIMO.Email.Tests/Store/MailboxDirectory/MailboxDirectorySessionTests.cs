@@ -553,6 +553,32 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
         }
     }
 
+    [Fact]
+    public void AMaildirFileTimeThatChangesWhileTheSessionIsOpenIsRead() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-maildir-time-" + Guid.NewGuid().ToString("N"));
+        try {
+            foreach (string directory in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(root, directory));
+            string message = Path.Combine(root, "new", "message");
+            File.WriteAllText(message, "Subject: Message\r\n\r\nBody");
+            var before = new DateTime(2026, 1, 5, 9, 30, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(message, before);
+            using EmailStoreSession session = EmailStoreSession.Open(root);
+            EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+            Assert.Equal(new DateTimeOffset(before), session.ReadSummary(reference).ReceivedAt);
+            string fingerprint = session.GetDurableSourceFingerprint();
+
+            DateTime after = before.AddDays(1);
+            File.SetLastWriteTimeUtc(message, after);
+
+            Assert.Equal(new DateTimeOffset(after), session.ReadSummary(reference).ReceivedAt);
+            Assert.NotEqual(fingerprint, session.GetDurableSourceFingerprint());
+            File.SetLastWriteTimeUtc(message, before);
+            Assert.Equal(new DateTimeOffset(before), session.ReadItem(reference).Document.ReceivedDate);
+        } finally {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static string CreateMailboxDirectory() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-mailbox-directory-" + Guid.NewGuid().ToString("N"));
         string apple = Path.Combine(root, "Inbox.mbox", "Messages");

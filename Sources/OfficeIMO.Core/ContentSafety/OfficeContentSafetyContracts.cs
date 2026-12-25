@@ -161,6 +161,8 @@ public sealed class OfficeContentSafetyFinding {
     public int TextLength { get; }
     // The exact text payload, kept in memory for readers that judge it beyond the preview. Null when it is long or not known.
     internal string? InspectedText { get; set; }
+    // The same payload with the line breaks a reader sees, when the source keeps them outside of its text.
+    internal string? InspectedReadText { get; set; }
     /// <summary>Gets the SHA-256 hash of the exact text payload.</summary>
     public string ContentHash { get; }
     /// <summary>Gets whether bounded heuristics found instruction-like language in concealed content.</summary>

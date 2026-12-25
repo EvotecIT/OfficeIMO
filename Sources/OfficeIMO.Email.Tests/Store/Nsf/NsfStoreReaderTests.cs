@@ -588,6 +588,32 @@ public sealed class NsfStoreReaderTests {
         Assert.Equal(isHeader, session.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FieldsThatNoLongerFitDoNotHideTheInternetHeader(bool isBodyReadable) {
+        var builder = new NsfTestDatabase();
+        // The header fields leave room for one stored date, and there are two.
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("Subject", "Subject", new string('s', 380)),
+            Header("PostedDate", "Date", "Mon, 2 Mar 2026 11:15:30 +0100"), Time("DeliveredDate", Posted), Time("$Created", Posted),
+            TextList("Categories", "Projects"), MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", new string('t', isBodyReadable ? 4 : 2000))
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+            new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 945 });
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+        EmailStoreItemSummary summary = session.ReadSummary(reference);
+
+        Assert.Equal(new string('s', 380), summary.Subject);
+        Assert.Contains("ada@example.com", summary.From!.ToString(), StringComparison.Ordinal);
+        Assert.Equal(new DateTimeOffset(Posted), summary.SentAt);
+        Assert.Contains("$Created, Categories", Assert.Single(session.Diagnostics,
+            diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE").Message, StringComparison.Ordinal);
+        // The caller asked for a limit on the whole item, so reading it still stops there.
+        Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference));
+    }
+
     [Fact]
     public void ADamagedValueDoesNotHideTheValuesNextToIt() {
         var builder = new NsfTestDatabase();

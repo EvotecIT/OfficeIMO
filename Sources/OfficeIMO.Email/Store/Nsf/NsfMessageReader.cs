@@ -70,9 +70,19 @@ internal sealed class NsfMessageReader {
                 isBodyReadable = false;
             }
         }
-        EmailDocument document = parts.Count > 0 || !isBodyReadable
-            ? ReadEnvelope(note, fields, parts) : new EmailDocument { MessageClass = "IPM.Note" };
+        EmailDocument document;
+        if (parts.Count > 0 || !isBodyReadable) {
+            document = ReadEnvelope(note, fields, parts);
+            // The internet header can use up the limit. The other fields only add to it, so those that do not fit are left out.
+            fields.SkipOverLimit();
+        } else {
+            document = new EmailDocument { MessageClass = "IPM.Note" };
+        }
         ApplyFields(document, note, fields);
+        if (fields.OverLimitFields?.Count > 0) {
+            ReportUnavailable("Fields of the message are over the limit and were left out: " +
+                string.Join(", ", fields.OverLimitFields) + ".");
+        }
         return new EmailStoreItemSummary(document, isBodyReadable ? HasAttachments(note, fields, parts, hasOtherContent) : null,
             isRead: null, isHeaderOnly: false);
     }

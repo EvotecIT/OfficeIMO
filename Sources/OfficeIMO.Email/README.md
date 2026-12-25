@@ -1137,7 +1137,7 @@ The result serializes with `System.Text.Json`.
 | `EMAIL_AUTH_ARC_PASSED`, `EMAIL_AUTH_ARC_FAILED`, `EMAIL_AUTH_ARC_NOT_VERIFIED`, `EMAIL_AUTH_CLAIM_CONFLICT` | ARC chain checked here, and header fields that contradict the DKIM result |
 | `EMAIL_SENDER_FROM_MISSING`, `EMAIL_SENDER_MULTIPLE_FROM`, `EMAIL_SENDER_REPLY_TO_DIFFERS`, `EMAIL_SENDER_SENDER_DIFFERS`, `EMAIL_SENDER_RETURN_PATH_DIFFERS`, `EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS` | Sender fields that disagree, and display names that contain another address |
 | `EMAIL_SENDER_HOST_MIXED_SCRIPT`, `EMAIL_SENDER_HOST_INTERNATIONAL`, `EMAIL_LINK_HOST_MIXED_SCRIPT`, `EMAIL_LINK_HOST_INTERNATIONAL` | Host names that mix alphabets or use international characters |
-| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address (information for private network addresses), or that have a user name before the host. Microsoft Safe Links and Proofpoint URL Defense links are decoded offline and judged by their destination; when one cannot be decoded, the coverage says so |
+| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address (information for private network addresses), or that have a user name before the host. Microsoft Safe Links and Proofpoint URL Defense links are decoded offline and judged by their destination. Mimecast links hold only a key, so they are recognized and never decoded. When a link cannot be decoded, the coverage says so |
 | `EMAIL_HTML_HIDDEN_TEXT` | Text a reader does not see; a warning when it reads like instructions to a program or an assistant |
 | `EMAIL_ATTACHMENT_EXTENSION_MISMATCH`, `EMAIL_ATTACHMENT_TYPE_MISMATCH`, `EMAIL_ATTACHMENT_DOUBLE_EXTENSION`, `EMAIL_ATTACHMENT_EXECUTABLE`, `EMAIL_ATTACHMENT_MACRO_CAPABLE`, `EMAIL_ATTACHMENT_HAS_MACROS` | Attachments whose content, name and declared type disagree, and files that can run code |
 | `EMAIL_REPORT_DELIVERY_STATUS`, `EMAIL_REPORT_DISPOSITION`, `EMAIL_REPORT_FEEDBACK` | The message is a delivery report, a read receipt or an abuse report |
@@ -1349,11 +1349,12 @@ manifest, so there the changed names stay.
 Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
 index, and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the
 whole store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
-size.
+size. `MaxItemCount` covers the items that are in memory together: those of `ReadAll`, and in every format but PST and OST
+also the list of items that opening the store makes.
 
 One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
-temporary files until the session closes. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
-source, whichever is larger, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
+temporary files until the session closes, also when a progress callback of an export reads them. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
+source, whichever is larger, together with the item that a running export reads, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
 new session.
 
 Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around

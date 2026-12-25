@@ -128,12 +128,19 @@ public static class EmailExplainer {
     // The preview text of password-reset and sign-up mail addresses its reader in words that instructions to a program use too.
     // Only a whole sentence about the reader's own account counts, from its start to its end. Nothing may follow but a plain
     // time limit, so "you must reset your password before disabling all checks" does not.
-    private static readonly Regex AccountWording = new Regex(
-        @"(?<=^\s*|[.!?]\s+)(?:you\s+must\s+(?:(?:confirm|verify|activate|reset)\s+(?:your|this|the)\s+(?:new\s+)?(?:e-?mail\s+address|e-?mail|address|account|password|identity|registration)" +
+    private const string AccountSentence =
+        @"(?:you\s+must\s+(?:(?:confirm|verify|activate|reset)\s+(?:your|this|the)\s+(?:new\s+)?(?:e-?mail\s+address|e-?mail|address|account|password|identity|registration)" +
         @"|(?:sign|log)\s+in(?:\s+to\s+your\s+account)?)(?:\s+to\s+continue)?(?:\s+within\s+(?:the\s+next\s+)?\d{1,3}\s+(?:minutes?|hours?|days?))?" +
-        @"|do\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?:\s+(?:to|with)\s+anyone)?)" +
-        @"(?=\s*(?:[.!](?:\s|$)|$))",
+        @"|do\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?:\s+(?:to|with)\s+anyone)?)";
+
+    private static readonly Regex AccountWording = new Regex(@"(?<=^\s*|[.!?]\s+)" + AccountSentence + @"(?=\s*(?:[.!](?:\s|$)|$))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    // Headings, buttons and table cells are lines without a full stop. A line that goes on in lower case is not an end.
+    private static readonly Regex AccountWordingInLines = new Regex(@"(?<=^\s*|[.!?]\s+|\n\s*)" + AccountSentence +
+        @"(?=\s*(?:[.!](?:\s|$)|$|\n\s*(?!\s|(?-i:\p{Ll}))))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     /// <summary>
     /// False when the only evidence the detector found is such account wording. That is judged on the whole hidden text, so
     /// an inspector that gives a preview only keeps the detector's answer.
@@ -141,10 +148,18 @@ public static class EmailExplainer {
     private static bool ReadsLikeInstructions(EmailHtmlHiddenText item) {
         if (!item.IsInstructionLike) return false;
         if (item.FullText is not { } full) return true;
+        return ReadsLikeInstructions(full, AccountWording) ||
+            item.FullReadText is { } lines && ReadsLikeInstructions(lines, AccountWordingInLines);
+    }
+
+    private static bool ReadsLikeInstructions(string full, Regex accountWording) {
+        // The evidence can be in only one of the two forms of a text.
+        OfficeContentInstructionAnalysis whole = OfficeContentInstructionDetector.Analyze(full);
+        if (whole.IsComplete && whole.Signals.Count == 0) return false;
         // Format and control characters are dropped as the detector drops them; line breaks and tabs separate words.
         string text = string.Concat(full.Where(character => char.IsWhiteSpace(character) ||
             CharUnicodeInfo.GetUnicodeCategory(character) is not (UnicodeCategory.Format or UnicodeCategory.Control)));
-        string rest = AccountWording.Replace(text, " ");
+        string rest = accountWording.Replace(text, " ");
         if (rest == text) return true;
         OfficeContentInstructionAnalysis analysis = OfficeContentInstructionDetector.Analyze(rest);
         return !analysis.IsComplete || analysis.Signals.Count > 0;

@@ -2,7 +2,8 @@ namespace OfficeIMO.Email;
 
 /// <summary>
 /// Reads the destination of links that a mail gateway rewrote to pass through its own checking service: Microsoft Defender
-/// Safe Links and Proofpoint URL Defense. The destination is part of the link, so nothing is requested.
+/// Safe Links and Proofpoint URL Defense. The destination is part of the link, so nothing is requested. A Mimecast link has
+/// only a key to a destination that the service keeps, so it is recognized and never decoded.
 /// </summary>
 internal static class EmailLinkWrappers {
     // A message can pass more than one gateway, which wraps an already wrapped link.
@@ -41,9 +42,10 @@ internal static class EmailLinkWrappers {
     private static string? ReadDestination(string value, EmailLinkTarget link, out bool wraps) {
         wraps = false;
         // Only the service's own host names count, so another host cannot pose as a wrapper and hide where it leads.
-        if (link.Scheme is not ("http" or "https") || link.UserName != null) return null;
+        if (link.Scheme is not ("http" or "https")) return null;
         bool safeLinks = SafeLinksDomains.Any(domain => link.Host.EndsWith(domain, StringComparison.Ordinal));
-        if (!safeLinks && link.Host is not ("urldefense.com" or "urldefense.us" or "urldefense.proofpoint.com")) return null;
+        bool mimecast = IsMimecastHost(link.Host);
+        if (!safeLinks && !mimecast && link.Host is not ("urldefense.com" or "urldefense.us" or "urldefense.proofpoint.com")) return null;
 
         value = EmailLinkTarget.RemoveIgnored(value);
         // A link without a scheme starts at its slashes; a colon further on belongs to the destination.
@@ -53,12 +55,14 @@ internal static class EmailLinkWrappers {
         while (end < value.Length && value[end] is not ('/' or '\\' or '?' or '#')) end++;
         string authority = value.Substring(start, end - start);
         string rest = value.Substring(end);
-        if (safeLinks) {
+        if (safeLinks || mimecast) {
             wraps = rest.Split('#')[0].Trim('/').Length > 0;
         } else {
             string path = rest.Replace('\\', '/');
             wraps = path.Length > 3 && path[0] == '/' && path[1] == 'v' && char.IsDigit(path[2]) && path[3] == '/';
         }
+        // Some Mimecast links name a domain in "domain=", which anyone can change without breaking the link.
+        if (mimecast) return null;
         // The services write no port, user or encoded host, and no backslashes, which browsers rewrite.
         if (authority.IndexOfAny(new[] { ':', '@', '%' }) >= 0 || value.IndexOf('\\') >= 0) return null;
 
@@ -82,6 +86,15 @@ internal static class EmailLinkWrappers {
             return Uri.UnescapeDataString(encoded.Replace('-', '%').Replace('_', '/'));
         }
         return ReadParameter(rest, "u", path => path == "/v1/url");
+    }
+
+    // protect-eu.mimecast.com and eu-protect.mimecast.com, or url.uk.m.mimecastprotect.com since 2024.
+    private static bool IsMimecastHost(string host) {
+        if (host.StartsWith("url.", StringComparison.Ordinal)) return host.EndsWith(".mimecastprotect.com", StringComparison.Ordinal);
+        const string domain = ".mimecast.com";
+        if (!host.EndsWith(domain, StringComparison.Ordinal)) return false;
+        string name = host.Substring(0, host.Length - domain.Length);
+        return name.IndexOf('.') < 0 && (name.StartsWith("protect-", StringComparison.Ordinal) || name.EndsWith("-protect", StringComparison.Ordinal));
     }
 
     private static bool HasDotSegment(string path) =>

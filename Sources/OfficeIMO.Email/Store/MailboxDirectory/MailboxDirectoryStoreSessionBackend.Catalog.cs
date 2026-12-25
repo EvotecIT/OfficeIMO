@@ -20,9 +20,12 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             var file = new MailboxFile(id, folderId, candidate.Path, candidate.RelativePath,
                 candidate.IsEmlx, candidate.MaildirFlags ?? (listed ? state.Flags : null));
             if (!candidate.IsEmlx && !candidate.IsAggregate && !candidate.IsAttachmentStorage) {
-                file.ReceivedTime = listed && state.HasReceivedTime
-                    ? new MaildirReceivedTime(state.ReceivedAt, isExact: true)
-                    : ReadMaildirFileTime(candidate.Path, maildirs);
+                if (listed && state.HasReceivedTime) {
+                    file.ReceivedTime = new MaildirReceivedTime(state.ReceivedAt, isExact: true);
+                } else if (IsMaildirFile(candidate.Path, maildirs)) {
+                    file.UsesFileTime = true;
+                    file.ReceivedTime = ReadMaildirFileTime(candidate.Path);
+                }
             }
             _files.Add(file);
             if (candidate.IsAttachmentStorage) {
