@@ -1787,6 +1787,8 @@ internal static partial class PdfWriter {
     private static void ShareIdenticalEffectGroups(List<PageEffectGroup> effects, LayoutResult layout) {
         if (effects.Count < 2) return;
         const int maximumSharedContentLength = 16 * 1024;
+        const int maximumIndexedContentLength = 1024 * 1024;
+        int indexedContentLength = 0;
         var firstByContent = new Dictionary<(string Content, bool IsOpacityData), PageEffectGroup>();
         foreach (PageEffectGroup effect in effects) {
             if (effect.TilingPattern != null || effect.StructParentIndex.HasValue
@@ -1797,6 +1799,9 @@ internal static partial class PdfWriter {
                 || content.Contains("/MCID")) continue;
             var key = (content, effect.IsOpacityData);
             if (!firstByContent.TryGetValue(key, out PageEffectGroup? first)) {
+                // A page of many different groups keeps only this much text; later new groups draw their own Form.
+                if (indexedContentLength + content.Length > maximumIndexedContentLength) continue;
+                indexedContentLength += content.Length;
                 firstByContent.Add(key, effect);
                 continue;
             }

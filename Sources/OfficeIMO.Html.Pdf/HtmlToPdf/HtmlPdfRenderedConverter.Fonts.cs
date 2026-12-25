@@ -99,6 +99,8 @@ internal static partial class HtmlPdfRenderedConverter {
 
     /// <summary>Whether a parsed family name reads as the same single name when it is used as a list again.</summary>
     private static bool IsLiteralFamilyName(string familyName) {
+        // The font lookup also reads a semicolon as a separator, which the CSS list does not.
+        if (familyName.IndexOf(';') >= 0) return false;
         IReadOnlyList<string> parsed = EnumerateBoundedSystemFamilies(familyName);
         return parsed.Count > 0 && string.Equals(parsed[0], familyName, StringComparison.Ordinal);
     }

@@ -41,4 +41,15 @@ public sealed class DrawingSvgPatternOriginsTests {
         Assert.Equal(0, raster.GetPixel(897, 920).A);
         Assert.Equal(0, raster.GetPixel(942, 920).A);
     }
+
+    [Theory]
+    [InlineData("0 0 123.45 20", "<rect x='3.37' width='120' height='20' fill='url(#p)'/>", 60, 10)]
+    [InlineData("0 0 20 123.45", "<rect y='3.37' width='20' height='120' fill='url(#p)'/>", 10, 60)]
+    [InlineData("0 0 123.45 20", "<path d='M3.37,10H123.37' stroke='url(#p)' stroke-width='20'/>", 60, 10)]
+    public void PatternFillsAShapeNextToTheEdgeOfAFractionalDrawing(string viewBox, string shape, int x, int y) {
+        string svg = $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='{viewBox}'><defs><pattern id='p' patternUnits='userSpaceOnUse' width='10' height='10'><rect width='10' height='10' fill='red'/></pattern></defs>{shape}</svg>";
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(x, y));
+    }
 }

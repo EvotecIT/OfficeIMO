@@ -116,8 +116,14 @@ public static partial class OfficeSvgDrawingReader {
         double left = Math.Max(0D, clipX - marginX), top = Math.Max(0D, clipY - marginY);
         double right = Math.Min(drawing.Width, clipX + clip.Width + marginX), bottom = Math.Min(drawing.Height, clipY + clip.Height + marginY);
         return right > left && bottom > top
-            ? new OfficeImagePlacement(left, top, right - left, bottom - top)
+            ? new OfficeImagePlacement(left, top, ExtentWithin(left, right), ExtentWithin(top, bottom))
             : new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height);
+    }
+
+    /// <summary>The distance between two edges, never rounded so far up that adding it to the start passes the end.</summary>
+    private static double ExtentWithin(double start, double end) {
+        double extent = end - start;
+        return start + extent > end ? extent - end * 1e-15D : extent;
     }
 
     internal static bool TryCreateShapeClipPath(OfficeShape shape, out OfficeClipPath? clipPath) {
