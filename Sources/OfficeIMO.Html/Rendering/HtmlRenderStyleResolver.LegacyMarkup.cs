@@ -88,6 +88,13 @@ internal sealed partial class HtmlRenderStyleResolver {
         return false;
     }
 
+    private static bool IsInsideList(IElement element) {
+        for (IElement? ancestor = element.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
+            if (ancestor.LocalName is "ul" or "ol" or "menu" or "dir" or "dl") return true;
+        }
+        return false;
+    }
+
     // Sibling navigation searches the parent's child list on every step, so each parent is walked once.
     private (INode? First, INode? Last) GetSubstantialChildEdges(IElement parent) {
         if (_substantialChildEdges.TryGetValue(parent, out (INode? First, INode? Last) edges)) return edges;

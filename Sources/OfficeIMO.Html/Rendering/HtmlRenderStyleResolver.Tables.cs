@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.TableVerticalAlignment = computed.IsInheritedValue("vertical-align")
             ? parent?.TableVerticalAlignment ?? "baseline"
             : alignment.Length == 0 || computed.IsResetValue("vertical-align") ? "baseline" : alignment;
-        if (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser
+        if ((_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || _options.UsesBrowserBlockSpacing)
             && !HasAuthoredValue(computed, "vertical-align")) {
             // HTML row groups default to middle; rows and cells inherit the
             // group or row value through their user-agent declarations.

@@ -57,7 +57,7 @@ internal static partial class HtmlPdfRenderedConverter {
     /// <summary>Applies PDF font and resource policy to image and display-list requests.</summary>
     internal static HtmlRenderOptions PrepareNonPdfOptions(HtmlRenderRequest request) {
         HtmlRenderOptions source = request.Options;
-        var options = new HtmlPdfExportOptions(source);
+        var options = new HtmlPdfExportOptions(source) { UsesBrowserBlockSpacing = false };
         bool preserveHtmlResourcePolicy = source is not HtmlPdfExportOptions pdfSource || pdfSource.PreservesHtmlResourcePolicy;
         if (preserveHtmlResourcePolicy) {
             // Retained EPUB, email and site-bundle resolvers already enforce their
