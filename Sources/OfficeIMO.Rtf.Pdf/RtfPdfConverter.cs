@@ -67,7 +67,7 @@ internal static partial class RtfPdfConverter {
         for (int index = 0; index < document.Sections.Count; index++) {
             RtfSection section = document.Sections[index];
             if (index == 0) {
-                RenderSectionBlocks(document, section, pdf, options, state);
+                RenderSectionBlocks(document, section, pdf, options, state, currentPageOptions);
                 continue;
             }
 
@@ -93,7 +93,7 @@ internal static partial class RtfPdfConverter {
                 PdfCore.PdfCreateOptions previousFontOptions = state.FontOptions;
                 state.FontOptions = page.Options;
                 try {
-                    RenderSectionBlocks(document, section, pdf, options, state);
+                    RenderSectionBlocks(document, section, pdf, options, state, page.Options);
                     while (index + 1 < document.Sections.Count && !StartsNewPdfPage(document.Sections[index + 1].BreakKind)) {
                         index++;
                         RenderContinuousSectionBlocks(document, document.Sections[index], index, pdf, options, state, pdfOptions,

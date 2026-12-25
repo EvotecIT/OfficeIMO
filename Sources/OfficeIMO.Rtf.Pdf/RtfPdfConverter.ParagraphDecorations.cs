@@ -27,7 +27,8 @@ internal static partial class RtfPdfConverter {
         bool joinsPrevious = before != null && !paragraph.PageBreakBefore && SharesFrame(document, before, paragraph);
         bool joinsNext = after != null && !after.PageBreakBefore && SharesFrame(document, paragraph, after);
         double spacingBefore = style.SpacingBefore?.ToPoints() ?? 0D;
-        double spacingAfter = style.SpacingAfter?.ToPoints() ?? 0D;
+        // Automatic spacing follows the line height, which only the engine would settle for a plain paragraph.
+        double spacingAfter = style.SpacingAfter?.ToPoints() ?? PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions);
         double leftInset = style.IndentStart.ToPoints() + Math.Min(style.FirstLineIndent.ToPoints(), 0D);
         double rightInset = style.IndentEnd.ToPoints();
         var panel = new PdfCore.PdfPanelStyle {

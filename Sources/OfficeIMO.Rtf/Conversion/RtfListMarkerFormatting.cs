@@ -15,8 +15,8 @@ internal static class RtfListMarkerFormatting {
             fontId = paragraph.ListText.Inlines.OfType<RtfRun>().FirstOrDefault(static run => run.Text.Trim().Length > 0)?.FontId ?? fontId;
         string? family = fontId.HasValue ? document.Fonts.FirstOrDefault(font => font.Id == fontId.Value)?.Name : null;
         (string text, bool useTextFont) = OfficeTextListMarkerNormalizer.Normalize(marker.Text, family);
-        if (level.CapsStyle == RtfCapsStyle.Caps || level.CapsStyle == RtfCapsStyle.None && paragraphFormat.CapsStyle == RtfCapsStyle.Caps)
-            text = text.ToUpperInvariant();
+        RtfCapsStyle caps = level.CapsStyle == RtfCapsStyle.None ? paragraphFormat.CapsStyle : level.CapsStyle;
+        if (caps == RtfCapsStyle.Caps) text = text.ToUpperInvariant();
         return new RtfRun(text) {
             FontId = useTextFont || !fontId.HasValue ? paragraphFormat.FontId : fontId,
             FontSize = level.FontSize ?? paragraphFormat.FontSize,
@@ -25,7 +25,8 @@ internal static class RtfListMarkerFormatting {
             Bold = level.DirectBold ?? paragraphFormat.Bold,
             Italic = level.DirectItalic ?? paragraphFormat.Italic,
             UnderlineStyle = level.DirectUnderlineStyle ?? OfficeTextDecorationStyle.None,
-            Strikethrough = level.Strikethrough
+            StrikethroughStyle = level.StrikethroughStyle,
+            CapsStyle = caps == RtfCapsStyle.SmallCaps ? caps : RtfCapsStyle.None
         };
     }
 }

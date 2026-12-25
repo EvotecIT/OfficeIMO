@@ -142,6 +142,9 @@ internal static partial class RtfSemanticReader {
                         case "fi":
                             firstLineIndent = control.Parameter;
                             break;
+                        case "plain":
+                            markerFormat = new RtfRun(string.Empty);
+                            break;
                         default:
                             ApplyListMarkerFormat(control, markerFormat);
                             break;

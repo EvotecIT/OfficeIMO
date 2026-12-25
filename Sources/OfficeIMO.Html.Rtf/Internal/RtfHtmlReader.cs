@@ -37,6 +37,8 @@ internal static partial class RtfHtmlReader {
         private int _preformatted;
         private int _tableHead;
         private int _tableColumnIndex;
+        // How many more columns of the HTML grid than RTF cells the current row has used so far.
+        private int _tableColumnSurplus;
         private int _nextListId = 1;
         private OfficeAlignment? _cellTextAlignment;
         private bool _pageBreakAfterParagraph;

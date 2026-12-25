@@ -225,7 +225,8 @@ public static partial class WordRtfConverterExtensions {
         level.MarkerFormat.DirectBold = formatting.Bold;
         level.MarkerFormat.DirectItalic = formatting.Italic;
         level.MarkerFormat.DirectUnderlineStyle = formatting.UnderlineStyle;
-        if (marker.ModelChild("strike") is { Exists: true } strike && strike.IsOn()) level.MarkerFormat.StrikethroughStyle = OfficeTextDecorationStyle.Single;
+        if (marker.ModelChild("dstrike") is { Exists: true } doubleStrike && doubleStrike.IsOn()) level.MarkerFormat.StrikethroughStyle = OfficeTextDecorationStyle.Double;
+        else if (marker.ModelChild("strike") is { Exists: true } strike && strike.IsOn()) level.MarkerFormat.StrikethroughStyle = OfficeTextDecorationStyle.Single;
         if (marker.ModelChild("caps") is { Exists: true } caps && caps.IsOn()) level.MarkerFormat.CapsStyle = RtfCapsStyle.Caps;
         else if (marker.ModelChild("smallCaps") is { Exists: true } smallCaps && smallCaps.IsOn()) level.MarkerFormat.CapsStyle = RtfCapsStyle.SmallCaps;
         return level;
@@ -382,13 +383,16 @@ public static partial class WordRtfConverterExtensions {
             ToWordShadingPercent(source.ShadingPatternPercent) ?? ToWordShadingPattern(source.ShadingPattern));
         if (source.TopBorder.HasAnyValue || source.LeftBorder.HasAnyValue || source.BottomBorder.HasAnyValue || source.RightBorder.HasAnyValue) {
             OfficeXmlNode borders = paragraph.AddOrdered(WordXml.W, "pBdr", WPPrView.Order);
-            AppendBorder("top", source.TopBorder);
-            AppendBorder("left", source.LeftBorder);
-            AppendBorder("bottom", source.BottomBorder);
-            AppendBorder("right", source.RightBorder);
+            // Word replaces a whole side, so a side that states only its colour or width takes the rest from the parent style.
+            RtfParagraph effective = document.GetParagraphFormatting(new RtfParagraph { StyleId = source.Id });
+            AppendBorder("top", source.TopBorder, effective.TopBorder);
+            AppendBorder("left", source.LeftBorder, effective.LeftBorder);
+            AppendBorder("bottom", source.BottomBorder, effective.BottomBorder);
+            AppendBorder("right", source.RightBorder, effective.RightBorder);
+            if (!borders.HasChildren()) borders.Remove();
 
-            void AppendBorder(string side, RtfParagraphBorder border) {
-                if (!border.HasAnyValue) return;
+            void AppendBorder(string side, RtfParagraphBorder authored, RtfParagraphBorder border) {
+                if (!authored.HasAnyValue || !border.DirectStyle.HasValue) return;
                 OfficeXmlNode node = borders.CreateElement(WordXml.W, side);
                 WriteBorder(node, border.Style, border.WidthTwips, border.ColorIndex, document);
                 if (border.Space is { } space) node.SetAttribute(WordXml.W, "space", Math.Min(31D, Math.Max(0D, Math.Round(space.ToPoints()))).ToString(CultureInfo.InvariantCulture));

@@ -155,6 +155,49 @@ public class RtfFormattingConversionTests {
         Assert.Empty(word.ValidateDocument());
     }
 
+    [Fact]
+    public void OrdinalWordsKeepTheTensOfTheirNumber() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\*\listtable{\list{\listlevel\levelnfc7\levelstartat21{\leveltext\'01\'00;}{\levelnumbers\'01;}}\listid1}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\pard\ls1\ilvl0 Item\par}");
+
+        Assert.Contains("Twenty-first", document.ToHtml(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AppendingADocumentLeavesTheMarkersOfTheSourceAlone() {
+        RtfDocument source = RtfDocument.Parse(Lists);
+        RtfDocument target = RtfDocument.Parse(@"{\rtf1\ansi{\fonttbl{\f0 Georgia;}{\f1 Verdana;}}{\colortbl;\red1\green2\blue3;}\pard Text\par}");
+        string before = source.ToRtf();
+
+        target.AppendDocument(source);
+
+        Assert.Equal(before, source.ToRtf());
+        Assert.Equal(192, target.GetColor(target.ListDefinitions[0].Levels[0].MarkerFormat.ForegroundColorIndex!.Value)!.Red);
+    }
+
+    [Fact]
+    public void MergedCellsBesideWideCellsKeepTheirEdgesThroughHtml() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\trowd\cellx2000\clvmgf\cellx3000\intbl Wide\cell Tall\cell\row
+\trowd\cellx1000\cellx2000\clvmrg\cellx3000\intbl A\cell B\cell\cell\row\pard\par}");
+
+        RtfTable table = Assert.Single(HtmlConversionDocument.Parse(document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile())).ToRtf().Blocks.OfType<RtfTable>());
+
+        Assert.Equal(new int?[] { 2000, 3000 }, table.Rows[0].Cells.Select(cell => cell.RightBoundaryTwips));
+        Assert.Equal(new int?[] { 1000, 2000, 3000 }, table.Rows[1].Cells.Select(cell => cell.RightBoundaryTwips));
+        Assert.Equal(RtfTableCellMerge.Continue, table.Rows[1].Cells[2].VerticalMerge);
+    }
+
+    [Theory]
+    [InlineData(@"\trowd\trleft9360\cellx10080\intbl X\cell\row\pard\par")]
+    [InlineData(@"\cols2\colno1\colw3000\colsr480\colno2\colw6400\pard X\par")]
+    public void GeometryWiderThanThePageStillExportsToPdf(string body) {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw12240\paperh15840\margl1440\margr1440" + body + "}");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
+
+        Assert.Contains(pdf.GetPage(1).Letters, letter => letter.Value == "X");
+    }
+
     private static RtfPdfExportOptions PortableOptions() => new() {
         PdfOptions = new PdfCore.PdfCreateOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),

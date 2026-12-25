@@ -54,8 +54,10 @@ internal static partial class RtfHtmlWriter {
         var style = new StringBuilder();
         if (format.Bold) style.Append(";font-weight:bold");
         if (format.Italic) style.Append(";font-style:italic");
-        if (format.UnderlineStyle != OfficeTextDecorationStyle.None) style.Append(";text-decoration:underline");
-        else if (format.Strikethrough) style.Append(";text-decoration:line-through");
+        bool underline = format.UnderlineStyle != OfficeTextDecorationStyle.None;
+        if (underline || format.Strikethrough)
+            style.Append(";text-decoration:").Append(!format.Strikethrough ? "underline" : underline ? "underline line-through" : "line-through");
+        if (format.CapsStyle == RtfCapsStyle.SmallCaps) style.Append(";font-variant:small-caps");
         if (TryGetFont(document, format.FontId, out RtfFont? font)) style.Append(";font-family:").Append(FormatFontFamily(font!.Name));
         if (format.FontSizePoints.HasValue) style.Append(";font-size:").Append(FormatPoints(format.FontSizePoints.Value)).Append("pt");
         if (TryGetColor(document, format.ForegroundColorIndex, out RtfColor? color)) style.Append(";color:").Append(FormatColor(color!));
@@ -69,7 +71,8 @@ internal static partial class RtfHtmlWriter {
         if (!marker.IsNumberFormatSupported || (level.NumberFormatN ?? level.NumberFormat) is not (null or >= 0 and <= 4 or 23)) return true;
         if (!marker.Formatting.IsDefined && paragraph.ListText != null) return true;
         RtfRun own = level.MarkerFormat;
-        if (own.DirectBold == true || own.DirectItalic == true || own.UnderlineStyle != OfficeTextDecorationStyle.None || own.Strikethrough ||
+        if (own.FontId.HasValue && level.Kind != RtfListKind.Bullet || own.FontSize.HasValue || own.CapsStyle != RtfCapsStyle.None ||
+            own.DirectBold == true || own.DirectItalic == true || own.UnderlineStyle != OfficeTextDecorationStyle.None || own.Strikethrough ||
             own.ForegroundColorIndex is > 0 || own.HighlightColorIndex is > 0) return true;
         if (level.Kind == RtfListKind.Bullet) return level.Text != null && format.Text != "\u2022";
         string defaultText = "%" + (marker.Formatting.LevelIndex + 1).ToString(CultureInfo.InvariantCulture) + ".";

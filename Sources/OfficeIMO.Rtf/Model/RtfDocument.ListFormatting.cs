@@ -28,7 +28,8 @@ public sealed partial class RtfDocument {
             ? new RtfListLevel(levelIndex, kind)
             : new RtfCloneContext().Clone(source)!;
         if (source == null && paragraph.LegacyNumbering.HasAnyValue) {
-            RtfLegacyNumbering legacy = paragraph.LegacyNumbering;
+            RtfLegacyNumbering legacy = new RtfCloneContext().Clone(paragraph.LegacyNumbering)!;
+            ((IRtfColorElement)legacy).BindColors(this);
             level.NumberFormat = legacy.NumberStyle switch {
                 RtfLegacyNumberingStyle.UpperRoman => 1, RtfLegacyNumberingStyle.LowerRoman => 2,
                 RtfLegacyNumberingStyle.UpperLetter => 3, RtfLegacyNumberingStyle.LowerLetter => 4,

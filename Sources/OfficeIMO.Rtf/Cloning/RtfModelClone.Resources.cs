@@ -89,6 +89,7 @@ public sealed partial class RtfListLevel : IRtfCloneable {
     object IRtfCloneable.CloneModel(RtfCloneContext context) {
         var clone = (RtfListLevel)MemberwiseClone();
         context.Register(this, clone);
+        clone.MarkerFormat = context.Clone(MarkerFormat)!;
         return clone;
     }
 }

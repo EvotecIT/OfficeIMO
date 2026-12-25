@@ -101,11 +101,11 @@ public sealed class RtfListNumbering {
         if (ordinal) {
             int start = Math.Max(words.LastIndexOf(' '), words.LastIndexOf('-')) + 1;
             string last = words.Substring(start);
-            words = words.Substring(0, start) + last switch {
+            words = words.Substring(0, start) + (last switch {
                 "one" => "first", "two" => "second", "three" => "third", "five" => "fifth",
                 "eight" => "eighth", "nine" => "ninth", "twelve" => "twelfth",
                 _ => last.EndsWith("y", StringComparison.Ordinal) ? last.Substring(0, last.Length - 1) + "ieth" : last + "th"
-            };
+            });
         }
         return char.ToUpperInvariant(words[0]) + words.Substring(1);
 

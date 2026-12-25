@@ -38,7 +38,8 @@ internal static partial class RtfPdfConverter {
             RtfConversionAction.Flattened, new Dictionary<string, string> { ["Properties"] = string.Join(",", differences) });
     }
 
-    private static void RenderSectionBlocks(RtfDocument document, RtfSection section, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
+    private static void RenderSectionBlocks(RtfDocument document, RtfSection section, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state,
+        PdfCore.PdfCreateOptions pageOptions) {
         // A section terminator owns an implicit paragraph even when an
         // authored model has no explicit body blocks. Active body paragraph
         // controls cross section boundaries; the first uses normal parsed
@@ -52,10 +53,15 @@ internal static partial class RtfPdfConverter {
             return;
         }
         IReadOnlyList<PdfCore.PdfFlowColumn>? definitions = GetColumnDefinitions(section, count);
-        if (section.Columns.Count > 0 && definitions == null || count > 12 || section.ColumnSpaceTwips < 0 ||
+        // Columns wider than the page area cannot be laid out side by side.
+        double pageWidth = pageOptions.PageSetup.Size.Width.ToPoints() - pageOptions.PageSetup.Margins.Left.ToPoints() - pageOptions.PageSetup.Margins.Right.ToPoints();
+        double usedWidth = definitions == null ? RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720) * (count - 1)
+            : section.Columns.Take(count).Select((column, index) => column.WidthTwips!.Value + (index + 1 < count ? column.SpaceAfterTwips ?? 0 : 0)).Sum(RtfPdfMapping.TwipsToPoints);
+        bool fits = definitions == null ? usedWidth < pageWidth - 1D : usedWidth <= pageWidth + 0.001D;
+        if (section.Columns.Count > 0 && definitions == null || !fits || count > 12 || section.ColumnSpaceTwips < 0 ||
             (section.Direction ?? document.Settings.Direction) == RtfTextDirection.RightToLeft) {
             AddConversionWarning(options, "SectionColumnsFlattened", "Section/Columns",
-                "Right-to-left RTF section columns, or columns without usable widths, were flattened to ordinary flow.", RtfConversionAction.Flattened);
+                "Right-to-left RTF section columns, or columns without usable widths or wider than the page, were flattened to ordinary flow.", RtfConversionAction.Flattened);
             RenderBlocks(document, blocks, pdf, options, state);
             return;
         }

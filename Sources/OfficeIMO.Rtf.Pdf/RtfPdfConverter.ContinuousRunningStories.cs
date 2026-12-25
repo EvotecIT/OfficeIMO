@@ -19,7 +19,7 @@ internal static partial class RtfPdfConverter {
         } else {
             ReportContinuousSectionSettings(document, section, currentPageSection, currentPageOptions, defaults, options);
         }
-        RenderSectionBlocks(document, section, pdf, options, state);
+        RenderSectionBlocks(document, section, pdf, options, state, currentPageOptions);
     }
 
     // Keep this admission separate from the established continuous-column

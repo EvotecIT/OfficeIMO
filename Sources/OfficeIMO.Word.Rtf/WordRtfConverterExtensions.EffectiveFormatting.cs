@@ -46,10 +46,10 @@ public static partial class WordRtfConverterExtensions {
                 _ => RtfCapsStyle.None
             };
         }
-        if (IsInherited("outline")) destination.Outline = First(styles, "outline").IsOn();
-        if (IsInherited("shadow")) destination.Shadow = First(styles, "shadow").IsOn();
-        if (IsInherited("emboss")) destination.Emboss = First(styles, "emboss").IsOn();
-        if (IsInherited("imprint")) destination.Imprint = First(styles, "imprint").IsOn();
+        if (IsInherited("outline")) destination.Outline = First(all, "outline").IsOn();
+        if (IsInherited("shadow")) destination.Shadow = First(all, "shadow").IsOn();
+        if (IsInherited("emboss")) destination.Emboss = First(all, "emboss").IsOn();
+        if (IsInherited("imprint")) destination.Imprint = First(all, "imprint").IsOn();
         if (IsInherited("spacing")) destination.CharacterSpacingTwips = NonZero(ParseInt(First(all, "spacing").WVal()));
         if (IsInherited("position")) destination.CharacterOffsetHalfPoints = NonZero(ParseInt(First(all, "position").WVal()));
         if (IsInherited("w") && ParseInt(First(all, "w").WVal()) is int scale && scale != 100) destination.CharacterScalePercent = scale;
