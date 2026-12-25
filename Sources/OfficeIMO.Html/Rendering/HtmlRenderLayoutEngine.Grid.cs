@@ -253,7 +253,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), outerHeight);
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
-            sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight));
+            sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight)
+                .Concat(AddedContainerHeight(contentY, contentHeight, naturalContentHeight, items.Select(item =>
+                    (item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY, item.Item.Style.AutoHeightLayoutStretch)))));
         // Other unprojected items do not lend repeat reservations to this shared
         // cursor. Keep those table arrangements on their discrete fallback.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers

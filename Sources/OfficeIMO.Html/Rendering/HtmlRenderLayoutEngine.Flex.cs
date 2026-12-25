@@ -99,11 +99,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double rowGap = lines.Count > 1 ? style.RowGap : 0D;
         double naturalCrossSize = lines.Sum(line => line.CrossSize) + rowGap * Math.Max(0, lines.Count - 1);
-        double crossSize = ResolveFlexCrossSize(style, naturalCrossSize);
+        double crossSize = ResolveFlexCrossSize(style, naturalCrossSize, boxWidth);
         ResolveFlexLineOffsets(lines, style, crossSize, rowGap, HtmlRenderStyleResolver.DescribeSource(element));
         foreach (FlexLine line in lines) {
             StretchFlexItems(line.Items, style, line.CrossSize, depth);
-            ResolveFlexMainOffsets(line.Items, style, contentWidth, gap, style.FlexDirection == "row-reverse", vertical: false, source: HtmlRenderStyleResolver.DescribeSource(element));
+            ResolveFlexMainOffsets(line.Items, style, contentWidth, gap, (style.FlexDirection == "row-reverse") != IsRightToLeft(style), vertical: false, source: HtmlRenderStyleResolver.DescribeSource(element));
             foreach (FlexItem item in line.Items) {
                 item.CrossOffset = ResolveFlexCrossOffset(item, style, line.CrossSize);
             }
@@ -128,12 +128,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageBoundary.Value.Shift(contentYForBoundary + line.CrossOffset + item.CrossOffset));
                     }
                     line.CrossSize = line.Items.Count == 0 ? 0D : ResolveRowFlexLineCrossSize(line.Items, style);
+                    if (style.FlexWrap == "nowrap") line.CrossSize = ResolveFlexCrossSize(style, line.CrossSize, boxWidth);
                     RestretchRowFlexSiblings(line.Items, style, line.CrossSize, depth,
                         pageBoundary.Value.Shift(contentYForBoundary + line.CrossOffset));
                     line.CrossSize = line.Items.Count == 0 ? 0D : ResolveRowFlexLineCrossSize(line.Items, style);
                 }
                 naturalCrossSize = lines.Sum(line => line.CrossSize) + rowGap * Math.Max(0, lines.Count - 1);
-                crossSize = ResolveFlexCrossSize(style, naturalCrossSize);
+                crossSize = ResolveFlexCrossSize(style, naturalCrossSize, boxWidth);
                 ResolveFlexLineOffsets(lines, style, crossSize, rowGap, HtmlRenderStyleResolver.DescribeSource(element));
                 foreach (FlexLine line in lines) {
                     foreach (FlexItem item in line.Items) item.CrossOffset = ResolveFlexCrossOffset(item, style, line.CrossSize);
@@ -160,7 +161,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             for (int item = 0; item < projectedItems.Count; item++) lines[0].Items[item].Block = projectedItems[item];
             lines[0].CrossSize = projectedItems.Max(item => item.Height);
             naturalCrossSize = lines[0].CrossSize;
-            crossSize = ResolveFlexCrossSize(style, naturalCrossSize);
+            crossSize = ResolveFlexCrossSize(style, naturalCrossSize, boxWidth);
             ResolveFlexLineOffsets(lines, style, crossSize, rowGap, HtmlRenderStyleResolver.DescribeSource(element));
         }
 
@@ -169,7 +170,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && TryAlignPagedRowFlexItems(lines[0], pageBoundary.Value.Shift(
                 style.MarginTop + style.BorderTopWidth + style.PaddingTop + lines[0].CrossOffset))) {
             naturalCrossSize = lines[0].CrossSize;
-            crossSize = ResolveFlexCrossSize(style, naturalCrossSize);
+            crossSize = ResolveFlexCrossSize(style, naturalCrossSize, boxWidth);
             ResolveFlexLineOffsets(lines, style, crossSize, rowGap, HtmlRenderStyleResolver.DescribeSource(element));
             _pagedFlexAlignedInRelayout = true;
         }
@@ -313,7 +314,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
-            itemPaintLayers.Select(layer => (layer.Block, layer.Y)), pagedPaintExtent);
+            itemPaintLayers.Select(layer => (layer.Block, layer.Y)), pagedPaintExtent,
+            itemPaintLayers.SelectMany(layer => layer.Block.SafeBreakRanges.Select(range => range.Translate(layer.Y)))
+                .Concat(AddedContainerHeight(contentY, crossSize, naturalCrossSize, lines.SelectMany(line => line.Items.Select(item =>
+                    (item.Block!, contentY + line.CrossOffset + item.CrossOffset, item.Style.AutoHeightLayoutStretch))))));
         // Only the selected item can lend repeated groups to the shared cursor.
         // Preserve the discrete fallback for other repeated-table arrangements.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers
@@ -352,7 +356,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             forcedBreaks: forcedBreaks,
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges) {
-            FirstItemBaseline = ResolveFirstItemBaseline(lines.OrderBy(line => line.CrossOffset).Take(1).SelectMany(line => line.Items.OrderBy(item => item.MainOffset).Select(item =>
+            FirstItemBaseline = ResolveFirstItemBaseline(lines.OrderBy(line => line.CrossOffset).Take(1).SelectMany(line => line.Items.OrderBy(item => IsRightToLeft(style) ? -item.MainOffset : item.MainOffset).Select(item =>
                 (item, item.Block!, contentY + line.CrossOffset + item.CrossOffset))), style)
         };
         if (_options.Mode == HtmlRenderMode.Paged) {
@@ -451,12 +455,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return Math.Max(insets + margins, Math.Max(minimum, Math.Min(maximum, Math.Max(0D, value))));
     }
 
-    private static double ResolveFlexCrossSize(HtmlRenderBoxStyle style, double naturalCrossSize) {
-        if (!style.ExplicitHeight.HasValue) return naturalCrossSize;
-        return style.BorderBox
-            ? Math.Max(0D, style.ExplicitHeight.Value - style.VerticalInsets)
-            : style.ExplicitHeight.Value;
-    }
+    /// <summary>The content height of a row container, which its height limits can raise above or cut below its lines.</summary>
+    private static double ResolveFlexCrossSize(HtmlRenderBoxStyle style, double naturalCrossSize, double boxWidth) =>
+        style.ExplicitHeight.HasValue || style.MinHeight.HasValue || style.MaxHeight.HasValue || style.AspectRatio.HasValue
+            ? Math.Max(0D, ResolveBoxHeight(naturalCrossSize, boxWidth, style) - style.VerticalInsets)
+            : naturalCrossSize;
+
+    private static bool IsRightToLeft(HtmlRenderBoxStyle style) => string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+
+    // The offsets of a row are measured from its left or right edge, while start and end follow the writing direction.
+    private static string ResolveRowJustification(HtmlRenderBoxStyle style) => !IsRightToLeft(style) ? style.JustifyContent
+        : style.JustifyContent switch { "start" => "right", "end" => "left", _ => style.JustifyContent };
 
     /// <summary>Stretch allocations retain their source height; start-aligned flows use their projected cross extent.</summary>
     private double ResolveRowFlexLineCrossSize(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle containerStyle) {
@@ -528,7 +537,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
-        ResolveJustification(style.JustifyContent, items.Count, remaining, gap, reverse, source, out double start, out double between);
+        ResolveJustification(vertical ? style.JustifyContent : ResolveRowJustification(style), items.Count, remaining, gap, reverse, source, out double start, out double between);
         double cursor = start;
         foreach (FlexItem item in items) {
             item.MainOffset = reverse ? availableMainSize - cursor - item.MainSize : cursor;

@@ -223,7 +223,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool rightToLeft = string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
         PositionedPoint staticPoint = parentStyle.Display switch {
             "flex" or "inline-flex" => ResolveFlexStaticPoint(style, block, containingWidth, containingHeight, parentStyle,
-                HtmlRenderStyleResolver.DescribeSource(element), rightToLeft),
+                HtmlRenderStyleResolver.DescribeSource(element)),
             "grid" or "inline-grid" => ResolveGridStaticPoint(style, block, containingWidth, containingHeight, parentStyle, rightToLeft: rightToLeft),
             _ => new PositionedPoint(rightToLeft ? containingWidth - parentStyle.PaddingRight - block.Width : parentStyle.PaddingLeft, parentStyle.PaddingTop)
         };

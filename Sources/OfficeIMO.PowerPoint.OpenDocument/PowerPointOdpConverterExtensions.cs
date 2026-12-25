@@ -89,7 +89,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 targetSlide.SuppressInheritedBackground();
             if (MapTransition(sourceSlide.Transition, targetSlide)) transitions++;
 
-            foreach (PowerPointShape shape in sourceSlide.Shapes.OrderBy(item => item.DrawingOrder)) {
+            foreach (PowerPointShape shape in sourceSlide.ShownTopLevelShapes) {
                 if (shape is PowerPointMedia) unsupportedShapes++;
                 if (shape is PowerPointTextBox textBox) {
                     OdpTextBox converted = targetSlide.AddTextBox(ToOdfRect(textBox), null, textBox.Name);
@@ -170,7 +170,7 @@ public static partial class PowerPointOdpConverterExtensions {
             if (effective.IncludeSpeakerNotes && sourceSlide.HasSpeakerNotes) {
                 IReadOnlyList<PowerPointParagraph> noteParagraphs = sourceSlide.Notes.Paragraphs;
                 if (noteParagraphs.Any(paragraph => paragraph.Text.Length > 0
-                    || paragraph.InlineNodes.Any(node =>
+                    || paragraph.ShownInlineNodes.Any(node =>
                         node.Kind != PowerPointParagraphInlineKind.Run || node.Text.Length > 0))) {
                     OdpNotes convertedNotes = targetSlide.GetOrCreateSpeakerNotes();
                     CopyPowerPointParagraphsToOdp(noteParagraphs,
@@ -212,6 +212,8 @@ public static partial class PowerPointOdpConverterExtensions {
             "List text is retained as paragraphs; PowerPoint bullet and numbering definitions are not translated.");
         if (textState.Fields > 0) report.Add("paragraph-fields", OdfConversionMappingStatus.Approximated,
             textState.Fields, "PowerPoint dynamic fields retain their displayed text but not their update semantics.");
+        if (textState.Equations > 0) report.Add("equations", OdfConversionMappingStatus.Approximated,
+            textState.Equations, "Equations are written as text on one line.");
         if (textState.ApproximatedAlignments > 0) report.Add("paragraph-alignments",
             OdfConversionMappingStatus.Approximated, textState.ApproximatedAlignments,
             "PowerPoint distributed and low-justification variants are represented as ODF justification.");

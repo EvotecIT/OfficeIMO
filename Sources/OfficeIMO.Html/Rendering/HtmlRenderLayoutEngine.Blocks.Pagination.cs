@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void AppendConstrainedBlockAllocationTail(HtmlRenderBoxStyle style, bool ownsAllocationTail, double boxHeight,
         double contentY, double contentHeight, IReadOnlyList<FlowPaintLayer> children,
         ICollection<HtmlRenderBreakRange> ranges, double fullPageHeight) {
-        if (_options.Mode != HtmlRenderMode.Paged || !ownsAllocationTail || boxHeight <= fullPageHeight + 0.0001D) return;
+        if (_options.Mode != HtmlRenderMode.Paged || !ownsAllocationTail) return;
         double boxEnd = style.MarginTop + boxHeight;
         double contentEnd = contentY + Math.Max(0D, contentHeight);
         if (boxEnd <= contentEnd + 0.0001D) return;
@@ -41,7 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || style.MaxHeight.HasValue && boxHeight < contentHeight + style.VerticalInsets - 0.0001D
             || style.MinHeight is > 0D && boxHeight > contentHeight + style.VerticalInsets + 0.0001D);
 
-    private static HtmlRenderAvoidBreakRange? ResolveTrailingBoxKeepRange(HtmlRenderBoxStyle style,
+    private HtmlRenderAvoidBreakRange? ResolveTrailingBoxKeepRange(HtmlRenderBoxStyle style,
         double contentHeight, double outerHeight, double contentY, IEnumerable<double> breakOffsets,
         IEnumerable<HtmlInlineBreakProgress> progress) {
         if (style.ExplicitHeight.HasValue && !style.AutoHeightLayoutStretch || contentHeight <= 0.0001D
@@ -56,7 +56,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double finalContentStart = breakOffsets.Where(offset => offset < finalContentEnd - 0.0001D)
             .DefaultIfEmpty(0D).Max();
         double trailingBoxEnd = outerHeight - style.MarginBottom - contentY;
-        return trailingBoxEnd > finalContentStart + 0.0001D
+        // A minimum height can put that decoration far below the last line, where it no longer belongs to it.
+        bool detached = style.MinHeight is > 0D && trailingBoxEnd - finalContentStart > _activePageGeometry.ContentHeight / 2D
+            && trailingBoxEnd - finalContentEnd > style.PaddingBottom + style.BorderBottomWidth + 0.0001D;
+        return trailingBoxEnd > finalContentStart + 0.0001D && !detached
             ? new HtmlRenderAvoidBreakRange(finalContentStart, trailingBoxEnd)
             : null;
     }

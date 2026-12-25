@@ -96,7 +96,12 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             for (int index = 0; index < presentation.Slides.Count; index++) {
                 PowerPointSlide slide = presentation.Slides[index]; string root = GoogleWorkspaceCheckpointFormat.Format($"slide/{index + 1}");
                 PowerPointSlideBackground background = slide.GetBackground(); result[root] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{slide.Hidden}|{BackgroundFingerprint(background)}"));
-                foreach (PowerPointShape shape in slide.Shapes.OrderBy(shape => shape.DrawingOrder)) {
+                // Slides has no alternate content, so a slide with it is keyed by the place each shape has after the export.
+                IReadOnlyList<PowerPointShape> shapes = slide.ShownTopLevelShapes;
+                bool wrapped = shapes.Any(shape => shape.IsNestedOnSlide);
+                for (int position = 0; position < shapes.Count; position++) {
+                    PowerPointShape shape = shapes[position];
+                    string key = GoogleWorkspaceCheckpointFormat.Format($"element/{(wrapped ? position : shape.DrawingOrder)}");
                     string text = shape is PowerPointTextBox box ? ProjectedText(box.Paragraphs, box.TextListStyleElement, box.TextMasterStyleElement)
                         : shape is PowerPointTable table ? string.Join("|", table.Rows.SelectMany((row, rowIndex) => row.Cells.Select((cell, columnIndex) =>
                             ProjectedText(cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement,
@@ -112,7 +117,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         ? GoogleWorkspaceCheckpointFormat.Format($"{image.ContentType}|{Hash(image.ToBytes())}|{image.Crop.Left}|{image.Crop.Top}|{image.Crop.Right}|{image.Crop.Bottom}")
                         : string.Empty;
                     string shapeStyle = GoogleWorkspaceCheckpointFormat.Format($"{shape.FillColor}|{shape.FillOpacity}|{shape.StrokeColor}|{shape.StrokeWidth?.ToPoints()}");
-                    result[GoogleWorkspaceCheckpointFormat.Format($"{root}/element/{shape.DrawingOrder}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{shape.ShapeContentType}|{shape.Name}|{shape.Left.ToPoints()}|{shape.Top.ToPoints()}|{shape.Width.ToPoints()}|{shape.Height.ToPoints()}|{shape.Rotation}|{shape.HorizontalFlip}|{shape.VerticalFlip}|{geometry}|{text}|{textStyle}|{picture}|{shapeStyle}"));
+                    result[GoogleWorkspaceCheckpointFormat.Format($"{root}/{key}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{shape.ShapeContentType}|{shape.Name}|{shape.Left.ToPoints()}|{shape.Top.ToPoints()}|{shape.Width.ToPoints()}|{shape.Height.ToPoints()}|{shape.Rotation}|{shape.HorizontalFlip}|{shape.VerticalFlip}|{geometry}|{text}|{textStyle}|{picture}|{shapeStyle}"));
                 }
                 if (slide.Notes.TryGetExistingText(out string notes)) result[root + "/notes"] = Hash(notes);
             }
@@ -141,7 +146,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             OfficeXmlNode listStyle,
             OfficeXmlNode masterTextStyle,
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) => string.Join(
-                "\n", paragraphs.Select(paragraph => string.Concat(paragraph.InlineNodes.Select(node =>
+                "\n", paragraphs.Select(paragraph => string.Concat(paragraph.ShownInlineNodes.Select(node =>
                     GoogleSlidesBatchCompiler.GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles)))));
         private static void AppendParagraphFingerprint(
             StringBuilder result,
@@ -151,32 +156,50 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             AppendFingerprintValue(result, paragraphs.Count);
             foreach (PowerPointParagraph paragraph in paragraphs) {
-                AppendFingerprintValue(result, paragraph.InlineNodes.Count);
-                foreach (PowerPointParagraphInline node in paragraph.InlineNodes) {
+                var inlines = new List<(PowerPointParagraphInline Node, string Text, string Style, bool Equation)>();
+                foreach (PowerPointParagraphInline node in paragraph.ShownInlineNodes) {
+                    string text = GoogleSlidesBatchCompiler.GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles);
+                    string style = RunStyleFingerprint(node, paragraph, listStyle, masterTextStyle, tableTextStyles);
+                    // Google Slides joins the text of an equation with its neighbours of the same style.
+                    if (inlines.Count > 0 && inlines[inlines.Count - 1] is var last && (last.Equation || node.IsEquation)
+                        && node.Kind == PowerPointParagraphInlineKind.Run && last.Node.Kind == PowerPointParagraphInlineKind.Run && style == last.Style) {
+                        inlines[inlines.Count - 1] = (last.Node, last.Text + text, style, true);
+                    } else {
+                        inlines.Add((node, text, style, node.IsEquation));
+                    }
+                }
+                AppendFingerprintValue(result, inlines.Count);
+                foreach ((PowerPointParagraphInline node, string text, string style, _) in inlines) {
                     AppendFingerprintValue(result, node.Kind);
-                    AppendFingerprintValue(result, GoogleSlidesBatchCompiler.GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles));
+                    AppendFingerprintValue(result, text);
                     AppendFingerprintValue(result, node.FieldId);
                     AppendFingerprintValue(result, node.FieldType);
-                    if (node.Run == null) continue;
-                    PowerPointTextRun run = node.Run;
-                    GoogleSlidesBatchCompiler.EffectiveGoogleRunStyle effective =
-                        GoogleSlidesBatchCompiler.ResolveEffectiveRunStyle(run, paragraph, listStyle, masterTextStyle, tableTextStyles);
-                    AppendFingerprintValue(result, effective.Bold);
-                    AppendFingerprintValue(result, effective.Italic);
-                    AppendFingerprintValue(result, effective.Underline);
-                    AppendFingerprintValue(result, effective.Strikethrough);
-                    AppendFingerprintValue(result,
-                        effective.Capitalization == OfficeCapitalization.SmallCaps);
-                    AppendFingerprintValue(result,
-                        GoogleSlidesBatchCompiler.ToGoogleBaselineOffset(effective.BaselinePercent));
-                    AppendFingerprintValue(result, effective.FontSizePoints.HasValue
-                        ? (int?)Math.Round(effective.FontSizePoints.Value, MidpointRounding.AwayFromZero)
-                        : null);
-                    AppendFingerprintValue(result, effective.FontName);
-                    AppendFingerprintValue(result, GoogleSlidesBatchCompiler.NormalizeColorHex(effective.Color));
-                    AppendFingerprintValue(result, GoogleSlidesBatchCompiler.ToGoogleHyperlink(run.Hyperlink));
+                    result.Append(style);
                 }
             }
+        }
+        private static string RunStyleFingerprint(PowerPointParagraphInline node, PowerPointParagraph paragraph,
+            OfficeXmlNode listStyle, OfficeXmlNode masterTextStyle, IReadOnlyList<OfficeXmlNode>? tableTextStyles) {
+            if (node.Run == null && !node.IsEquation) return string.Empty;
+            var result = new StringBuilder();
+            GoogleSlidesBatchCompiler.EffectiveGoogleRunStyle effective = node.Run == null
+                ? GoogleSlidesBatchCompiler.ToGoogleRunStyle(PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, listStyle, masterTextStyle, tableTextStyles))
+                : GoogleSlidesBatchCompiler.ResolveEffectiveRunStyle(node.Run, paragraph, listStyle, masterTextStyle, tableTextStyles);
+            AppendFingerprintValue(result, effective.Bold);
+            AppendFingerprintValue(result, effective.Italic);
+            AppendFingerprintValue(result, effective.Underline);
+            AppendFingerprintValue(result, effective.Strikethrough);
+            AppendFingerprintValue(result,
+                effective.Capitalization == OfficeCapitalization.SmallCaps);
+            AppendFingerprintValue(result,
+                GoogleSlidesBatchCompiler.ToGoogleBaselineOffset(effective.BaselinePercent));
+            AppendFingerprintValue(result, effective.FontSizePoints.HasValue
+                ? (int?)Math.Round(effective.FontSizePoints.Value, MidpointRounding.AwayFromZero)
+                : null);
+            AppendFingerprintValue(result, effective.FontName);
+            AppendFingerprintValue(result, GoogleSlidesBatchCompiler.NormalizeColorHex(effective.Color));
+            AppendFingerprintValue(result, GoogleSlidesBatchCompiler.ToGoogleHyperlink(node.Run?.Hyperlink));
+            return result.ToString();
         }
         private static void AppendFingerprintValue(StringBuilder target, object? value) {
             string text = GoogleWorkspaceCheckpointFormat.Format($"{value}");
