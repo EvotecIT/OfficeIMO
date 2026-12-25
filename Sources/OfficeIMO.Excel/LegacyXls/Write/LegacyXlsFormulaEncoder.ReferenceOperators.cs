@@ -48,8 +48,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             using var stream = new MemoryStream();
             // PtgMemFunc goes in front of a reference that has to be worked out each time, because a function gives a part of it.
             if (isWhole && BiffNamedFunctions.EnumerateCalls(formulaText).Any()) {
+                int length = leftTokens.Length + rightTokens.Length + 1;
+                if (length > ushort.MaxValue) return false;
                 stream.WriteByte(0x29);
-                WriteUInt16(stream, checked((ushort)(leftTokens.Length + rightTokens.Length + 1)));
+                WriteUInt16(stream, (ushort)length);
             }
             stream.Write(leftTokens, 0, leftTokens.Length);
             stream.Write(rightTokens, 0, rightTokens.Length);
@@ -118,7 +120,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            return TryEncodeDefinedName(text, nameIndex, formulaSheetIndex, out tokens);
+            return TryEncodeDefinedName(text, nameIndex, formulaSheetIndex, out tokens)
+                || TryEncodeSheetDefinedName(text, nameIndex, formulaSheetIndex, out tokens);
         }
 
         private static bool ShouldPreserveReferenceParentheses(byte[] tokens) {

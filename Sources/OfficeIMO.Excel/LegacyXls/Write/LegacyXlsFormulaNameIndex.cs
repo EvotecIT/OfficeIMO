@@ -68,9 +68,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             oneBasedNameIndex = 0;
             int sheetIndex = SheetNameLookup.IndexOf(_externSheetTable.SheetNames, sheetName);
             // Conditional formatting and data validation can't hold such a reference either.
-            return sheetIndex >= 0 && _allowsAddInFunctions
-                && _localNames.TryGetValue(CreateLocalKey(sheetIndex, name), out oneBasedNameIndex)
-                && _externSheetTable.TryGetSheetIndex(sheetName, out externSheetIndex);
+            if (sheetIndex < 0 || !_allowsAddInFunctions || !_localNames.TryGetValue(CreateLocalKey(sheetIndex, name), out oneBasedNameIndex)) return false;
+            if (_externSheetTable.SheetNameReference is not ushort reference) return _externSheetTable.TryGetSheetIndex(sheetName, out externSheetIndex);
+            externSheetIndex = reference;
+            return true;
         }
 
         /// <summary>Gets a name of the workbook for a formula that states a sheet, unless a name of either sheet hides it.</summary>

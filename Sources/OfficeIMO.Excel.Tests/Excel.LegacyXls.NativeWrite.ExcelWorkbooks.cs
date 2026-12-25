@@ -345,6 +345,7 @@ namespace OfficeIMO.Tests {
         [InlineData("ISO.CEILING(4.3)", "ISO.CEILING(4.3)")]
         [InlineData("'O''Brien'!Rate*2", "'O''Brien'!Rate*2")]
         [InlineData("Last!Total*2", "Total*2")]
+        [InlineData("SUM('O''Brien'!Rate:INDEX(B1:B5,3))", "SUM('O''Brien'!Rate:INDEX(B1:B5,3))")]
         [InlineData("_xlfn.XMATCH(2,B1:B5)", "_xlfn.XMATCH(2,B1:B5)")]
         [InlineData("_xlfn.F.TEST(B1:B3,B2:B4)", "_xlfn.F.TEST(B1:B3,B2:B4)")]
         [InlineData("_xlfn.SUMIFS(B1:B5,B1:B5,\">1\")", "SUMIFS(B1:B5,B1:B5,\">1\")")]
@@ -355,6 +356,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet scoped = document.AddSheet("O'Brien");
             document.AddSheet("Last");
             document.SetNamedRange("Rate", "A1", scoped, save: false);
+            document.SetNamedRange("Rate", "B1", data, save: false);
             document.SetNamedRange("Total", "'Data'!B5", save: false);
             data.Cell(1, 1).Formula(formula);
 

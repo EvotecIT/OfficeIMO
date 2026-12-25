@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 Array.Empty<BiffExternSheetReference>(),
                 Array.Empty<LegacyXlsExternalReference>(),
                 Array.Empty<string>(),
-                Array.Empty<string?>(),
+                Array.Empty<BiffDefinedNameEntry>(),
                 out formulaText);
         }
 
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int formulaColumn,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formulaText,
             out BiffFormulaReadFailure? failure) {
             return TryRead(
@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formulaText,
             out BiffFormulaReadFailure? failure) {
             if (TryRead(formulaPayload, parsedFormulaOffset, formulaRow, formulaColumn, externSheets, externalReferences, sheetNames, definedNames, out formulaText)) {
@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int formulaColumn,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formulaText) {
             return TryRead(
                 formulaPayload,
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formulaText) {
             formulaText = null;
             if (parsedFormulaOffset + 2 > formulaPayload.Length) {
@@ -349,7 +349,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames) {
+            IReadOnlyList<BiffDefinedNameEntry> definedNames) {
             if (parsedFormulaOffset + 2 > formulaPayload.Length) {
                 return BiffFormulaReadFailure.InvalidPayload("Formula payload ended before the parsed-expression length.");
             }
@@ -517,7 +517,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         if (oneBasedNameIndex == 0
                             || oneBasedNameIndex > definedNames.Count
                             || oneBasedNameIndex > int.MaxValue
-                            || string.IsNullOrWhiteSpace(definedNames[checked((int)oneBasedNameIndex) - 1])) {
+                            || string.IsNullOrWhiteSpace(definedNames[checked((int)oneBasedNameIndex) - 1].Name)) {
                             return BiffFormulaReadFailure.DefinedName(oneBasedNameIndex, token, tokenOffset);
                         }
 
@@ -779,14 +779,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadDefinedName(byte[] formulaPayload, int offset, IReadOnlyList<string?> definedNames, out string? name) {
+        private static bool TryReadDefinedName(byte[] formulaPayload, int offset, IReadOnlyList<BiffDefinedNameEntry> definedNames, out string? name) {
             name = null;
             uint oneBasedNameIndex = BiffRecordReader.ReadUInt32(formulaPayload, offset);
             if (oneBasedNameIndex == 0 || oneBasedNameIndex > definedNames.Count || oneBasedNameIndex > int.MaxValue) {
                 return false;
             }
 
-            name = definedNames[checked((int)oneBasedNameIndex) - 1];
+            name = definedNames[checked((int)oneBasedNameIndex) - 1].Name;
             return !string.IsNullOrWhiteSpace(name);
         }
 
