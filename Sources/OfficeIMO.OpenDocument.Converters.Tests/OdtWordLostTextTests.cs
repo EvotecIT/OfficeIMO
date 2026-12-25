@@ -46,12 +46,14 @@ public sealed class OdtWordLostTextTests {
                 new XElement(OdfNamespaces.Text + "list-level-style-number", new XAttribute(OdfNamespaces.Text + "level", "1"),
                     new XAttribute(OdfNamespaces.Style + "num-format", format))));
         }
-        Add(source.PageLayout.Header.Element, "<text:numbered-paragraph text:style-name=\"L1\"><text:p>Item</text:p></text:numbered-paragraph>");
+        Add(source.PageLayout.Header.Element, "<text:numbered-paragraph text:list-id=\"n\" text:style-name=\"L1\"><text:p>Item</text:p></text:numbered-paragraph>" +
+            "<text:p>Between</text:p><text:numbered-paragraph text:list-id=\"n\"><text:p>Next</text:p></text:numbered-paragraph>");
 
         using WordDocument word = source.ToWord();
 
-        WordParagraph item = Assert.Single(word.Sections[0].PageSetup.Header.Paragraphs, paragraph => paragraph.IsListItem);
-        Assert.StartsWith("I", WordDocumentTraversal.BuildListMarkers(word)[item].Marker);
+        var markers = WordDocumentTraversal.BuildListMarkers(word);
+        Assert.Equal(new[] { "I", "II" }, word.Sections[0].PageSetup.Header.Paragraphs.Where(paragraph => paragraph.IsListItem)
+            .Select(paragraph => markers[paragraph].Marker.TrimEnd('.')));
     }
 
     [Fact]
@@ -104,7 +106,7 @@ public sealed class OdtWordLostTextTests {
             "<text:p>Sum <draw:frame><draw:object><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mi>b</mi></mfrac></math></draw:object></draw:frame> total</text:p>" +
             "<text:p><text:ruby><text:ruby-base>Base</text:ruby-base><text:ruby-text>reading</text:ruby-text></text:ruby></text:p>" +
             "<text:p>Name <draw:control draw:control=\"name\"/> <draw:control draw:control=\"agree\"/></text:p>" +
-            "<text:p><draw:frame><draw:image xlink:href=\"Pictures/gone.png\"><text:p>Caption</text:p></draw:image></draw:frame></text:p>").ToWord();
+            "<text:p><draw:frame><draw:image xlink:href=\"Pictures/gone.png\"><text:p>Caption</text:p></draw:image></draw:frame>After</text:p>").ToWord();
 
         Assert.Single(word.Equations);
         XElement body = XElement.Parse(OfficeIMO.TestSupport.OpenXml.WordPartXml.Body(word).OuterXml, LoadOptions.PreserveWhitespace);
@@ -112,7 +114,9 @@ public sealed class OdtWordLostTextTests {
         XElement ruby = Assert.Single(body.Descendants(w + "ruby"));
         Assert.Equal("reading", ruby.Element(w + "rt")!.Value);
         Assert.Equal("Base", ruby.Element(w + "rubyBase")!.Value);
-        foreach (string text in new[] { "Name Ada \u2612 Agree", "Sum ab total", "Caption" }) Assert.Contains(text, body.Value);
+        foreach (string text in new[] { "Name Ada \u2612 Agree", "Sum ab total" }) Assert.Contains(text, body.Value);
+        Assert.Equal(new[] { "br", "Caption", "br", "After" }, body.Descendants(w + "p").Last().Descendants()
+            .Where(node => node.Name == w + "t" && node.Value.Length > 0 || node.Name == w + "br").Select(node => node.Name == w + "t" ? node.Value : "br"));
         Assert.Empty(word.ValidateDocument());
     }
 
@@ -142,17 +146,19 @@ public sealed class OdtWordLostTextTests {
         }
     }
 
-    [Fact]
-    public void ADamagedFormulaIsReportedAndTheRestIsConverted() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADamagedOrOversizedFormulaIsReportedAndTheRestIsConverted(bool oversized) {
         byte[] file = Read("<text:p>Before<draw:frame><draw:object xlink:href=\"./Object 1\"/></draw:frame>after</text:p>").ToBytes();
         using var stream = new MemoryStream();
         stream.Write(file, 0, file.Length);
         using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
-            using var writer = new StreamWriter(archive.CreateEntry("Object 1/content.xml").Open());
-            writer.Write("<math><broken");
+            using var writer = new StreamWriter(archive.CreateEntry("Object 1/content.xml", System.IO.Compression.CompressionLevel.NoCompression).Open());
+            writer.Write(oversized ? "<math>" + new string(' ', 300_000) + "</math>" : "<math><broken");
         }
         stream.Position = 0;
-        OdtDocument source = OdtDocument.Load(stream);
+        OdtDocument source = OdtDocument.Load(stream, new OdfLoadOptions { MaxXmlCharacters = 200_000 });
 
         OdfConversionResult<WordDocument> result = source.ConvertToWordWithEvidence(null);
         using WordDocument word = result.Value;

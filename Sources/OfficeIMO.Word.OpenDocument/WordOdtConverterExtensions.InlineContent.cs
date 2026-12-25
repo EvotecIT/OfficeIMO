@@ -103,6 +103,8 @@ public static partial class WordOdtConverterExtensions {
 
     /// <summary>The text an inline node shows, before any change of case.</summary>
     private static string ReadInlineText(OdtInlineNode node, OdtImportContext context) {
+        if (node.Kind == OdtInlineNodeKind.Image)
+            return node.Image!.Element.Element(OdfNamespaces.Draw + "image") is { } image ? ReadShownText(image, context) : string.Empty;
         if (node.Element is not XElement element) return node.Text;
         if (element.Name == OdfNamespaces.Text + "hidden-text")
             return node.Text.Length > 0 ? node.Text : (string?)element.Attribute(OdfNamespaces.Text + "string-value") ?? string.Empty;
@@ -114,14 +116,15 @@ public static partial class WordOdtConverterExtensions {
         return element.Name.Namespace == OdfNamespaces.Draw ? ReadShownText(element, context) : node.Text;
     }
 
-    /// <summary>Puts the text of a shape on lines of its own, so it does not run into the paragraph's words.</summary>
+    /// <summary>Puts the text of a shape or picture on lines of its own, so it does not run into the paragraph's words.</summary>
     private static void SeparateShapeText(OdtInlineLeaf[] leaves, string[] texts) {
         int last = Array.FindLastIndex(texts, text => text.Length > 0);
         string before = "\n";
         for (int index = 0; index <= last; index++) {
             if (texts[index].Length == 0) continue;
-            if (leaves[index].Node.Element is { } element && element.Name.Namespace == OdfNamespaces.Draw && element.Name != OdfNamespaces.Draw + "control") {
-                if (!before.EndsWith("\n", StringComparison.Ordinal)) texts[index] = "\n" + texts[index];
+            bool isPicture = leaves[index].Node.Kind == OdtInlineNodeKind.Image;
+            if (isPicture || leaves[index].Node.Element is { } element && element.Name.Namespace == OdfNamespaces.Draw && element.Name != OdfNamespaces.Draw + "control") {
+                if (isPicture || !before.EndsWith("\n", StringComparison.Ordinal)) texts[index] = "\n" + texts[index];
                 if (index < last) texts[index] += "\n";
             }
             before = texts[index];

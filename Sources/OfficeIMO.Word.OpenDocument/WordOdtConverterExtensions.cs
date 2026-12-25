@@ -359,9 +359,8 @@ public static partial class WordOdtConverterExtensions {
                 case OdtInlineNodeKind.Image:
                     if (leaf.TargetLink != null) context.ApproximatedRuns++;
                     CopyOdtImage(node.Image!, target, context);
-                    string imageText = ReadShownText(node.Image!.Element.Element(OdfNamespaces.Draw + "image")!, context);
-                    if (imageText.Length > 0) {
-                        target.AddText("\n" + imageText);
+                    if (displayText.Length > 0) {
+                        target.AddText(displayText);
                         context.ApproximatedRuns++;
                     }
                     break;
