@@ -184,8 +184,11 @@ internal static partial class MarkdownReader {
 
     // One pass over the text: every bare autolink form contains ':' (schemes), '.' (www.) or '@' (email),
     // so only those positions are compared against the enabled prefixes.
-    private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) {
-        if (string.IsNullOrEmpty(text)) {
+    private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) =>
+        !string.IsNullOrEmpty(text) && ContainsPotentialBareAutolinkSyntax(text, 0, text.Length, options);
+
+    private static bool ContainsPotentialBareAutolinkSyntax(string text, int start, int end, MarkdownLoadOptions options) {
+        if (start >= end) {
             return false;
         }
 
@@ -203,7 +206,7 @@ internal static partial class MarkdownReader {
         var schemeComparison = options.AutolinkRequireLowercaseBareSchemePrefix
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
-        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1)) {
+        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters, start, end - start); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1, end - index - 1)) {
             char value = text[index];
             if (value == '@') {
                 if (emails) {

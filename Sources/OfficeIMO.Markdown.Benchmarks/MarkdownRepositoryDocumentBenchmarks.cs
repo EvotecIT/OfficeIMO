@@ -1,4 +1,6 @@
 using BenchmarkDotNet.Attributes;
+using Markdig;
+using Markdig.Extensions.EmphasisExtras;
 using OfficeIMO.Html;
 using OfficeIMO.Markdown.Html;
 
@@ -12,6 +14,7 @@ namespace OfficeIMO.Markdown.Benchmarks;
 public class MarkdownRepositoryDocumentBenchmarks {
     private MarkdownLoadOptions _gfmOptions = null!;
     private MarkdownHtmlExportOptions _htmlOptions = null!;
+    private Markdig.MarkdownPipeline _markdigPipeline = null!;
     private string _markdown = string.Empty;
 
     [Params("README.md", "Docs/officeimo.pdf-guide.md")]
@@ -25,6 +28,14 @@ public class MarkdownRepositoryDocumentBenchmarks {
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             ArticleClass = null
         };
+        // The same extensions the GitHub profile turns on.
+        _markdigPipeline = new MarkdownPipelineBuilder()
+            .UsePipeTables()
+            .UseAutoLinks()
+            .UseTaskLists()
+            .UseFootnotes()
+            .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough)
+            .Build();
         _markdown = File.ReadAllText(Path.Combine(RepositoryFiles.Root, Document));
         string html = Gfm_ParseAndToHtml();
         if (html.Length < _markdown.Length / 2 || html.IndexOf("<h1", StringComparison.Ordinal) < 0) {
@@ -37,6 +48,9 @@ public class MarkdownRepositoryDocumentBenchmarks {
 
     [Benchmark]
     public MarkdownDocument Gfm_Parse() => MarkdownDocument.Parse(_markdown, _gfmOptions);
+
+    [Benchmark]
+    public string Markdig_ParseAndToHtml() => Markdig.Markdown.ToHtml(_markdown, _markdigPipeline);
 }
 
 /// <summary>

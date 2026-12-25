@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Markdown"
+  ],
+  "description": "The CommonMark and GitHub Flavored Markdown profiles read more documents the way the specifications describe: nested and adjacent emphasis, lists whose items start at different indents, tabs after list markers, text that continues a list item or quote without indentation, link definitions and headings inside list items, and code in footnotes indented by four columns. All profiles now end a heading underlined with `===` or `---` at its underline when it spans several lines, keep non-breaking spaces, and treat two backslashes at the end of a line as a backslash instead of a line break. `~~text~~` is literal text in the CommonMark profile; set `MarkdownLoadOptions.Strikethrough` to change it. Text with addresses inside code or link targets is read faster in the GitHub profile, and HTML export is faster for text with quotes, ampersands and angle brackets."
+}

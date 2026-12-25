@@ -92,7 +92,6 @@ internal static partial class MarkdownReader {
             || options.Math
             || options.InlineTransformExtensions.Count != 0
             || (options.Abbreviations && state?.Abbreviations.Count > 0)
-            || ContainsPotentialBareAutolinkSyntax(text, options)
             || string.IsNullOrEmpty(text)) {
             return false;
         }
@@ -127,7 +126,8 @@ internal static partial class MarkdownReader {
         sequence = null!;
         var tokens = SimpleInlineTokenBuffer.Rent();
         try {
-            if (!ValidateSimpleCommonMarkInlineTokens(text, options, state, tokens)) {
+            if (!ValidateSimpleCommonMarkInlineTokens(text, options, state, tokens)
+                || (ContainsPotentialBareAutolinkSyntax(text, options) && HasBareAutolinkOutsideCodeAndTargets(text, options, tokens))) {
                 return false;
             }
 
@@ -136,6 +136,28 @@ internal static partial class MarkdownReader {
         } finally {
             tokens.Return();
         }
+    }
+
+    // An address in a code span or a link destination is never a bare autolink, and technical text is full
+    // of both. Anywhere else it is left to the full parser.
+    private static bool HasBareAutolinkOutsideCodeAndTargets(string text, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {
+        int textStart = 0;
+        for (int index = 0; index < tokens.Count; index++) {
+            ref readonly SimpleInlineToken token = ref tokens.Items[index];
+            // The rest of a literal, label or emphasized text is checked together with the text before it.
+            int checkedEnd = token.Kind switch {
+                SimpleInlineTokenKind.Code => token.Start,
+                SimpleInlineTokenKind.Link or SimpleInlineTokenKind.Image => token.ContentStart + token.ContentLength,
+                _ => token.End
+            };
+            if (ContainsPotentialBareAutolinkSyntax(text, textStart, checkedEnd, options)) {
+                return true;
+            }
+
+            textStart = token.End;
+        }
+
+        return ContainsPotentialBareAutolinkSyntax(text, textStart, text.Length, options);
     }
 
     private static InlineSequence BuildSimpleCommonMarkInlines(string text, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {

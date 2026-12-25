@@ -104,6 +104,20 @@ public sealed class Markdown_Specification_Tests {
         Assert.Equal(expected, RenderCommonMark(ParseWithoutSyntaxTree(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())));
     }
 
+    // Addresses are links in text, but not in code, link destinations or link labels.
+    [Theory]
+    [InlineData("Run `npm i @a/b` and `git@example.com` now\n", "<p>Run <code>npm i @a/b</code> and <code>git@example.com</code> now</p>")]
+    [InlineData("See [a](https://example.com/b) and `<c>`\nor `https://d.example`\n", "<p>See <a href=\"https://example.com/b\">a</a> and <code>&lt;c&gt;</code> or <code>https://d.example</code></p>")]
+    [InlineData("`a` me@example.com `b`\n", "<p><code>a</code> <a href=\"mailto:me@example.com\">me@example.com</a> <code>b</code></p>")]
+    [InlineData("[a](/b) https://example.com\n", "<p><a href=\"/b\">a</a> <a href=\"https://example.com\">https://example.com</a></p>")]
+    [InlineData("\\`<b\nc>`\n", "<p>`<b c>`</p>")]
+    public void GitHub_Profile_Links_Addresses_Only_In_Text(string markdown, string html) {
+        string expected = MarkdownSpecHtml.Normalize(html);
+
+        Assert.Equal(expected, RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
+        Assert.Equal(expected, RenderGitHub(ParseWithoutSyntaxTree(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())));
+    }
+
     // Notes written by GitHub indent their body by four columns, notes written by this library by two.
     [Theory]
     [InlineData("[^1]\n\n[^1]: a\n\n        code\n\n    b\n", "code\n")]

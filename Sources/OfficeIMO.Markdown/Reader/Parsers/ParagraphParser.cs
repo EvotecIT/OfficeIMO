@@ -240,7 +240,7 @@ internal static partial class MarkdownReader {
             for (int index = start; index < end; index++) {
                 lines.GetSlice(index, out var line, out int lineStart, out int lineEnd);
                 capacity += lineEnd - lineStart;
-                if (line.IndexOf('<', lineStart, lineEnd - lineStart) >= 0 || !ClosesCodeSpans(line, lineStart, lineEnd)) {
+                if (!ClosesCodeSpans(line, lineStart, lineEnd, line.IndexOf('<', lineStart, lineEnd - lineStart) >= 0)) {
                     return false;
                 }
 
