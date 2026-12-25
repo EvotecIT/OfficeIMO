@@ -66,10 +66,13 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         }));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(native));
+        // The declared name must not turn a call with a space before its parenthesis into an intersection.
+        loaded["Data"].Cell(1, 3).Formula("_xlfn.STDEV.S (A1:A3)");
         byte[] projected = loaded.ToBytes(ExcelFileFormat.Xlsx);
         using ExcelDocument roundTripped = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(projected)));
 
         Assert.Equal("_xlfn.STDEV.S(A1:A3)", roundTripped["Data"].GetFormulaText(1, 2));
+        Assert.Equal("_xlfn.STDEV.S(A1:A3)", roundTripped["Data"].GetFormulaText(1, 3));
         DefinedName name = Assert.Single(roundTripped.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(),
             item => item.Name?.Value == "_xlfn.STDEV.S");
         Assert.Equal("#NAME?", name.Text);

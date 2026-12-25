@@ -231,7 +231,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private bool IsIntersectedReference(int length) {
             if (_text[_position + length] == '(') return false;
             string name = _text.Substring(_position, length);
-            if (ExcelFormulaCapabilities.IsBuiltInFunction(name)) return false;
+            // A workbook that calls a newer function declares a hidden name for it, such as _xlfn.CONCAT.
+            if (ExcelFormulaCapabilities.IsBuiltInFunction(name) || name.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase)) return false;
             return ExcelA1.TryParseCellReferenceFast(name, out int row, out int column) && row is > 0 and <= ExcelA1.MaxRows && column is > 0 and <= ExcelA1.MaxColumns
                 || _names.TryGetNameIndex(name, _sheetIndex, out _) || _tables != null && _tables.TryGet(name, out _);
         }
