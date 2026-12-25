@@ -61,8 +61,12 @@ public sealed class ContentLineComponent {
         }
     }
 
+    /// <summary>Enumerates this component and everything nested in it. Refuses a graph that contains itself or is too deep.</summary>
+    internal IEnumerable<ContentLineComponent> EnumerateAll() => new[] { this }.Concat(
+        EnumerateComponents(this, null, true, new HashSet<ContentLineComponent> { this }, depth: 1));
+
     private static IEnumerable<ContentLineComponent> EnumerateComponents(
-        ContentLineComponent parent, string name, bool recursive,
+        ContentLineComponent parent, string? name, bool recursive,
         ISet<ContentLineComponent> active, int depth) {
         foreach (ContentLineComponent component in parent._components) {
             if (component == null)
@@ -72,7 +76,7 @@ public sealed class ContentLineComponent {
             if (!active.Add(component))
                 throw new InvalidDataException("The content-line component graph contains a cycle.");
             try {
-                if (string.Equals(component.Name, name, StringComparison.OrdinalIgnoreCase)) yield return component;
+                if (name == null || string.Equals(component.Name, name, StringComparison.OrdinalIgnoreCase)) yield return component;
                 if (!recursive) continue;
                 foreach (ContentLineComponent descendant in EnumerateComponents(
                     component, name, true, active, depth + 1)) {
