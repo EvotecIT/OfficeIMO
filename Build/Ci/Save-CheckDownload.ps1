@@ -43,7 +43,7 @@ function Test-Transient([Exception] $Exception) {
 }
 
 # Makes one attempt. Returns nothing on success, or why it is worth another attempt.
-function Save-Response([uri] $Address, [string] $Path) {
+function Save-Response([uri] $Address, [string] $Path, [long] $Limit) {
     $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Get, $Address)
     $null = $request.Headers.TryAddWithoutValidation('User-Agent', 'OfficeIMO-checks')
     if ($Address.Host -eq 'api.github.com') {
@@ -59,12 +59,14 @@ function Save-Response([uri] $Address, [string] $Path) {
             $response = $client.SendAsync($request, [Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
             $status = [int] $response.StatusCode
             if ($status -ge 500 -or $status -eq 429 -or $status -eq 408) {
-                $wait = if ($response.Headers.RetryAfter -and $response.Headers.RetryAfter.Delta) { $response.Headers.RetryAfter.Delta.TotalSeconds } else { 0 }
-                return [pscustomobject] @{ Reason = "HTTP $status"; Wait = [int] [Math]::Min(120, $wait) }
+                # The header holds either seconds or a date.
+                $after = $response.Headers.RetryAfter
+                $wait = if (-not $after) { 0 } elseif ($after.Delta) { $after.Delta.TotalSeconds } elseif ($after.Date) { ($after.Date - [DateTimeOffset]::UtcNow).TotalSeconds } else { 0 }
+                return [pscustomobject] @{ Reason = "HTTP $status"; Wait = [int] [Math]::Max(0, [Math]::Min(120, $wait)) }
             }
             if ($status -lt 200 -or $status -gt 299) { throw "$Address returned HTTP $status." }
             $length = $response.Content.Headers.ContentLength
-            if ($length -gt $MaximumBytes) { throw "$Address declares $length bytes, above the limit of $MaximumBytes." }
+            if ($length -gt $Limit) { throw "$Address declares $length bytes, above the limit of $Limit." }
             $stream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
             $buffer = [byte[]]::new(1MB)
             $total = 0L
@@ -73,7 +75,7 @@ function Save-Response([uri] $Address, [string] $Path) {
                 if (-not $read.Wait(60000)) { return [pscustomobject] @{ Reason = 'the transfer stalled'; Wait = 0 } }
                 if ($read.Result -eq 0) { break }
                 $total += $read.Result
-                if ($total -gt $MaximumBytes) { throw "$Address is above the limit of $MaximumBytes bytes." }
+                if ($total -gt $Limit) { throw "$Address is above the limit of $Limit bytes." }
                 $file.Write($buffer, 0, $read.Result)
             }
             if ($null -ne $length -and $total -ne $length) { return [pscustomobject] @{ Reason = "received $total of $length bytes"; Wait = 0 } }
@@ -88,9 +90,9 @@ function Save-Response([uri] $Address, [string] $Path) {
     }
 }
 
-function Save-WithRetry([uri] $Address, [string] $Path) {
+function Save-WithRetry([uri] $Address, [string] $Path, [long] $Limit) {
     for ($attempt = 0; ; $attempt++) {
-        $failure = Save-Response $Address $Path
+        $failure = Save-Response $Address $Path $Limit
         if (-not $failure) { return }
         if ($attempt -ge $RetryDelaySeconds.Count) { throw "$Address is unavailable after $($attempt + 1) attempts: $($failure.Reason)" }
         $delay = [Math]::Max($RetryDelaySeconds[$attempt], $failure.Wait)
@@ -105,6 +107,8 @@ $DestinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPath
 $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $DestinationPath)
 $cached = if ($Sha256 -and $env:OFFICEIMO_DOWNLOAD_CACHE) { Join-Path $env:OFFICEIMO_DOWNLOAD_CACHE $Sha256.ToLowerInvariant() }
 if ($cached -and (Test-Path -LiteralPath $cached) -and (Get-Sha256 $cached) -eq $Sha256) {
+    $length = (Get-Item -LiteralPath $cached).Length
+    if ($length -gt $MaximumBytes) { throw "$Uri has $length bytes, above the limit of $MaximumBytes." }
     Copy-Item -LiteralPath $cached -Destination $DestinationPath -Force
     Write-Host "Using the cached copy of $Uri"
     return
@@ -117,12 +121,12 @@ try {
     $source = $Uri
     if ($env:GITHUB_TOKEN -and "$Uri" -match '^https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/[^/]+$') {
         # The API serves the same file without the release page's download gateway.
-        Save-WithRetry "https://api.github.com/repos/$($Matches[1])/releases/tags/$($Matches[2])" $partial
+        Save-WithRetry "https://api.github.com/repos/$($Matches[1])/releases/tags/$($Matches[2])" $partial 8MB
         $assets = @((Get-Content -LiteralPath $partial -Raw -Encoding UTF8 | ConvertFrom-Json).assets | Where-Object { $_.browser_download_url -ceq "$Uri" })
         if ($assets.Count -ne 1) { throw "Release file not found: $Uri" }
         $source = $assets[0].url
     }
-    Save-WithRetry $source $partial
+    Save-WithRetry $source $partial $MaximumBytes
     if ($Sha256) {
         $actual = Get-Sha256 $partial
         if ($actual -ne $Sha256) { throw "$Uri has SHA-256 $actual instead of $Sha256." }

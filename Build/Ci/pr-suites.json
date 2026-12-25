@@ -65,6 +65,7 @@
   "path_suites": {
     "studio-apple": [
       ".github/workflows/studio-apple.yml",
+      "Build/Ci/Save-CheckDownload.ps1",
       "Apple/**",
       "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf"
     ],
