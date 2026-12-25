@@ -551,10 +551,18 @@ internal static partial class PdfWriter {
                 GetRichRunLineMetrics(baseFont, null, fontSize, OfficeTextBaseline.Normal, options, lineSpacing, out ascent, out descent);
                 bodyAscent = ascent;
             }
+            // Raised and lowered text reaches past the text box, as in the finished line.
+            double extra = 0D;
+            if (inlineAscent == 0D) {
+                RaisedTextExtent raised = currentLineRaised;
+                if (includeCurrentRun && !currentRunIsInline) raised.Add(currentRunAscent, currentRunContributesDescent ? currentRunDescent : 0D, currentRunShift, lineSpacing);
+                raised.Add(tab.Ascent, tab.Descent, 0D, lineSpacing);
+                extra = raised.ExtraAscent(ascent) + raised.ExtraDescent(descent);
+            }
             if (lineSpacing.LineGridPitch.HasValue)
                 ascent += lineSpacing.GetGridBaselineExpansion(ascent + descent);
             else ascent = Math.Max(inlineAscent, ascent - bodyAscent * (1D - Math.Min(1D, lineSpacing.MultipleValue!.Value / natural)));
-            return Math.Min(advance, Math.Max(0D, ascent + descent));
+            return Math.Min(advance, Math.Max(0D, ascent + descent + extra));
         }
 
         // A tab at the end of a full line goes to the next line, unless a stop past the line's end holds it there.
@@ -1636,12 +1644,20 @@ internal static partial class PdfWriter {
             string following = parts == null ? string.Empty : string.Concat(parts.Take(8).Select(part => part.Text));
             string word = unfinished + token + following;
             int start = unfinished.Length, end = word.Length;
-            bool breaks = false;
-            foreach (int position in OfficeTextLineBreaks.GetBreakPositions(word, allowCjkBreaks: true, cancellationToken)) {
-                if (position == start) breaks = true;
-                else if (position > start) { end = position; break; }
+            if (!StartsAtLineEndBreak(unfinished, token, options, PrecedingBreakRules(), currentRunBreakRules, cancellationToken)) return false;
+            PdfTextLineBreakRules rules = GetDefaultLineBreakRules(options);
+            foreach (int position in GetLineEndBreakPositions(word, "", dashBreaksOnly: true, ideographicBreaks: true, rules, cancellationToken, RulesAt).Keys)
+                if (position > start) { end = position; break; }
+            // Each run of the word decides for its own characters.
+            PdfTextLineBreakRules RulesAt(int index) {
+                index -= start;
+                if (index < 0) return PrecedingBreakRules() ?? rules;
+                if (index < token.Length) return currentRunBreakRules ?? rules;
+                index -= token.Length;
+                int part = 0;
+                while (index >= parts![part].Text.Length) index -= parts[part++].Text.Length;
+                return parts[part].LineBreakRules ?? rules;
             }
-            if (!breaks) return false;
             if (end - start < token.Length) return measure(token.Substring(0, end - start)) > available;
             double width = tokenWidth;
             int next = start + token.Length;
