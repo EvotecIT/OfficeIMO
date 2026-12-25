@@ -76,20 +76,37 @@ internal static partial class IcsCalendarCodec {
         ToEventTimes(appointment.Start.Value, appointment.End, appointment, out _).Kind == IcsTemporalValueKind.UtcDateTime;
 
     /// <summary>
-    /// Gets the date of an all-day item. Outlook stores midnight in the time zone of the item as UTC, so without a zone the
-    /// nearest midnight is the best answer.
+    /// Finds the first day of a single all-day item and the day after it. Outlook stores midnight in the time zone of the item
+    /// as UTC. A start that is another time there can belong to either day, so the dates are then not certain. Without a time
+    /// zone the nearest midnight is the best answer.
     /// </summary>
-    private static DateTime ToAllDayDate(DateTimeOffset value, OutlookTimeZoneDefinition? timeZone) {
-        DateTime local = value.DateTime;
-        if (AsUsable(timeZone) is OutlookTimeZoneDefinition definition) {
-            try {
-                local = definition.ConvertUtc(value).DateTime;
-            } catch (InvalidOperationException) {
-                // The rules do not cover this instant.
-            }
-        }
-        return local.TimeOfDay >= TimeSpan.FromHours(12) && local.Date < DateTime.MaxValue.Date ? local.Date.AddDays(1) : local.Date;
+    private static (DateTime First, DateTime After, bool IsCertain)? FindAllDayDates(DateTimeOffset? start, DateTimeOffset? end, OutlookAppointment appointment) {
+        if (!start.HasValue) return null;
+        OutlookTimeZoneDefinition? timeZone = AsUsable(appointment.StartTimeZone) ?? CreateDefinition(appointment.LegacyTimeZone, null);
+        DateTime local = ToLocal(start.Value, timeZone, out bool isConverted);
+        bool namesZone = appointment.StartTimeZone != null || timeZone != null;
+        // Clocks that go forward at midnight skip it, and the day then starts later.
+        bool isCertain = !namesZone || local.TimeOfDay == TimeSpan.Zero || isConverted && local.TimeOfDay < TimeSpan.FromHours(12) &&
+            start.Value.UtcTicks > 0 && ToLocal(start.Value.AddTicks(-1), timeZone, out _).Date < local.Date;
+        DateTime first = ToNearestDate(local);
+        DateTime after = end.HasValue ? ToNearestDate(ToLocal(end.Value, AsUsable(appointment.EndTimeZone) ?? timeZone, out _)) : first;
+        return (first, after > first ? after : first.AddDays(1), isCertain);
     }
+
+    private static DateTime ToLocal(DateTimeOffset value, OutlookTimeZoneDefinition? timeZone, out bool isConverted) {
+        isConverted = false;
+        if (timeZone == null) return value.DateTime;
+        try {
+            DateTime local = timeZone.ConvertUtc(value).DateTime;
+            isConverted = true;
+            return local;
+        } catch (InvalidOperationException) {
+            return value.DateTime; // The rules do not cover this instant.
+        }
+    }
+
+    private static DateTime ToNearestDate(DateTime local) =>
+        local.TimeOfDay >= TimeSpan.FromHours(12) && local.Date < DateTime.MaxValue.Date ? local.Date.AddDays(1) : local.Date;
 
     private static void WriteTimeZone(EmailContentLineOutput output, OutlookTimeZoneDefinition definition, int firstYear) {
         OutlookTimeZoneRule initial = definition.GetRule(firstYear);

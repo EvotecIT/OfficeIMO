@@ -26,11 +26,11 @@ internal static class ZimbraCalendarProjection {
     /// Joins the calendars of a series and its changed occurrences. The series comes first because the projection takes
     /// the first component as the master.
     /// </summary>
-    internal static string? Combine(IReadOnlyList<string> calendars, out int masterIndex) {
+    internal static string? Combine(IReadOnlyList<string> calendars, ContentLineLoadOptions limits, out int masterIndex) {
         masterIndex = 0;
         var parsed = new List<IcsDocument>(calendars.Count);
         foreach (string calendar in calendars) {
-            try { parsed.Add(IcsDocument.Parse(calendar.TrimStart('\uFEFF'))); }
+            try { parsed.Add(IcsDocument.Parse(calendar.TrimStart('\uFEFF'), limits)); }
             catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { return null; }
         }
         for (int index = 0; index < parsed.Count; index++) {
@@ -53,7 +53,7 @@ internal static class ZimbraCalendarProjection {
     }
 
     private static string? TryWrite(IcsDocument document) {
-        try { return document.ToIcs(); }
+        try { return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue }); }
         catch (InvalidDataException) { return null; }
     }
 

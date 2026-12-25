@@ -12,8 +12,8 @@ internal static class EmlSourceMetadata {
     // Written to the message as headers, bodies or parts, unless IsContentWritten finds a value that is not. Unresolved addresses are reported by the envelope analysis.
     private static readonly HashSet<ushort> MessageContent = new HashSet<ushort> {
         0x0017, 0x0023, 0x0026, 0x0029, 0x0036, 0x0037, 0x0039, 0x003D, 0x0042, 0x0050, 0x0064, 0x0065, 0x0070, 0x0071,
-        0x007D, 0x0C1A, 0x0C1E, 0x0C1F, 0x0E03, 0x0E04, 0x0E1B, 0x0E1D, 0x0E1F, 0x1000, 0x1009, 0x1013, 0x1016, 0x1035,
-        0x1039, 0x1042, 0x3014, 0x5D01, 0x5D02
+        0x007D, 0x0C1A, 0x0C1E, 0x0C1F, 0x0E03, 0x0E04, 0x0E1B, 0x0E1D, 0x0E1F, 0x1000, 0x1009, 0x1013, 0x1014, 0x1016, 0x1035,
+        0x1039, 0x1042, 0x5D01, 0x5D02
     };
 
     // Identity, access, size, encoding, timestamps and delivery bookkeeping of the stored copy. The icon (0x1080) is
@@ -134,7 +134,8 @@ internal static class EmlSourceMetadata {
             carried ??= SemanticPartProperties.Create(document, options.MaxOutputBytes);
             if (!carried.Holds(property)) lost.Add(Describe(property));
         }
-        EmailAttachment? contactPhoto = VCardCodec.FindPhoto(document);
+        EmailAttachment? contactPhoto = VCardCodec.FindPhotoInCard(document, VCardCodec.FindSemanticAttachment(document) != null &&
+            EmailConversionAnalyzer.HasUnchangedMimeSemanticSource(document));
         foreach (EmailAttachment attachment in document.Attachments) {
             // The vCard holds the contact picture, which says that the attachment is one and why Outlook hides it.
             bool isContactPhoto = ReferenceEquals(attachment, contactPhoto);
@@ -224,6 +225,7 @@ internal static class EmlSourceMetadata {
         if (Is(MapiKnownProperties.PidTag.TransportMessageHeaders)) {
             return document.Headers.Count > 0 || value is string text && (string.IsNullOrWhiteSpace(text) || text.IndexOf(':') >= 0);
         }
+        if (Is(MsgWriter.BodyContentLocation)) return document.Body.HtmlContentLocation != null;
         // Rich text that decompresses but is not in the body was removed by the caller.
         return !Is(MapiKnownProperties.PidTag.RtfCompressed) || document.Body.Rtf != null || value is byte[] compressed &&
             MapiCompressedRtfCodec.TryDecompress(compressed, long.MaxValue, new List<EmailDiagnostic>(), "rtf", CancellationToken.None, out _);

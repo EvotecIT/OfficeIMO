@@ -5,7 +5,7 @@ namespace OfficeIMO.Email;
 internal static partial class MsgWriter {
     // PidTagBodyContentLocation: the base address of relative references in the HTML body.
     internal static readonly MapiPropertyKey<string> BodyContentLocation =
-        new MapiPropertyKey<string>("PidTagBodyContentLocation", 0x3014, MapiPropertyType.Unicode, MapiPropertyType.String8);
+        new MapiPropertyKey<string>("PidTagBodyContentLocation", 0x1014, MapiPropertyType.Unicode, MapiPropertyType.String8);
     private static readonly Guid MessageStorageClassId = new Guid("00020D0B-0000-0000-C000-000000000046");
     private static readonly Guid StorageInterfaceId = new Guid("0000000B-0000-0000-C000-000000000046");
 

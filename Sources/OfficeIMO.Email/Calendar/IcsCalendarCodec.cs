@@ -65,6 +65,7 @@ internal static partial class IcsCalendarCodec {
         if (appointment.EndTimeZoneDefinition != null && appointment.EndTimeZone?.StateDecoded != true) return true;
         if (appointment.RecurrenceTimeZoneDefinition != null &&
             appointment.RecurrenceTimeZone?.StateDecoded != true) return true;
+        if (appointment.Recurrence == null && FindAllDayDates(appointment.Start, appointment.End, appointment) is { IsCertain: false }) return true;
         if (appointment.Recurrence != null) {
             bool dateOnly = appointment.IsAllDay == true;
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
@@ -119,11 +120,9 @@ internal static partial class IcsCalendarCodec {
             else endValue = OutlookRecurrenceIcsConverter.ToTemporal(first.Add(duration), timeZoneId, isAllDay);
             WriteTimeZones(output, new[] { startValue }.Concat(series.Exceptions.Select(exception => (IcsTemporalValue?)exception.Start)), timeZone);
         } else if (start.HasValue && isAllDay) {
-            OutlookTimeZoneDefinition? timeZone = appointment.StartTimeZone ?? CreateDefinition(appointment.LegacyTimeZone, null);
-            DateTime first = ToAllDayDate(start.Value, timeZone);
-            DateTime last = end.HasValue ? ToAllDayDate(end.Value, appointment.EndTimeZone ?? timeZone) : first;
+            (DateTime first, DateTime after, _) = FindAllDayDates(start, end, appointment)!.Value;
             startValue = IcsTemporalValue.Date(first);
-            endValue = IcsTemporalValue.Date(last > first ? last : first.AddDays(1));
+            endValue = IcsTemporalValue.Date(after);
         } else if (start.HasValue) {
             startValue = ToEventTimes(start.Value, end, appointment, out endValue);
             WriteTimeZones(output, new[] { startValue, endValue }, appointment.StartTimeZone, appointment.EndTimeZone);

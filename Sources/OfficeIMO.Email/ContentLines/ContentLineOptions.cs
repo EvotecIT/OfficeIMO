@@ -10,8 +10,8 @@ public sealed class ContentLineLoadOptions {
 
     /// <summary>Maximum source bytes accepted. Defaults to 16 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16L * 1024L * 1024L;
-    /// <summary>Maximum UTF-8 byte length of one unfolded logical line. Defaults to 1 MiB.</summary>
-    public int MaxUnfoldedLineBytes { get; set; } = 1024 * 1024;
+    /// <summary>Maximum UTF-8 byte length of one unfolded logical line. Defaults to 16 MiB, like the source: the picture of a contact is one line.</summary>
+    public int MaxUnfoldedLineBytes { get; set; } = 16 * 1024 * 1024;
     /// <summary>Maximum components accepted across the document.</summary>
     public int MaxComponents { get; set; } = 100000;
     /// <summary>Maximum properties accepted across the document.</summary>
@@ -20,6 +20,22 @@ public sealed class ContentLineLoadOptions {
     public int MaxNestingDepth { get; set; } = 32;
     /// <summary>Encoding used to decode the source. UTF-8 without replacement fallback is the default.</summary>
     public Encoding Encoding { get; set; } = new UTF8Encoding(false, true);
+
+    /// <summary>Limits for one source size, so that a line can be as long as the source.</summary>
+    internal static ContentLineLoadOptions ForSize(long maxBytes) => new ContentLineLoadOptions {
+        MaxInputBytes = Math.Max(1, maxBytes), MaxUnfoldedLineBytes = (int)Math.Min(int.MaxValue, Math.Max(1, maxBytes))
+    };
+
+    /// <summary>Limits for a document that this library has just written from objects in memory.</summary>
+    internal static ContentLineLoadOptions ForOwnOutput(byte[] content) => ForOwnOutput(content.LongLength);
+
+    /// <summary>Limits for a text of this many UTF-8 bytes that this library has just written from objects in memory.</summary>
+    internal static ContentLineLoadOptions ForOwnOutput(long bytes) {
+        ContentLineLoadOptions limits = ForSize(bytes);
+        limits.MaxComponents = limits.MaxProperties = int.MaxValue;
+        limits.MaxNestingDepth = ContentLineComponent.MaxTraversalDepth;
+        return limits;
+    }
 
     /// <summary>Creates an independent copy.</summary>
     public ContentLineLoadOptions Clone() {

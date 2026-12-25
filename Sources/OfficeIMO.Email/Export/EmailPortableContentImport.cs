@@ -29,7 +29,8 @@ public static class EmailPortableContentImport {
             string text = item.Value();
             var document = new EmailDocument();
             var found = new List<EmailDiagnostic>();
-            if (!IcsCalendarCodec.TryProject(text, document, found, "calendar")) {
+            if (!IcsCalendarCodec.TryProject(text, document, found, "calendar",
+                limits: ContentLineLoadOptions.ForOwnOutput(Encoding.UTF8.GetByteCount(text)))) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_ITEM_NOT_IMPORTED",
                     string.Concat("An entry of the calendar could not be read again and was not imported. ",
                         string.Join(" ", found.Select(diagnostic => diagnostic.Message))).TrimEnd(),
@@ -84,9 +85,11 @@ public static class EmailPortableContentImport {
             var single = VCardDocument.Create();
             single.Cards.Clear();
             single.Cards.Add(card);
-            byte[] content = single.ToBytes(cancellationToken: cancellationToken);
+            // The card is in memory already, so its size was accepted when it was read or built.
+            byte[] content = single.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue }, cancellationToken);
             var contact = new EmailDocument();
-            if (!VCardCodec.TryProject(Encoding.UTF8.GetString(content), contact, diagnostics, location)) {
+            if (!VCardCodec.TryProject(Encoding.UTF8.GetString(content), contact, diagnostics, location,
+                ContentLineLoadOptions.ForOwnOutput(content))) {
                 throw new InvalidDataException("Card " + (contacts.Count + 1).ToString(CultureInfo.InvariantCulture) + " could not be read as a contact.");
             }
             var source = new EmailAttachment {

@@ -132,7 +132,7 @@ internal static partial class MimeWriter {
         var regularAttachmentList = document.Attachments.Where(attachment =>
             !ReferenceEquals(attachment, calendarAttachment) && !ReferenceEquals(attachment, vcardAttachment)).ToList();
         // The vCard holds the contact picture. The HTML body can only show a picture that is a part of its own.
-        if (VCardCodec.FindPhoto(document) is { } contactPhoto && !IsRelatedResource(document, contactPhoto)) regularAttachmentList.Remove(contactPhoto);
+        if (VCardCodec.FindPhotoInCard(document, semanticSourceUnchanged && vcardAttachment != null) is { } contactPhoto && !IsRelatedResource(document, contactPhoto)) regularAttachmentList.Remove(contactPhoto);
         if (calendarIsAttachment && calendarAttachment != null) {
             regularAttachmentList.Add(calendarSourceReused
                 ? calendarAttachment

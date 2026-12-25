@@ -211,6 +211,69 @@ public sealed class CalendarOutlookConversionTests {
         }
     }
 
+    // New Zealand is 12 hours ahead in July. Its midnight is a date, any other time there can belong to two days, and a zone
+    // without rules says nothing about a time that is not midnight in UTC.
+    [Theory]
+    [InlineData("rules", "2026-07-14T12:00Z", "2026-07-15")]
+    [InlineData("rules", "2026-07-14T10:00Z", null)]
+    [InlineData("rules", "2026-07-14T00:00Z", null)]
+    [InlineData("name", "2026-07-14T00:00Z", "2026-07-14")]
+    [InlineData("name", "2026-07-14T12:00Z", null)]
+    [InlineData("old rule", "2026-07-14T12:00Z", "2026-07-15")]
+    [InlineData("old rule", "2026-07-14T00:00Z", null)]
+    public void AllDayAppointmentIsWrittenOnlyWhenItsZoneNamesTheDay(string zone, string start, string? date) {
+        var rule = new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2, BiasMinutes = -720 };
+        DateTimeOffset first = DateTimeOffset.Parse(start, CultureInfo.InvariantCulture);
+        var appointment = new OutlookAppointment { IsAllDay = true, Start = first, End = first.AddDays(1) };
+        if (zone == "old rule") {
+            appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = rule };
+            appointment.TimeZoneStructure = OutlookTimeZoneBinary.EncodeStructure(appointment.LegacyTimeZone);
+        } else {
+            appointment.StartTimeZone = new OutlookTimeZoneDefinition { KeyName = "New Zealand Standard Time" };
+            if (zone == "rules") appointment.StartTimeZone.Rules.Add(rule);
+        }
+
+        if (date == null) {
+            Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(Appointment(appointment)));
+            return;
+        }
+        ContentLineComponent written = Assert.Single(EmailPortableContentExport.ToCalendar(Appointment(appointment)).Document.GetComponents("VEVENT"));
+        Assert.Equal(IcsTemporalValue.Date(DateTime.Parse(date, CultureInfo.InvariantCulture)), written.GetTemporalValue("DTSTART"));
+    }
+
+    [Fact]
+    public void AllDayAppointmentStartsLaterWhenTheClocksSkipMidnight() {
+        // Clocks go from 00:00 to 01:00 on the first Sunday of April in this zone, which is 5 hours behind UTC.
+        var definition = new OutlookTimeZoneDefinition { KeyName = "Midnight" };
+        definition.Rules.Add(new OutlookTimeZoneRule {
+            EffectiveYear = 1601, Flags = 2, BiasMinutes = 300, DaylightBiasMinutes = -60,
+            StandardTransition = new OutlookTimeZoneTransition(0, 10, 0, 1, 1, 0), DaylightTransition = new OutlookTimeZoneTransition(0, 4, 0, 1, 0, 0)
+        });
+        EmailDocument document = Appointment(new OutlookAppointment {
+            IsAllDay = true, StartTimeZone = definition, EndTimeZone = definition,
+            Start = new DateTimeOffset(2026, 4, 5, 5, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 4, 6, 4, 0, 0, TimeSpan.Zero)
+        });
+
+        ContentLineComponent written = Assert.Single(EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VEVENT"));
+
+        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 4, 5)), written.GetTemporalValue("DTSTART"));
+        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 4, 6)), written.GetTemporalValue("DTEND"));
+    }
+
+    [Fact]
+    public void EventWithALargeAttachmentIsImportedAndKeepsItsSource() {
+        string content = new string('A', 20 * 1024 * 1024);
+        IcsDocument source = IcsDocument.Parse(string.Concat("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//EN\r\nBEGIN:VEVENT\r\nUID:large@example.com\r\n",
+            "DTSTAMP:20260901T080000Z\r\nDTSTART:20261006T070000Z\r\nSUMMARY:Plans\r\nATTACH;ENCODING=BASE64;VALUE=BINARY:", content, "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"),
+            new ContentLineLoadOptions { MaxInputBytes = 32 * 1024 * 1024, MaxUnfoldedLineBytes = 32 * 1024 * 1024 });
+
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(document, new EmailPortableContentExportOptions { MaxSourceBytes = 64 * 1024 * 1024, MaxOutputBytes = 64 * 1024 * 1024 }).Document;
+
+        Assert.Equal("Plans", document.Subject);
+        Assert.Equal(content.Length, Assert.Single(exported.GetComponents("VEVENT")).GetFirstProperty("ATTACH")!.Value.Length);
+    }
+
     [Fact]
     public void MeetingKeepsItsIdentityFromRequestToCancellation() {
         IcsDocument Message(string method, string status, int sequence) => Parse("", Event("040000008200E00074C5B7101A82E008-custom@example.com",

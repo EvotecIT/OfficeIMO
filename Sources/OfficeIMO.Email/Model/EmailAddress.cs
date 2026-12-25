@@ -27,19 +27,19 @@ public sealed class EmailAddress {
     /// </summary>
     /// <param name="value">One address.</param>
     /// <returns>The address and its display name.</returns>
-    /// <exception cref="FormatException">The text holds no address, or more than one.</exception>
+    /// <exception cref="FormatException">The text holds no valid address, or more than one.</exception>
     public static EmailAddress Parse(string value) {
         ArgumentNullException.ThrowIfNull(value);
         return TryParse(value, out EmailAddress? address) ? address! : throw new FormatException("The text is not one email address.");
     }
 
-    /// <summary>Reads one address like <see cref="Parse"/>, without throwing when the text holds no address or more than one.</summary>
+    /// <summary>Reads one address like <see cref="Parse"/>, without throwing when the text holds no valid address or more than one.</summary>
     /// <param name="value">One address, or null.</param>
     /// <param name="address">The address, or null when there is none.</param>
-    /// <returns>True when the text holds exactly one address.</returns>
+    /// <returns>True when the text holds exactly one valid address.</returns>
     public static bool TryParse(string? value, out EmailAddress? address) {
         EmailAddress[] addresses = MimeAddressParser.ParseMany(value, new List<EmailDiagnostic>(), "address").Take(2).ToArray();
-        address = addresses.Length == 1 && addresses[0].Address?.IndexOf('@') > 0 ? addresses[0] : null;
+        address = addresses.Length == 1 && EmailSmtpAddress.NormalizeValue(addresses[0].Address) != null ? addresses[0] : null;
         return address != null;
     }
 

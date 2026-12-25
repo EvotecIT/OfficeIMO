@@ -149,7 +149,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         if (invites.Count == 0) return null;
         int master = 0;
         string? combined = invites.Count == 1 ? null
-            : ZimbraCalendarProjection.Combine(invites.Select(static invite => invite.Text).ToArray(), out master);
+            : ZimbraCalendarProjection.Combine(invites.Select(static invite => invite.Text).ToArray(), ContentLineLoadOptions.ForSize(_options.MaxMessageBytes), out master);
         if (incomplete || combined == null && invites.Count > 1) {
             Report("EMAIL_STORE_ZIMBRA_OCCURRENCES_UNREADABLE",
                 "A calendar item has changed occurrences that could not be read, so they are missing from its series.", itemId);
@@ -202,7 +202,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
             }
         } else if (text != null) {
             var diagnostics = new List<EmailDiagnostic>();
-            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard");
+            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard", ContentLineLoadOptions.ForSize(_options.MaxMessageBytes));
             AddDiagnostics(diagnostics, item.Id);
             if (projected) {
                 IcsCalendarItems.AddSource(document, text, "text/vcard");
@@ -222,7 +222,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         for (int index = 0; index < bytes.Length; index++) {
             if (bytes[index] < 0x20 && bytes[index] is not ((byte)'\t' or (byte)'\r' or (byte)'\n') || bytes[index] == 0x7F) bytes[index] = (byte)' ';
         }
-        var load = new ContentLineLoadOptions { MaxInputBytes = Math.Max(1, _options.MaxMessageBytes) };
+        var load = ContentLineLoadOptions.ForSize(_options.MaxMessageBytes);
         IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> parts;
         try {
             if (isContact) {
@@ -231,7 +231,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
                         VCardDocument single = VCardDocument.Create();
                         single.Cards.Clear();
                         single.Cards.Add(card);
-                        return single.ToVCard();
+                        return single.ToVCard(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
                     })).ToArray();
             } else {
                 parts = IcsCalendarItems.Split(IcsDocument.Load(bytes, load, cancellationToken));
@@ -245,7 +245,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
 
     private bool Project(string calendar, EmailDocument document, string itemId) {
         var diagnostics = new List<EmailDiagnostic>();
-        bool projected = IcsCalendarCodec.TryProject(calendar, document, diagnostics, "calendar");
+        bool projected = IcsCalendarCodec.TryProject(calendar, document, diagnostics, "calendar", limits: ContentLineLoadOptions.ForSize(_options.MaxMessageBytes));
         AddDiagnostics(diagnostics, itemId);
         return projected;
     }

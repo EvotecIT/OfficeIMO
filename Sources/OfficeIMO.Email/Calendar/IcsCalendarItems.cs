@@ -48,7 +48,8 @@ internal static class IcsCalendarItems {
         }
         foreach (ContentLineComponent component in series.OrderBy(static component =>
                      component.GetFirstProperty("RECURRENCE-ID") == null ? 0 : 1)) calendar.Components.Add(component);
-        return document.ToIcs();
+        // The calendar is in memory already, so its size was accepted when it was read or built.
+        return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
     }
 
     internal static bool IsItem(ContentLineComponent component) =>

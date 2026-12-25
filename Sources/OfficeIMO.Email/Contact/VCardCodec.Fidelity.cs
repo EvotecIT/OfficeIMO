@@ -4,6 +4,8 @@ namespace OfficeIMO.Email;
 internal sealed class VCardProjectionDetails {
     private readonly List<string> _lost = new List<string>();
     private readonly List<string> _adjusted = new List<string>();
+    private readonly HashSet<string> _knownLost = new HashSet<string>(StringComparer.Ordinal);
+    private readonly HashSet<string> _knownAdjusted = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Contact data without a field.</summary>
     internal IReadOnlyList<string> Lost => _lost;
@@ -15,11 +17,11 @@ internal sealed class VCardProjectionDetails {
     internal bool HasPhotoAddress { get; set; }
 
     internal void AddLost(string name) {
-        if (!_lost.Contains(name)) _lost.Add(name);
+        if (_knownLost.Add(name)) _lost.Add(name);
     }
 
     internal void AddAdjusted(string name) {
-        if (!_adjusted.Contains(name)) _adjusted.Add(name);
+        if (_knownAdjusted.Add(name)) _adjusted.Add(name);
     }
 }
 
@@ -114,23 +116,29 @@ internal static partial class VCardCodec {
         property.Parameters.TryGetValue("TYPE", out string? types) ? types : string.Empty;
 
     private static void AssessAddresses(IReadOnlyList<VCardProperty> properties, VCardProjectionDetails details) {
-        foreach (string name in new[] { "ADR", "LABEL" }) {
-            int home = 0, work = 0, other = 0;
-            bool hasTwoWorkAddresses = properties.Count(property => property.Name == name && !ContainsType(GetTypes(property), "HOME") &&
-                ContainsType(GetTypes(property), "WORK")) > 1;
-            foreach (VCardProperty property in properties.Where(property => property.Name == name)) {
-                string types = GetTypes(property);
-                string kind = ContainsType(types, "HOME") ? "HOME" : ContainsType(types, "WORK") ? "WORK" : "OTHER";
-                int count = kind == "HOME" ? ++home : kind == "WORK" ? ++work : ++other;
-                if (count > (kind == "WORK" ? 2 : 1)) details.AddLost(name + " (more than one of a type)");
-                AssessTypes(property, details, kind);
-                if (name != "ADR") continue;
-                // Outlook has a country code for one work address only, which is the second when there are two.
-                if ((kind != "WORK" || hasTwoWorkAddresses && work == 1) && FindInGroup(properties, property, "X-ABADR") != null) details.AddAdjusted("X-ABADR");
-                string[] values = SplitEscaped(property.Value, ';');
-                if (ValueAt(values, 1) != null || values.Skip(7).Any(value => !string.IsNullOrWhiteSpace(value))) {
-                    details.AddLost("ADR (extended address)");
-                }
+        List<KeyValuePair<VCardProperty, VCardAddressSlot>> assigned = AssignAddresses(properties);
+        Dictionary<string, string> countryCodes = IndexByGroup(properties, "X-ABADR");
+        bool hasSecondWorkAddress = assigned.Any(item => item.Key.Name == "ADR" && item.Value == VCardAddressSlot.Work);
+        var addresses = new HashSet<VCardAddressSlot>();
+        var labels = new Dictionary<VCardAddressSlot, string>();
+        foreach (KeyValuePair<VCardProperty, VCardAddressSlot> item in assigned) {
+            VCardProperty property = item.Key;
+            VCardAddressSlot slot = item.Value;
+            AssessTypes(property, details, slot == VCardAddressSlot.Home ? "HOME" : slot == VCardAddressSlot.Other ? "OTHER" : "WORK");
+            // The label is a property of its own or, since vCard 4.0, a parameter of the address.
+            string? label = property.Name == "LABEL" ? property.Value : property.Parameters.TryGetValue("LABEL", out string? parameter) ? parameter : null;
+            if (label != null) {
+                if (labels.TryGetValue(slot, out string? other) && other != label) details.AddLost("LABEL (more than one of a type)");
+                labels[slot] = label;
+            }
+            if (property.Name != "ADR") continue;
+            if (!addresses.Add(slot)) details.AddLost("ADR (more than one of a type)");
+            // Outlook has a country code for one work address only, which is the second when there are two.
+            if (slot != VCardAddressSlot.Work && (slot != VCardAddressSlot.Business || hasSecondWorkAddress) &&
+                property.Group != null && countryCodes.ContainsKey(property.Group)) details.AddAdjusted("X-ABADR");
+            string[] values = SplitEscaped(property.Value, ';');
+            if (ValueAt(values, 1) != null || values.Skip(7).Any(value => !string.IsNullOrWhiteSpace(value))) {
+                details.AddLost("ADR (extended address)");
             }
         }
     }
@@ -151,12 +159,14 @@ internal static partial class VCardCodec {
     private static List<VCardProperty> NormalizeVendorProperties(List<VCardProperty> properties) {
         var result = new List<VCardProperty>(properties.Count);
         var usedLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<string>(properties.Select(property => property.Name), StringComparer.Ordinal);
+        Dictionary<string, string> labels = IndexByGroup(properties, "X-ABLABEL");
         foreach (VCardProperty property in properties) {
             string? name = property.Name switch {
                 "X-MS-ANNIVERSARY" => "ANNIVERSARY",
                 "X-MS-IMADDRESS" => "IMPP",
-                "X-ABDATE" when GetAppleLabel(properties, property) == "ANNIVERSARY" => "ANNIVERSARY",
-                "X-ABRELATEDNAMES" => GetAppleLabel(properties, property) switch {
+                "X-ABDATE" when GetAppleLabel(labels, property) == "ANNIVERSARY" => "ANNIVERSARY",
+                "X-ABRELATEDNAMES" => GetAppleLabel(labels, property) switch {
                     "SPOUSE" => "X-MS-SPOUSE",
                     "CHILD" => "X-MS-CHILD",
                     "MANAGER" => "X-MS-MANAGER",
@@ -165,8 +175,7 @@ internal static partial class VCardCodec {
                 },
                 _ => null
             };
-            if (name == null || !RepeatableProjectedVCardProperties.Contains(name) &&
-                properties.Concat(result).Any(other => other.Name == name)) {
+            if (name == null || !RepeatableProjectedVCardProperties.Contains(name) && !names.Add(name)) {
                 result.Add(property);
                 continue;
             }
@@ -182,14 +191,19 @@ internal static partial class VCardCodec {
     }
 
     // A built-in label looks like _$!<Spouse>!$_ and an own label is plain text.
-    private static string? GetAppleLabel(IEnumerable<VCardProperty> properties, VCardProperty property) {
-        string? label = FindInGroup(properties, property, "X-ABLABEL")?.Trim();
+    private static string? GetAppleLabel(Dictionary<string, string> labels, VCardProperty property) {
+        string? label = property.Group != null && labels.TryGetValue(property.Group, out string? value) ? value.Trim() : null;
         return label != null && label.StartsWith("_$!<", StringComparison.Ordinal) && label.EndsWith(">!$_", StringComparison.Ordinal) && label.Length > 8
             ? label.Substring(4, label.Length - 8).ToUpperInvariant()
             : label?.ToUpperInvariant();
     }
 
-    private static string? FindInGroup(IEnumerable<VCardProperty> properties, VCardProperty property, string name) =>
-        property.Group == null ? null : properties.FirstOrDefault(other => other.Name == name &&
-            string.Equals(other.Group, property.Group, StringComparison.OrdinalIgnoreCase))?.Value;
+    /// <summary>Returns the first value of a property in every group, by the name of the group.</summary>
+    private static Dictionary<string, string> IndexByGroup(IEnumerable<VCardProperty> properties, string name) {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (VCardProperty property in properties) {
+            if (property.Name == name && property.Group != null && !values.ContainsKey(property.Group)) values.Add(property.Group, property.Value);
+        }
+        return values;
+    }
 }

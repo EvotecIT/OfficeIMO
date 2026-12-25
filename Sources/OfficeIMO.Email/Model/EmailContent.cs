@@ -81,6 +81,8 @@ public sealed class EmailAttachment {
     private readonly List<TnefAttribute> _tnefAttributes = new List<TnefAttribute>();
     private readonly List<EmailHeader> _mimeHeaders = new List<EmailHeader>();
     internal bool IsProjectedSemanticContent { get; set; }
+    /// <summary>Whether this is the picture that the vCard of the document holds.</summary>
+    internal bool IsReadFromVCard { get; set; }
     internal bool IsMimeAttachment { get; set; }
     internal bool IsMimeBodyPart { get; set; }
     // Location of the multipart entity that holds this part; null for sources without a MIME structure.
@@ -102,6 +104,7 @@ public sealed class EmailAttachment {
     internal EmailAttachment CreateCopy() {
         var copy = new EmailAttachment {
             IsProjectedSemanticContent = IsProjectedSemanticContent,
+            IsReadFromVCard = IsReadFromVCard,
             IsMimeAttachment = IsMimeAttachment,
             IsMimeBodyPart = IsMimeBodyPart,
             MimeTransferEncoding = MimeTransferEncoding,

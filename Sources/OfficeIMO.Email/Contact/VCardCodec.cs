@@ -1,15 +1,17 @@
 namespace OfficeIMO.Email;
 
 internal static partial class VCardCodec {
+    /// <summary>Reads a card as the contact of the document. The text comes from a message unless limits are given.</summary>
     internal static bool TryProject(string text, EmailDocument document, IList<EmailDiagnostic> diagnostics,
-        string location) {
+        string location, ContentLineLoadOptions? limits = null) {
         int projectionDiagnosticStart = diagnostics.Count;
         List<VCardProperty> properties;
         try {
-            properties = NormalizeVendorProperties(Parse(text.TrimStart('\uFEFF'), diagnostics, location));
+            properties = NormalizeVendorProperties(Parse(text.TrimStart('\uFEFF'), diagnostics, location, limits));
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PARSE_INVALID", exception.Message,
-                OfficeDiagnosticSeverity.Warning, location));
+            diagnostics.Add(exception is OfficeLimitExceededException limit
+                ? EmailLimit.PartNotRead("EMAIL_VCARD_LIMIT_EXCEEDED", limit, "vCard", "contact", location)
+                : new EmailDiagnostic("EMAIL_VCARD_PARSE_INVALID", exception.Message, OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
             return false;
         }
@@ -291,18 +293,19 @@ internal static partial class VCardCodec {
         return VCardPhoneSlot.General;
     }
 
-    private static void ApplyAddresses(IEnumerable<VCardProperty> properties, OutlookContact contact) {
-        OutlookPostalAddress? mailing = GetMailingAddress(properties, contact);
-        // With a reference to the mailing address, a work address is always the work address itself.
-        int firstWorkIndex = mailing == null ? 0 : 1;
-        int workIndex = firstWorkIndex;
-        foreach (VCardProperty property in properties.Where(property => property.Name == "ADR")) {
-            string types = property.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
-            OutlookPostalAddress target = ContainsType(types, "HOME") ? contact.HomeAddress :
-                ContainsType(types, "WORK") && workIndex++ > 0 ? contact.WorkAddress :
-                ContainsType(types, "WORK") ? contact.BusinessAddress : contact.OtherAddress;
+    private static void ApplyAddresses(IReadOnlyList<VCardProperty> properties, OutlookContact contact) {
+        Dictionary<string, string> countryCodes = IndexByGroup(properties, "X-ABADR");
+        foreach (KeyValuePair<VCardProperty, VCardAddressSlot> item in AssignAddresses(properties)) {
+            VCardProperty property = item.Key;
+            OutlookPostalAddress target = GetAddress(contact, item.Value);
+            if (property.Name == "LABEL") {
+                target.Formatted = Unescape(property.Value);
+                continue;
+            }
             // Apple keeps the country code of an address in the same group.
-            if (FindInGroup(properties, property, "X-ABADR") is { } countryCode) target.CountryCode = Unescape(countryCode).Trim().ToUpperInvariant();
+            if (property.Group != null && countryCodes.TryGetValue(property.Group, out string? countryCode)) {
+                target.CountryCode = Unescape(countryCode).Trim().ToUpperInvariant();
+            }
             string[] values = SplitEscaped(property.Value, ';');
             target.PostOfficeBox = ValueAt(values, 0);
             target.Street = ValueAt(values, 2);
@@ -312,16 +315,8 @@ internal static partial class VCardCodec {
             target.Country = ValueAt(values, 6);
             if (property.Parameters.TryGetValue("LABEL", out string? label)) target.Formatted = Unescape(label);
         }
-        int labelWorkIndex = firstWorkIndex;
-        foreach (VCardProperty property in properties.Where(property => property.Name == "LABEL")) {
-            string types = property.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
-            OutlookPostalAddress target = ContainsType(types, "HOME") ? contact.HomeAddress :
-                ContainsType(types, "WORK") && labelWorkIndex++ > 0 ? contact.WorkAddress :
-                ContainsType(types, "WORK") ? contact.BusinessAddress : contact.OtherAddress;
-            target.Formatted = Unescape(property.Value);
-        }
-        if (mailing != null) {
-            contact.BusinessAddress.CopyLocationFrom(mailing);
+        if (GetMailingSlot(properties) is { } mailing) {
+            contact.BusinessAddress.CopyLocationFrom(GetAddress(contact, mailing));
             if (GetValue(properties, MailingLabelProperty) is { } label) contact.BusinessAddress.Formatted = Unescape(label);
         }
         contact.BusinessAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-BUSINESS-COUNTRY-CODE") ?? contact.BusinessAddress.CountryCode);
@@ -407,9 +402,9 @@ internal static partial class VCardCodec {
         address.CountryCode }
         .All(string.IsNullOrWhiteSpace);
 
-    private static List<VCardProperty> Parse(string text, IList<EmailDiagnostic> diagnostics, string location) {
+    private static List<VCardProperty> Parse(string text, IList<EmailDiagnostic> diagnostics, string location, ContentLineLoadOptions? limits) {
         var result = new List<VCardProperty>();
-        foreach (ContentLineComponent root in VCardDocument.Parse(text).Cards) {
+        foreach (ContentLineComponent root in VCardDocument.Parse(text, limits).Cards) {
             result.Add(new VCardProperty("BEGIN", root.Name, null));
             bool isLegacy = root.GetFirstProperty("VERSION")?.Value.Trim() == "2.1";
             foreach (ContentLineProperty source in root.Properties) {

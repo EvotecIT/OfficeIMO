@@ -9,14 +9,16 @@ internal static partial class IcsCalendarCodec {
     private const int BusyBusyStatus = 2;
     private const int WorkingElsewhereBusyStatus = 4;
 
+    /// <summary>Reads a calendar as the appointment or task of the document. The text comes from a message unless limits are given.</summary>
     internal static bool TryProject(string text, EmailDocument document, IList<EmailDiagnostic> diagnostics,
-        string location, string? mimeMethod = null) {
+        string location, string? mimeMethod = null, ContentLineLoadOptions? limits = null) {
         IcsDocument calendar;
         try {
-            calendar = IcsDocument.Parse(text.TrimStart('\uFEFF'));
+            calendar = IcsDocument.Parse(text.TrimStart('\uFEFF'), limits);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_PARSE_INVALID", exception.Message,
-                OfficeDiagnosticSeverity.Warning, location));
+            diagnostics.Add(exception is OfficeLimitExceededException limit
+                ? EmailLimit.PartNotRead("EMAIL_ICALENDAR_LIMIT_EXCEEDED", limit, "calendar", "appointment or task", location)
+                : new EmailDiagnostic("EMAIL_ICALENDAR_PARSE_INVALID", exception.Message, OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
             return false;
         }

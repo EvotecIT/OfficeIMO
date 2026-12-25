@@ -696,6 +696,82 @@ public sealed class EmailContactConversionTests {
     }
 
     [Theory]
+    [InlineData("ADR", null)]
+    [InlineData("ADR", "WORK")]
+    [InlineData("ADR", "HOME")]
+    [InlineData("ADR", "OTHER")]
+    [InlineData("LABEL", null)]
+    [InlineData("LABEL", "WORK")]
+    [InlineData("LABEL", "HOME")]
+    [InlineData("LABEL", "OTHER")]
+    public void AnAddressThatTheContactDoesNotHoldIsReported(string name, string? mailing) {
+        for (int counts = 0; counts < 64; counts++) {
+            string[] kinds = Enumerable.Repeat("HOME", counts % 4).Concat(Enumerable.Repeat("WORK", counts / 4 % 4)).Concat(Enumerable.Repeat("DOM", counts / 16)).ToArray();
+            string[] values = kinds.Select((kind, index) => kind + " " + index).ToArray();
+            EmailDocument document = ReadCard(string.Join("\r\n", kinds.Select((kind, index) =>
+                name + ";TYPE=" + kind + ":" + (name == "ADR" ? ";;" + values[index] + ";;;;" : values[index])))
+                + (mailing == null ? null : "\r\nX-OFFICEIMO-MAILING-ADDRESS:" + mailing));
+
+            OutlookContact contact = document.Contact!;
+            var held = new[] { contact.HomeAddress, contact.BusinessAddress, contact.WorkAddress, contact.OtherAddress }
+                .Select(address => name == "ADR" ? address.Street : address.Formatted).ToArray();
+            Assert.True(values.All(value => held.Contains(value)) != document.MimeSemanticProjectionIsIncomplete, string.Join(", ", values));
+        }
+    }
+
+    [Fact]
+    public void ALabelOfTheSecondWorkAddressStaysWithIt() {
+        var contact = new OutlookContact { DisplayName = "Ada Lovelace" };
+        contact.BusinessAddress.Street = "1 Engine Way";
+        contact.WorkAddress.Street = "2 Engine Way";
+        contact.WorkAddress.Formatted = "Ada\n2 Engine Way";
+
+        OutlookContact read = EmailDocument.Load(EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact).ToBytes()).Contact!;
+
+        Assert.Equal(new[] { null, "Ada\n2 Engine Way" }, new[] { read.BusinessAddress.Formatted, read.WorkAddress.Formatted });
+    }
+
+    [Theory]
+    [InlineData(700)]
+    [InlineData(800)]
+    [InlineData(5 * 1024)]
+    public void ALargePictureSurvivesEveryContactFormat(int kilobytes) {
+        EmailDocument source = ContactWithPhoto("image/png");
+        byte[] picture = Enumerable.Range(0, kilobytes * 1024).Select(index => (byte)(index * 31 + index / 251)).ToArray();
+        source.Attachments[0].Content = picture;
+
+        byte[] card = EmailPortableContentExport.ToVCard(source).ToBytes();
+        EmailDocument imported = EmailPortableContentImport.FromVCards(VCardDocument.Load(card)).Value[0];
+        EmailDocument eml = EmailDocument.Load(source.ToBytes());
+        EmailDocument again = EmailDocument.Load(eml.ToBytes());
+        EmailDocument msg = EmailDocument.Load(eml.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
+
+        foreach (EmailDocument document in new[] { imported, eml, again, msg }) {
+            Assert.Equal("Ada Lovelace", document.Contact!.DisplayName);
+            Assert.True(picture.SequenceEqual(Assert.Single(document.Attachments, attachment => attachment.IsContactPhoto).Content!));
+            Assert.DoesNotContain(document.Attachments, attachment => !attachment.IsContactPhoto && attachment.ContentType!.StartsWith("image/", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("text/vcard", "VCARD", "VERSION:3.0\r\nFN:Ada Lovelace")]
+    [InlineData("text/calendar", "VCALENDAR", "VERSION:2.0\r\nPRODID:test")]
+    public void APartAboveAReaderLimitIsReportedWithTheLimit(string contentType, string root, string properties) {
+        var part = new StringBuilder("Content-Type: " + contentType + "; charset=utf-8\r\n\r\nBEGIN:" + root + "\r\n" + properties + "\r\n");
+        for (int depth = 0; depth < 32; depth++) part.Append("BEGIN:X-LEVEL\r\n");
+        for (int depth = 0; depth < 32; depth++) part.Append("END:X-LEVEL\r\n");
+        part.Append("END:" + root + "\r\n");
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(part.ToString()));
+
+        Assert.Null(result.Document.Contact);
+        Assert.Single(result.Document.Attachments);
+        EmailDiagnostic limit = Assert.Single(result.Diagnostics, diagnostic => diagnostic.LimitName == nameof(ContentLineLoadOptions.MaxNestingDepth));
+        Assert.Equal(32, limit.MaximumValue);
+        Assert.Equal(OfficeConversionLossKind.Omission, limit.LossKind);
+    }
+
+    [Theory]
     [InlineData("BDAY:--0506")]
     [InlineData("BDAY:--05-06")]
     [InlineData("BDAY;X-APPLE-OMIT-YEAR=1604:1604-05-06")]
