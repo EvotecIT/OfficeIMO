@@ -599,13 +599,13 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options,
             Func<WordParagraph, IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>? measurePictureLines = null, bool interactiveControls = true,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
             var inlineImages = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
-            foreach (WordParagraph paragraph in EnumerateNativeTableCellParagraphs(cell)) {
+            foreach (WordParagraph paragraph in EnumerateNativeTableCellParagraphs(cell, includeNestedTables: includeNestedTables)) {
                 OfficeXmlNode paragraphElement = paragraph.Node();
                 // The pictures of floating groups count against the same limit; the loops below do not list them.
                 int imageCount = drawings != null && drawings.TryGetValue(paragraphElement, out NativeCellDrawings? placed) ? placed.GroupImages : 0;
@@ -750,7 +750,7 @@ namespace OfficeIMO.Word.Pdf {
                 isComboBox: true));
         }
 
-        private static IEnumerable<WordParagraph> EnumerateNativeTableCellParagraphs(WordTableCell cell, int tableNestingDepth = 0) {
+        private static IEnumerable<WordParagraph> EnumerateNativeTableCellParagraphs(WordTableCell cell, int tableNestingDepth = 0, bool includeNestedTables = true) {
             if (IsNativeHorizontalMergeContinuation(cell) || IsNativeVerticalMergeContinuation(cell)) {
                 yield break;
             }
@@ -761,7 +761,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                if (element is not WordTable nestedTable) {
+                if (!includeNestedTables || element is not WordTable nestedTable) {
                     continue;
                 }
 

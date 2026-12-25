@@ -204,13 +204,14 @@ internal static partial class PdfWriter {
 
                 double cellWidth = GetTableCellWidth(colPixel, c, cell.ColumnSpan, colGapPx);
                 double cellHeight = wholeRowSegment && cell.RowSpan > 1 ? GetTableCellHeight(rowHeights, rowIndex, cell.RowSpan, rowGapPx) : rowHeight;
-                if (slice.CellFragments != null) {
+                if (slice.CellFragments != null && !IsOrderedCell(cell) && slice.StartLine > 0) continue;
+                if (slice.CellFragments != null && IsOrderedCell(cell)) {
                     PaintContainedCell(geometry, slice, cell, xi, y, cellWidth, cellHeight, rowStructureElementIndex, renderAsHeader);
                     continue;
                 }
                 TableCellTextLayout lines = rowLines[rowIndex][c];
                 int sourceStartLine = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 ? 0 : startLine;
-                int requestedLineCount = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 ? lines.LineCount : lineCount;
+                int requestedLineCount = cell.Viewport != null || wholeRowSegment && cell.RowSpan > 1 || slice.CellFragments != null ? lines.LineCount : lineCount;
                 RenderFlowTableCellContent(tb, style, cell, lines, rowIndex, sourceStartLine, requestedLineCount,
                     xi, y, cellWidth, cellHeight, rowSize, rowLeading, preparedRows.RunFontSizeScales[rowIndex],
                     rowUsesBold, renderAsHeader, wholeRowSegment, suppressCellObjects, textColor,

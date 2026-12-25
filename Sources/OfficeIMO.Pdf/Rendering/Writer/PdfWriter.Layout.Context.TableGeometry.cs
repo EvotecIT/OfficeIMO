@@ -5,9 +5,10 @@ internal static partial class PdfWriter {
         /// <summary>Width-bound table geometry shared by ordinary flow and retained note fragments.</summary>
         private sealed class PreparedTableGeometry {
             public PreparedTableGeometry(TableBlock table, PdfTableStyle style, PreparedFlowTableRows rows,
-                double[] widths, double width, double cornerRadius, Dictionary<int, PreparedCellFlow[]>? cellFlows = null) {
+                double[] widths, double width, double cornerRadius, Dictionary<int, PreparedCellFlow[]>? cellFlows = null,
+                Dictionary<(int Row, int Column), PreparedCellFlow>? spanFlows = null) {
                 Table = table; Style = style; Rows = rows; Widths = widths; Width = width; CornerRadius = cornerRadius;
-                CellFlows = cellFlows ?? new();
+                CellFlows = cellFlows ?? new(); SpanFlows = spanFlows ?? new();
             }
             public TableBlock Table { get; }
             public PdfTableStyle Style { get; }
@@ -18,6 +19,8 @@ internal static partial class PdfWriter {
             public double CornerRadius { get; }
             public double Gap => GetTableCellSpacing(Style);
             public Dictionary<int, PreparedCellFlow[]> CellFlows { get; }
+            /// <summary>The ordered blocks of merged cells, which the rows below their first one also hold.</summary>
+            public Dictionary<(int Row, int Column), PreparedCellFlow> SpanFlows { get; }
         }
 
         /// <summary>An accepted physical row slice, including its measured box rather than an additive line estimate.</summary>
@@ -49,12 +52,13 @@ internal static partial class PdfWriter {
             double gap = GetTableCellSpacing(style);
             var rows = PrepareFlowTableRows(table, style, columns, columnLayout.Widths, gap, gap,
                 style.HeaderRowCount, table.Rows.Count - style.FooterRowCount);
-            var cellFlows = PrepareContainedTableCells(table, style, rows, columnLayout.Widths, gap);
+            var spanFlows = new Dictionary<(int Row, int Column), PreparedCellFlow>();
+            var cellFlows = PrepareContainedTableCells(table, style, rows, columnLayout.Widths, gap, spanFlows);
             double radius = ResolveTableCornerRadius(style.CornerRadius.ToPoints(), columnLayout.Width,
                 logicalTopBoundary ? rows.Heights[0] : double.PositiveInfinity,
                 logicalBottomBoundary ? rows.Heights[rows.Heights.Length - 1] : double.PositiveInfinity,
                 columnLayout.Widths[0], columnLayout.Widths[columnLayout.Widths.Length - 1]);
-            return new PreparedTableGeometry(table, style, rows, columnLayout.Widths, columnLayout.Width, radius, cellFlows);
+            return new PreparedTableGeometry(table, style, rows, columnLayout.Widths, columnLayout.Width, radius, cellFlows, spanFlows);
         }
     }
 }

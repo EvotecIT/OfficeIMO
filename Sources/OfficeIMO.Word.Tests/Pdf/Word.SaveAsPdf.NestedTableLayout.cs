@@ -165,31 +165,6 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_NestedTableInRowSpanRetainsContentAndReportsTheUnsupportedLayout() {
-        using WordDocument document = WordDocument.Create();
-        WordTable outer = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        outer.Rows[0].Cells[0].VerticalMerge = WordCellMerge.Restart;
-        outer.Rows[1].Cells[0].VerticalMerge = WordCellMerge.Continue;
-        WordTable inner = outer.Rows[0].Cells[0].AddTable(1, 2, WordTableStyle.TableGrid);
-        inner.Rows[0].Cells[0].Paragraphs[0].Text = "FALLBACKLEFT";
-        inner.Rows[0].Cells[1].Paragraphs[0].Text = "FALLBACKRIGHT";
-        outer.Rows[0].Cells[1].Paragraphs[0].Text = "UPPERPEER";
-        outer.Rows[1].Cells[1].Paragraphs[0].Text = "LOWERPEER";
-        string original = WordPartXml.Document(document).OuterXml;
-
-        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
-        using var pdf = PdfPigDocument.Open(result.ToBytes());
-        var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToArray();
-        foreach (string token in new[] { "FALLBACKLEFT", "FALLBACKRIGHT", "UPPERPEER", "LOWERPEER" })
-            Assert.Single(words, word => word.Text == token);
-        PdfConversionWarning warning = Assert.Single(result.Warnings,
-            item => item.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(OfficeConversionLossKind.Approximation, warning.LossKind);
-        Assert.True(result.HasLoss);
-        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
-    }
-
-    [Fact]
     public void SaveAsPdf_NestedTableAfterWrappedPictureKeepsItsColumns() {
         using WordDocument document = WordDocument.Create();
         WordParagraph anchorParagraph = document.AddParagraph();

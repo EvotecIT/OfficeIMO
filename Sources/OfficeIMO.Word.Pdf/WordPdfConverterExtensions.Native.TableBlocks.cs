@@ -15,7 +15,6 @@ namespace OfficeIMO.Word.Pdf {
                 ignoreFallbackTableStyle: hasExplicitDefaultTableStyle);
             bool hasNestedTables = table.Node().ModelDescendants("tbl").Any();
             bool preservesNestedTables = hasNestedTables &&
-                (tableNestingDepth > 0 || supportsPositionedTables || nativeDefaults.RunningContentContext != null || nativeDefaults.NoteContentSection != null) &&
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
                 AddNativeNestedTableLayoutWarning(options, "table");
@@ -79,14 +78,16 @@ namespace OfficeIMO.Word.Pdf {
                         tableColumnCount,
                         visualHeaderRowCount,
                         footerStartRowIndex);
-                    // A table laid out as ordered blocks keeps its drawings in the flow.
-                    Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = flow == null || preservesNestedTables || nativeDefaults.NoteContentSection != null ? null
-                        : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
+                    // The nested tables of an ordered cell bring their own pictures and drawings.
+                    bool ordersBlocks = preservesNestedTables && IsNativeContainedFlowCell(cell);
+                    Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = flow == null || nativeDefaults.NoteContentSection != null ? null
+                        : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
+                            placesTextBoxes: tableNestingDepth == 0 && !preservesNestedTables);
                     NativeTableCellEmbeddedContent embeddedContent = CreateNativeTableCellEmbeddedContent(cell, options,
                         // As in the body, a line of pictures alone stands on the leading that its text would carry.
                         paragraph => getMarker?.Invoke(paragraph) != null ? null
                             : MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults),
-                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings);
+                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks);
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,
@@ -106,7 +107,7 @@ namespace OfficeIMO.Word.Pdf {
                         inlineImages: embeddedContent.InlineImages,
                         tableNestingDepth: tableNestingDepth,
                         drawings: drawings,
-                        preserveNestedBlocks: preservesNestedTables && cell.Node().Elements(WordXml.W, "tbl").Any());
+                        preserveNestedBlocks: ordersBlocks, flow: flow);
                     int rowSpan = GetNativeCellRowSpan(cell);
                     nativeCells.Add(new PdfCore.PdfTableCell(
                         cellText.Runs,
@@ -164,15 +165,15 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
             if (IsNativeFloatingTablePosition(tablePosition)) {
-                // A cell keeps a positioned table in its flow, at the place of the paragraph it is anchored to.
+                // A nested table floats in its cell.
                 style.ConsumesVerticalFlow = tableNestingDepth > 0;
-                if (!supportsPositionedTables && options != null) {
+                if (!supportsPositionedTables && tableNestingDepth == 0 && options != null) {
                     AddNativeExportWarning(options,
                         "native-positioned-table-wrap-approximation",
                         "table",
                         "Positioned table wrapping in a flow container without positioned-table support is approximated.");
                 }
-                if (supportsPositionedTables) {
+                if (supportsPositionedTables || tableNestingDepth > 0) {
                     style.Position = CreateNativeTablePosition(tablePosition,
                         table.PropertiesNode().ChildVal("tblOverlap") != "never", UsesModernNativeWordLayout(table.Document));
                     // tblpX is a placement coordinate, not a width reservation.

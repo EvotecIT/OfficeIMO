@@ -60,7 +60,8 @@ internal static partial class PdfWriter {
                 result.Heights[row] = ResolveTableRowHeight(style, row, maxHeight);
                 result.IntrinsicHeights[row] = result.Heights[row];
             }
-            ApplyTableRowSpanHeights(table, style, columns, columnWidths, result.Lines, result.Heights, result.Leadings, columnGap, rowGap);
+            ApplyTableRowSpanHeights(table, style, columns, columnWidths, result.Lines, result.Heights, result.Leadings, columnGap, rowGap,
+                spanFlow == null ? null : (row, cell) => spanFlow.GetContent(row, cell.Column)?.RemainingHeight);
             return result;
         }
 
