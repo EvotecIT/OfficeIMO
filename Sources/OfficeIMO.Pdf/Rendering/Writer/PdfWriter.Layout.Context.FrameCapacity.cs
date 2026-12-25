@@ -58,7 +58,7 @@ internal static partial class PdfWriter {
             PdfRunningContentContext context, double margin, double frameWidth, bool isHeader) {
             if (story == null) return margin;
             var blocks = MaterializeRunningContent(story, context);
-            double? height = MeasureRunningContent(page, story, blocks, isHeader, out _, frameWidth);
+            double? height = MeasureRunningContent(page, story, ref blocks, isHeader, out _, frameWidth);
             return height.HasValue ? GetRunningContentExclusion(story, height.Value, margin) : margin;
         }
 

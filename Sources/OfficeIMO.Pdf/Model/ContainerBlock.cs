@@ -13,6 +13,8 @@ internal sealed class ContainerBlock : IPdfBlock {
     public bool UseDefaultPanelStyle { get; }
 
     internal TableBlock? FrameTable { get; }
+    /// <summary>The table with its frame that this container was made from.</summary>
+    internal TableBlock? FramedTable { get; }
     internal double FrameTableIndent { get; }
     internal double FrameTableHorizontalOffset { get; }
     internal PdfCellBorder? FrameTableBorder { get; }
@@ -23,6 +25,7 @@ internal sealed class ContainerBlock : IPdfBlock {
 
     /// <summary>Uses ordinary container pagination while sizing the perimeter from the enclosed grid.</summary>
     internal ContainerBlock(TableBlock table) {
+        FramedTable = table;
         PdfTableStyle source = table.Style!;
         PdfTableBorderFrame frame = source.BorderFrame!;
         FrameTableIndent = source.IndentStart.ToPoints();

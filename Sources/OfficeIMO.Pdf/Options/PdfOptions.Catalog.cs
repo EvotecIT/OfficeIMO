@@ -107,6 +107,8 @@ public sealed partial class PdfCreateOptions {
     internal bool UsesWord2010PictureLayout { get; set; }
     /// <summary>Imported document policy: a footnote whose first lines or row fit on no page starts on the page after its reference, and runs past the top of the page if it has to.</summary>
     internal bool DefersOversizedFootnotes { get; set; }
+    /// <summary>Imported document policy: the share of the page height that a header or footer takes at most. The rest of it is left out.</summary>
+    internal double? MaximumRunningContentShare { get; set; }
     /// <summary>A line stays on a page that already holds notes when its own note has no room there. The page ends with it and the note opens the next one.</summary>
     internal bool KeepsLinesOfDeferredFootnotes { get; set; }
     /// <summary>

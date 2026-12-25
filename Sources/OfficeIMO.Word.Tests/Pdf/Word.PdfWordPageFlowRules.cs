@@ -38,6 +38,39 @@ public partial class Word {
                 .OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text.TrimEnd('1')));
     }
 
+    // Fifty rows of 13.8 points do not leave the body a line inside its margins. Up to Word 2010 a header or footer shows
+    // only the rows that fit in half of the page. Word 2013 keeps them all and gives each page one line of the body.
+    [Theory]
+    [InlineData(14, false, 28, 1)]
+    [InlineData(14, true, 28, 1)]
+    [InlineData(15, false, 50, 3)]
+    [InlineData(15, true, 50, 3)]
+    public void SaveAsPdf_HeaderOrFooterTableTooTallForItsPageLeavesRoomForTheBody(int mode, bool footer, int rows, int pages) {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)mode;
+        WordPageSetup setup = document.Sections[0].PageSetup;
+        setup.Size.PaperSize = WordPaperSize.Letter;
+        setup.Margins.Top = setup.Margins.Bottom = OfficeLength.Points(72D);
+        setup.Margins.HeaderDistance = setup.Margins.FooterDistance = OfficeLength.Points(36D);
+        WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
+        WordTable table = story.AddTable(50, 1, WordTableStyle.TableNormal);
+        for (int row = 0; row < 50; row++) table.Rows[row].Cells[0].Paragraphs[0].Text = "ROW" + row;
+        story.AddParagraph();
+        for (int line = 0; line < 3; line++) document.AddParagraph("BODY" + line);
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        Assert.Equal(pages, pdf.NumberOfPages);
+        foreach (var page in pdf.GetPages()) {
+            var words = page.GetWords().ToList();
+            Assert.Equal(Enumerable.Range(0, rows).Select(row => "ROW" + row), words.Where(word => word.Text.StartsWith("ROW", StringComparison.Ordinal))
+                .OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text));
+            double body = words.Where(word => word.Text.StartsWith("BODY", StringComparison.Ordinal)).Max(word => word.BoundingBox.Bottom);
+            // The first line of the body follows the header, and starts at the top margin above a footer.
+            double expected = footer ? 72D + 13.8D : 36D + (rows + (mode == 14 ? 0 : 1)) * 13.8D + 13.8D;
+            Assert.InRange(page.Height - body, expected - 4D, expected);
+        }
+    }
+
     // The page holds a note and has room for one more line, but not for that line's note. Up to Word 2010 the line stays,
     // ends the page and its note opens the next one, unless the paragraph can break before it. Word 2013 always moves the
     // line along with its note.

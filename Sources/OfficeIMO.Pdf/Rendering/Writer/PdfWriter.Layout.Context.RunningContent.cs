@@ -93,8 +93,8 @@ internal static partial class PdfWriter {
             IReadOnlyList<IPdfBlock>? footerBlocks = footer == null ? null : MaterializeRunningContent(footer, context);
             bool usesPageContext = header?.UsesPageContext == true || footer?.UsesPageContext == true;
             bool headerHasNonFlowTablePaint = false, footerHasNonFlowTablePaint = false;
-            double? measuredHeader = header == null ? 0D : MeasureRunningContent(source, header, headerBlocks!, true, out headerHasNonFlowTablePaint);
-            double? measuredFooter = footer == null ? 0D : MeasureRunningContent(source, footer, footerBlocks!, false, out footerHasNonFlowTablePaint);
+            double? measuredHeader = header == null ? 0D : MeasureRunningContent(source, header, ref headerBlocks!, true, out headerHasNonFlowTablePaint);
+            double? measuredFooter = footer == null ? 0D : MeasureRunningContent(source, footer, ref footerBlocks!, false, out footerHasNonFlowTablePaint);
             bool fallbackHeader = !measuredHeader.HasValue;
             bool fallbackFooter = !measuredFooter.HasValue;
             if (fallbackHeader) header = null;
@@ -103,7 +103,17 @@ internal static partial class PdfWriter {
             double footerHeight = measuredFooter ?? 0D;
             double top = GetRunningContentExclusion(header, headerHeight, source.MarginTop.ToPoints());
             double bottom = GetRunningContentExclusion(footer, footerHeight, source.MarginBottom.ToPoints());
-            if (header?.AllowTextFallback == true && top > source.MarginTop.ToPoints() + .001D) {
+            // Imported stories take the room they need. The body keeps at least its next line, beyond the bottom margin or
+            // over the footer when need be.
+            double half = source.PageHeight.ToPoints() / 2D;
+            bool tall = source.MaximumRunningContentShare.HasValue &&
+                (headerHeight > half || footerHeight > half || source.PageHeight.ToPoints() - top - bottom <= .001D);
+            if (tall) {
+                double line = Math.Max(source.DefaultFontSize.ToPoints() * RunningContentLineRoom,
+                    runningFirstBodyHeight ?? MeasureRunningContentFirstBodyHeight(source, out _, out _));
+                bottom = Math.Max(0D, Math.Min(bottom, source.PageHeight.ToPoints() - top - line));
+            }
+            if (!tall && header?.AllowTextFallback == true && top > source.MarginTop.ToPoints() + .001D) {
                 double? footerOverlapHeight;
                 double firstBodyHeight;
                 bool allowsExactOverflow;
@@ -245,8 +255,55 @@ internal static partial class PdfWriter {
             }
         }
 
-        private double? MeasureRunningContent(PdfCreateOptions source, PdfRunningContent definition, IReadOnlyList<IPdfBlock> blocks,
+        // The room for a line of body text, as a multiple of its font size.
+        private const double RunningContentLineRoom = 1.5D;
+
+        /// <summary>Measures a header or footer. What an imported one holds beyond its share of the page is left out of its blocks.</summary>
+        private double? MeasureRunningContent(PdfCreateOptions source, PdfRunningContent definition, ref IReadOnlyList<IPdfBlock> blocks,
             bool isHeader, out bool hasNonFlowTablePaint, double? measurementWidth = null) {
+            double? height = MeasureWholeRunningContent(source, definition, blocks, isHeader, out hasNonFlowTablePaint, measurementWidth);
+            if (source.MaximumRunningContentShare is not { } share || height == null) return height;
+            double page = source.PageHeight.ToPoints();
+            double most = page - definition.DistanceFromEdge - source.DefaultFontSize.ToPoints() * RunningContentLineRoom;
+            double limit = Math.Min(most, page * share);
+            if (height <= limit + .001D) return height;
+            // Content for which even the page has no room is cut to half of it.
+            limit = Math.Min(limit, page / 2D);
+            List<IPdfBlock> all = ExpandTransparentMeasurementBlocks(blocks).ToList();
+            double Measure(IReadOnlyList<IPdfBlock> part) =>
+                MeasureWholeRunningContent(source, definition, part, isHeader, out _, measurementWidth) ?? double.PositiveInfinity;
+            int count = LargestFitting(all.Count - 1, limit, kept => all.Take(kept).ToList());
+            blocks = all.Take(count).ToList();
+            var framed = all[count] as ContainerBlock;
+            if ((framed == null ? all[count] as TableBlock : framed.FramedTable) is { Style: var style } table) {
+                IReadOnlyList<IPdfBlock> WithRows(int rows) {
+                    if (rows == table.Rows.Count) return all.Take(count + 1).ToList();
+                    var part = new TableBlock(table.Cells.Take(rows).Select(row => row.ToArray()), table.Alignment, style);
+                    return all.Take(count).Append(framed == null ? part : new ContainerBlock(part)).ToList();
+                }
+                // The first row of a table stays, however tall it is, and so does a table that cannot end after any row.
+                int first = (style?.FooterRowCount ?? 0) > 0 || table.Cells.Any(row => row.Any(cell => cell.RowSpan > 1))
+                    ? table.Rows.Count : Math.Max(1, style?.HeaderRowCount ?? 0);
+                int kept = Math.Max(first, LargestFitting(table.Rows.Count, limit, rows => WithRows(Math.Max(first, rows))));
+                if (Measure(WithRows(kept)) <= most) blocks = WithRows(kept);
+            }
+            // A paragraph too tall for the page keeps its text projection.
+            if (blocks.Count == 0 && definition.AllowTextFallback) return null;
+            return MeasureWholeRunningContent(source, definition, blocks, isHeader, out hasNonFlowTablePaint, measurementWidth);
+
+            int LargestFitting(int last, double room, Func<int, IReadOnlyList<IPdfBlock>> take) {
+                int fits = 0;
+                while (fits < last) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int middle = (fits + last + 1) / 2;
+                    if (Measure(take(middle)) <= room + .001D) fits = middle; else last = middle - 1;
+                }
+                return fits;
+            }
+        }
+
+        private double? MeasureWholeRunningContent(PdfCreateOptions source, PdfRunningContent definition, IReadOnlyList<IPdfBlock> blocks,
+            bool isHeader, out bool hasNonFlowTablePaint, double? measurementWidth) {
             hasNonFlowTablePaint = false;
             if (blocks.Count == 0) return 0D;
             double start = source.PageHeight.ToPoints() - definition.DistanceFromEdge;
@@ -283,6 +340,7 @@ internal static partial class PdfWriter {
             double reservedHeight = isHeader ? height.Value
                 : Math.Max(height.Value, paintHeight - definition.DistanceFromEdge);
             if (paintHeight > start + .001D || reservedHeight > start + .001D) {
+                if (source.MaximumRunningContentShare.HasValue) return reservedHeight;
                 if (definition.AllowTextFallback) return null;
                 throw new InvalidOperationException("Running PDF content exceeds the physical page height.");
             }
