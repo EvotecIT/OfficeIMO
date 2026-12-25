@@ -57,7 +57,8 @@ internal static partial class IcsCalendarCodec {
                 document.Appointment!.Start = series.ToDateTimeOffset(result.Recurrence.Start);
                 document.Appointment.End = series.ToDateTimeOffset(series.GetEnd(result.Recurrence.Start, span));
             }
-            if (series.HasOtherEnds(result.Recurrence, span)) document.CalendarAdjustments |= CalendarAdjustments.SeriesEnd;
+            if (item.IsEvent && series.HasOtherEnds(result.Recurrence, span)) document.CalendarAdjustments |= CalendarAdjustments.SeriesEnd;
+            DropUnchangedOccurrences(result.Recurrence);
             // An all-day series is stored as midnight in UTC, like a single all-day item.
             if (item.IsEvent && start.Value.Kind == IcsTemporalValueKind.Date)
                 result.Recurrence.TimeZoneId = OutlookTimeZoneRules.UtcKeyName;
@@ -80,6 +81,17 @@ internal static partial class IcsCalendarCodec {
             diagnostics.Add(new EmailDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
             Explain(document, loss);
         }
+    }
+
+    /// <summary>
+    /// Leaves out changes that only give an occurrence the end it has in Outlook anyway. A calendar made from an Outlook series
+    /// has them for occurrences during which the clocks change.
+    /// </summary>
+    private static void DropUnchangedOccurrences(OutlookRecurrence recurrence) {
+        foreach (OutlookRecurrenceException exception in recurrence.Exceptions.Where(exception => exception.Start == exception.OriginalStart &&
+                     exception.End == exception.Start.Add(recurrence.Duration) && exception.Subject == null && exception.Location == null &&
+                     exception.BusyStatus == null && exception.IsAllDay == null && exception.ReminderIsSet == null && exception.ReminderDeltaMinutes == null).ToArray())
+            recurrence.Exceptions.Remove(exception);
     }
 
     /// <summary>
@@ -266,6 +278,14 @@ internal static partial class IcsCalendarCodec {
         return result;
     }
 
+    /// <summary>Leaves out the versions of a change that a later one replaces.</summary>
+    private static ContentLineComponent[] FindEffectiveOverrides(CalendarItem item, IcsCalendarZones zones) {
+        if (item.Overrides.Count < 2 || !(item.Component.GetTemporalValue("DTSTART") is IcsTemporalValue start)) return item.Overrides.ToArray();
+        var series = new SeriesTime(start, zones);
+        Dictionary<long, ContentLineComponent> latest = FindLatestOverrides(item, zones);
+        return item.Overrides.Where(component => !(GetOverrideKey(component, item, series) is long key) || latest[key] == component).ToArray();
+    }
+
     private static long? GetOverrideKey(ContentLineComponent component, CalendarItem item, SeriesTime series) =>
         !(component.GetTemporalValue("RECURRENCE-ID") is IcsTemporalValue id) || !(series.FindOccurrence(id) is DateTime occurrence) ? null
             : IsAllDay(item) ? occurrence.Ticks : series.ToUtcTicks(occurrence);
@@ -319,24 +339,34 @@ internal static partial class IcsCalendarCodec {
         /// and a calendar the exact length, so they differ when the clocks change during an occurrence.
         /// </summary>
         internal bool HasOtherEnds(OutlookRecurrence recurrence, IcsSpan span) => span.ExactTicks > 0 && recurrence.Duration > TimeSpan.Zero &&
-            HasOccurrenceNearChange(recurrence, recurrence.Duration.Days + 1, 0, start => ToUtcTicks(start.Add(recurrence.Duration)) != GetEndTicks(start, span));
+            FindOtherEnds(recurrence, span, isWhole: false).Count > 0;
+
+        /// <summary>Finds the dates of these occurrences, in the first years or in the whole series.</summary>
+        internal HashSet<DateTime> FindOtherEnds(OutlookRecurrence recurrence, IcsSpan span, bool isWhole) => FindOccurrencesNearChange(recurrence, recurrence.Duration.Days + 1, 0, isWhole,
+            start => ToUtcTicks(GetClockEnd(start, recurrence.Duration)) != GetEndTicks(start, span));
+
+        /// <summary>Gets when an occurrence ends in Outlook. One that starts in the hour the clock skips begins later by that hour.</summary>
+        internal DateTime GetClockEnd(DateTime start, TimeSpan duration) => (_clock?.ToLocal(ToUtcTicks(start)) ?? start).Add(duration);
 
         /// <summary>Tells whether some reminders come at another time in Outlook, which counts minutes, because the clocks change after them.</summary>
         internal bool HasOtherReminders(OutlookRecurrence recurrence, IcsAlarm alarm) {
             long before = GetTime(DeterministicEpoch.UtcTicks, IcsCalendarZones.UtcClock) is long time ? DeterministicEpoch.UtcTicks - time : 0;
             int days = (int)Math.Min(366, Math.Abs(before) / TimeSpan.TicksPerDay + 1);
-            return HasOccurrenceNearChange(recurrence, before < 0 ? days : 0, before > 0 ? days : 0, start =>
-                GetTime(ToUtcTicks(start), _clock!) != GetTime(ToUtcTicks(start), IcsCalendarZones.UtcClock));
+            return FindOccurrencesNearChange(recurrence, before < 0 ? days : 0, before > 0 ? days : 0, false, start =>
+                GetTime(ToUtcTicks(start), _clock!) != GetTime(ToUtcTicks(start), IcsCalendarZones.UtcClock)).Count > 0;
 
             long? GetTime(long start, IcsClock clock) => alarm.GetTime(start, start + recurrence.Duration.Ticks, clock);
         }
 
         /// <summary>Looks at the occurrences that start up to these days before and after a change of the clocks.</summary>
-        private bool HasOccurrenceNearChange(OutlookRecurrence recurrence, int daysBefore, int daysAfter, Func<DateTime, bool> isDifferent) {
-            if (_clock == null || IsDate) return false;
+        private HashSet<DateTime> FindOccurrencesNearChange(OutlookRecurrence recurrence, int daysBefore, int daysAfter, bool isWhole, Func<DateTime, bool> isDifferent) {
+            if (_clock == null || IsDate) return new HashSet<DateTime>();
             // Weekdays and dates meet again after 28 years. An occurrence of many days meets a change much sooner.
             daysBefore = Math.Min(366, daysBefore);
-            int years = Math.Max(daysBefore, daysAfter) > 31 ? 2 : 28;
+            int years = isWhole ? 200 : Math.Max(daysBefore, daysAfter) > 31 ? 2 : 28;
+            if (isWhole && recurrence.EndDate == null && recurrence.OccurrenceCount is int count)
+                years = (int)Math.Min(years, 1 + (long)count * Math.Max(1, recurrence.Interval) * (recurrence.Frequency == OutlookRecurrenceFrequency.Yearly ? 8 * 366 :
+                    recurrence.Frequency == OutlookRecurrenceFrequency.Monthly ? 62 : 7) / 365);
             DateTime last = recurrence.EndDate ?? DateTime.MaxValue;
             if (last.Year - recurrence.Start.Year > years) last = recurrence.Start.AddYears(years);
             var dates = new List<DateTime>();
@@ -351,7 +381,7 @@ internal static partial class IcsCalendarCodec {
             }
             dates.RemoveAll(date => recurrence.DeletedOccurrenceDates.Contains(date.Date) ||
                 recurrence.Exceptions.Any(exception => exception.OriginalStart.Date == date.Date));
-            return dates.Count > 0 && OutlookRecurrenceExpander.FindBaseOccurrenceDates(recurrence, dates).Count > 0;
+            return OutlookRecurrenceExpander.FindBaseOccurrenceDates(recurrence, dates);
         }
 
         /// <summary>Finds the start of the occurrence that EXDATE or RECURRENCE-ID names, or null when it names another time.</summary>

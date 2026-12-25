@@ -6,7 +6,7 @@ internal static partial class IcsCalendarCodec {
         "CREATED", "DTSTAMP", "LAST-MODIFIED",
         "X-APPLE-CREATOR-IDENTITY", "X-APPLE-CREATOR-TEAM-IDENTITY", "X-APPLE-TRAVEL-ADVISORY-BEHAVIOR",
         "X-LIC-ERROR", "X-MICROSOFT-CDO-APPT-SEQUENCE", "X-MICROSOFT-CDO-INSTTYPE", "X-MICROSOFT-CDO-OWNERAPPTID",
-        "X-MICROSOFT-ONLINEMEETINGCONFLINK", "X-MICROSOFT-ONLINEMEETINGINFORMATION", "X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL", "X-MICROSOFT-SKYPETEAMSPROPERTIES",
+        "X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL", "X-MICROSOFT-SKYPETEAMSPROPERTIES",
         "X-MS-OLK-ALLOWEXTERNCHECK", "X-MS-OLK-APPTLASTSEQUENCE", "X-MS-OLK-APPTSEQTIME", "X-MS-OLK-AUTOFILLLOCATION",
         "X-MS-OLK-AUTOSTARTCHECK", "X-MS-OLK-CONFCHECK", "X-MS-OLK-CONFTYPE", "X-MS-OLK-FORCEINSPECTOROPEN"
     };
@@ -33,35 +33,24 @@ internal static partial class IcsCalendarCodec {
         BookkeepingPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
 
     /// <summary>
-    /// Services add the link to an online meeting as a property of its own and also in the text people read, or leave it empty.
-    /// </summary>
-    private static bool IsRepeatedInText(IcsProperty property, CalendarItem item) {
-        string value = property.Value.Trim();
-        if (property.Name != "URL" && !property.Name.StartsWith("X-", StringComparison.Ordinal)) return false;
-        return value.Length == 0 || value.IndexOf("://", StringComparison.Ordinal) > 0 &&
-            (Unescape(GetValue(item.Properties, "DESCRIPTION")).IndexOf(value, StringComparison.Ordinal) >= 0 ||
-             Unescape(GetValue(item.Properties, "LOCATION")).IndexOf(value, StringComparison.Ordinal) >= 0);
-    }
-
-    /// <summary>
     /// Exchange and Apple repeat some properties in their own form, or write one to say that they have nothing to add.
     /// </summary>
-    private static bool IsRepeatedElsewhere(IcsProperty property, CalendarItem item) {
+    private static bool IsRepeatedElsewhere(IcsProperty property, IReadOnlyList<IcsProperty> properties, CalendarItem item) {
         string value = property.Value.Trim();
         switch (property.Name) {
             case "COMMENT":
                 return string.IsNullOrWhiteSpace(Unescape(value));
             case "X-APPLE-STRUCTURED-LOCATION":
                 // The place in LOCATION once more, for a map.
-                return !string.IsNullOrWhiteSpace(GetValue(item.Properties, "LOCATION"));
+                return !string.IsNullOrWhiteSpace(GetValue(properties, "LOCATION"));
             case "X-APPLE-EWS-BUSYSTATUS":
-                return ParseBusyStatus(value) == (ReadBusyStatus(item.Properties) ?? BusyBusyStatus);
+                return ParseBusyStatus(value) == (ReadBusyStatus(properties) ?? BusyBusyStatus);
             case "X-MICROSOFT-DONOTFORWARDMEETING":
                 return ParseBoolean(value) == false;
             case "X-MICROSOFT-CDO-ALLDAYEVENT":
                 return ParseBoolean(value) != true || IsAllDay(item);
             case "X-MICROSOFT-LOCATIONS":
-                string place = Unescape(GetValue(item.Properties, "LOCATION")).Trim();
+                string place = Unescape(GetValue(properties, "LOCATION")).Trim();
                 return value == "[]" || place.Length > 0 && Unescape(value).IndexOf(place, StringComparison.Ordinal) >= 0;
             case "X-MICROSOFT-REQUESTEDATTENDANCEMODE":
                 return value == "DEFAULT";

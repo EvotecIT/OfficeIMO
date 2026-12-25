@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Email.Tests;
 
@@ -23,15 +24,22 @@ public sealed class CalendarRoundTripPropertyTests {
                 continue;
             }
             EmailDocument stored = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
-            string written;
-            try {
-                written = EmailPortableContentExport.ToCalendar(stored).Document.ToIcs();
-            } catch (OfficeConversionException exception) {
-                failures.Add(string.Concat("Seed ", seed, "\n", exception.Message, "\n", mail.Text));
+            string[] notes = report.Diagnostics.Select(value => value.Code).ToArray();
+            string? written = Export(stored, failures, "Seed " + seed + "\n" + mail.Text, out bool endsAreExact);
+            if (written == null) continue;
+            if (endsAreExact) {
+                if (!notes.Contains(SeriesEnd)) failures.Add("Seed " + seed + " ends otherwise without a note.\n" + mail.Text);
+                notes = notes.Where(value => value != SeriesEnd).ToArray();
+            }
+            var before = new PlainCalendar(mail.Calendar);
+            string held = string.Join("\n", stored.Body.Text, stored.Body.Html, written);
+            string[] missing = before.Links.Where(value => value.StartsWith("http")).Except(PlainCalendar.FindLinks(held).Concat(PlainCalendar.FindLinks(Unfold(written)))).ToArray();
+            string visible = PlainCalendar.ReadMarkup(string.Join("\n", stored.Body.Text, stored.Body.Html, string.Join("\n", new PlainCalendar(written).Texts)));
+            missing = missing.Concat(before.Texts.Where(value => visible.IndexOf(value, StringComparison.Ordinal) < 0)).ToArray();
+            if (missing.Length > 0) {
+                failures.Add(string.Concat("Seed ", seed, " silently loses ", string.Join(" and ", missing), "\n", mail.Text, "\n", held));
                 continue;
             }
-            string[] notes = report.Diagnostics.Select(value => value.Code).ToArray();
-            var before = new PlainCalendar(mail.Calendar);
             string[] expected = before.Describe(before, notes), actual = new PlainCalendar(written).Describe(before, notes);
             if (expected.SequenceEqual(actual)) kept++;
             else failures.Add(string.Concat("Seed ", seed, " ", string.Join(",", notes), "\nexpected ", expected.Except(actual).FirstOrDefault(), "\nactual   ", actual.Except(expected).FirstOrDefault(),
@@ -40,6 +48,50 @@ public sealed class CalendarRoundTripPropertyTests {
         Assert.True(failures.Count == 0, failures.Count + " of " + Count + "\n" + string.Join("\n\n", failures.Take(5)));
         // A comparison that finds a loss in everything would pass too.
         Assert.True(kept > Count / 4, kept + " of " + Count + " calendars were kept.");
+    }
+
+    [Fact]
+    public void RandomItemMadeInCodeMeansTheSameBeforeAndAfterMsg() {
+        var failures = new List<string>();
+        for (int seed = 0; seed < Count / 3; seed++) {
+            var generator = new Generator(seed);
+            EmailDocument item = generator.CreateItem(out DateTime[]? starts, out TimeSpan length);
+            string? before = Export(item, failures, "Seed " + seed, out _);
+            EmailDocument stored = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(item, EmailFileFormat.OutlookMsg)).Document;
+            string? after = Export(stored, failures, "Seed " + seed + "\n" + before, out bool endsAreExact);
+            if (before == null || after == null) continue;
+            PlainCalendar source = new PlainCalendar(before), kept = new PlainCalendar(after);
+            string[] expected = source.Describe(source, new string[0]), actual = kept.Describe(source, new string[0]);
+            if (!expected.SequenceEqual(actual)) {
+                failures.Add(string.Concat("Seed ", seed, "\nexpected ", expected.Except(actual).FirstOrDefault(), "\nactual   ", actual.Except(expected).FirstOrDefault(), "\n", before, "\n", after));
+            } else if (starts != null && !endsAreExact && !source.ListTimes(starts, length).SequenceEqual(source.ListTimes())) {
+                failures.Add(string.Concat("Seed ", seed, "\noutlook  ", source.ListTimes(starts, length).Except(source.ListTimes()).FirstOrDefault(),
+                    "\ncalendar ", source.ListTimes().Except(source.ListTimes(starts, length)).FirstOrDefault(), "\n", before));
+            }
+        }
+        Assert.True(failures.Count == 0, failures.Count + " of " + Count / 3 + "\n" + string.Join("\n\n", failures.Take(5)));
+    }
+
+    private const string SeriesEnd = "EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK";
+
+    private static string Unfold(string text) => text.Replace("\r\n ", "").Replace("\\,", ",").Replace("\\;", ";").Replace("\\n", "\n");
+
+    /// <summary>
+    /// Writes the calendar of an item. A series without an end cannot list the occurrences that end at another time, which has to
+    /// be reported.
+    /// </summary>
+    private static string? Export(EmailDocument item, List<string> failures, string description, out bool endsAreExact) {
+        endsAreExact = false;
+        try {
+            return EmailPortableContentExport.ToCalendar(item).Document.ToIcs();
+        } catch (OfficeConversionException exception) when (exception.Message.Contains("EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK") &&
+            (item.Appointment!.Recurrence!.RangeKind == OutlookRecurrenceRangeKind.NoEnd)) {
+            endsAreExact = true;
+            return EmailPortableContentExport.ToCalendar(item, new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Document.ToIcs();
+        } catch (OfficeConversionException exception) {
+            failures.Add(description + "\n" + exception.Message);
+            return null;
+        }
     }
 
     private sealed class Mail {
@@ -95,17 +147,23 @@ public sealed class CalendarRoundTripPropertyTests {
                 : new DateTime(2026, 1, 1).AddDays(_random.Next(600));
             DateTime start = _isDate ? day : day.AddHours(Chance(80) ? _random.Next(7, 19) : _random.Next(24)).AddMinutes(15 * _random.Next(4));
             string people = isMeeting ? People() : "";
-            string head = "UID:item@example.com\nDTSTAMP:20260101T080000Z\n";
+            string head = (Chance(95) ? "UID:item@example.com\n" : Pick("", "UID:\n")) + "DTSTAMP:20260101T080000Z\n";
             var item = new StringBuilder(head);
             string from = "Owner <owner@example.com>", to = isMeeting ? people.Contains("alice") ? "Alice <alice@example.com>" : "" : "Alice <alice@example.com>";
             if (Chance(6)) from = "Relay <relay@example.com>";
 
             TimeSpan length = _isDate ? TimeSpan.FromDays(_random.Next(1, 4)) : TimeSpan.FromMinutes(Chance(85) ? 30 * _random.Next(1, 6) : 60 * _random.Next(6, 40));
             bool isSeries = Chance(50);
+            if (!_isDate && Chance(12)) {
+                // A night, during which the clocks can change.
+                start = day.AddHours(int.Parse(Pick("0", "1", "2", "22", "23"))).AddMinutes(30 * _random.Next(2));
+                length = TimeSpan.FromMinutes(30 * _random.Next(1, 20));
+            }
             string rule = isSeries ? Rule(ref start) : "";
             item.Append(_isTask && !isSeries ? TaskTimes(start, length) : EventTimes(start, length));
             string text = Texts("Planning");
             item.Append(text).Append(people);
+            string? body = Chance(20) ? Linked(item) : null;
             if (_isTask) item.Append(TaskState());
             var changes = new StringBuilder();
             if (isSeries) {
@@ -113,7 +171,14 @@ public sealed class CalendarRoundTripPropertyTests {
                 DateTime[] starts = Starts(start, rule);
                 if (Chance(30) && starts.Length > 2) item.Append(Times("EXDATE", starts[1 + _random.Next(starts.Length - 1)]));
                 if (Chance(4)) item.Append(Times("RDATE", start.AddDays(_random.Next(1, 40))));
-                if (Chance(45)) foreach (DateTime original in starts.Skip(1).OrderBy(_ => _random.Next()).Take(_random.Next(1, 3)).ToArray()) changes.Append(Change(kind, head, original, length, people));
+                if (Chance(45)) foreach (DateTime original in starts.Skip(1).OrderBy(_ => _random.Next()).Take(_random.Next(1, 3)).ToArray()) {
+                    int revision = Chance(25) ? 5 : 0;
+                    string[] versions = revision == 0 ? new[] { Change(kind, head, original, length, people) } : new[] {
+                        Change(kind, head + "SEQUENCE:" + revision + "\n", original, length, people),
+                        Outdated(Change(kind, head + "SEQUENCE:" + (revision - 1) + "\n", original, length, people)) };
+                    if (Chance(50)) Array.Reverse(versions);
+                    changes.Append(string.Concat(versions));
+                }
             } else if (Chance(6)) {
                 item.Append(Times(Pick("EXDATE", "RDATE"), Chance(50) ? start : start.AddDays(7)));
             } else if (Chance(6) && !_isTask) {
@@ -126,7 +191,84 @@ public sealed class CalendarRoundTripPropertyTests {
                 (_isDate || _isUtc ? "" : "BEGIN:VTIMEZONE\nTZID:" + id + "\n" + rules + "END:VTIMEZONE\n") +
                 "BEGIN:" + kind + "\n" + item + "END:" + kind + "\n" + changes + (Chance(2) ? "BEGIN:VJOURNAL\nUID:other@example.com\nEND:VJOURNAL\n" : "") + "END:VCALENDAR\n";
             string headers = "From: " + from + "\n" + (to.Length == 0 ? "" : "To: " + to + "\n") + (Chance(80) && text.Contains("SUMMARY:Planning") ? "Subject: Planning\n" : "");
-            return new Mail((headers + "MIME-Version: 1.0\nContent-Type: text/calendar; charset=utf-8\n\n" + calendar).Replace("\n", "\r\n"), calendar);
+            string part = "Content-Type: text/calendar; charset=utf-8\n\n" + calendar;
+            if (body != null) part = "Content-Type: multipart/alternative; boundary=x\n\n--x\nContent-Type: " + body + "\n--x\n" + part + "--x--\n";
+            return new Mail((headers + "MIME-Version: 1.0\n" + part).Replace("\n", "\r\n"), calendar);
+        }
+
+        /// <summary>An earlier version of a change, which means nothing any more, whatever it says.</summary>
+        private string Outdated(string change) => Pick(change, change.Replace("RECURRENCE-ID", "RECURRENCE-ID;RANGE=THISANDFUTURE").Replace(";RANGE=THISANDFUTURE;RANGE=THISANDFUTURE", ";RANGE=THISANDFUTURE"),
+            change.Substring(0, change.LastIndexOf("END:", StringComparison.Ordinal)) + "X-ROOM:9\nDESCRIPTION:Draft\n" + change.Substring(change.LastIndexOf("END:", StringComparison.Ordinal)),
+            Regex.Replace(change, "(DTSTART|DTEND|DUE);TZID=[^:]*", "$1"));
+
+        /// <summary>Adds a description with a link or markup and properties that repeat the link. Returns the text of a message around it.</summary>
+        private string? Linked(StringBuilder item) {
+            string link = "https://example.com/join?id=" + _random.Next(3) + Pick("", "&pwd=a", "/", "&pwd=a,b"), other = Pick(link, link, link, "https://example.com/other", link + "1", link.Substring(0, link.Length - 1));
+            string properties = item.ToString();
+            int at = properties.IndexOf("\nDESCRIPTION:", StringComparison.Ordinal);
+            if (at >= 0) item.Remove(at + 1, properties.IndexOf('\n', at + 1) - at);
+            string markup = "Agenda <a href=\"" + link.Replace("&", "&amp;") + "\">" + Pick("here", link.Replace("&", "&amp;")) + "</a><br>today";
+            string text = Pick("Agenda " + link + " today", markup, markup, "Agenda <draft missing> today", "Agenda here today", "Costs < 5 today", "");
+            if (text.Length > 0) item.Append("DESCRIPTION:" + Escape(text) + "\n");
+            if (Chance(25)) item.Append("X-ALT-DESC;FMTTYPE=text/html:" + Escape(Pick(markup, "<p>" + text + "</p>")) + "\n");
+            if (Chance(40)) item.Append(Pick("URL:", "URL;VALUE=URI:", "CONFERENCE;VALUE=URI:", "X-GOOGLE-CONFERENCE:", "X-MICROSOFT-SKYPETEAMSMEETINGURL:") + other + "\n");
+            if (Chance(15)) item.Append("X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"JoinUrl\":\"" + other + "\"}\n");
+            if (Chance(50)) return null;
+            string plain = PlainCalendar.ReadMarkup(text);
+            return Pick("text/plain\n\n" + plain, "text/plain\n\n" + plain + " " + link, "text/plain\n\nHello. " + plain + "\n" + other + ".",
+                "text/html\n\n<html><body>" + (text.IndexOf("<a", StringComparison.Ordinal) >= 0 ? text : plain) + "</body></html>") + "\n";
+        }
+
+        private static string Escape(string value) => value.Replace("\\", "\\\\").Replace(",", "\\,").Replace(";", "\\;");
+
+        /// <summary>Makes an appointment or a task the way a program does. A series has the clock times Outlook gives it.</summary>
+        internal EmailDocument CreateItem(out DateTime[]? starts, out TimeSpan length) {
+            starts = null;
+            bool isTask = Chance(20), isSeries = Chance(70);
+            DateTime start = new DateTime(2026, int.Parse(Pick("3", "10", "6")), _random.Next(1, 29), _random.Next(24), 15 * _random.Next(4), 0);
+            length = TimeSpan.FromMinutes(Chance(80) ? 30 * _random.Next(1, 20) : 60 * _random.Next(20, 60));
+            var document = new EmailDocument { Subject = Chance(90) ? "Planning" : null };
+            document.Body.Text = Chance(50) ? "Agenda https://example.com/a" : null;
+            if (Chance(20)) document.MessageMetadata.Sensitivity = 2;
+            if (Chance(20)) document.MessageMetadata.Importance = EmailMessageImportance.High;
+            if (Chance(20)) document.MessageMetadata.Categories.Add("Red");
+            if (Chance(15)) document.MessageId = "own@example.com";
+            var instant = new DateTimeOffset(start, TimeSpan.Zero);
+            if (isTask) {
+                document.OutlookItemKind = OutlookItemKind.Task;
+                document.MessageClass = "IPM.Task";
+                document.Task = new OutlookTask { Due = new DateTimeOffset(start.Date.AddDays(1), TimeSpan.Zero), Status = _random.Next(3) };
+                if (Chance(50)) document.Task.Start = new DateTimeOffset(start.Date, TimeSpan.Zero);
+                if (Chance(30)) document.Task.PercentComplete = 0.5;
+                return document;
+            }
+            document.OutlookItemKind = OutlookItemKind.Appointment;
+            document.MessageClass = "IPM.Appointment";
+            var appointment = document.Appointment = new OutlookAppointment { Start = instant, End = instant + length, Location = Chance(50) ? "Room 1" : null, BusyStatus = _random.Next(4) };
+            if (Chance(30)) { appointment.ReminderIsSet = true; appointment.ReminderDeltaMinutes = 15; }
+            if (Chance(20)) {
+                document.From = new EmailAddress("owner@example.com", "Owner");
+                document.AddRecipient(EmailRecipientKind.To, new EmailAddress("alice@example.com", "Alice"));
+            }
+            if (!isSeries) return document;
+            string id = Pick("Europe/Warsaw", "Europe/Warsaw", "America/New_York", "Asia/Tokyo", "UTC");
+            bool isWeekly = Chance(50), hasEnd = Chance(75);
+            int count = _random.Next(1, 60), interval = _random.Next(1, 3);
+            appointment.Recurrence = new OutlookRecurrence {
+                Frequency = isWeekly ? OutlookRecurrenceFrequency.Weekly : OutlookRecurrenceFrequency.Daily, PatternKind = isWeekly ? OutlookRecurrencePatternKind.Week : OutlookRecurrencePatternKind.Day,
+                DaysOfWeek = isWeekly ? (OutlookRecurrenceDays)(1 << (int)start.DayOfWeek) : OutlookRecurrenceDays.None, Interval = interval, Start = start, Duration = length, TimeZoneId = id,
+                RangeKind = hasEnd ? OutlookRecurrenceRangeKind.OccurrenceCount : OutlookRecurrenceRangeKind.NoEnd, OccurrenceCount = hasEnd ? count : null
+            };
+            TimeZoneInfo zone = FindZone(id);
+            appointment.Start = new DateTimeOffset(start, zone.IsInvalidTime(start) ? zone.BaseUtcOffset : zone.GetUtcOffset(start));
+            appointment.End = appointment.Start + length;
+            starts = PlainCalendar.FindDates(start, "FREQ=" + (isWeekly ? "WEEKLY" : "DAILY") + ";INTERVAL=" + interval + (hasEnd ? ";COUNT=" + count : "")).ToArray();
+            return document;
+        }
+
+        private static TimeZoneInfo FindZone(string id) {
+            string windows = id switch { "Europe/Warsaw" => "Central European Standard Time", "America/New_York" => "Eastern Standard Time", "Asia/Tokyo" => "Tokyo Standard Time", _ => "UTC" };
+            try { return TimeZoneInfo.FindSystemTimeZoneById(windows); } catch (TimeZoneNotFoundException) { return TimeZoneInfo.FindSystemTimeZoneById(id); }
         }
 
         private string Write(string name, DateTime value) => name + (_isDate ? ";VALUE=DATE:" + value.ToString("yyyyMMdd") : (_isUtc ? ":" : ";TZID=" + _zone + ":") + value.ToString("yyyyMMdd'T'HHmmss") + (_isUtc ? "Z" : "")) + "\n";

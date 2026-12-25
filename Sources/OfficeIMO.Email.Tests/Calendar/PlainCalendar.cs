@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Email.Tests;
 
@@ -11,6 +13,10 @@ internal sealed class PlainCalendar {
     private static readonly string[] Days = { "SU", "MO", "TU", "WE", "TH", "FR", "SA" };
     /// <summary>What a calendar program writes for its own use.</summary>
     private static readonly HashSet<string> Ignored = new HashSet<string> { "DTSTAMP", "CREATED", "LAST-MODIFIED", "RELATED-TO" };
+    /// <summary>Where a service puts the link to an online meeting. Only the link matters, wherever people find it afterwards.</summary>
+    private static readonly HashSet<string> LinkNames = new HashSet<string> {
+        "URL", "CONFERENCE", "X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-MICROSOFT-ONLINEMEETINGCONFLINK", "X-MICROSOFT-ONLINEMEETINGINFORMATION", "X-ALT-DESC"
+    };
     private static readonly HashSet<string> Times = new HashSet<string> { "DTSTART", "DTEND", "DUE", "DURATION", "RRULE", "RDATE", "EXDATE" };
 
     private readonly Component _root;
@@ -22,43 +28,75 @@ internal sealed class PlainCalendar {
         _root = Component.Parse(text);
         Component[] items = _root.Components.Where(value => value.Name is "VEVENT" or "VTODO").ToArray();
         _item = items.FirstOrDefault(value => value["RECURRENCE-ID"] == null) ?? items[0];
-        _changes = items.Where(value => value != _item && value.Name == _item.Name && value["RECURRENCE-ID"] != null).ToArray();
         foreach (Component zone in _root.Components.Where(value => value.Name == "VTIMEZONE")) _zones[zone["TZID"]!.Value] = new Zone(zone);
+        // Of several versions of one change the latest counts.
+        _changes = items.Where(value => value != _item && value.Name == _item.Name && value["RECURRENCE-ID"] != null)
+            .GroupBy(value => Read(value["RECURRENCE-ID"]!) is { IsDate: false } id ? id.Utc.Ticks : Read(value["RECURRENCE-ID"]!).Local.Ticks)
+            .Select(group => group.OrderBy(value => int.Parse(value["SEQUENCE"]?.Value ?? "0")).Last()).ToArray();
     }
+
+    /// <summary>What people can read in the item, with the markup a service writes into it taken out.</summary>
+    internal string[] Texts => _changes.Concat(new[] { _item }).SelectMany(value => value.Properties).Where(value => value.Name == "DESCRIPTION")
+        .Select(value => ReadMarkup(Unescape(value.Value))).Where(value => value.Length > 0).ToArray();
+
+    /// <summary>Every link of the item, in a text or as a property of its own.</summary>
+    internal string[] Links => _changes.Concat(new[] { _item }).SelectMany(value => value.Properties).Where(value => value.Name is "DESCRIPTION" or "LOCATION" || LinkNames.Contains(value.Name))
+        .SelectMany(value => FindLinks(Unescape(value.Value))).Distinct().ToArray();
+
+    internal static string ReadMarkup(string text) => string.Join(" ", WebUtility.HtmlDecode(Regex.Replace(text, "</?(?:a|b|br|p)(?: [^>]*)?>", " ", RegexOptions.IgnoreCase))
+        .Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+
+    internal static IEnumerable<string> FindLinks(string text) => Regex.Matches(WebUtility.HtmlDecode(text), "https?://[^\\s\"'<>]+").Cast<Match>().Select(value => value.Value.TrimEnd('.', ',', '/'));
+
+    /// <summary>Lists the times of a series that Outlook repeats at a clock time, or the ones this calendar has.</summary>
+    internal string[] ListTimes(IEnumerable<DateTime>? starts = null, TimeSpan length = default) => (starts == null
+            ? Expand().Select(value => (value.Start!.Value.Utc, value.End!.Value.Utc))
+            : starts.Select(value => FromLocal(value, _zones.Values.SingleOrDefault())).Select(value => (value.Utc, EndOnClock(value, length).Utc)))
+        .Select(value => value.Item1.ToString("s") + " " + value.Item2.ToString("s")).ToArray();
+
+    private static Moment EndOnClock(Moment start, TimeSpan length) => FromLocal(Create(start.Utc, start.Zone).Local + length, start.Zone);
 
     private bool IsEvent => _item.Name == "VEVENT";
     /// <summary>The extensions of this calendar and the people it always names. The other one may have more of them.</summary>
     private IEnumerable<string> OwnNames {
         get {
             Property[] properties = _root.Components.SelectMany(value => value.Properties).ToArray();
-            return properties.Where(value => value.Name.StartsWith("X-")).Select(value => value.Name).Concat(properties.Where(value => value.Name is "ORGANIZER" or "ATTENDEE")
+            return properties.Where(value => value.Name.StartsWith("X-") || value.Name == "UID" && value.Value.Trim().Length > 0).Select(value => value.Name).Concat(properties.Where(value => value.Name is "ORGANIZER" or "ATTENDEE")
                 .GroupBy(value => value.Value).Where(group => group.All(value => value.Parameters.ContainsKey("CN"))).Select(group => group.Key));
         }
     }
 
-    /// <summary>Lists the occurrences. What an adjustment of the conversion announces is left out on both sides.</summary>
+    /// <summary>
+    /// Lists the occurrences. What an adjustment of the conversion announces is left out on both sides, except that the source
+    /// is read with the ends Outlook gives its occurrences.
+    /// </summary>
     internal string[] Describe(PlainCalendar source, ICollection<string> notes) {
-        bool hasText = !notes.Contains("EMAIL_CALENDAR_TEXT_FROM_MESSAGE"), hasEnds = !notes.Contains("EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK"),
+        bool hasText = !notes.Contains("EMAIL_CALENDAR_TEXT_FROM_MESSAGE"), followsClock = this == source && notes.Contains("EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK"),
             hasReminders = !notes.Contains("EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE"), hasDates = !notes.Contains("EMAIL_CALENDAR_TASK_TIME_BECOMES_DATE");
         var names = new HashSet<string>(source.OwnNames);
         var rows = new List<string>();
         foreach (Occurrence value in Expand()) {
             Component change = value.Component;
             IEnumerable<Property> properties = change == _item ? _item.Properties : change.Properties.Concat(_item.Properties.Where(series => !IsReplaced(series, change)))
-                .Where(property => property.Name != "SEQUENCE"); // The revision is one of the whole series in Outlook.
+                .ToArray();
+            Moment? end = followsClock && change == _item && value is { IsDate: false, Start: Moment start, End: Moment exact } && HasExactLength ? EndOnClock(start, exact.Utc - start.Utc) : value.End;
             rows.Add(string.Join(" | ", new[] {
-                Format(value.Start, hasDates), hasEnds || value.IsDate ? Format(value.End, hasDates) : "",
+                Format(value.Start, hasDates), Format(end, hasDates),
                 hasReminders ? string.Join(",", change.Components.Where(alarm => alarm.Name == "VALARM").Select(alarm => Remind(alarm, value)).OrderBy(text => text, StringComparer.Ordinal)) : "",
-                string.Join("; ", DescribeProperties(properties.ToArray(), names, hasText).OrderBy(text => text, StringComparer.Ordinal))
+                string.Join("; ", DescribeProperties(properties.Where(property => property.Name != "SEQUENCE").ToArray(), names, hasText).OrderBy(text => text, StringComparer.Ordinal))
             }));
         }
         string other = string.Join(",", _root.Components.Where(value => value.Name is not ("VEVENT" or "VTODO" or "VTIMEZONE")).Concat(
             _changes.Concat(new[] { _item }).SelectMany(value => value.Components).Where(value => value.Name != "VALARM")).Select(value => value.Name));
         string method = _root["METHOD"]?.Value ?? "PUBLISH";
-        return new[] { method + " " + other + (_item["RECURRENCE-ID"] is Property id ? " " + Format(Read(id), true) + string.Concat(id.Parameters.Where(value => value.Key == "RANGE")) : "") +
+        // The revision is one of the whole series in Outlook.
+        string revision = _item["SEQUENCE"] is Property sequence && sequence.Value != "0" ? " revision " + sequence.Value : "";
+        return new[] { method + " " + other + revision + (_item["RECURRENCE-ID"] is Property id ? " " + Format(Read(id), true) + string.Concat(id.Parameters.Where(value => value.Key == "RANGE")) : "") +
             string.Concat(_changes.Where(value => value["RECURRENCE-ID"]!.Parameters.ContainsKey("RANGE")).Select(value => " RANGE")) }
             .Concat(rows.OrderBy(value => value, StringComparer.Ordinal)).ToArray();
     }
+
+    private bool HasExactLength => _item["DURATION"] is not Property duration || duration.Value.IndexOf('D') < 0 && duration.Value.IndexOf('W') < 0;
 
     private static bool IsReplaced(Property series, Component change) => change.Properties.Any(own => own.Name == series.Name ||
         IsBusy(own.Name) && IsBusy(series.Name)) || series.Name == "RECURRENCE-ID";
@@ -76,7 +114,7 @@ internal sealed class PlainCalendar {
         }
         foreach (Property property in properties) {
             string value = property.Value;
-            if (Ignored.Contains(property.Name) || Times.Contains(property.Name) || IsBusy(property.Name) ||
+            if (Ignored.Contains(property.Name) || LinkNames.Contains(property.Name) || property.Name == "UID" && !known.Contains("UID") || Times.Contains(property.Name) || IsBusy(property.Name) ||
                 property.Name.StartsWith("X-") && !known.Contains(property.Name)) continue;
             switch (property.Name) {
                 case "SUMMARY":
@@ -86,7 +124,6 @@ internal sealed class PlainCalendar {
                 case "LOCATION":
                     if (value.Length > 0) yield return "LOCATION " + Unescape(value);
                     break;
-                case "SEQUENCE" when value == "0":
                 case "CLASS" when value == "PUBLIC":
                 case "PRIORITY" when value is "5" or "0":
                 case "PERCENT-COMPLETE" when value == "0":
@@ -150,8 +187,7 @@ internal sealed class PlainCalendar {
         if (_item["RRULE"] is Property rule) starts = Repeat(first, rule.Value).ToList();
         starts.AddRange(ReadMany("RDATE"));
         Moment[] excluded = ReadMany("EXDATE").ToArray();
-        Component[] latest = _changes.GroupBy(value => Key(Read(value["RECURRENCE-ID"]!))).Select(group => group.OrderBy(value => int.Parse(value["SEQUENCE"]?.Value ?? "0")).Last()).ToArray();
-        Dictionary<long, Component> changes = latest.ToDictionary(value => Key(Read(value["RECURRENCE-ID"]!)));
+        Dictionary<long, Component> changes = _changes.ToDictionary(value => Key(Read(value["RECURRENCE-ID"]!)));
         foreach (Moment start in starts.GroupBy(Key).Select(group => group.First())) {
             // An occurrence that is described anew takes place, also when the series leaves it out.
             if (!changes.TryGetValue(Key(start), out Component? change)) {

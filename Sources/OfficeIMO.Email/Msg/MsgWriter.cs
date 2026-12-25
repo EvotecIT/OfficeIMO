@@ -201,7 +201,7 @@ internal static partial class MsgWriter {
             }
         }
         properties.Set(MapiKnownProperties.PidTag.InternetMessageId,
-            string.IsNullOrWhiteSpace(document.MessageId) ? null : string.Concat("<", document.MessageId!.Trim().Trim('<', '>'), ">"));
+            IcsCalendarCodec.GetMessageId(document) is string messageId ? string.Concat("<", messageId, ">") : null);
         properties.Set(MapiKnownProperties.PidTag.ClientSubmitTime, document.Date);
         properties.Set(MapiKnownProperties.PidTag.MessageDeliveryTime, document.ReceivedDate);
         properties.Set(MapiKnownProperties.PidTag.InternetReferences, metadata.InternetReferences);

@@ -134,18 +134,30 @@ internal static class EmailConversionAnalyzer {
         if ((document.CalendarAdjustments & CalendarAdjustments.SeriesEnd) != 0) {
             yield return new EmailDiagnostic("EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK",
                 "Outlook ends every occurrence of a series at the same clock time. An occurrence during which the clocks change is therefore longer or shorter than in the calendar.",
-                OfficeDiagnosticSeverity.Warning, "appointment/recurrence", OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Information, "appointment/recurrence");
         }
         if ((document.CalendarAdjustments & CalendarAdjustments.ReminderTime) != 0) {
             yield return new EmailDiagnostic("EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE",
                 "Outlook has one number of minutes for the reminders of a series. When the clocks change between a reminder and its occurrence, it comes at another time than in the calendar.",
-                OfficeDiagnosticSeverity.Warning, "appointment/reminder", OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Information, "appointment/reminder");
+        }
+        if ((document.CalendarAdjustments & CalendarAdjustments.Coordinates) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED",
+                "Outlook keeps the name of a place, but not where X-APPLE-STRUCTURED-LOCATION puts it on a map.",
+                OfficeDiagnosticSeverity.Information, "appointment/location");
         }
         if (IcsCalendarCodec.HasSeparateOrganizer(document)) {
             yield return new EmailDiagnostic("EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER",
                 string.Concat("The message is from ", document.From, ", but its calendar entry names ", document.Appointment!.Organizer,
                     " as organizer. Both are kept, and Outlook shows the first on behalf of the second."),
                 OfficeDiagnosticSeverity.Warning, "appointment/organizer");
+        }
+        if (!document.MimeSemanticProjectionIsIncomplete && document.Appointment != null &&
+            IcsCalendarCodec.OnlyNamesSeriesTimeZone(document.Appointment, out OutlookTimeZoneDefinition? timeZone) && timeZone == null) {
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_RECURRENCE_TIMEZONE_UNKNOWN",
+                string.Concat("The series repeats in the time zone ", document.Appointment.Recurrence!.TimeZoneId,
+                    ", which this system does not know. Set RecurrenceTimeZone, so that Outlook gets its rules."),
+                "appointment/recurrence");
         }
         if (document.Appointment?.Recurrence is OutlookRecurrence recurrence &&
             OutlookRecurrenceBinary.FindUnrepresentableExceptions(recurrence) is { Count: > 0 } exceptions) {
@@ -397,6 +409,12 @@ internal static class EmailConversionAnalyzer {
                 string.Concat(document.OutlookItemKind.ToString(),
                     " does not yet have a standards-based EML representation."),
                 "outlook-item"));
+        }
+        if (document.Appointment != null && document.OutlookItemKind == OutlookItemKind.Appointment &&
+            IcsCalendarCodec.HasUnwrittenSeriesEnds(document) && !HasUnchangedMimeSemanticSource(document)) {
+            diagnostics.Add(CreateLossDiagnostic(options.LossPolicy, "EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK",
+                "Outlook ends every occurrence at the same clock time, and a calendar makes each equally long. This series has too many occurrences during which the clocks change to write their ends one by one, so these end an hour earlier or later.",
+                "appointment/recurrence"));
         }
         if (document.Appointment != null && document.OutlookItemKind == OutlookItemKind.Appointment &&
             IcsCalendarCodec.LeavesOutTimeZone(document.Appointment) && !HasUnchangedMimeSemanticSource(document)) {

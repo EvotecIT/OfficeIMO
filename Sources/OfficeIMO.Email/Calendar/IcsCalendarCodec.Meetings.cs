@@ -19,7 +19,9 @@ internal enum CalendarAdjustments {
     /// <summary>Occurrences during which the clocks change end at the usual clock time, an hour earlier or later.</summary>
     SeriesEnd = 8,
     /// <summary>The reminder of some occurrences comes an hour earlier or later, because the clocks change after it.</summary>
-    ReminderTime = 16
+    ReminderTime = 16,
+    /// <summary>The coordinates of a place that has a name are left out.</summary>
+    Coordinates = 32
 }
 
 internal static partial class IcsCalendarCodec {
@@ -251,11 +253,23 @@ internal static partial class IcsCalendarCodec {
     private static bool IsStoredItem(EmailDocument document) => document.Format == EmailFileFormat.Tnef ||
         document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.MessageClass) != null;
 
-    /// <summary>Creates the identifier an Outlook meeting made in code needs, so that its later messages belong together.</summary>
+    /// <summary>
+    /// Creates the identifier of an appointment made in code. A calendar written before and after it was saved in Outlook's
+    /// format then has the same UID, and later messages about a meeting belong together.
+    /// </summary>
     internal static byte[]? CreateMeetingIdentity(EmailDocument document) =>
-        !IsStoredItem(document) && document.Appointment != null && (IsMeetingMessage(document) || HasAttendees(document))
+        !IsStoredItem(document) && document.Appointment != null
             ? OutlookMeetingIdentity.Create(GetUid(document))
             : null;
+
+    /// <summary>
+    /// Gets the identifier of a message. Outlook has no other place for the UID of a task, so a task made in code has it there,
+    /// like one that was read from a calendar.
+    /// </summary>
+    internal static string? GetMessageId(EmailDocument document) => !string.IsNullOrWhiteSpace(document.MessageId)
+        ? document.MessageId!.Trim().Trim('<', '>')
+        : document.OutlookItemKind == OutlookItemKind.Task && document.Task != null && (document.TaskCommunication?.Kind ?? OutlookTaskCommunicationKind.None) == OutlookTaskCommunicationKind.None &&
+            !IsStoredItem(document) ? document.CalendarIdentity.Uid : null;
 
     /// <summary>
     /// Gets when this version of the item was made. A calendar uses it to tell a newer message from an older one, so it cannot

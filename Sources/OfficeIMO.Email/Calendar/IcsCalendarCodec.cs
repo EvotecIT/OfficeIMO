@@ -107,7 +107,8 @@ internal static partial class IcsCalendarCodec {
         OutlookRecurrenceIcsExportResult? series = null;
         IcsTemporalValue? startValue = null;
         IcsTemporalValue? endValue = null;
-        TimeSpan? wholeDays = null;
+        string? length = null;
+        IReadOnlyList<OutlookRecurrenceIcsException> exceptions = Array.Empty<OutlookRecurrenceIcsException>();
         if (recurrence != null) {
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? timeZoneId);
             series = ExportRecurrence(recurrence, timeZone, timeZoneId, isAllDay);
@@ -115,10 +116,13 @@ internal static partial class IcsCalendarCodec {
             DateTime first = GetFirstOccurrence(recurrence);
             startValue = OutlookRecurrenceIcsConverter.ToTemporal(first, timeZoneId, isAllDay);
             // Outlook ends every occurrence at the same clock time. Whole days say so, while DTEND would make each exactly as long.
+            SeriesEnds ends = isAllDay ? SeriesEnds.None : SeriesEnds.Find(recurrence, timeZone, startValue.Value);
+            exceptions = series.Exceptions.Concat(ends.Occurrences).OrderBy(exception => exception.OriginalStart.Value).ToArray();
             if (startValue.Value.Kind == IcsTemporalValueKind.ZonedDateTime && duration > TimeSpan.Zero && duration.Ticks % TimeSpan.TicksPerDay == 0)
-                wholeDays = duration;
+                length = IcsDurationCodec.Format(duration);
+            else if (ends.StartsWithOther) length = FormatExact(duration);
             else endValue = OutlookRecurrenceIcsConverter.ToTemporal(first.Add(duration), timeZoneId, isAllDay);
-            WriteTimeZones(output, new[] { startValue }.Concat(series.Exceptions.Select(exception => (IcsTemporalValue?)exception.Start)), timeZone);
+            WriteTimeZones(output, new[] { startValue }.Concat(exceptions.Select(exception => (IcsTemporalValue?)exception.Start)), timeZone);
         } else if (isAllDay && OutlookAllDayDates.Find(start, end, appointment) is { } dates) {
             // A date without an end is one day. Only the last day of the calendar has no day after it.
             startValue = IcsTemporalValue.Date(dates.First);
@@ -134,7 +138,7 @@ internal static partial class IcsCalendarCodec {
         if (recurrence == null) WriteRecurrenceId(output, document, appointment);
         if (startValue.HasValue) AppendTemporal(output, "DTSTART", startValue.Value);
         if (endValue.HasValue) AppendTemporal(output, "DTEND", endValue.Value);
-        else if (wholeDays.HasValue) AppendLine(output, string.Concat("DURATION:", IcsDurationCodec.Format(wholeDays.Value)));
+        else if (length != null) AppendLine(output, string.Concat("DURATION:", length));
         else if (startValue.HasValue && minutes.HasValue) AppendLine(output,
             string.Concat("DURATION:", IcsDurationCodec.Format(TimeSpan.FromMinutes(minutes.Value))));
         if (series?.Rule != null) {
@@ -162,7 +166,7 @@ internal static partial class IcsCalendarCodec {
         WriteAlarm(output, appointment.ReminderIsSet, appointment.ReminderDeltaMinutes,
             appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document), HasSound(appointment.Reminder));
         AppendLine(output, "END:VEVENT");
-        if (series != null) WriteExceptionEvents(output, document, appointment, series.Exceptions);
+        WriteExceptionEvents(output, document, appointment, exceptions);
     }
 
     /// <summary>DTSTART is an occurrence even when the rule skips its date, so it has to be the first one of the rule.</summary>
@@ -288,6 +292,7 @@ internal static partial class IcsCalendarCodec {
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
             AppendText(output, "DESCRIPTION", document.Body.Text);
+            WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
             else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
             if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
@@ -326,6 +331,10 @@ internal static partial class IcsCalendarCodec {
         AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(GetTimestamp(document))));
         AppendText(output, "SUMMARY", GetSummary(document));
         AppendText(output, "DESCRIPTION", document.Body.Text);
+        WriteClassification(output, document);
+    }
+
+    private static void WriteClassification(EmailContentLineOutput output, EmailDocument document) {
         WriteCalendarSensitivity(output, document.MessageMetadata.Sensitivity);
         if (document.MessageMetadata.Importance == EmailMessageImportance.High) AppendLine(output, "PRIORITY:1");
         else if (document.MessageMetadata.Importance == EmailMessageImportance.Low) AppendLine(output, "PRIORITY:9");

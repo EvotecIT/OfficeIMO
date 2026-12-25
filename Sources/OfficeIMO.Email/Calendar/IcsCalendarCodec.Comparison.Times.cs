@@ -42,11 +42,11 @@ internal static partial class IcsCalendarCodec {
         }
 
         private void CompareTimes() {
-            foreach (ContentLineComponent component in new[] { Item.Component }.Concat(Item.Overrides)) {
+            foreach (ContentLineComponent component in new[] { Item.Component }.Concat(_overrides)) {
                 if (HasRange(component)) Lose("RECURRENCE-ID;RANGE=THISANDFUTURE");
             }
             // Expansion gives a task without DUE the length of a date or a moment, which can be that of the series.
-            if (!Item.IsEvent && Item.Overrides.Any(component => !IsCancelled(component) && HasTaskEnd(component) != HasTaskEnd(Item.Component) &&
+            if (!Item.IsEvent && _overrides.Any(component => !IsCancelled(component) && HasTaskEnd(component) != HasTaskEnd(Item.Component) &&
                 (HasTaskEnd(component) || component.GetFirstProperty("DTSTART") != null))) Lose("DUE" + OfChangedOccurrence);
             if (Item.IsEvent && Item.Component.GetFirstProperty("DTSTART") == null) {
                 Lose("an event without DTSTART");
@@ -61,8 +61,8 @@ internal static partial class IcsCalendarCodec {
                 return;
             }
 
-            IcsDocument source = Reduce(_source.Calendar, Item);
-            IcsDocument written = Reduce(_writtenCalendar, _written);
+            IcsDocument source = Reduce(_source.Calendar, Item, _overrides);
+            IcsDocument written = Reduce(_writtenCalendar, _written, _written.Overrides);
             _isOpenEnded = Item.Component.GetProperties("RRULE").Any(rule => rule.Value.IndexOf("COUNT", StringComparison.OrdinalIgnoreCase) < 0 &&
                 rule.Value.IndexOf("UNTIL", StringComparison.OrdinalIgnoreCase) < 0);
             DateTimeOffset last = DateTimeOffset.MaxValue;
@@ -118,21 +118,21 @@ internal static partial class IcsCalendarCodec {
             .Any(parameter => string.Equals(parameter.Name, "RANGE", StringComparison.OrdinalIgnoreCase)) == true;
 
         /// <summary>A time that is the same clock time everywhere becomes one instant in Outlook.</summary>
-        private bool HasFloatingTime() => new[] { Item.Component }.Concat(Item.Overrides.Where(component => !IsCancelled(component)))
+        private bool HasFloatingTime() => new[] { Item.Component }.Concat(_overrides.Where(component => !IsCancelled(component)))
             .SelectMany(component => component.Properties)
             .Any(property => property.Name.ToUpperInvariant() is "DTSTART" or "DTEND" or "DUE" && IcsTemporalValue.TryParse(property, out IcsTemporalValue value) &&
                 value.Kind == IcsTemporalValueKind.FloatingDateTime);
 
-        private static IcsDocument Reduce(IcsDocument calendar, CalendarItem item) {
+        private static IcsDocument Reduce(IcsDocument calendar, CalendarItem item, IEnumerable<ContentLineComponent> overrides) {
             IcsDocument result = IcsDocument.Create();
-            foreach (ContentLineComponent component in calendar.GetComponents("VTIMEZONE").Concat(new[] { item.Component }).Concat(item.Overrides))
+            foreach (ContentLineComponent component in calendar.GetComponents("VTIMEZONE").Concat(new[] { item.Component }).Concat(overrides))
                 result.Calendars[0].Components.Add(component);
             return result;
         }
 
         private DateTimeOffset FindLastExplicitDate() {
             DateTime last = Item.Component.GetTemporalValue("DTSTART")?.Value ?? default;
-            foreach (ContentLineProperty property in Item.Component.Properties.Concat(Item.Overrides.SelectMany(component => component.Properties))
+            foreach (ContentLineProperty property in Item.Component.Properties.Concat(_overrides.SelectMany(component => component.Properties))
                          .Where(property => property.Name.ToUpperInvariant() is "DTSTART" or "RECURRENCE-ID" or "EXDATE" or "RDATE")) {
                 foreach (string text in property.Value.Split(',')) {
                     string start = text.Split('/')[0].Trim();
@@ -186,7 +186,7 @@ internal static partial class IcsCalendarCodec {
             different = default;
             for (int index = 0; index < Math.Max(expected.Length, actual.Length); index++) {
                 if (index < expected.Length && index < actual.Length && expected[index].Equals(actual[index])) continue;
-                if (index < expected.Length && index < actual.Length && EndsWithClock(expected[index], actual[index])) {
+                if (Item.IsEvent && index < expected.Length && index < actual.Length && EndsWithClock(expected[index], actual[index])) {
                     _document.CalendarAdjustments |= CalendarAdjustments.SeriesEnd;
                     continue;
                 }
@@ -278,8 +278,9 @@ internal static partial class IcsCalendarCodec {
         /// which shows a text or plays a sound.
         /// </summary>
         private void CompareAlarms(IReadOnlyList<IcsOccurrence> expected, IReadOnlyList<IcsOccurrence> actual) {
+            Dictionary<ContentLineComponent, ContentLineComponent?> overrides = PairOverrides();
             Compare(Item.Component, _written.Component, string.Empty);
-            foreach (KeyValuePair<ContentLineComponent, ContentLineComponent?> pair in PairOverrides())
+            foreach (KeyValuePair<ContentLineComponent, ContentLineComponent?> pair in overrides)
                 Compare(pair.Key, pair.Value ?? _written.Component, OfChangedOccurrence);
 
             void Compare(ContentLineComponent source, ContentLineComponent written, string suffix) {
@@ -313,6 +314,13 @@ internal static partial class IcsCalendarCodec {
                 if (times.Length == 0 || writtenTimes.Length == 0) return true; // The occurrences are reported.
                 var known = new Dictionary<long, long>();
                 foreach ((long start, long end) in writtenTimes) known[start] = kept.GetTime(start, end, writtenClock) ?? long.MinValue;
+                if (ReferenceEquals(source, Item.Component)) {
+                    // Occurrences that are written on their own because of their end have the reminder of the series.
+                    foreach (ContentLineComponent component in _written.Overrides.Where(component => !overrides.ContainsValue(component))) {
+                        foreach ((long start, long end) in ReadTimes(component, actual, _writtenZones, writtenClock))
+                            known[start] = IcsAlarm.Find(component).GetTime(start, end, writtenClock) ?? long.MinValue;
+                    }
+                }
                 if (!times.Any(time => known.ContainsKey(time.Start))) {
                     // Outlook's own whole days are read as dates, which begin at another instant.
                     return !alarm.IsAbsolute && alarm.GetTime(times[0].Start, times[0].End, clock) - times[0].Start == known[writtenTimes[0].Start] - writtenTimes[0].Start;

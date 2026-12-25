@@ -20,6 +20,19 @@ internal static partial class IcsCalendarCodec {
         bool Names(string? name) => string.Equals(name, id, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Tells whether a series made in code only names its time zone. Outlook needs the rules, which come from the system when it
+    /// knows the zone.
+    /// </summary>
+    internal static bool OnlyNamesSeriesTimeZone(OutlookAppointment appointment, out OutlookTimeZoneDefinition? definition) {
+        definition = null;
+        if (!(appointment.Recurrence is OutlookRecurrence recurrence) || appointment.IsAllDay == true || string.IsNullOrWhiteSpace(recurrence.TimeZoneId) ||
+            appointment.RecurrenceTimeZone != null || appointment.RecurrenceTimeZoneDefinition != null || appointment.LegacyTimeZone != null || appointment.TimeZoneStructure != null ||
+            string.Equals(appointment.StartTimeZone?.KeyName ?? appointment.TimeZoneDescription, recurrence.TimeZoneId, StringComparison.OrdinalIgnoreCase)) return false;
+        definition = FindDefinition(recurrence.TimeZoneId, recurrence.Start);
+        return true;
+    }
+
     private static OutlookTimeZoneDefinition? AsUsable(OutlookTimeZoneDefinition? definition) =>
         definition is { StateDecoded: true, Rules.Count: > 0 } && !string.IsNullOrWhiteSpace(definition.KeyName) ? definition : null;
 

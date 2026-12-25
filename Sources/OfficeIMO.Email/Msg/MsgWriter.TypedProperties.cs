@@ -42,14 +42,16 @@ internal static partial class MsgWriter {
                 ? item.TimeZoneStructure
                 : OutlookTimeZoneBinary.EncodeStructure(item.LegacyTimeZone));
             properties.Set(MapiKnownProperties.PidLid.TimeZoneDescription, item.TimeZoneDescription);
+            byte[]? namedTimeZone = IcsCalendarCodec.OnlyNamesSeriesTimeZone(item, out OutlookTimeZoneDefinition? seriesTimeZone) && seriesTimeZone != null
+                ? OutlookTimeZoneBinary.EncodeDefinition(seriesTimeZone) : null;
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionStartDisplay,
-                item.StartTimeZone == null ? item.StartTimeZoneDefinition :
+                item.StartTimeZone == null ? item.StartTimeZoneDefinition ?? namedTimeZone :
                     OutlookTimeZoneBinary.EncodeDefinition(item.StartTimeZone));
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionEndDisplay,
                 item.EndTimeZone == null ? item.EndTimeZoneDefinition :
                     OutlookTimeZoneBinary.EncodeDefinition(item.EndTimeZone));
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionRecur,
-                item.RecurrenceTimeZone == null ? item.RecurrenceTimeZoneDefinition :
+                item.RecurrenceTimeZone == null ? item.RecurrenceTimeZoneDefinition ?? namedTimeZone :
                     OutlookTimeZoneBinary.EncodeDefinition(item.RecurrenceTimeZone));
         }
         if (document.MeetingCommunication != null) {

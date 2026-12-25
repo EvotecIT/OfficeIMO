@@ -108,6 +108,23 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("PUBLISH", Owner, "BODY:Agenda and more\nDESCRIPTION:Agenda\n", "=DESCRIPTION:Agenda~and~more" + FromMessage)]
     [InlineData("PUBLISH", Owner, "BODY:Agenda and more\nDESCRIPTION:<b>Agenda</b><br>and more\n", "=DESCRIPTION:Agenda~and~more" + FromMessage)]
     [InlineData("PUBLISH", Owner, "BODY:Hello\nDESCRIPTION:Agenda\n", "lost DESCRIPTION")]
+    // Links and markup in a description, and links to an online meeting.
+    [InlineData("PUBLISH", Owner, "BODY:Agenda here\nDESCRIPTION:Agenda <a href=\"https://example.com/a?b=1&amp;c=2\">here</a>\n", "lost DESCRIPTION")]
+    [InlineData("PUBLISH", Owner, "BODY:Agenda here https://example.com/a?b=1&c=2.\nDESCRIPTION:Agenda <a href=\"https://example.com/a?b=1&amp;c=2\">here</a>\n",
+        "=DESCRIPTION:Agenda~here~https://example.com/a?b=1&c=2." + FromMessage)]
+    [InlineData("PUBLISH", Owner, "BODY:Agenda here https://example.com/ab\nDESCRIPTION:Agenda <a href=https://example.com/a>here</a>\n", "lost DESCRIPTION")]
+    [InlineData("PUBLISH", Owner, "BODY:Write to ann@example.com\nDESCRIPTION:Write to <a href=\"mailto:ann@example.com\">ann@example.com</a>\n", "=DESCRIPTION:Write~to~ann@example.com" + FromMessage)]
+    [InlineData("PUBLISH", Owner, "BODY:Budget\nDESCRIPTION:Budget <draft missing>\n", "lost DESCRIPTION")]
+    [InlineData("PUBLISH", Owner, "BODY:Budget\nDESCRIPTION:<b>Budget</b> < 5\n", "lost DESCRIPTION")]
+    [InlineData("PUBLISH", Owner, "BODY:Agenda\nDESCRIPTION:Agenda\nX-ALT-DESC;FMTTYPE=text/html:<a href=\"https&#58\\;//example.com/\">Agenda</a>\n", "lost X-ALT-DESC")]
+    [InlineData("PUBLISH", Owner, "X-GOOGLE-CONFERENCE:https://example.com/meet\n", "lost X-GOOGLE-CONFERENCE")]
+    [InlineData("PUBLISH", Owner, "BODY:Join https://example.com/meet\nCONFERENCE;VALUE=URI:https://example.com/meet\n", "=DESCRIPTION:Join~https://example.com/meet" + FromMessage)]
+    [InlineData("PUBLISH", Owner, "BODY:Join us\nDESCRIPTION:Join us: https://example.com/meet\nURL:https://example.com/meet\n", "lost URL")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGCONFLINK:conf:sip:ann@example.com\\;gruu\nX-MICROSOFT-SKYPETEAMSMEETINGURL:\n", "lost X-MICROSOFT-ONLINEMEETINGCONFLINK")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"JoinUrl\":\"https://example.com/meet\"}\n", "lost X-MICROSOFT-ONLINEMEETINGINFORMATION")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"OnlineMeetingChannelId\":null\\,\"OnlineMeetingProvider\":3}\nX-MICROSOFT-ONLINEMEETINGCONFLINK:\n", "")]
+    [InlineData("PUBLISH", Owner, "LOCATION:Office\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE=Office:geo:52.2,21.0\n", "=LOCATION:Office ?EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED")]
+    [InlineData("PUBLISH", Owner, "X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE=Office:geo:52.2,21.0\n", "lost X-APPLE-STRUCTURED-LOCATION")]
     // State.
     [InlineData("REQUEST", Owner + ToAlice, Organizer + Alice + "STATUS:TENTATIVE\n", "=STATUS:TENTATIVE")]
     [InlineData("PUBLISH", Owner + ToAlice, "STATUS:CANCELLED\n", "=STATUS:CANCELLED !ORGANIZER !ATTENDEE")]
@@ -128,9 +145,10 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("PUBLISH", Owner, "", "=DTEND;TZID=Zone:20260329T130000", Zone, "DTSTART;TZID=Zone:20260328T120000\nDURATION:PT24H\n")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", "=DURATION:P1D", Zone, "DTSTART;TZID=Zone:20260327T120000\nDURATION:P1D\n")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", EndFollowsClock, Zone, "DTSTART;TZID=Zone:20260327T120000\nDURATION:PT24H\n")]
-    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", EndFollowsClock, Zone, "DTSTART;TZID=Zone:20260326T230000\nDTEND;TZID=Zone:20260327T070000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", "=DTEND;TZID=Zone:20260327T070000 =DTEND;TZID=Zone:20260329T070000" + EndFollowsClock, Zone, "DTSTART;TZID=Zone:20260326T230000\nDTEND;TZID=Zone:20260327T070000\n")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", "=DTEND;TZID=Zone:20260427T070000", Zone, "DTSTART;TZID=Zone:20260426T230000\nDTEND;TZID=Zone:20260427T070000\n")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=WEEKLY;COUNT=3\n", "", Zone, "DTSTART;TZID=Zone:20260329T013000\nDTEND;TZID=Zone:20260329T033000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=WEEKLY;COUNT=3\n", "=DURATION:PT7H =DTEND;TZID=Zone:20260329T060000" + EndFollowsClock, Zone, "DTSTART;TZID=Zone:20260328T230000\nDTEND;TZID=Zone:20260329T070000\n")]
     // Changed occurrences.
     [InlineData("PUBLISH", Owner, ThenChange + Alarm, "=TRIGGER:-PT30M")]
     [InlineData("PUBLISH", Owner, ThenChange + "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER;VALUE=DATE-TIME:20260802T113020Z\nEND:VALARM\n", "lost TRIGGER of a changed occurrence")]
@@ -149,6 +167,11 @@ public sealed class CalendarOutlookLossTests {
         "", "DTSTART;VALUE=DATE:20260801\nDTEND;VALUE=DATE:20260803\n")]
     [InlineData("PUBLISH", Owner, "ORGANIZER;SENT-BY=\"mailto:sec@example.com\":mailto:owner@example.com\n" + Alice + ThenChange +
         "ORGANIZER;SENT-BY=\"mailto:other@example.com\":mailto:owner@example.com\n" + Alice, "lost ORGANIZER;SENT-BY of a changed occurrence")]
+    // Only the last version of a change counts.
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=3\n" + "END:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nSEQUENCE:2\nRECURRENCE-ID:20260802T100000Z\nDTSTART:20260802T120000Z\nDTEND:20260802T130000Z\n" +
+        "END:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nSEQUENCE:1\nRECURRENCE-ID;RANGE=THISANDFUTURE:20260802T100000Z\nDTSTART:20260802T140000\nBEGIN:X-NOTE\nEND:X-NOTE\n", "=DTSTART:20260802T120000Z")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=3\n" + "END:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nSEQUENCE:1\nRECURRENCE-ID:20260802T100000Z\nDTSTART:20260802T120000Z\n" +
+        "END:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nSEQUENCE:2\nRECURRENCE-ID:20260802T100000Z\nDTSTART:20260802T140000\n", "lost a time without a time zone")]
     [InlineData("PUBLISH", Owner, "EXDATE:20260801T100000Z\n", "lost EXDATE")]
     [InlineData("PUBLISH", Owner, "RECURRENCE-ID:20260801T100000Z\n", "=RECURRENCE-ID:20260801T100000Z")]
     [InlineData("PUBLISH", Owner, "RECURRENCE-ID;RANGE=THISANDFUTURE:20260801T100000Z\n", "lost RECURRENCE-ID;RANGE=THISANDFUTURE")]
@@ -176,7 +199,12 @@ public sealed class CalendarOutlookLossTests {
         "lost DUE of a changed occurrence", "", "")]
     [InlineData(null, "", "DTSTART;VALUE=DATE:20261006\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VTODO\nBEGIN:VTODO\nUID:event@example.com\nDTSTAMP:20260715T080000Z\nRECURRENCE-ID;VALUE=DATE:20261013\nDTSTART;VALUE=DATE:20261013\nDUE;VALUE=DATE:20261014\n",
         "lost DUE of a changed occurrence", "", "")]
+    [InlineData(null, "", "DTSTART;VALUE=DATE:20261006\nDUE;VALUE=DATE:20261007\nRRULE:FREQ=WEEKLY;COUNT=3\n" +
+        "END:VTODO\nBEGIN:VTODO\nUID:event@example.com\nSEQUENCE:1\nRECURRENCE-ID;VALUE=DATE:20261013\nDTSTART;VALUE=DATE:20261013\n" +
+        "END:VTODO\nBEGIN:VTODO\nUID:event@example.com\nSEQUENCE:2\nRECURRENCE-ID;VALUE=DATE:20261013\nDTSTART;VALUE=DATE:20261013\nDUE;VALUE=DATE:20261014\n",
+        "=DUE;VALUE=DATE:20261007", "", "")]
     [InlineData(null, "", "DTSTART;TZID=Zone:20261006T090000\nRRULE:FREQ=WEEKLY;COUNT=9\n", "lost the time zone of a recurring task", Zone, "")]
+    [InlineData(null, "", "DTSTART;TZID=Zone:20260328T120000\nDUE;TZID=Zone:20260329T160000\nRRULE:FREQ=DAILY;COUNT=1\n", "=DUE:20260329T140000Z", Zone, "")]
     // Tasks keep dates.
     [InlineData(null, "", "DUE;VALUE=DATE:20260801\n", "=DUE;VALUE=DATE:20260801", "", "")]
     [InlineData(null, "", "DTSTART;VALUE=DATE:20260730\nDUE;VALUE=DATE:20260801\n", "=DTSTART;VALUE=DATE:20260730 =DUE;VALUE=DATE:20260801", "", "")]

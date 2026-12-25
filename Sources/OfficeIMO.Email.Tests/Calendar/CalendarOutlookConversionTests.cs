@@ -32,6 +32,7 @@ public sealed class CalendarOutlookConversionTests {
         "TZOFFSETFROM:-0400\nTZOFFSETTO:-0500\nEND:STANDARD\nEND:VTIMEZONE\n";
     private const string Tokyo =
         "BEGIN:VTIMEZONE\nTZID:Asia/Tokyo\nBEGIN:STANDARD\nDTSTART:19700101T000000\nTZOFFSETFROM:+0900\nTZOFFSETTO:+0900\nEND:STANDARD\nEND:VTIMEZONE\n";
+    private const string Join = "https://teams.example.com/l/meetup-join/19%3ameeting_a%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d";
     private const string Tuesday = "DTSTART;TZID=Europe/Warsaw:20261006T090000\nDTEND;TZID=Europe/Warsaw:20261006T100000\n";
 
     public static TheoryData<string, string, string> Series => new TheoryData<string, string, string> {
@@ -423,13 +424,15 @@ public sealed class CalendarOutlookConversionTests {
         Assert.Equal(identifier, stored.Appointment.CleanGlobalObjectId);
     }
 
-    [Fact]
-    public void MeetingsMadeInCodeGetTheirOwnUidAndACreationTime() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AppointmentsMadeInCodeGetTheirOwnUidAndACreationTime(bool hasAttendee) {
         DateTimeOffset start = new DateTimeOffset(2035, 1, 1, 9, 0, 0, TimeSpan.Zero);
         EmailDocument Create() {
             EmailDocument document = Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1) });
             document.From = new EmailAddress("ann@example.com");
-            document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com"));
+            if (hasAttendee) document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com"));
             return document;
         }
         EmailDocument first = Create();
@@ -496,10 +499,11 @@ public sealed class CalendarOutlookConversionTests {
         "X-MICROSOFT-CDO-APPT-SEQUENCE:0\nX-MICROSOFT-CDO-OWNERAPPTID:1234\nX-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE\n" +
         "X-MICROSOFT-CDO-INTENDEDSTATUS:BUSY\nX-MICROSOFT-CDO-ALLDAYEVENT:FALSE\nX-MICROSOFT-CDO-IMPORTANCE:2\n" +
         "X-MICROSOFT-CDO-INSTTYPE:0\nX-MICROSOFT-DISALLOW-COUNTER:FALSE\n")]
-    [InlineData("Microsoft Exchange Server 2010", "DESCRIPTION;LANGUAGE=en-US:You are invited.\\n\\n\nCLASS:PUBLIC\nPRIORITY:5\nTRANSP:OPAQUE\nSTATUS:CONFIRMED\nSEQUENCE:0\n" +
+    [InlineData("Microsoft Exchange Server 2010", "DESCRIPTION;LANGUAGE=en-US:You are invited.\\nJoin: " + Join + "\\n\nCLASS:PUBLIC\nPRIORITY:5\nTRANSP:OPAQUE\nSTATUS:CONFIRMED\nSEQUENCE:0\n" +
         "LOCATION;LANGUAGE=en-US:Microsoft Teams Meeting\nORGANIZER;CN=Ann:mailto:ann@example.com\nATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE;CN=Ann:mailto:ann@example.com\n" +
-        "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=Bob:mailto:bob@example.com\nX-MICROSOFT-SKYPETEAMSMEETINGURL:\n" +
-        "X-MICROSOFT-SKYPETEAMSPROPERTIES:{}\nX-MICROSOFT-ONLINEMEETINGCONFLINK:conf:sip:ann@example.com\nX-MICROSOFT-ONLINEMEETINGINFORMATION:{}\n" +
+        "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=Bob:mailto:bob@example.com\nX-MICROSOFT-SKYPETEAMSMEETINGURL:" + Join + "\n" +
+        "X-MICROSOFT-SKYPETEAMSPROPERTIES:{\"cid\":\"19:meeting_a@thread.v2\"}\nX-MICROSOFT-ONLINEMEETINGCONFLINK:conf:sip:ann@example.com\\;gruu\\;opaque=app:conf:focus:id:teams:2:0!19:meeting_a\n" +
+        "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"OnlineMeetingChannelId\":null\\,\"OnlineMeetingProvider\":3}\nX-MICROSOFT-SCHEDULINGSERVICEUPDATEURL:https://api.example.com/update\n" +
         "X-MICROSOFT-DONOTFORWARDMEETING:FALSE\nX-MICROSOFT-REQUESTEDATTENDANCEMODE:DEFAULT\nX-MICROSOFT-ISRESPONSEREQUESTED:TRUE\nX-MICROSOFT-LOCATIONS:[]\n" +
         "BEGIN:VALARM\nDESCRIPTION:REMINDER\nTRIGGER;RELATED=START:-PT15M\nACTION:DISPLAY\nEND:VALARM\n")]
     [InlineData("-//Apple Inc.//macOS 15.1//EN", "SEQUENCE:0\nTRANSP:OPAQUE\nX-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC\nX-APPLE-CREATOR-IDENTITY:com.apple.calendar\n" +
@@ -512,7 +516,7 @@ public sealed class CalendarOutlookConversionTests {
             Event("invite@example.com", Tuesday + details) + "END:VCALENDAR\n";
         byte[] eml = Encoding.UTF8.GetBytes(("From: Calendar service <calendar@example.net>\nTo: Bob <bob@example.com>\n" +
             "Subject: Planning\nDate: Fri, 20 Nov 2026 09:00:05 +0000\nMessage-ID: <transport@example.net>\nMIME-Version: 1.0\n" +
-            "Content-Type: multipart/alternative; boundary=x\n\n--x\nContent-Type: text/plain; charset=utf-8\n\nYou are invited.\n" +
+            "Content-Type: multipart/alternative; boundary=x\n\n--x\nContent-Type: text/plain; charset=utf-8\n\nYou are invited.\nJoin: " + Join + "\n" +
             "--x\nContent-Type: text/calendar; charset=utf-8; method=REQUEST\n\n" + calendar + "--x--\n").Replace("\n", "\r\n"));
 
         EmailDocument stored = ThroughMsg(new EmailDocumentReader().ReadDocument(eml).Document);
@@ -612,6 +616,73 @@ public sealed class CalendarOutlookConversionTests {
 
         Assert.Equal(Enumerable.Range(0, 4).Select(day => definition.ResolveLocal(first.AddDays(day)).UtcDateTime),
             exported.ExpandOccurrences(start.AddDays(-1), start.AddDays(9)).Occurrences.Select(value => value.StartInstant.UtcDateTime));
+    }
+
+    [Theory]
+    [InlineData(OutlookRecurrenceRangeKind.OccurrenceCount)]
+    [InlineData(OutlookRecurrenceRangeKind.EndDate)]
+    [InlineData(OutlookRecurrenceRangeKind.NoEnd)]
+    public void NightShiftEndsAtTheSameClockTimeWhenTheClocksChange(OutlookRecurrenceRangeKind range) {
+        // Outlook ends the shift of 25 October at 03:30, two and a half hours after it began, because 02:00 comes twice.
+        OutlookTimeZoneDefinition zone = WarsawDefinition();
+        var first = new DateTime(2026, 10, 24, 1, 30, 0);
+        EmailDocument stored = ThroughMsg(Appointment(new OutlookAppointment {
+            Start = zone.ResolveLocal(first), End = zone.ResolveLocal(first.AddHours(2)), StartTimeZone = zone, RecurrenceTimeZone = zone,
+            Recurrence = new OutlookRecurrence { Frequency = OutlookRecurrenceFrequency.Daily, Start = first, Duration = TimeSpan.FromHours(2), RangeKind = range,
+                OccurrenceCount = range == OutlookRecurrenceRangeKind.OccurrenceCount ? 3 : null, EndDate = range == OutlookRecurrenceRangeKind.EndDate ? new DateTime(2026, 10, 26) : null }
+        }));
+
+        if (range == OutlookRecurrenceRangeKind.NoEnd) {
+            Assert.Contains("EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK", Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(stored)).Message);
+            Assert.NotEmpty(EmailPortableContentExport.ToCalendar(stored, new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Document.GetComponents("VEVENT"));
+            return;
+        }
+        IcsDocument calendar = EmailPortableContentExport.ToCalendar(stored).Document;
+        Assert.Equal(new[] { "2026-10-24T01:30Z", "2026-10-25T02:30Z", "2026-10-26T02:30Z" }, Expand(calendar).Select(value => value.Split(' ')[1]));
+        // The end Outlook gives the occurrence anyway is no change of the series.
+        Assert.Empty(ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Value)).Appointment!.Recurrence!.Exceptions);
+    }
+
+    [Fact]
+    public void NotesAboutTheClockDoNotStopAPst() {
+        IcsDocument source = Parse(Warsaw, Event("night@example.com", "DTSTART;TZID=Europe/Warsaw:20261020T230000\nDTEND;TZID=Europe/Warsaw:20261021T070000\nRRULE:FREQ=DAILY;COUNT=9\n" +
+            "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-P1D\nEND:VALARM\n"));
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pst");
+        try {
+            using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
+            writer.AddItem(writer.AddFolder("Calendar"), Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
+            OfficeDiagnostic[] notes = writer.Complete().Diagnostics.Where(value => value.Code.EndsWith("_CLOCK") || value.Code.EndsWith("_CLOCK_CHANGE")).ToArray();
+            Assert.Equal(2, notes.Length);
+            Assert.All(notes, value => Assert.Equal(OfficeConversionLossKind.None, value.LossKind));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("UID:\n")]
+    [InlineData("UID: \n")]
+    [InlineData("")]
+    public void EventsWithoutAUidAreImportedOneByOne(string uid) {
+        IcsDocument source = Parse("", string.Concat(new[] { "First", "Second" }.Select(summary =>
+            "BEGIN:VEVENT\n" + uid + "DTSTAMP:20260901T080000Z\nSUMMARY:" + summary + "\nDTSTART:20261201T090000Z\nEND:VEVENT\n")));
+
+        OfficeConversionResult<IReadOnlyList<EmailDocument>> result = EmailPortableContentImport.FromCalendar(source);
+
+        Assert.Equal(new[] { "First", "Second" }, result.Value.Select(document => document.Subject));
+        Assert.All(result.Value, document => Assert.True(new EmailDocumentWriter().AnalyzeConversion(document, EmailFileFormat.OutlookMsg).CanWrite));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CalendarThatContainsItselfOrIsTooDeepIsRefused(bool isCycle) {
+        IcsDocument source = Parse("", Event("nested@example.com", "DTSTART:20261201T090000Z\n"));
+        ContentLineComponent component = source.Calendars[0].Components[0], inner = component.AddComponent("X-NESTED");
+        if (isCycle) inner.Components.Add(component);
+        else for (int depth = 0; depth < 20000; depth++) inner = inner.AddComponent("X-NESTED");
+
+        Assert.Throws<InvalidDataException>(() => EmailPortableContentImport.FromCalendar(source));
     }
 
     [Fact]

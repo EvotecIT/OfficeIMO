@@ -41,7 +41,7 @@ internal static partial class IcsCalendarCodec {
             IcsDocument written = IcsDocument.Parse(Encoding.UTF8.GetString(content), ContentLineLoadOptions.ForOwnOutput(content));
             new CalendarComparison(document, source, stored, written).Run();
         } catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or NotSupportedException or
-            FormatException or ArgumentException or OverflowException or OfficeLimitExceededException) {
+            FormatException or ArgumentException or OverflowException or OfficeLimitExceededException or RegexMatchTimeoutException) {
             Lose(document, NotComparable);
         }
     }
@@ -115,9 +115,6 @@ internal static partial class IcsCalendarCodec {
             new[] { "X-MICROSOFT-CDO-BUSYSTATUS", "TRANSP", "STATUS" }, new[] { "PRIORITY", "X-MICROSOFT-CDO-IMPORTANCE" }
         };
 
-        private static readonly Regex Link = new Regex("href\\s*=\\s*[\"']?([a-z]+:[^\"'\\s>]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
-            TimeSpan.FromSeconds(1));
-
         private readonly EmailDocument _document;
         private readonly CalendarSource _source;
         private readonly EmailDocument _stored;
@@ -125,6 +122,8 @@ internal static partial class IcsCalendarCodec {
         private readonly CalendarItem _written;
         private readonly string _writtenMethod;
         private readonly IcsCalendarZones _writtenZones;
+        /// <summary>The changed occurrences without those that a later revision replaces.</summary>
+        private readonly ContentLineComponent[] _overrides;
 
         internal CalendarComparison(EmailDocument document, CalendarSource source, EmailDocument stored, IcsDocument written) {
             _document = document;
@@ -134,6 +133,7 @@ internal static partial class IcsCalendarCodec {
             _written = CalendarItem.Find(written) ?? throw new InvalidDataException("The written calendar has no item.");
             _writtenMethod = written.Calendars[0].GetFirstProperty("METHOD")?.Value.Trim().ToUpperInvariant() ?? string.Empty;
             _writtenZones = new IcsCalendarZones(written);
+            _overrides = FindEffectiveOverrides(source.Item, source.Zones);
         }
 
         private CalendarItem Item => _source.Item;
@@ -169,7 +169,7 @@ internal static partial class IcsCalendarCodec {
                 if (ReferenceEquals(component, Item.Component) || name == "VTIMEZONE" || Item.Overrides.Contains(component)) continue;
                 Lose(name == Item.Component.Name.ToUpperInvariant() ? "another " + name : name);
             }
-            foreach (ContentLineComponent component in new[] { Item.Component }.Concat(Item.Overrides).SelectMany(component => component.Components)) {
+            foreach (ContentLineComponent component in new[] { Item.Component }.Concat(_overrides).SelectMany(component => component.Components)) {
                 if (!string.Equals(component.Name, "VALARM", StringComparison.OrdinalIgnoreCase)) Lose(component.Name.ToUpperInvariant());
             }
 
@@ -182,8 +182,7 @@ internal static partial class IcsCalendarCodec {
                 CalendarFact fact = pair.Value;
                 if (fact.Parent != null && !IsSame(source, written, fact.Parent)) continue; // The person is reported.
                 if (pair.Key == "DESCRIPTION" && written.TryGetValue("DESCRIPTION", out CalendarFact text) &&
-                    // Google writes markup into the description and its text into the message.
-                    (ContainsText(text.Value, fact.Value) || fact.Value.IndexOf('<') >= 0 && ContainsText(text.Value, EmailStoreSearchText.HtmlToText(fact.Value, int.MaxValue)))) {
+                    (ContainsText(text.Value, fact.Value) || IsMarkupHeld(fact.Value, text.Value))) {
                     if (CollapseWhitespace(text.Value) != CollapseWhitespace(fact.Value)) _document.CalendarAdjustments |= CalendarAdjustments.Description;
                     continue;
                 }
@@ -342,10 +341,12 @@ internal static partial class IcsCalendarCodec {
                         name.EndsWith("-EFFORT", StringComparison.Ordinal) && IcsDurationCodec.Parse(value) is TimeSpan effort
                             ? effort.Ticks.ToString(CultureInfo.InvariantCulture) : NormalizeText(Unescape(value));
                     if (described.Length > 0) Add(name == "X-OFFICEIMO-COMPANY" ? name + ":" + described : name, described, name);
-                } else if (!IsRepeatedElsewhere(property, item) && !IsRepeatedInText(property, item)) {
-                    Add(name + ":" + value, string.Empty, name);
-                } else {
+                } else if (IsRepeatedElsewhere(property, properties, item) ? AreTextLinksHeld(value) : IsRepeatedLink(property, properties)) {
+                    if (isSource && name == "X-APPLE-STRUCTURED-LOCATION" && upper.IndexOf("GEO:", StringComparison.Ordinal) >= 0)
+                        _document.CalendarAdjustments |= CalendarAdjustments.Coordinates;
                     return false;
+                } else {
+                    Add(name + ":" + value, string.Empty, name);
                 }
                 return true;
             }
@@ -484,9 +485,7 @@ internal static partial class IcsCalendarCodec {
             string text = ToPlainText(html);
             if (!new[] { Unescape(GetValue(properties, "DESCRIPTION")), _stored.Body.Text, _stored.Body.Html == null ? null : EmailStoreSearchText.HtmlToText(_stored.Body.Html, int.MaxValue) }
                     .Any(other => other != null && RemoveWhitespace(other).IndexOf(text, StringComparison.Ordinal) >= 0)) return false;
-            string known = string.Concat(Unescape(GetValue(properties, "DESCRIPTION")), "\n", _stored.Body.Text, "\n", _stored.Body.Html);
-            return Link.Matches(html).Cast<Match>().Select(match => match.Groups[1].Value)
-                .All(link => known.IndexOf(link, StringComparison.Ordinal) >= 0 || known.IndexOf(System.Net.WebUtility.HtmlDecode(link), StringComparison.Ordinal) >= 0);
+            return AreMarkupLinksHeld(html);
 
             static string ToPlainText(string value) => RemoveWhitespace(EmailStoreSearchText.HtmlToText(value, int.MaxValue));
             static string RemoveWhitespace(string value) => new string(value.Where(character => !char.IsWhiteSpace(character)).ToArray());
