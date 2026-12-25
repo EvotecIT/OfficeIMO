@@ -15,7 +15,12 @@ public sealed partial class ExcelChart {
         var words = new List<string>();
         foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(part.Root)) {
             if (node.NamespaceId != C || node.LocalName is not ("dLbl" or "dispUnitsLbl") || node.Child(C, "delete").BooleanAttribute("val") == true) continue;
-            Add(words, ExcelSheet.ReadParagraphs(node.Child(C, "tx")));
+            OfficeXmlNode text = node.Child(C, "tx");
+            Add(words, ExcelSheet.ReadParagraphs(text));
+            // A label can also show a cell, whose text the chart keeps a copy of.
+            foreach (OfficeXmlNode point in ExcelDrawingMarkup.Descendants(text.Child(C, "strRef").Child(C, "strCache"))) {
+                if (point.Is(C, "pt")) Add(words, point.Child(C, "v").InnerText);
+            }
         }
         Add(words, ExcelSheet.ReadParagraphs(part.GetPartById(part.Root.Child(C, "userShapes").Attribute(OfficeXmlNamespaces.Relationships, "id")).Root));
         return words;
@@ -39,6 +44,7 @@ public sealed partial class ExcelChart {
         foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(ChartPart.Root)) {
             if (node.Is(C, "tx") && node.Parent.Is(C, "ser")) Add(words, node.Child(C, "v").InnerText);
             else if (node.Is(C, "pt") && (node.Parent.Is(C, "strLit") || node.Parent.Is(C, "strCache")
+                && !node.Parent.Parent.Parent.Parent.Is(C, "dLbl")
                 && node.Parent.Parent.Child(C, "f").InnerText?.IndexOf('[') >= 0)) Add(words, node.Child(C, "v").InnerText);
         }
         return words;

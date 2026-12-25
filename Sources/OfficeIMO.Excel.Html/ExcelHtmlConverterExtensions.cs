@@ -256,7 +256,7 @@ public static partial class ExcelHtmlConverterExtensions {
                         }
                     }
                 }
-                if (invariantText == null) {
+                if (options.IncludeCellPresentation && invariantText == null) {
                     string formattedText = ApplyTextFormat(cellText, snapshot, cellStyle.NumberFormatCode);
                     if (!ReferenceEquals(formattedText, cellText)) {
                         invariantText = cellText;

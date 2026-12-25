@@ -239,6 +239,8 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells, readStyle, ref formulasWithoutResult);
             if (formulasWithoutResult > 0) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
@@ -246,9 +248,6 @@ namespace OfficeIMO.Excel {
                     formulasWithoutResult.ToString(CultureInfo.InvariantCulture) + " formula(s) were saved without a result, so their values are missing. Calculate and save the workbook to include them.",
                     sheet.Name + "!" + range));
             }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells, readStyle);
 
             ExcelConditionalVisualState conditionalVisuals = options.Includes(ExcelImageExportContent.ConditionalFormatting)
                 ? ExcelConditionalVisualEvaluator.Evaluate(sheet, cells, range, options.ConditionalFormattingDate ?? DateTime.Today, diagnostics)
@@ -378,7 +377,8 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinkMap,
             List<ExcelVisualCell> cells,
-            Func<int, int, ExcelCellStyleInfo> readStyle) {
+            Func<int, int, ExcelCellStyleInfo> readStyle,
+            ref int formulasWithoutResult) {
             foreach (ExcelMergedRangeInfo merge in merges) {
                 if (!boundedMergeGeometry.Contains(MergeGeometryKey(merge))) {
                     continue;
@@ -436,6 +436,7 @@ namespace OfficeIMO.Excel {
 
                 ExcelCellStyleInfo style = readStyle(merge.StartRow, merge.StartColumn);
                 ExcelCellData valueData = sheet.GetCellValueSnapshot(merge.StartRow, merge.StartColumn);
+                if (valueData.HasFormula && valueData.Value == null && valueData.CachedText == null) formulasWithoutResult++;
                 ApplyNumericFormatColor(style, valueData);
                 string rawText = sheet.TryGetCellText(merge.StartRow, merge.StartColumn, out string cellText)
                     ? cellText

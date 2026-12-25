@@ -33,6 +33,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Shows a cell's value through the number format of the conditional rule that applies to it.</summary>
         private static string FormatConditionalText(ExcelSheet sheet, ExcelVisualCell cell, ExcelConditionalCellFormat format, CultureInfo? culture) {
             if (format.NumberFormat is not { } number || cell.CoveredByMerge) return cell.Text;
+            if (sheet.TryGetIsoDate(cell.Row, cell.Column, out DateTime date, out double serial))
+                return string.IsNullOrWhiteSpace(number.Code) || string.Equals(number.Code, "General", StringComparison.OrdinalIgnoreCase) ? cell.Text
+                    : ExcelNumberFormatDisplay.FormatDateTimeText(date, number.Id, number.Code!, serial, culture) ?? cell.Text;
             return sheet.GetCellValueSnapshot(cell.Row, cell.Column).Value switch {
                 // General shows the plain value, not the text of the cell's own format.
                 double value => ExcelNumberFormatDisplay.FormatNumericText(value, number.Id, number.Code,
