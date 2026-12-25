@@ -1,3 +1,4 @@
+using OfficeIMO.Html;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -24,6 +25,8 @@ namespace OfficeIMO.Word.Html {
             var rules = _cssRules.Where(rule => rule.Selector != null
                 && (rule.Style.GetPropertyValue("display").Length > 0 || rule.Style.GetPropertyValue("visibility").Length > 0)).ToArray();
             var withoutBox = new HashSet<IElement>();
+            // This pass has a budget of its own, so it doesn't use up the one that styling the page needs.
+            var budget = new HtmlCssProcessingBudget(_options.Limits);
             foreach (IElement element in body.QuerySelectorAll("*")) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 IElement? parent = element.ParentElement;
@@ -31,10 +34,12 @@ namespace OfficeIMO.Word.Html {
                 bool hidden = parent != null && _hiddenElements.Contains(parent);
                 string? display = null, visibility = null;
                 string? style = element.GetAttribute("style");
+                List<AngleSharp.Css.Dom.ICssStyleRule> matching = _materializedRoleTableElements.Contains(element) ? []
+                    : rules.Where(rule => MatchesHidingRule(rule, element, budget)).ToList();
                 if (style != null && (style.IndexOf("display", StringComparison.OrdinalIgnoreCase) >= 0
                         || style.IndexOf("visibility", StringComparison.OrdinalIgnoreCase) >= 0)
-                    || !_materializedRoleTableElements.Contains(element) && rules.Any(rule => MatchesHidingRule(rule, element))) {
-                    var declarations = CollectCssDeclarations(element, inheritedOnly: false);
+                    || matching.Count > 0) {
+                    var declarations = CollectCssDeclarations(element, inheritedOnly: false, matching);
                     if (declarations.TryGetValue("display", out var displayValue)) display = displayValue.Value.Trim();
                     if (declarations.TryGetValue("visibility", out var visibilityValue)) visibility = visibilityValue.Value.Trim();
                 }
@@ -60,8 +65,8 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private bool MatchesHidingRule(AngleSharp.Css.Dom.ICssStyleRule rule, IElement element) {
-            RecordSelectorEvaluation();
+        private bool MatchesHidingRule(AngleSharp.Css.Dom.ICssStyleRule rule, IElement element, HtmlCssProcessingBudget budget) {
+            RecordSelectorEvaluation(budget);
             return SelectorMatches(rule, element);
         }
 

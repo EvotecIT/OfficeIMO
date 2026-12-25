@@ -23,6 +23,7 @@ public class HtmlToWordLostText {
 
         string html = document.ToHtml();
         int[] positions = new[] { "first", "middle", "second", "third" }.Select(word => html.IndexOf(word, StringComparison.Ordinal)).ToArray();
+        Assert.DoesNotContain(-1, positions);
         Assert.Equal(positions.OrderBy(position => position), positions);
     }
 
@@ -57,8 +58,8 @@ public class HtmlToWordLostText {
     [Fact]
     public void InlineDrawingsKeepTheirWords() {
         using WordDocument document = HtmlConversionDocument.Parse(
-            "<svg width=\"40\" height=\"20\"><text x=\"1\" y=\"10\">Chart label</text><text style=\"display:none\">secret</text></svg>").ToWord();
+            "<svg width=\"40\" height=\"20\"><text x=\"1\" y=\"10\">Chart label</text><text style=\"display:none\">secret</text><foreignObject><p>one</p><p>two</p><svg><text>three</text></svg></foreignObject></svg>").ToWord();
 
-        Assert.Equal("Chart label", Assert.Single(document.Images).AltText);
+        Assert.Equal("Chart label one two three", Assert.Single(document.Images).AltText);
     }
 }

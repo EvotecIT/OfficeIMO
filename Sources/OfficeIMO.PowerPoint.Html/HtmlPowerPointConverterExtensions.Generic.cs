@@ -171,7 +171,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                         if (block.Resource != null && !HtmlImageDataUri.TryParse(block.Resource.Source, out _)) {
                             ReportGenericPictureNotEmbedded(block.Resource, result);
                         }
-                        if (!TryImportPictureAlternative(block.SourceElement.GetAttribute("alt"), presentation, ref slide, ref pictureTop, slideBottom, result, budget, options)) {
+                        if (!TryImportPictureAlternative(block.SourceElement.GetAttribute("alt"), presentation, ref slide, ref contentTop, ref pictureTop, slideBottom, result, budget, options)) {
                             slideLimitReached = true;
                             break;
                         }
@@ -195,7 +195,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                         int previousPictures = result.Pictures;
                         ImportSemanticResourcePicture(resource, slide, presentation, result, budget, options, ref pictureTop);
                         if (result.Pictures == previousPictures) {
-                            if (!TryImportPictureAlternative(resource.FallbackText, presentation, ref slide, ref pictureTop, slideBottom, result, budget, options)) {
+                            if (!TryImportPictureAlternative(resource.FallbackText, presentation, ref slide, ref contentTop, ref pictureTop, slideBottom, result, budget, options)) {
                                 slideLimitReached = true;
                                 break;
                             }
@@ -740,7 +740,7 @@ public static partial class HtmlPowerPointConverterExtensions {
 
     /// <summary>Writes the words that stand in for a picture that could not be placed, as a browser shows them.</summary>
     private static bool TryImportPictureAlternative(string? alternative, PptCore.PowerPointDocument presentation, ref PptCore.PowerPointSlide slide,
-        ref double top, double slideBottom, HtmlToPowerPointResult result, HtmlImportBudget budget, HtmlPowerPointExportOptions options) {
+        ref double contentTop, ref double top, double slideBottom, HtmlToPowerPointResult result, HtmlImportBudget budget, HtmlPowerPointExportOptions options) {
         string text = NormalizeText(alternative);
         if (text.Length == 0) return true;
         double height = MeasureGenericTitleHeight(text);
@@ -749,7 +749,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             height = MeasureGenericTitleHeight(part);
             if (NeedsGenericContinuation(top, height, slideBottom)) {
                 if (!TryAddGenericSlide(presentation, result, budget, out slide)) return false;
-                top = 30D;
+                contentTop = top = 30D;
             }
             top = ImportTextBox(null, part, slide, top, result, budget, height, options);
         }

@@ -1501,12 +1501,27 @@ namespace OfficeIMO.Word.Html {
         private string GetSvgDescription(IElement svg) {
             string? name = svg.GetAttribute("aria-label");
             if (string.IsNullOrWhiteSpace(name)) name = svg.Children.FirstOrDefault(child => child.LocalName == "title")?.TextContent;
-            if (string.IsNullOrWhiteSpace(name)) {
-                name = string.Join(" ", svg.QuerySelectorAll("*").Where(child => child.LocalName is "text" or "foreignObject")
-                    .Select(child => string.Concat(child.Descendants<IText>()
-                        .Where(text => text.ParentElement is { } parent && !_hiddenElements.Contains(parent)).Select(text => text.Data))));
-            }
+            if (string.IsNullOrWhiteSpace(name)) name = GetShownSvgText(svg);
             return CollapseWhiteSpace(name!, noWrap: false).Trim();
+        }
+
+        private static readonly HashSet<string> _inlineSvgText = new(StringComparer.OrdinalIgnoreCase) {
+            "tspan", "textPath", "a", "span", "b", "i", "u", "s", "em", "strong", "small", "sub", "sup", "code", "font", "mark"
+        };
+
+        private string GetShownSvgText(IElement svg) {
+            var words = new StringBuilder();
+            IElement? line = null;
+            foreach (INode node in svg.Descendants()) {
+                if (node is IElement { LocalName: "br" }) words.Append(' ');
+                if (node is not IText { ParentElement: { } parent } text || _hiddenElements.Contains(parent)
+                    || !text.Ancestors<IElement>().TakeWhile(ancestor => ancestor != svg).Any(ancestor => ancestor.LocalName is "text" or "foreignObject")) continue;
+                IElement textLine = text.Ancestors<IElement>().First(ancestor => !_inlineSvgText.Contains(ancestor.LocalName));
+                if (textLine != line) words.Append(' ');
+                line = textLine;
+                words.Append(text.Data);
+            }
+            return words.ToString();
         }
 
         private bool ProcessSvgElement(AngleSharp.Dom.IElement svg, WordDocument doc, WordSection section, HtmlWordExportOptions options, WordParagraph? currentParagraph, WordHeaderFooter? headerFooter) {

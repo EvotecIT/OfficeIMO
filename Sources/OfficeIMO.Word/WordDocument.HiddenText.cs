@@ -36,6 +36,8 @@ public partial class WordDocument {
     private static List<OfficeXmlNode> FindHiddenRuns(WordDocument document) {
         OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(document);
         bool stylesHide = styles.Exists && styles.DescendantElements().Any(element => element.IsW("vanish"));
+        // The scope keeps what each table contributes to its text, instead of working it out again for every run.
+        using IDisposable? formattingScope = stylesHide ? WordRunFormatting.BeginConversionScope() : null;
         var hidden = new List<OfficeXmlNode>();
         foreach ((_, OfficeXmlNode root) in OwnedHiddenDataStories(document.Model, includeComments: false)) {
             foreach (OfficeXmlNode run in root.DescendantElements()) {

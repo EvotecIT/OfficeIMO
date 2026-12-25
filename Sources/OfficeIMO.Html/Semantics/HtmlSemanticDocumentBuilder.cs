@@ -275,6 +275,7 @@ internal static class HtmlSemanticDocumentBuilder {
         }
 
         if (HtmlGenericDocumentProjector.GetInputText(element) is { } inputText) {
+            if (pendingBlockBreak && runs.Count > 0) runs.Add(CreateLineBreakRun(state, state.Location));
             pendingBlockBreak = false;
             runs.Add(new HtmlSemanticRun(" " + inputText + " ", state.Hyperlink, state.Bold, state.Italic,
                 state.Underline, state.UnderlineStyle, state.Strikethrough, state.StrikethroughStyle,

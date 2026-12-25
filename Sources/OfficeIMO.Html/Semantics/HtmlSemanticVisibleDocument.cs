@@ -25,12 +25,14 @@ internal static class HtmlSemanticVisibleDocument {
             IElement element = elements[index];
             if (!document.Body.Contains(element)) continue;
             // Generated text goes in first: a stray list child may move together with it.
+            bool invisible = IsInvisible(element, styles);
+            if (invisible && element.ChildNodes.Any(node => node is IText)) changes.Add((index, copy => RemoveWhere(copy.ChildNodes, node => node is IText)));
             int generatedFrom = changes.Count;
             if (generated != null) CollectGeneratedText(element, generated, computed, text => changes.Add((index, text)));
             bool hasGeneratedText = changes.Count > generatedFrom;
-            if (HasNoBox(element, styles) || IsInvisible(element, styles) && element.QuerySelectorAll("*").All(child => IsInvisible(child, styles)))
+            if (HasNoBox(element, styles) || invisible && !hasGeneratedText && element.QuerySelectorAll("*").All(child => IsInvisible(child, styles)))
                 removals.Add(index);
-            else CollectChange(element, styles, hasGeneratedText, change => changes.Add((index, change)));
+            else if (!invisible) CollectChange(element, styles, hasGeneratedText, change => changes.Add((index, change)));
         }
         if (changes.Count == 0 && removals.Count == 0) return (document, styles);
 
@@ -48,11 +50,6 @@ internal static class HtmlSemanticVisibleDocument {
 
     private static void CollectChange(IElement element, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles, bool hasGeneratedText,
         Action<Action<IElement>> add) {
-        if (IsInvisible(element, styles)) {
-            add(copy => RemoveWhere(copy.ChildNodes, node => node is IText));
-            return;
-        }
-
         switch (element.LocalName) {
             case "noscript":
                 // The document is read without running scripts, which is when a browser shows this content.

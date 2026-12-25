@@ -420,7 +420,8 @@ namespace OfficeIMO.Word.Html {
             return pixels;
         }
 
-        private Dictionary<string, (string Value, Priority Specificity, bool Important, int Order)> CollectCssDeclarations(IElement element, bool inheritedOnly) {
+        private Dictionary<string, (string Value, Priority Specificity, bool Important, int Order)> CollectCssDeclarations(IElement element, bool inheritedOnly,
+            IReadOnlyList<ICssStyleRule>? matchedRules = null) {
             var accumulated = new Dictionary<string, (string Value, Priority Specificity, bool Important, int Order)>(
                 StringComparer.OrdinalIgnoreCase);
             int declarationOrder = 0;
@@ -428,14 +429,15 @@ namespace OfficeIMO.Word.Html {
             // ARIA table styles were resolved against the source DOM before native
             // nodes were inserted. Match only their materialized inline declarations
             // here; selectors for synthetic table/tr/td nodes never matched the page.
-            int ruleCount = _materializedRoleTableElements.Contains(element) ? 0 : _cssRules.Count;
+            IReadOnlyList<ICssStyleRule> rules = matchedRules ?? _cssRules;
+            int ruleCount = _materializedRoleTableElements.Contains(element) ? 0 : rules.Count;
             for (int ruleIndex = 0; ruleIndex < ruleCount; ruleIndex++) {
-                var rule = _cssRules[ruleIndex];
+                var rule = rules[ruleIndex];
                 var selector = rule.Selector;
-                if (selector != null) {
-                    RecordSelectorEvaluation();
+                if (selector != null && matchedRules == null) {
+                    RecordSelectorEvaluation(_cssProcessingBudget);
                 }
-                if (selector != null && SelectorMatches(rule, element)) {
+                if (selector != null && (matchedRules != null || SelectorMatches(rule, element))) {
                     var specificity = selector.Specificity;
                     foreach (var property in rule.Style) {
                         if (inheritedOnly && !_inheritedCssProperties.Contains(property.Name)) {
@@ -511,9 +513,9 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private void RecordSelectorEvaluation() {
+        private void RecordSelectorEvaluation(HtmlCssProcessingBudget budget) {
             try {
-                _cssProcessingBudget.RecordSelectorEvaluation();
+                budget.RecordSelectorEvaluation();
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
                 ThrowLimitExceeded(_options, exception.Code!, exception.Message,
                     exception.LimitName, exception.Actual, exception.Limit);
