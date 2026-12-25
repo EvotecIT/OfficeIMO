@@ -64,7 +64,7 @@ public sealed class EmailStoreItemContentAvailability {
         bool markedForRemoteDeletion = summary?.IsMarkedForRemoteDeletion == true ||
             (messageStatus & RemoteDelete) != 0;
         bool potentiallyPartial = format == EmailStoreFormat.Ost || isPartialEmlx ||
-            headerOnly == true || markedForDownload;
+            headerOnly == true || markedForDownload || HasUnresolvedParts(document);
 
         EmailStoreItemReadParts available = EmailStoreItemReadParts.None;
         EmailStoreItemReadParts unavailable = EmailStoreItemReadParts.None;
@@ -72,7 +72,7 @@ public sealed class EmailStoreItemContentAvailability {
         foreach (EmailStoreItemReadParts part in EnumerateParts(loadedParts)) {
             switch (part) {
                 case EmailStoreItemReadParts.Bodies:
-                    if (HasUnresolvedEmlxParts(document)) indeterminate |= part;
+                    if (HasUnresolvedParts(document)) indeterminate |= part;
                     else if (HasBody(document)) available |= part;
                     else ClassifyMissing(part, headerOnly, potentiallyPartial,
                         emptyIsComplete: true, ref available, ref unavailable, ref indeterminate);
@@ -82,13 +82,13 @@ public sealed class EmailStoreItemContentAvailability {
                     else available |= part;
                     break;
                 case EmailStoreItemReadParts.AttachmentContent:
-                    if (HasMissingDeclaredEmlxAttachments(document, isPartialEmlx)) indeterminate |= part;
+                    if (HasUnresolvedParts(document) || HasMissingDeclaredEmlxAttachments(document, isPartialEmlx)) indeterminate |= part;
                     else if (HasAllAttachmentContent(document)) available |= part;
                     else ClassifyMissing(part, headerOnly, potentiallyPartial,
                         emptyIsComplete: false, ref available, ref unavailable, ref indeterminate);
                     break;
                 case EmailStoreItemReadParts.EmbeddedItems:
-                    if (HasUnresolvedEmlxParts(document)) indeterminate |= part;
+                    if (HasUnresolvedParts(document)) indeterminate |= part;
                     else if (HasAllEmbeddedItems(document)) available |= part;
                     else ClassifyMissing(part, headerOnly, potentiallyPartial,
                         emptyIsComplete: false, ref available, ref unavailable, ref indeterminate);
@@ -144,14 +144,18 @@ public sealed class EmailStoreItemContentAvailability {
 
     private static bool HasMissingDeclaredEmlxAttachments(EmailDocument document, bool partial) {
         if (!partial) return false;
-        if (HasUnresolvedEmlxParts(document)) return true;
+        if (HasUnresolvedParts(document)) return true;
         if (!document.Properties.TryGetValue("Emlx:Flag:AttachmentCount", out object? count)) return false;
         return count is int integer && integer > document.Attachments.Count ||
             count is long longInteger && longInteger > document.Attachments.Count;
     }
 
-    private static bool HasUnresolvedEmlxParts(EmailDocument document) =>
-        document.Properties.TryGetValue("Emlx:UnresolvedPartCount", out object? count) && count is int number && number > 0;
+    // Readers record here how many stored parts of a message they could not return.
+    private static bool HasUnresolvedParts(EmailDocument document) =>
+        HasCount(document, "Emlx:UnresolvedPartCount") || HasCount(document, "Nsf:UnavailablePartCount");
+
+    private static bool HasCount(EmailDocument document, string key) =>
+        document.Properties.TryGetValue(key, out object? count) && count is int number && number > 0;
 
     private static bool HasAllAttachmentContent(EmailDocument document) {
         foreach (EmailAttachment attachment in document.Attachments) {

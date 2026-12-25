@@ -1,6 +1,6 @@
 # OfficeIMO.Email.Store
 
-`OfficeIMO.Email.Store` is the fully managed mailbox-store API area included in the `OfficeIMO.Email` package for PST, OST, OLM, EMLX, Mbox, Apple Mail,
+`OfficeIMO.Email.Store` is the fully managed mailbox-store API area included in the `OfficeIMO.Email` package for PST, OST, OLM, EMLX, DBX, NSF, Mbox, Apple Mail,
 and Maildir sources. Read sessions never modify their source. Selected items project into the common
 `OfficeIMO.Email.EmailDocument` model, and applications can create, verify, resume, or merge a separate Unicode PST
 or explicitly mutate an existing Unicode PST through a verified atomic-rewrite transaction without Outlook, native

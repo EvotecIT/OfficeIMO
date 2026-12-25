@@ -2950,6 +2950,7 @@ OfficeIMO.Email.Store.EmailStoreFormat.Dbx = 7 -> OfficeIMO.Email.Store.EmailSto
 OfficeIMO.Email.Store.EmailStoreFormat.Emlx = 4 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.MailboxDirectory = 5 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.Mbox = 6 -> OfficeIMO.Email.Store.EmailStoreFormat
+OfficeIMO.Email.Store.EmailStoreFormat.Nsf = 9 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.Olm = 3 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.Ost = 2 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.Pst = 1 -> OfficeIMO.Email.Store.EmailStoreFormat

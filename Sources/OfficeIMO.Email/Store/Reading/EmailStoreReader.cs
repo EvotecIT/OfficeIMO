@@ -52,6 +52,8 @@ public sealed class EmailStoreReader {
         isDbxCatalog = DbxDatabase.HasSignature(header, count, folderDatabase: true);
         if (isDbxCatalog) return EmailStoreFormat.Unknown;
 
+        if (NsfDatabase.HasSignature(header, count)) return EmailStoreFormat.Nsf;
+
         string extension = Path.GetExtension(sourceName ?? string.Empty);
         if (string.Equals(extension, ".olm", StringComparison.OrdinalIgnoreCase) &&
             count >= 4 && header[0] == 0x50 && header[1] == 0x4B) return EmailStoreFormat.Olm;

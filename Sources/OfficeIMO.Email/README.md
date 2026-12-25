@@ -15,7 +15,7 @@ using EmailDocument message = EmailDocument.Load("message.msg", new EmailLoadOpt
 Console.WriteLine(message.Subject);
 ```
 
-Offline archives (PST, OST, OLM, DBX, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
+Offline archives (PST, OST, OLM, DBX, Notes NSF, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
 
 ## Attachment extraction and draft composition
 
@@ -848,6 +848,34 @@ to the preservation manifest, retaining arrival metadata beside EML files.
 EMLX metadata stores whole-second arrival times. With the manifest disabled,
 export reports an omitted arrival time or loss of sub-second EMLX precision.
 
+### HCL Notes and Domino NSF
+
+Read the mail of a local Notes or Domino database without Notes installed. All messages are in one folder, and the
+usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
+
+```csharp
+using OfficeIMO.Email.Store;
+
+using EmailStoreSession source = EmailStoreSession.Open("mail/jdoe.nsf");
+foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
+    EmailStoreItemSummary summary = source.ReadSummary(reference);
+    Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
+}
+source.SaveAsMessages("Exported EML");
+foreach (EmailStoreDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
+```
+
+Internet mail is rebuilt from its stored header fields and MIME parts. Notes rich text becomes plain text and basic
+HTML with character styles, lists, tables, web links and pictures. Attachments are returned with their original
+bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
+
+The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
+14.5. Other versions and encrypted databases are refused with an error that says why. Folders, the read state,
+calendar entries and contacts are not read. Encrypted messages, attachments with LZ1 compression and attachments kept
+outside the database are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows
+that it is incomplete. See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md)
+for what has been verified.
+
 ### Recovering damaged DBX and OLM files
 
 `EmailStoreSalvage` recovers readable items from a DBX message database or an OLM archive that the normal
@@ -1077,15 +1105,15 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Create | 8 | 0 | 0 | 0 | 7 | 0 |
-| Read | 15 | 0 | 0 | 0 | 0 | 0 |
-| Edit | 6 | 0 | 4 | 1 | 4 | 0 |
-| Preserve | 2 | 4 | 0 | 0 | 4 | 0 |
-| Inspect | 15 | 0 | 0 | 0 | 0 | 0 |
-| Validate | 11 | 0 | 0 | 0 | 0 | 3 |
+| Create | 8 | 0 | 0 | 0 | 8 | 0 |
+| Read | 16 | 0 | 0 | 0 | 0 | 0 |
+| Edit | 6 | 0 | 4 | 1 | 5 | 0 |
+| Preserve | 2 | 4 | 0 | 0 | 5 | 0 |
+| Inspect | 16 | 0 | 0 | 0 | 0 | 0 |
+| Validate | 12 | 0 | 0 | 0 | 0 | 3 |
 | Remove | 0 | 0 | 0 | 0 | 1 | 4 |
 | Convert | 12 | 0 | 0 | 0 | 0 | 0 |
-| Export | 6 | 0 | 0 | 0 | 0 | 0 |
+| Export | 7 | 0 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Email` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

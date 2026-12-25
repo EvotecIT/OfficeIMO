@@ -1,0 +1,185 @@
+namespace OfficeIMO.Email.Store;
+
+/// <summary>Value types of note items used for mail.</summary>
+internal static class NsfItemType {
+    internal const int Unknown = 0;
+    internal const int Composite = 0x0001;
+    internal const int Object = 0x0003;
+    internal const int MimePart = 0x0019;
+    internal const int Number = 0x0300;
+    internal const int Time = 0x0400;
+    internal const int Text = 0x0500;
+    internal const int TextList = 0x0501;
+    internal const int Rfc822Text = 0x0502;
+}
+
+/// <summary>Header and item table of one note.</summary>
+internal sealed class NsfNote {
+    private const int HeaderLength = 100;
+    private const int ItemEntryLength = 8;
+    private const int ResponseEntryLength = 4;
+    private const int NonSummaryHeaderLength = 68;
+    private const int StatusDeleted = 0x0001;
+    private const int StatusTruncated = 0x0010;
+    private const int StatusHidden = 0x0040;
+    private const int StatusInTrash = 0x8000;
+    private const int DocumentClass = 0x0001;
+    private const int FlagSummary = 0x0004;
+    private const int FlagTypeImplied = 0x0008;
+    private const int FlagEncrypted = 0x0010;
+    private const int FlagPlaceholder = 0x0100;
+    private const int FlagCompressed = 0x8000;
+
+    private readonly NsfDatabase _database;
+    private readonly NsfRecord _record;
+    private readonly byte[] _header;
+    private readonly uint _length;
+    private List<NsfItemEntry>? _items;
+    private byte[]? _nonSummary;
+    private bool _isNonSummaryInline;
+
+    private NsfNote(NsfDatabase database, NsfRecord record, uint identifier, byte[] header, uint length) {
+        _database = database;
+        _record = record;
+        _header = header;
+        _length = length;
+        Identifier = identifier;
+    }
+
+    internal uint Identifier { get; }
+    internal bool IsDocument => (NsfSource.UInt16(_header, 40) & DocumentClass) != 0;
+    internal bool IsDeleted => (Status & (StatusDeleted | StatusInTrash)) != 0;
+    internal bool IsInTrash => (Status & StatusInTrash) != 0;
+    internal bool IsHidden => (Status & StatusHidden) != 0;
+    internal bool IsTruncated => (Status & StatusTruncated) != 0;
+    internal DateTimeOffset? Modified => NsfText.DecodeTime(_header, 42);
+    internal IReadOnlyList<NsfItemEntry> Items => _items ?? throw new InvalidOperationException("The item table is not loaded.");
+    private int Status => NsfSource.UInt16(_header, 38);
+
+    /// <summary>Opens a note. Objects, deletion stubs and unused identifiers return null.</summary>
+    internal static NsfNote? Open(NsfDatabase database, uint identifier, CancellationToken cancellationToken) {
+        NsfRecord? record = database.OpenRecord(identifier, cancellationToken);
+        if (record == null) return null;
+        byte[] start = record.Read(0, 10, cancellationToken);
+        if (record.IsInFile && (start[0] == 0x07 || start[0] == 0x1B) && start[1] == 0) return null;
+        uint length = NsfSource.UInt32(start, 2);
+        if (start[0] != 4 || start[1] != 0 || length > record.Length || NsfSource.UInt32(start, 6) != identifier)
+            throw NsfSource.Invalid("A note record does not match its index entry.");
+        return length < HeaderLength ? null
+            : new NsfNote(database, record, identifier, record.Read(0, HeaderLength, cancellationToken), length);
+    }
+
+    /// <summary>Reads the item table and checks that it accounts for the stored sizes.</summary>
+    internal void LoadItems(CancellationToken cancellationToken) {
+        if (_items != null) return;
+        int count = NsfSource.UInt16(_header, 50);
+        long tableEnd = HeaderLength + (long)count * ItemEntryLength;
+        if (tableEnd > _length) throw NsfSource.Invalid("A note ends inside its item table.");
+        byte[] table = _record.Read(HeaderLength, count * ItemEntryLength, cancellationToken);
+        var items = new List<NsfItemEntry>(count);
+        long summaryOffset = tableEnd;
+        long nonSummaryOffset = 0;
+        for (int index = 0; index < count; index++) {
+            int entry = index * ItemEntryLength;
+            int field = NsfSource.UInt16(table, entry);
+            if (field >= _database.Fields.Count) throw NsfSource.Invalid("A note uses an unknown field.");
+            int flags = NsfSource.UInt16(table, entry + 2);
+            int length = NsfSource.UInt16(table, entry + 4);
+            bool isSummary = (flags & FlagSummary) != 0;
+            items.Add(new NsfItemEntry(_database.Fields[field], flags, length, isSummary ? summaryOffset : nonSummaryOffset));
+            if (isSummary) summaryOffset += length;
+            else nonSummaryOffset += length;
+        }
+        summaryOffset += (long)NsfSource.UInt16(_header, 54) * ResponseEntryLength;
+        uint location = NsfSource.UInt32(_header, 56);
+        uint declared = NsfSource.UInt32(_header, 60);
+        // The location is an offset in the note or the page of a separate object. A small page number can look like
+        // an offset, so the declared size decides: only a separate object counts its own header.
+        bool inline = nonSummaryOffset > 0 && declared == nonSummaryOffset;
+        if (summaryOffset > _length ||
+            nonSummaryOffset > 0 && !inline && declared != nonSummaryOffset + NonSummaryHeaderLength ||
+            inline && (location < summaryOffset || location > _length || nonSummaryOffset > _length - location))
+            throw NsfSource.Invalid("The item sizes of a note do not match its record.");
+        NonSummaryLength = nonSummaryOffset;
+        _isNonSummaryInline = inline;
+        _items = items;
+    }
+
+    /// <summary>Total size of the values stored apart from the note's fields.</summary>
+    internal long NonSummaryLength { get; private set; }
+
+    internal NsfValue ReadValue(NsfItemEntry item, long maximumDecodedBytes, CancellationToken cancellationToken) {
+        byte[] bytes;
+        if (item.IsSummary) {
+            bytes = _record.Read(item.Offset, item.Length, cancellationToken);
+        } else {
+            _nonSummary ??= ReadNonSummary(maximumDecodedBytes, cancellationToken);
+            bytes = new byte[item.Length];
+            Buffer.BlockCopy(_nonSummary, (int)item.Offset, bytes, 0, bytes.Length);
+        }
+        int type = item.Field.Type;
+        int start = 0;
+        if ((item.Flags & FlagTypeImplied) == 0 && bytes.Length >= 2) {
+            type = NsfSource.UInt16(bytes, 0);
+            start = 2;
+        }
+        if ((item.Flags & FlagCompressed) != 0 && !item.IsEncrypted) {
+            if (bytes.Length - start < 4) throw NsfSource.Invalid("A compressed value is truncated.");
+            // The declared size counts the type word as well.
+            long size = NsfSource.UInt32(bytes, start) - (long)start;
+            if (size > maximumDecodedBytes)
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), size, maximumDecodedBytes);
+            if (size < 0) throw NsfSource.Invalid("A compressed value has an invalid size.");
+            bytes = NsfCompression.DecodeCx(bytes, start + 4, bytes.Length - start - 4, (int)Math.Min(size, int.MaxValue));
+            start = 0;
+        }
+        return new NsfValue(type, bytes, start);
+    }
+
+    private byte[] ReadNonSummary(long maximumDecodedBytes, CancellationToken cancellationToken) {
+        if (NonSummaryLength > maximumDecodedBytes) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+                NonSummaryLength, maximumDecodedBytes);
+        }
+        uint location = NsfSource.UInt32(_header, 56);
+        if (_isNonSummaryInline) return _record.Read(location, checked((int)NonSummaryLength), cancellationToken);
+        NsfRecord record = _database.OpenNonSummary(location, cancellationToken);
+        byte[] header = record.Read(0, NonSummaryHeaderLength, cancellationToken);
+        if (header[0] != 0x10 || header[1] != 0 || NsfSource.UInt32(header, 6) != Identifier ||
+            NsfSource.UInt32(header, 2) != NonSummaryLength + NonSummaryHeaderLength)
+            throw NsfSource.Invalid("The message content does not match its note.");
+        return record.Read(NonSummaryHeaderLength, checked((int)NonSummaryLength), cancellationToken);
+    }
+
+    /// <summary>One entry of the item table.</summary>
+    internal readonly struct NsfItemEntry {
+        internal NsfItemEntry(NsfFieldName field, int flags, int length, long offset) {
+            Field = field;
+            Flags = flags;
+            Length = length;
+            Offset = offset;
+        }
+        internal NsfFieldName Field { get; }
+        internal string Name => Field.Name;
+        internal int Flags { get; }
+        internal int Length { get; }
+        internal long Offset { get; }
+        internal bool IsSummary => (Flags & FlagSummary) != 0;
+        internal bool IsEncrypted => (Flags & FlagEncrypted) != 0;
+        internal bool IsPlaceholder => (Flags & FlagPlaceholder) != 0;
+        internal bool Is(string name) => string.Equals(Name, name, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+/// <summary>One decoded item value without its type word.</summary>
+internal readonly struct NsfValue {
+    internal NsfValue(int type, byte[] bytes, int start) {
+        Type = type;
+        Bytes = bytes;
+        Start = start;
+    }
+    internal int Type { get; }
+    internal byte[] Bytes { get; }
+    internal int Start { get; }
+    internal int Length => Bytes.Length - Start;
+}

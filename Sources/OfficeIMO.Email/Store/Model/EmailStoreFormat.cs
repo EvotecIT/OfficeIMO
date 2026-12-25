@@ -17,5 +17,7 @@ public enum EmailStoreFormat {
     /// <summary>Unix mbox mailbox archive.</summary>
     Mbox = 6,
     /// <summary>Outlook Express DBX mail folder or local folder catalog.</summary>
-    Dbx = 7
+    Dbx = 7,
+    /// <summary>HCL Notes or Domino mail database.</summary>
+    Nsf = 9
 }

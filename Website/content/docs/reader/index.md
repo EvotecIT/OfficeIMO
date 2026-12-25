@@ -64,7 +64,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | XPS | Reader.Xps | xps, oxps | ✓ |
 | DjVu | Reader.DjVu | djvu, djv | ✓ |
 | Email, calendars, contacts | Reader.Email | eml, msg, oft, tnef, mbox, ics, vcf +5 more | ✓ |
-| Mailbox stores | Reader.Email | pst, ost, olm, emlx, dbx, oab | ✓ |
+| Mailbox stores | Reader.Email | pst, ost, olm, emlx, dbx, nsf, oab | ✓ |
 | MHTML | Reader.Email | mht, mhtml | ✓ |
 | HTML | Reader.Html | html, htm, xhtml | ✓ |
 | EPUB | Reader.Epub | epub | ✓ |
