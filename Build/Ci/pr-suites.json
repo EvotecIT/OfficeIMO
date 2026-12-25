@@ -324,7 +324,7 @@
       "OfficeIMO.AsciiDoc.Markdown.Tests",
       "OfficeIMO.AsciiDoc.Tests",
       "OfficeIMO.Bibliography.Tests",
-      "OfficeIMO.Browser.Tests",
+      "OfficeIMO.BrowserData.Tests",
       "OfficeIMO.Csv.Tests",
       "OfficeIMO.ChartForgeX.Markdown.Tests",
       "OfficeIMO.ChartForgeX.Tests",
@@ -406,8 +406,8 @@
       "project": "Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj"
     },
     {
-      "name": "Browser",
-      "project": "Sources/OfficeIMO.Browser.Tests/OfficeIMO.Browser.Tests.csproj"
+      "name": "BrowserData",
+      "project": "Sources/OfficeIMO.BrowserData.Tests/OfficeIMO.BrowserData.Tests.csproj"
     },
     {
       "name": "CSV",

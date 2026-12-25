@@ -60,7 +60,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Csv" />
     <InternalsVisibleTo Include="OfficeIMO.Mhtml" />
     <InternalsVisibleTo Include="OfficeIMO.Bibliography" />
-    <InternalsVisibleTo Include="OfficeIMO.Browser" />
+    <InternalsVisibleTo Include="OfficeIMO.BrowserData" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Arrow" />
     <InternalsVisibleTo Include="OfficeIMO.Excel" />
     <!-- The shared package writer compiles into Core on .NET 8 and later. -->
