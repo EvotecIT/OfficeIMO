@@ -326,7 +326,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 _hasRevisions = true;
                 List<OfficeXmlNode> runs = paragraph.DescendantElements()
-                    .Where(run => run.IsW("r") && PaintsText(document, run) && run.Ancestor(WordXml.W, "p") == paragraph).ToList();
+                    .Where(run => run.IsW("r") && (PaintsText(document, run) || PaintsInlinePicture(document, run)) && run.Ancestor(WordXml.W, "p") == paragraph).ToList();
                 // The mark stands for a line without text: the only one, or the one behind a line break at the end.
                 bool markLine = runs.Count == 0 || last && EndsWithLineBreak(document, paragraph);
                 if (markLine) _revisedMarks.Add(paragraph);
@@ -450,6 +450,14 @@ namespace OfficeIMO.Word.Pdf {
 
             internal string? GetMarkAnchor(OfficeXmlNode paragraph) =>
                 CreateAnchor(_revisedMarks.Contains(paragraph) || IsInRevisedRow(paragraph) ? paragraph : default, ShowsPane && _markAnchors.TryGetValue(paragraph, out string? anchor) ? anchor : null);
+
+            // Pictures beside equations and in picture content controls are not drawn in their line.
+            private bool PaintsInlinePicture(WordDocument document, OfficeXmlNode run) =>
+                run.Elements().Any(child => child.IsW("drawing") && child.Child(WordXml.Wp, "inline").Exists ||
+                    (child.IsW("pict") || child.IsW("object")) && child.Elements().Any(IsNativeInlineVmlPicture)) &&
+                !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run) &&
+                document.EquationOccurrences(run.Ancestor(WordXml.W, "p")).Count == 0 &&
+                !run.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor));
 
             private bool PaintsText(WordDocument document, OfficeXmlNode run) =>
                 (run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(run) ||
