@@ -9,6 +9,13 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 public static partial class PowerPointOdpConverterExtensions {
     private static readonly XName OdpPageNumberField = OdfNamespaces.Text + "page-number";
 
+    /// <summary>PowerPoint only has a field for the number of the current slide. Other page numbers keep the text they were saved with.</summary>
+    private static bool IsSlideNumber(XElement field) => field.Name == OdpPageNumberField &&
+        !OdfBoolean.ReadCompatible((string?)field.Attribute(OdfNamespaces.Text + "fixed"), false) &&
+        (string?)field.Attribute(OdfNamespaces.Text + "select-page") is null or "current" &&
+        (string?)field.Attribute(OdfNamespaces.Text + "page-adjust") is null or "0" &&
+        (string?)field.Attribute(OdfNamespaces.Style + "num-format") is null or "1";
+
     /// <summary>A native drawing element without a typed ODP counterpart, read for its text.</summary>
     private sealed class OdpUntypedShape : OdpShape {
         internal OdpUntypedShape(OdpDocument presentation, XElement element) : base(presentation, element) { }
@@ -46,6 +53,10 @@ public static partial class PowerPointOdpConverterExtensions {
         .Where(element => IsOdpParagraph(element) && !element.Ancestors().TakeWhile(ancestor => ancestor != owner)
             .Any(ancestor => IsOdpParagraph(ancestor) || ancestor.Name == OdfNamespaces.Office + "annotation" || ancestor.Name == OdfNamespaces.Table + "table"))
         .Select(element => new OdpParagraph(source, element)).ToList();
+
+    /// <summary>Whether paragraphs show anything. A slide number shows even when none was saved with it.</summary>
+    private static bool HasOdpText(List<OdpParagraph> paragraphs) => paragraphs.Any(static paragraph =>
+        !string.IsNullOrWhiteSpace(paragraph.Text) || paragraph.Element.Descendants(OdpPageNumberField).Any(IsSlideNumber));
 
     private static bool IsOdpParagraph(XElement element) =>
         element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h";
@@ -184,7 +195,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     foreach (XElement field in paragraphs.SelectMany(static paragraph => paragraph.Element.Descendants())) {
                         showsFooter |= field.Name == OdfNamespaces.Presentation + "footer" && !string.IsNullOrWhiteSpace(footer);
                         showsDate |= field.Name == OdfNamespaces.Presentation + "date-time" && !string.IsNullOrWhiteSpace(date);
-                        showsNumber |= field.Name == OdpPageNumberField;
+                        showsNumber |= IsSlideNumber(field);
                     }
                     if (!showsFooter && !showsDate && !showsNumber && paragraphs.All(static paragraph => string.IsNullOrWhiteSpace(paragraph.Text))) continue;
                     usesFooter |= showsFooter;

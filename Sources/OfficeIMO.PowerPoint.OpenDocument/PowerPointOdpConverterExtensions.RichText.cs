@@ -240,9 +240,10 @@ public static partial class PowerPointOdpConverterExtensions {
             } else {
                 foreach (OdpInlineLeaf leaf in inlineNodes) {
                     OdpInlineNode node = leaf.Node;
-                    string text = readField?.Invoke(node.QualifiedName) ?? node.Text;
+                    bool isPageNumber = node.QualifiedName == OdpPageNumberField.ToString(), isSlideNumber = isPageNumber && IsSlideNumber(node.Element!);
+                    string text = (isPageNumber && !isSlideNumber ? null : readField?.Invoke(node.QualifiedName)) ?? node.Text;
                     IReadOnlyList<PowerPointTextRun> targetRuns;
-                    if (node.QualifiedName == OdpPageNumberField.ToString()) {
+                    if (isSlideNumber) {
                         targetRuns = new[] { targetParagraph.AddField("slidenum", text) };
                         useExistingRun = false;
                     } else {

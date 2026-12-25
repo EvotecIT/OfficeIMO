@@ -402,11 +402,9 @@ public static partial class PowerPointOdpConverterExtensions {
                 int shapesBefore = targetSlide.Shapes.Count;
                 List<OdpParagraph> shapeParagraphs = shape is OdpTextBox or OdpTable ? new List<OdpParagraph>() : ReadOdpParagraphs(source, shape.Element);
                 // The words of a formula or chart belong to its picture or to a text box of their own.
-                shapeParagraphs.RemoveAll(static paragraph => paragraph.Element.Ancestors(OdfNamespaces.Draw + "object").Any());
-                bool wroteObjectText = false;
-                bool hasText = shapeParagraphs.Any(static paragraph => !string.IsNullOrWhiteSpace(paragraph.Text)) ||
-                    // A page number shows the number of its slide even when none was saved with it.
-                    shapeParagraphs.Any(static paragraph => paragraph.Element.Descendants(OdpPageNumberField).Any());
+                if (shape.Element.Element(OdfNamespaces.Draw + "object") != null && (shape is OdpImage || ReadOdpObjectText(source, shape).Length > 0))
+                    shapeParagraphs.RemoveAll(static paragraph => paragraph.Element.Ancestors(OdfNamespaces.Draw + "object").Any());
+                bool wroteObjectText = false, hasText = HasOdpText(shapeParagraphs);
                 if (shape is not OdpTextBox &&
                     shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                     unsupportedPlaceholderRoles++;
@@ -456,7 +454,10 @@ public static partial class PowerPointOdpConverterExtensions {
                         unsupportedPictures++;
                     }
                     // A formula or chart whose picture cannot be used still shows its words.
-                    if (targetSlide.Shapes.Count == shapesBefore) AddObjectText(targetSlide, shape);
+                    if (targetSlide.Shapes.Count == shapesBefore && !AddObjectText(targetSlide, shape)) {
+                        shapeParagraphs = ReadOdpParagraphs(source, shape.Element);
+                        hasText = HasOdpText(shapeParagraphs);
+                    }
                 } else if (shape is OdpTable table) {
                     if (!TryToPowerPointBox(table, out OfficeRect tableBounds)) {
                         unsupportedMeasurements++;

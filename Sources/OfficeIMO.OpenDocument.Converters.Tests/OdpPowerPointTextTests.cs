@@ -48,10 +48,12 @@ public sealed class OdpPowerPointTextTests {
             "<draw:g presentation:visibility=\"hidden\"><draw:rect " + Box + "><text:p>Member</text:p></draw:rect></draw:g>" +
             "<draw:rect " + Box + "><text:p>Slide <text:page-number>9</text:page-number></text:p></draw:rect>" +
             "<draw:rect " + Box + "><text:p><text:page-number/></text:p></draw:rect>" +
+            "<draw:rect " + Box + "><text:p><text:page-number text:fixed=\"true\">7</text:page-number><text:page-number text:select-page=\"next\">8</text:page-number>" +
+            "<text:page-number text:page-adjust=\"2\">9</text:page-number><text:page-number style:num-format=\"i\">iv</text:page-number></text:p></draw:rect>" +
             "<office:annotation><dc:creator>" + new string('n', 60) + "</dc:creator><dc:date>2026-01-02T03:04:05</dc:date><text:p>" + new string('t', 32001) + "</text:p></office:annotation>", out OdfConversionReport report);
         PowerPointSlide slide = target.Slides.Single();
 
-        Assert.Equal(new[] { ("Secret", true), ("x", true), ("Sales", false), ("Member", true), ("Slide 1", false), ("1", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
+        Assert.Equal(new[] { ("Secret", true), ("x", true), ("Sales", false), ("Member", true), ("Slide 1", false), ("1", false), ("789iv", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
         PowerPointClassicComment comment = Assert.Single(slide.ClassicComments);
         Assert.Equal((32000, 52), (comment.Text.Length, comment.Author.Name.Length));
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "annotations" && mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -64,11 +66,12 @@ public sealed class OdpPowerPointTextTests {
             "</table:table-row></table:table-rows></table:table></chart:chart></office:chart></office:body></office:document></draw:object>";
         const string picture = "<draw:image><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:image>";
         using PowerPointDocument target = Convert(string.Empty, string.Empty,
-            "<draw:frame " + Box + ">" + chart + picture + "</draw:frame><draw:frame " + Box + ">" + chart + "</draw:frame>", out _);
+            "<draw:frame " + Box + ">" + chart + picture + "</draw:frame><draw:frame " + Box + ">" + chart + "</draw:frame>" +
+            "<draw:frame " + Box + "><draw:object><office:document><office:body><office:text><text:p>Summary</text:p></office:text></office:body></office:document></draw:object></draw:frame>", out _);
         PowerPointSlide slide = target.Slides.Single();
 
         Assert.Contains("Sales", Assert.Single(slide.Images).AltText);
-        Assert.Equal("Sales; North", Assert.Single(slide.TextBoxes).Text);
+        Assert.Equal(new[] { "Sales; North", "Summary" }, slide.TextBoxes.Select(box => box.Text));
     }
 
     [Fact]
