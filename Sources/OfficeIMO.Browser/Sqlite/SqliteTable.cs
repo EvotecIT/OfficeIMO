@@ -201,6 +201,7 @@ internal sealed class SqliteTable {
                 column.SetDefault(item.GetRange(start, Math.Min(end, item.Count) - start));
                 index = start;
             } else if (token.Is("AS")) {
+                if (index + 1 >= item.Count || !item[index + 1].Is("(")) throw Unreadable();
                 int after = After(item, index + 1);
                 isVirtual = !(after < item.Count && item[after].Is("STORED"));
             }
@@ -223,8 +224,9 @@ internal sealed class SqliteTable {
         return position;
     }
 
-    /// <summary>The place after a token, or after everything in the parentheses it opens.</summary>
+    /// <summary>The place after a token, or after everything in the parentheses it opens. After the last token it stays there.</summary>
     private static int After(List<SqliteToken> tokens, int position) {
+        if (position >= tokens.Count) return tokens.Count;
         int depth = 0;
         do {
             if (tokens[position].Is("(")) depth++;
@@ -255,7 +257,8 @@ internal sealed class SqliteTable {
                 position++;
                 tokens.Add(new SqliteToken(text.ToString(), isQuoted: true));
             } else if (character is >= '0' and <= '9' || character == '.' && position + 1 < sql.Length && sql[position + 1] is >= '0' and <= '9') {
-                while (position < sql.Length && (IsWord(sql[position]) || sql[position] == '.' || sql[position] is '+' or '-' && sql[position - 1] is 'e' or 'E' && !sql.Substring(start).StartsWith("0x", StringComparison.OrdinalIgnoreCase))) position++;
+                bool isHex = character == '0' && (Next('x') || Next('X'));
+                while (position < sql.Length && (IsWord(sql[position]) || sql[position] == '.' || sql[position] is '+' or '-' && sql[position - 1] is 'e' or 'E' && !isHex)) position++;
                 tokens.Add(new SqliteToken(sql.Substring(start, position - start), isNumber: true));
             } else if (IsWord(character)) {
                 while (position < sql.Length && IsWord(sql[position])) position++;

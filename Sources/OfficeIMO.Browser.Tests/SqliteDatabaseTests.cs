@@ -173,7 +173,8 @@ public sealed class SqliteDatabaseTests {
         engine.Run($"PRAGMA journal_mode={mode}").Run("CREATE TABLE t(a)").Run("INSERT INTO t VALUES('old')");
         int copies = 0;
         bool keepsChanging = false;
-        SqliteSnapshot.CopiedForTests.Value = () => {
+        SqliteSnapshot.StepForTests.Value = step => {
+            if (step != SqliteSnapshot.Step.Copied) return;
             // The checkpoint moves the log's pages into the database, and the next change starts the log anew.
             if (copies++ == 0 || keepsChanging) engine.Run("PRAGMA wal_checkpoint(RESTART)").Run("UPDATE t SET a=$1", "new " + copies);
         };
@@ -185,8 +186,35 @@ public sealed class SqliteDatabaseTests {
             keepsChanging = true;
             Assert.Contains("kept changing", Assert.Throws<IOException>(() => SqliteSnapshot.Open(engine.Path, long.MaxValue, default)).Message);
         } finally {
-            SqliteSnapshot.CopiedForTests.Value = null;
+            SqliteSnapshot.StepForTests.Value = null;
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AChangeTakenBackAndRepeatedIsNotCopied(bool isOpenBefore) {
+        using var folder = new TemporaryFolder();
+        using var engine = new SqliteEngine(folder.At("test.db"));
+        engine.Run("PRAGMA cache_size=1").Run("CREATE TABLE t(a)").Run("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<300) INSERT INTO t SELECT randomblob(900) FROM n");
+        bool isChanging = false;
+        // With so small a cache SQLite writes the pages of an open transaction to the file. Both readings then see the same ones.
+        void Change(bool start) {
+            if (isChanging == start) return;
+            isChanging = start;
+            if (start) engine.Run("BEGIN").Run("UPDATE t SET a=zeroblob(900)");
+            else engine.Run("ROLLBACK");
+        }
+        Change(isOpenBefore);
+        SqliteSnapshot.StepForTests.Value = step => Change(start: step != SqliteSnapshot.Step.Copied);
+        try {
+            Assert.Contains("unfinished change", Assert.Throws<IOException>(() => SqliteSnapshot.Open(engine.Path, long.MaxValue, default)).Message);
+        } finally {
+            SqliteSnapshot.StepForTests.Value = null;
+        }
+        Change(start: false);
+        using SqliteDatabase database = SqliteSnapshot.Open(engine.Path, long.MaxValue, default);
+        Assert.Equal(engine.Read("SELECT * FROM t"), SqliteEngine.Read(database, "t"));
     }
 
     [Theory]
@@ -267,6 +295,51 @@ public sealed class SqliteDatabaseTests {
         Assert.True(refused > 10 && compared > 50, $"{refused} refused, {compared} compared");
 
         static bool Invalid(string row) => row.IndexOfAny(new[] { '\uFFFD', '\0' }) >= 0;
+    }
+
+    [Fact]
+    public void DamagedTableDefinitionsGiveOnlyTheDocumentedErrors() {
+        string[] statements = {
+            "CREATE TABLE moz_bookmarks(a GENERATED AS)",
+            "CREATE TABLE t(id INTEGER PRIMARY KEY DESC, \"b \"\"c\" VARCHAR(20) NOT NULL DEFAULT 'it''s', [d] REAL DEFAULT -1.5e+3, e AS (a * (2 + 1)) STORED, f INT DEFAULT (0x10) CHECK (f IN (1, 2)))",
+            "CREATE TABLE t(k1 TEXT COLLATE BINARY, k2 INTEGER, v GENERATED ALWAYS AS (k2 || ', x') VIRTUAL, /* note */ CONSTRAINT pk PRIMARY KEY (k2 DESC, k1), FOREIGN KEY(k1) REFERENCES o(a)) WITHOUT ROWID, STRICT -- end"
+        };
+        string[] parts = { "(", ")", ",", "'", "\"", "[", "]", "/*", "--", "-", "+", ".", "0x", "1e", "AS", "DEFAULT", "PRIMARY", "KEY", "PRIMARY KEY", "PRIMARY KEY(", "WITHOUT", "STORED", " ", "\0" };
+        var random = new Random(4848);
+        int read = 0, refused = 0;
+        foreach (string statement in statements) {
+            for (int length = 0; length <= statement.Length; length++) {
+                Try(statement.Substring(0, length));
+                Try(statement.Substring(0, length) + ")");
+            }
+            for (int round = 0; round < 20_000; round++) {
+                string sql = statement;
+                for (int change = random.Next(1, 5); change > 0; change--) {
+                    int at = random.Next(sql.Length), length = Math.Min(random.Next(8), sql.Length - at);
+                    sql = random.Next(3) switch {
+                        0 => sql.Remove(at, 1).Insert(at, ((char)random.Next(1, 256)).ToString()),
+                        1 => sql.Remove(at, length) + " ",
+                        _ => sql.Insert(at, parts[random.Next(parts.Length)])
+                    };
+                }
+                Try(sql);
+            }
+        }
+        Assert.True(read > 1000 && refused > 1000, $"{read} read, {refused} refused");
+
+        void Try(string sql) {
+            try {
+                var table = new SqliteTable("t", 2, sql);
+                foreach (SqliteColumn column in table.Columns) Assert.InRange(column.Position, -1, table.Columns.Count - 1);
+                Assert.InRange(table.RowIdColumn, -1, table.HasRowId ? table.Columns.Count - 1 : -1);
+                read++;
+                foreach (SqliteColumn column in table.Columns) _ = column.Default;
+            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException) {
+                refused++;
+            } catch (Exception exception) {
+                Assert.Fail($"{exception.GetType().Name} for {sql}");
+            }
+        }
     }
 
     [Fact]
