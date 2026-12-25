@@ -346,15 +346,14 @@ namespace OfficeIMO.Word.Html {
             }
 
             string? GetParagraphBottomRuleCss(WordParagraph paragraph) {
-                var borders = paragraph.Borders;
+                var borders = BordersOf(paragraph);
                 string? rule = BuildBorderCss(borders.BottomStyle?.ToOpenXmlToken(), borders.BottomColorValue, WordBorderLengths.ToSize(borders.BottomSize));
                 return rule is "none" or "hidden" ? null : rule;
             }
 
             List<string> GetParagraphBorderCss(WordParagraph p) {
                 List<string> styles = new();
-                var b = p.Borders;
-                if (b == null) return styles;
+                var b = BordersOf(p);
 
                 // Preserve native eighth-point quantization in the CSS point width.
                 var left = BuildBorderCss(b.LeftStyle?.ToOpenXmlToken(), b.LeftColorValue, WordBorderLengths.ToSize(b.LeftSize));
@@ -379,7 +378,7 @@ namespace OfficeIMO.Word.Html {
             // The w:between border Word draws above each later paragraph of a border group, with its space.
             List<string> GetParagraphBetweenBorderCss(WordParagraph paragraph) {
                 List<string> styles = new();
-                var edge = paragraph.Borders.Edge("between");
+                var edge = BordersOf(paragraph).Edge("between");
                 string? between = BuildBorderCss(edge.WVal(), edge.WAttr("color"), edge.WUInt32("sz"));
                 if (between == null || between == "none" || between == "hidden") {
                     return styles;
@@ -394,7 +393,7 @@ namespace OfficeIMO.Word.Html {
             // The padding a paragraph's w:space puts between each border and the text, and how far
             // each side border sits outside the text: its space plus its whole CSS width.
             (List<string> Padding, int LeftOutsetTwips, int RightOutsetTwips) GetParagraphBorderBox(WordParagraph paragraph) {
-                var borders = paragraph.Borders;
+                var borders = BordersOf(paragraph);
                 List<string> padding = new();
                 int leftOutset = Side("left", borders.LeftStyle, borders.LeftSize, borders.LeftSpace);
                 int rightOutset = Side("right", borders.RightStyle, borders.RightSize, borders.RightSpace);

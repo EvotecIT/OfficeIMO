@@ -396,6 +396,57 @@ namespace OfficeIMO.Word.Html {
             // A drop cap is a framed paragraph of its own in Word; its letters open the paragraph after it.
             WordParagraph? pendingDropCap = null;
             WordParagraph? dropCapOwner = null;
+            TextLook bodyLook = StyleTextLook(document, null);
+            string? pageAlignment = WritesPageTextRules(options) ? AlignmentCss(DefaultParagraphSources(document)) : null;
+            var paragraphLooks = new Dictionary<string, TextLook>(StringComparer.Ordinal);
+
+            TextLook OwnStyleLook(string? styleId) {
+                if (!paragraphLooks.TryGetValue(styleId ?? string.Empty, out TextLook look)) paragraphLooks[styleId ?? string.Empty] = look = StyleTextLook(document, styleId);
+                return look;
+            }
+
+            // Only a table style adds to the look a paragraph style gives.
+            TextLook ParagraphLook(WordParagraph para) =>
+                para.ParagraphNode.Ancestor(WordXml.W, "tc").Exists ? ParagraphTextLook(para) : OwnStyleLook(para.StyleId);
+
+            // A heading's page rule or a style class already gives the text its paragraph style's look.
+            bool CarriesStyle(WordParagraph para, int headingLevel) =>
+                headingLevel > 0 || options.IncludeParagraphClasses && !string.IsNullOrEmpty(para.StyleId);
+
+            // What a paragraph's styles change on its text, over what the page already gives it.
+            List<string> InheritedTextCss(IElement? parent, WordParagraph para, int headingLevel) {
+                List<string> css = TextLookCss(ParagraphLook(para), CarriesStyle(para, headingLevel) ? OwnStyleLook(para.StyleId) : bodyLook, options);
+                RemoveCellStyles(parent, css);
+                return css;
+            }
+
+            string? InheritedAlignmentCss(IElement parent, WordParagraph para, int headingLevel) {
+                string? alignment = AlignmentCss(WordRunFormatting.EnumerateEffectiveParagraphPropertySources(para));
+                string? inherited = CellDeclaration(parent, "text-align:") ?? pageAlignment;
+                // Without page rules a heading writes its alignment itself.
+                if (options.IncludeParagraphClasses ? CarriesStyle(para, 0) : headingLevel > 0 && WritesPageTextRules(options)) {
+                    inherited = AlignmentCss(WordRunFormatting.GetStyleChain(WordRunFormatting.GetStylesRoot(document), para.StyleId, "paragraph")
+                        .Select(style => style.WChild("pPr"))) ?? inherited;
+                }
+                return (alignment ?? "left") == (inherited ?? "left") ? null : alignment ?? "left";
+            }
+
+            static string? CellDeclaration(IElement? cell, string property) =>
+                cell?.LocalName is "td" or "th"
+                    ? cell.GetAttribute("style")?.Split(';').LastOrDefault(declaration => declaration.StartsWith(property, StringComparison.Ordinal))?.Substring(property.Length)
+                    : null;
+
+            // A header cell already has the bold and colour its table style gives the first row.
+            static void RemoveCellStyles(IElement? cell, List<string> css) =>
+                css.RemoveAll(declaration => string.Equals(CellDeclaration(cell, declaration.Substring(0, declaration.IndexOf(':') + 1)),
+                    declaration.Substring(declaration.IndexOf(':') + 1), StringComparison.OrdinalIgnoreCase));
+
+            void AddStyle(IElement element, List<string> css) {
+                if (css.Count == 0) return;
+                string? style = element.GetAttribute("style");
+                SetOutputAttribute(htmlDoc, element, "style", (string.IsNullOrEmpty(style) ? string.Empty : style + ";") + string.Join(";", css), "Paragraph:style");
+            }
+
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
                 if (pendingDropCap != null && dropCapOwner != null && SameParagraphElement(para, dropCapOwner)) {
                     WordParagraph dropCap = pendingDropCap;
@@ -411,6 +462,10 @@ namespace OfficeIMO.Word.Html {
                     parent.AppendChild(dropCapElement);
                     AppendRuns(dropCapElement, dropCap);
                 }
+                // A list item holds its nested items too, so its paragraph style's look goes on its runs.
+                bool lookOnParagraph = parent.LocalName != "li" && (options.IncludeParagraphClasses || !parent.ClassList.Contains("word-drop-cap"));
+                TextLook paragraphLook = ParagraphLook(para);
+                if (lookOnParagraph && parent.LocalName is "figcaption" or "caption" or "dt" or "dd") AddStyle(parent, InheritedTextCss(null, para, 0));
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
                 var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.All : WordContentControlExpansion.Pictures).ToList();
@@ -438,31 +493,37 @@ namespace OfficeIMO.Word.Html {
                 IElement? quote = null;
                 List<(IElement Box, bool Anchored)>? textBoxes = null;
 
-                // Line and column breaks between a run's text are written in their place: a line break as
-                // <br>, a column break as the block that starts the next column.
+                // Breaks between a run's text are written in their place: a line break as
+                // <br>, a column or page break as the block that starts the next column or page.
                 static bool HasTextLineBreaks(WordParagraph run) =>
-                    run.Break != null && run.PageBreak == null &&
-                    (run.Text.IndexOf('\n') >= 0 || ColumnBreakPositions(run) != null);
+                    run.Break != null && (run.Text.IndexOf('\n') >= 0 || run.GetNonTextBreakPositions() is { Count: > 0 });
 
-                static IReadOnlyDictionary<int, WordBreakType>? ColumnBreakPositions(WordParagraph run) =>
-                    run.GetNonTextBreakPositions() is { } breaks && breaks.Values.Contains(WordBreakType.Column) ? breaks : null;
+                INode ApplyRunStyleDecorations(WordParagraph run, string? styleId, INode node, string source) {
+                    OfficeXmlNode direct = run.RunPropertiesNode();
+                    return ApplyStyleDefinitionTextDecorations(document, htmlDoc, styleId, node, source,
+                        suppressUnderline: direct.WChild("u").WVal() == "none",
+                        suppressStrike: IsExplicitlyDisabled(direct.WChild("strike")),
+                        suppressDoubleStrike: IsExplicitlyDisabled(direct.WChild("dstrike")),
+                        suppressVerticalPosition: direct.WChild("vertAlign").WVal() != null);
+                }
 
                 INode CreateRunTextNode(WordParagraph run) {
                     if (!HasTextLineBreaks(run)) return htmlDoc.CreateTextNode(run.Text);
                     string text = run.Text;
-                    IReadOnlyDictionary<int, WordBreakType>? nonTextBreaks = ColumnBreakPositions(run);
+                    IReadOnlyDictionary<int, WordBreakType>? nonTextBreaks = run.GetNonTextBreakPositions();
                     IDocumentFragment content = htmlDoc.CreateDocumentFragment();
                     int start = 0;
                     for (int index = 0; index <= text.Length; index++) {
                         bool lineBreak = index < text.Length && text[index] == '\n';
-                        bool columnBreak = index < text.Length && nonTextBreaks != null &&
-                            nonTextBreaks.TryGetValue(index, out WordBreakType type) && type == WordBreakType.Column;
-                        if (index < text.Length && !lineBreak && !columnBreak) continue;
+                        WordBreakType type = default;
+                        bool blockBreak = index < text.Length && nonTextBreaks != null && nonTextBreaks.TryGetValue(index, out type);
+                        if (index < text.Length && !lineBreak && !blockBreak) continue;
                         if (index > start) content.AppendChild(htmlDoc.CreateTextNode(text.Substring(start, index - start)));
                         if (index == text.Length) break;
                         // Each break was counted as a character of text; its element is counted on its own.
                         ReleaseOutputCharacters(htmlDoc, 1);
-                        content.AppendChild(lineBreak ? CreateOutputElement(htmlDoc, "br") : CreateColumnBreakElement(htmlDoc));
+                        content.AppendChild(!blockBreak ? CreateOutputElement(htmlDoc, "br")
+                            : type == WordBreakType.Column ? CreateColumnBreakElement(htmlDoc) : CreatePageBreakElement(htmlDoc));
                         start = index + 1;
                     }
                     return content;
@@ -633,10 +694,8 @@ namespace OfficeIMO.Word.Html {
                         return true;
                     }
                     if (artifactElement.IsW("cr") || artifactElement.IsW("br")) {
-                        var lineBreak = CreateOutputElement(htmlDoc, "br");
-                        if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "page")
-                            SetOutputAttribute(lineBreak, "style", "break-after:page", "RunBreak:page");
-                        target.Add(lineBreak);
+                        target.Add(artifactElement.IsW("br") && artifactElement.WAttr("type") == "page"
+                            ? CreatePageBreakElement(htmlDoc) : CreateOutputElement(htmlDoc, "br"));
                         return true;
                     }
                     // Breaks between the run's text are written with the text, in their place.
@@ -900,13 +959,18 @@ namespace OfficeIMO.Word.Html {
                         node = inlineCode;
                     }
 
-                    if (run.Bold) {
+                    TextLook runLook = paragraphLook;
+                    if (!isHtmlDeletedText && !isHtmlInsertedText && !isHtmlMarkedText && !run.IsHyperlink) {
+                        runLook = CharacterTextLook(run, paragraphLook, includeStyle: !options.IncludeRunClasses);
+                    }
+                    bool styleBold = runLook.Bold && !paragraphLook.Bold, styleItalic = runLook.Italic && !paragraphLook.Italic;
+                    if (run.Bold || styleBold) {
                         var strong = CreateOutputElement(htmlDoc, "strong");
                         strong.AppendChild(node);
                         node = strong;
                     }
 
-                    if (run.Italic) {
+                    if (run.Italic || styleItalic) {
                         var em = CreateOutputElement(htmlDoc, "em");
                         em.AppendChild(node);
                         node = em;
@@ -965,6 +1029,12 @@ namespace OfficeIMO.Word.Html {
 
                     // One span carries the run's font, size, capitalisation and colours; its class and language join it.
                     var runCss = new List<(string Css, string Source)>();
+                    if (!handledHtmlStyle) {
+                        // The strong and em elements write bold and italic a character style turns on.
+                        runLook = runLook with { Bold = runLook.Bold && !styleBold, Italic = runLook.Italic && !styleItalic };
+                        if (!lookOnParagraph) runCss.AddRange(TextLookCss(paragraphLook, bodyLook, options).Select(css => (css, "RunFormatting:paragraph-style")));
+                        if (runLook != paragraphLook) runCss.AddRange(TextLookCss(runLook, paragraphLook, options).Select(css => (css, "RunFormatting:character-style")));
+                    }
                     if (options.IncludeFontStyles && RunFontCss(parent, para, run, wrappedInCode, characterClassEmitted: options.IncludeRunClasses && !handledHtmlStyle) is { } runFont) {
                         runCss.Add(($"font-family:{FontFamilyCss(runFont)}", "RunFontStyle"));
                     }
@@ -1021,17 +1091,10 @@ namespace OfficeIMO.Word.Html {
                     IElement? runSpan = CreateRunStyleSpan(htmlDoc, node, runCss);
                     if (runSpan != null) node = runSpan;
 
-                    if (options.IncludeRunClasses && !string.IsNullOrEmpty(run.CharacterStyleId) && !handledHtmlStyle) {
-                        INode decorated = ApplyStyleDefinitionTextDecorations(
-                            document,
-                            htmlDoc,
-                            run.CharacterStyleId,
-                            node,
-                            "RunStyleFormatting",
-                            suppressUnderline: run.RunPropertiesNode().WChild("u").WVal() == "none",
-                            suppressStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("strike")),
-                            suppressDoubleStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("dstrike")),
-                            suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null);
+                    if (!options.IncludeRunClasses && !handledHtmlStyle && !run.IsHyperlink) {
+                        node = ApplyRunStyleDecorations(run, run.CharacterStyleId, node, "RunStyleFormatting");
+                    } else if (options.IncludeRunClasses && !string.IsNullOrEmpty(run.CharacterStyleId) && !handledHtmlStyle) {
+                        INode decorated = ApplyRunStyleDecorations(run, run.CharacterStyleId, node, "RunStyleFormatting");
                         if (runSpan != null && ReferenceEquals(decorated, runSpan)) {
                             SetOutputAttribute(runSpan, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
                         } else {
@@ -1055,17 +1118,8 @@ namespace OfficeIMO.Word.Html {
                         }
                     }
 
-                    if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(para.StyleId)) {
-                        node = ApplyStyleDefinitionTextDecorations(
-                            document,
-                            htmlDoc,
-                            para.StyleId,
-                            node,
-                            "ParagraphStyleFormatting",
-                            suppressUnderline: run.RunPropertiesNode().WChild("u").WVal() == "none",
-                            suppressStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("strike")),
-                            suppressDoubleStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("dstrike")),
-                            suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null);
+                    if (!string.IsNullOrEmpty(para.StyleId)) {
+                        node = ApplyRunStyleDecorations(run, para.StyleId, node, "ParagraphStyleFormatting");
                     }
 
                     if (commentsById.Count > 0) {
@@ -1399,6 +1453,11 @@ namespace OfficeIMO.Word.Html {
                 if (FontChangesLineHeight(para)) {
                     return false;
                 }
+                // So can the text's look, and the paragraph's alignment, indents, shading and borders.
+                if (InheritedTextCss(parent, para, 0).Count > 0 || InheritedAlignmentCss(parent, para, 0) != null || ShadingOf(para) != null ||
+                    IndentOf(para) != default || NearestProperty(para, "pBdr").Exists || StartsPage(para)) {
+                    return false;
+                }
                 // Hyphenation and kerning can also come from the style cascade.
                 if (KeepsManualHyphens(para) || GetRunKerningCss(htmlDoc, para, writingText: false) != null) {
                     return false;
@@ -1504,12 +1563,15 @@ namespace OfficeIMO.Word.Html {
                     pStyles.Add(ManualHyphensCss);
                 }
                 var alignCss = GetTextAlignCss(para.Justification);
+                if (string.IsNullOrEmpty(alignCss)) alignCss = InheritedAlignmentCss(parent, para, level);
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
                 }
+                pStyles.AddRange(InheritedTextCss(parent, para, level));
+                if (StartsPage(para)) pStyles.Add("break-before:page");
+                ShownIndent shownIndent = IndentOf(para);
                 bool inBorderGroup = groupPart != BorderGroupPart.None;
-                var pBg = para.ShadingFillValue;
-                string? normalizedParagraphBackground = NormalizeSixDigitHexColor(pBg);
+                string? normalizedParagraphBackground = ShadingOf(para);
                 if (normalizedParagraphBackground != null && !groupShaded) {
                     pStyles.Add($"background-color:#{normalizedParagraphBackground}");
                 }
@@ -1540,21 +1602,17 @@ namespace OfficeIMO.Word.Html {
                 if (!inBorderGroup && (!isBlockQuote || options.IncludeParagraphIndentationStyles)) {
                     // Word keeps the text at its indent and draws a side border outside it, past the
                     // border's w:space, so the margin gives up the space and the border's width.
-                    int leftTwips = checked((int)(para.IndentStart?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                    int leftTwips = shownIndent.Start - borderBox.LeftOutsetTwips;
                     if (leftTwips != 0) {
                         pStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                     }
-                    int rightTwips = checked((int)(para.IndentEnd?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                    int rightTwips = shownIndent.End - borderBox.RightOutsetTwips;
                     if (rightTwips != 0) {
                         pStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                     }
                 }
-                if (options.IncludeParagraphIndentationStyles) {
-                    if (para.FirstLineIndent.HasValue && para.FirstLineIndent.Value != OfficeLength.Zero) {
-                        pStyles.Add($"text-indent:{FormatTwips(checked((int)para.FirstLineIndent.Value.ToTwips()))}");
-                    } else if (para.HangingIndent.HasValue && para.HangingIndent.Value != OfficeLength.Zero) {
-                        pStyles.Add($"text-indent:{FormatTwips(-checked((int)para.HangingIndent.Value.ToTwips()))}");
-                    }
+                if (options.IncludeParagraphIndentationStyles && shownIndent.FirstLine != 0) {
+                    pStyles.Add($"text-indent:{FormatTwips(shownIndent.FirstLine)}");
                 }
                 // The spacing before a group and after it lies outside the box, on the group itself.
                 if (groupPart == BorderGroupPart.First) {
@@ -1612,14 +1670,11 @@ namespace OfficeIMO.Word.Html {
                     // Tab stops count from the text column's edge; the first line starts at its exported indents
                     // and later lines at the exported left indent.
                     int lineStart = 0;
-                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentStart is OfficeLength indent) {
-                        lineStart += checked((int)indent.ToTwips());
+                    if (!isBlockQuote || options.IncludeParagraphIndentationStyles) {
+                        lineStart += shownIndent.Start;
                     }
                     int continuationLineStart = lineStart;
-                    if (options.IncludeParagraphIndentationStyles) {
-                        if (para.FirstLineIndent is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
-                        else if (para.HangingIndent is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
-                    }
+                    if (options.IncludeParagraphIndentationStyles) lineStart += shownIndent.FirstLine;
                     LayOutTabs(element, para, lineStart, continuationLineStart);
                 }
                 List<(IElement Box, bool Anchored)>? paragraphTextBoxes = pendingParagraphTextBoxes;
@@ -1649,10 +1704,10 @@ namespace OfficeIMO.Word.Html {
             // paragraphs, one after another, with the same direct borders and side indents.
             // An empty paragraph whose only border is the bottom one is a horizontal rule.
             bool IsHorizontalRuleParagraph(WordParagraph para) =>
-                IsVisibleBorder(para.Borders.BottomStyle) && !IsVisibleBorder(para.Borders.TopStyle) &&
-                !IsVisibleBorder(para.Borders.LeftStyle) && !IsVisibleBorder(para.Borders.RightStyle) &&
-                string.IsNullOrWhiteSpace(para.Text) &&
-                !para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation);
+                BordersOf(para) is var borders && IsVisibleBorder(borders.BottomStyle) && !IsVisibleBorder(borders.TopStyle) &&
+                !IsVisibleBorder(borders.LeftStyle) && !IsVisibleBorder(borders.RightStyle) &&
+                // The text can start after a bookmark or an empty first run.
+                !para.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text) || run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation);
 
             List<WordParagraph> CollectBorderGroup(IReadOnlyList<WordElement> elements, int index, WordParagraph start) {
                 var members = new List<WordParagraph> { start };
@@ -1691,20 +1746,21 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(group, "class", HtmlWordRoundTripMarkers.ParagraphBorderGroupClass, "ParagraphBorderGroup:class");
 
                 List<string> groupStyles = new();
-                string? sharedShading = NormalizeSixDigitHexColor(first.ShadingFillValue);
+                string? sharedShading = ShadingOf(first);
                 bool shaded = sharedShading != null &&
-                    members.All(_ => NormalizeSixDigitHexColor(_.ShadingFillValue) == sharedShading);
+                    members.All(_ => ShadingOf(_) == sharedShading);
                 if (shaded) {
                     groupStyles.Add($"background-color:#{sharedShading}");
                 }
                 groupStyles.AddRange(GetParagraphBorderCss(first));
                 var borderBox = GetParagraphBorderBox(first);
+                ShownIndent groupIndent = IndentOf(first);
                 groupStyles.AddRange(borderBox.Padding);
-                int leftTwips = checked((int)(first.IndentStart?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                int leftTwips = groupIndent.Start - borderBox.LeftOutsetTwips;
                 if (leftTwips != 0) {
                     groupStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                 }
-                int rightTwips = checked((int)(first.IndentEnd?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                int rightTwips = groupIndent.End - borderBox.RightOutsetTwips;
                 if (rightTwips != 0) {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }

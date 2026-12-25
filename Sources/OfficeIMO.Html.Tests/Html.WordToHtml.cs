@@ -527,7 +527,7 @@ namespace OfficeIMO.Tests {
 
             string html = doc.ToHtml();
 
-            Assert.Contains("<caption>Score summary</caption>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Matches("<caption[^>]*>Score summary</caption>", html);
             Assert.DoesNotContain("<p>Score summary</p><table", html, StringComparison.OrdinalIgnoreCase);
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
@@ -549,7 +549,7 @@ namespace OfficeIMO.Tests {
 
             string html = doc.ToHtml();
 
-            Assert.Contains("<caption>Totals</caption>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Matches("<caption[^>]*>Totals</caption>", html);
             Assert.DoesNotContain("</table><p>Totals</p>", html, StringComparison.OrdinalIgnoreCase);
         }
 
