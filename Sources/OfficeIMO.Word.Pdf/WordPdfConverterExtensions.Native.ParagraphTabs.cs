@@ -31,9 +31,9 @@ public static partial class WordPdfConverterExtensions {
                 });
         }
 
-        // The existing compatibility policy also governs Word's implicit
-        // hanging-indent stop outside numbered paragraphs.
-        if (firstLineIndent < 0D && !IgnoresNativeNumberingIndentStop(paragraph) &&
+        // A typed tab always stops at a hanging indent; the compatibility option about indents as tab stops
+        // only covers the tab after a number.
+        if (firstLineIndent < 0D &&
             !result.Any(tabStop => tabStop.Alignment != PdfCore.PdfTabAlignment.Bar && tabStop.Position.ToPoints() == 0D)) {
             result.Add(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(0D)));
         }

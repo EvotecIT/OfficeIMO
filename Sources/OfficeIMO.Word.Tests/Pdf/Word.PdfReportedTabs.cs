@@ -11,11 +11,11 @@ namespace OfficeIMO.Tests;
 [Collection("WordTests")]
 public sealed class WordPdfReportedTabTests {
     [Theory]
-    [InlineData(14, false, 90D)]
-    [InlineData(14, true, 108D)]
-    [InlineData(15, false, 90D)]
-    [InlineData(15, true, 90D)]
-    public void SaveAsPdf_HangingImplicitTabUsesTheEffectiveCompatibilityProfile(int compatibilityMode, bool noTabHangInd, double expectedX) {
+    [InlineData(14, false)]
+    [InlineData(14, true)]
+    [InlineData(15, true)]
+    public void SaveAsPdf_TypedTabStopsAtTheHangingIndentInEveryLayout(int compatibilityMode, bool noTabHangInd) {
+        const double expectedX = 90D;
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)compatibilityMode;
         if (noTabHangInd) document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;

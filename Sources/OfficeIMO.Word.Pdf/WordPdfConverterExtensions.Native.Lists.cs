@@ -118,7 +118,7 @@ namespace OfficeIMO.Word.Pdf {
             // Numbering tabs may place the first line before or after the
             // continuation indent. Paragraphs preserve both positions;
             // list blocks expose one shared text column.
-            if (HasNativeParagraphBarTabs(paragraph) || IgnoresNativeNumberingIndentStop(paragraph) ||
+            if (HasNativeParagraphBarTabs(paragraph) || PrefersNativeCustomNumberingTabs(paragraph) ||
                 HasNativeIndependentListTabAdvance(paragraph, marker.Marker, nativeDefaults, nativeFontMap)) return false;
 
             // The inline paragraph path carries marker run typography. List blocks

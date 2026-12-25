@@ -44,4 +44,17 @@ public partial class Word {
         Assert.Equal(new[] { 1, expected, 2, 2 }, new[] { Page("NOTE1"), Page("NOTED"), Page("AFTER"), Page("NOTE2") });
     }
 
+    // With the option that keeps the tab after a number off the text indent, custom stops come first. Without one, the
+    // nearer of the text indent and the next default stop counts, here 90 and 72 points into the text area for a number at 54.
+    [Theory]
+    [InlineData(14, 1800, 72D)]
+    [InlineData(15, 1800, 90D)]
+    [InlineData(14, 1400, 70D)]
+    public void SaveAsPdf_NumberTabOffTheIndentTakesTheNearerDefaultStop(int mode, int indent, double text) {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), $"<w:pPr><w:ind w:left=\"{indent}\" w:hanging=\"{indent - 1080}\"/></w:pPr>",
+            compatibilityMode: mode, compatibility: "<w:doNotUseIndentAsNumberingTabStop/>");
+        Assert.Equal(72D + text, TextFlowWord(pdf, "TEXT").X, 1);
+    }
+
 }
