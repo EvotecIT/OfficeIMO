@@ -1,6 +1,6 @@
 ---
 title: "PDF Workflows from the CLI"
-description: "Split, number, watermark, crop, protect, sign, repair, optimize, sanitize, OCR, compare, redact and print PDFs or extract their assets with the officeimo command."
+description: "Split, number, watermark, crop, protect, sign, repair, optimize, sanitize, OCR, compare, redact and print PDFs or extract assets with the officeimo command."
 layout: docs
 ---
 
