@@ -128,7 +128,10 @@ while (page.NextToken != null) {
 
 Continuation tokens include the query signature and stable folder/item tie-breakers; a token cannot be reused with a
 different scope, filter, or sort. `Explain()` reports whether execution reads complete items. The current store
-backends evaluate lightweight summaries offline and materialize only matching rows for sorting.
+backends evaluate lightweight summaries offline and materialize only matching rows for sorting. From the second page to
+the last, the session keeps those rows, so more pages do not scan the store again. Every page still checks that the source
+is unchanged. For a directory or a stream of your own that means reading it completely, so use a file path or
+`OpenSnapshot` to go through many pages of a large store.
 
 `EnumerateItems` streams items in order and observes cancellation per item. Backend reads are synchronous; run the
 loop on a worker when a caller must not block.

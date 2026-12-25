@@ -1,14 +1,27 @@
 namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStoreSession {
+    private TableQueryRows? _continuedRows;
+
     /// <summary>
     /// Executes a bounded typed table query using lightweight summaries only. Complete item payloads are not read.
     /// </summary>
+    /// <remarks>
+    /// From the second page on, the session keeps the matching rows until the last page, so further pages do not scan the
+    /// store again. Each of them checks that the source is unchanged. That takes a complete read of the source for a
+    /// directory or a caller's stream, and only its length and write time for a file that the session opened.
+    /// </remarks>
     public EmailStoreTablePage SearchPage(EmailStoreTableQuery query,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(query);
         ThrowIfDisposed();
         if (query.FolderId.HasValue) FolderCatalog.Get(query.FolderId.Value);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (query.ContinuationToken != null && _continuedRows is { } kept && StringComparer.Ordinal.Equals(kept.Signature, query.Signature)) {
+            if (IsUnchangedSince(kept, cancellationToken)) return ReadContinuedPage(query, kept, cancellationToken);
+            _continuedRows = null;
+        }
+        DateTime? writeTime = GetOwnedFileWriteTime();
         string sourceFingerprint = GetDurableSourceFingerprint(cancellationToken);
 
         int enumerationLimit = query.MaxItemsScanned == int.MaxValue
@@ -37,30 +50,57 @@ public sealed partial class EmailStoreSession {
         }
 
         matches.Sort(new QueryRowComparer(query.EffectiveSorts));
-        IReadOnlyList<object?>? continuationValues = query.ContinuationToken?.DecodeValues(query, sourceFingerprint);
-        IEnumerable<EmailStoreQueryRow> remaining = continuationValues == null
-            ? matches
-            : matches.Where(row => CompareToContinuation(row, continuationValues, query.EffectiveSorts) > 0);
-        int take = query.PageSize == int.MaxValue ? int.MaxValue : query.PageSize + 1;
-        List<EmailStoreQueryRow> pageCandidates = remaining.Take(take).ToList();
-        bool hasMore = pageCandidates.Count > query.PageSize;
-        if (hasMore) pageCandidates.RemoveAt(pageCandidates.Count - 1);
-
-        EmailStoreTableRow[] rows = pageCandidates
-            .Select(row => new EmailStoreTableRow(row, query.Projection))
-            .ToArray();
+        var rows = new TableQueryRows(query.Signature, sourceFingerprint, writeTime, matches, scanned, scanLimitReached);
+        EmailStoreTablePage page = CreatePage(query, rows);
         EnsureDurableSourceFingerprintUnchanged(sourceFingerprint, cancellationToken);
-        EmailStoreContinuationToken? nextToken = hasMore && pageCandidates.Count > 0
-            ? EmailStoreContinuationToken.Create(query, pageCandidates[pageCandidates.Count - 1], sourceFingerprint)
+        if (query.ContinuationToken != null) _continuedRows = page.NextToken == null ? null : rows;
+        return page;
+    }
+
+    private EmailStoreTablePage ReadContinuedPage(EmailStoreTableQuery query, TableQueryRows rows, CancellationToken cancellationToken) {
+        EmailStoreTablePage page = CreatePage(query, rows);
+        if (page.NextToken != null) return page;
+        // The length and the write time do not show every change, so the last page compares the complete source once more.
+        _continuedRows = null;
+        if (rows.WriteTime.HasValue) EnsureDurableSourceFingerprintUnchanged(rows.SourceFingerprint, cancellationToken);
+        return page;
+    }
+
+    private static EmailStoreTablePage CreatePage(EmailStoreTableQuery query, TableQueryRows source) {
+        List<EmailStoreQueryRow> matches = source.Matches;
+        int start = 0;
+        if (query.ContinuationToken != null) {
+            IReadOnlyList<object?> values = query.ContinuationToken.DecodeValues(query, source.SourceFingerprint);
+            // The rows are in the order of the query, so those after the last row of the previous page are at the end.
+            int end = matches.Count;
+            while (start < end) {
+                int middle = start + (end - start) / 2;
+                if (CompareToContinuation(matches[middle], values, query.EffectiveSorts) > 0) end = middle;
+                else start = middle + 1;
+            }
+        }
+        int count = Math.Min(query.PageSize, matches.Count - start);
+        var rows = new EmailStoreTableRow[count];
+        for (int index = 0; index < count; index++) rows[index] = new EmailStoreTableRow(matches[start + index], query.Projection);
+        EmailStoreContinuationToken? nextToken = start + count < matches.Count
+            ? EmailStoreContinuationToken.Create(query, matches[start + count - 1], source.SourceFingerprint)
             : null;
         return new EmailStoreTablePage(
             Array.AsReadOnly(rows),
             nextToken,
-            scanned,
+            source.Scanned,
             matches.Count,
-            scanLimitReached,
+            source.ScanLimitReached,
             query.Explain());
     }
+
+    private bool IsUnchangedSince(TableQueryRows rows, CancellationToken cancellationToken) =>
+        rows.WriteTime.HasValue && _stream.Length == SourceLength && GetOwnedFileWriteTime() == rows.WriteTime ||
+        StringComparer.Ordinal.Equals(GetDurableSourceFingerprint(cancellationToken), rows.SourceFingerprint);
+
+    /// <summary>Write time of a store file that this session opened, or null for a directory or a stream of the caller.</summary>
+    private DateTime? GetOwnedFileWriteTime() => _leaveOpen || _backend is MailboxDirectoryStoreSessionBackend
+        ? null : EmailStoreSourceGuard.GetWriteTime(_stream);
 
     private static int CompareToContinuation(EmailStoreQueryRow row,
         IReadOnlyList<object?> values, IReadOnlyList<EmailStoreSort> sorts) {
@@ -69,6 +109,26 @@ public sealed partial class EmailStoreSession {
             if (result != 0) return result;
         }
         return 0;
+    }
+
+    /// <summary>All matching rows of one query in its order, with the state of the source they were read from.</summary>
+    private sealed class TableQueryRows {
+        internal TableQueryRows(string signature, string sourceFingerprint, DateTime? writeTime,
+            List<EmailStoreQueryRow> matches, int scanned, bool scanLimitReached) {
+            Signature = signature;
+            SourceFingerprint = sourceFingerprint;
+            WriteTime = writeTime;
+            Matches = matches;
+            Scanned = scanned;
+            ScanLimitReached = scanLimitReached;
+        }
+
+        internal string Signature { get; }
+        internal string SourceFingerprint { get; }
+        internal DateTime? WriteTime { get; }
+        internal List<EmailStoreQueryRow> Matches { get; }
+        internal int Scanned { get; }
+        internal bool ScanLimitReached { get; }
     }
 
     private sealed class QueryRowComparer : IComparer<EmailStoreQueryRow> {
