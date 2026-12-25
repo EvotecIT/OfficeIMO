@@ -11,6 +11,12 @@ internal sealed class MimeValue {
 
     internal IDictionary<string, string> Parameters => _parameters;
 
+    internal MimeValue WithValue(string value) {
+        var result = new MimeValue(value);
+        foreach (KeyValuePair<string, string> parameter in _parameters) result._parameters[parameter.Key] = parameter.Value;
+        return result;
+    }
+
     internal string? GetParameter(string name) {
         string value;
         return _parameters.TryGetValue(name, out value!) ? value : null;

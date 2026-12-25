@@ -315,7 +315,7 @@ public sealed class EmailExplainerTests {
     [InlineData("text/plain", false)]
     public async Task BodyThatCouldNotBeDecodedIsAGap(string contentType, bool hiddenText) {
         EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(
-            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nSGVsbG8*gd29ybGQ=\n")), WithHtml);
+            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nS*GVsbG8*gd2*9ybG*Q=\n")), WithHtml);
 
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Links).Status);
         Assert.Equal(hiddenText ? EmailExplanationStatus.NotChecked : EmailExplanationStatus.Completed,
