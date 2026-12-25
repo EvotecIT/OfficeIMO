@@ -91,6 +91,27 @@ public sealed class PdfPageExtractionSessionTests {
                 Assert.Equal(position + 1 < length ? position : -1, PdfByteSearch.IndexOfUpperCaseName(bytes, 0, length));
             }
         }
+
+        // Several names can share a block, and the scan stops for cancellation at ends that fall anywhere.
+        var names = new byte[1000];
+        var expected = new List<int>();
+        for (int position = 0; position + 1 < names.Length; position += 2 + position * 7 % 45) {
+            names[position] = (byte)'/';
+            names[position + 1] = (byte)(position % 3 == 0 ? 's' : 'S');
+            if (position % 3 != 0) expected.Add(position);
+        }
+        foreach (int step in new[] { 1, 63, 64, 65, 1000 }) {
+            var found = new List<int>();
+            var search = new PdfByteSearch.UpperCaseNames(names);
+            for (int end = Math.Min(step, names.Length); ; end = Math.Min(end + step, names.Length)) {
+                for (int next = search.Next(end); next >= 0; next = search.Next(end)) {
+                    Assert.True(next < end);
+                    found.Add(next);
+                }
+                if (end == names.Length) break;
+            }
+            Assert.Equal(expected, found);
+        }
     }
 
     [Fact]

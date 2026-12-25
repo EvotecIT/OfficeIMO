@@ -23,8 +23,20 @@ internal static partial class PdfSyntax {
     [ThreadStatic] private static List<KeyValuePair<string, PdfObject>>? t_openEntries;
     [ThreadStatic] private static List<PdfObject>? t_openItems;
 
-    /// <summary>Returns the dictionary between its delimiters, or null when the token parser has to read it.</summary>
-    private static PdfDictionary? TryParseCompleteDictionary<TText>(TText text, int start, int length, PdfReadLimits limits,
+    /// <summary>
+    /// Returns the dictionary between its delimiters, or the array with its brackets when <paramref name="isArray"/> is
+    /// set. Returns null when the token parser has to read it.
+    /// </summary>
+    private static PdfObject? TryParseCompleteContainer<TText>(TText text, int start, int length, bool isArray, PdfReadLimits limits,
+        bool trackStringSpans, CancellationToken cancellationToken) where TText : struct, IPdfContentText {
+        // Only the bytes of a file have positions worth keeping; the whole array is read directly.
+        bool trackStringOffsets = typeof(TText) == typeof(PdfByteContentText);
+        return trackStringOffsets && ((PdfByteContentText)(object)text).TryGetWholeArray(out byte[]? array)
+            ? ReadCompleteContainer(new PdfByteArrayContentText(array!), start, length, isArray, limits, trackStringSpans, trackStringOffsets, cancellationToken)
+            : ReadCompleteContainer(text, start, length, isArray, limits, trackStringSpans, trackStringOffsets, cancellationToken);
+    }
+
+    private static PdfObject? ReadCompleteContainer<TText>(TText text, int start, int length, bool isArray, PdfReadLimits limits,
         bool trackStringSpans, bool trackStringOffsets, CancellationToken cancellationToken) where TText : struct, IPdfContentText {
         // Taken from the thread while in use, so nothing can see another read's entries.
         List<KeyValuePair<string, PdfObject>> entries = t_openEntries ?? new List<KeyValuePair<string, PdfObject>>();
@@ -32,12 +44,12 @@ internal static partial class PdfSyntax {
         t_openEntries = null;
         t_openItems = null;
         var reader = new CompleteObjectReader<TText>(text, start, start + length, limits, trackStringSpans, trackStringOffsets, entries, items, cancellationToken);
-        PdfDictionary? dictionary = reader.ReadDictionary(0, topLevel: true);
+        PdfObject? container = isArray ? reader.ReadTopLevelArray() : reader.ReadDictionary(0, topLevel: true);
         entries.Clear();
         items.Clear();
         if (entries.Capacity <= 4096) t_openEntries = entries;
         if (items.Capacity <= 4096) t_openItems = items;
-        return dictionary;
+        return container;
     }
 
     private struct CompleteObjectReader<TText> where TText : struct, IPdfContentText {
@@ -88,6 +100,10 @@ internal static partial class PdfSyntax {
                 return dictionary.HasIncompleteSyntax ? null : dictionary;
             }
         }
+
+        /// <summary>Reads an array that is the whole text.</summary>
+        internal PdfArray? ReadTopLevelArray() =>
+            ReadValue(Next(), 0) is PdfArray array && Next().Kind == CompleteTokenKind.End ? array : null;
 
         private PdfObject? ReadValue(CompleteToken token, int depth) {
             if (depth > _limits.MaxObjectNestingDepth) return null;
