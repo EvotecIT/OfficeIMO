@@ -3,28 +3,60 @@ using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        /// <summary>Adds an empty cell for each address of the range that has none.</summary>
-        internal void EnsureCells(int firstRow, int firstColumn, int lastRow, int lastColumn) => WriteLock(() => {
-            for (int row = firstRow; row <= lastRow; row++) {
-                for (int column = firstColumn; column <= lastColumn; column++) GetCell(row, column);
-            }
-        });
+        /// <summary>
+        /// Adds an empty cell for each address of the range that has none, and takes them off <paramref name="allowance"/>. Adds
+        /// nothing when the range needs more, as a small file can claim a range of millions of cells.
+        /// </summary>
+        internal bool TryAddCells(int firstRow, int firstColumn, int lastRow, int lastColumn, ref long allowance) {
+            long remaining = allowance;
+            bool added = false;
+            WriteLock(() => {
+                long missing = (lastRow - firstRow + 1L) * (lastColumn - firstColumn + 1L) - CountCells(firstRow, firstColumn, lastRow, lastColumn);
+                if (missing > remaining) return;
+                remaining -= missing;
+                added = true;
+                if (missing == 0) return;
+                for (int row = firstRow; row <= lastRow; row++) {
+                    for (int column = firstColumn; column <= lastColumn; column++) GetCell(row, column);
+                }
+            });
+            allowance = remaining;
+            return added;
+        }
 
-        /// <summary>Writes the look of a table into the formats of its cells. Formatting set on a cell itself stays, as it does in Excel.</summary>
-        internal void ApplyTableVisual(ExcelTableVisual table, int firstRow, int firstColumn, int lastRow, int lastColumn) => WriteLock(() => {
+        private long CountCells(int firstRow, int firstColumn, int lastRow, int lastColumn) {
+            long count = 0;
+            if ((lastRow - firstRow + 1L) * (lastColumn - firstColumn + 1L) <= 4096) {
+                for (int row = firstRow; row <= lastRow; row++) {
+                    for (int column = firstColumn; column <= lastColumn; column++) {
+                        if (FindSnapshotCell(row, column, out ExcelStoredCell? compact) != null || compact.HasValue) count++;
+                    }
+                }
+                return count;
+            }
+            foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(GetOrCreateSheetData())) {
+                if (cell.RowIndex >= firstRow && cell.RowIndex <= lastRow && cell.Column is int column && column >= firstColumn && column <= lastColumn) count++;
+            }
+            return count;
+        }
+
+        /// <summary>Writes the look of a table into the formats of the cells it has. Formatting set on a cell itself stays, as it does in Excel.</summary>
+        internal void ApplyTableVisual(ExcelTableVisual table) => WriteLock(() => {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             _excelDocument.EditCellStyles(styles => {
                 var indexes = new Dictionary<(uint Style, ExcelTableCellVisual Visual), uint>();
-                for (int row = firstRow; row <= lastRow; row++) {
-                    for (int column = firstColumn; column <= lastColumn; column++) {
-                        if (!table.TryResolve(row, column, out ExcelTableCellVisual? visual)) continue;
-                        ExcelGridCell cell = GetCell(row, column);
-                        uint style = cell.StyleIndex ?? 0U;
+                int row = 0;
+                foreach (ExcelGridRow gridRow in GetOrCreateSheetData().Rows) {
+                    gridRow.ResolveRowIndex(ref row);
+                    if (!table.CoversRow(row)) continue;
+                    foreach (ExcelGridCell cell in gridRow.Cells()) {
+                        if (!table.TryResolve(row, GetColumnIndex(cell.Reference!), out ExcelTableCellVisual? visual)) continue;
+                        uint style = GetCellDisplayStyleIndex(cell);
                         if (!indexes.TryGetValue((style, visual!), out uint index)) {
                             index = DeriveTableCellStyle(styles, style, visual!, ReadCellStyleSnapshot(style, workbook, styles.Root));
                             indexes.Add((style, visual!), index);
                         }
-                        if (index != style) cell.StyleIndex = index;
+                        if (index != (cell.StyleIndex ?? 0U)) cell.StyleIndex = index;
                     }
                 }
                 return true;

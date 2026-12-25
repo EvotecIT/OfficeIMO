@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>
@@ -13,6 +14,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const string SpillFunction = "_xlfn.ANCHORARRAY", IntersectionFunction = "_xlfn.SINGLE";
 
         private readonly ExcelSheet[] _sheets;
+        // How many empty cells tables and arrays may add: as many as the workbook has, and enough for a small one.
+        private long _cellAllowance = 250_000;
         private readonly ExcelCellMetadataIndex? _metadata;
         private readonly Dictionary<string, ExcelTableInfo> _tables = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<(string Sheet, int Row, int Column), string> _spillRanges = new();
@@ -20,6 +23,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private LegacyXlsSimplifiedWorkbook(ExcelDocument document) {
             _sheets = document.Sheets.ToArray();
             _metadata = document.FormulaWorkbookModel.CellMetadata;
+            foreach (ExcelSheet sheet in _sheets) _cellAllowance += ExcelWorksheetScan.ReadCells(sheet.GetWorksheetGridIncludingPendingCells()).LongCount();
             foreach (ExcelTableInfo table in document.GetTables()) {
                 _tables[table.DisplayName] = table;
                 _tables[table.Name] = table;
@@ -64,23 +68,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void FixDynamicArrays(ExcelSheet sheet) {
             if (_metadata == null) return;
             var spilling = new List<string>();
+            var shortened = new List<string>();
             foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(sheet.GetWorksheetGridIncludingPendingCells()).ToList()) {
                 ExcelGridFormula formula = cell.CellFormula!;
                 if (formula.FormulaType != ExcelFormulaKind.Array || cell.CellMetadataIndex is not uint index
                     || _metadata.DynamicArray(index)?.Dynamic != true || cell.Reference == null
                     || !TryParseArea(formula.Reference ?? cell.Reference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) continue;
                 (int row, int column) = ExcelA1.ParseCellRef(cell.Reference);
+                if (lastRow <= LegacyXlsWriter.Biff8MaxRows && lastColumn <= LegacyXlsWriter.Biff8MaxColumns
+                    && !sheet.TryAddCells(firstRow, firstColumn, lastRow, lastColumn, ref _cellAllowance)) {
+                    shortened.Add(cell.Reference);
+                    formula.Reference = cell.Reference;
+                    (firstRow, firstColumn, lastRow, lastColumn) = (row, column, row, column);
+                }
                 _spillRanges[(sheet.Name.ToUpperInvariant(), row, column)] = AbsoluteRange(firstRow, firstColumn, lastRow, lastColumn);
                 bool oneCell = firstRow == lastRow && firstColumn == lastColumn;
                 if (!oneCell || !ReturnsOneValue(formula.Text)) spilling.Add(cell.Reference);
-                if (!oneCell && lastRow <= LegacyXlsWriter.Biff8MaxRows && lastColumn <= LegacyXlsWriter.Biff8MaxColumns) {
-                    sheet.EnsureCells(firstRow, firstColumn, lastRow, lastColumn);
-                }
             }
 
             if (spilling.Count != 0) {
                 LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.DynamicArray, sheet,
                     $"The .xls format has no spilling formulas, so on worksheet '{sheet.Name}' they become array formulas that keep the cells they fill now: {string.Join(", ", spilling)}.");
+            }
+            if (shortened.Count != 0) {
+                LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.DynamicArray, sheet,
+                    $"On worksheet '{sheet.Name}' these formulas claim far more cells than the workbook has, so they fill only their first cell: {string.Join(", ", shortened)}.");
             }
         }
 
@@ -169,7 +181,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelPartRef workbook = ExcelPartRef.Workbook(document);
             bool changed = false;
             foreach (OfficeXmlNode name in workbook.Root.Child(Main, "definedNames").Children(Main, "definedName").ToList()) {
-                changed |= RewriteNode(name, sheet: null);
+                // A name that belongs to one worksheet may refer to its cells without naming it.
+                ExcelSheet? scope = name.UInt32Attribute("localSheetId") is uint index && index < _sheets.Length ? _sheets[index] : null;
+                changed |= RewriteNode(name, scope);
             }
             if (changed) workbook.SaveRoot();
         }
@@ -305,12 +319,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 .Where(table => string.Equals(table.SheetName, sheet.Name, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (tables.Length == 0) return;
             var customStyles = new List<string>();
+            var oversized = new List<string>();
             foreach (ExcelTableInfo table in tables) {
                 if (ExcelBuiltInTableStylePaletteResolver.TryCreate(document, table.StyleName, out ExcelBuiltInTableStylePalette? palette)
                     && TryParseArea(table.Range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                    if (firstRow <= LegacyXlsWriter.Biff8MaxRows && firstColumn <= LegacyXlsWriter.Biff8MaxColumns
+                        && !sheet.TryAddCells(firstRow, firstColumn, Math.Min(lastRow, LegacyXlsWriter.Biff8MaxRows),
+                            Math.Min(lastColumn, LegacyXlsWriter.Biff8MaxColumns), ref _cellAllowance)) {
+                        oversized.Add($"'{table.DisplayName}'");
+                    }
                     sheet.ApplyTableVisual(new ExcelTableVisual(firstRow, firstColumn, lastRow, lastColumn, table.HasHeaderRow, table.TotalsRowShown,
-                            table.FirstColumn, table.LastColumn, table.BandedRows, table.BandedColumns, palette),
-                        firstRow, firstColumn, Math.Min(lastRow, LegacyXlsWriter.Biff8MaxRows), Math.Min(lastColumn, LegacyXlsWriter.Biff8MaxColumns));
+                        table.FirstColumn, table.LastColumn, table.BandedRows, table.BandedColumns, palette));
                 } else if (!string.IsNullOrWhiteSpace(table.StyleName)) {
                     customStyles.Add($"'{table.StyleName}'");
                 }
@@ -320,6 +339,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string message = $"The .xls format has no tables, so worksheet '{sheet.Name}' gets plain cells in place of {string.Join(", ", tables.Select(table => $"'{table.DisplayName}'"))}. "
                 + "They keep the look and values, and formulas refer to them by cell range. Filter buttons and automatic growth are gone.";
             if (customStyles.Count != 0) message += $" The look of the custom table style {string.Join(", ", customStyles.Distinct())} is left out.";
+            if (oversized.Count != 0) message += $" Missing cells in {string.Join(", ", oversized)} stay without the look, because the range is far larger than the data.";
             LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Table, sheet, message);
         }
     }

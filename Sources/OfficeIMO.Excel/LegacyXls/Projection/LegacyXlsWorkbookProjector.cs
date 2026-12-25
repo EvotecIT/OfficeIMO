@@ -363,6 +363,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 foreach (LegacyXlsArrayFormulaRecord array in legacySheet.ArrayFormulaRecords) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!formulas.TryGetValue((array.FirstRow, array.FirstColumn), out string? formula) || !ShouldProjectFormula(workbook, formula)) continue;
+                    // A file stores every cell of an array. A range with more cells than the worksheet has is damaged.
+                    if ((array.LastRow - array.FirstRow + 1L) * (array.LastColumn - array.FirstColumn + 1L) > legacySheet.Cells.Count) {
+                        arrayFormulas.Add((ExcelA1.CellReference(array.FirstRow, array.FirstColumn), formula));
+                        arrayCells.Add((array.FirstRow, array.FirstColumn));
+                        continue;
+                    }
                     arrayFormulas.Add((array.Range, formula));
                     for (int row = array.FirstRow; row <= array.LastRow; row++) {
                         for (int column = array.FirstColumn; column <= array.LastColumn; column++) arrayCells.Add((row, column));

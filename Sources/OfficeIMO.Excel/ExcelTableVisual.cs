@@ -44,6 +44,8 @@ namespace OfficeIMO.Excel {
             _rightToLeft = rightToLeft;
         }
 
+        internal bool CoversRow(int row) => row >= _firstRow && row <= _lastRow;
+
         // Addresses continue to identify logical table columns for banding and
         // emphasis. Only the derived outline's physical sides change direction.
         internal ExcelTableVisual WithRightToLeftLayout() => new(

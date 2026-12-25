@@ -272,6 +272,74 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        [Fact]
+        public void TableCellsKeepTheFormatOfTheirRowOrColumn() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Day");
+            sheet.Cell(1, 2).Value("Due");
+            sheet.Cell(2, 1).Value(45000d);
+            sheet.Cell(3, 2).Value(45001d);
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: "Days", ExcelTableStyle.TableStyleMedium2);
+            sheet.Cell(9, 9).Value(1d);
+            sheet.Cell(9, 9).NumberFormat("0.000");
+            using ExcelDocument document = EditPart(source, "xl/worksheets/sheet1.xml", worksheet => {
+                XElement data = worksheet.Element(Main + "sheetData")!;
+                string style = (string)data.Descendants(Main + "c").Single(cell => (string?)cell.Attribute("r") == "I9").Attribute("s")!;
+                worksheet.Elements(Main + "cols").Remove();
+                data.AddBeforeSelf(new XElement(Main + "cols", new XElement(Main + "col",
+                    new XAttribute("min", 1), new XAttribute("max", 1), new XAttribute("width", 12), new XAttribute("style", style))));
+                data.Elements(Main + "row").Single(row => (string?)row.Attribute("r") == "3").Add(new XAttribute("s", style), new XAttribute("customFormat", 1));
+                foreach (XElement cell in data.Descendants(Main + "c").Where(cell => (string?)cell.Attribute("r") is "A2" or "B3")) cell.Attribute("s")?.Remove();
+            });
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out _));
+            ushort Format(int row, int column) => result.Workbook.CellFormats[
+                result.Workbook.Worksheets[0].Cells.Single(cell => cell.Row == row && cell.Column == column).StyleIndex].NumberFormatId;
+            Assert.Equal(Format(9, 9), Format(2, 1));
+            Assert.Equal(Format(9, 9), Format(3, 2));
+        }
+
+        [Fact]
+        public void WorksheetNamesReferToTheirOwnSpilledCells() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            sheet.SetDynamicArrayFormula("A1", "SEQUENCE(2,3)");
+            sheet.Cell(4, 1).Formula("SUM(Spill)");
+            source.Calculate();
+            using ExcelDocument document = EditPart(source, "xl/workbook.xml", workbook => workbook.Element(Main + "sheets")!.AddAfterSelf(
+                new XElement(Main + "definedNames", new XElement(Main + "definedName",
+                    new XAttribute("name", "Spill"), new XAttribute("localSheetId", 0), "_xlfn.ANCHORARRAY($A$1)"))));
+            document.Calculate();
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out OfficeDiagnostic[] losses));
+            Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(losses).LossKind);
+            AssertValues(result.Document, () => Assert.Equal(21d, result.Document.Sheets[0].Cell(4, 1).GetValue<double>()));
+        }
+
+        [Fact]
+        public void RangesFarLargerThanTheDataAddNoCells() {
+            using ExcelDocument source = ExcelDocument.Create();
+            source.AddSheet("Array").SetDynamicArrayFormula("A1", "SEQUENCE(1,2)");
+            ExcelSheet sheet = source.AddSheet("Table");
+            for (int column = 1; column <= 5; column++) sheet.Cell(1, column).Value("Column " + column);
+            sheet.Cell(2, 1).Value(7d);
+            sheet.AddTable("A1:E2", hasHeaderRow: true, name: "Wide", ExcelTableStyle.TableStyleMedium2);
+            source.Calculate();
+            using ExcelDocument array = EditPart(source, "xl/worksheets/sheet1.xml", worksheet =>
+                worksheet.Descendants(Main + "f").Single().SetAttributeValue("ref", "A1:IV65536"));
+            using ExcelDocument document = EditPart(array, "xl/tables/table1.xml", table => {
+                foreach (XElement element in table.DescendantsAndSelf().Where(element => element.Attribute("ref") != null)) element.SetAttributeValue("ref", "A1:E65536");
+            });
+
+            byte[] xls = SaveWithReport(document, out OfficeDiagnostic[] losses);
+            Assert.Contains(losses, loss => loss.Message.Contains("only their first cell: A1"));
+            Assert.Contains(losses, loss => loss.Message.Contains("Missing cells in 'Wide'"));
+            using LegacyXlsLoadResult result = Reopen(xls);
+            Assert.Equal(new[] { 1d, 2d }, new[] { 1, 2 }.Select(column => result.Document.Sheets[0].Cell(1, column).GetValue<double>()));
+            Assert.All(result.Workbook.Worksheets, worksheet => Assert.InRange(worksheet.Cells.Count, 1, 100));
+        }
+
         [Theory]
         [InlineData("B1*B2", true)]
         [InlineData("IF(B1>0,\"more: \"&ROUND(B1/3,1),SUM(B1:B2*2))", true)]
@@ -309,6 +377,7 @@ namespace OfficeIMO.Tests {
         /// <summary>Checks the values stored in the file, then the ones its formulas give.</summary>
         private static void AssertValues(ExcelDocument document, Action check) {
             check();
+            document.ClearCachedFormulaResults();
             document.Calculate();
             check();
         }
@@ -344,6 +413,23 @@ namespace OfficeIMO.Tests {
             package.Position = 0;
             using ExcelDocument document = ExcelDocument.Load(package);
             return document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = loss });
+        }
+
+        private static ExcelDocument EditPart(ExcelDocument document, string name, Action<XElement> edit) {
+            var package = new MemoryStream();
+            byte[] source = document.ToBytes();
+            package.Write(source, 0, source.Length);
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.GetEntry(name)!;
+                XElement root;
+                using (Stream stream = entry.Open()) root = XElement.Load(stream);
+                edit(root);
+                entry.Delete();
+                using Stream output = archive.CreateEntry(name).Open();
+                root.Save(output);
+            }
+            package.Position = 0;
+            return ExcelDocument.Load(package);
         }
 
         private static LegacyXlsLoadResult Reopen(byte[] xls) {

@@ -97,7 +97,7 @@ Functions that BIFF8 has no number for are written the way Excel writes them. Fu
 BIFF8 has no tables and no spilling formulas, so with `OfficeLossPolicy.Report` they are written in a fixed form and reported as approximations. The workbook in memory keeps its tables and formulas.
 
 - A table becomes plain cells with the look of its built-in style, and references such as `Sales[Qty]` become cell ranges. Filter buttons and automatic growth are gone, and the look of a custom table style is left out.
-- A spilling formula becomes an array formula over the cells it fills at the time of saving, and `A1#` becomes that range. It no longer grows when it returns more values.
+- A spilling formula becomes an array formula over the cells it fills at the time of saving, and `A1#` becomes that range. It no longer grows when it returns more values. When the claimed range is far larger than the data in the workbook, the formula fills only its first cell, and a table leaves its missing cells without a format. Both are reported.
 
 Conditional formatting rules keep their font style and color, borders and fill. A number format, font name or font size set by a rule, and a gradient fill, are reported.
 
