@@ -76,7 +76,7 @@ public sealed partial class OdfStyleRepository {
         return CreateAutomaticIn("content.xml", family, prefix, parentStyleName);
     }
 
-    private OdfStyle CreateAutomaticIn(string partPath, OdfStyleFamily family, string prefix, string? parentStyleName) {
+    internal OdfStyle CreateAutomaticIn(string partPath, OdfStyleFamily family, string prefix, string? parentStyleName) {
         if (!string.IsNullOrWhiteSpace(parentStyleName)) ValidateStyleName(parentStyleName!);
         if (string.IsNullOrWhiteSpace(prefix)) prefix = "of";
         string normalized = new string(prefix.Where(character => char.IsLetterOrDigit(character) || character == '_' || character == '-').ToArray());

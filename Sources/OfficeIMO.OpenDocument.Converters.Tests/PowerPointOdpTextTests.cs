@@ -137,6 +137,30 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void LightTextKeepsItsColorOnADarkMaster() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        slide.AddTextBox("Shape", Box(20, 20));
+        slide.AddTable(1, 1).GetCell(0, 0).Text = "Cell";
+        using var fixture = new PowerPointPptxFixture(source);
+        SlidePart part = fixture.Package.PresentationPart!.SlideParts.Single();
+        part.Slide!.CommonSlideData!.Background = null;
+        part.SlideLayoutPart!.SlideLayout!.CommonSlideData!.Background = null;
+        part.SlideLayoutPart.SlideMasterPart!.SlideMaster!.CommonSlideData!.Background = new P.Background(
+            new P.BackgroundProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "101820" })));
+        A.TableCell cell = part.Slide.Descendants<A.TableCell>().Single();
+        cell.TableCellProperties = new A.TableCellProperties(new A.NoFill());
+        foreach (A.Run run in part.Slide.Descendants<A.Run>())
+            run.RunProperties = new A.RunProperties(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }));
+
+        using PowerPointDocument dark = fixture.Load();
+        OdpSlide converted = dark.ToOdp().Slides[0];
+
+        Assert.Equal(OfficeColor.White, converted.Shapes.OfType<OdpTextBox>().Single().Paragraphs.Single().Runs.Single().Color);
+        Assert.Equal(OfficeColor.White, converted.Shapes.OfType<OdpTable>().Single().Cell(0, 0).Paragraphs.Single().Runs.Single().Color);
+    }
+
+    [Fact]
     public void ColumnsWithoutAWidthShareWhatTheOthersLeave() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 3, new PowerPointTableOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(30) })
@@ -154,8 +178,9 @@ public sealed class PowerPointOdpTextTests {
     public void ADiagramInsideAMovedAndScaledGroupKeepsItsPlace() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
-        PowerPointSmartArt diagram = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build" }, Box(0, 0));
+        PowerPointSmartArt diagram = slide.AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Build" }, Box(0, 0));
         double[] before = Lefts(source);
+        Assert.Equal(2, before.Length);
         PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] { diagram, slide.AddTextBox("Pair", Box(120, 0)) });
         group.Left = OfficeLength.Points(100);
         group.Width = OfficeLength.Points(480);

@@ -90,6 +90,29 @@ public sealed class WordOdtAlternateHeaderFooterTests {
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count == 1);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PageMarginsStayWhenOnlyAFirstOrEvenPageHasAHeaderAndFooter(bool firstPage) {
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("Body");
+        WordPageSetup setup = word.Sections[0].PageSetup;
+        setup.Margins.Top = OfficeLength.Points(72);
+        setup.Margins.Bottom = OfficeLength.Points(90);
+        setup.Margins.HeaderDistance = setup.Margins.FooterDistance = OfficeLength.Points(36);
+        if (firstPage) setup.DifferentFirstPage = true; else setup.DifferentOddAndEvenPages = true;
+        (firstPage ? setup.FirstPageHeader : setup.EvenPageHeader).AddParagraph("Header");
+        (firstPage ? setup.FirstPageFooter : setup.EvenPageFooter).AddParagraph("Footer");
+        OdtDocument odt = word.ToOdt();
+        // Other programs turn the default header and footer off instead of leaving them empty.
+        odt.PageLayout.Header.IsDisplayed = odt.PageLayout.Footer.IsDisplayed = false;
+
+        using WordDocument result = odt.ToWord();
+
+        Assert.Equal(new[] { 72D, 90D, 36D, 36D }, new[] { result.Sections[0].PageSetup.Margins.Top, result.Sections[0].PageSetup.Margins.Bottom,
+            result.Sections[0].PageSetup.Margins.HeaderDistance, result.Sections[0].PageSetup.Margins.FooterDistance }.Select(length => length!.Value.ToPoints()));
+    }
+
     [Fact]
     public void WordFirstAndEvenStoriesRoundTripThroughNativeOdt() {
         using WordDocument word = WordDocument.Create();
