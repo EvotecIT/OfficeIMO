@@ -218,6 +218,22 @@ public class PdfTableRowPageBreakTests {
     }
 
     [Fact]
+    public void RowKeptWithARowThatStartsANewPageStaysBelowEarlierContent() {
+        PdfTableStyle style = Style();
+        style.FixedRowHeights = FixedRows(30D, 30D);
+        style.RowPageBreakBefore = new[] { false, true };
+        style.RowKeepWithNext = new[] { true, false };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(60D))
+            .Table(Rows(2), style: style));
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
     public void HeadingKeptWithATableThatBreaksLaterStaysBelowEarlierContent() {
         PdfTableStyle style = Style();
         style.KeepTogether = true;
