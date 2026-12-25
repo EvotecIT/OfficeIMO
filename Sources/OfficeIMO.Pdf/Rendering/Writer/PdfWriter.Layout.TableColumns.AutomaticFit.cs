@@ -62,6 +62,9 @@ internal static partial class PdfWriter {
         for (int column = 0; column < columnCount; column++)
             // The padding check needs some text width even where a column holds no cell of its own. It drops the padding where the caller's limit leaves none.
             widths[column] = Math.Min(columns[column].Maximum, Math.Max(columns[column].Padding + .1D, columns[column].Width)) / AutomaticFitUnitsPerPoint;
+        // The cell margins give way too where the caller's limit for the whole table leaves no room for them.
+        double excess = fit.MaximumWidth is { } limit ? widths.Sum() / limit : 1D;
+        if (excess > 1D) for (int column = 0; column < columnCount; column++) widths[column] /= excess;
         ValidateTableCellTextWidths(table, style, columnCount, widths, 0D);
         return new TableColumnLayout { Widths = widths, Width = widths.Sum() };
     }
