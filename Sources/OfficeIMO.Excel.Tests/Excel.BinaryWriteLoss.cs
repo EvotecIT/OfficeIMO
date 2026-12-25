@@ -135,12 +135,12 @@ public class ExcelBinaryWriteLossTests {
     [InlineData(ExcelFileFormat.Xls)]
     [InlineData(ExcelFileFormat.Xlsb)]
     public void Workbook_settings_the_format_cant_write_are_reported_by_name(ExcelFileFormat format) {
-        using ExcelDocument document = LoadWithWorkbookProperties("filterPrivacy=\"1\" backupFile=\"1\"");
+        using ExcelDocument document = LoadWithWorkbookProperties("promptedSolutions=\"1\" backupFile=\"1\"");
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
             document.ToBytes(new ExcelSaveOptions { Format = format }));
 
-        OfficeDiagnostic settings = Assert.Single(refusal.Report.Diagnostics, finding => finding.Message.Contains("filterPrivacy"));
+        OfficeDiagnostic settings = Assert.Single(refusal.Report.Diagnostics, finding => finding.Message.Contains("promptedSolutions"));
         Assert.Null(settings.Location);
         if (format == ExcelFileFormat.Xlsb) Assert.Contains("backupFile", settings.Message);
         byte[] written = document.ToBytes(new ExcelSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });

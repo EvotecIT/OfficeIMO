@@ -27,6 +27,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return true;
 
                 case BiffRecordType.BookExt:
+                    if (record.Payload.Length >= 20 && (record.Payload[16] & 0x04) != 0) workbook.SetRemovesPersonalInformation();
                     workbook.AddMetadataRecord(XlsWorkbookMetadataKind.BookExtension, record.Offset, record.Type);
                     return true;
 

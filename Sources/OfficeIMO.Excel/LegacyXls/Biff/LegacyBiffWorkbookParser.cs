@@ -21,6 +21,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var boundSheetProjectedSheetIndexes = new List<int?>();
             var definedNameTable = new List<string?>();
             LegacyXlsExternalReference? currentExternalReference = null;
+            BiffRecord? addInBook = null;
             LegacyXlsExternalCellCache? currentExternalCellCache = null;
             var chartMetadataState = new BiffChartMetadataReaderState();
             var pivotTableMetadataState = new BiffPivotTableMetadataReaderState();
@@ -129,9 +130,16 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     sharedStrings = BiffStringReader.ReadSharedStringValues(payloads, workbook.MutableDiagnostics, record.Offset);
                 } else if (record.Type == (ushort)BiffRecordType.SupBook) {
                     currentExternalReference = ReadSupBook(record, workbook, workbook.MutableDiagnostics, options);
+                    addInBook = currentExternalReference?.Kind == LegacyXlsExternalReferenceKind.AddIn ? record : null;
                     currentExternalCellCache = null;
                 } else if (record.Type == (ushort)BiffRecordType.ExternName) {
                     ReadExternName(record, currentExternalReference, workbook.MutableDiagnostics);
+                    // The Analysis ToolPak functions are built into newer Excel, so a book with only those loses nothing.
+                    if (addInBook is BiffRecord unreportedBook && currentExternalReference!.ExternalNames.Count != 0
+                        && !BiffNamedFunctions.IsAddInFunction(currentExternalReference.ExternalNames[currentExternalReference.ExternalNames.Count - 1].Name ?? string.Empty)) {
+                        ReportUnsupportedExternalReference(unreportedBook, currentExternalReference, workbook, workbook.MutableDiagnostics, options);
+                        addInBook = null;
+                    }
                 } else if (record.Type == (ushort)BiffRecordType.Xct) {
                     currentExternalCellCache = BiffExternalCellCacheReader.ReadXct(record, currentExternalReference, workbook.MutableDiagnostics);
                 } else if (record.Type == (ushort)BiffRecordType.Crn) {
@@ -530,23 +538,31 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             workbook.MutableExternalReferences.Add(reference!);
-            bool unsupportedExternalReference = reference!.Kind == LegacyXlsExternalReferenceKind.AddIn
-                || reference.Kind == LegacyXlsExternalReferenceKind.DdeOrOle
+            bool unsupportedExternalReference = reference!.Kind == LegacyXlsExternalReferenceKind.DdeOrOle
                 || (reference.Kind == LegacyXlsExternalReferenceKind.ExternalWorkbook
                     && !options.PreserveExternalWorkbookLinks);
             if (unsupportedExternalReference) {
-                XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateExternalReferenceFeature(record, reference);
-                workbook.MutableUnsupportedFeatures.Add(feature);
-                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, record.Payload.Length, out XlsPreservedFeatureRecord? preservedRecord)) {
-                    workbook.MutablePreservedFeatureRecords.Add(preservedRecord!);
-                }
-
-                if (options.ReportUnsupportedContent) {
-                    BiffUnsupportedRecordDiagnostics.AddExternalReferenceDiagnostic(diagnostics, record, reference);
-                }
+                ReportUnsupportedExternalReference(record, reference, workbook, diagnostics, options);
             }
 
             return reference;
+        }
+
+        private static void ReportUnsupportedExternalReference(
+            BiffRecord record,
+            LegacyXlsExternalReference reference,
+            LegacyXlsWorkbook workbook,
+            List<XlsImportDiagnostic> diagnostics,
+            LegacyXlsImportOptions options) {
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateExternalReferenceFeature(record, reference);
+            workbook.MutableUnsupportedFeatures.Add(feature);
+            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, record.Payload.Length, out XlsPreservedFeatureRecord? preservedRecord)) {
+                workbook.MutablePreservedFeatureRecords.Add(preservedRecord!);
+            }
+
+            if (options.ReportUnsupportedContent) {
+                BiffUnsupportedRecordDiagnostics.AddExternalReferenceDiagnostic(diagnostics, record, reference);
+            }
         }
 
         private static void ReadExternName(
@@ -817,7 +833,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return;
                 }
 
-                workbook.MutableDefinedNames.Add(new LegacyXlsDefinedName(name!, reference!, localSheetIndex, hidden, builtIn));
+                workbook.MutableDefinedNames.Add(new LegacyXlsDefinedName(name!, reference!, localSheetIndex, hidden, builtIn) { IsFunction = (flags & 0x0002) != 0 });
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
                     OfficeDiagnosticSeverity.Warning,
@@ -1303,7 +1319,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (remappedIndex < 0) {
                     workbook.MutableDefinedNames.RemoveAt(i);
                 } else if (remappedIndex != name.LocalSheetIndex.Value) {
-                    workbook.MutableDefinedNames[i] = new LegacyXlsDefinedName(name.Name, name.Reference, remappedIndex, name.Hidden, name.BuiltIn);
+                    workbook.MutableDefinedNames[i] = new LegacyXlsDefinedName(name.Name, name.Reference, remappedIndex, name.Hidden, name.BuiltIn) { IsFunction = name.IsFunction };
                 }
             }
         }
