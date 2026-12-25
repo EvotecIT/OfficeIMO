@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Compiles the C# examples in the website documentation against the current source.
+    Compiles the C# examples in the website documentation and the email READMEs against the current source.
 
 .DESCRIPTION
-    Extracts every ```csharp block from Website/content/docs (or -Path), finds the
+    Extracts every ```csharp block from Website/content/docs and the email READMEs (or -Path), finds the
     OfficeIMO projects the blocks import and the pages install, builds them once, and compiles each block
     on its own with Roslyn. A block that uses a type or member that does not exist
     fails with the file and line of the error.
@@ -15,7 +15,7 @@
     <!-- docs-check: skip --> on the line before a fence that is deliberately partial.
 
 .PARAMETER Path
-    Markdown folders to check. Defaults to Website/content/docs.
+    Markdown folders or files to check. Defaults to Website/content/docs and the READMEs whose examples are complete programs.
 
 .PARAMETER WorkRoot
     Folder for the generated project and build output. Defaults to a folder under the
@@ -36,15 +36,25 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (-not $Path) { $Path = @(Join-Path $repoRoot 'Website/content/docs') }
+if (-not $Path) {
+    $Path = @(
+        'Website/content/docs'
+        'Sources/OfficeIMO.Email/README.md'
+        'Sources/OfficeIMO.Email/Store/README.md'
+        'Sources/OfficeIMO.Email/Data/README.md'
+        'Sources/OfficeIMO.Email.Html/README.md'
+        'Sources/OfficeIMO.Email.Pdf/README.md'
+    ) | ForEach-Object { Join-Path $repoRoot $_ }
+}
 if (-not $WorkRoot) { $WorkRoot = Join-Path ([System.IO.Path]::GetTempPath()) 'officeimo-docs-examples' }
 $Path = $Path | ForEach-Object { (Resolve-Path -LiteralPath $_).Path }
 New-Item -ItemType Directory -Path $WorkRoot -Force | Out-Null
 
 # Map every imported OfficeIMO namespace to the closest project folder that owns it.
 $namespaces = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($folder in $Path) {
-    foreach ($file in Get-ChildItem -LiteralPath $folder -Filter '*.md' -Recurse -File) {
+foreach ($item in $Path) {
+    $files = if (Test-Path -LiteralPath $item -PathType Leaf) { Get-Item -LiteralPath $item } else { Get-ChildItem -LiteralPath $item -Filter '*.md' -Recurse -File }
+    foreach ($file in $files) {
         foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '(?m)^\s*using\s+(?:static\s+)?(OfficeIMO(?:\.[A-Za-z0-9]+)*)\s*;')) {
             [void] $namespaces.Add($match.Groups[1].Value)
         }

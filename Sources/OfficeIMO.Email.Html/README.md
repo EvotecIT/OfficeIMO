@@ -20,9 +20,13 @@ Keep the HTML file and its `.assets-<id>` directory together. HTML commits are a
 To produce a self-contained page without writing resource files, use `ToHtml` or save to a stream:
 
 ```csharp
-EmailDocument document = EmailDocument.Load(inputStream);
+using OfficeIMO.Email;
+
+using EmailDocument document = EmailDocument.Load("message.msg");
 string html = document.ToHtml();
-document.SaveAsHtml(outputStream);
+
+using FileStream page = File.Create("message.html");
+document.SaveAsHtml(page);
 ```
 
 Embedded body resources, such as `cid:` images, become `data:` URIs, so the page is self-contained. They are read within the projection's resource budgets, and a read that exceeds them throws. Regular attachments are not included, so `IncludeAttachments` must stay off for a stream. The page keeps the same sanitization, Content-Security-Policy, and blocking of remote resources as the file copy. A stream save writes UTF-8 without a byte order mark and leaves the caller-owned stream open. The complete page also observes the shared untrusted HTML serialized-character boundary (`HtmlConversionLimits.MaxInputCharacters`, 72 MiB characters by default); this is separate from decoded resource read budgets. Output that would exceed it fails with `OfficeLimitExceededException` before the oversized serialized value is appended.
@@ -36,9 +40,10 @@ dotnet add package OfficeIMO.Email.Html
 ```csharp
 using OfficeIMO.Email;
 
+using EmailDocument message = EmailDocument.Load("message.eml");
 EmailBodyProjectionResult projection = EmailBodyProjection.Create(message);
 string safeHtml = projection.Html;
-EmailBodyResource? logo = projection.ResolveResource("cid:logo@example.test");
+EmailBodyResource? logo = projection.ResolveResource("cid:logo@example.com");
 
 if (logo is not null) {
     using FileStream output = File.Create("logo.bin");
@@ -49,11 +54,14 @@ if (logo is not null) {
 For targeted image inspection and rewriting without creating a full body projection, use the bounded, network-free DOM view:
 
 ```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
 EmailHtmlImageDocument images = EmailHtmlImageDocument.Parse(message.Body.Html ?? string.Empty);
 
 foreach (EmailHtmlImageReference image in images.Images) {
     if (image.Source == "logo.png") {
-        images.SetImageSource(image.Index, "cid:logo@example.test");
+        images.SetImageSource(image.Index, "cid:logo@example.com");
     }
 }
 
@@ -72,9 +80,28 @@ Set `IncludeResourceReferences` to `false` to exclude resource URLs from project
 
 The core `OfficeIMO.Email` package does not depend on HTML libraries. Install this bridge only when safe HTML, RTF fallback, resource resolution, rendering, or Markdown projection is needed. The dependency footprint is `OfficeIMO.Email`, `OfficeIMO.Html`, and `OfficeIMO.Html.Rtf`.
 
-For indexing, `EmailIndexText` returns markup-free text and recognized quote/signature regions:
+## Plain text
+
+`ToPlainText` returns the text of a message, whether it has a plain-text, HTML or RTF body:
 
 ```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.msg");
+Console.WriteLine(message.ToPlainText());
+```
+
+The plain-text body goes first. An empty one, which some programs send next to the HTML, is ignored. Links keep their text, not
+their address. A message without a body gives an empty string, and a body above the limits throws `OfficeLimitExceededException`,
+so text is never cut off without notice.
+
+For indexing, `EmailIndexText` returns the same text with recognized quote and signature regions, and cuts it off at a limit
+instead:
+
+```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
 EmailIndexTextResult index = EmailIndexText.Create(message, new EmailIndexTextOptions {
     ExcludeQuotes = true,
     ExcludeSignatures = true
@@ -88,16 +115,22 @@ Exclusions are opt-in. Region offsets refer to `FullText`, with reasons for plai
 Use `EmailHtmlComposer` for replies and forwards with a rich quotation and plain-text alternative:
 
 ```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
 EmailHtmlCompositionResult reply = EmailHtmlComposer.ReplyAll(
-    message, new EmailAddress("me@example.test"), "Thanks for the update.");
+    message, new EmailAddress("me@example.com"), "Thanks for the update.");
 reply.Document.Save("reply.eml");
 ```
 
-The core composer owns recipients, own-address exclusions and threading. Authored text is HTML-encoded, and original markup passes through the shared untrusted policy. Automatic meta-refresh navigation is removed by the mail safety projection. Quoted resource references, images, media, form controls, styles and inline attachments are omitted; resource diagnostics describe the quotation policy. An oversized rich quotation becomes bounded text instead of partially clipped markup. `EmailHtmlCompositionOptions.Composition` controls quotation and threading, `MaxSourceChars` bounds the original body, and `MaxProjectionChars` separately bounds generated HTML. Missing bodies are not quoted. The result is an independent draft; saving it does not send mail.
+The core composer owns recipients, own-address exclusions and threading. Authored text is HTML-encoded, and original markup passes through the shared untrusted policy. Automatic meta-refresh navigation is removed by the mail safety projection. The quotation omits resource references, images, media, form controls and styles; a diagnostic says so. Set `Composition.IncludeAttachments` to forward the attachments too; inline pictures then become ordinary attachments. An oversized rich quotation becomes bounded text instead of partially clipped markup. `EmailHtmlCompositionOptions.Composition` controls quotation and threading, `MaxSourceChars` bounds the original body, and `MaxProjectionChars` separately bounds generated HTML. Missing bodies are not quoted. The result is an independent draft; saving it does not send mail.
 
 For a plain-text share artifact, `EmailHtmlShareCopy` applies indexing before the core field-selection policy:
 
 ```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
 EmailHtmlShareCopyResult share = EmailHtmlShareCopy.Create(message,
     new EmailShareCopyOptions { ReplacementSubject = "Shared discussion" },
     new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
@@ -112,6 +145,9 @@ Indexing does not remove every form of CSS-concealed text.
 For an AI or indexing view, choose `EmailConcealedTextPolicy.ExcludeRemovable` explicitly:
 
 ```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
 EmailBodyProjectionResult view = EmailBodyProjection.Create(message,
     new EmailBodyProjectionOptions {
         IncludeResources = false,
