@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             AddText(0x0380, chart.Name);
             OfficeXmlNode properties = chart.DrawingLocation.Frame.Child(Xdr, "nvGraphicFramePr").Child(Xdr, "cNvPr");
             AddText(0x0381, properties.Attribute("descr") is { Length: > 0 } text ? text : properties.Attribute("title"));
-            Add(0x03bf, 0x00020000);
+            Add(0x03bf, ExcelWorksheetDrawingObjectResolver.IsHiddenDrawing(chart.DrawingLocation.Frame) ? 0x00020002U : 0x00020000U);
             return BuildOfficeArtRecord(0xf004, instance: 0, version: 0x0f, Combine(
                 BuildOfficeArtRecord(0xf00a, instance: 0x00c9, version: 0x02, BuildShapePayload(shapeId, 0x00000a00U)),
                 BuildOfficeArtRecord(0xf00b, count, version: 0x03, Combine(table.ToArray(), texts.ToArray())),

@@ -151,6 +151,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
             if (isLine) {
                 OfficeXmlNode smooth = series.Node.Child(C, "smooth");
+                if (smooth.IsNone) smooth = group.Node.Child(C, "smooth");
                 bool isSmooth = smooth.Exists ? smooth.BoolVal() != false : scatterStyle is "smooth" or "smoothMarker";
                 if (isSmooth) WriteRecord(0x105d, 1);
                 WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic, isShownByDefault: scatterStyle is not ("line" or "smooth"));
@@ -214,7 +215,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         // 1 value, 2 percent, 4 category and percent, 16 category, 64 series name.
         private int ReadLabelFlags(Series series) {
             OfficeXmlNode labels = LabelsOf(series.Node);
-            if (series.Node.Child(C, "dLbls").Child(C, "dLbl").Exists) Lose("labels of single points");
+            if (labels.Child(C, "dLbl").Exists) Lose("labels of single points");
             if (labels.IsNone || labels.Child(C, "delete").BoolVal() == true) return 0;
             bool Shows(string name) => labels.Child(C, name) is var show && show.Exists && show.BoolVal() != false;
             bool isPie = _groups[series.Group].Kind == "pieChart", category = Shows("showCatName"), percent = isPie && Shows("showPercent");

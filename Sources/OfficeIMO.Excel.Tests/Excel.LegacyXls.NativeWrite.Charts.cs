@@ -97,6 +97,33 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void SettingsOfTheChartGroupAndHiddenFramesAreKeptOrReported() {
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument visible = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "ser").Elements(C + "smooth").Remove();
+            XElement group = chart.Descendants(C + "lineChart").Single();
+            group.Elements(C + "smooth").Remove();
+            group.Elements(C + "axId").First().AddBeforeSelf(new XElement(C + "smooth", new XAttribute("val", 1)));
+        });
+        using ExcelDocument document = EditPart(visible, "drawings/drawing", drawing => drawing.Descendants(xdr + "cNvPr").Single().SetAttributeValue("hidden", 1));
+
+        Assert.All(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "ser"), series => Assert.Equal(new[] { "1" }, Values(series, "smooth")));
+        // The property for visibility, with its hidden flag set.
+        string saved = BitConverter.ToString(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        Assert.Contains("BF-03-02-00-02-00", saved, StringComparison.Ordinal);
+
+        using ExcelDocument labeled = EditPart(document, "charts/chart", chart => {
+            chart.Descendants(C + "ser").Elements(C + "dLbls").Remove();
+            XElement group = chart.Descendants(C + "lineChart").Single();
+            group.Elements(C + "dLbls").Remove();
+            group.Elements(C + "ser").Last().AddAfterSelf(new XElement(C + "dLbls", new XElement(C + "dLbl", new XElement(C + "idx", new XAttribute("val", 0)), new XElement(C + "delete", new XAttribute("val", 1))),
+                new XElement(C + "showVal", new XAttribute("val", 1))));
+        });
+        Assert.Throws<OfficeConversionException>(() => labeled.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail }));
+    }
+
+    [Fact]
     public void PointWithOnlyAnOutlineKeepsTheFillOfItsSeries() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
         chart.SetSeriesFillColor(0, OfficeColor.FromRgb(0xC0, 0x10, 0x20));
