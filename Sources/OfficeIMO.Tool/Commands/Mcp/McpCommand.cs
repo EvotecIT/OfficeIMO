@@ -16,10 +16,12 @@ OfficeIMO.Tool - Model Context Protocol
 Usage:
   officeimo mcp serve --stdio [--ocr-provider-assembly <trusted-provider.dll>]
              [--ocr-option <key=value>] [--pdf-password-env <admitted-variable>]
+             [--pdf-timestamp-server <admitted-url>]
 
 Optional OCR provider assemblies and executable/model paths are trusted server-startup configuration.
 PDF tools cannot load assemblies or choose executable paths. No OCR provider is installed automatically.
 PDF tools may read only password variable names admitted at startup with --pdf-password-env. The default admits none.
+Signing may contact only the RFC 3161 timestamp servers admitted at startup with --pdf-timestamp-server. The default admits none.
 """;
 
     internal static async Task<int> RunAsync(
@@ -44,6 +46,7 @@ PDF tools may read only password variable names admitted at startup with --pdf-p
             var assemblies = new List<string>();
             var providerOptions = new Dictionary<string, string>(StringComparer.Ordinal);
             var passwordVariables = new HashSet<string>(StringComparer.Ordinal);
+            var timestampServers = new HashSet<string>(StringComparer.Ordinal);
             for (int index = 2; index < args.Length; index++) {
                 switch (args[index]) {
                     // Older dotnet dnx versions forward the download-consent flag to the tool.
@@ -55,6 +58,7 @@ PDF tools may read only password variable names admitted at startup with --pdf-p
                         if (!PdfWorkflowSettings.IsPasswordEnvironmentVariableName(variable) || passwordVariables.Count >= 32)
                             throw new AgentUsageException("Admit at most 32 simple PDF password environment-variable names.");
                         passwordVariables.Add(variable); break;
+                    case "--pdf-timestamp-server": timestampServers.Add(PdfWorkflowArguments.Value(args, ref index, args[index])); break;
                     default: throw new AgentUsageException("Unknown MCP startup option.");
                 }
             }
@@ -65,7 +69,7 @@ PDF tools may read only password variable names admitted at startup with --pdf-p
             builder.Logging.ClearProviders();
             var service = new OfficeImoAgentService(
                 AgentPathPolicy.FromMcpEnvironment(), pdfOcrCatalog: ocrCatalog, pdfOcrProviderOptions: providerOptions,
-                pdfPasswordEnvironmentVariables: passwordVariables);
+                pdfPasswordEnvironmentVariables: passwordVariables, pdfTimestampServers: timestampServers);
             builder.Services
                 .AddMcpServer(options => {
                     options.ServerInfo = new Implementation {

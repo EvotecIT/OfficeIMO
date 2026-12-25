@@ -119,14 +119,20 @@ internal static partial class PdfIncrementalUpdater {
             throw new ArgumentOutOfRangeException(nameof(options), "Visible signature page exceeds the document page count.");
         }
 
-        int pageObjectNumber = document.Pages[options.PageNumber - 1].ObjectNumber;
+        PdfReadPage page = document.Pages[options.PageNumber - 1];
+        int pageObjectNumber = page.ObjectNumber;
         if (!objects.TryGetValue(pageObjectNumber, out PdfIndirectObject? pageObject) ||
             pageObject.Value is not PdfDictionary pageDictionary) {
             throw new InvalidOperationException("Visible signature target page object could not be resolved.");
         }
 
         string appearanceText = string.IsNullOrWhiteSpace(options.Text) ? fieldName : options.Text!;
-
+        // The appearance is laid out as the page is displayed, so text and image stay upright on a rotated page.
+        int rotation = page.RotationDegrees;
+        bool sideways = rotation == 90 || rotation == 270;
+        double width = sideways ? options.Height : options.Width;
+        double height = sideways ? options.Width : options.Height;
+        double imageWidth = options.TextBesideImage && options.ShowText ? width * 0.4D : width;
 
         PdfWriter.PdfImageStream? imageStream = null;
         int? imageObjectNumber = null;
@@ -137,8 +143,8 @@ internal static partial class PdfIncrementalUpdater {
             cancellationToken.ThrowIfCancellationRequested();
             if (!PdfWriter.TryBuildImageStream(
                     prepared,
-                    options.Width,
-                    options.Height,
+                    imageWidth,
+                    height,
                     cancellationToken,
                     out PdfWriter.PdfImageStream preparedStream,
                     out string? unsupportedReason)) {
@@ -157,18 +163,19 @@ internal static partial class PdfIncrementalUpdater {
             nextObjectNumber = nextImageObjectNumber;
         }
 
-        PdfReference? fontReference = null;
-        string? encodedText = null;
+        SignatureTextLayout? text = null;
         if (options.ShowText && options.Font is not null) {
-            fontReference = CreateSignatureAppearanceFont(options.Font, appearanceText, objects,
-                ref nextObjectNumber, changedObjects, out encodedText);
+            double margin = Math.Min(6D, width * 0.1D);
+            double left = imageStream is not null && options.TextBesideImage ? imageWidth + (margin / 2D) : margin;
+            text = CreateSignatureTextLayout(options.Font, appearanceText, options.FontSize, left, width - left - margin,
+                height * 0.92D, objects, ref nextObjectNumber, changedObjects);
         }
         int appearanceObjectNumber = nextObjectNumber++;
 
         objects[appearanceObjectNumber] = new PdfIndirectObject(
             appearanceObjectNumber,
             0,
-            BuildVisibleAppearanceStream(options, imageStream, imageObjectNumber, fontReference, encodedText));
+            BuildVisibleAppearanceStream(options, width, height, rotation, imageWidth, imageStream, imageObjectNumber, text));
         changedObjects.Add(appearanceObjectNumber);
 
         PdfArray annotations = EnsurePageAnnotations(objects, pageDictionary, changedObjects);
@@ -223,14 +230,17 @@ internal static partial class PdfIncrementalUpdater {
 
     private static PdfStream BuildVisibleAppearanceStream(
         PdfVisibleSignatureAppearanceOptions options,
+        double width,
+        double height,
+        int rotation,
+        double imageWidth,
         PdfWriter.PdfImageStream? imageStream,
         int? imageObjectNumber,
-        PdfReference? embeddedFont,
-        string? encodedText) {
+        SignatureTextLayout? text) {
         var resources = new PdfDictionary();
         if (options.ShowText) {
             var fonts = new PdfDictionary();
-            fonts.Items["F1"] = embeddedFont ?? throw new InvalidOperationException("The embedded signature appearance font was not prepared.");
+            fonts.Items["F1"] = text?.Font ?? throw new InvalidOperationException("The embedded signature appearance font was not prepared.");
             resources.Items["Font"] = fonts;
         }
         if (imageObjectNumber.HasValue) {
@@ -242,20 +252,21 @@ internal static partial class PdfIncrementalUpdater {
         dictionary.Items["Type"] = new PdfName("XObject");
         dictionary.Items["Subtype"] = new PdfName("Form");
         dictionary.Items["FormType"] = new PdfNumber(1);
-        dictionary.Items["BBox"] = CreateRectangle(0, 0, options.Width, options.Height);
+        dictionary.Items["BBox"] = CreateRectangle(0, 0, width, height);
+        if (rotation != 0) dictionary.Items["Matrix"] = CreateUprightMatrix(rotation, width, height);
         dictionary.Items["Resources"] = resources;
 
         var content = new StringBuilder();
         content.Append("q\n");
         if (options.ShowBackground) {
             content.Append(FormatColor(options.BackgroundColor)).Append(" rg 0 0 ")
-                .Append(Format(options.Width)).Append(' ')
-                .Append(Format(options.Height)).Append(" re f\n");
+                .Append(Format(width)).Append(' ')
+                .Append(Format(height)).Append(" re f\n");
         }
 
         if (imageStream is not null && imageObjectNumber.HasValue) {
-            double innerWidth = options.Width - (options.ImagePadding * 2D);
-            double innerHeight = options.Height - (options.ImagePadding * 2D);
+            double innerWidth = imageWidth - (options.ImagePadding * 2D);
+            double innerHeight = height - (options.ImagePadding * 2D);
             if (innerWidth <= 0D || innerHeight <= 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Visible signature image padding leaves no drawable image area.");
             }
@@ -282,18 +293,34 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         if (options.ShowText) {
-            double textY = Math.Max(2, (options.Height - options.FontSize) / 2);
+            double textY = Math.Max(Math.Min(2D, height * 0.1D), (height - text!.TextHeight) / 2D) + text.TextHeight - text.FontSize;
             content.Append("BT ").Append(FormatColor(options.TextColor)).Append(" rg /F1 ")
-                .Append(Format(options.FontSize)).Append(" Tf 6 ").Append(Format(textY))
-                .Append(" Td ").Append("<" + (encodedText ?? throw new InvalidOperationException("The signature appearance text was not encoded.")) + ">").Append(" Tj ET\n");
+                .Append(Format(text.FontSize)).Append(" Tf ").Append(Format(text.Left)).Append(' ').Append(Format(textY)).Append(" Td");
+            if (text.EncodedLines.Count > 1) content.Append(' ').Append(Format(text.Leading)).Append(" TL");
+            for (int i = 0; i < text.EncodedLines.Count; i++) {
+                content.Append(i == 0 ? " <" : " T* <").Append(text.EncodedLines[i]).Append("> Tj");
+            }
+            content.Append(" ET\n");
         }
         if (options.ShowBorder) {
             content.Append(FormatColor(options.BorderColor)).Append(" RG 1 w 0.5 0.5 ")
-                .Append(Format(Math.Max(0, options.Width - 1))).Append(' ')
-                .Append(Format(Math.Max(0, options.Height - 1))).Append(" re S\n");
+                .Append(Format(Math.Max(0, width - 1))).Append(' ')
+                .Append(Format(Math.Max(0, height - 1))).Append(" re S\n");
         }
         content.Append("Q\n");
         return new PdfStream(dictionary, PdfEncoding.Latin1GetBytes(content.ToString()));
+    }
+
+    /// <summary>Turns the appearance against the page rotation. Its transformed bounds keep the origin as their corner.</summary>
+    private static PdfArray CreateUprightMatrix(int rotation, double width, double height) {
+        double[] values = rotation switch {
+            90 => new[] { 0D, 1D, -1D, 0D, height, 0D },
+            180 => new[] { -1D, 0D, 0D, -1D, width, height },
+            _ => new[] { 0D, -1D, 1D, 0D, 0D, width }
+        };
+        var matrix = new PdfArray();
+        foreach (double value in values) matrix.Items.Add(new PdfNumber(value));
+        return matrix;
     }
 
     private static PdfArray CreateRectangle(double x, double y, double width, double height) {

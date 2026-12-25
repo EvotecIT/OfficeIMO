@@ -3154,3 +3154,6 @@ OfficeIMO.Pdf.PdfPageNumberOptions.Text.get -> string!
 OfficeIMO.Pdf.PdfPageNumberOptions.Text.set -> void
 static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.Text(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, string! value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
 static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.get -> bool
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.set -> void
+static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.TextBesideImage(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, bool value = true) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!

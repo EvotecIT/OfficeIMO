@@ -38,7 +38,10 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
         set => _height = ValidatePositive(value, nameof(value));
     }
 
-    /// <summary>Appearance text. Defaults to the signature field name when omitted.</summary>
+    /// <summary>
+    /// Appearance text, with a line break between lines. Defaults to the signature field name when omitted. Lines that are
+    /// too wide wrap, and text that is still too tall gets smaller, down to 40% of <see cref="FontSize"/>.
+    /// </summary>
     public string? Text { get; set; }
 
     /// <summary>Whether the appearance text is drawn. Defaults to true for compatibility.</summary>
@@ -47,7 +50,7 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
     /// <summary>Embedded TrueType font required when ShowText is true. Text appearances never use an unembedded fallback font.</summary>
     public PdfEmbeddedFont? Font { get; set; }
 
-    /// <summary>Appearance font size in page user-space units.</summary>
+    /// <summary>Largest appearance font size in page user-space units.</summary>
     public double FontSize {
         get => _fontSize;
         set => _fontSize = ValidatePositive(value, nameof(value));
@@ -69,7 +72,7 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
     public global::OfficeIMO.OfficeColor TextColor { get; set; } = global::OfficeIMO.OfficeColor.Black;
 
     /// <summary>
-    /// Optional raster image drawn behind the appearance text. The supplied bytes are defensively copied
+    /// Optional raster image drawn behind the appearance text, or beside it with <see cref="TextBesideImage"/>. The supplied bytes are defensively copied
     /// and accept the same managed raster formats as <see cref="PdfDocument.TryValidateImageBytes"/>.
     /// </summary>
     public byte[]? ImageBytes {
@@ -79,6 +82,9 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
             _imageBytes = value is null ? null : (byte[])value.Clone();
         }
     }
+
+    /// <summary>Whether text goes to the right of the image instead of over it. Off by default.</summary>
+    public bool TextBesideImage { get; set; }
 
     /// <summary>Maximum encoded appearance image bytes, 128 MiB by default.</summary>
     public long MaxEncodedImageBytes {
