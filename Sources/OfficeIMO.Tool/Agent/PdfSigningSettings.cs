@@ -98,7 +98,8 @@ internal sealed class PdfSigningSettings {
         var file = new FileInfo(path);
         if (!file.Exists || file.Length > MaximumImageBytes) throw new AgentUsageException("Select one local signature image of at most 20 MB.");
         byte[] bytes = File.ReadAllBytes(path);
-        return PdfDocument.TryValidateImageBytes(bytes, out _, out string? reason) ? bytes
-            : throw new AgentUsageException("The signature image can't be used: " + reason);
+        if (!PdfDocument.TryValidateImageBytes(bytes, out OfficeImageInfo? image, out string? reason))
+            throw new AgentUsageException("The signature image can't be used: " + reason);
+        return image is { Width: > 0, Height: > 0 } ? bytes : throw new AgentUsageException("The signature image can't be used: its size can't be read.");
     }
 }

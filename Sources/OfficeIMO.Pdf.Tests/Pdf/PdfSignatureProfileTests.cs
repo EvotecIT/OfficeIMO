@@ -335,8 +335,8 @@ public class PdfSignatureProfileTests {
     }
 
     [Fact]
-    public void VisibleAppearanceKeepsItsSizesOnPagesWithEnlargedUnits() {
-        // On a page with /UserUnit 20000, this is a box of 200 by 64 points with text of 9 points.
+    public void VisibleAppearanceKeepsVerySmallSizes() {
+        // Sizes are in page units. With a /UserUnit of 20000, these would be a box of 200 by 64 points with text of 9 points.
         byte[] prepared = PdfDocument.Create(d => d.Page(p => p.Size(OfficeLength.Points(400), OfficeLength.Points(400))))
             .Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
                 VisibleAppearance = new PdfVisibleSignatureAppearanceOptions {

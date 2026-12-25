@@ -72,16 +72,12 @@ internal static partial class PdfIncrementalUpdater {
                 }
 
                 if (line.Length > 0) lines.Add(line);
-                line = word;
                 // A word wider than the signature breaks between characters.
-                if (Fits(line)) continue;
                 int[] starts = System.Globalization.StringInfo.ParseCombiningCharacters(word);
                 int first = 0;
-                while (first < starts.Length - 1 && !Fits(word.Substring(starts[first]))) {
+                for (int count; first + (count = CountFitting(word, starts, first)) < starts.Length; first += count) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    int count = CountFitting(word, starts, first);
                     lines.Add(word.Substring(starts[first], starts[first + count] - starts[first]));
-                    first += count;
                 }
                 line = word.Substring(starts[first]);
             }
@@ -91,7 +87,7 @@ internal static partial class PdfIncrementalUpdater {
 
         // The most characters that fit on a line, and at least one. Doubling first keeps every measured piece about a line long.
         int CountFitting(string word, int[] starts, int first) {
-            int remaining = starts.Length - 1 - first, fitting = 1, tooMany = 2;
+            int remaining = starts.Length - first, fitting = 1, tooMany = 2;
             while (tooMany <= remaining && FitsCount(tooMany)) {
                 fitting = tooMany;
                 tooMany *= 2;
@@ -104,7 +100,10 @@ internal static partial class PdfIncrementalUpdater {
             }
             return fitting;
 
-            bool FitsCount(int count) => Fits(word.Substring(starts[first], starts[first + count] - starts[first]));
+            bool FitsCount(int count) {
+                int end = first + count < starts.Length ? starts[first + count] : word.Length;
+                return Fits(word.Substring(starts[first], end - starts[first]));
+            }
         }
     }
 }

@@ -77,8 +77,10 @@ public sealed class PdfSigningCommandTests : IDisposable {
     [InlineData("--position", "380,10", "doesn't fit")]
     [InlineData("--page", "3", "2 page(s)")]
     [InlineData("--image", "signer.pfx", "image can't be used")]
+    [InlineData("--image", "empty.jpg", "size can't be read")]
     public async Task AVisibleSignatureThatWouldNotShowProperlyIsRefused(string option, string value, string reason) {
         string signed = File("signed.pdf"), refused = File("refused.pdf");
+        await System.IO.File.WriteAllBytesAsync(File("empty.jpg"), [0xFF, 0xD8, 0xFF, 0xD9]);
         Assert.Equal(0, (await Sign(_source, signed, "--page", "1")).Exit);
 
         var result = option == "--image" ? await Sign(_source, refused, option, File(value)) : await Sign(signed, refused, option, value);
