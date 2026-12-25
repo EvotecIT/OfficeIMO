@@ -168,7 +168,7 @@ public static partial class WordPdfConverterExtensions {
         bool flowed = false;
         // A read-only projection: keep its warnings out of the real operation.
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section);
+            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, layOutText: (_, _) => Array.Empty<PdfCore.IPdfBlock>());
         return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
     }
 
@@ -514,7 +514,7 @@ public static partial class WordPdfConverterExtensions {
         WordPdfExportOptions projection = options.CloneForProjection();
         int imageCount = 0;
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
-            runningStory: true, anchorSection: section);
+            runningStory: true, anchorSection: section, layOutText: (_, _) => Array.Empty<PdfCore.IPdfBlock>());
         foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
 
         // A table cell draws only shapes in the line of text.

@@ -66,7 +66,7 @@ public static partial class WordPdfConverterExtensions {
             Rotation: GetNativeVmlRotationDegrees(shape) ?? 0D, FirstLineRelative: vertical == "line",
             VerticalAlignment: paragraphRelative ? null : verticalAlignment);
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativeVmlTextBoxDecoration(box, placed));
-        if (!CanLayOutNativePlacedTextBoxContent(box, width - placed.LeftInset - placed.RightInset - 2D * outline)) return false;
+        if (!CanLayOutNativePlacedTextBoxContent(box.ContentNode(), GetNativeTextBoxParagraphs(box), width - placed.LeftInset - placed.RightInset - 2D * outline)) return false;
         frame = placed;
         return true;
     }

@@ -208,14 +208,12 @@ namespace OfficeIMO.Word.Pdf {
                 return (0D, 0D);
             }
 
+            // A coordinate that is left out is zero, as in "-1487" and ",250".
             string[] parts = coordOrigin!.Split(',');
-            if (parts.Length == 2 &&
-                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x) &&
-                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y)) {
-                return (x, y);
-            }
+            return (Coordinate(0), Coordinate(1));
 
-            return (0D, 0D);
+            double Coordinate(int index) => index < parts.Length &&
+                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0D;
         }
 
         private static string? NormalizeNativeVmlColor(string? value) {

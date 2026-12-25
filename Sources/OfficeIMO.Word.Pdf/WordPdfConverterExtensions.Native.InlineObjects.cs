@@ -27,9 +27,9 @@ namespace OfficeIMO.Word.Pdf {
                     // A group wider than the text keeps its own size on a line of its own.
                     if (layout.WidthPoints > textWidth) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
-                    var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
+                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene);
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);

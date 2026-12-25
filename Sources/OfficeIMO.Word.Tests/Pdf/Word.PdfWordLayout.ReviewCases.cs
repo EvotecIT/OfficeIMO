@@ -118,4 +118,20 @@ public sealed partial class WordPdfWordLayoutTests {
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.GetPage(1).GetImages().Count());
     }
+
+    // The text boxes of a shape group are laid out like any other text box, paragraph by paragraph.
+    [Fact]
+    public void SaveAsPdf_TextBoxInAGroupKeepsItsParagraphs() {
+        string box = $"<wps:wsp><wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"{Emus(50D)}\" y=\"0\"/><a:ext cx=\"{Emus(150D)}\" cy=\"{Emus(100D)}\"/></a:xfrm>" +
+            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr><wps:txbx><w:txbxContent>" + Exact("ONE", 30D) + Exact("TWO", 30D, "<w:jc w:val=\"right\"/>") +
+            "</w:txbxContent></wps:txbx><wps:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\"/></wps:wsp>";
+        string size = $"cx=\"{Emus(200D)}\" cy=\"{Emus(100D)}\"";
+        string group = Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr>" + box + "</wpg:wgp></a:graphicData></a:graphic>", 200D, 100D);
+        using PdfPigDocument pdf = Render("<w:p><w:r>" + group + "</w:r></w:p>");
+        Assert.Equal(30D, Baseline(pdf, "ONE") - Baseline(pdf, "TWO"), 1);
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text);
+        Assert.Equal(36D + 50D, words["ONE"].Letters[0].StartBaseLine.X, 0);
+        Assert.Equal(36D + 200D, words["TWO"].Letters[2].EndBaseLine.X, 0);
+    }
 }
