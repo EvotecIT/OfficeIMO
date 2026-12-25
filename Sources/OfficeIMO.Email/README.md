@@ -338,7 +338,18 @@ if (report.CanWrite) {
 Ordinary Outlook messages convert to EML under the default policy. The conversation is written as `Thread-Topic` and
 `Thread-Index`, and store bookkeeping such as entry identifiers, sizes and code pages is left out. Follow-up flags,
 reactions, custom properties, hidden Bcc recipients and other values EML can't hold block the conversion, and the
-diagnostic names them.
+diagnostic names them. Outlook contacts, appointments and tasks convert when their vCard or iCalendar part holds the
+data; the diagnostic lists only what that part leaves out.
+
+On a message that was created or read from EML, the same state is reported as a warning and the message is saved. Bcc
+recipients are left out of EML so that the other recipients don't see them, which `EMAIL_BCC_RECIPIENTS_OMITTED` reports
+as information. Set `IncludeBccHeader` to write them.
+
+`Save(stream)` and `ToBytes()` write EML unless `EmailSaveOptions.Format` names another format, also for a message that
+was loaded from MSG. Pass `new EmailSaveOptions { Format = message.Format }` to keep the source format.
+
+`EmailDocument.Load` refuses files that hold no message, such as `.ics`, `.vcf` and mailbox stores, and names the class
+that reads them.
 
 Use `OfficeLossPolicy.Report` only when the application has made an explicit decision to accept a documented
 loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
@@ -371,8 +382,9 @@ For plain Outlook messages, `EMAIL_RECIPIENT_ROLE_NOT_REPRESENTED_IN_EML` report
 and Resource. `EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML` stops the write when an address needed for an EML header
 lacks a resolved SMTP mailbox. Use the resolved address or choose a native output format to retain it.
 
-Regenerating a message with DKIM, DomainKey, or ARC signatures is blocked by default because serialization can
-invalidate those signatures. Set
+Outlook formats have no place where a DKIM, DomainKey, or ARC signature stays valid, so saving as MSG, OFT or TNEF only
+reports it as information. Regenerating EML with these signatures is blocked by default because serialization can
+invalidate them. Set
 `SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures`
 to remove the signature chain from the output, or `PreserveSignatureMarkup` to retain it with an invalidation warning.
 The enum is in the `OfficeIMO` namespace. Neither option verifies signatures or overrides the separate S/MIME loss
@@ -389,7 +401,8 @@ produce warnings. The byte limit applies to decoded attachment bytes before text
 
 Semantic comparison hashes a canonical, versioned projection rather than serialized bytes. The migration profile
 normalizes store identity and serialization details, the strict profile includes representation details, and the
-deduplication profile excludes synchronization and modification state:
+deduplication profile excludes synchronization and modification state, and MIME details such as the charset, so an EML
+message matches its MSG copy. Compare only fingerprints with the same `SchemaVersion`:
 
 ```csharp
 EmailSemanticComparisonReport comparison = EmailSemanticComparer.Compare(source, destination);
@@ -525,6 +538,23 @@ EmailPortableContentExportResult<VCardDocument> cards =
         new EmailPortableContentExportOptions { MaxOutputBytes = 8 * 1024 * 1024 });
 File.WriteAllBytes("contacts.vcf", cards.ToBytes());
 ```
+
+`EmailPortableContentCollection.FromVCards` goes the other way and returns one contact item for every card:
+
+```csharp
+using VCardDocument file = VCardDocument.Load("contacts.vcf");
+OfficeConversionResult<IReadOnlyList<EmailDocument>> contacts = EmailPortableContentCollection.FromVCards(file);
+foreach (EmailDocument contact in contacts.Value) {
+    Console.WriteLine($"{contact.Contact!.DisplayName}: {contact.Contact.Email1.Address}");
+}
+```
+
+Each contact keeps its source card, so EML and vCard output repeat it in full. `contacts.Report` names card properties
+that a contact has no field for. Saving such a contact in an Outlook format needs `OfficeLossPolicy.Report`.
+
+An embedded contact photo is an attachment with `IsContactPhoto` set on the message and `PHOTO` in the vCard. The year
+1604 in `Birthday` or `WeddingAnniversary` means that the year isn't known, as in Apple's cards. It is read from `--MMDD`
+and written with `X-APPLE-OMIT-YEAR`.
 
 `EmailPortableContentCollection.ToCalendars` keeps separate VCALENDAR roots rather than combining timezone,
 UID or METHOD scopes. Collection output has one aggregate byte limit and an item limit. The source byte limit
