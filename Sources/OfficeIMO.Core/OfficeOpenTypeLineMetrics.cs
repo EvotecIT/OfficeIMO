@@ -70,6 +70,30 @@ internal readonly struct OfficeOpenTypeLineMetrics {
         descent = Math.Round(pixels * DescentRatio, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>
+    /// The farthest Word raises or lowers script text of this font: a superscript reaches the top of the text's line and a
+    /// subscript its bottom, where only the subscript keeps the smaller size's own line gap. Word measures the two sizes in whole half points.
+    /// </summary>
+    internal double GetScriptOffsetLimit(double fontSize, double scriptSize, bool superscript) {
+        GetDeviceMetrics(fontSize, LayoutDot, out double ascent, out double descent);
+        GetDeviceMetrics(scriptSize, LayoutDot, out double scriptAscent, out double scriptDescent);
+        double leading = 0D, scriptLeading = 0D;
+        if (EastAsianLeadingRatio > 0D) {
+            leading = (ascent + descent) * EastAsianLeading / 2D;
+            scriptLeading = (scriptAscent + scriptDescent) * EastAsianLeading / 2D;
+        }
+        if (!superscript) return Math.Max(0D, DotsToHalfPoints(descent + leading) - DotsToHalfPoints(scriptDescent + scriptLeading));
+        if (EastAsianLeadingRatio == 0D)
+            leading = Math.Round(Math.Round(fontSize / LayoutDot, MidpointRounding.AwayFromZero) *
+                Math.Max(0D, HorizontalAdvanceRatio - AscentRatio - DescentRatio), MidpointRounding.AwayFromZero);
+        return Math.Max(0D, DotsToHalfPoints(ascent + leading) - DotsToHalfPoints(scriptAscent));
+    }
+
+    // Word lays out for a 600 dpi device.
+    private const double LayoutDot = 72D / 600D;
+
+    private static double DotsToHalfPoints(double dots) => Math.Round(dots * LayoutDot * 2D, MidpointRounding.AwayFromZero) / 2D;
+
     internal static OfficeOpenTypeLineMetrics? TryRead(byte[] data) {
         OfficeOpenTypeReader? reader = OfficeOpenTypeReader.TryCreate(data);
         if (reader == null) return null;
