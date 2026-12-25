@@ -1,3 +1,6 @@
+using System.Text.RegularExpressions;
+using OfficeIMO.ContentSafety;
+
 namespace OfficeIMO.Email;
 
 /// <summary>
@@ -107,7 +110,7 @@ public static class EmailExplainer {
 
     private static void ReportHiddenText(EmailHtmlInspection html, EmailFindingCollector findings) {
         foreach (IGrouping<(string Mechanism, bool IsInstructionLike), EmailHtmlHiddenText> group in html.HiddenText
-            .GroupBy(item => (item.Mechanism, item.IsInstructionLike))) {
+            .GroupBy(item => (item.Mechanism, IsInstructionLike: ReadsLikeInstructions(item)))) {
             EmailHtmlHiddenText first = group.First();
             findings.Add("EMAIL_HTML_HIDDEN_TEXT", EmailExplanationArea.HiddenText,
                 group.Key.IsInstructionLike ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
@@ -120,6 +123,26 @@ public static class EmailExplainer {
                 ("characters", group.Sum(item => (long)item.Length).ToString(CultureInfo.InvariantCulture)),
                 ("occurrences", group.Count().ToString(CultureInfo.InvariantCulture)));
         }
+    }
+
+    // The preview text of password-reset and sign-up mail addresses its reader in words that instructions to a program use too.
+    private static readonly Regex AccountWording = new Regex(
+        @"\byou\W+must\W+(confirm|verify|activate|reset|sign\W+in|log\W+in)\b|\bdo\W+not\W+reveal\W+(this|your)\W+(code|password|pin)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    // How a preview writes characters without a shape of their own, which the detector skips.
+    private static readonly Regex PreviewNotation = new Regex(@"\\u[0-9A-F]{4}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// False when the only evidence the detector found is such account wording. That needs the signals of the whole text, so
+    /// text an inspector could not show in full keeps the detector's answer.
+    /// </summary>
+    private static bool ReadsLikeInstructions(EmailHtmlHiddenText item) {
+        if (!item.IsInstructionLike) return false;
+        if (item.InstructionSignals.Count == 0 ||
+            item.InstructionSignals.Any(signal => signal is not ("instruction-directive" or "concealment-request"))) return true;
+        string text = PreviewNotation.Replace(item.Text, string.Empty);
+        string rest = AccountWording.Replace(text, " ");
+        return rest == text || OfficeContentInstructionDetector.Detect(rest).Count > 0;
     }
 
     private static string? Redact(string? value) => value == null ? null : EmailLinkTarget.Redact(value);
@@ -139,11 +162,13 @@ public static class EmailExplainer {
             EmailDeliveryStatusRecipient? example = delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Failed)
                 ?? delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Delayed)
                 ?? delivery.Recipients.FirstOrDefault();
+            bool fromHeader = report.Source == EmailReportSource.Header;
             findings.Information("EMAIL_REPORT_DELIVERY_STATUS", area, EmailFindingBasis.MessageContent,
-                failed > 0 ? "This is a delivery report. It states that delivery failed for at least one recipient."
+                fromHeader ? "This is a bounce without a delivery report part. A header field names the recipients for which delivery failed."
+                    : failed > 0 ? "This is a delivery report. It states that delivery failed for at least one recipient."
                     : delayed > 0 ? "This is a delivery report. It states that delivery is delayed for at least one recipient."
                     : "This is a delivery report.",
-                "report", ("recipients", delivery.Recipients.Count.ToString(CultureInfo.InvariantCulture)),
+                "report", ("source", fromHeader ? "X-Failed-Recipients" : null), ("recipients", delivery.Recipients.Count.ToString(CultureInfo.InvariantCulture)),
                 ("failed", failed.ToString(CultureInfo.InvariantCulture)), ("delayed", delayed.ToString(CultureInfo.InvariantCulture)),
                 ("recipient", (example?.FinalRecipient ?? example?.OriginalRecipient)?.Value), ("status", example?.Status),
                 ("diagnostic", Redact(example?.DiagnosticCode?.Value)), ("reportedBy", delivery.ReportingMta?.Value));

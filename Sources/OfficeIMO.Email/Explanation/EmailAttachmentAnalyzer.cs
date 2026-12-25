@@ -66,6 +66,7 @@ internal static class EmailAttachmentAnalyzer {
         (string, string?)[] identity = { ("fileName", attachment.FileName), ("declaredType", attachment.ContentType) };
 
         Kind kind = Kind.Unknown;
+        bool isText = false;
         bool encryptedOpenXml = false;
         bool hasContent = false;
         int? macroParts = null;
@@ -86,6 +87,7 @@ internal static class EmailAttachmentAnalyzer {
                     summary.ContentInspected = true;
                     hasContent = prefix.Length > 0;
                     kind = Detect(prefix);
+                    isText = kind == Kind.Unknown && IsReadableText(prefix);
                     summary.DetectedContentType = GetContentType(kind);
                     if (kind is Kind.Gzip or Kind.Rar or Kind.SevenZip or Kind.Cabinet) findings.Gap(Area, NotOpened);
                     // Word also keeps macros in its single-file XML and web page formats, and RTF can hold embedded files.
@@ -101,8 +103,17 @@ internal static class EmailAttachmentAnalyzer {
             }
         }
 
-        bool executableContent = kind is Kind.Executable or Kind.Shortcut or Kind.Script;
-        bool executableName = ExecutableExtensions.Contains(extension);
+        // A script kept as a text file, such as deploy.txt, opens in an editor.
+        bool executableContent = kind is Kind.Executable or Kind.Shortcut ||
+            kind == Kind.Script && !(extension is "txt" or "md" or "log" && !ExecutableTypes.Contains(declared));
+        // An attached message is often named after its subject, such as "Your order at Example.com", and opens as a message.
+        bool isMessage = attachment.EmbeddedDocument != null;
+        if (isMessage) {
+            extensions = Array.Empty<string>();
+            extension = string.Empty;
+        }
+        // ".com" ends many names that are not programs. A DOS program of that kind is machine code, which is not readable text.
+        bool executableName = ExecutableExtensions.Contains(extension) && !(extension == "com" && isText);
         if (executableContent || executableName || ExecutableTypes.Contains(declared)) {
             findings.Warning("EMAIL_ATTACHMENT_EXECUTABLE", Area, EmailFindingBasis.MessageContent,
                 executableContent
@@ -274,6 +285,9 @@ internal static class EmailAttachmentAnalyzer {
         return start.StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase) || start.StartsWith("<html", StringComparison.OrdinalIgnoreCase)
             ? Kind.Html : Kind.Unknown;
     }
+
+    private static bool IsReadableText(byte[] data) =>
+        data.All(value => value >= 0x20 && value != 0x7F || value is (byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'\f');
 
     // Text can start with "MZ" too, so the header it points to must be there, or the first block must be binary.
     private static bool IsPortableExecutable(byte[] data) {

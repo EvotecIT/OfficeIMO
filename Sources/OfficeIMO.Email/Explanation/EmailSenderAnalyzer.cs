@@ -49,6 +49,9 @@ internal static class EmailSenderAnalyzer {
                 "headers/from", ("fields", fromFields.ToString(CultureInfo.InvariantCulture)), ("from", fromAddress));
         }
 
+        // A mailing list that rewrites From names itself there and keeps the author in Reply-To or in the display name.
+        string? list = fromAddress != null && IsListAddress(document.Headers, fromAddress) ? fromAddress : null;
+
         if (fromAddress != null) {
             string domain = EmailHost.Normalize(fromDomain!);
             foreach (string address in replyTo) {
@@ -56,11 +59,14 @@ internal static class EmailSenderAnalyzer {
                 string replyDomain = EmailHost.Normalize(Domain(address)!);
                 bool related = EmailHost.AreRelated(replyDomain, domain);
                 findings.Add("EMAIL_SENDER_REPLY_TO_DIFFERS", Area,
-                    related || EmailHost.ShareParent(replyDomain, domain) ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, EmailFindingBasis.MessageContent,
+                    related || list != null || EmailHost.ShareParent(replyDomain, domain) ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+                    EmailFindingBasis.MessageContent,
                     related
                         ? "Replies go to another address than the author's."
+                        : list != null
+                        ? "Replies go to another domain than the From address. The list fields name that address as a mailing list, which replaces the author's."
                         : "Replies go to an address at another domain than the author's.",
-                    "headers/reply-to", ("from", fromAddress), ("replyTo", address));
+                    "headers/reply-to", ("from", fromAddress), ("replyTo", address), ("mailingList", list));
             }
             if (senderAddress != null && !IsSameMailbox(senderAddress, fromAddress)) {
                 findings.Information("EMAIL_SENDER_SENDER_DIFFERS", Area, EmailFindingBasis.MessageContent,
@@ -88,6 +94,13 @@ internal static class EmailSenderAnalyzer {
             ReturnPath = returnPath
         };
 
+        // Such a list writes the author as "name via list", or also names the author in one of these fields.
+        bool NamesListAuthor(string displayName, string named) =>
+            displayName.IndexOf(" via ", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            replyTo.Any(address => IsSameMailbox(address, named)) ||
+            new[] { "X-Original-From", "X-Original-Sender" }.Any(name => MimeAddressParser.ParseMany(MimeHeaderParser.GetValue(document.Headers, name) ?? string.Empty)
+                .Select(Smtp).Any(address => address != null && IsSameMailbox(address, named)));
+
         bool HasField(string name) => !string.IsNullOrWhiteSpace(MimeHeaderParser.GetValue(document.Headers, name));
 
         void CheckIdentity(EmailAddress? identity, string? address, string field) {
@@ -97,13 +110,42 @@ internal static class EmailSenderAnalyzer {
             }
             string? named = FindAddress(identity.DisplayName);
             if (named != null && address != null && !IsSameMailbox(named, address)) {
-                findings.Warning("EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS", Area, EmailFindingBasis.MessageContent,
-                    "The display name contains an address that is not the real one. Mail programs that show only the name would show the wrong address.",
-                    "headers/" + field, ("displayName", Redact(identity.DisplayName)), ("addressInName", named), ("address", address));
+                bool rewritten = field == "from" && list != null && NamesListAuthor(identity.DisplayName!, named);
+                findings.Add("EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS", Area,
+                    rewritten ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, EmailFindingBasis.MessageContent,
+                    rewritten
+                        ? "The display name contains the author's address, and the list fields name the real address as a mailing list that replaced it."
+                        : "The display name contains an address that is not the real one. Mail programs that show only the name would show the wrong address.",
+                    "headers/" + field, ("displayName", Redact(identity.DisplayName)), ("addressInName", named), ("address", address),
+                    ("mailingList", rewritten ? list : null));
             }
             string? domain = Domain(address);
             if (domain != null) EmailLinkAnalyzer.ReportInternationalHost(EmailHost.Normalize(domain), Area, "headers/" + field, address!, findings);
         }
+    }
+
+    /// <summary>
+    /// True when a list field names this address as the list: List-Post, Mailing-list, or List-Id in its usual form with a dot
+    /// for the "@". The sender can write these fields too, so they only lower a finding.
+    /// </summary>
+    private static bool IsListAddress(IReadOnlyList<EmailHeader> headers, string address) {
+        string? id = MimeHeaderParser.GetValue(headers, "List-Id");
+        if (id != null) {
+            int open = id.LastIndexOf('<');
+            int close = id.LastIndexOf('>');
+            if (open >= 0 && close > open) id = id.Substring(open + 1, close - open - 1);
+            if (id.Trim().Equals(address.Replace('@', '.'), StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        string? post = MimeHeaderParser.GetValue(headers, "List-Post");
+        if (post != null && post.Split(',').Any(entry => {
+            string value = entry.Trim().Trim('<', '>');
+            if (!value.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) return false;
+            int query = value.IndexOf('?');
+            return value.Substring(7, (query < 0 ? value.Length : query) - 7).Equals(address, StringComparison.OrdinalIgnoreCase);
+        })) return true;
+        // Google Groups: "list name@example.org; contact name+owners@example.org"
+        string? list = MimeHeaderParser.GetValue(headers, "Mailing-list");
+        return list != null && list.Split(';')[0].Trim().Equals("list " + address, StringComparison.OrdinalIgnoreCase);
     }
 
     // Outlook keeps the EX address type next to an address it already resolved, so only the value counts.

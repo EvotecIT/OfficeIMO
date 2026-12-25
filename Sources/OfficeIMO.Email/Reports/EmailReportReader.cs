@@ -28,7 +28,7 @@ internal static class EmailReportReader {
                 original = index;
             }
         }
-        if (reportPart == null) return null;
+        if (reportPart == null) return ReadFailedRecipients(document);
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
@@ -58,6 +58,38 @@ internal static class EmailReportReader {
         }
         if (original != null) report.OriginalHeaders = ReadOriginalHeaders(document.Attachments[original.Value], diagnostics, cancellationToken);
         return report;
+    }
+
+    // Exim bounces that predate delivery status notifications name the failed addresses in this field only.
+    private static EmailReport? ReadFailedRecipients(EmailDocument document) {
+        string[] values = MimeHeaderParser.GetValues(document.Headers, "X-Failed-Recipients").ToArray();
+        if (values.Length == 0 || !IsAutomaticBounce(document)) return null;
+        string[] addresses = values.SelectMany(value => MimeAddressParser.ParseMany(value))
+            .Select(address => EmailSmtpAddress.NormalizeValue(address.Address)).Where(address => address != null).Select(address => address!)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxGroups - 1).ToArray();
+        if (addresses.Length == 0) return null;
+
+        EmailReportField[] fields = ToFields(document.Headers.Where(header => header.Name.Equals("X-Failed-Recipients", StringComparison.OrdinalIgnoreCase)));
+        return new EmailReport(EmailReportKind.DeliveryStatus, Array.Empty<EmailDiagnostic>()) {
+            Source = EmailReportSource.Header,
+            Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
+            DeliveryStatus = new EmailDeliveryStatusReport {
+                Recipients = addresses.Select(address => new EmailDeliveryStatusRecipient {
+                    FinalRecipient = new EmailReportTypedValue("rfc822", address),
+                    Action = EmailDeliveryAction.Failed,
+                    Fields = fields
+                }).ToArray()
+            }
+        };
+    }
+
+    // The field alone could be on any message, so the message must also look like one a mail system sent by itself.
+    private static bool IsAutomaticBounce(EmailDocument document) {
+        string? automatic = MimeHeaderParser.GetValue(document.Headers, "Auto-Submitted")?.Trim();
+        if (automatic != null && !automatic.StartsWith("no", StringComparison.OrdinalIgnoreCase)) return true;
+        if (MimeHeaderParser.GetRawValue(document.Headers, "Return-Path")?.Trim() == "<>") return true;
+        string? from = EmailSmtpAddress.SelectPortableEnvelopeAddress(document.From, document.Headers, "From")?.Address;
+        return from != null && from.StartsWith("mailer-daemon@", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryGetKind(string? contentType, out EmailReportKind kind) {

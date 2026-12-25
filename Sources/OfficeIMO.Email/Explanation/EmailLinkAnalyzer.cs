@@ -97,16 +97,21 @@ internal static class EmailLinkAnalyzer {
         }
         EmailLinkTarget? link = EmailLinkTarget.Parse(target);
         if (link == null) return;
-        string? shown = text.Length == 0 ? null : FindOtherHost(text, link.Host);
+        link = EmailLinkWrappers.Unwrap(target, link, out string? wrapper);
+        string? shown = text.Length == 0 ? null : FindOtherHost(text, link.Host, wrapper);
         if (shown != null) {
             Observe("EMAIL_LINK_TEXT_HOST_DIFFERS", shown + "\n" + link.Host,
                 EmailHost.AreRelated(shown, link.Host) || EmailHost.ShareParent(shown, link.Host) ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                 "The visible text of a link names another host than the link opens.",
-                ("text", EmailLinkTarget.Redact(text)), ("textHost", shown), ("target", link.Display), ("host", link.Host));
+                ("text", EmailLinkTarget.Redact(text)), ("textHost", shown), ("target", link.Display), ("host", link.Host), ("wrappedBy", wrapper));
         }
         if (link.Scheme != "mailto" && EmailHost.IsIPAddress(link.Host)) {
-            Observe("EMAIL_LINK_IP_HOST", link.Host, OfficeDiagnosticSeverity.Warning,
-                "A link opens an IP address instead of a named host.", ("target", link.Display), ("host", link.Host));
+            bool internalAddress = EmailHost.IsPrivateNetworkAddress(link.Host);
+            Observe("EMAIL_LINK_IP_HOST", link.Host, internalAddress ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+                internalAddress
+                    ? "A link opens an address of a private network instead of a named host, as links to internal systems do."
+                    : "A link opens an IP address instead of a named host.",
+                ("target", link.Display), ("host", link.Host), ("wrappedBy", wrapper));
         }
         if (link.UserName != null) {
             Observe("EMAIL_LINK_CREDENTIALS", link.UserName + "\n" + link.Host, OfficeDiagnosticSeverity.Warning,
@@ -125,14 +130,18 @@ internal static class EmailLinkAnalyzer {
         }
     }
 
-    /// <summary>Returns the first host the visible text names that is not the target host, with or without "www.".</summary>
-    private static string? FindOtherHost(string text, string targetHost) {
+    /// <summary>
+    /// Returns the first host the visible text names that is not the target host, with or without "www.". Text that names the
+    /// service that wrapped the link is truthful too.
+    /// </summary>
+    private static string? FindOtherHost(string text, string targetHost, string? wrapper) {
         text = EmailLinkTarget.RemoveInvisible(text);
         string target = WithoutWww(targetHost);
         string? related = null;
         foreach (string word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
             string? host = GetVisibleHost(TrimEnd(word.TrimStart(Punctuation)));
-            if (host == null || WithoutWww(host).Equals(target, StringComparison.OrdinalIgnoreCase)) continue;
+            if (host == null || WithoutWww(host).Equals(target, StringComparison.OrdinalIgnoreCase) ||
+                wrapper != null && host.Equals(wrapper, StringComparison.OrdinalIgnoreCase)) continue;
             if (!EmailHost.AreRelated(host, targetHost)) return host;
             related ??= host;
         }
@@ -165,7 +174,10 @@ internal static class EmailLinkAnalyzer {
         int scheme = word.IndexOf("://", StringComparison.Ordinal);
         if (scheme > 0) {
             int start = FindSchemeStart(word, scheme);
-            return EmailLinkTarget.Parse(word.Substring(start))?.Host;
+            string value = word.Substring(start);
+            EmailLinkTarget? named = EmailLinkTarget.Parse(value);
+            // A text that shows a wrapped link in full names its destination.
+            return named == null ? null : EmailLinkWrappers.Unwrap(value, named, out _).Host;
         }
         if (word.IndexOf('.') < 0) return null;
         if (word.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) return EmailLinkTarget.Parse("http://" + word)?.Host;
@@ -177,10 +189,21 @@ internal static class EmailLinkAnalyzer {
         string[] labels = host.Split('.');
         if (labels.Length < 2 || labels.Any(label => label.Length == 0 || !label.All(character => char.IsLetterOrDigit(character) || character == '-'))) return null;
         string ending = labels[labels.Length - 1].ToLowerInvariant();
+        if (end < 0 && JoinsSentences(labels, ending)) return null;
         bool known = HostEndings.Contains(ending) || ending.StartsWith("xn--", StringComparison.Ordinal) ||
             ending.Length == 2 && ending.All(character => character is >= 'a' and <= 'z') && !FileExtensions.Contains(ending);
         // A one-letter name before a country code is an abbreviation more often than a host.
         return known && labels[labels.Length - 2].Length > 1 ? EmailHost.Normalize(host) : null;
+    }
+
+    /// <summary>
+    /// True for text such as "hier.Es", where the space after a full stop is missing: the next word is capitalized and the word
+    /// before is not. Capitalized common endings, as in "paypal.Com", still count as host names.
+    /// </summary>
+    private static bool JoinsSentences(string[] labels, string ending) {
+        string last = labels[labels.Length - 1];
+        return char.IsUpper(last[0]) && last.Skip(1).All(char.IsLower) && char.IsLower(labels[labels.Length - 2][0]) &&
+            ending is not ("com" or "net" or "org" or "edu" or "gov");
     }
 
     private static IEnumerable<string> FindTextLinks(string text) {

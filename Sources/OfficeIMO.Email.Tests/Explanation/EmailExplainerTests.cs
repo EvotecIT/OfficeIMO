@@ -111,6 +111,7 @@ public sealed class EmailExplainerTests {
     [InlineData("ARC-Authentication-Results: i=1; mx.example.org; dkim=pass header.d=example.com", false)]
     [InlineData("ARC-Authentication-Results: i=1; mx.example.org; dkim=pass header.d=news.example.com", true)]
     [InlineData("Authentication-Results: mx.example.org; dkim=pass header.i=@mail.news.example.com", true)]
+    [InlineData("ARC-Authentication-Results: i=1; mx.example.org; dkim=pass header.d=news.example.com\nAuthentication-Results: mx.example.org; dkim=pass header.d=news.example.com", true)]
     public async Task ClaimIsComparedWithTheSignatureItNames(string field, bool conflict) {
         var signer = TestDkimSigner.Ed25519();
         byte[] signed = signer.Sign(Ascii("From: Alice <alice@example.com>\nSubject: Status\n\nBody\n"), "v=1; a=ed25519-sha256; d=news.example.com; s=mail; h=from:subject");
@@ -124,7 +125,7 @@ public sealed class EmailExplainerTests {
 
         string[] codes = Codes(explanation, EmailExplanationArea.Authentication);
         Assert.Contains("EMAIL_AUTH_DKIM_FAILED", codes);
-        Assert.Equal(conflict, codes.Contains("EMAIL_AUTH_CLAIM_CONFLICT"));
+        Assert.Equal(conflict ? 1 : 0, codes.Count(code => code == "EMAIL_AUTH_CLAIM_CONFLICT"));
     }
 
     [Fact]

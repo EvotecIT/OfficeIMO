@@ -223,4 +223,22 @@ public sealed class EmailReportTests {
         Assert.False(EmailReport.TryRead(document, out EmailReport? report));
         Assert.Null(report);
     }
+
+    [Fact]
+    public async Task BounceThatNamesFailuresOnlyInItsHeaderSaysSo() {
+        const string body = "\nThis message was created automatically by mail delivery software.\n";
+        EmailDocument bounce = EmailDocument.Load(Ascii("Return-Path: <>\nFrom: Mail Delivery System <Mailer-Daemon@mx.example.com>\n" +
+            "X-Failed-Recipients: nobody@example.net,\n other@example.net\nAuto-Submitted: auto-replied\n" + body));
+
+        Assert.True(EmailReport.TryRead(bounce, out EmailReport? report));
+        Assert.Equal(EmailReportSource.Header, report!.Source);
+        Assert.Equal(new[] { "nobody@example.net", "other@example.net" }, report.DeliveryStatus!.Recipients.Select(item => item.FinalRecipient!.Value));
+        Assert.All(report.DeliveryStatus.Recipients, item => Assert.Equal(EmailDeliveryAction.Failed, item.Action));
+        Assert.Null(report.DeliveryStatus.ReportingMta);
+        EmailFinding finding = Assert.Single((await EmailExplainer.ExplainAsync(bounce)).Findings, item => item.Area == EmailExplanationArea.Report);
+        Assert.Equal("X-Failed-Recipients", finding.Evidence["source"]);
+
+        // The field on a message a person sent is not a bounce.
+        Assert.False(EmailReport.TryRead(EmailDocument.Load(Ascii("From: olga@example.com\nX-Failed-Recipients: nobody@example.net\n" + body)), out _));
+    }
 }

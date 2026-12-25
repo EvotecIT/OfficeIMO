@@ -1140,7 +1140,8 @@ OfficeIMO.Email.EmailHeader.Value.get -> string!
 OfficeIMO.Email.EmailHeader.Value.set -> void
 OfficeIMO.Email.EmailHeaderFluent
 OfficeIMO.Email.EmailHtmlHiddenText
-OfficeIMO.Email.EmailHtmlHiddenText.EmailHtmlHiddenText(string! mechanism, string! text, int length, string? location, bool isInstructionLike) -> void
+OfficeIMO.Email.EmailHtmlHiddenText.EmailHtmlHiddenText(string! mechanism, string! text, int length, string? location, bool isInstructionLike, System.Collections.Generic.IReadOnlyList<string!>? instructionSignals = null) -> void
+OfficeIMO.Email.EmailHtmlHiddenText.InstructionSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Email.EmailHtmlHiddenText.IsInstructionLike.get -> bool
 OfficeIMO.Email.EmailHtmlHiddenText.Length.get -> int
 OfficeIMO.Email.EmailHtmlHiddenText.Location.get -> string?
@@ -1528,6 +1529,7 @@ OfficeIMO.Email.EmailReport.IsReportContainer.get -> bool
 OfficeIMO.Email.EmailReport.Kind.get -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReport.OriginalHeaders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
 OfficeIMO.Email.EmailReport.OriginalMessageAttachmentIndex.get -> int?
+OfficeIMO.Email.EmailReport.Source.get -> OfficeIMO.Email.EmailReportSource
 OfficeIMO.Email.EmailReportField
 OfficeIMO.Email.EmailReportField.Name.get -> string!
 OfficeIMO.Email.EmailReportField.Value.get -> string!
@@ -1535,6 +1537,9 @@ OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.DeliveryStatus = 0 -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.Disposition = 1 -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.Feedback = 2 -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportSource
+OfficeIMO.Email.EmailReportSource.Header = 1 -> OfficeIMO.Email.EmailReportSource
+OfficeIMO.Email.EmailReportSource.ReportPart = 0 -> OfficeIMO.Email.EmailReportSource
 OfficeIMO.Email.EmailReportTypedValue
 OfficeIMO.Email.EmailReportTypedValue.Type.get -> string?
 OfficeIMO.Email.EmailReportTypedValue.Value.get -> string!
