@@ -95,8 +95,8 @@ public sealed partial class OfficeTrueTypeFont {
     }
 
     /// <summary>Whether a glyph is painted from color artwork rather than its plain outline.</summary>
-    internal bool IsPaintedColorGlyph(int glyphId) =>
-        _colorGlyphs?.HasColorGlyph(glyphId) == true || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, out _);
+    internal bool IsPaintedColorGlyph(int glyphId, CancellationToken cancellationToken = default) =>
+        _colorGlyphs?.HasColorGlyph(glyphId) == true || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
 
     internal bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null || _svgGlyphs != null;
 
@@ -104,18 +104,18 @@ public sealed partial class OfficeTrueTypeFont {
     /// Whether a mapped glyph depends on a color table that cannot be read: its outline is
     /// empty, so painting it as an ordinary glyph would leave a silent blank.
     /// </summary>
-    internal bool ContainsUnpaintableColorGlyph(string text) {
+    internal bool ContainsUnpaintableColorGlyph(string text, CancellationToken cancellationToken = default) {
         if (!_hasUnreadColorTable) return false;
         for (int index = 0; index < text.Length;) {
             int glyph = ReadMappedGlyph(text, ref index, out int scalar);
-            if (!char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0) && IsUnpaintableColorGlyph(glyph)) return true;
+            if (!char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0) && IsUnpaintableColorGlyph(glyph, cancellationToken)) return true;
         }
         return false;
     }
 
     /// <summary>Whether a glyph, such as a shaped ligature, has only unreadable color artwork.</summary>
-    internal bool IsUnpaintableColorGlyph(int glyph) =>
-        _hasUnreadColorTable && glyph > 0 && glyph < _numGlyphs && !IsPaintedColorGlyph(glyph)
+    internal bool IsUnpaintableColorGlyph(int glyph, CancellationToken cancellationToken = default) =>
+        _hasUnreadColorTable && glyph > 0 && glyph < _numGlyphs && !IsPaintedColorGlyph(glyph, cancellationToken)
         && HasEmptyOutline((ushort)glyph);
 
     // The (xMin, yMin) of a glyph's outline bounding box, or null when it has no outline.
@@ -155,7 +155,7 @@ public sealed partial class OfficeTrueTypeFont {
                 glyphs.Add((checked((ushort)glyph), scalar));
             }
         }
-        if (glyphs.Count == 0 || !glyphs.Exists(item => IsPaintedColorGlyph(item.Glyph))) return false;
+        if (glyphs.Count == 0 || !glyphs.Exists(item => IsPaintedColorGlyph(item.Glyph, cancellationToken))) return false;
 
         var glyphIds = new List<int>(glyphs.Count);
         var scalars = new List<int>(glyphs.Count);
@@ -196,7 +196,7 @@ public sealed partial class OfficeTrueTypeFont {
         paintedLayers = new List<OfficeColorGlyphContours>();
         if (!HasPaintedColorGlyphs) return false;
         ShapedTextRun run = CreateShapedTextRun(text, shapingResult, cancellationToken: cancellationToken);
-        if (!Array.Exists(run._glyphs, glyph => IsPaintedColorGlyph(glyph.GlyphId))) return false;
+        if (!Array.Exists(run._glyphs, glyph => IsPaintedColorGlyph(glyph.GlyphId, cancellationToken))) return false;
         return TryGetPositionedColorContours(run._glyphs, run.Direction, x, y, fontSize, palette, foreground, maximumPointCount, cancellationToken, out paintedLayers);
     }
 

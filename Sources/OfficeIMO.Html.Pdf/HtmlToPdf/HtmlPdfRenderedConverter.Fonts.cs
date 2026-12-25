@@ -501,14 +501,14 @@ internal static partial class HtmlPdfRenderedConverter {
     /// can neither select nor use a fallback face.
     /// </summary>
     private static string CollectRenderedTextForFontFallbackSelection(HtmlRenderDocument rendered, RegisteredWebFonts webFonts,
-        out bool runFallbackReachable) {
+        CancellationToken cancellationToken, out bool runFallbackReachable) {
         var text = new System.Text.StringBuilder();
         runFallbackReachable = false;
         foreach (HtmlRenderVisual visual in EnumerateVisuals(rendered.Pages.SelectMany(page => page.Visuals))) {
             if (visual is HtmlRenderText renderedText) {
                 text.Append(renderedText.Text);
                 // Coverage checks may resolve faces and report their failures, so every run keeps its check.
-                if (!IsCoveredByOwnFamily(renderedText, webFonts) && renderedText.Text.Length > 0) runFallbackReachable = true;
+                if (!IsCoveredByOwnFamily(renderedText, webFonts, cancellationToken) && renderedText.Text.Length > 0) runFallbackReachable = true;
             }
             if (visual is HtmlRenderDrawing drawing) {
                 int length = text.Length;
@@ -521,7 +521,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
     // Mirrors the family resolution in AddText: web-font planning first, then the first named
     // family that covers each planned run.
-    private static bool IsCoveredByOwnFamily(HtmlRenderText run, RegisteredWebFonts webFonts) {
+    private static bool IsCoveredByOwnFamily(HtmlRenderText run, RegisteredWebFonts webFonts, CancellationToken cancellationToken) {
         // Emoji sequences, private-use glyphs and colour glyphs take replacement and omission
         // routes that paint substitutes through run fallbacks; keep their selection.
         foreach (char character in run.Text) {
@@ -536,7 +536,7 @@ internal static partial class HtmlPdfRenderedConverter {
             if (webFonts.AllowInstalledFontFaces && !webFonts.Slots.ContainsKey(planned.FamilyName)
                 && NeedsNumericSystemFace(run.FontDescriptor)) return false;
             if (webFonts.Faces.TryResolveFaceForText(planned.Text, planned.FamilyRequest, style, out OfficeFontFace? face)
-                && face?.Program is OfficeTrueTypeFont program && program.ContainsUnpaintableColorGlyph(planned.Text)) return false;
+                && face?.Program is OfficeTrueTypeFont program && program.ContainsUnpaintableColorGlyph(planned.Text, cancellationToken)) return false;
             bool covered = false;
             foreach (string familyName in EnumerateBoundedSystemFamilies(planned.FamilyRequest)) {
                 string request = OfficeFontFamilyParser.Quote(familyName);

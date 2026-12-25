@@ -63,7 +63,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     (simulateBold || simulateItalic || webFonts.TextShapingProvider != null ||
                         face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true } ||
                         !webFonts.Slots.ContainsKey(run.FamilyName))) ||
-                ContainsColorGlyph(face.Program, run.Text) ||
+                ContainsColorGlyph(face.Program, run.Text, cancellationToken) ||
                 // Substitution selects the color glyph of a sequence whose components may be plain.
                 face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true }
                     && OfficeTextElements.ContainsJoinerOrEmojiSequence(run.Text);
@@ -442,7 +442,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
     }
 
-    private static bool ContainsColorGlyph(IOfficeFontProgram program, string text) {
+    private static bool ContainsColorGlyph(IOfficeFontProgram program, string text, CancellationToken cancellationToken) {
         if (program is not IOfficeColorFontProgram colorProgram
             || program is OfficeTrueTypeFont { HasPaintedColorGlyphs: false }) return false;
         for (int index = 0; index < text.Length;) {
@@ -454,7 +454,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 scalar = first;
             }
             if (program.TryGetGlyphMetrics(scalar, out int glyphId, out _) && (colorProgram.HasColorGlyph(glyphId)
-                || program is OfficeTrueTypeFont trueType && trueType.IsPaintedColorGlyph(glyphId))) return true;
+                || program is OfficeTrueTypeFont trueType && trueType.IsPaintedColorGlyph(glyphId, cancellationToken))) return true;
         }
         return false;
     }
