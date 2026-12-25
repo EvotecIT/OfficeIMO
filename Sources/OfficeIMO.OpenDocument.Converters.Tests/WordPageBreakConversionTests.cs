@@ -43,7 +43,7 @@ public sealed class WordPageBreakConversionTests {
         var odt = source.ConvertToOdtWithEvidence(new WordOdtExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Fail }).Value;
         using var restored = odt.ConvertToWordWithEvidence().Value;
         var story = header ? restored.Sections[0].PageSetup.Header.Paragraphs : restored.Paragraphs;
-        Assert.Equal(new[] { "", "Second image description" }, story.SelectMany(item => item.GetPositionedImages()).Select(item => item.Image.AltText).Distinct());
+        Assert.Equal(new[] { "", "Second image description" }, story.SelectMany(item => item.GetPositionedImages()).Select(item => item.Image.AltText));
     }
 
     [Theory]

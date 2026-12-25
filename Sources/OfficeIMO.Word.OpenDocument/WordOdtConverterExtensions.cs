@@ -152,7 +152,7 @@ public static partial class WordOdtConverterExtensions {
         if (runFormatting > 0) report.Add("run-formatting", OdfConversionMappingStatus.Approximated, runFormatting,
             "Shading patterns behind text are written as a plain color.");
         if (tableFormatting > 0) report.Add("table-formatting", OdfConversionMappingStatus.Approximated, tableFormatting,
-            "Tables keep their text, widths, borders and colors, but not vertical text, diagonal borders, spacing between cells or a position beside the text.");
+            "Tables keep their text, widths, borders and colors, but not vertical text, shading patterns, diagonal borders, spacing between cells or a position beside the text.");
         if (imageLayout > 0) report.Add("image-layout", OdfConversionMappingStatus.Approximated, imageLayout,
             "The way text wraps around a picture is not written.");
         int columnBreaks = convertedParagraphs.SelectMany(paragraph => paragraph.Runs)
@@ -628,7 +628,11 @@ public static partial class WordOdtConverterExtensions {
         OfficeXmlNode properties = table.Source!.Node().WChild("tblPr");
         return properties.WChild("tblpPr").Exists || properties.WChild("tblCellSpacing").Exists ||
             table.Rows.SelectMany(row => row.Cells).Select(cell => cell.Source!.Node().WChild("tcPr"))
-                .Any(cell => cell.WChild("textDirection").Exists || cell.WChild("tcBorders").WChild("tl2br").Exists || cell.WChild("tcBorders").WChild("tr2bl").Exists);
+                .Any(cell => cell.WChild("textDirection").Exists || cell.WChild("tcBorders").WChild("tl2br").Exists || cell.WChild("tcBorders").WChild("tr2bl").Exists) ||
+            table.Rows.SelectMany(row => row.Cells).Any(cell => HasPattern(WordRunFormatting.ResolveTableCellShading(cell.Source!))) ||
+            HasPattern(WordRunFormatting.ResolveTableShading(table.Source!));
+
+        static bool HasPattern(OfficeXmlNode shading) => shading.WVal() is { } kind && kind is not ("clear" or "nil" or "solid");
     }
 
     private static int CountHeaderFooterBlocks(WordSectionInfo section) =>

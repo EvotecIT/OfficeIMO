@@ -81,25 +81,35 @@ public static partial class WordOdtConverterExtensions {
             foreach (OfficeXmlNode child in run.Elements()) {
                 if (child.LocalName == "fldChar") {
                     string? type = child.WAttr("fldCharType");
-                    if (type == "begin") open.Push(new OpenField(child.WAttr("fldLock") is "1" or "true" or "on"));
-                    else if (open.Count > 0 && type == "separate") open.Peek().ShowsResult = true;
+                    if (type == "begin") {
+                        foreach (OpenField outer in open) outer.HasOtherContent = true;
+                        open.Push(new OpenField(child.WAttr("fldLock") is "1" or "true" or "on"));
+                    } else if (open.Count > 0 && type == "separate") open.Peek().ShowsResult = true;
                     else if (open.Count > 0 && type == "end") open.Pop();
                 } else if (child.LocalName == "instrText") {
                     if (open.Count > 0 && !open.Peek().ShowsResult) open.Peek().Instruction.Append(child.InnerText);
-                } else if (child.LocalName != "rPr") {
-                    if (open.Count == 1 && open.Peek().ShowsResult && child.LocalName == "t") shown = open.Peek();
-                    else other = true;
+                } else if (open.Count > 0 && open.Peek().ShowsResult && child.LocalName == "t") shown = open.Peek();
+                else if (child.LocalName is not ("rPr" or "lastRenderedPageBreak")) {
+                    other = true;
+                    foreach (OpenField field in open) field.HasOtherContent = true;
                 }
             }
-            if (shown != null && !other) results[run] = shown;
+            if (shown == null) continue;
+            if (other) shown.HasOtherContent = true;
+            results[run] = shown;
         }
         for (int index = 0; index < paragraph.Runs.Count; index++) {
             WordRunInfo run = paragraph.Runs[index];
-            if (run.Source == null || run.IsHyperlink || !results.TryGetValue(run.Source.RunNode(), out OpenField? field) ||
-                !TryMapWordField(field.Instruction.ToString(), field.IsLocked, out OdtFieldKind kind, out string? format)) continue;
+            if (run.Source == null || !results.TryGetValue(run.Source.RunNode(), out OpenField? field)) continue;
+            if (run.IsHyperlink) field.HasOtherContent = true;
             field.Runs.Add(index);
-            field.Text += run.Text;
-            foreach (int member in field.Runs) found[member] = new WordComplexField(field.Runs[0], field.Runs, kind, format, field.Text, field.IsLocked);
+        }
+        // A field whose result holds more than text stays the text and marks that Word shows, in their order.
+        foreach (OpenField field in results.Values.Distinct()) {
+            if (field.HasOtherContent || field.Runs.Count == 0 ||
+                !TryMapWordField(field.Instruction.ToString(), field.IsLocked, out OdtFieldKind kind, out string? format)) continue;
+            var mapped = new WordComplexField(field.Runs[0], field.Runs, kind, format, string.Concat(field.Runs.Select(index => paragraph.Runs[index].Text)), field.IsLocked);
+            foreach (int member in field.Runs) found[member] = mapped;
         }
         return found;
     }
@@ -109,7 +119,7 @@ public static partial class WordOdtConverterExtensions {
         internal System.Text.StringBuilder Instruction { get; } = new();
         internal bool ShowsResult { get; set; }
         internal List<int> Runs { get; } = new();
-        internal string Text { get; set; } = string.Empty;
+        internal bool HasOtherContent { get; set; }
     }
 
     private static bool TryMapOdtField(OdtField field, out WordFieldType type) {

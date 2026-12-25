@@ -53,15 +53,16 @@ public static partial class WordOdtConverterExtensions {
         int rows = Math.Max(1, sourceRows.Count);
         int columns = Math.Max(1, sourceRows.Select(row => row.Cells.Count).DefaultIfEmpty(1).Max());
         WordTable target = container.AddTable(rows, columns);
-        ApplyTableLayout(source, sourceRows, target, columns, available, context);
+        double[]? widths = ApplyTableLayout(source, sourceRows, target, columns, available, context);
         var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
         for (int row = 0; row < sourceRows.Count; row++) {
             IReadOnlyList<OdtTableCell> cells = sourceRows[row].Cells;
             for (int column = 0; column < cells.Count && column < columns; column++) {
                 OdtTableCell cell = cells[column];
                 if (cell.IsCovered) continue;
-                CopyBlocks(cell.Element, OdtWordTarget.For(target.Rows[row].Cells[column], container.AllowsNotes), context,
-                    Math.Max(36D, available * Math.Max(1, cell.ColumnSpan) / columns - 10.8D));
+                double inside = widths == null ? available * Math.Max(1, cell.ColumnSpan) / columns - 10.8D
+                    : widths.Skip(column).Take(Math.Max(1, cell.ColumnSpan)).Sum() - Padding(cell, "left") - Padding(cell, "right");
+                CopyBlocks(cell.Element, OdtWordTarget.For(target.Rows[row].Cells[column], container.AllowsNotes), context, Math.Max(36D, inside));
                 if (cell.RowSpan > 1 || cell.ColumnSpan > 1) merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
             }
         }
@@ -71,6 +72,9 @@ public static partial class WordOdtConverterExtensions {
             target.MergeCells(merge.Row, merge.Column, rowSpan, columnSpan);
         }
         if (IsInHiddenSection(source.Element)) HideContent(target.Node());
+
+        double Padding(OdtTableCell cell, string side) => Math.Max(0D, ReadPoints(context.Styles.Read(cell.Element, OdfStyleFamily.TableCell,
+            OdfNamespaces.Fo + ("padding-" + side), OdfNamespaces.Fo + "padding")) ?? 0D);
     }
 
     private static IEnumerable<WordParagraphInfo> EnumerateTableParagraphs(WordTableInfo table) =>

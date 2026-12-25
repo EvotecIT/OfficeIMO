@@ -111,13 +111,13 @@ public static partial class WordOdtConverterExtensions {
         /// inside the same outer items. Null when they are not known.
         /// </summary>
         private string? ReadOuterNumbers(OdtList native, XElement list, OdtDocument document) {
-            if (!int.TryParse((string?)native.Level?.Attribute(OdfNamespaces.Text + "display-levels"), System.Globalization.NumberStyles.None,
+            if (!int.TryParse((string?)native.Level?.Attribute(OdfNamespaces.Text + "display-levels"), System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int shown) || shown < 2) return null;
             string numbers = string.Empty;
             foreach (XElement outer in OdtList.ContainingLists(list).Skip(1).Take(shown - 1)) {
                 var definition = new OdtList(document, outer);
                 if (string.IsNullOrEmpty((string?)definition.Level?.Attribute(OdfNamespaces.Style + "num-format"))) continue;
-                if (definition.NumberFormat is not { } format || !_lists.TryGetValue(outer, out Sequence? sequence) || sequence.Next is < 1 or > int.MaxValue) return null;
+                if (definition.NumberFormat is not { } format || !_lists.TryGetValue(outer, out Sequence? sequence) || sequence.Next is < 1 or > MaximumWordCounter) return null;
                 string number = WordDocumentTraversal.FormatNumber((int)sequence.Next - 1, MapNumberFormat(format));
                 // A percent sign or a long number would read as a counter of its own.
                 if (number.Length is 0 or > 12) return null;
@@ -125,6 +125,9 @@ public static partial class WordOdtConverterExtensions {
             }
             return numbers;
         }
+
+        // Word counts no further.
+        private const int MaximumWordCounter = 32767;
 
         private static WordNumberFormat MapNumberFormat(OdtNumberFormat? format) => format switch {
             OdtNumberFormat.UpperLetter => WordNumberFormat.UpperLetter,

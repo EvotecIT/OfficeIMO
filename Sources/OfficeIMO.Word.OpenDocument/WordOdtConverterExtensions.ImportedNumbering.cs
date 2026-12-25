@@ -24,7 +24,7 @@ public static partial class WordOdtConverterExtensions {
             if (outline == null) return null;
             var levels = new Dictionary<int, XElement>();
             foreach (XElement level in outline.Elements(OdfNamespaces.Text + "outline-level-style"))
-                if (int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), NumberStyles.None, CultureInfo.InvariantCulture, out int number) &&
+                if (int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) &&
                     number is >= 1 and <= 9 && !levels.ContainsKey(number)) levels.Add(number, level);
             return levels.Values.Any(level => !string.IsNullOrEmpty((string?)level.Attribute(OdfNamespaces.Style + "num-format"))) ? new(context, levels) : null;
         }
@@ -36,6 +36,8 @@ public static partial class WordOdtConverterExtensions {
                 (string?)source.Element.Attribute(OdfNamespaces.Text + "is-list-header") == "true" ||
                 _context.Styles.StyleOf(source)?.Element.Attribute(OdfNamespaces.Style + "list-style-name") is { Value.Length: 0 }) return null;
             _list ??= CreateList(target);
+            if ((string?)source.Element.Attribute(OdfNamespaces.Text + "restart-numbering") is "true" or "1")
+                _context.Report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1, "A heading that restarts its number continues the numbers of the headings before it.");
             WordParagraph heading = _list.AddItem(null, level - 1);
             target.AppendItem(heading);
             return heading;
@@ -48,7 +50,7 @@ public static partial class WordOdtConverterExtensions {
                 level.NumberFormat = MapNumberFormat((string?)definition.Attribute(OdfNamespaces.Style + "num-format"));
                 level.LevelText = (string?)definition.Attribute(OdfNamespaces.Style + "num-prefix") + string.Join(".", CountersOf(level.LevelIndex + 1, definition)) +
                     (string?)definition.Attribute(OdfNamespaces.Style + "num-suffix");
-                if (int.TryParse((string?)definition.Attribute(OdfNamespaces.Text + "start-value"), NumberStyles.None, CultureInfo.InvariantCulture, out int start)) level.StartNumberingValue = start;
+                if (int.TryParse((string?)definition.Attribute(OdfNamespaces.Text + "start-value"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int start) && start >= 0) level.StartNumberingValue = start;
                 ApplyLevelLayout(definition, level);
             }
             return list;
@@ -56,7 +58,7 @@ public static partial class WordOdtConverterExtensions {
 
         // A level shows its own number after those of outer levels, without the levels that have none.
         private IEnumerable<string> CountersOf(int level, XElement definition) {
-            if (!int.TryParse((string?)definition.Attribute(OdfNamespaces.Text + "display-levels"), NumberStyles.None, CultureInfo.InvariantCulture, out int shown)) shown = 1;
+            if (!int.TryParse((string?)definition.Attribute(OdfNamespaces.Text + "display-levels"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int shown) || shown < 1) shown = 1;
             for (int outer = Math.Max(1, level - shown + 1); outer <= level; outer++)
                 if (_levels.TryGetValue(outer, out XElement? other) && !string.IsNullOrEmpty((string?)other.Attribute(OdfNamespaces.Style + "num-format")))
                     yield return "%" + outer.ToString(CultureInfo.InvariantCulture);

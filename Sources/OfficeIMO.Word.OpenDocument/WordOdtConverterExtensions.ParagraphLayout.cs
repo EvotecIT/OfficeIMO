@@ -47,7 +47,7 @@ public static partial class WordOdtConverterExtensions {
         unsupported += ApplyOdtLineSpacing(source.LineSpacing, target);
         if (source.BackgroundColor.HasValue) target.ShadingFillValue = source.BackgroundColor.Value.ToString();
         ApplyPagination(source, target, styles);
-        ApplyParagraphBorders(source, target, styles);
+        ApplyParagraphBorders(source, target, context);
         ApplyTabStops(source, target, context);
         return unsupported;
     }
@@ -63,13 +63,19 @@ public static partial class WordOdtConverterExtensions {
         string? Read(XName name) => styles.Read(source.Element, OdfStyleFamily.Paragraph, name);
     }
 
-    private static void ApplyParagraphBorders(OdtParagraph source, WordParagraph target, OdtStyleReader styles) {
+    private static void ApplyParagraphBorders(OdtParagraph source, WordParagraph target, OdtImportContext context) {
+        OdtStyleReader styles = context.Styles;
         XNamespace fo = OdfNamespaces.Fo;
         OfficeXmlNode borders = default;
         foreach (string side in new[] { "top", "left", "bottom", "right" }) {
-            if (OdfBorder.Parse(styles.Read(source.Element, OdfStyleFamily.Paragraph, fo + ("border-" + side), fo + "border")) is not { } border || border.Width.ToPoints() <= 0D) continue;
+            if (OdfBorder.Parse(styles.Read(source.Element, OdfStyleFamily.Paragraph, fo + ("border-" + side), fo + "border")) is not { } border) continue;
+            // A side without a line only needs to be stated when the paragraph's Word style has one.
+            bool hidden = border.Width.ToPoints() <= 0D;
+            if (hidden && !context.PropertiesOfStyle(target.StyleId).WChild("pBdr").WChild(side).Exists) continue;
             if (borders.IsNone) borders = WordXmlEdits.ReplaceChild(target.ParagraphNode.GetOrPrependChild(WordXml.W, "pPr"), "pBdr", WPPrView.Order);
-            WriteWordBorder(borders.Append(borders.CreateElement(WordXml.W, side)), border,
+            OfficeXmlNode line = borders.Append(borders.CreateElement(WordXml.W, side));
+            if (hidden) line.SetAttribute(WordXml.W, "val", "nil");
+            else WriteWordBorder(line, border,
                 ReadPoints(styles.Read(source.Element, OdfStyleFamily.Paragraph, fo + ("padding-" + side), fo + "padding")) ?? 0D);
         }
     }
@@ -80,7 +86,8 @@ public static partial class WordOdtConverterExtensions {
         XElement? stops = styles.PropertiesOf(source.Element, OdfStyleFamily.Paragraph).Select(properties => properties.Element(style + "tab-stops")).FirstOrDefault(found => found != null);
         if (stops == null) return;
         // An ODT style replaces the stops of the style it is based on, while Word adds them up.
-        var inherited = new HashSet<int>(context.TabsOfStyle(target.StyleId));
+        var inherited = new HashSet<int>(context.PropertiesOfStyle(target.StyleId).WChild("tabs").WElements("tab").Where(tab => tab.WVal() != "clear")
+            .Select(tab => tab.WInt32("pos")).Where(position => position.HasValue).Select(position => position!.Value));
         double indent = styles.TabsFromIndent && source.IndentStartValue?.TryToPoints(out double left) == true ? left : 0D;
         foreach (XElement stop in stops.Elements(style + "tab-stop").Take(64)) {
             if (ReadPoints((string?)stop.Attribute(style + "position")) is not double position) continue;

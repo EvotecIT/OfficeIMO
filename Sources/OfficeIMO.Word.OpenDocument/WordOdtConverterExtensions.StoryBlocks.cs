@@ -21,17 +21,14 @@ public static partial class WordOdtConverterExtensions {
         /// <summary>The width between the page margins, in points.</summary>
         internal double TextWidth { get; init; } = 468D;
         internal OdtOutlineNumbering? Outline { get; set; }
-        private readonly Dictionary<string, int[]> _styleTabs = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, OfficeXmlNode> _styleProperties = new(StringComparer.Ordinal);
 
-        /// <summary>Where the tab stops of a Word paragraph style are, in twips.</summary>
-        internal int[] TabsOfStyle(string? styleId) {
-            if (string.IsNullOrEmpty(styleId)) return Array.Empty<int>();
-            if (!_styleTabs.TryGetValue(styleId!, out int[]? tabs)) {
-                tabs = FindStyleNode(Target, styleId!).WChild("pPr").WChild("tabs").WElements("tab").Where(tab => tab.WVal() != "clear")
-                    .Select(tab => tab.WInt32("pos")).Where(position => position.HasValue).Select(position => position!.Value).ToArray();
-                _styleTabs.Add(styleId!, tabs);
-            }
-            return tabs;
+        /// <summary>What a Word paragraph style itself states for its paragraphs.</summary>
+        internal OfficeXmlNode PropertiesOfStyle(string? styleId) {
+            if (string.IsNullOrEmpty(styleId)) return default;
+            if (!_styleProperties.TryGetValue(styleId!, out OfficeXmlNode properties))
+                _styleProperties.Add(styleId!, properties = FindStyleNode(Target, styleId!).WChild("pPr"));
+            return properties;
         }
         internal OdtWordExportOptions Options { get; } = options;
         internal CultureInfo TextCaseCulture { get; } = textCaseCulture;

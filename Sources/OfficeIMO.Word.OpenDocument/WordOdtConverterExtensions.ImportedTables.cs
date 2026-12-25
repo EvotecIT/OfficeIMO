@@ -10,14 +10,15 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
     /// <summary>Gives a Word table the sizes, borders, fills and margins of an ODT table, before its cells are merged.</summary>
-    private static void ApplyTableLayout(OdtTable source, IReadOnlyList<OdtTableRow> sourceRows, WordTable target, int columns, double available, OdtImportContext context) {
+    /// <returns>The width of each column in points, or null when Word lays the table out.</returns>
+    private static double[]? ApplyTableLayout(OdtTable source, IReadOnlyList<OdtTableRow> sourceRows, WordTable target, int columns, double available, OdtImportContext context) {
         const int W = WordXml.W;
         XNamespace fo = OdfNamespaces.Fo, style = OdfNamespaces.Style, table = OdfNamespaces.Table;
         OdtStyleReader styles = context.Styles;
         // A table without any style keeps Word's plain grid, which is easier to read than no lines at all.
         bool styled = source.Element.Attribute(table + "style-name") != null ||
-            source.Element.Descendants(table + "table-cell").Any(cell => cell.Attribute(table + "style-name") != null);
-        if (!styled) return;
+            sourceRows.SelectMany(row => row.Cells).Any(cell => cell.Element.Attribute(table + "style-name") != null);
+        if (!styled) return null;
         target.Style = WordTableStyle.TableNormal;
         OfficeXmlNode properties = target.Node().GetOrPrependChild(W, "tblPr");
 
@@ -25,8 +26,8 @@ public static partial class WordOdtConverterExtensions {
         string? align = Table(table + "align"), relative = Table(style + "rel-width");
         double? width = ReadPoints(Table(style + "width"));
         bool fills = align is null or "margins";
-        double total = fills || width is null or <= 0D ? available - left - right : width.Value;
-        double[] widths = ReadColumnWidths(source.Element, columns, Math.Max(36D, total), context, out bool stated);
+        double total = fills || width is null or <= 0D ? Math.Max(36D, available - left - right) : width.Value;
+        double[] widths = ReadColumnWidths(source.Element, columns, total, context, out bool stated);
         if (stated || width > 0D) {
             if (!fills && width is null) total = widths.Sum();
             else {
@@ -79,6 +80,7 @@ public static partial class WordOdtConverterExtensions {
                         stated || width > 0D ? widths.Skip(column).Take(span).Sum() : null, piece > 0, piece < pieces - 1, context);
             }
         }
+        return widths;
 
         string? Table(XName name) => styles.Read(source.Element, OdfStyleFamily.Table, name);
     }

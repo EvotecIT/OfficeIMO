@@ -359,7 +359,7 @@ namespace OfficeIMO.Word {
 
                 var images = run.GetPositionedImages().Select(positionedImage =>
                     new WordPositionedImageSnapshot(positionedImage.Offset,
-                        BuildInlineImageSnapshot(positionedImage.Image, expansionContext.IncludeImageBytes))).ToArray();
+                        BuildInlineImageSnapshot(positionedImage.Image, expansionContext))).ToArray();
                 OfficeColor? authoredColor = run.Color;
                 return new WordRunInfo {
                     Source = expansionContext.KeepSource ? run : null,
@@ -489,18 +489,18 @@ namespace OfficeIMO.Word {
             return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordShadingPattern pattern), pattern, token);
         }
 
-        private static WordInlineImageInfo BuildInlineImageSnapshot(WordImage image, bool includeImageBytes) => new WordInlineImageInfo {
+        private static WordInlineImageInfo BuildInlineImageSnapshot(WordImage image, InspectionExpansionContext context) => new WordInlineImageInfo {
             FilePath = string.IsNullOrWhiteSpace(image.FilePath) ? null : image.FilePath,
             FileName = image.FileName,
             ContentType = ResolveImageContentType(image),
-            Bytes = !includeImageBytes || !image.HasContent ? null : image.ToBytes(),
+            Bytes = !context.IncludeImageBytes || !image.HasContent ? null : image.ToBytes(),
             AltText = image.AltText,
             AltTextTitle = image.AltTextTitle,
             Width = image.Width,
             Height = image.Height,
             IsInline = image.WrapText == WordTextWrapping.InLineWithText,
             WrapText = image.WrapText?.ToString(),
-            Source = image,
+            Source = context.KeepSource ? image : null,
         };
 
         private IReadOnlyDictionary<string, string?> BuildParagraphStyleNameLookup() {

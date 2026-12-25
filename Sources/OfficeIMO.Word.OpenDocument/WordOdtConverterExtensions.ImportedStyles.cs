@@ -122,8 +122,10 @@ public static partial class WordOdtConverterExtensions {
         }
         if (!context.WordStyles.TryGetValue(display, out string? styleId)) {
             string? builtIn = WordBuiltInStyleNames.GetId(display);
-            // A paragraph that is no heading must not look like one in Word's outline.
-            if (WordBuiltInStyleNames.GetHeadingLevel(builtIn) > 0) {
+            // A paragraph that is no heading must not look like one in Word's outline, and Word uses some names for tables
+            // or for text. Its own Normal applies to all text, which here a style named Standard does.
+            if (WordBuiltInStyleNames.GetHeadingLevel(builtIn) > 0 || builtIn != null && WordBuiltInStyleNames.GetStyleType(builtIn) != "paragraph" ||
+                builtIn == "Normal" && context.Document.Styles.Find(OdfStyleFamily.Paragraph, "Standard") != null) {
                 builtIn = null;
                 display += " Text";
             }

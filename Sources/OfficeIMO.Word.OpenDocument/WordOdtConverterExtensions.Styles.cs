@@ -54,7 +54,7 @@ public static partial class WordOdtConverterExtensions {
                 }
                 string display = DisplayName(style, id);
                 string name = EncodeName(display);
-                while (!_names.Add(name)) name += "_";
+                while (!_names.Add(name) || _target.Styles.Find(OdfStyleFamily.Paragraph, name) != null) name += "_";
                 OdfStyle written = _target.Styles.CreateNamed(name, OdfStyleFamily.Paragraph, parent?.Name);
                 if (name != display) written.Element.SetAttributeValue(OdfNamespaces.Style + "display-name", display);
                 ParagraphState inherited = parent?.Paragraph ?? Defaults, state = inherited.Copy();
@@ -105,6 +105,11 @@ public static partial class WordOdtConverterExtensions {
                 if (table.Length > 0) WriteParagraph(definition.WChild("pPr"), style, state);
                 if (tableText.Length > 0) WriteRun(definition.WChild("rPr"), style);
             }
+            // The table style and the paragraph style turn these on and off together.
+            if (tableText.Length > 0) foreach (string toggle in Toggles)
+                if (tableText.Select(item => item.WChild(toggle).OnOff()).LastOrDefault(value => value.HasValue) is bool first &&
+                    WordRunFormatting.GetStyleChain(_styles, source.StyleId, "paragraph").Select(item => item.WChild("rPr").WChild(toggle).OnOff()).FirstOrDefault(value => value.HasValue) is bool second)
+                    SetToggle(style, toggle, first ^ second);
             if (source.NumberingLevel is { } level && (direct.WChild("numPr").Exists || named?.HasIndent != true)) {
                 if (level.LeftIndentTwips is int left) SetIndent(style, state, "margin-left", left / 20D);
                 if (level.HangingIndentTwips is int hanging) SetIndent(style, state, "text-indent", -hanging / 20D);
@@ -153,16 +158,38 @@ public static partial class WordOdtConverterExtensions {
                 foreach (OfficeXmlNode style in WordRunFormatting.GetStyleChain(_styles, characterStyle, "character").Reverse()) WriteRun(style.WChild("rPr"), target);
                 // Two styles that both ask for one of these cancel each other out.
                 WordEffectiveFormatting effective = run.EffectiveFormatting;
-                if (target.Bold == true && !effective.Bold) target.Bold = false;
-                if (target.Italic == true && !effective.Italic) target.Italic = false;
-                if (target.NativeLineThroughStyle is { } line && line != OdfTextDecorationStyle.None && !effective.Strikethrough) {
-                    target.NativeLineThroughStyle = OdfTextDecorationStyle.None;
-                    target.NativeLineThroughType = OdfTextDecorationType.None;
-                }
-                if (target.TextCase == OfficeTextCase.Uppercase && effective.Capitalization != OfficeCapitalization.AllCaps) target.TextCase = OfficeTextCase.None;
-                if (target.SmallCaps == true && effective.Capitalization == OfficeCapitalization.None) target.SmallCaps = false;
+                if (target.Bold == true && !effective.Bold) SetToggle(target, "b", false);
+                if (target.Italic == true && !effective.Italic) SetToggle(target, "i", false);
+                if (target.NativeLineThroughStyle is { } line && line != OdfTextDecorationStyle.None && !effective.Strikethrough) SetToggle(target, "strike", false);
+                if (target.TextCase == OfficeTextCase.Uppercase && effective.Capitalization != OfficeCapitalization.AllCaps) SetToggle(target, "caps", false);
+                if (target.SmallCaps == true && effective.Capitalization == OfficeCapitalization.None) SetToggle(target, "smallCaps", false);
             }
             WriteRun(direct, target);
+        }
+
+        private static readonly string[] Toggles = { "b", "i", "strike", "caps", "smallCaps" };
+
+        private static void SetToggle(OdfStyle target, string name, bool on) {
+            switch (name) {
+                case "b":
+                    target.Bold = on;
+                    target.SetProperty(Text, OdfNamespaces.Style + "font-weight-asian", on ? "bold" : "normal");
+                    break;
+                case "i":
+                    target.Italic = on;
+                    target.SetProperty(Text, OdfNamespaces.Style + "font-style-asian", on ? "italic" : "normal");
+                    break;
+                case "strike":
+                    target.NativeLineThroughStyle = on ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
+                    target.NativeLineThroughType = on ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
+                    break;
+                case "caps":
+                    target.TextCase = on ? OfficeTextCase.Uppercase : OfficeTextCase.None;
+                    break;
+                default:
+                    target.SetProperty(Text, OdfNamespaces.Fo + "font-variant", on ? "small-caps" : "normal");
+                    break;
+            }
         }
 
         private void WriteParagraph(OfficeXmlNode properties, OdfStyle target, ParagraphState state) {
@@ -172,7 +199,10 @@ public static partial class WordOdtConverterExtensions {
                 state.RightToLeft = rightToLeft.Value;
                 target.WritingMode = rightToLeft.Value ? "rl-tb" : "lr-tb";
             }
-            string? alignment = properties.WChild("jc").WVal() switch {
+            // Word's left and right swap with the direction, so a new direction also turns the alignment that a style gave.
+            string? justification = properties.WChild("jc").WVal() ?? (rightToLeft.HasValue ? state.Justification : null);
+            state.Justification = justification ?? state.Justification;
+            string? alignment = justification switch {
                 null => null,
                 "left" => state.RightToLeft ? "right" : "left",
                 "right" => state.RightToLeft ? "left" : "right",
@@ -366,8 +396,9 @@ public static partial class WordOdtConverterExtensions {
             internal SortedDictionary<double, (string Kind, string? Leader)> Tabs { get; private set; } = new();
             internal double Left { get; set; }
             internal bool RightToLeft { get; set; }
+            internal string? Justification { get; set; }
 
-            internal ParagraphState Copy() => new() { Tabs = new SortedDictionary<double, (string Kind, string? Leader)>(Tabs), Left = Left, RightToLeft = RightToLeft };
+            internal ParagraphState Copy() => new() { Tabs = new SortedDictionary<double, (string Kind, string? Leader)>(Tabs), Left = Left, RightToLeft = RightToLeft, Justification = Justification };
             internal bool HasTabsOf(ParagraphState other) => Tabs.Count == other.Tabs.Count && (Tabs.Count == 0 || Left == other.Left && Tabs.SequenceEqual(other.Tabs));
         }
     }

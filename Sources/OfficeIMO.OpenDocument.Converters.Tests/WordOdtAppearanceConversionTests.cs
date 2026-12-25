@@ -132,6 +132,76 @@ public sealed class WordOdtAppearanceConversionTests {
     }
 
     [Fact]
+    public void AFieldResultWithATabKeepsItsOrder() {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph().Edit(xml => xml.Append(
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin, FieldLock = true }),
+            new W.Run(new W.FieldCode(" PAGE ")),
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+            new W.Run(new W.Text("1")), new W.Run(new W.TabChar()), new W.Run(new W.Text("2")),
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
+
+        OdfConversionResult<OdtDocument> result = source.ConvertToOdtWithEvidence();
+
+        Assert.Equal("1\t2", Assert.Single(result.Value.Paragraphs).Text);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "fields" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+    }
+
+    [Fact]
+    public void WordStyleRulesThatOdfLacksAreResolved() {
+        using var stream = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
+            source.AddParagraph("Turned");
+            source.Save(stream);
+        }
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            W.Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+            styles.Append(new W.Style(new W.StyleName { Val = "Bold Table" }, new W.StyleRunProperties(new W.Bold())) { Type = W.StyleValues.Table, StyleId = "BoldTable", CustomStyle = true });
+            styles.Append(new W.Style(new W.StyleName { Val = "Strong Line" }, new W.StyleRunProperties(new W.Bold())) { Type = W.StyleValues.Paragraph, StyleId = "StrongLine", CustomStyle = true });
+            styles.Append(new W.Style(new W.StyleName { Val = "From Right" }, new W.StyleParagraphProperties(new W.BiDi(), new W.Justification { Val = W.JustificationValues.Left })) { Type = W.StyleValues.Paragraph, StyleId = "FromRight", CustomStyle = true });
+            W.Body body = package.MainDocumentPart.Document!.Body!;
+            body.Descendants<W.TableStyle>().Single().Val = "BoldTable";
+            Find("Cell").ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "StrongLine" });
+            Find("Turned").ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "FromRight" }, new W.BiDi { Val = false });
+
+            W.Paragraph Find(string text) => body.Descendants<W.Paragraph>().Single(paragraph => paragraph.InnerText == text);
+        }
+        stream.Position = 0;
+        using WordDocument loaded = WordDocument.Load(stream);
+
+        OdtDocument odt = loaded.ConvertToOdtWithEvidence().Value;
+
+        // Bold in the table style and in the paragraph style is not bold in Word.
+        XDocument content = odt.Package.GetXml("content.xml");
+        string? cell = (string?)content.Descendants(Table + "table-cell").Elements(Text + "p").Single().Attribute(Text + "style-name");
+        Assert.Equal("normal", (string?)content.Descendants(Style + "style").Single(style => (string?)style.Attribute(Style + "name") == cell)
+            .Element(Style + "text-properties")?.Attribute(Fo + "font-weight"));
+        Assert.Equal(OfficeAlignment.Left, odt.Paragraphs.Single(paragraph => paragraph.Text == "Turned").Alignment);
+    }
+
+    [Fact]
+    public void AnOdtStyleCanTurnOffWhatItsParentShows() {
+        OdtDocument source = OdtDocument.Create();
+        source.Styles.CreateNamed("Standard", OdfStyleFamily.Paragraph);
+        source.Styles.CreateNamed("Normal", OdfStyleFamily.Paragraph).GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "border", "1pt solid #ff0000");
+        OdfStyle open = source.Styles.CreateAutomatic(OdfStyleFamily.Paragraph, "P", "Normal");
+        open.GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "border", "none");
+        source.AddParagraph("Framed").StyleName = "Normal";
+        source.AddParagraph("Open").StyleName = open.Name;
+        source.AddParagraph("Plain");
+
+        using WordDocument target = source.ConvertToWordWithEvidence().Value;
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(target.ToBytes()), false);
+
+        W.Paragraph[] paragraphs = package.MainDocumentPart!.Document!.Descendants<W.Paragraph>().ToArray();
+        Assert.All(paragraphs.Single(paragraph => paragraph.InnerText == "Open").Descendants<W.ParagraphBorders>().Single().Elements<W.BorderType>(),
+            border => Assert.Equal(W.BorderValues.Nil, border.Val!.Value));
+        // Text without a style does not take the frame of a style that is only called Normal.
+        Assert.Empty(package.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<W.Style>().Single(style => style.StyleId == "Normal").Descendants<W.ParagraphBorders>());
+    }
+
+    [Fact]
     public void StrikethroughAndCapitalsOfTwoStylesCancelEachOtherInOdt() {
         using var stream = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
