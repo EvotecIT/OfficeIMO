@@ -34,6 +34,13 @@ public static partial class PowerPointOdpConverterExtensions {
         }
     }
 
+    /// <summary>Hides what was written for a member of a hidden group, because PowerPoint gets the members without the group.</summary>
+    private static void HideOdpGroupMembers(OdpShape source, PowerPointSlide target, int firstShape) {
+        if (!source.Element.Ancestors(OdfNamespaces.Draw + "g").Any(static group =>
+            (string?)group.Attribute(OdfNamespaces.Presentation + "visibility") == "hidden")) return;
+        foreach (PowerPointShape shape in target.Shapes.Skip(firstShape)) shape.Hidden = true;
+    }
+
     /// <summary>The paragraphs of a shape or cell, those in its lists included, without comments and the content of other paragraphs.</summary>
     private static List<OdpParagraph> ReadOdpParagraphs(OdpDocument source, XElement owner) => owner.Descendants()
         .Where(element => IsOdpParagraph(element) && !element.Ancestors().TakeWhile(ancestor => ancestor != owner)

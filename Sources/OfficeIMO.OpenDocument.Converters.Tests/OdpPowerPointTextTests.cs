@@ -43,11 +43,15 @@ public sealed class OdpPowerPointTextTests {
         using PowerPointDocument target = Convert(string.Empty, string.Empty,
             "<draw:line presentation:visibility=\"hidden\" svg:x1=\"1cm\" svg:y1=\"1cm\" svg:x2=\"9cm\" svg:y2=\"1cm\"><text:p>Secret</text:p></draw:line>" +
             "<draw:frame presentation:visibility=\"hidden\" " + Box + "><draw:object><math:math><math:mi>x</math:mi></math:math></draw:object></draw:frame>" +
+            "<draw:frame " + Box + "><draw:object><office:document><office:body><office:chart><chart:chart><chart:title><text:p>Sales</text:p></chart:title></chart:chart></office:chart></office:body></office:document></draw:object>" +
+            "<draw:image draw:mime-type=\"image/png\"><office:binary-data>AAAA</office:binary-data></draw:image></draw:frame>" +
+            "<draw:g presentation:visibility=\"hidden\"><draw:rect " + Box + "><text:p>Member</text:p></draw:rect></draw:g>" +
             "<draw:rect " + Box + "><text:p>Slide <text:page-number>9</text:page-number></text:p></draw:rect>" +
+            "<draw:rect " + Box + "><text:p><text:page-number/></text:p></draw:rect>" +
             "<office:annotation><dc:creator>" + new string('n', 60) + "</dc:creator><dc:date>2026-01-02T03:04:05</dc:date><text:p>" + new string('t', 32001) + "</text:p></office:annotation>", out OdfConversionReport report);
         PowerPointSlide slide = target.Slides.Single();
 
-        Assert.Equal(new[] { ("Secret", true), ("x", true), ("Slide 1", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
+        Assert.Equal(new[] { ("Secret", true), ("x", true), ("Sales", false), ("Member", true), ("Slide 1", false), ("1", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
         PowerPointClassicComment comment = Assert.Single(slide.ClassicComments);
         Assert.Equal((32000, 52), (comment.Text.Length, comment.Author.Name.Length));
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "annotations" && mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -77,7 +81,7 @@ public sealed class OdpPowerPointTextTests {
         string file = "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" " +
             "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
-            "xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
+            "xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
             "office:mimetype=\"application/vnd.oasis.opendocument.presentation\"><office:automatic-styles>" + styles +
             "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"28cm\" fo:page-height=\"21cm\"/></style:page-layout></office:automatic-styles>" +
             "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\">" + master + "</style:master-page></office:master-styles>" +
