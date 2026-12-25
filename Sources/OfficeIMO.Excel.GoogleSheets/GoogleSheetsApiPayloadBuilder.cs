@@ -110,9 +110,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
                                 Range = new GoogleSheetsApiGridRangePayload {
                                     SheetId = validationSheetId,
                                     StartRowIndex = validation.StartRowIndex,
-                                    EndRowIndex = validation.EndRowIndexExclusive,
+                                    EndRowIndex = EndRowIndex(validation.EndRowIndexExclusive),
                                     StartColumnIndex = validation.StartColumnIndex,
-                                    EndColumnIndex = validation.EndColumnIndexExclusive,
+                                    EndColumnIndex = EndColumnIndex(validation.EndColumnIndexExclusive),
                                 },
                                 Rule = BuildDataValidationRule(validation.Rule)!,
                             }
@@ -128,9 +128,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
                                 Range = new GoogleSheetsApiGridRangePayload {
                                     SheetId = mergeSheetId,
                                     StartRowIndex = merge.StartRowIndex,
-                                    EndRowIndex = merge.EndRowIndexExclusive,
+                                    EndRowIndex = EndRowIndex(merge.EndRowIndexExclusive),
                                     StartColumnIndex = merge.StartColumnIndex,
-                                    EndColumnIndex = merge.EndColumnIndexExclusive,
+                                    EndColumnIndex = EndColumnIndex(merge.EndColumnIndexExclusive),
                                 },
                                 MergeType = "MERGE_ALL",
                             }
