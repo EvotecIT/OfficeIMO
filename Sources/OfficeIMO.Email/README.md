@@ -807,7 +807,7 @@ The result serializes with `System.Text.Json`.
 A mailing list that replaces the author in `From` lowers the reply and display name findings to information when the list
 fields name the `From` address as the list. Senders can write those fields, so the findings stay listed. Attached messages
 are named after their subject, so a `.com` name, which also ends domain names, counts as a program only when the content
-is not readable text or a document extension precedes it, as in `invoice.pdf.com`. Every other program extension counts
+is not UTF-8 or ASCII text or a document extension precedes it, as in `invoice.pdf.com`. Every other program extension counts
 whatever type the message declares, and a script saved as `.txt`, `.md` or `.log` is a text file.
 
 Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target

@@ -238,6 +238,12 @@ public sealed class EmailReportTests {
         EmailFinding finding = Assert.Single((await EmailExplainer.ExplainAsync(bounce)).Findings, item => item.Area == EmailExplanationArea.Report);
         Assert.Equal("X-Failed-Recipients", finding.Evidence["source"]);
 
+        // More recipients than are read must not look like the whole list.
+        string many = string.Join(",\n ", Enumerable.Range(1, 10001).Select(index => "r" + index + "@example.net"));
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nX-Failed-Recipients: " + many + "\n" + body)), out EmailReport? cut));
+        Assert.Equal(10000, cut!.DeliveryStatus!.Recipients.Count);
+        Assert.Equal("EMAIL_REPORT_TRUNCATED", Assert.Single(cut.Diagnostics).Code);
+
         // The field on a message a person sent is not a bounce.
         Assert.False(EmailReport.TryRead(EmailDocument.Load(Ascii("From: olga@example.com\nX-Failed-Recipients: nobody@example.net\n" + body)), out _));
     }

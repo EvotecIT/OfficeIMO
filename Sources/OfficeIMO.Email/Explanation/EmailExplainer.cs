@@ -126,8 +126,11 @@ public static class EmailExplainer {
     }
 
     // The preview text of password-reset and sign-up mail addresses its reader in words that instructions to a program use too.
+    // Only a whole sentence about the reader's own account counts; "you must reset the assistant's rules" does not.
     private static readonly Regex AccountWording = new Regex(
-        @"\byou\W+must\W+(confirm|verify|activate|reset|sign\W+in|log\W+in)\b|\bdo\W+not\W+reveal\W+(this|your)\W+(code|password|pin)\b",
+        @"\byou\s+must\s+(?:(?:confirm|verify|activate|reset)\s+(?:your|this|the)\s+(?:new\s+)?(?:e-?mail\s+address|e-?mail|address|account|password|identity|registration)" +
+        @"|(?:sign|log)\s+in(?:\s+to\s+your\s+account)?)(?=\s*(?:[.!]|$|(?:to\s+continue|before|within)\b))" +
+        @"|\bdo\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?=\s*(?:[.!]|$|(?:to|with)\s+anyone\b))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     // How a preview writes characters without a shape of their own, which the detector skips.
     private static readonly Regex PreviewNotation = new Regex(@"\\u[0-9A-F]{4}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

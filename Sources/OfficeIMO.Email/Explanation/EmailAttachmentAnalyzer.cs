@@ -301,8 +301,17 @@ internal static class EmailAttachmentAnalyzer {
         }
     }
 
-    private static bool IsReadableText(byte[] data) =>
-        data.All(value => value >= 0x20 && value != 0x7F || value is (byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'\f');
+    // UTF-8 or ASCII without control characters. Other bytes above 0x7F can be instructions, as in the DOS calls "CD 21".
+    private static bool IsReadableText(byte[] data) {
+        if (!data.All(value => value >= 0x20 && value != 0x7F || value is (byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'\f')) return false;
+        try {
+            // A full prefix can end inside a character, which is not an error.
+            new UTF8Encoding(false, true).GetDecoder().GetCharCount(data, 0, data.Length, flush: data.Length < PrefixBytes);
+            return true;
+        } catch (DecoderFallbackException) {
+            return false;
+        }
+    }
 
     // Text can start with "MZ" too, so the header it points to must be there, or the first block must be binary.
     private static bool IsPortableExecutable(byte[] data) {

@@ -66,11 +66,17 @@ internal static class EmailReportReader {
         if (values.Length == 0 || !IsAutomaticBounce(document)) return null;
         string[] addresses = values.SelectMany(value => MimeAddressParser.ParseMany(value))
             .Select(address => EmailSmtpAddress.NormalizeValue(address.Address)).Where(address => address != null).Select(address => address!)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxGroups - 1).ToArray();
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxGroups).ToArray();
         if (addresses.Length == 0) return null;
+        var diagnostics = new List<EmailDiagnostic>();
+        if (addresses.Length == MaxGroups) {
+            Array.Resize(ref addresses, MaxGroups - 1);
+            diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_TRUNCATED", "The bounce names more failed recipients than are read; the rest were left out.",
+                OfficeDiagnosticSeverity.Warning, "headers/x-failed-recipients"));
+        }
 
         EmailReportField[] fields = ToFields(document.Headers.Where(header => header.Name.Equals("X-Failed-Recipients", StringComparison.OrdinalIgnoreCase)));
-        return new EmailReport(EmailReportKind.DeliveryStatus, Array.Empty<EmailDiagnostic>()) {
+        return new EmailReport(EmailReportKind.DeliveryStatus, diagnostics) {
             Source = EmailReportSource.Header,
             Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
             DeliveryStatus = new EmailDeliveryStatusReport {
