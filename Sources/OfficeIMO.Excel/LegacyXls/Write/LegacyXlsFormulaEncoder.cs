@@ -400,8 +400,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         /// <summary>Encodes a function BIFF8 calls by name: PtgName or PtgNameX, the arguments, and PtgFuncVar 0x00FF counting the name too.</summary>
-        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) {
+        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) =>
+            TryEncodeNamedFunction(formulaText, nameIndex, formulaSheetIndex, arrayConstants: false, out tokens, out _);
+
+        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, bool arrayConstants,
+            out byte[] tokens, out byte[] extraData) {
             tokens = Array.Empty<byte>();
+            extraData = Array.Empty<byte>();
             int openParenthesis = formulaText.IndexOf('(');
             if (openParenthesis <= 0 || !formulaText.EndsWith(")", StringComparison.Ordinal)) return false;
 
@@ -430,8 +435,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (arguments.Count > BiffNamedFunctions.MaximumArguments) return false;
 
             foreach (string argument in arguments) {
-                if (!TryEncodeFunctionArgument(argument, allowArea: true, nameIndex, formulaSheetIndex, out byte[] argumentTokens)) return false;
+                byte[] argumentExtra = Array.Empty<byte>();
+                if (!(arrayConstants
+                    ? TryEncodeArrayAwareArgument(argument, nameIndex, formulaSheetIndex, out byte[] argumentTokens, out argumentExtra)
+                    : TryEncodeFunctionArgument(argument, allowArea: true, nameIndex, formulaSheetIndex, out argumentTokens))) return false;
                 stream.Write(argumentTokens, 0, argumentTokens.Length);
+                extraData = CombineExtraData(extraData, argumentExtra);
             }
 
             stream.WriteByte(0x42);

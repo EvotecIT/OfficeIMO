@@ -3,7 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static PdfCore.PdfTableStyle CreateTableStyle(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup, IReadOnlyList<int> rowIndexes, int headerRowCount, ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, string?[,]? cellReferences, IReadOnlyList<StructuredTableVisualData> structuredTables, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int columnOffset = 0, int exportedColumns = 0) {
+        private static PdfCore.PdfTableStyle CreateTableStyle(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup, IReadOnlyList<int> rowIndexes, int headerRowCount, ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int columnOffset = 0, int exportedColumns = 0) {
             int exportedRows = rowIndexes.Count;
             int headerRows = Math.Min(headerRowCount, exportedRows);
             PdfCore.PdfTableStyle tableStyle = CreateBaseTableStyle(options);
@@ -241,7 +241,7 @@ namespace OfficeIMO.Excel.Pdf {
             return hyperlinks[row, column];
         }
 
-        private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? CreateCellFills(ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, string?[,]? cellReferences, IReadOnlyList<StructuredTableVisualData> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
+        private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? CreateCellFills(ExcelCellStyleInfo?[,]? styles, ConditionalFillData? conditionalFills, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
             if (styles == null && conditionalFills == null && structuredTables.Count == 0) {
                 return null;
             }
@@ -257,7 +257,7 @@ namespace OfficeIMO.Excel.Pdf {
                     }
 
                     for (int column = columnOffset; column < columns; column++) {
-                        StructuredTableCellVisual? tableVisual = GetStructuredTableCellVisual(structuredTables, cellReferences, row, column);
+                        ExcelTableCellVisual? tableVisual = GetStructuredTableCellVisual(structuredTables, cellReferences, row, column);
                         global::OfficeIMO.OfficeColor? fill = ToPdfColor(tableVisual?.Fill);
                         if (fill.HasValue) {
                             fills ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>();
@@ -435,7 +435,7 @@ namespace OfficeIMO.Excel.Pdf {
             return alignments;
         }
 
-        private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateCellBorders(ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, IReadOnlyList<StructuredTableVisualData> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
+        private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateCellBorders(ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, IReadOnlyList<int> rowIndexes, int columnOffset = 0, int exportedColumns = 0) {
             if (styles == null && structuredTables.Count == 0) {
                 return null;
             }
@@ -453,7 +453,7 @@ namespace OfficeIMO.Excel.Pdf {
                     }
 
                     for (int column = columnOffset; column < columns; column++) {
-                        StructuredTableCellVisual? tableVisual = GetStructuredTableCellVisual(structuredTables, cellReferences, row, column);
+                        ExcelTableCellVisual? tableVisual = GetStructuredTableCellVisual(structuredTables, cellReferences, row, column);
                         global::OfficeIMO.OfficeColor? color = ToPdfColor(tableVisual?.Border);
                         if (color.HasValue) {
                             borders ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();

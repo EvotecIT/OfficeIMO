@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4815,
+  "packages": [
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.OpenDocument.Odp.Pdf"
+  ],
+  "description": "ODP presentations keep their text when converted to PowerPoint and PDF: text in shapes, groups, connectors, linked shapes and table lists, footers, dates, slide numbers and other master page text, formulas, charts and form fields, and shape titles and descriptions. PowerPoint files also keep the comments."
+}

@@ -125,6 +125,12 @@ internal static partial class PowerPointSlideImageRenderer {
         top = mapping.MapY(top);
         width = mapping.MapWidth(width);
         height = mapping.MapHeight(height);
+        // Converting lengths to points can move a shape that touches the slide edge just outside it.
+        const double Rounding = 0.01D;
+        if (left < 0D && left > -Rounding) left = 0D;
+        if (top < 0D && top > -Rounding) top = 0D;
+        if (left + width > drawing.Width && left + width < drawing.Width + Rounding) width = drawing.Width - left;
+        if (top + height > drawing.Height && top + height < drawing.Height + Rounding) height = drawing.Height - top;
 
         if (width <= 0D ||
             height <= 0D ||

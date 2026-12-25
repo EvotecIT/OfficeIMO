@@ -104,20 +104,6 @@ public static partial class PowerPointOdpConverterExtensions {
                 element.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration &&
                     attribute.Name != OdfNamespaces.Draw + "chain-next-name"))));
 
-    private static int CountUnmappedOdpHeaderFooterDeclarations(OdpDocument source) {
-        XElement? presentation = source.Package.GetXml("content.xml")
-            .Descendants(OdfNamespaces.Office + "presentation").FirstOrDefault();
-        if (presentation == null) return 0;
-        int declarations = presentation.Elements().Count(element => element.Name == OdfNamespaces.Presentation + "header-decl" ||
-            element.Name == OdfNamespaces.Presentation + "footer-decl" ||
-            element.Name == OdfNamespaces.Presentation + "date-time-decl");
-        int selected = presentation.Elements(OdfNamespaces.Draw + "page").Sum(page => page.Attributes().Count(attribute =>
-            attribute.Name == OdfNamespaces.Presentation + "use-header-name" ||
-            attribute.Name == OdfNamespaces.Presentation + "use-footer-name" ||
-            attribute.Name == OdfNamespaces.Presentation + "use-date-time-name"));
-        return declarations + selected;
-    }
-
     private static int CountUnmappedOdpHeadings(OdpDocument source) =>
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "h")
             .Count(heading => heading.Ancestors(OdfNamespaces.Draw + "page").Any() &&
@@ -176,13 +162,6 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static int CountUnmappedOdpNavigationOrder(OdpDocument source) =>
         source.Slides.Count(slide => slide.Element.Attribute(OdfNamespaces.Draw + "nav-order") != null);
-
-    private static int CountUnwrappedOdpDrawingElements(OdpSlide slide) {
-        var wrapped = new HashSet<XElement>(slide.Shapes.Select(shape => shape.Element));
-        return slide.Element.Elements().Count(element =>
-            element.Name.Namespace == OdfNamespaces.Draw &&
-            element.Name != OdfNamespaces.Draw + "page-thumbnail" && !wrapped.Contains(element));
-    }
 
     private static bool HasUnmappedOdpShapeAppearance(OdpDocument source, OdpShape shape) {
         if (shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") != null ||
@@ -272,9 +251,8 @@ public static partial class PowerPointOdpConverterExtensions {
                 attribute.Name.LocalName.EndsWith("-styles", StringComparison.Ordinal) &&
                 attribute.Value is "true" or "1"));
 
-    private static bool HasUnmappedOdpShapeAccessibility(OdpShape shape) =>
-        shape.Element.DescendantsAndSelf().Any(element =>
-            element.Name == OdfNamespaces.Svg + "title" || element.Name == OdfNamespaces.Svg + "desc");
+    private static bool HasUnmappedOdpShapeAccessibility(XElement container) =>
+        container.Elements().Any(element => element.Name == OdfNamespaces.Svg + "title" || element.Name == OdfNamespaces.Svg + "desc");
 
     private static int ReadOdpDeclaredTableColumns(OdpTable table, int maximum) {
         XElement root = table.Element.Element(OdfNamespaces.Table + "table")!;
