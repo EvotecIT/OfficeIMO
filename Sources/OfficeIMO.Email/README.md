@@ -15,7 +15,7 @@ using EmailDocument message = EmailDocument.Load("message.msg", new EmailLoadOpt
 Console.WriteLine(message.Subject);
 ```
 
-Offline archives (PST, OST, OLM, DBX, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
+Offline archives (PST, OST, OLM, DBX, Zimbra TGZ exports, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
 
 ## Attachment extraction and draft composition
 
@@ -64,6 +64,85 @@ These builders quote the plain-text alternative, with a 256 KiB character limit 
 HTML-only messages return a missing-plain-body diagnostic, and a quoted body that could not be decoded returns
 `EMAIL_BODY_CONTENT_NOT_DECODED`. Inspect the result before handing a draft to a
 transport such as Mailozaurr.
+
+## Mail merge
+
+`EmailMailMerge.Execute` makes one message per record from a template: a loaded EML, MSG or OFT file, or an
+`EmailDocument` composed in code. It creates messages and sends nothing.
+
+```csharp
+using System.Globalization;
+using OfficeIMO.Email;
+
+EmailDocument template = EmailDocument.Create();
+template.Subject = "Order {{Number}}";
+template.From = new EmailAddress("orders@example.com", "Example Shop");
+template.AddRecipient(EmailRecipientKind.To, new EmailAddress("{{Email}}", "{{Name}}"));
+template.Body.Text = "Hello {{Name|customer}}, the total is {{Total:N2}} EUR.";
+template.Body.Html = """
+    <p>Hello {{Name|customer}},</p>
+    <p>{{#Express}}Your order ships today.{{/Express}}{{^Express}}Your order ships on {{Ships:d MMMM}}.{{/Express}}</p>
+    <table>
+      <tr><td>{{#each Lines}}{{Item}}</td><td>{{Price:N2}}{{/each Lines}}</td></tr>
+    </table>
+    <p>Total: {{Total:N2}} EUR</p>
+    """;
+
+EmailMailMergeRecord order = new EmailMailMergeRecord(new Dictionary<string, object?> {
+    ["Number"] = 1042,
+    ["Name"] = "Zoë & Sons",
+    ["Email"] = "zoe@example.com",
+    ["Express"] = false,
+    ["Ships"] = new DateTime(2026, 3, 5),
+    ["Total"] = 1234.5m,
+    ["Lines"] = new[] {
+        new Dictionary<string, object?> { ["Item"] = "Desk <large>", ["Price"] = 1200m },
+        new Dictionary<string, object?> { ["Item"] = "Lamp", ["Price"] = 34.5m }
+    }
+}).AddAttachment(new byte[] { 1, 2, 3 }, "order-1042.bin");
+
+var options = new EmailMailMergeOptions { Culture = CultureInfo.GetCultureInfo("de-DE") };
+foreach (EmailMailMergeResult result in EmailMailMerge.Execute(template, new[] { order }, options)) {
+    if (result.Document == null) {
+        Console.WriteLine($"Record {result.RecordIndex}: {result.Error!.Message}");
+        continue;
+    }
+    result.Document.Save($"order-{result.RecordIndex}.eml");
+    foreach (string name in result.MissingValueNames) Console.WriteLine($"No value for {name}");
+}
+```
+
+| Template | Result |
+| --- | --- |
+| `{{Name}}`, `{{Customer.City}}` | The value, or a value of a nested dictionary |
+| `{{Total:N2}}`, `{{Ships:d MMMM yyyy}}` | A number or date with a .NET format string and `Culture`, which is invariant by default |
+| `{{Name\|customer}}` | The text after the bar when the value is missing or empty |
+| `{{#Name}}...{{/Name}}` | Kept when the value is true or not empty. `0`, `false` and `no` count as false, also as text |
+| `{{^Name}}...{{/Name}}` | Kept when the value is false, as above, empty or missing |
+| `{{#each Lines}}...{{/each Lines}}` | Repeated for each row; `{{this}}` is a row that is a single value |
+
+Fields work in the subject, both bodies, sender, recipient and receipt addresses and names, attachment names, and other
+headers such as `List-Unsubscribe`. A section marker alone in a paragraph, table row or text line takes that paragraph, row or line with
+it, a section from one cell to another repeats the row, and markers can also be put in HTML comments. Fields that an editor
+split across inline tags, or escaped in a link, still work. Braces that cannot be read as a field stay in the message and are
+reported.
+
+Values are written as data. They are encoded in HTML, and only an `EmailMailMergeHtml` value is inserted as HTML, so never
+build one from data other people supply. Values in links are encoded, addresses that could run code are refused, and a
+template with fields in scripts, event attributes, `srcdoc` or embedded objects is refused as a whole. Line breaks in header values become
+spaces. A recipient field takes exactly one address, so a value cannot add more; pass a list of addresses to add several on
+purpose, and write `{{Copy|}}` for a recipient that may be left out.
+
+Records are read one at a time and each result is independent of the next, so a long list does not stay in memory. A
+record that cannot be merged, for example because its address is invalid or its attachment file is missing, has an `Error` and
+no message, and the merge continues unless `StopOnError` is set. A missing field stays visible unless `RemoveMissingFields`
+is set, and is reported either way together with record values that the template never uses. `EnsureComplete` turns any of
+these into an exception. `EmailMailMerge.InspectTemplate` lists the names in a template and its problems before you start.
+
+Merged messages get a new date and no Message-ID, so the transport can assign one, and leave out the template's
+delivery headers and signatures. When the template also has a text or HTML body, a rich-text body is dropped if any body has fields. Signed,
+encrypted and rich-text-only messages, and Outlook items such as appointments, cannot be templates. When the attachments of a
+loaded template are kept in temporary files, do not dispose it before the merged messages are saved.
 
 ## Create a field-selected share copy
 
@@ -134,8 +213,8 @@ The package supports:
 - Outlook messages, appointments, contacts, tasks, journals, and sticky notes with typed read/write models
 - standalone iCalendar (`.ics`) and vCard (`.vcf`/`.vcard`) documents with ordered, lossless content-line mutation, validation, bounded I/O, and standards-based EML projection
 - TNEF payloads such as `winmail.dat`
-- mboxo and mboxrd mailbox archives
-- PST, OST, Outlook for Mac OLM, EMLX, Apple Mail, Maildir, and mailbox-directory stores
+- mboxo, mboxrd, mboxcl and mboxcl2 mailbox archives
+- PST, OST, Outlook for Mac OLM, Zimbra TGZ, EMLX, Apple Mail, Maildir, and mailbox-directory stores
 - Outlook Offline Address Book discovery, v4 entry decoding, search, validation, and offline identity resolution
 - one mixed-artifact discovery API for individual messages, calendars, contacts, stores, and OAB files
 - reopenable attachment content, file-backed streaming reads, and per-message mbox streaming for large or store-backed workflows
@@ -338,7 +417,20 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 }
 ```
 
-`EmailMailbox.Save` writes mboxo or mboxrd with deterministic envelope and escaping behavior.
+`EmailMailbox.Save` writes mboxrd by default. Set `EmailMailboxSaveOptions.Variant` for mboxo, mboxcl or mboxcl2.
+
+| Variant | Body lines that start with `From ` | End of a message |
+| --- | --- | --- |
+| `Mboxo`, `Mboxrd` | Escaped with `>` | The next `From ` line |
+| `Mboxcl` | Escaped with `>` | `Content-Length` |
+| `Mboxcl2` | Stored unchanged | `Content-Length` |
+
+Reading detects the variant of each message. A `Content-Length` counts only when it ends exactly at the next `From ` line
+or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
+does no harm. A line inside the declared body that looks like a full separator, with a time and a year, still starts a new
+message. When you know that a file is mboxcl or mboxcl2, set `EmailMailboxLoadOptions.Variant` (or
+`EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the message, and a message whose length
+is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
 
 For a large mailbox, enumerate or write one entry at a time:
 
@@ -515,6 +607,42 @@ string? customValue = item.Mapi.GetValueOrDefault(customName);
 item.Mapi.Set(customName, "Retained with the artifact");
 ```
 
+### Calendar occurrences
+
+`IcsDocument.ExpandOccurrences` lists the occurrences of events, tasks and journal entries that overlap a time window:
+
+```csharp
+IcsDocument calendar = IcsDocument.Load("team.ics");
+IcsOccurrenceExpansionResult result = calendar.ExpandOccurrences(
+    new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero),
+    new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero),
+    new IcsOccurrenceExpansionOptions { FloatingTimeZone = TimeZoneInfo.Local, MaxOccurrences = 500 });
+
+foreach (IcsOccurrence occurrence in result.Occurrences) {
+    string? summary = occurrence.Component.GetFirstProperty("SUMMARY")?.Value;
+    Console.WriteLine($"{occurrence.StartInstant:g} - {occurrence.EndInstant:g} {summary}");
+}
+
+foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+```
+
+- `RRULE` supports every frequency from `SECONDLY` to `YEARLY` and all `BY*` parts, with `RDATE` (including periods),
+  `EXDATE` and `RECURRENCE-ID` changes, single or `RANGE=THISANDFUTURE`. Components that don't recur are returned once.
+- `Start` and `End` keep the form the calendar uses. `StartInstant` and `EndInstant` place them in time. A `TZID` is
+  read from the calendar's own `VTIMEZONE`, or from the system time zones when the calendar doesn't define it.
+  `FloatingTimeZone` places dates and times without a zone; it defaults to UTC. An `RDATE`, `EXDATE` or
+  `RECURRENCE-ID` time without a zone belongs to a series that has one and uses the zone of its `DTSTART`.
+- A local time repeated when clocks go back is its first occurrence. One skipped when clocks go forward keeps the
+  offset from before the change, so 02:30 becomes 03:30 that day. Set `OmitSkippedLocalTimes` to leave it out instead.
+- Rules repeat by the local clock, `HOURLY` and shorter ones included, so the second pass of a repeated hour has no
+  occurrences of its own.
+- `MaxOccurrences` keeps the earliest occurrences and `MaxCandidates` ends rules that never match. `Truncated` is then
+  true and a diagnostic names the limit.
+- Cancelled occurrences are returned with `IsCancelled` set.
+- `Diagnostics` lists what could not be expanded, such as unknown time zones, invalid rules, `EXRULE` and calendar
+  scales other than Gregorian.
+
 ## RTF bodies
 
 `EmailBody.Rtf` contains the byte-preserving RTF source decoded from `PidTagRtfCompressed`. The MSG and TNEF writers serialize an assigned RTF body with the MS-OXRTFCP compression format, and the reader accepts both the `LZFu` and `MELA` forms.
@@ -662,7 +790,7 @@ password-only encrypted messages.
 
 ## Mailbox stores and store-backed content
 
-PST, OST, Outlook for Mac OLM, and Apple Mail EMLX containers are included in `OfficeIMO.Email`. The Store APIs yield ordinary `EmailDocument` instances while preserving folder paths, store metadata, diagnostics, and bounded attachment behavior.
+PST, OST, Outlook for Mac OLM, Zimbra TGZ, and Apple Mail EMLX containers are included in `OfficeIMO.Email`. The Store APIs yield ordinary `EmailDocument` instances while preserving folder paths, store metadata, diagnostics, and bounded attachment behavior.
 
 `EmailStoreSession.IsPstPasswordProtected` and `EmailStoreInspectionReport.IsPstPasswordProtected` expose the PST header's password-protection state. PST uses a checksum-based access deterrent, not cryptographic content encryption; these properties do not claim confidentiality or decrypt content.
 
@@ -727,10 +855,10 @@ content, let Outlook finish downloading it and use an updated copy of the OST.
 
 ### Converting whole mailboxes
 
-`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file or Maildir tree into an mbox tree or a Maildir
-tree. Messages stream one at a time through the same mbox and Maildir writers the export APIs use, so memory stays
-bounded for large stores. The output is built in a staging directory beside the destination and moved into place at
-the end; the destination must not exist yet or must be an empty directory.
+`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file, Zimbra export or Maildir tree into an mbox tree, a
+Maildir tree or a Zimbra TGZ archive. Messages stream one at a time through the same writers the export APIs use, so
+memory stays bounded for large stores. The output is staged beside the destination and moved into place at the end; the
+destination must not exist yet or, for the two trees, must be an empty directory.
 
 ```csharp
 EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
@@ -751,6 +879,43 @@ manifest. OfficeIMO restores it when it reads the directory; other Maildir progr
 loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
 `OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
+
+### Zimbra TGZ exports
+
+`EmailStoreSession.Open` reads the archive that Zimbra creates when a mailbox is exported (`.tgz`, or the same content as a
+plain `.tar`):
+
+```csharp
+using EmailStoreSession session = EmailStoreSession.Open("ann@example.com.tgz");
+
+foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
+    EmailDocument document = session.ReadItem(reference).Document;
+    Console.WriteLine($"{document.OutlookItemKind}: {document.Subject}");
+}
+```
+
+Folders, messages, chats, contacts with photos, contact groups, appointments and tasks come from the item files and their
+`.meta` descriptions, with read, answered, forwarded, flagged and draft state, tags as categories, and received and changed
+dates. Files attached to a changed occurrence are listed on its series. Contact fields without an Outlook counterpart stay in `Properties` as `Zimbra:Contact:<name>`. An export made
+without `.meta` files opens too; the archive then supplies only folders, dates and the read state, and Zimbra marks many
+flagged or answered messages as unread there. Documents, notes and
+wiki pages are skipped and counted in the session diagnostics. An archive that is damaged or cut off keeps the items before
+the damage. Opening unpacks the archive once into a private temporary file, bounded by the `MaxArchive*` options.
+
+To create an archive for Zimbra's import, convert any store:
+
+```csharp
+EmailStoreMailboxConversionReport zimbra = EmailStoreConverter.ConvertMailbox(
+    "archive.pst", "mailbox.tgz", EmailStoreMailboxFormat.ZimbraTgz);
+```
+
+It holds messages as EML, contacts as vCard, and appointments and tasks as iCalendar files in folder paths, without `.meta`
+files. Zimbra takes only the date and the read state of a message from such an archive, so tags and other flags are
+reported as a loss, as is a date outside the years 1970 to 2242. Contact groups, journals and notes are not written.
+
+The format comes from Zimbra's published server source. Reading is tested with generated archives and with four exports
+that Zimbra published from its own test servers, made between 2011 and 2016. No written archive has been imported into a Zimbra
+server yet, so try the import with a test account first.
 
 ### Import a FastTransfer message into a PST
 

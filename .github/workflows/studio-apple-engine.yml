@@ -73,6 +73,8 @@ jobs:
           global-json-file: global.json
       - name: Build all four slices
         shell: pwsh
+        env:
+          OfficeIMOAnalyzedSeparately: 'true'
         run: ./Build/Studio/Apple/Build-StudioEngine.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'studio-engine')
       # Kept as an artifact rather than in the Actions cache, which the NuGet caches regularly fill and evict from.
       - name: Keep the engine

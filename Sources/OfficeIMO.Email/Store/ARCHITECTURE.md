@@ -8,7 +8,7 @@ projections remain thin packages because they depend on the Reader contract:
 | Surface | Owns |
 | --- | --- |
 | `OfficeIMO.Email` package | `EmailDocument`, MIME/EML, MSG, OFT, TNEF, aggregate mbox, standalone iCalendar/vCard, shared content lines, MAPI projection, and item writers. |
-| `OfficeIMO.Email.Store` API | PST/OST/OLM/EMLX/Mbox and mailbox-directory traversal, sessions, selection, validation, recovery discovery, native export, and verified Unicode PST rewrite mutation. |
+| `OfficeIMO.Email.Store` API | PST/OST/OLM/Zimbra/EMLX/Mbox and mailbox-directory traversal, sessions, selection, validation, recovery discovery, native export, and verified Unicode PST rewrite mutation. |
 | `OfficeIMO.Email.AddressBook` API | OAB component discovery, v4 directory entries and distribution lists, bounded search, raw properties, and integrity validation. |
 | `OfficeIMO.Email.Data` API | Mixed-artifact detection and dispatch to the existing individual, store, and OAB owners. |
 | `OfficeIMO.Reader.Email` | Optional Reader registration and bounded projection for individual artifacts, stores, and typed OAB entries. |
@@ -53,6 +53,11 @@ Mailbox-directory sessions index bounded file metadata and open only selected EM
 the owning `OfficeIMO.Email` aggregate model through the common store surface. Reparse points are skipped. OLM is
 bounded but currently materialized during open because one XML archive entry can contain multiple logical items;
 making OLM item payloads lazy would require a durable XML item-location index.
+
+A gzip stream has no random access, so a Zimbra session unpacks the archive once into a temporary file that the system
+deletes on close, indexes the item descriptions, and reads items from that file. TAR header parsing and writing is shared
+with `OfficeIMO.Archives` through the internal `OfficeTarFormat` in `OfficeIMO.Core`; the package itself is not referenced
+because it would add a dependency for consumers. Directory names stand in for folders when an export has no descriptions.
 
 ## Managed PST writer and conversion
 

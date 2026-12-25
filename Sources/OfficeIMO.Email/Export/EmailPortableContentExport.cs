@@ -191,6 +191,7 @@ public static class EmailPortableContentExport {
         List<EmailDiagnostic> diagnostics, string target) {
         diagnostics.AddRange(EmailConversionAnalyzer.AnalyzePortableContent(document,
             new EmailSaveOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));
+        EmailConversionAnalyzer.AddZimbraContactDiagnostic(document, policy.LossPolicy, diagnostics);
         EmailDiagnostic? stopped = diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (stopped != null) throw new OfficeConversionException("Portable content export blocked: " + stopped.Code + ".",
             new OfficeConversionReport("Email", target, diagnostics: EmailConversionReport.Project(diagnostics)));

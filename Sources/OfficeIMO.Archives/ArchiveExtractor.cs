@@ -288,7 +288,7 @@ internal static partial class ArchiveExtractor {
             if (codec != StreamCodec.None || cpio) {
                 // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
                 headerLength = Fill(source, header, 512, token, start: headerLength);
-                if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormatKind.Tar;
+                if (OfficeTarFormat.IsHeader(header, headerLength)) return ArchiveFormatKind.Tar;
                 if (codec != StreamCodec.None) {
                     if (work != null) codec = StreamCodecs.ResolveSkippable(codec, header, headerLength, source, work, token);
                     return StreamCodecs.FileFormat(codec);
@@ -298,7 +298,7 @@ internal static partial class ArchiveExtractor {
             } else {
                 if (TryDetectMagic(header, headerLength, out ArchiveFormatKind format)) return format;
                 if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
-                if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormatKind.Tar;
+                if (OfficeTarFormat.IsHeader(header, headerLength)) return ArchiveFormatKind.Tar;
             }
             if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormatKind.SevenZip;
             if (zipPrefix > 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token)) return ArchiveFormatKind.Zip;

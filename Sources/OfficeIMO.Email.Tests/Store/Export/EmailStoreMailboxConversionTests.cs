@@ -72,6 +72,213 @@ public sealed class EmailStoreMailboxConversionTests {
         }
     }
 
+    [Theory]
+    [InlineData(OfficeLossPolicy.Report)]
+    [InlineData(OfficeLossPolicy.Fail)]
+    public void PstConvertsToAZimbraArchiveAndReportsStateItCannotHold(OfficeLossPolicy policy) {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst");
+            string longSubject = "Unread " + string.Concat(Enumerable.Repeat("żółć/", 40));
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox");
+                writer.AddItem(inbox, Message("Read and flagged", FirstDate, read: true, flagged: true));
+                writer.AddItem(writer.AddFolder("A/B", inbox), Message(longSubject, SecondDate, read: false, flagged: false));
+                writer.AddItem(writer.AddFolder("People", containerClass: "IPF.Contact"), new EmailDocument {
+                    OutlookItemKind = OutlookItemKind.Contact, MessageClass = "IPM.Contact", Subject = "Ann Lee",
+                    Contact = new OutlookContact { DisplayName = "Ann Lee", GivenName = "Ann", Surname = "Lee" }
+                });
+                writer.AddItem(writer.AddFolder("Plans", containerClass: "IPF.Appointment"), new EmailDocument {
+                    OutlookItemKind = OutlookItemKind.Appointment, MessageClass = "IPM.Appointment", Subject = "Call",
+                    Appointment = new OutlookAppointment { Start = FirstDate, End = FirstDate.AddHours(1), Location = "Room 1" }
+                });
+                writer.AddFolder("Empty");
+                writer.Complete();
+            }
+            string destination = Path.Combine(root, "mailbox.tgz");
+
+            EmailStoreMailboxConversionReport report = Convert(pst, destination, EmailStoreMailboxFormat.ZimbraTgz,
+                new EmailStoreMailboxConversionOptions { LossPolicy = policy });
+
+            if (policy == OfficeLossPolicy.Fail) {
+                Assert.False(report.Committed);
+                Assert.Equal(new[] { "source.pst" }, Directory.GetFileSystemEntries(root).Select(Path.GetFileName));
+                return;
+            }
+            AssertCommitted(report);
+            Assert.Equal(4, report.SucceededCount);
+            // The flag has no place in the archive.
+            Assert.Contains(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
+                diagnostic.Code == "EMAIL_STORE_ZIMBRA_STATE_NOT_WRITTEN" && diagnostic.Message.Contains("flagged", StringComparison.Ordinal));
+            Assert.Throws<IOException>(() => EmailStoreConverter.ConvertMailbox(pst, destination, EmailStoreMailboxFormat.ZimbraTgz));
+
+            // Zimbra's own reader knows GNU long names, not pax headers.
+            using (var tar = new MemoryStream()) {
+                using (var gzip = new System.IO.Compression.GZipStream(File.OpenRead(destination), System.IO.Compression.CompressionMode.Decompress)) gzip.CopyTo(tar);
+                string raw = Encoding.UTF8.GetString(tar.ToArray());
+                Assert.Contains("././@LongLink", raw, StringComparison.Ordinal);
+                Assert.DoesNotContain("PaxHeaders", raw, StringComparison.Ordinal);
+            }
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            Dictionary<string, EmailDocument> documents = ReadAll(reopened);
+            Assert.Equal(EmailStoreFormat.ZimbraTgz, reopened.Format);
+            Assert.Equal(4, documents.Count);
+            Assert.True(documents["Read and flagged"].MessageMetadata.IsRead);
+            Assert.False(documents[longSubject].MessageMetadata.IsRead);
+            Assert.Equal(SecondDate, documents[longSubject].Date);
+            Assert.Equal("Lee", documents["Ann Lee"].Contact!.Surname);
+            Assert.Equal((FirstDate, "Room 1"), (documents["Call"].Appointment!.Start!.Value.ToUniversalTime(), documents["Call"].Appointment!.Location));
+            Assert.Contains(reopened.Folders, folder => folder.Name == "Empty");
+            string nested = FolderPath(reopened, reopened.EnumerateItems()
+                .Single(reference => reopened.ReadSummary(reference).Subject == longSubject).FolderId.Value);
+            Assert.EndsWith("Inbox/A_B", nested, StringComparison.Ordinal);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ZimbraArchiveKeepsSystemNamesFreeAndReportsDatesItCannotHold() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            // The cleaned name of this folder is the name of the built-in Inbox, which the source does not have.
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Folder(300, "Inbox.")
+                .Item(5, 257, "Inbox./One.eml", Encoding.ASCII.GetBytes("Subject: One\r\n\r\nBody\r\n"),
+                    new Dictionary<string, object?> { ["folder_id"] = 300, ["subject"] = "One", ["date"] = new DateTimeOffset(2250, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds() })
+                .ToTgz());
+            string destination = Path.Combine(root, "copy.tgz");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz);
+
+            Assert.Single(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_DATE_NOT_WRITTEN");
+            using EmailStoreSession copy = EmailStoreSession.Open(destination);
+            Assert.Equal(EmailStoreSpecialFolderKind.Unknown, Assert.Single(copy.Folders).SpecialFolderKind);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CalendarsAndContactsKeepUnmodeledPropertiesOrReportThem() {
+        string root = CreateRoot();
+        try {
+            static string Calendar(string uid) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:" + uid +
+                "\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nX-CUSTOM:kept-" + uid + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+            // Zimbra names the calendar part of a stored appointment.
+            static byte[] Stored(string uid) => Encoding.ASCII.GetBytes(
+                "Subject: Call\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; charset=utf-8; name=meeting.ics\r\n\r\n" + Calendar(uid));
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder()
+                .Member("Calendar/all.ics", Encoding.ASCII.GetBytes(Calendar("file")))
+                .Member("Contacts/all.vcf", Encoding.ASCII.GetBytes("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lee;Ann\r\nFN:Ann Lee\r\nX-CUSTOM:kept-card\r\nEND:VCARD\r\n"))
+                .Item(11, 280, "Calendar/Call.appt", Stored("stored"))
+                .Item(11, 281, "Calendar/Tagged.appt", Stored("tagged"), new Dictionary<string, object?> { ["TagNames"] = "Work" })
+                .Item(6, 270, "Contacts/Bob", null, encoded: ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+                    ["fld"] = new Dictionary<string, object> { ["firstName"] = "Bob", ["favouriteColour"] = "green" } }))
+                .ToTgz());
+            string destination = Path.Combine(root, "copy.tgz");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz);
+
+            AssertCommitted(report);
+            string written = ReadGzip(destination);
+            Assert.All(new[] { "X-CUSTOM:kept-file", "X-CUSTOM:kept-card", "X-CUSTOM:kept-stored", "CATEGORIES:Work" },
+                line => Assert.Contains(line, written, StringComparison.Ordinal));
+            // The stored calendar has no place for the tag, so that one is regenerated.
+            string[] codes = report.Folders.SelectMany(folder => folder.Diagnostics).Select(diagnostic => diagnostic.Code).ToArray();
+            Assert.Single(codes, code => code == "EMAIL_MIME_SEMANTIC_CONTENT_CHANGED");
+            Assert.Single(codes, code => code == "EMAIL_ZIMBRA_CONTACT_FIELDS_NOT_REPRESENTED");
+            // Every other output leaves out the same contact field.
+            foreach (EmailStoreMailboxFormat format in new[] { EmailStoreMailboxFormat.Mbox, EmailStoreMailboxFormat.Maildir }) {
+                EmailStoreMailboxConversionReport other = EmailStoreConverter.ConvertMailbox(source, Path.Combine(root, format.ToString()), format);
+                Assert.Single(other.Folders.SelectMany(folder => folder.Diagnostics), diagnostic => diagnostic.Code == "EMAIL_ZIMBRA_CONTACT_FIELDS_NOT_REPRESENTED");
+            }
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+
+        static string ReadGzip(string path) {
+            using var gzip = new System.IO.Compression.GZipStream(File.OpenRead(path), System.IO.Compression.CompressionMode.Decompress);
+            using var reader = new StreamReader(gzip, Encoding.UTF8);
+            return reader.ReadToEnd();
+        }
+    }
+
+    [Fact]
+    public void OutputLimitCoversTheWrittenZimbraArchive() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Folder(2, "Inbox")
+                .Item(5, 257, "Inbox/One.eml", Encoding.ASCII.GetBytes("Subject: One\r\n\r\n" + new string('x', 200_000) + "\r\n"),
+                    new Dictionary<string, object?> { ["folder_id"] = 2 }).ToTgz());
+            string empty = Path.Combine(root, "empty.tgz");
+            File.WriteAllBytes(empty, new ZimbraExportBuilder().Folder(2, "Inbox").ToTgz());
+            string destination = Path.Combine(root, "copy.tgz");
+
+            // Folder headers and the end of the archive count too.
+            Assert.Throws<OfficeLimitExceededException>(() => EmailStoreConverter.ConvertMailbox(empty, destination, EmailStoreMailboxFormat.ZimbraTgz,
+                options: new EmailStoreMailboxConversionOptions { MaxOutputBytes = 10 }));
+            Assert.Equal(2, Directory.GetFileSystemEntries(root).Length);
+            // The message is larger than the limit, but its compressed archive is not.
+            AssertCommitted(EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz,
+                options: new EmailStoreMailboxConversionOptions { MaxOutputBytes = 50_000 }));
+            Assert.InRange(new FileInfo(destination).Length, 1, 50_000);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(EmailStoreMailboxFormat.Mbox)]
+    [InlineData(EmailStoreMailboxFormat.Maildir)]
+    [InlineData(EmailStoreMailboxFormat.ZimbraTgz)]
+    public void CancellingFromTheLastProgressReportPublishesNothing(EmailStoreMailboxFormat format) {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Member("Inbox/One.eml", Encoding.ASCII.GetBytes("Subject: One\r\n\r\nBody\r\n")).ToTgz());
+            using var cancellation = new CancellationTokenSource();
+
+            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.ConvertMailbox(source, Path.Combine(root, "copy"), format,
+                options: new EmailStoreMailboxConversionOptions { Progress = new CancellingProgress(cancellation) }, cancellationToken: cancellation.Token));
+
+            Assert.Single(Directory.GetFileSystemEntries(root));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class CancellingProgress : IProgress<OfficeProgress> {
+        private readonly CancellationTokenSource _cancellation;
+        internal CancellingProgress(CancellationTokenSource cancellation) => _cancellation = cancellation;
+        public void Report(OfficeProgress value) => _cancellation.Cancel();
+    }
+
+    [Fact]
+    public void ZimbraExportConvertsWithFlagsToMbox() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Folder(2, "Inbox", view: 5)
+                .Item(5, 257, "Inbox/0000000257-One.eml", Encoding.ASCII.GetBytes("From: a@example.com\r\nSubject: One\r\n\r\nBody\r\n"),
+                    new Dictionary<string, object?> { ["folder_id"] = 2, ["subject"] = "One", ["FlagStr"] = "rf" })
+                .ToTgz());
+            string destination = Path.Combine(root, "out");
+
+            AssertCommitted(EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.Mbox));
+
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            EmailDocument document = ReadAll(reopened)["One"];
+            Assert.True(document.MessageMetadata.IsRead);
+            Assert.True(document.Properties["Emlx:Flag:Answered"] is true && document.Properties["Emlx:Flag:Flagged"] is true);
+            Assert.Equal(ZimbraExportBuilder.Date, document.ReceivedDate);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void MboxAndMaildirRoundTripKeepsFlags() {
         string root = CreateRoot();

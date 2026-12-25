@@ -43,8 +43,13 @@ internal static partial class PowerPointSlideImageRenderer {
             OfficeXmlNode colorScheme = GetSlideColorScheme(slide);
             AddSlideContent(inheritedShapes, drawing, diagnostics,
                 PowerPointShapeBoundsMapping.Identity, colorScheme, options, imageBudget, 0, token);
-            AddSlideContent(slide.Shapes, drawing, diagnostics,
+            AddSlideContent(slide.ShapesForExport, drawing, diagnostics,
                 PowerPointShapeBoundsMapping.Identity, colorScheme, options, imageBudget, 0, token);
+            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps(shape =>
+                         (!shape.Hidden || options.Includes(PowerPointSlideImageContent.HiddenShapes)) && ShouldIncludeShape(shape, options))) {
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
+                    PowerPointImageExportDiagnosticCodes.UnsupportedShape, message, "PowerPoint slide", lossKind));
+            }
         }
     }
 

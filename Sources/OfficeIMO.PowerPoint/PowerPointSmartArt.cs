@@ -34,11 +34,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointSmartArtNodeTexts NodeTexts => new(this);
 
-        internal IReadOnlyList<string> GetNodeTexts() {
-            var (_, ns, textBodies, _) = LoadNodeTextBodiesWithPart();
-            return textBodies.Select(body => ReadNodeText(body, ns.a))
-                .ToList().AsReadOnly();
-        }
+        internal IReadOnlyList<string> GetNodeTexts() => ReadNodeTexts(LoadDiagramXDocument(GetDiagramDataPart())).ToList().AsReadOnly();
 
         /// <summary>
         /// Tries to expose the current SmartArt content through the shared
@@ -406,7 +402,6 @@ namespace OfficeIMO.PowerPoint {
             var textBodySet = new HashSet<XElement>(textBodies);
 
             List<XElement> nodePoints = xdoc.Descendants(ns.dgm + "pt")
-                .Where(point => point.Attribute("type") == null)
                 .Where(point => {
                     XElement? body = point.Element(ns.dgm + "t")
                         ?? point.Element(ns.dgm + "txBody");
@@ -585,12 +580,24 @@ namespace OfficeIMO.PowerPoint {
             LoadNodeTextBodiesWithPart() {
             PowerPointPartRef dataPart = GetDiagramDataPart();
             XDocument xdoc = LoadDiagramXDocument(dataPart);
+            var (ns, textBodies) = FindNodeTextBodies(xdoc);
+            return (xdoc, ns, textBodies, dataPart);
+        }
+
+        /// <summary>The node texts of a diagram data part, in reading order.</summary>
+        internal static IEnumerable<string> ReadNodeTexts(XDocument data) {
+            var (ns, textBodies) = FindNodeTextBodies(data);
+            if (data.Root?.Name != ns.dgm + "dataModel") throw new InvalidDataException("The SmartArt data part has no data model.");
+            return textBodies.Select(body => ReadNodeText(body, ns.a));
+        }
+
+        private static ((XNamespace dgm, XNamespace a) ns, List<XElement> textBodies) FindNodeTextBodies(XDocument xdoc) {
             XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
 
             List<XElement> textBodies = xdoc
                 .Descendants(dgm + "pt")
-                .Where(point => point.Attribute("type") == null)
+                .Where(point => (string?)point.Attribute("type") is null or "node" or "asst")
                 .Select(point => point.Element(dgm + "t")
                     ?? point.Element(dgm + "txBody"))
                 .Where(body => body?.Elements(a + "p").Any() == true)
@@ -608,7 +615,7 @@ namespace OfficeIMO.PowerPoint {
                     .ToList();
             }
 
-            return (xdoc, (dgm, a), textBodies, dataPart);
+            return ((dgm, a), textBodies);
         }
 
         private static string ReadNodeText(XElement textBody, XNamespace a) =>

@@ -1,0 +1,140 @@
+namespace OfficeIMO.Email;
+
+/// <summary>Decides where an mbox message ends when its headers declare a Content-Length.</summary>
+internal static class MboxFraming {
+    /// <summary>Bytes needed after a declared body to recognize two line endings and the next separator.</summary>
+    internal const int TailLength = 9;
+    private const string Separator = "From ";
+    private const string FieldName = "Content-Length";
+
+    internal static bool RequiresLength(MboxVariant variant) => variant is MboxVariant.Mboxcl or MboxVariant.Mboxcl2;
+
+    /// <summary>The mboxo and mboxrd formats end a message at the next separator whatever its headers say.</summary>
+    internal static bool UsesLength(MboxVariant variant) => variant == MboxVariant.Auto || RequiresLength(variant);
+
+    /// <summary>Returns the declared body length, or -1 when it is absent, malformed or contradictory.</summary>
+    internal static long ReadLength(byte[] data, int start, int end) {
+        long length = -1;
+        while (start < end) {
+            int lineEnd = start;
+            while (lineEnd < end && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
+            if (TryFindFieldValue(data, start, lineEnd, out int valueStart)) {
+                if (!TryParseLength(data, valueStart, lineEnd, out long value) || (length >= 0 && length != value)) return -1;
+                length = value;
+            }
+            start = lineEnd;
+            if (start < end && data[start] == '\r') start++;
+            if (start < end && data[start] == '\n') start++;
+        }
+        return length;
+    }
+
+    internal static bool TryFindFieldValue(byte[] data, int start, int end, out int valueStart) {
+        valueStart = 0;
+        if (end - start <= FieldName.Length) return false;
+        for (int index = 0; index < FieldName.Length; index++) {
+            if (char.ToLowerInvariant((char)data[start + index]) != char.ToLowerInvariant(FieldName[index])) return false;
+        }
+        int position = start + FieldName.Length;
+        while (position < end && IsBlank(data[position])) position++;
+        if (position == end || data[position] != ':') return false;
+        valueStart = position + 1;
+        return true;
+    }
+
+    private static bool TryParseLength(byte[] data, int start, int end, out long length) {
+        length = 0;
+        while (start < end && IsBlank(data[start])) start++;
+        while (end > start && IsBlank(data[end - 1])) end--;
+        if (start == end) return false;
+        for (; start < end; start++) {
+            int digit = data[start] - '0';
+            if (digit < 0 || digit > 9 || length > (long.MaxValue - 9) / 10) return false;
+            length = length * 10 + digit;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the bytes after a declared body are the end of the input or the next separator, after at most two line endings.
+    /// Any other content means the declared length is wrong.
+    /// </summary>
+    internal static bool EndsMessage(byte[] data, int start, int count, bool precededByLineEnding) {
+        int end = start + count;
+        int position = start;
+        for (int endings = 0; endings < 2 && position < end; endings++) {
+            if (data[position] == '\r') {
+                position++;
+                if (position < end && data[position] == '\n') position++;
+            } else if (data[position] == '\n') position++;
+            else break;
+        }
+        if (position == end) return true;
+        return (position > start || precededByLineEnding) && IsFromLine(data, position, end);
+    }
+
+    /// <summary>Whether a line that starts with "From " begins the next message.</summary>
+    /// <param name="data">Buffer that holds the line.</param>
+    /// <param name="start">First byte of the line.</param>
+    /// <param name="end">End of the line without its line ending.</param>
+    /// <param name="variant">Convention requested by the caller.</param>
+    /// <param name="insideDeclaredBody">Whether a usable Content-Length covers the line.</param>
+    /// <param name="afterDeclaredBody">Whether a usable Content-Length ended before the line.</param>
+    internal static bool StartsNextMessage(byte[] data, int start, int end, MboxVariant variant,
+        bool insideDeclaredBody, bool afterDeclaredBody) {
+        if (afterDeclaredBody) return true;
+        // Without a stated variant, a stale length that happens to reach a later separator must not hide the messages before it.
+        if (insideDeclaredBody) return variant == MboxVariant.Auto && IsDatedSeparator(data, start, end);
+        // An mboxcl2 body holds unescaped "From " lines, so recovery accepts only lines that look like real separators.
+        return variant != MboxVariant.Mboxcl2 || IsDatedSeparator(data, start, end);
+    }
+
+    /// <summary>Selects the escaping convention of one message.</summary>
+    internal static MboxVariant ResolveVariant(MboxVariant requested, byte[] message, bool hasUnescapedSeparator,
+        CancellationToken cancellationToken) =>
+        requested != MboxVariant.Auto ? requested
+        : hasUnescapedSeparator ? MboxVariant.Mboxcl2
+        : EmailMailboxReader.DetectVariant(message, cancellationToken);
+
+    internal static EmailDiagnostic CreateLengthDiagnostic(string? location = null) => new EmailDiagnostic(
+        "EMAIL_MBOX_CONTENT_LENGTH_INVALID",
+        "The message has no Content-Length that ends at a message boundary. Its end was found from the next From separator.",
+        OfficeDiagnosticSeverity.Warning, location);
+
+    internal static bool IsFromLine(byte[] data, int start, int end) {
+        if (end - start < Separator.Length) return false;
+        for (int index = 0; index < Separator.Length; index++) if (data[start + index] != Separator[index]) return false;
+        return true;
+    }
+
+    // Separators carry a time and a year; prose that starts with "From " rarely has both.
+    private static bool IsDatedSeparator(byte[] data, int start, int end) {
+        bool time = false;
+        bool year = false;
+        int position = start + Separator.Length;
+        while (position < end && !(time && year)) {
+            while (position < end && IsBlank(data[position])) position++;
+            int tokenStart = position;
+            while (position < end && !IsBlank(data[position])) position++;
+            time |= IsTime(data, tokenStart, position);
+            year |= position - tokenStart == 4 && AreDigits(data, tokenStart, position);
+        }
+        return time && year;
+    }
+
+    private static bool IsTime(byte[] data, int start, int end) {
+        int hourEnd = start;
+        while (hourEnd < end && data[hourEnd] != ':') hourEnd++;
+        if (hourEnd - start is not (1 or 2) || !AreDigits(data, start, hourEnd)) return false;
+        int rest = end - hourEnd;
+        return rest is 3 or 6 && AreDigits(data, hourEnd + 1, hourEnd + 3) &&
+            (rest == 3 || (data[hourEnd + 3] == ':' && AreDigits(data, hourEnd + 4, end)));
+    }
+
+    private static bool AreDigits(byte[] data, int start, int end) {
+        for (int index = start; index < end; index++) if (data[index] < '0' || data[index] > '9') return false;
+        return end > start;
+    }
+
+    private static bool IsBlank(byte value) => value == ' ' || value == '\t';
+}

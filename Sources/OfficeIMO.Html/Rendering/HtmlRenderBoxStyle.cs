@@ -97,6 +97,9 @@ internal sealed class HtmlRenderBoxStyle {
     internal string UsedTransform => TransformAppliesToBox ? Transform : "none";
     internal string UsedIndividualScale => TransformAppliesToBox ? IndividualScale : "none";
     internal string SemanticRole = "block";
+    // What this style was resolved from, so ::first-line and ::first-letter can resolve it again under another parent.
+    // Not a computed value, so HasSameValues leaves it out. Null for styles built without a declaration.
+    internal HtmlRenderStyleOrigin? Origin;
 
     internal double HorizontalInsets => BorderLeftWidth + BorderRightWidth + PaddingLeft + PaddingRight;
     internal double VerticalInsets => BorderTopWidth + BorderBottomWidth + PaddingTop + PaddingBottom;

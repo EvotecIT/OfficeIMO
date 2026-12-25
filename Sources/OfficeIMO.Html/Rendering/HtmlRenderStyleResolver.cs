@@ -161,9 +161,16 @@ internal sealed partial class HtmlRenderStyleResolver {
             HtmlPseudoElementKind.FirstLine => "first-line",
             _ => "form-control"
         };
+        // The letter inherits from the text it starts, which an inline descendant or ::first-line can style.
+        if (kind == HtmlPseudoElementKind.FirstLetter && parent.Origin != null) computed = computed.InheritFrom(parent.Origin.Computed);
         style = ResolveCore(element, computed, containingWidth, parent, true, semanticRole);
         return true;
     }
+
+    /// <summary>Resolves a style again as if <paramref name="parent"/> were the box it inherits from.</summary>
+    internal HtmlRenderBoxStyle ResolveUnder(HtmlRenderStyleOrigin origin, double containingWidth, HtmlRenderBoxStyle parent) =>
+        ResolveCore(origin.Element, parent.Origin == null ? origin.Computed : origin.Computed.InheritFrom(parent.Origin.Computed),
+            containingWidth, parent, origin.PseudoSemanticRole.Length > 0, origin.PseudoSemanticRole);
 
     internal bool IsPseudoPropertySpecified(IElement element, HtmlPseudoElementKind kind, string propertyName) =>
         _computedStyles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle computed)
@@ -340,6 +347,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         // runs with none keep their spaces, and inline descendants can override it.
         justifyText = textAlignJustify;
         var style = new HtmlRenderBoxStyle {
+            Origin = new HtmlRenderStyleOrigin(element, computed, parent, pseudoSemanticRole),
             Display = display,
             DisplayWasSpecified = computed.IsSpecifiedValue("display") || computed.IsInheritedValue("display"),
             PaintVisible = ResolvePaintVisibility(computed.GetValue("visibility"), parent),

@@ -6,7 +6,7 @@ using OfficeIMO.Email.Store;
 namespace OfficeIMO.Fuzzing;
 
 /// <summary>
-/// Seeds for formats that have no checked-in fixtures. MSG, PST and mbox seeds are written by OfficeIMO's own
+/// Seeds for formats that have no checked-in fixtures. MSG, PST, Zimbra and mbox seeds are written by OfficeIMO's own
 /// writers from the repository's EML fixtures; EPUB seeds are minimal hand-assembled packages.
 /// </summary>
 internal static class SeedGenerator {
@@ -42,6 +42,29 @@ internal static class SeedGenerator {
                     return File.ReadAllBytes(path);
                 });
                 if (data is not null) yield return ("seed-" + take + ".pst", data);
+            }
+        } finally {
+            try { Directory.Delete(directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Plain TAR archives, because changes to a gzip stream rarely reach the code behind it.</summary>
+    public static IEnumerable<(string Name, byte[] Data)> Zimbra() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-fuzz-seed-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            foreach ((string name, byte[] mailbox) in Mbox()) {
+                string source = Path.Combine(directory, name);
+                string target = Path.ChangeExtension(source, ".tgz");
+                byte[]? data = TryWrite(() => {
+                    File.WriteAllBytes(source, mailbox);
+                    EmailStoreConverter.ConvertMailbox(source, target, EmailStoreMailboxFormat.ZimbraTgz);
+                    using var input = new GZipStream(File.OpenRead(target), CompressionMode.Decompress);
+                    using var output = new MemoryStream();
+                    input.CopyTo(output);
+                    return output.ToArray();
+                });
+                if (data is not null) yield return (Path.ChangeExtension(name, ".tar"), data);
             }
         } finally {
             try { Directory.Delete(directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
