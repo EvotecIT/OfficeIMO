@@ -53,6 +53,9 @@ internal sealed partial class OfficeRasterCanvas {
     // Edges are swept in the order of their lower end, so each sub-scanline visits only the
     // edges it crosses. Crossings keep the original arithmetic and are sorted by position,
     // so the accumulated coverage matches a scan over every edge of the pixel row.
+    // This loop and the ones it calls are compiled optimized at once: one page keeps them busy long before
+    // the runtime would replace their first, slow versions.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     private void FillContourPaint(
         IReadOnlyList<IReadOnlyList<OfficePoint>> contours, OfficeFillRule fillRule, Func<double, double, OfficeColor> paint,
         IReadOnlyList<IReadOnlyList<OfficePoint>>? unionContours, ContourCoverageWorkspace workspace, IReadOnlyList<ClipContourSource>? intersectionClips = null,
@@ -357,6 +360,7 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     // Writes the crossings of the still-active edges among source[start, end) to the front of target, sorted.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     private static int ComputeCrossings(ContourEdge[] edges, ContourCrossing[] source, int start, int end,
         ContourCrossing[] target, double sample) {
         int count = 0;
@@ -527,6 +531,7 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     // The common case of one shape filled by the non-zero rule: the crossings carry all it needs, already in order.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     private static void AccumulateNonZeroIntervals(ReadOnlySpan<ContourCrossing> crossings, int left, int right, double weight, double[] coverage) {
         double limit = right + 1D, previous = 0D;
         int winding = 0, index = 0;
@@ -624,6 +629,7 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     /// <summary>Adds the area of one horizontal interval, weighted by its sub-scanline height, to the covered pixels.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     private static void AccumulateInterval(double start, double end, int left, double weight, double[] coverage) {
         if (!(end > start)) return;
         // Intervals are clipped to the canvas, so a cast rounds down.
