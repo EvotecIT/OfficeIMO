@@ -80,7 +80,7 @@ internal static partial class IcsCalendarCodec {
     /// as UTC. A start that is another time there can belong to either day, so the dates are then not certain. Without a time
     /// zone the nearest midnight is the best answer.
     /// </summary>
-    private static (DateTime First, DateTime After, bool IsCertain)? FindAllDayDates(DateTimeOffset? start, DateTimeOffset? end, OutlookAppointment appointment) {
+    internal static (DateTime First, DateTime After, bool IsCertain)? FindAllDayDates(DateTimeOffset? start, DateTimeOffset? end, OutlookAppointment appointment) {
         if (!start.HasValue) return null;
         OutlookTimeZoneDefinition? timeZone = AsUsable(appointment.StartTimeZone) ?? CreateDefinition(appointment.LegacyTimeZone, null);
         DateTime local = ToLocal(start.Value, timeZone, out bool isConverted);

@@ -271,6 +271,7 @@ public sealed class PstMimeSourceFidelityTests {
 
     [Theory]
     [InlineData("X-SOCIALPROFILE:https://social.example/ada", "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE", "X-SOCIALPROFILE", true)]
+    [InlineData("ADR:;;1 Main;Town;;;\r\nADR:;;2 Main;Town;;;", "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE", "ADR (more than one of a type)", true)]
     [InlineData("PHOTO;VALUE=uri:https://pictures.example/ada.jpg", "EMAIL_VCARD_PHOTO_ADDRESS_NOT_PROJECTED", "web address", true)]
     [InlineData("UID:contact-123", "EMAIL_VCARD_DETAILS_NOT_PROJECTED", "UID", false)]
     public void Contact_card_data_a_pst_cannot_hold_is_reported(string property, string code, string detail, bool isLost) => WithRoot(root => {

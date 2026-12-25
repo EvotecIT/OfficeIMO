@@ -350,8 +350,8 @@ public sealed class CalendarOutlookConversionTests {
 
     [Fact]
     public void EntryThatCannotBeReadAgainIsReportedAndNotImported() {
-        IcsDocument source = Parse("", Event("long@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"), "PUBLISH");
-        Assert.Single(source.GetComponents("VEVENT")).Properties.Add(new ContentLineProperty("DESCRIPTION", new string('a', 1024 * 1024 + 1)));
+        IcsDocument source = Parse("", Event("broken@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"), "PUBLISH");
+        Assert.Single(source.GetComponents("VEVENT")).Properties.Add(new ContentLineProperty("END", "VTODO"));
 
         OfficeConversionResult<IReadOnlyList<EmailDocument>> imported = EmailPortableContentImport.FromCalendar(source);
 
