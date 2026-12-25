@@ -1,3 +1,7 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+#endif
 using System.Text;
 
 namespace OfficeIMO.Pdf;
@@ -177,8 +181,28 @@ internal static class PdfEncoding {
 
     // Internal callers supply an owned destination with room for every source code unit.
     internal static void Latin1GetBytes(string s, byte[] destination, int offset) {
+#if NET8_0_OR_GREATER
+        KeepLowBytes(s.AsSpan(), destination.AsSpan(offset, s.Length));
+#else
         for (int i = 0; i < s.Length; i++) destination[offset + i] = (byte)(s[i] & 0xFF);
+#endif
     }
+
+#if NET8_0_OR_GREATER
+    // Unlike Encoding.Latin1, characters above 0xFF keep their low byte instead of becoming a question mark.
+    private static void KeepLowBytes(System.ReadOnlySpan<char> source, System.Span<byte> destination) {
+        int index = 0;
+        if (Vector128.IsHardwareAccelerated) {
+            System.ReadOnlySpan<ushort> units = MemoryMarshal.Cast<char, ushort>(source);
+            Vector128<ushort> low = Vector128.Create((ushort)0xFF);
+            for (; index <= source.Length - 16; index += 16) {
+                Vector128.Narrow(Vector128.Create(units.Slice(index, 8)) & low, Vector128.Create(units.Slice(index + 8, 8)) & low)
+                    .CopyTo(destination.Slice(index, 16));
+            }
+        }
+        for (; index < source.Length; index++) destination[index] = (byte)source[index];
+    }
+#endif
 
     internal static byte[] Latin1GetBytesCancellable(string value, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -327,8 +351,13 @@ internal static class PdfEncoding {
 #if NET6_0_OR_GREATER
         int pos = 0;
         foreach (System.ReadOnlyMemory<char> chunk in sb.GetChunks()) {
+#if NET8_0_OR_GREATER
+            KeepLowBytes(chunk.Span, bytes.AsSpan(pos, chunk.Length));
+            pos += chunk.Length;
+#else
             System.ReadOnlySpan<char> span = chunk.Span;
             for (int i = 0; i < span.Length; i++) bytes[pos++] = (byte)(span[i] & 0xFF);
+#endif
         }
         return pos;
 #else
