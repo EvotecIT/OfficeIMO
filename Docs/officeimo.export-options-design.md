@@ -460,7 +460,7 @@ Each options type must be able to grow later without breaking callers.
 | `MarkdownSaveOptions Output` on every *to-Markdown* options type | Markdown output settings that AsciiDoc, LaTeX, Jupyter, Word and OneNote can't set today, and the RTF and CHM encoding copies |
 | `PdfCreateOptions.Properties` (title, author, subject, keywords) and `PdfCreateOptions` text resources (font family, resource policy, text fallbacks) | the copies on Word, Excel, PowerPoint, Markdown, RTF, HTML, OneNote, Jupyter and PDF-from-EPUB options |
 | `HtmlImportLimits`, composed by every HTML importer | the flat limit copies on HTML to Word, RTF, Markdown, Excel and PowerPoint |
-| Email `EmailStoreSelection` and `EmailStoreOutput` groups | the same seven fields repeated in six store export and conversion options with different defaults |
+| `EmailStoreScope` | the folder and item-kind fields repeated in the store search, export and conversion options |
 | `IWorkWriteLimits`; one Google Workspace replace-options type; one signature-handling enum; one output-encryption shape (`Preserve`, `Remove`, `Set`) | three IWork, three Google and four signature or encryption variants |
 
 ### Types that merge or go

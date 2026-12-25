@@ -110,7 +110,7 @@ string textForSearch = index.SelectedText;
 string fullBodyText = index.FullText;
 ```
 
-Exclusions are opt-in. Region offsets refer to `FullText`, with reasons for plain-text quote prefixes, the `-- ` signature separator, HTML blockquotes, and supported mail-client quote/signature classes. Unclassified text does not establish authorship. The projection prefers the plain-text alternative by default, never opens attachments, rejects selected source bodies above `MaxSourceChars` (2 Mi characters by default), and clips projected text at `MaxTextChars` (256 Ki characters) without splitting a Unicode surrogate pair. `MaxProjectionChars` separately bounds generated HTML after text encoding or RTF conversion at 16 Mi characters. `Truncated` and `Diagnostics` report omitted text; the returned full text is still subject to that bound. A missing body produces empty indexing text and a diagnostic.
+Exclusions are opt-in. Region offsets refer to `FullText`, with reasons for plain-text quote prefixes, the `-- ` signature separator, HTML blockquotes, and supported mail-client quote/signature classes. Unclassified text does not establish authorship. The projection prefers the plain-text alternative by default, never opens attachments, rejects selected source bodies above `MaxSourceCharacters` (2 Mi characters by default), and clips projected text at `MaxTextChars` (256 Ki characters) without splitting a Unicode surrogate pair. `MaxProjectionCharacters` separately bounds generated HTML after text encoding or RTF conversion at 16 Mi characters. `Truncated` and `Diagnostics` report omitted text; the returned full text is still subject to that bound. A missing body produces empty indexing text and a diagnostic.
 
 Use `EmailHtmlComposer` for replies and forwards with a rich quotation and plain-text alternative:
 
@@ -123,9 +123,9 @@ EmailHtmlCompositionResult reply = EmailHtmlComposer.ReplyAll(
 reply.Document.Save("reply.eml");
 ```
 
-The core composer owns recipients, own-address exclusions and threading. Authored text is HTML-encoded, and original markup passes through the shared untrusted policy. Automatic meta-refresh navigation is removed by the mail safety projection. The quotation omits resource references, images, media, form controls and styles; a diagnostic says so. Set `Composition.IncludeAttachments` to forward the attachments too; inline pictures then become ordinary attachments. An oversized rich quotation becomes bounded text instead of partially clipped markup. `EmailHtmlCompositionOptions.Composition` controls quotation and threading, `MaxSourceChars` bounds the original body, and `MaxProjectionChars` separately bounds generated HTML. Missing bodies are not quoted. The result is an independent draft; saving it does not send mail.
+The core composer owns recipients, own-address exclusions and threading. Authored text is HTML-encoded, and original markup passes through the shared untrusted policy. Automatic meta-refresh navigation is removed by the mail safety projection. The quotation omits resource references, images, media, form controls and styles; a diagnostic says so. Set `Composition.IncludeAttachments` to forward the attachments too; inline pictures then become ordinary attachments. An oversized rich quotation becomes bounded text instead of partially clipped markup. `EmailHtmlCompositionOptions.Composition` controls quotation and threading, `MaxSourceCharacters` bounds the original body, and `MaxProjectionCharacters` separately bounds generated HTML. Missing bodies are not quoted. The result is an independent draft; saving it does not send mail.
 
-For a plain-text share artifact, `EmailHtmlShareCopy` applies indexing before the core field-selection policy:
+For a plain-text share copy, `CreateHtmlShareCopy` applies indexing before the core field-selection policy:
 
 ```csharp
 using OfficeIMO.Email;
@@ -171,8 +171,8 @@ decoded characters is shared across visible text, concealed text and supported m
 Wrapped tokens, their constituent segments and Unicode format characters are inspected without rewriting source text. Further
 encodings, unsupported CSS and arbitrary obfuscation remain outside these heuristics; no findings is not a trust verdict.
 
-For semantic store search, pass `new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable)`
-as `bodyTextProjector` to `EmailStoreContentQuery`. The projector uses this same indexing owner. Its policy identity
+To search the text of HTML bodies in a store, set `new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable)`
+as `EmailStoreQuery.BodyTextProjector`. The projector uses this same indexing owner. Its policy identity
 is bound into continuation checkpoints, so a checkpoint cannot resume under a different projection policy.
 Bodies above 2,097,152 source characters produce incomplete inspection evidence and an item error.
 Search diagnoses and skips those items when `ContinueOnError` is enabled; other items remain searchable.
@@ -183,7 +183,7 @@ an `OfficeIMO.ContentSafety.OfficeContentCleanupSelection` containing the chosen
 owner and leaves the original body unchanged. Review retained text and selected attachment payloads before
 sharing; this operation does not promise complete anonymization or retain original integrity assurance.
 
-`EmailHtmlDataInspector.Inspect("message.eml")` combines the core mail-data report with inspection of the
+`InspectHtml` on an artifact opened with `EmailDataArtifact.Open("message.eml")` combines the core mail-data report with inspection of the
 original HTML through `HtmlContentSafety` and the shared email body's active-content policy. It reports concealed
 text mechanisms and instruction-like risk classifications, plus counts of blocked elements and event-handler
 attributes. Finding text, hashes and previews are omitted. The original body is left intact; no resource is fetched.
