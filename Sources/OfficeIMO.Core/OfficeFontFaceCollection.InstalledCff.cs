@@ -75,7 +75,7 @@ public sealed partial class OfficeFontFaceCollection {
         }
         if (!TryAddCore(family, selectedData, selectedDescriptor.ToStyle(), selectedDescriptor,
                 OfficeFontUnicodeRangeSet.All, resource, maximumDecodedBytes, out decodedBytes, out error,
-                applyDescriptorWeight: selectedVariable)) return false;
+                applyDescriptorAxes: selectedVariable)) return false;
         cancellationToken.ThrowIfCancellationRequested();
         if (nativeSelection) {
             if (!_installedCffSources.TryGetValue(selectedPath, out List<OfficeFontFace>? retained))
