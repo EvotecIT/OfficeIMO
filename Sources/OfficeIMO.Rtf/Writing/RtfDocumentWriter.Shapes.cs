@@ -19,7 +19,9 @@ internal static partial class RtfDocumentWriter {
             builder.Append("}}");
         }
 
-        if (shape.TextBoxParagraphs.Count > 0) {
+        // Text that only repeats the words of WordArt would become a text box on top of it.
+        if (shape.TextBoxParagraphs.Count > 0 && (shape.ArtText is not { } artText ||
+            !shape.ToPlainText().Split('\r', '\n').Where(static line => line.Length > 0).SequenceEqual(artText.Split('\r', '\n').Where(static line => line.Length > 0)))) {
             builder.Append(@"{\shptxt");
             foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) {
                 WriteParagraph(builder, paragraph, context);

@@ -25,6 +25,9 @@ internal static partial class RtfSemanticReader {
             var childState = state.Clone();
             if (kind == RtfNoteKind.Annotation) {
                 ReadAnnotationMetadata(group, note, childState.AnsiCodePage, childState.UnicodeSkipCount);
+                if (_annotationId != null) note.Id ??= EmptyToNull(CollectPlainText(_annotationId, childState.AnsiCodePage, childState.UnicodeSkipCount).Trim());
+                if (_annotationAuthor != null) note.Author ??= EmptyToNull(CollectPlainText(_annotationAuthor, childState.AnsiCodePage, childState.UnicodeSkipCount).Trim());
+                _annotationId = _annotationAuthor = null;
             }
 
             int? paragraphsAtLastStart = null;
