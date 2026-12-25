@@ -160,6 +160,47 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     [Fact]
+    public void CalendarsAndContactsKeepUnmodeledPropertiesOrReportThem() {
+        string root = CreateRoot();
+        try {
+            static string Calendar(string uid) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:" + uid +
+                "\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nX-CUSTOM:kept-" + uid + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+            // Zimbra names the calendar part of a stored appointment.
+            static byte[] Stored(string uid) => Encoding.ASCII.GetBytes(
+                "Subject: Call\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; charset=utf-8; name=meeting.ics\r\n\r\n" + Calendar(uid));
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder()
+                .Member("Calendar/all.ics", Encoding.ASCII.GetBytes(Calendar("file")))
+                .Member("Contacts/all.vcf", Encoding.ASCII.GetBytes("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lee;Ann\r\nFN:Ann Lee\r\nX-CUSTOM:kept-card\r\nEND:VCARD\r\n"))
+                .Item(11, 280, "Calendar/Call.appt", Stored("stored"))
+                .Item(11, 281, "Calendar/Tagged.appt", Stored("tagged"), new Dictionary<string, object?> { ["TagNames"] = "Work" })
+                .Item(6, 270, "Contacts/Bob", null, encoded: ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+                    ["fld"] = new Dictionary<string, object> { ["firstName"] = "Bob", ["favouriteColour"] = "green" } }))
+                .ToTgz());
+            string destination = Path.Combine(root, "copy.tgz");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz);
+
+            AssertCommitted(report);
+            string written = ReadGzip(destination);
+            Assert.All(new[] { "X-CUSTOM:kept-file", "X-CUSTOM:kept-card", "X-CUSTOM:kept-stored", "CATEGORIES:Work" },
+                line => Assert.Contains(line, written, StringComparison.Ordinal));
+            // The stored calendar has no place for the tag, so that one is regenerated.
+            string[] codes = report.Folders.SelectMany(folder => folder.Diagnostics).Select(diagnostic => diagnostic.Code).ToArray();
+            Assert.Single(codes, code => code == "EMAIL_MIME_SEMANTIC_CONTENT_CHANGED");
+            Assert.Single(codes, code => code == "EMAIL_STORE_ZIMBRA_CONTACT_FIELDS_NOT_WRITTEN");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+
+        static string ReadGzip(string path) {
+            using var gzip = new System.IO.Compression.GZipStream(File.OpenRead(path), System.IO.Compression.CompressionMode.Decompress);
+            using var reader = new StreamReader(gzip, Encoding.UTF8);
+            return reader.ReadToEnd();
+        }
+    }
+
+    [Fact]
     public void OutputLimitCoversTheWrittenZimbraArchive() {
         string root = CreateRoot();
         try {

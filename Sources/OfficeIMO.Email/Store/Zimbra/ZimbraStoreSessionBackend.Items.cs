@@ -26,7 +26,15 @@ internal sealed partial class ZimbraStoreSessionBackend {
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw EmailStoreMessageReader.ConvertLimit(exception);
         }
+        int categories = document.MessageMetadata.Categories.Count;
         ApplyMetadata(document, item, metadata, budget);
+        if (document.Attachments.Any(static attachment => attachment.IsProjectedSemanticContent) && item.Kind != OutlookItemKind.Message) {
+            // The stored calendar or card stands for the finished item, so an export keeps its unmodeled properties. It does not
+            // hold Zimbra tags: a tagged item never matches, so its content is regenerated with them and reported.
+            document.MimeSemanticSourceModelFingerprint = document.MessageMetadata.Categories.Count == categories
+                ? EmailDocumentStateFingerprint.TryCompute(document) ?? Array.Empty<byte>()
+                : Array.Empty<byte>();
+        }
         EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
         if (!options.Includes(EmailStoreItemReadParts.AttachmentContent)) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
         if (!options.Includes(EmailStoreItemReadParts.EmbeddedItems)) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
@@ -96,6 +104,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
                 Report("EMAIL_STORE_ZIMBRA_CALENDAR_CONTENT_UNREADABLE",
                     "The calendar message could not be read; the item was rebuilt from its description, without attachments.", item.Id);
             }
+            if (calendar != null) AddSource(document, calendar, "text/calendar");
         }
         if (isTask) document.Task ??= new OutlookTask();
         else document.Appointment ??= new OutlookAppointment();
@@ -179,16 +188,32 @@ internal sealed partial class ZimbraStoreSessionBackend {
         budget.Charge(text);
         var document = new EmailDocument();
         if (text != null && !isContact) {
-            if (Project(text, document, item.Id)) return document;
+            if (Project(text, document, item.Id)) {
+                AddSource(document, text, "text/calendar");
+                return document;
+            }
         } else if (text != null) {
             var diagnostics = new List<EmailDiagnostic>();
             bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard");
             AddDiagnostics(diagnostics, item.Id);
-            if (projected) return document;
+            if (projected) {
+                AddSource(document, text, "text/vcard");
+                return document;
+            }
         }
         Report("EMAIL_STORE_ZIMBRA_CONTENT_INVALID", "A contact or calendar item could not be read.", item.Id);
         document.OutlookItemKind = item.Kind;
         return document;
+    }
+
+    /// <summary>Keeps the text an item was read from, as the message reader does for calendar and contact parts.</summary>
+    private static void AddSource(EmailDocument document, string text, string contentType) {
+        byte[] content = new UTF8Encoding(false).GetBytes(text);
+        var source = new EmailAttachment {
+            ContentType = contentType, Content = content, Length = content.LongLength, IsProjectedSemanticContent = true, IsMimeBodyPart = true
+        };
+        source.ContentTypeParameters["charset"] = "utf-8";
+        document.AttachmentList.Add(source);
     }
 
     /// <summary>Splits a contact or calendar file. The last file stays split, since its items are read one after another.</summary>

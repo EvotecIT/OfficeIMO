@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Maps the field list of a Zimbra contact to the shared contact and distribution-list models.</summary>
 internal static class ZimbraContactProjection {
-    private const string UnmappedPrefix = "Zimbra:Contact:";
+    internal const string UnmappedPrefix = "Zimbra:Contact:";
 
     /// <summary>Contact fields by name. Early exports store them directly instead of under <c>fld</c>.</summary>
     internal static IReadOnlyDictionary<string, ZimbraEncodedValue> Fields(ZimbraEncodedValue metadata) =>

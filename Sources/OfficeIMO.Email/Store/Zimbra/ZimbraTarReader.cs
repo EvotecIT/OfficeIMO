@@ -48,6 +48,9 @@ internal sealed class ZimbraTarReader {
             if (count == 0) return false;
             if (count < _block.Length) throw new InvalidDataException("The archive ends inside a member header.");
             if (OfficeTarFormat.IsZeroBlock(_block)) {
+                // Only a second zero block or the end of the file makes this the end marker; members could follow a stray one.
+                Fill(_block, _block.Length);
+                if (!OfficeTarFormat.IsZeroBlock(_block)) throw new InvalidDataException("An empty block stands between members.");
                 IsComplete = true;
                 // Reading to the end lets the decompressor check the stream's checksum.
                 while (Read(_buffer, _buffer.Length) > 0) { }

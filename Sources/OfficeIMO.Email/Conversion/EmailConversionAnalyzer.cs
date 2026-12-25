@@ -395,7 +395,7 @@ internal static class EmailConversionAnalyzer {
         document.MessageClass?.StartsWith("IPM.DistList.", StringComparison.OrdinalIgnoreCase) == true;
 
     internal static bool HasUnchangedMimeSemanticSource(EmailDocument document) =>
-        document.Format == EmailFileFormat.Eml && document.MimeSemanticSourceModelFingerprint != null &&
+        document.MimeSemanticSourceModelFingerprint != null &&
         EmailDocumentStateFingerprint.Matches(document, document.MimeSemanticSourceModelFingerprint);
 
     private static bool HasNonPortableMeetingLifecycle(OutlookMeetingCommunication? communication) =>

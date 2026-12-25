@@ -286,6 +286,7 @@ public sealed class ZimbraStoreReaderTests {
     [InlineData("no end marker", "EMAIL_STORE_ZIMBRA_ARCHIVE_TRUNCATED")]
     [InlineData("bad header", "EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED")]
     [InlineData("wrapped size", "EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED")]
+    [InlineData("stray empty block", "EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED")]
     public void DamagedExportKeepsTheItemsBeforeTheDamage(string damage, string code) {
         var random = new Random(1);
         var noise = new byte[200_000];
@@ -304,6 +305,9 @@ public sealed class ZimbraStoreReaderTests {
             bytes = builder.ToTar();
             new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0, 0, 0, 1 }.CopyTo(bytes, second + 124);
             ZimbraExportBuilder.Seal(bytes, second);
+        } else if (damage == "stray empty block") {
+            bytes = builder.ToTar();
+            bytes = bytes.Take(second).Concat(new byte[512]).Concat(bytes.Skip(second)).ToArray();
         } else {
             bytes = builder.ToTgz(endMarker: false);
             if (damage == "cut stream") Array.Resize(ref bytes, bytes.Length / 2);
