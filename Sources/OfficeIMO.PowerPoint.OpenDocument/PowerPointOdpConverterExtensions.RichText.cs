@@ -88,14 +88,14 @@ public static partial class PowerPointOdpConverterExtensions {
                         state.UnsupportedRunInteractions++;
                     }
                     if (run.HasMouseOverInteraction) state.UnsupportedRunInteractions++;
+                    OfficeColor? color = run.Color is { IsThemeRole: false } ? null : inheritedColor?.Invoke(run, sourceParagraph);
+                    bool inheritsBold = bold && run.PropertiesElement.Attribute("b") == null;
                     if (hyperlink != null) {
                         ApplyPowerPointRun(run, targetParagraph.AddHyperlink(run.Text,
-                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options);
+                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options, color, inheritsBold);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
                     } else {
-                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options,
-                            run.Color is { IsThemeRole: false } ? null : inheritedColor?.Invoke(run, sourceParagraph),
-                            bold && run.PropertiesElement.Attribute("b") == null);
+                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options, color, inheritsBold);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }

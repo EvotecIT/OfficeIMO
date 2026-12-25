@@ -88,6 +88,58 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void LinksAndDoubleBordersOfAStyledTableAreKeptInBothDirections() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTable table = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(2, 2);
+        table.GetCell(0, 0).Text = "Header";
+        table.GetCell(0, 0).Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.org/");
+        using var fixture = new PowerPointPptxFixture(source);
+        fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().Last().TableCellProperties = new A.TableCellProperties(
+            new A.LeftBorderLineProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 38100, CompoundLineType = A.CompoundLineValues.Double });
+
+        using PowerPointDocument loaded = fixture.Load();
+        using PowerPointDocument target = loaded.ToOdp().ToPowerPoint();
+        PowerPointTable copy = target.Slides[0].Tables.Single();
+        PowerPointTextRun link = copy.GetCell(0, 0).Paragraphs[0].Runs.Single();
+        Assert.Equal((OfficeColor.White, true, new Uri("https://example.org/")), (link.Color, link.Bold, link.Hyperlink));
+        using var result = new PowerPointPptxFixture(target);
+        A.LeftBorderLineProperties border = result.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().Last().TableCellProperties!.LeftBorderLineProperties!;
+        Assert.Equal((38100, "FF0000"), (border.Width!.Value, border.Descendants<A.RgbColorModelHex>().Single().Val!.Value));
+        Assert.Equal(A.CompoundLineValues.Double, border.CompoundLineType!.Value);
+    }
+
+    [Fact]
+    public void ColumnsWithoutAWidthShareWhatTheOthersLeave() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 3, new PowerPointTableOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(30) })
+            .Columns[0].Width = OfficeLength.Points(200);
+        OdpDocument odp = source.ToOdp();
+        OdpTable table = odp.Slides[0].Shapes.OfType<OdpTable>().Single();
+        table.Element.Descendants().Where(element => element.Name.LocalName == "table-column").Skip(1).Attributes().Remove();
+        table.Bounds = new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(300), OfficeLength.Points(30));
+
+        using PowerPointDocument target = odp.ToPowerPoint();
+        Assert.Equal(new[] { 200D, 50D, 50D }, target.Slides[0].Tables.Single().Columns.Select(column => column.Width!.Value.ToPoints()));
+    }
+
+    [Fact]
+    public void ADiagramInsideAMovedAndScaledGroupKeepsItsPlace() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointSmartArt diagram = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build" }, Box(0, 0));
+        double[] before = Lefts(source);
+        PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] { diagram, slide.AddTextBox("Pair", Box(120, 0)) });
+        group.Left = OfficeLength.Points(100);
+        group.Width = OfficeLength.Points(480);
+
+        Assert.Equal(before.Select(left => 100D + 2D * left), Lefts(source), (expected, actual) => Math.Abs(expected - actual) < 0.1D);
+
+        static double[] Lefts(PowerPointDocument document) => document.ToOdp().Package.GetXml("content.xml").Descendants()
+            .Where(element => element.Value is "Plan" or "Build" && element.Attribute(Svg + "x") != null)
+            .Select(element => double.Parse(((string)element.Attribute(Svg + "x")!).Replace("pt", ""), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    }
+
+    [Fact]
     public void LayoutTextAndPlaceholderPositionsAreKept() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         source.AddSlide(PowerPointSlideLayoutType.TitleOnly).AddTitle("Results");

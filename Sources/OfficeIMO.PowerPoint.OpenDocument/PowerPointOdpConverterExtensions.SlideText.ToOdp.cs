@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
@@ -16,6 +17,17 @@ public static partial class PowerPointOdpConverterExtensions {
             bounds = new OfficeRect(OfficeLength.Points(frame.Left), OfficeLength.Points(frame.Top), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
         return line ? bounds : new OfficeRect(bounds.Left, bounds.Top,
             OfficeLength.Points(Math.Max(0.01D, bounds.Width.ToPoints())), OfficeLength.Points(Math.Max(0.01D, bounds.Height.ToPoints())));
+    }
+
+    /// <summary>The drawing of a diagram knows the frame of the diagram, but not the groups around it.</summary>
+    private static void PlaceDiagram(PowerPointGroupShape diagram, OfficeRect bounds) {
+        OfficeXmlNode transform = diagram.XmlElement.Child(Presentation, "grpSpPr").Child(Drawing, "xfrm");
+        OfficeXmlNode offset = transform.Child(Drawing, "off"), extents = transform.Child(Drawing, "ext");
+        if (offset.IsNone || extents.IsNone) return;
+        offset.SetInt64Attribute("x", bounds.Left.ToEmus());
+        offset.SetInt64Attribute("y", bounds.Top.ToEmus());
+        extents.SetInt64Attribute("cx", bounds.Width.ToEmus());
+        extents.SetInt64Attribute("cy", bounds.Height.ToEmus());
     }
 
     private static bool TryRenderChart(PowerPointChart chart, OfficeRect bounds, out byte[] image) {

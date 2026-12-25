@@ -109,6 +109,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 if (shape is PowerPointGroupShape group) {
                     ConvertGroup(sourceSlide, targetSlide, group, sourceSlide.GetGroupChildren(group, shown: true), hidden);
                 } else if (shape is PowerPointSmartArt smartArt && smartArt.TryCreateCachedDrawing(out PowerPointGroupShape diagram, out _)) {
+                    if (inGroup) PlaceDiagram(diagram, bounds);
                     ConvertGroup(sourceSlide, targetSlide, smartArt, sourceSlide.GetGroupChildren(diagram, shown: true), hidden);
                     diagrams++;
                 } else if (shape is PowerPointChart chart && effective.IncludeImages && TryRenderChart(chart, bounds, out byte[] chartImage)) {
@@ -557,9 +558,14 @@ public static partial class PowerPointOdpConverterExtensions {
                     (List<OfficeLength?> widths, List<OfficeLength?> heights) = table.ReadSizes(columnCount, rowCount);
                     IReadOnlyList<PowerPointTableColumn> targetColumns = converted.Columns;
                     IReadOnlyList<PowerPointTableRow> targetRows = converted.Rows;
-                    // Widths are only useful together: a table with a missing one keeps equal columns.
-                    if (widths.Count == columnCount && widths.All(IsTableSize))
-                        for (int column = 0; column < columnCount; column++) targetColumns[column].Width = widths[column];
+                    double[] given = widths.Where(IsTableSize).Select(static width => width!.Value.ToPoints()).ToArray();
+                    if (given.Length > 0) {
+                        // Columns without a width share what the others leave of the table.
+                        double rest = tableBounds.Width.ToPoints() - given.Sum();
+                        OfficeLength shared = OfficeLength.Points(rest > 0 && given.Length < columnCount ? rest / (columnCount - given.Length) : given.Average());
+                        for (int column = 0; column < columnCount; column++)
+                            targetColumns[column].Width = column < widths.Count && IsTableSize(widths[column]) ? widths[column] : shared;
+                    }
                     for (int row = 0; row < heights.Count; row++) if (IsTableSize(heights[row])) targetRows[row].Height = heights[row];
                     var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
                     for (int row = 0; row < sourceRows.Length; row++) {
@@ -817,18 +823,19 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdpRun target,
         PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold) {
-        if (!options.IncludeBasicFormatting) return;
-        OdfStyle style = target.EnsureStyle();
-        ApplyPowerPointRun(source, style);
-        if (bold) style.Bold = true;
-        // Black is what text without a color shows anyway.
-        if (inheritedColor is { } color && color.R + color.G + color.B > 0) style.Color = ParseColor(color.ToRgbHex());
+        if (options.IncludeBasicFormatting) ApplyPowerPointRun(source, target.EnsureStyle(), inheritedColor, bold);
     }
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdpHyperlink target,
-        PowerPointOdpSettings options) {
-        if (!options.IncludeBasicFormatting) return;
-        ApplyPowerPointRun(source, target.EnsureStyle());
+        PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold) {
+        if (options.IncludeBasicFormatting) ApplyPowerPointRun(source, target.EnsureStyle(), inheritedColor, bold);
+    }
+
+    private static void ApplyPowerPointRun(PowerPointTextRun source, OdfStyle target, OfficeColor? inheritedColor, bool bold) {
+        ApplyPowerPointRun(source, target);
+        if (bold) target.Bold = true;
+        // Black is what text without a color shows anyway.
+        if (inheritedColor is { } color && color.R + color.G + color.B > 0) target.Color = ParseColor(color.ToRgbHex());
     }
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdfStyle target) {

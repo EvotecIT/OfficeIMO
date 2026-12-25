@@ -65,7 +65,10 @@ public static partial class PowerPointOdpConverterExtensions {
                 _ => PowerPointTableCellBorders.Bottom
             };
             if (border.Width.ToPoints() <= 0) target.HideBorders(edge);
-            else target.SetBorders(edge, border.Color, border.Width, border.DashStyle);
+            else if (border.LineKind == OfficeBorderLineKind.Double) {
+                target.SetBorders(edge, border.Color, border.Width + border.DoubleLineSeparation, OfficeStrokeDashStyle.Solid);
+                target.Element.Child(Drawing, "tcPr").Child(Drawing, side switch { 0 => "lnL", 1 => "lnT", 2 => "lnR", _ => "lnB" }).SetAttribute("cmpd", "dbl");
+            } else target.SetBorders(edge, border.Color, border.Width, border.DashStyle);
         }
     }
 }

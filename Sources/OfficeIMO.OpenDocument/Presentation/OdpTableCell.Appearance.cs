@@ -72,7 +72,9 @@ public sealed partial class OdpTableCell {
             OfficeStrokeDashStyle.Dot => "dotted",
             _ => "dashed"
         };
-        return OdfLength.Format(side.Width) + " " + line + " " + OdfColor.Format(OfficeColor.FromRgb(side.Color.R, side.Color.G, side.Color.B));
+        // The width of a double line covers both strokes and the space between them.
+        OfficeLength width = side.LineKind == OfficeBorderLineKind.Double ? side.Width + side.DoubleLineSeparation : side.Width;
+        return OdfLength.Format(width) + " " + line + " " + OdfColor.Format(OfficeColor.FromRgb(side.Color.R, side.Color.G, side.Color.B));
     }
 
     private static OfficeBorderSide? ParseBorder(string? value) {
@@ -81,12 +83,19 @@ public sealed partial class OdpTableCell {
         OfficeLength? width = null;
         OfficeColor? color = null;
         OfficeStrokeDashStyle? dash = null;
+        bool twice = false;
         foreach (string part in value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
             if (part is "solid" or "dashed" or "dotted")
                 dash = part == "solid" ? OfficeStrokeDashStyle.Solid : part == "dotted" ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Dash;
-            else if (OdfColor.TryParse(part, out OdfColor parsed)) color = OfficeColor.Parse(parsed.ToString());
+            else if (part == "double") {
+                twice = true;
+                dash = OfficeStrokeDashStyle.Solid;
+            } else if (OdfColor.TryParse(part, out OdfColor parsed)) color = OfficeColor.Parse(parsed.ToString());
             else if (char.IsDigit(part[0]) || part[0] == '.') width = OdfLength.ParseOfficeLength(part);
         }
-        return width is { } length && length.ToPoints() is > 0 and <= 100 && color is { } ink && dash is { } style ? new OfficeBorderSide(ink, length, style) : null;
+        if (width is not { } length || length.ToPoints() is <= 0 or > 100 || color is not { } ink || dash is not { } style) return null;
+        double points = length.ToPoints();
+        return twice ? new OfficeBorderSide(ink, OfficeLength.Points(points / 3D), style, OfficeBorderLineKind.Double, OfficeLength.Points(2D * points / 3D))
+            : new OfficeBorderSide(ink, length, style);
     }
 }
