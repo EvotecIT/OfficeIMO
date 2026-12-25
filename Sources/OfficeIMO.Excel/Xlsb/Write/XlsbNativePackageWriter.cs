@@ -70,6 +70,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
                     new XlsbCellTextRuns(default));
                 XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, CancellationToken.None, relatedParts, sourceWorkbook);
+                var extensionFormats = new XlsbExtensionFormats(sourceWorkbook.Stylesheet?.ExtensionFormats, sourceWorkbook.Stylesheet != null);
                 foreach (var sheet in sheets) {
                     ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(sheet);
                     var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
@@ -82,7 +83,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         XlsbWorksheetPackageParts newParts = relatedParts.Open(structure.PartNames[binding.Part.Name],
                             hyperlinks.Relationships.Select(static relationship => relationship.Id), Array.Empty<string>());
                         XlsbWorksheetFeatureRecords newFeatures = XlsbWorksheetFeatureRecords.Create(
-                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts) { PivotCaches = pivotCaches });
+                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts) { PivotCaches = pivotCaches, ExtensionFormats = extensionFormats });
                         relatedParts.Commit(newParts, Array.Empty<string>());
                         byte[] createdPart = XlsbWorksheetPartWriter.Create(sheet, newCells,
                             stylesheetPlan.CellFormatCount, hyperlinks.Records, maximumBytes: maximumBytes, codeName: codeName,
@@ -123,7 +124,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         autoFilterPlan?.Rewrite == true,
                         hyperlinkPlan?.Records ?? Array.Empty<XlsbGeneratedRecord>(),
                         rewriteHyperlinks, maximumBytes);
-                    var featureContext = new XlsbWorksheetFeatureContext(document, sheet, formulas, parts: null);
+                    var featureContext = new XlsbWorksheetFeatureContext(document, sheet, formulas, parts: null) { ExtensionFormats = extensionFormats };
                     rewrittenPart = XlsbRecordBlockEdit.Apply(rewrittenPart, XlsbWorksheetFeatureRewritePlan.Create(featureContext, sourceSheet), maximumBytes);
                     if (hyperlinkPlan != null && !hyperlinkPlan.RelationshipsMatch(sourceSheet)) {
                         string relationshipPartName = GetRelationshipPartName(partName);
@@ -150,6 +151,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (textFonts is { AddedFonts.Count: > 0 }) {
                     replacements[stylesheetPlan.PartName!] = XlsbStylesheetRewritePlan.Create(document, sourceWorkbook, sourceStylesPart, maximumBytes,
                         textFonts.AddedFonts, keepsSourceStyles).Replacement!;
+                }
+                if (extensionFormats.HasAdditions) {
+                    string stylesName = stylesheetPlan.PartName!;
+                    replacements[stylesName] = extensionFormats.Apply(replacements.TryGetValue(stylesName, out byte[]? styles) ? styles : sourceStylesPart!, maximumBytes);
                 }
                 // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());

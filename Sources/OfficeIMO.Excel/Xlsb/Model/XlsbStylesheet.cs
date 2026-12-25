@@ -24,6 +24,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Differential formats from the DXFS collection, already in their canonical SpreadsheetML shape.</summary>
         internal IReadOnlyList<OfficeXmlNode> DifferentialFormats => _differentialFormats;
 
+        /// <summary>The formats of Excel 2010 conditional formatting rules, which SpreadsheetML keeps in the rules.</summary>
+        internal List<OfficeXmlNode> ExtensionFormats { get; } = new List<OfficeXmlNode>();
+
         /// <summary>Named cell styles; empty when the part has none or they stay preserved as native records.</summary>
         internal IReadOnlyList<XlsbCellStyle> CellStyles { get; set; } = Array.Empty<XlsbCellStyle>();
 

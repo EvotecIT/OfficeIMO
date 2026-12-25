@@ -291,20 +291,6 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         Assert.Equal(ReadRecords(source, "xl/worksheets/sheet1.bin", 461, 462, all: true), ReadRecords(saved, "xl/worksheets/sheet1.bin", 461, 462, all: true));
     }
 
-    [Fact]
-    public void Office_2010_extension_rules_are_refused_by_native_xlsb_save() {
-        byte[] xlsx = CreateXlsx(document => {
-            ExcelSheet sheet = AddData(document);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
-                Source = ExcelConditionalFormattingSource.Office2010Extension,
-                Range = "A1:A10", Type = ExcelConditionalFormatType.DataBar, DataBarColor = OfficeColor.Parse("#638EC6"), DataBarGradient = false,
-                DataBarThresholds = new[] { new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMinimum }, new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMaximum } }
-            });
-        });
-
-        Assert.Throws<OfficeConversionException>(() => SaveAsXlsb(xlsx));
-    }
-
     [Theory]
     [InlineData("rule")]
     [InlineData("threshold")]

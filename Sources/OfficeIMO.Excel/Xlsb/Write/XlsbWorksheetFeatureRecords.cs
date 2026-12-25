@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -18,6 +19,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>The pivot caches of the save, which its pivot tables refer to.</summary>
         internal XlsbPivotCacheTable? PivotCaches { get; init; }
+
+        /// <summary>The formats of Excel 2010 rules; null where the save writes no style table.</summary>
+        internal XlsbExtensionFormats? ExtensionFormats { get; init; }
 
         internal ExcelDocument Document { get; }
 
@@ -100,6 +104,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetHeaderPictures.Append);
             records.Append(XlsbWriteLoss.Codes.Table, context, XlsbWorksheetTableWriter.Append);
             records.Append(XlsbWriteLoss.Codes.PivotTable, context, XlsbPivotCacheTable.Append);
+            // Follows the Excel 2010 conditional formatting in the FRTWORKSHEET grammar.
+            records.Append(XlsbWriteLoss.Codes.Sparkline, context, XlsbSparklineCodec.Append);
             return records;
         }
 

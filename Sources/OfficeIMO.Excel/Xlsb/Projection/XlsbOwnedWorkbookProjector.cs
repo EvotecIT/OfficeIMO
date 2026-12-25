@@ -80,6 +80,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     WritePivotTables(package, nameInPackage, source, native, pivotCaches, ref pivotIndex);
                     XlsbOwnedWorksheetMarkup.WriteHeaderPictures(layout, source, nameInPackage, related);
                     XlsbWorksheetTableProjector.Apply(package, nameInPackage, layout, source, ref tableIndex);
+                    XlsbOwnedWorksheetMarkup.WriteFeatures(layout, source, "extLst");
                     foreach (XlsbCell cell in source.Cells) {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (cell.Kind == XlsbCellValueKind.Text && cell.Value is string { Length: > 0 } text

@@ -136,6 +136,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// </summary>
         internal bool HasUnprojectedConditionalFormatting { get; set; }
 
+        /// <summary>True when some sparklines are kept as native records only.</summary>
+        internal bool HasUnprojectedSparklines { get; set; }
+
         /// <summary>Tables decoded from the worksheet's Table parts, keyed by their worksheet relationship id.</summary>
         internal Dictionary<string, XlsbTable> Tables { get; } = new Dictionary<string, XlsbTable>(StringComparer.Ordinal);
 

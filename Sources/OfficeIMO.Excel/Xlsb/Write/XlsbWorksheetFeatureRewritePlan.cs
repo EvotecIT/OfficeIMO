@@ -18,14 +18,31 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRecordBlockEdit[] created = Array.Empty<XlsbRecordBlockEdit>();
                 if (XlsbWriteLoss.TryWrite(code, context.Sheet, () => created = create().ToArray())) edits.AddRange(created);
             }
-            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, "conditionalFormatting")) {
+            OfficeXmlNode sourceExtensions = source.FeatureElements.FirstOrDefault(static element =>
+                element.Is(Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "extLst"));
+            // Ordinary and Excel 2010 rules share their priorities, so they change together.
+            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, "conditionalFormatting")
+                || !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbExtendedConditionalFormattingWriter.ElementName)) {
                 Edit(XlsbWriteLoss.Codes.ConditionalFormatting, () => {
                     if (source.HasUnprojectedConditionalFormatting) {
                         throw new NotSupportedException(
-                            $"Native XLSB rewriting cannot change conditional formatting on worksheet '{context.Sheet.Name}' because it also holds Office 2010 or other conditional formatting that is kept as native records. Save as .xlsx to retain that change.");
+                            $"Native XLSB rewriting cannot change conditional formatting on worksheet '{context.Sheet.Name}' because it also holds conditional formatting that is kept as native records. Save as .xlsx to retain that change.");
                     }
-                    return new[] { new XlsbRecordBlockEdit(XlsbWorksheetConditionalFormattingWriter.BrtBeginConditionalFormatting,
-                        XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting, XlsbWorksheetConditionalFormattingWriter.Create(context)) };
+                    var links = new HashSet<Guid>();
+                    IReadOnlyList<XlsbGeneratedRecord> extended = XlsbExtendedConditionalFormattingWriter.Create(context, links);
+                    return new[] {
+                        new XlsbRecordBlockEdit(XlsbWorksheetConditionalFormattingWriter.BrtBeginConditionalFormatting,
+                            XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting, XlsbWorksheetConditionalFormattingWriter.Create(context, links)),
+                        new XlsbRecordBlockEdit(XlsbExtendedConditionalFormattingWriter.BrtBeginConditionalFormattings, XlsbFutureRecord.BrtFRTEnd, extended)
+                    };
+                });
+            }
+            if (!XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbSparklineCodec.ElementName)) {
+                Edit(XlsbWriteLoss.Codes.Sparkline, () => {
+                    if (source.HasUnprojectedSparklines) {
+                        throw new NotSupportedException($"Native XLSB rewriting cannot change the sparklines of worksheet '{context.Sheet.Name}' because some of them are kept as native records.");
+                    }
+                    return new[] { new XlsbRecordBlockEdit(XlsbSparklineCodec.BrtBeginSparklineGroups, XlsbFutureRecord.BrtFRTEnd, XlsbSparklineCodec.Create(context)) };
                 });
             }
             if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbPhoneticSettingsCodec.ElementName)) {

@@ -37,6 +37,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var richText = new XlsbRichTextFontTable(stylesheet, XlsbCellTextRuns.ForWorkbook(document));
             long remainingBytes = maximumBytes - stylesPart.Length;
             var worksheetParts = new byte[sheets.Length][];
+            var extensionFormats = new XlsbExtensionFormats();
             var hyperlinkPlans = new XlsbWorksheetHyperlinkPlan[sheets.Length];
             var packageParts = new XlsbWorksheetPackageParts[sheets.Length];
             // Related parts copied from the workbook (drawings, charts, media) must not take the names of fixed parts.
@@ -57,7 +58,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 packageParts[index] = new XlsbWorksheetPackageParts(WorksheetPartName(index), partNames,
                     hyperlinkPlans[index].Relationships.Select(relationship => relationship.Id));
                 XlsbWorksheetFeatureRecords features = XlsbWorksheetFeatureRecords.Create(
-                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText) { PivotCaches = pivotCaches });
+                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText) { PivotCaches = pivotCaches, ExtensionFormats = extensionFormats });
                 if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
                     cells = cells.Select(static cell => cell.WithDefaultFormat()).ToArray();
                 }
@@ -81,6 +82,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 // Rich runs reference fonts appended after the workbook's own collection.
                 remainingBytes += stylesPart.Length;
                 stylesPart = XlsbStylesheetPartWriter.Create(stylesheet, out _, Math.Max(1, remainingBytes), richText.AddedFonts);
+                remainingBytes -= stylesPart.Length;
+            }
+            if (extensionFormats.HasAdditions) {
+                remainingBytes += stylesPart.Length;
+                stylesPart = extensionFormats.Apply(stylesPart, Math.Max(1, remainingBytes));
                 remainingBytes -= stylesPart.Length;
             }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));

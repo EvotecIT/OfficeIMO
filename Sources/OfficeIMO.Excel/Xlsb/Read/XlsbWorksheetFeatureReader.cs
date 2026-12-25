@@ -13,11 +13,14 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private readonly XlsbWorksheetPageBreakReader _pageBreaks;
         private readonly XlsbWorksheetIgnoredErrorReader _ignoredErrors;
         private readonly XlsbWorksheetConditionalFormattingReader _conditionalFormatting;
+        private readonly XlsbExtendedConditionalFormattingReader _extendedConditionalFormatting;
+        private readonly XlsbSparklineCodec _sparklines;
         private readonly XlsbWorksheetDataValidationReader _dataValidations;
         private readonly XlsbWorksheetTableReader _tables;
         private readonly XlsbWorksheetDrawingReader _drawing;
         private readonly XlsbImportOptions _options;
         private OfficeXmlNode _featureMarkup;
+        private OfficeXmlNode _extensions;
         private OfficeXmlNode _sortState;
         private bool _sawSortState;
 
@@ -30,6 +33,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _pageBreaks = new XlsbWorksheetPageBreakReader(this);
             _ignoredErrors = new XlsbWorksheetIgnoredErrorReader(this);
             _conditionalFormatting = new XlsbWorksheetConditionalFormattingReader(this);
+            _extendedConditionalFormatting = new XlsbExtendedConditionalFormattingReader(this);
+            _sparklines = new XlsbSparklineCodec(this);
             _dataValidations = new XlsbWorksheetDataValidationReader(this);
             _tables = new XlsbWorksheetTableReader(this);
             _drawing = new XlsbWorksheetDrawingReader(this);
@@ -41,20 +46,39 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
         internal int SheetIndex { get; }
 
+        internal XlsbImportOptions Options => _options;
+
         internal string PartName { get; }
 
         /// <summary>Creates a detached feature element in a tree shared by this worksheet's collections.</summary>
-        internal OfficeXmlNode CreateFeature(string localName) {
+        internal OfficeXmlNode CreateFeature(string localName) => XlsbWorksheetMarkup.Create(FeatureMarkup(), localName);
+
+        /// <summary>Creates a detached element of an Excel 2010 worksheet extension.</summary>
+        internal OfficeXmlNode CreateExtension(string localName) => FeatureMarkup().CreateElement(XlsbFutureRecord.Excel2010, localName, "x14");
+
+        /// <summary>The collection named <paramref name="localName"/> in the worksheet's extension <paramref name="uri"/>, added when it isn't there yet.</summary>
+        internal OfficeXmlNode ExtensionGroup(string uri, string localName) {
+            if (_extensions.IsNone) _extensions = CreateFeature("extLst");
+            OfficeXmlNode group = XlsbFutureRecord.Groups(_extensions, localName).FirstOrDefault();
+            if (group.Exists) return group;
+            OfficeXmlNode extension = XlsbWorksheetMarkup.Append(_extensions, "ext");
+            extension.SetAttribute("uri", uri);
+            return XlsbFutureRecord.Append2010(extension, localName);
+        }
+
+        private OfficeXmlNode FeatureMarkup() {
             if (_featureMarkup.IsNone) {
                 OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "worksheet");
                 _featureMarkup = new OfficeXmlNode(tree, tree.Root);
             }
-            return XlsbWorksheetMarkup.Create(_featureMarkup, localName);
+            return _featureMarkup;
         }
 
         /// <summary>Consumes <paramref name="record"/> when it belongs to a decoded feature collection.</summary>
         internal bool TryRead(XlsbRecord record) =>
             _conditionalFormatting.TryRead(record)
+            || _extendedConditionalFormatting.TryRead(record)
+            || _sparklines.TryRead(record)
             || _dataValidations.TryRead(record)
             || _pageBreaks.TryRead(record)
             || _ignoredErrors.TryRead(record)
@@ -128,11 +152,14 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         /// <summary>Called after the last worksheet record; throws when a collection is still open.</summary>
         internal void Complete() {
             _conditionalFormatting.Complete();
+            _extendedConditionalFormatting.Complete();
+            _sparklines.Complete();
             _pageBreaks.Complete();
             _ignoredErrors.Complete();
             _dataValidations.Complete();
             _tables.Complete();
             if (_sortState.Exists) throw new InvalidDataException($"The worksheet part '{PartName}' ends inside its sort order.");
+            if (_extensions.Exists) Sheet.AddFeatureElement(_extensions); // the last child of a worksheet
         }
 
         /// <summary>

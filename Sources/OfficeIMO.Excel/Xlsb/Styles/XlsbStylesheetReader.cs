@@ -161,6 +161,12 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                         inStyles = record.Type == BrtBeginStyles;
                         styleRecords.Add(record);
                         break;
+                    case Write.XlsbExtensionFormats.BrtBeginDXF14s when active == CollectionKind.None:
+                    case Write.XlsbExtensionFormats.BrtEndDXF14s when active == CollectionKind.None:
+                        break;
+                    case Write.XlsbExtensionFormats.BrtDXF14 when active == CollectionKind.None && record.Data.Length >= 4:
+                        stylesheet.ExtensionFormats.Add(differentialFormats.DecodeExtension(record));
+                        break;
                     case BrtStyle when inStyles:
                         styleRecords.Add(record);
                         break;
@@ -542,6 +548,13 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                     throw new InvalidDataException($"The XLSB differential format collection contains more than the {_declared} items it declares.");
                 }
                 _stylesheet.AddDifferentialFormat(format);
+            }
+
+            /// <summary>Decodes a BrtDXF14, which has the layout of a BrtDXF behind its header.</summary>
+            internal OfficeXmlNode DecodeExtension(XlsbRecord record) {
+                var payload = new byte[record.Data.Length - 4];
+                Buffer.BlockCopy(record.Data, 4, payload, 0, payload.Length);
+                return Decode(new XlsbRecord(record.Offset, record.HeaderSize, record.Type, payload));
             }
 
             private OfficeXmlNode Decode(XlsbRecord record) {
