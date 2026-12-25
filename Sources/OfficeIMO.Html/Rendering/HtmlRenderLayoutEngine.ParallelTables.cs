@@ -60,14 +60,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || !TryProjectParallelTableBands(sources, context, out projected)) return false;
         // Repeated headers and footers make the row taller. Stretched neighbors follow, so that their backgrounds reach its end.
         double height = projected.Max(item => item.Height);
+        double[] contentEnds = Enumerable.Repeat(double.PositiveInfinity, sources.Length).ToArray();
         bool changed = false;
         for (int index = 0; index < sources.Length; index++) {
             if (Repeats(sources[index]) || height <= projected[index].Height + 0.0001D) continue;
             HtmlRenderFlowBlock taller = layoutStretched(index, sources[index].Height + height - projected[index].Height);
-            changed |= !ReferenceEquals(taller, sources[index]);
+            if (ReferenceEquals(taller, sources[index])) continue;
+            contentEnds[index] = LastAtomicParallelVisualBottom(sources[index].Visuals);
+            changed = true;
             sources[index] = taller;
         }
-        if (changed && !TryProjectParallelTableBands(sources, context, out projected)) return false;
+        if (changed && !TryProjectParallelTableBands(sources, context, out projected, contentEnds)) return false;
         if (!retained) _parallelTableProjectionAttempt!.Projection = context;
         return true;
 
