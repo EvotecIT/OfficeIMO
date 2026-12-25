@@ -46,6 +46,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (outline.HasValue && width <= 0 && (style?.ShowOutline == true || style?.OutlineColor != null)) width = 0.75;
         OfficeShape baseShape = shape.Clone();
         baseShape.StrokeLineJoin = style?.OutlineJoin;
+        baseShape.FillGradient = style?.FillGradient;
         AddShape(drawing, baseShape, x, y, fill, style?.Hatch == null ? outline : null,
             style?.Hatch == null && outline.HasValue ? width : 0);
         if (style?.Hatch is OfficeChartHatchPattern hatch && shape.Width > 0 && shape.Height > 0) {
@@ -76,7 +77,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (outline.HasValue && outlineWidth <= 0 && (pointStyle?.ShowOutline == true || pointStyle?.OutlineColor != null)) outlineWidth = 0.75;
         if (pointStyle?.Hatch == null) {
             AddPolygonShape(drawing, points, fill, outline, outline.HasValue ? outlineWidth : 0,
-                strokeLineJoin: pointStyle?.OutlineJoin);
+                strokeLineJoin: pointStyle?.OutlineJoin, fillGradient: pointStyle?.FillGradient);
             return;
         }
         AddPolygonShape(drawing, points, fill, null, 0);

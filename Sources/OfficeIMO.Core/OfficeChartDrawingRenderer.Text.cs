@@ -703,6 +703,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double abs = Math.Abs(displayValue);
+        // A chart read from a file shows General numbers in full, as Office does.
+        if (layout.PlotDetails?.OfficeAxisSteps == true && abs < 1E11) return displayValue.ToString("0.#########", LabelCulture);
         if (abs >= 1000D) {
             return (displayValue / 1000D).ToString("0.#", LabelCulture) + "k";
         }

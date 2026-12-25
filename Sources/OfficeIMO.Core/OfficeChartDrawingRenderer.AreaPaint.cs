@@ -19,12 +19,12 @@ public static partial class OfficeChartDrawingRenderer {
         List<OfficePoint> boundary = areaPoints;
         if (clipped)
             areaPoints = ClipValuePolygon(areaPoints, range, bounds);
-        OfficeColor? outline = paint?.ShowOutline == false || !showStroke ? null : paint?.OutlineColor ?? color;
+        OfficeColor? outline = paint?.ShowOutline == false || !showStroke ? null :
+            paint?.OutlineColor ?? (paint?.FillGradient == null ? color : null);
         double width = paint?.OutlineWidth?.ToPoints() ?? strokeWidth;
         if (areaPoints.Count >= 3) {
             // Paint only the original boundary below: clipping an area must not invent an outline on the clip edge.
-            var fillPaint = new OfficeChartPointStyle(paint?.FillColor, paint?.NoFill ?? false,
-                paint?.Hatch, paint?.HatchColor, showOutline: false);
+            OfficeChartPointStyle fillPaint = paint?.FillOnly() ?? new OfficeChartPointStyle(showOutline: false);
             AddStyledPointPolygon(drawing, areaPoints, color, fillPaint, null, 0);
         }
         if (outline.HasValue) {

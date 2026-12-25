@@ -85,17 +85,38 @@ public sealed class OfficeChartPointStyle {
         copy.OutlineCap = cap;
         return copy;
     }
+
+    /// <summary>Linear gradient read from a native fill, whose first colour is <see cref="FillColor"/>.</summary>
+    internal OfficeLinearGradient? FillGradient { get; private set; }
+
+    /// <summary>The native angle of <see cref="FillGradient"/> in degrees.</summary>
+    internal double FillGradientAngle { get; private set; }
+
+    internal static OfficeChartPointStyle CreateGradient(IReadOnlyList<OfficeGradientStop> stops, double degrees,
+        OfficeColor? outlineColor, OfficeLength? outlineWidth, bool? showOutline, OfficeStrokeLineJoin? outlineJoin) =>
+        new(stops[0].Color, outlineColor: outlineColor, outlineWidth: outlineWidth, showOutline: showOutline, outlineJoin: outlineJoin) {
+            FillGradient = OfficeLinearGradient.FromAngle(stops, degrees),
+            FillGradientAngle = degrees
+        };
+
+    /// <summary>Returns the fill of this style without its outline.</summary>
+    internal OfficeChartPointStyle FillOnly() =>
+        new(FillColor, NoFill, Hatch, HatchColor, showOutline: false) { FillGradient = FillGradient, FillGradientAngle = FillGradientAngle };
+
     /// <summary>Combines point overrides with series paint without turning an inherited fill into no-fill.</summary>
     internal static OfficeChartPointStyle? Inherit(OfficeChartPointStyle? point, OfficeChartPointStyle? series) {
         if (point == null) return series;
         if (series == null) return point;
         bool hasFill = point.NoFill || point.FillColor.HasValue || point.Hatch.HasValue;
+        OfficeChartPointStyle fill = hasFill ? point : series;
         return new OfficeChartPointStyle(hasFill ? point.FillColor : series.FillColor,
             hasFill ? point.NoFill : series.NoFill,
             hasFill ? point.Hatch : series.Hatch, hasFill ? point.HatchColor : series.HatchColor,
             point.OutlineColor ?? series.OutlineColor, point.OutlineWidth ?? series.OutlineWidth,
-            point.ShowOutline ?? series.ShowOutline, point.OutlineJoin ?? series.OutlineJoin)
-            .WithOutlineCap(point.OutlineCap ?? series.OutlineCap);
+            point.ShowOutline ?? series.ShowOutline, point.OutlineJoin ?? series.OutlineJoin) {
+            FillGradient = fill.FillGradient,
+            FillGradientAngle = fill.FillGradientAngle
+        }.WithOutlineCap(point.OutlineCap ?? series.OutlineCap);
     }
 
 }

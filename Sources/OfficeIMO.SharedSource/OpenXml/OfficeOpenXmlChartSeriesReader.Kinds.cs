@@ -9,9 +9,7 @@ namespace OfficeIMO.OpenXml.Internal {
             string? omitted = group.LocalName switch {
                 "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart" =>
                     "3-D depth, perspective and lighting",
-                "ofPieChart" => "the secondary pie or bar that details the split slices",
                 "surfaceChart" or "surface3DChart" => "surface bands and their colour scale; the series are drawn as lines",
-                "stockChart" when !group.Child(NsC, "upDownBars").IsNone => "up and down bars",
                 _ => null
             };
             return omitted == null ? null :
@@ -49,7 +47,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 case "radarChart": kind = OfficeChartType.Radar; return true;
                 case "scatterChart": kind = OfficeChartType.Scatter; return true;
                 case "pieChart":
-                case "pie3DChart": kind = OfficeChartType.Pie; return true;
+                case "pie3DChart":
+                case "ofPieChart": kind = OfficeChartType.Pie; return true;
                 case "doughnutChart": kind = OfficeChartType.Doughnut; return true;
                 case "bubbleChart": kind = OfficeChartType.Bubble; return true;
                 default: return false;

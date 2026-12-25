@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Images and PDFs of Word, Excel and PowerPoint charts look closer to Office. Smoothed lines, up and down bars, drop lines, series lines, the second plot of pie-of-pie and bar-of-pie charts, linear gradient fills, unfilled markers and inverted negative bars are now drawn, automatic value axes use Office's steps, and lines without a stored width are 3 points wide. Data tables are still left out and reported in the diagnostics."
+}

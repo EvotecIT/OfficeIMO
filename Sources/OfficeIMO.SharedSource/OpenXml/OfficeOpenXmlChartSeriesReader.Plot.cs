@@ -8,7 +8,8 @@ namespace OfficeIMO.OpenXml.Internal {
             out OfficeChartType kind, out double bubbleScale, out OfficeChartBubbleSizeMode bubbleMode) {
             kind = default; bubbleScale = 100; bubbleMode = OfficeChartBubbleSizeMode.Area;
             OfficeXmlNode plot = chart.Child(NsC, "plotArea");
-            if (plot.IsNone || !plot.Child(NsC, "dTable").IsNone ||
+            // The layout reader reports a data table that a best-effort export leaves out.
+            if (plot.IsNone || !plot.Child(NsC, "dTable").IsNone && !OfficeOpenXmlChartFidelityScope.AllowsApproximation ||
                 chart.Parent.Children().ToList().Any(element => element.LocalName == "userShapes")) return null;
             var layers = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(plot.Children().ToList()
                 .Where(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal)), maximumPoints);
@@ -35,7 +36,7 @@ namespace OfficeIMO.OpenXml.Internal {
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or
-                    "scatterChart" or "bubbleChart" or "pieChart" or "doughnutChart" or "stockChart")) return null;
+                    "scatterChart" or "bubbleChart" or "pieChart" or "doughnutChart" or "ofPieChart" or "stockChart")) return null;
                 if (!TryReadKind(layer, out var layerKind)) return null;
                 // Separate native stacked layers have independent stacks. The flat
                 // chart model groups them by kind and axis, so it cannot preserve both.
@@ -63,8 +64,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     data = ReadScatter(layer.Children(NsC, "ser").ToList(), scheme, maximumPoints,
                         validatePlot: false, projectionBudget: projectionBudget, keepMissingValues: true, visibility: visibility);
                 } else {
-                    if (layers.Count > 1 && (layer.IsChart("pieChart") || layer.IsChart("doughnutChart") || layer.IsChart("radarChart"))) return null;
-                    if (layer.IsChart("radarChart") && layer.ChildVal(NsC, "radarStyle") == "filled") return null;
+                    if (layers.Count > 1 && (layer.IsChart("pieChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart") || layer.IsChart("radarChart"))) return null;
                     data = ReadCategories(layer.Children().ToList().Where(item => item.LocalName == "ser"),
                         layerKind, scheme, axisGroups.Read(layer), maximumPoints,
                         validatePlot: false, projectionBudget: projectionBudget, keepMissingValues: true, visibility: visibility);
@@ -77,7 +77,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     foreach (var item in data.Series.Where(item => item.HasUnsupportedAppearance))
                         OfficeOpenXmlChartFidelityScope.Record(item.UnsupportedAppearance!.TrimEnd('.') + "; it is drawn in its plain series colour.");
                 }
-                if (layer.IsChart("pieChart") && data.Series.Count != 1) return null;
+                if ((layer.IsChart("pieChart") || layer.IsChart("ofPieChart")) && data.Series.Count != 1) return null;
                 if (categories != null && !categories.SequenceEqual(data.Categories, StringComparer.Ordinal)) return null;
                 categories ??= data.Categories;
                 series.AddRange(data.Series);
@@ -106,16 +106,18 @@ namespace OfficeIMO.OpenXml.Internal {
         private static bool HasUnsupportedLayerPresentation(OfficeXmlNode layer) {
             // Series trendlines and error bars are read with their series.
             bool lineLayer = layer.IsChart("lineChart") || layer.IsChart("stockChart");
-            if (layer.AllDescendants().Any(element => element.NamespaceId == NsC && (element.LocalName is "dropLines" or "upDownBars" or "serLines" ||
-                element.LocalName == "hiLowLines" && !lineLayer))) {
-                if (!OfficeOpenXmlChartFidelityScope.AllowsApproximation) return true;
-                OfficeOpenXmlChartFidelityScope.Record("Drop lines, up/down bars and series lines are left out.");
+            bool approximate = OfficeOpenXmlChartFidelityScope.AllowsApproximation;
+            if (!lineLayer && !layer.Child(NsC, "hiLowLines").IsNone) {
+                if (!approximate) return true;
+                OfficeOpenXmlChartFidelityScope.Record("High-low lines are only drawn on line and stock charts.");
             }
-            if (layer.IsChart("barChart") && layer.Children().ToList().Where(element => element.LocalName == "ser")
-                .Any(series => series.ContentDescendants(NsC, "invertIfNegative").Any(invert => invert.BoolVal() != false) &&
+            if (!approximate && OfficeOpenXmlChartPlotDetails.HasStyledUpDownBars(layer)) return true;
+            // Inverted patterns and gradients keep the series fill, which the series reader reports.
+            if (!approximate && layer.IsChart("barChart") && layer.Children().ToList().Where(element => element.LocalName == "ser")
+                .Any(series => OfficeOpenXmlChartPlotDetails.HasUnsupportedInversion(series) &&
                     series.Child(NsC, "val").ContentDescendants(NsC, "v").Any(value =>
                         OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.InnerText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number) && number < 0D))) return true;
-            bool radial = layer.IsChart("pieChart") || layer.IsChart("doughnutChart");
+            bool radial = layer.IsChart("pieChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart");
             if (radial) {
                 // Radial default colouring is per category in the shared renderer.
                 if (layer.Child(NsC, "varyColors").BoolVal() != true &&
@@ -156,9 +158,11 @@ namespace OfficeIMO.OpenXml.Internal {
             foreach (var layer in categoryLayers) {
                 var axes = layer.Children(NsC, "axId").ToList().Select(reference => groups.Resolve(reference.UIntVal())).ToArray();
                 if (axes.Length != 2 || axes.Any(axis => axis.IsNone)) return false;
-                var category = axes.SingleOrDefault(axis => axis.IsChart("catAx"));
+                var category = axes.SingleOrDefault(axis => axis.IsChart("catAx") || axis.IsChart("dateAx"));
                 var value = axes.SingleOrDefault(axis => axis.IsChart("valAx"));
                 if (category.IsNone || value.IsNone) return false;
+                if (category.IsChart("dateAx") && !OfficeOpenXmlChartFidelityScope.AllowsApproximation &&
+                    !OfficeOpenXmlChartPlotDetails.HasEvenDates(category.Parent)) return false;
                 bool secondary = groups.Read(layer) == OfficeChartAxisGroup.Secondary;
                 bool horizontal = layer.IsChart("barChart") && layer.ChildVal(NsC, "barDir") == "bar";
                 if (secondary && horizontal) return false;

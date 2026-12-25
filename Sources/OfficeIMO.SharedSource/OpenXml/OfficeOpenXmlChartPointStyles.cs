@@ -13,6 +13,30 @@ internal static class OfficeOpenXmlChartPointStyles {
         OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "fgClr"), scheme).HasValue &&
         OfficeOpenXmlThemeColorResolver.ResolveColor(pattern.Child(NsA, "bgClr"), scheme).HasValue;
 
+    /// <summary>Whether a gradient fill is a plain linear gradient whose colours all resolve.</summary>
+    internal static bool IsSupportedGradient(OfficeXmlNode gradient, OfficeXmlNode scheme) =>
+        gradient.Attribute("flip") is null or "none" &&
+        !gradient.Child(NsA, "tileRect").HasAttributes &&
+        !gradient.Child(NsA, "gsLst").Children().ToList().Any(OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms) &&
+        ReadGradient(gradient, scheme) != null;
+
+    private static (List<OfficeGradientStop> Stops, double Degrees)? ReadGradient(OfficeXmlNode gradient, OfficeXmlNode scheme) {
+        OfficeXmlNode linear = gradient.Child(NsA, "lin");
+        if (linear.IsNone) return null;
+        var stops = new List<OfficeGradientStop>();
+        foreach (OfficeXmlNode stop in gradient.Child(NsA, "gsLst").Children(NsA, "gs")) {
+            if (stop.IntAttr("pos") is not int position || position < 0 || position > 100000 ||
+                OfficeOpenXmlThemeColorResolver.ResolveColor(stop, scheme) is not OfficeColor color) return null;
+            stops.Add(new OfficeGradientStop(position / 100000D, color));
+        }
+        if (stops.Count < 2) return null;
+        stops = stops.OrderBy(stop => stop.Offset).ToList();
+        // The outer colours continue to the edges of the shape.
+        if (stops[0].Offset > 0D) stops.Insert(0, new OfficeGradientStop(0D, stops[0].Color));
+        if (stops[stops.Count - 1].Offset < 1D) stops.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
+        return (stops, (linear.IntAttr("ang") ?? 0) / 60000D);
+    }
+
     // Preserve each format's point-override budget independently of its cache limit.
     // Count duplicate and invalid records before interpreting appearances.
     internal static IReadOnlyList<OfficeXmlNode> GetBoundedPoints(OfficeXmlNode series, int maximum = 1_000_000) {
@@ -40,6 +64,10 @@ internal static class OfficeOpenXmlChartPointStyles {
             }
             if (name == "pattFill") {
                 if (!IsSupportedPattern(child, scheme)) return false;
+                continue;
+            }
+            if (name == "gradFill") {
+                if (!IsSupportedGradient(child, scheme)) return false;
                 continue;
             }
             if (name == "ln") {
@@ -130,7 +158,7 @@ internal static class OfficeOpenXmlChartPointStyles {
 
     internal static OfficeChartPointStyle? ReadSeriesStyle(OfficeXmlNode series, OfficeXmlNode scheme) {
         var style = ReadStyle(series.Child(NsC, "spPr"), scheme);
-        if (style == null || !OfficeOpenXmlChartAutomaticColors.HasAutomaticSeriesColor(series) || style.Hatch.HasValue) return style;
+        if (style == null || !OfficeOpenXmlChartAutomaticColors.HasAutomaticSeriesColor(series) || style.Hatch.HasValue || style.FillGradient != null) return style;
         // The writer stores a concrete default colour for native Office. Keep that
         // colour on the series, so a caller palette can still replace it; do not
         // turn the stored default into a second explicit paint override.
@@ -188,6 +216,8 @@ internal static class OfficeOpenXmlChartPointStyles {
         string? capType = outline.Attribute("cap");
         OfficeStrokeLineCap? cap = capType == "rnd" ? OfficeStrokeLineCap.Round :
             capType == "sq" ? OfficeStrokeLineCap.Square : null;
+        if (properties.Child(NsA, "gradFill") is { IsNone: false } gradient && ReadGradient(gradient, scheme) is { } paint)
+            return OfficeChartPointStyle.CreateGradient(paint.Stops, paint.Degrees, line, width, showOutline, join).WithOutlineCap(cap);
         if (!fill.HasValue && !noFill && !hatch.HasValue && !line.HasValue && !width.HasValue && !showOutline.HasValue && !join.HasValue &&
             !cap.HasValue) return null;
 
@@ -356,6 +386,19 @@ internal static class OfficeOpenXmlChartPointStyles {
             AppendColor(pattern.AppendNew(NsA, "fgClr"), style.HatchColor!.Value, theme);
             AppendColor(pattern.AppendNew(NsA, "bgClr"), style.FillColor ?? legacyColor ?? OfficeColor.White, theme);
             SetOrdered(properties, pattern, DmlShapePropertiesView.Order);
+        } else if (style?.FillGradient is OfficeLinearGradient gradient) {
+            OfficeXmlNode fade = properties.CreateElement(NsA, "gradFill");
+            fade.SetAttribute("rotWithShape", "1");
+            OfficeXmlNode stops = fade.AppendNew(NsA, "gsLst");
+            foreach (OfficeGradientStop stop in gradient.Stops) {
+                OfficeXmlNode entry = stops.AppendNew(NsA, "gs");
+                entry.SetAttribute("pos", Text((int)Math.Round(stop.Offset * 100000D)));
+                AppendColor(entry, stop.Color, theme);
+            }
+            OfficeXmlNode direction = fade.AppendNew(NsA, "lin");
+            direction.SetAttribute("ang", Text((int)Math.Round(style.FillGradientAngle * 60000D)));
+            direction.SetAttribute("scaled", "0");
+            SetOrdered(properties, fade, DmlShapePropertiesView.Order);
         } else if ((style?.FillColor ?? legacyColor) is OfficeColor fill) {
             OfficeXmlNode solid = properties.CreateElement(NsA, "solidFill");
             AppendColor(solid, fill, theme);

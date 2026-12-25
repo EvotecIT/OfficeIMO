@@ -105,7 +105,8 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
             series.GetFirstChild<C.Smooth>()?.Remove();
             if (overrideWithStraightLine) series.AddChild(new C.Smooth { Val = false }, true);
         });
-        Assert.Equal(overrideWithStraightLine, chart.TryGetSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        Assert.Equal(!overrideWithStraightLine, snapshot.Data.Series.Single().LineDetails?.Smooth == true);
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -137,10 +138,8 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
         Assert.Empty(reopened.ValidateDocument());
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(2)]
-    public void Snapshot_RejectsUnqualifiedAppearanceAndAllowsAnExplicitStyleReplacement(int appearance) {
+    [Fact]
+    public void Snapshot_RejectsUnqualifiedAppearanceAndAllowsAnExplicitStyleReplacement() {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) {
             Color = OfficeColor.Parse("#224466"),
@@ -151,15 +150,16 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
         var chart = document.AddChart(OfficeChartType.Line,data);
         WordChartXml.Edit(document, chart, space => {
             var native = space.Descendants<C.LineChartSeries>().Single();
-            if (appearance == 0) native.AddChild(new C.Smooth { Val = true }, true);
-            else {
-                var markerProperties = native.GetFirstChild<C.Marker>()!.ChartShapeProperties!;
-                markerProperties.AddChild(new A.Outline(new A.NoFill()), true);
-            }
+            var markerProperties = native.GetFirstChild<C.Marker>()!.ChartShapeProperties!;
+            markerProperties.RemoveAllChildren<A.SolidFill>();
+            markerProperties.InsertAt(new A.GradientFill(new A.GradientStopList(
+                new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
+                new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 }),
+                new A.LinearGradientFill { Angle = 0, Scaled = false }), 0);
         });
         Assert.False(chart.TryGetSnapshot(out _));
         chart.UpdateData(data);
-        Assert.Equal(appearance != 0, chart.TryGetSnapshot(out _));
+        Assert.True(chart.TryGetSnapshot(out _));
         Assert.Empty(document.ValidateDocument());
     }
 
