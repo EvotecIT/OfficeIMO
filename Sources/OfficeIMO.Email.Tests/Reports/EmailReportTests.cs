@@ -254,6 +254,15 @@ public sealed class EmailReportTests {
         Assert.Equal(EmailExplanationStatus.Completed,
             (await EmailExplainer.ExplainAsync(repaired)).Coverage.Single(item => item.Area == EmailExplanationArea.Report).Status);
 
+        // Here the address itself is encoded, and a byte of it is lost.
+        EmailDocument damaged = EmailDocument.Load(Ascii("Return-Path: <>\n\n" + body));
+        damaged.AddHeader("X-Failed-Recipients", "=?utf-8?Q?a=FF=40example.net?=");
+        Assert.True(EmailReport.TryRead(damaged, out EmailReport? changed));
+        Assert.Single(changed!.DeliveryStatus!.Recipients);
+        Assert.Equal("EMAIL_MIME_CHARSET_INVALID_BYTES", Assert.Single(changed.Diagnostics).Code);
+        Assert.Equal(EmailExplanationStatus.Partial,
+            (await EmailExplainer.ExplainAsync(damaged)).Coverage.Single(item => item.Area == EmailExplanationArea.Report).Status);
+
         // Local parts can differ by case alone, and only the domain is compared without it.
         Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\n" +
             "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\nx\n")), out EmailReport? cased));
