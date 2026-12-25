@@ -1,3 +1,5 @@
+using OfficeIMO.Json;
+
 namespace OfficeIMO.Browser.Tests;
 
 public sealed class BrowserProfileTests {
@@ -248,6 +250,49 @@ public sealed class BrowserProfileTests {
         Assert.Equal(Chrome, File.ReadAllText(folder.At("Google/Chrome/User Data/Default/Bookmarks")));
         Assert.Equal("v10 opaque", File.ReadAllText(encrypted));
         Assert.NotNull(plan.Apply().OutputPath);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatTheBrowserSavesDuringARestoreStays(bool hadBookmarks) {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = BrowserProfile.Find(DataFolder(folder))[0];
+        string path = folder.At("Google/Chrome/User Data/Default/Bookmarks");
+        if (!hadBookmarks) File.Delete(path);
+        else folder.Write("Google/Chrome/User Data/Default/EncryptedBookmarks2", "v10 opaque");
+        BrowserRestorePlan plan = profile.PlanRestore(Incoming());
+        string[] before = hadBookmarks ? Files(profile) : new[] { "Bookmarks" };
+
+        ChromiumStore.ReplaceStartingForTests.Value = () => File.WriteAllText(path, "saved by the browser");
+        try {
+            Exception refused = Assert.ThrowsAny<Exception>(() => plan.Apply());
+            if (hadBookmarks) Assert.Contains("Plan it again", refused.Message);
+        } finally {
+            ChromiumStore.ReplaceStartingForTests.Value = null;
+        }
+
+        Assert.Equal("saved by the browser", File.ReadAllText(path));
+        Assert.Equal(before, Files(profile));
+    }
+
+    [Theory]
+    [InlineData(BrowserRestoreMode.Merge)]
+    [InlineData(BrowserRestoreMode.Replace)]
+    public void APlanNamesWhatTheTopFoldersLose(BrowserRestoreMode mode) {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = BrowserProfile.Find(DataFolder(folder))[0];
+        var options = new BrowserRestoreOptions { Mode = mode };
+        Assert.DoesNotContain(profile.PlanRestore(profile.LoadBookmarks(), options).Diagnostics, diagnostic => diagnostic.Message.Contains("top folder"));
+
+        BrowserBookmarks source = BrowserBookmarks.Create();
+        source.Toolbar.Added = source.Mobile.Modified = source.ReadingList.Added = new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        source.Other.Native = NativeFields.From(NativeFormat.Firefox, new[] { new KeyValuePair<string, JsonData>("note", JsonData.CreateString("kept?")) });
+        Assert.Equal(new[] {
+            "The profile's top folders keep their own dates (2 items).",
+            "The profile's top folders don't take the source's \"note\" field (1 item).",
+            "Chromium browsers have no dates for this top folder (1 item)."
+        }.OrderBy(message => message, StringComparer.Ordinal), profile.PlanRestore(source, options).Diagnostics.Select(diagnostic => diagnostic.Message).Where(message => message.Contains("top folder")).OrderBy(message => message, StringComparer.Ordinal));
     }
 
     private static bool OperatingSystemIsWindows => Path.DirectorySeparatorChar == '\\';

@@ -8,6 +8,9 @@ internal sealed class ChromiumStore : BookmarkStore {
 
     private const string ImportStep = "Open the browser's import settings (chrome://settings/importData, or edge://settings/profiles/importBrowsingData in Edge), choose the bookmarks HTML file, and pick this file.";
 
+    /// <summary>Runs after the last look at the profile and before the file is replaced; tests use it to write to the profile there.</summary>
+    internal static readonly AsyncLocal<Action?> ReplaceStartingForTests = new();
+
     private static readonly HashSet<string> KeptMembers = new(StringComparer.Ordinal) { "checksum", "checksum_sha256", "roots", "version" };
 
     internal ChromiumStore(BrowserProfile profile) : base(profile) { }
@@ -101,6 +104,7 @@ internal sealed class ChromiumStore : BookmarkStore {
 
         var findings = new BookmarkFindings();
         BookmarkWriter.AddExtraRootLoss(source, findings);
+        FormatLosses.ReportKeptRoots(source, target, findings);
         BrowserBookmarks adapted = ChromiumBookmarkWriter.Adapt(source, findings);
         BrowserBookmarkChanges changes = options.Mode == BrowserRestoreMode.Merge ? target.Merge(adapted, account) : target.ReplaceWith(adapted);
         byte[] bytes = ChromiumBookmarkWriter.Write(target, findings, cancellationToken);
@@ -145,17 +149,24 @@ internal sealed class ChromiumStore : BookmarkStore {
                 isMoved = true;
             }
             isStarted = true;
-            WritePrivate(path, bytes, planned == null ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, CancellationToken.None);
-            if (!File.ReadAllBytes(path).SequenceEqual(bytes)) throw new IOException("The restored bookmarks file doesn't hold what was written.");
+            ReplaceStartingForTests.Value?.Invoke();
+            if (planned == null) WritePrivate(path, bytes, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+            else if (!ReplaceIfUnchanged(path, planned.Content, bytes) && !Holds(path, planned.Content)) throw ProfileState.Changed();
+            if (!Holds(path, bytes)) throw new IOException("The restored bookmarks file doesn't hold what was written.");
         } catch (Exception exception) {
             try {
                 if (isMoved) {
                     File.Move(moved!, encrypted);
                     isMoved = false;
                 }
-                // The swap is one step, so a failed write usually leaves the old file, which may also be the reason it failed.
-                if (isStarted && planned == null) DeleteOwn(path, bytes);
-                else if (isStarted && !IsUnchanged(planned, path)) WritePrivate(path, planned!.Content, OfficeFileConflictPolicy.Replace, CancellationToken.None);
+                // Only what this restore wrote is undone. Anything else in the file is newer than the plan and stays.
+                if (isStarted && planned == null) {
+                    if (Holds(path, bytes)) File.Delete(path);
+                } else if (isStarted && !File.Exists(path)) {
+                    WritePrivate(path, planned!.Content, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+                } else if (isStarted && Holds(path, bytes)) {
+                    ReplaceIfUnchanged(path, bytes, planned!.Content);
+                }
                 if (isCopied) File.Delete(copy!);
             } catch (Exception undo) when (undo is IOException or UnauthorizedAccessException) {
                 throw new IOException("The restore failed and the previous bookmarks couldn't be put back. "
@@ -167,11 +178,16 @@ internal sealed class ChromiumStore : BookmarkStore {
         return new[] { copy, moved }.OfType<string>().ToArray();
     }
 
-    private static bool IsUnchanged(StoredFile? planned, string path) =>
-        planned == null ? !File.Exists(path) : File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(planned.Content);
+    private static bool Holds(string path, byte[] content) => File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(content);
 
-    private static void DeleteOwn(string path, byte[] written) {
-        if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(written)) File.Delete(path);
+    /// <summary>Swaps the file in one step. When the replaced file turns out to be another one, it is put back.</summary>
+    private static bool ReplaceIfUnchanged(string path, byte[] expected, byte[] bytes) {
+        string staged = OfficeFileCommit.StageAllBytesWithCancellation(path, bytes, CancellationToken.None);
+        try {
+            return OfficeFileCommit.TryCommitTemporaryFileAtomicallyIfDestinationUnchanged(staged, path, replaced => Holds(replaced, expected), installed => Holds(installed, bytes));
+        } finally {
+            OfficeFileCommit.DeleteIfExists(staged);
+        }
     }
 
     private void ThrowIfInUse() {

@@ -42,6 +42,22 @@ internal sealed class FormatLosses {
         losses.AddItems(bookmarks.Nodes(), findings);
     }
 
+    /// <summary>Reports what the source's top folders lose when their content goes into a browser's own, which stay as they are.</summary>
+    internal static void ReportKeptRoots(BrowserBookmarks source, BrowserBookmarks target, BookmarkFindings findings) {
+        foreach (var (from, to) in source.Roots.Zip(target.Roots, static (from, to) => (from, to))) {
+            if (from == source.Menu || from == source.ReadingList) {
+                // With content they are written as folders, which report their own.
+                if (from.Children.Count == 0) Chromium.AddRoot(source, from, findings);
+                continue;
+            }
+            if (from.Added != null && from.Added != to.Added || from.Modified != null && from.Modified != to.Modified)
+                findings.Add("The profile's top folders keep their own dates", OfficeConversionLossKind.Omission, from);
+            foreach (string name in from.Native?.Meaningful ?? Array.Empty<string>())
+                if (!JsonData.DeepEquals(from.Native!.Find(name), to.Native?.Find(name)))
+                    findings.Add($"The profile's top folders don't take the source's \"{name}\" field", OfficeConversionLossKind.Omission, from);
+        }
+    }
+
     /// <summary>Reports what the items below the top folders lose.</summary>
     internal void AddItems(IEnumerable<BrowserBookmarkNode> nodes, BookmarkFindings findings) {
         BrowserBookmarkNode[] all = nodes.ToArray();

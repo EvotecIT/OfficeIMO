@@ -18,8 +18,10 @@ internal sealed class ProfileState {
     }
 
     internal void ThrowIfChanged(CancellationToken cancellationToken) {
-        if (_describe(cancellationToken) != _planned) throw new InvalidOperationException("The profile's bookmarks changed after the restore was planned. Plan it again.");
+        if (_describe(cancellationToken) != _planned) throw Changed();
     }
+
+    internal static InvalidOperationException Changed() => new("The profile's bookmarks changed after the restore was planned. Plan it again.");
 
     internal static string Describe(IEnumerable<ProfileFile> files, CancellationToken cancellationToken) =>
         string.Join("\n", files.Select(file => Describe(file, cancellationToken)));
