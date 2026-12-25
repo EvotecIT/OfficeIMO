@@ -69,6 +69,12 @@ the full managed matrices and managed/native AOT qualification. Adding or
 removing that label reevaluates PR jobs. Full runs retain all native scenario
 groups. The conversion comparison also runs on master and nightly.
 
+A PR without the label also gets a full run when its diff contains website data,
+website app sources, generated or fixture Markdown and other prose that a build or
+test reads; `ci-coverage.yml` decides that. Otherwise it runs the NativeAOT jobs
+only when it changes one of the `native_aot_inputs` in `pr-suites.json`, or the
+definition of those jobs in `dotnet-tests.yml`.
+
 Run the selector and its focused contracts locally:
 
 ```sh
@@ -93,6 +99,12 @@ the three dependency-free tools listed in `powershell-tools.json` directly from
 the Gallery CDN and verifies their SHA-256 and module manifests. Both PowerShell
 hosts and website preparation use that bootstrap, avoiding Gallery discovery
 requests and NuGet provider setup. Recheck package dependencies when updating pins.
+
+Checks download their files with `Save-CheckDownload.ps1`. HTTP 5xx, 429 and 408
+responses, connection errors and broken transfers are retried with growing pauses
+for a few minutes. A missing file, a file above its size limit or a wrong hash
+fails at once. After the `check-downloads` action, files with an expected hash are
+kept between runs and used only when their hash still matches.
 Chromium installation belongs to HtmlTinkerX;
 the comparison tool delegates installation to that owner and caches its output.
 

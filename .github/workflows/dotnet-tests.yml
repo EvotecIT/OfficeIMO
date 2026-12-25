@@ -53,6 +53,8 @@ jobs:
         run: bash Build/Ci/fetch-pr-base.sh
       - name: Test affected-contract selection
         run: python3 -m unittest discover -s Build/Ci -p 'test_*.py'
+      - name: Test downloads for checks
+        run: python3 -m unittest discover -s Build -p test_check_downloads.py
       - id: select
         run: |
           if [ "${{ needs.coverage.outputs.build }}" = false ]; then
@@ -486,6 +488,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: ./.github/actions/check-downloads
+        with:
+          name: invoice-standards
+          pins: |
+            Sources/OfficeIMO.Invoicing/Standards/*.cs
+            Sources/OfficeIMO.Invoicing.Tests/Fixtures/invoice-corpus.json
       - name: Validate generated and independent invoices
         shell: pwsh
         env:
@@ -1125,40 +1133,17 @@ jobs:
       - name: Restore security tests
         run: dotnet restore Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj
 
+      - uses: ./.github/actions/check-downloads
+        with:
+          name: office-sip
+          pins: .github/workflows/dotnet-tests.yml
+
       - name: Register Microsoft Office SIP and run managed interoperability proof
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          function Invoke-VerifiedDownload {
-            param(
-              [Parameter(Mandatory)] [string] $Uri,
-              [Parameter(Mandatory)] [string] $DestinationPath,
-              [Parameter(Mandatory)] [string] $ExpectedSha256,
-              [int] $MaximumAttempts = 3
-            )
-
-            for ($attempt = 1; $attempt -le $MaximumAttempts; $attempt++) {
-              try {
-                Remove-Item -LiteralPath $DestinationPath -Force -ErrorAction SilentlyContinue
-                Invoke-WebRequest -Uri $Uri -OutFile $DestinationPath
-                $actualSha256 = (Get-FileHash -LiteralPath $DestinationPath -Algorithm SHA256).Hash
-                if ($actualSha256 -ne $ExpectedSha256) {
-                  throw "Download checksum mismatch for $Uri`: $actualSha256"
-                }
-                return
-              } catch {
-                Remove-Item -LiteralPath $DestinationPath -Force -ErrorAction SilentlyContinue
-                if ($attempt -eq $MaximumAttempts) {
-                  throw
-                }
-                $delaySeconds = [Math]::Pow(2, $attempt)
-                Write-Warning "Download attempt $attempt of $MaximumAttempts failed for $Uri. Retrying in $delaySeconds seconds. $($_.Exception.Message)"
-                Start-Sleep -Seconds $delaySeconds
-              }
-            }
-          }
-
+          $saveDownload = './Build/Ci/Save-CheckDownload.ps1'
           $downloadUrl = 'https://download.microsoft.com/download/c53e473c-3060-4ee9-ac5c-0ddbbeced4e5/OfficeSips_x64_16-0-19416-43425.exe'
           $expectedSha256 = '96335D8AFBED13919E6BD31CF38974FB4EE2A534734A5E5736E1A40D032D2456'
           $downloadPath = Join-Path $env:RUNNER_TEMP 'OfficeSips_x64.exe'
@@ -1176,10 +1161,10 @@ jobs:
           $outerDirectory = Join-Path $extractRoot 'outer'
           $toolsDirectory = Join-Path $extractRoot 'tools'
           New-Item -ItemType Directory -Force -Path $outerDirectory, $toolsDirectory, $corpusRoot | Out-Null
-          Invoke-VerifiedDownload -Uri $downloadUrl -DestinationPath $downloadPath -ExpectedSha256 $expectedSha256
+          & $saveDownload -Uri $downloadUrl -DestinationPath $downloadPath -Sha256 $expectedSha256
           $runtimeDll = Join-Path $env:WINDIR 'System32\msvcr100.dll'
           if (-not (Test-Path -LiteralPath $runtimeDll)) {
-            Invoke-VerifiedDownload -Uri $runtimeUrl -DestinationPath $runtimePath -ExpectedSha256 $runtimeSha256
+            & $saveDownload -Uri $runtimeUrl -DestinationPath $runtimePath -Sha256 $runtimeSha256
             $runtimeInstall = Start-Process -FilePath $runtimePath -ArgumentList '/q', '/norestart' -Wait -PassThru
             if ($runtimeInstall.ExitCode -notin 0, 1638, 3010) {
               throw "Visual C++ 2010 SP1 runtime installation failed with exit code $($runtimeInstall.ExitCode)."
@@ -1191,7 +1176,7 @@ jobs:
           foreach ($item in $corpus) {
             $corpusPath = Join-Path $corpusRoot $item.Name
             $corpusUrl = 'https://raw.githubusercontent.com/apache/poi/f613a72d8c591751caca83b45637a1b653cea833/test-data/' + $item.Path
-            Invoke-VerifiedDownload -Uri $corpusUrl -DestinationPath $corpusPath -ExpectedSha256 $item.Sha256
+            & $saveDownload -Uri $corpusUrl -DestinationPath $corpusPath -Sha256 $item.Sha256
           }
           & 7z.exe x $downloadPath "-o$outerDirectory" -y | Out-Null
           $sipPath = Get-ChildItem -LiteralPath $outerDirectory -Filter msosipx.dll -Recurse |
@@ -1297,10 +1282,9 @@ jobs:
           source_archive="${RUNNER_TEMP}/poppler-${POPPLER_VERSION}.tar.xz"
           source_root="${RUNNER_TEMP}/poppler-${POPPLER_VERSION}-source"
           build_root="${RUNNER_TEMP}/poppler-${POPPLER_VERSION}-build"
-          curl --fail --location --retry 3 --silent --show-error \
-            "https://poppler.freedesktop.org/poppler-${POPPLER_VERSION}.tar.xz" \
-            --output "${source_archive}"
-          echo "${POPPLER_SHA256}  ${source_archive}" | sha256sum --check -
+          pwsh -NoProfile -File Build/Ci/Save-CheckDownload.ps1 \
+            -Uri "https://poppler.freedesktop.org/poppler-${POPPLER_VERSION}.tar.xz" \
+            -DestinationPath "${source_archive}" -Sha256 "${POPPLER_SHA256}"
           mkdir -p "${source_root}" "${build_root}" "${install_root}"
           tar --extract --file "${source_archive}" --directory "${source_root}" --strip-components=1
           cmake \
@@ -1907,6 +1891,11 @@ jobs:
           dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
           dotnet build Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
+      - uses: ./.github/actions/check-downloads
+        with:
+          name: external-evidence
+          pins: Sources/OfficeIMO.Rtf.Tests/Documents/RtfCorpus/corpus-manifest.json
+
       - name: Run Office interoperability gate
         shell: pwsh
         run: ./Build/Test-OfficeInteroperabilityGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net10.0 -Suite Full -NoRestore -NoBuild
@@ -2087,7 +2076,7 @@ jobs:
   aot-managed-analyzers:
     needs: changes
     name: 'Managed AOT/Trim analyzers'
-    if: needs.changes.outputs.full == 'true'
+    if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -2125,7 +2114,7 @@ jobs:
   aot-linux-scenarios:
     needs: changes
     name: 'NativeAOT Linux / ${{ matrix.label }}'
-    if: needs.changes.outputs.full == 'true'
+    if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -2201,7 +2190,7 @@ jobs:
           sample_resources & native_sampler_pid=$!
           trap 'kill "$native_sampler_pid" 2>/dev/null || true; wait "$native_sampler_pid" 2>/dev/null || true' EXIT
           pwsh -NoProfile -File ./Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./artifacts/aot/project-matrix.json
-          pwsh -NoProfile -File ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier linux-x64 -Configuration '${{ env.BUILD_CONFIGURATION }}' -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -JsonOutputPath './artifacts/aot/linux-x64-${{ matrix.group }}${{ matrix.framework }}.json'
+          pwsh -NoProfile -File ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier linux-x64 -Configuration '${{ env.BUILD_CONFIGURATION }}' -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -LibrariesAnalyzedSeparately -JsonOutputPath './artifacts/aot/linux-x64-${{ matrix.group }}${{ matrix.framework }}.json'
 
       - name: Report final Linux native build resources
         if: always()
@@ -2247,7 +2236,7 @@ jobs:
     name: 'AOT/Trim analyzers'
     runs-on: ubuntu-latest
     needs: [changes, aot-managed-analyzers, aot-linux-scenarios]
-    if: always() && needs.changes.result == 'success' && needs.changes.outputs.full == 'true'
+    if: always() && needs.changes.result == 'success' && fromJSON(needs.changes.outputs.suites)['native-aot']
     steps:
       - name: Require managed analysis and every Linux native group
         run: |
@@ -2259,7 +2248,7 @@ jobs:
   aot-windows-scenarios:
     needs: changes
     name: 'NativeAOT Windows / ${{ matrix.label }}'
-    if: needs.changes.outputs.full == 'true'
+    if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -2296,7 +2285,7 @@ jobs:
         shell: pwsh
         run: |
           ./Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./artifacts/aot/project-matrix.json
-          ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier win-x64 -Configuration ${{ env.BUILD_CONFIGURATION }} -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -JsonOutputPath './artifacts/aot/win-x64-${{ matrix.group }}${{ matrix.framework }}.json'
+          ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier win-x64 -Configuration ${{ env.BUILD_CONFIGURATION }} -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -LibrariesAnalyzedSeparately -JsonOutputPath './artifacts/aot/win-x64-${{ matrix.group }}${{ matrix.framework }}.json'
 
       - name: Upload Windows NativeAOT evidence
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
@@ -2311,7 +2300,7 @@ jobs:
     name: 'NativeAOT Windows'
     runs-on: ubuntu-latest
     needs: [changes, aot-windows-scenarios]
-    if: always() && needs.changes.result == 'success' && needs.changes.outputs.full == 'true'
+    if: always() && needs.changes.result == 'success' && fromJSON(needs.changes.outputs.suites)['native-aot']
     steps:
       - name: Require every Windows native group
         run: |

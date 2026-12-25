@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4788,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Images and boxes with a percentage width in a grid take it from their cell instead of the whole grid in HTML to PDF and image rendering, so galleries and product thumbnails keep their columns. Images without a size are no longer stretched to the cell, and a full-width flex item leaves room for its neighbours."
+}

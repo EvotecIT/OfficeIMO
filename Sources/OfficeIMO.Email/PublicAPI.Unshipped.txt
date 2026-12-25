@@ -1437,6 +1437,7 @@ OfficeIMO.Email.IcsDocument
 OfficeIMO.Email.IcsDocument.AddCalendar() -> OfficeIMO.Email.ContentLineComponent!
 OfficeIMO.Email.IcsDocument.Calendars.get -> System.Collections.Generic.IList<OfficeIMO.Email.ContentLineComponent!>!
 OfficeIMO.Email.IcsDocument.Dispose() -> void
+OfficeIMO.Email.IcsDocument.ExpandOccurrences(System.DateTimeOffset windowStart, System.DateTimeOffset windowEnd, OfficeIMO.Email.IcsOccurrenceExpansionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.IcsOccurrenceExpansionResult!
 OfficeIMO.Email.IcsDocument.FilePath.get -> string?
 OfficeIMO.Email.IcsDocument.GetComponents(string! name, bool recursive = true) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.ContentLineComponent!>!
 OfficeIMO.Email.IcsDocument.Save(OfficeIMO.Email.ContentLineSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -1448,6 +1449,32 @@ OfficeIMO.Email.IcsDocument.SaveAsync(string! path, OfficeIMO.Email.ContentLineS
 OfficeIMO.Email.IcsDocument.ToBytes(OfficeIMO.Email.ContentLineSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Email.IcsDocument.ToIcs(OfficeIMO.Email.ContentLineSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Email.IcsDocument.Validate() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.ContentLineValidationIssue!>!
+OfficeIMO.Email.IcsOccurrence
+OfficeIMO.Email.IcsOccurrence.Component.get -> OfficeIMO.Email.ContentLineComponent!
+OfficeIMO.Email.IcsOccurrence.End.get -> OfficeIMO.Email.IcsTemporalValue
+OfficeIMO.Email.IcsOccurrence.EndInstant.get -> System.DateTimeOffset
+OfficeIMO.Email.IcsOccurrence.IsCancelled.get -> bool
+OfficeIMO.Email.IcsOccurrence.IsOverride.get -> bool
+OfficeIMO.Email.IcsOccurrence.RecurrenceId.get -> OfficeIMO.Email.IcsTemporalValue
+OfficeIMO.Email.IcsOccurrence.Start.get -> OfficeIMO.Email.IcsTemporalValue
+OfficeIMO.Email.IcsOccurrence.StartInstant.get -> System.DateTimeOffset
+OfficeIMO.Email.IcsOccurrence.Uid.get -> string?
+OfficeIMO.Email.IcsOccurrenceExpansionOptions
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.FloatingTimeZone.get -> System.TimeZoneInfo!
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.FloatingTimeZone.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.IcsOccurrenceExpansionOptions() -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxCandidates.get -> int
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxCandidates.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxOccurrences.get -> int
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxOccurrences.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.OmitSkippedLocalTimes.get -> bool
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.OmitSkippedLocalTimes.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent
+OfficeIMO.Email.IcsOccurrenceExpansionResult
+OfficeIMO.Email.IcsOccurrenceExpansionResult.CandidatesInspected.get -> long
+OfficeIMO.Email.IcsOccurrenceExpansionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.IcsOccurrenceExpansionResult.Occurrences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.IcsOccurrence!>!
+OfficeIMO.Email.IcsOccurrenceExpansionResult.Truncated.get -> bool
 OfficeIMO.Email.IcsRecurrencePart
 OfficeIMO.Email.IcsRecurrencePart.IcsRecurrencePart(string! name, string! value) -> void
 OfficeIMO.Email.IcsRecurrencePart.Name.get -> string!
@@ -4663,6 +4690,10 @@ static OfficeIMO.Email.IcsDocument.Load(string! path, OfficeIMO.Email.ContentLin
 static OfficeIMO.Email.IcsDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Email.ContentLineLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.IcsDocument!>!
 static OfficeIMO.Email.IcsDocument.LoadAsync(string! path, OfficeIMO.Email.ContentLineLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.IcsDocument!>!
 static OfficeIMO.Email.IcsDocument.Parse(string! text, OfficeIMO.Email.ContentLineLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.IcsDocument!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.FloatingTimeZone(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, System.TimeZoneInfo! value) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.MaxCandidates(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, int value) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.MaxOccurrences(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, int value) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.OmitSkippedLocalTimes(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, bool value = true) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
 static OfficeIMO.Email.IcsRecurrencePartFluent.Name(this OfficeIMO.Email.IcsRecurrencePart! icsRecurrencePart, string! value) -> OfficeIMO.Email.IcsRecurrencePart!
 static OfficeIMO.Email.IcsRecurrencePartFluent.Value(this OfficeIMO.Email.IcsRecurrencePart! icsRecurrencePart, string! value) -> OfficeIMO.Email.IcsRecurrencePart!
 static OfficeIMO.Email.IcsRecurrenceRule.Parse(string! value) -> OfficeIMO.Email.IcsRecurrenceRule!

@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     internal static partial class GoogleSheetsBatchCompiler {
         private const string ChartDataSheetName = "_OfficeIMO_ChartData";
 
-        private static void AppendDimensionGroups(GoogleSheetsBatch batch, ExcelWorksheetInfo worksheet) {
+        private static void AppendDimensionGroups(GoogleSheetsBatch batch, ExcelWorksheetInfo worksheet, int columnCount) {
             AppendDimensionGroups(
                 batch,
                 worksheet.Name,
@@ -16,8 +16,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 batch,
                 worksheet.Name,
                 GoogleSheetsDimensionKind.Columns,
-                worksheet.Columns.Where(column => column.OutlineLevel.GetValueOrDefault() > 0)
-                    .Select(column => (Start: column.StartIndex - 1, End: column.EndIndex, Level: column.OutlineLevel!.Value)));
+                worksheet.Columns.Where(column => column.OutlineLevel.GetValueOrDefault() > 0 && column.StartIndex <= columnCount)
+                    .Select(column => (Start: column.StartIndex - 1, End: Math.Min(column.EndIndex, columnCount), Level: column.OutlineLevel!.Value)));
         }
 
         private static void AppendDimensionGroups(

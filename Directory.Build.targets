@@ -25,8 +25,10 @@
   <!-- The analyzers take most of the compile time, and a website run compiles the same libraries several times.
        Its main job analyzes them once, when it builds the libraries for the API reference. The repeated compiles
        skip the analyzers: the module export sets OfficeIMOAnalyzedSeparately, and the additional API reference
-       jobs set POWERFORGE_APIDOCS_SHARD. -->
-  <PropertyGroup Condition="('$(OfficeIMOAnalyzedSeparately)' == 'true' Or '$(POWERFORGE_APIDOCS_SHARD)' != '') And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO'))">
+       jobs set POWERFORGE_APIDOCS_SHARD. The NativeAOT checks set OfficeIMOAnalyzedSeparately too, because the
+       managed AOT/trim check analyzes the solution. The AotSmoke applications always keep their analyzers, because
+       the solution doesn't list all of them. -->
+  <PropertyGroup Condition="('$(OfficeIMOAnalyzedSeparately)' == 'true' Or '$(POWERFORGE_APIDOCS_SHARD)' != '') And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO')) And !$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.AotSmoke'))">
     <RunAnalyzers>false</RunAnalyzers>
   </PropertyGroup>
 
