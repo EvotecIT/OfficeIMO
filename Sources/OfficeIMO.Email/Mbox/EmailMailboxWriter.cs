@@ -238,8 +238,8 @@ public sealed class EmailMailboxWriter {
             if (leadingHeaders != null) output.Write(leadingHeaders, 0, leadingHeaders.Length);
             output.Write(escaped, 0, escaped.Length);
             if (needsLineEnding) output.WriteByte((byte)'\n');
-            // The blank line that ends an entry is not part of its declared length.
-            if (leadingHeaders != null || declaresLength) output.WriteByte((byte)'\n');
+            // Readers may look for a separator only after a blank line. It ends the entry and is not part of the message.
+            output.WriteByte((byte)'\n');
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }

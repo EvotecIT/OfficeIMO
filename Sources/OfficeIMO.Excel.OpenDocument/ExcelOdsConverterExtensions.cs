@@ -29,6 +29,7 @@ public static partial class ExcelOdsConverterExtensions {
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
         int rows = 0, columns = 0, convertedValidations = 0, skippedValidations = 0, overlappingValidationAssignments = 0;
         int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0;
+        var shapeStyles = new Dictionary<string, string>(StringComparer.Ordinal);
         long materializedCells = 0, skippedCells = 0, skippedRows = 0, skippedColumns = 0, skippedMerges = 0;
         bool truncated = false;
         var dataStyles = new Dictionary<uint, string>();
@@ -304,7 +305,8 @@ public static partial class ExcelOdsConverterExtensions {
             convertedConditionalRules += ApplyExcelConditionalFormatting(source.Sheets[worksheetOrdinal - 1],
                 worksheet, target, sheet, effective, materializedCoordinates, ref materializedCells, ref truncated);
             convertedCellsBySheet.Add(worksheet.Name, materializedCoordinates);
-            ReportTextOutsideCells(source.Sheets[worksheetOrdinal - 1], report);
+            ConvertExcelTextOutsideCells(source.Sheets[worksheetOrdinal - 1], worksheetOrdinal, target, sheet, effective, shapeStyles,
+                materializedCoordinates, ref materializedCells, ref truncated, report);
             tables += worksheet.Tables.Count;
             if (worksheet.AutoFilter != null) filters++;
             if (worksheet.FrozenRowCount > 0 || worksheet.FrozenColumnCount > 0 || worksheet.RightToLeft || !worksheet.ShowGridlines) {

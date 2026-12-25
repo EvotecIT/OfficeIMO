@@ -3,9 +3,12 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>Uses shared cluster/visual ownership for generic and imported Word character spacing.</summary>
+    /// <summary>
+    /// Uses shared cluster/visual ownership for generic and imported Word character spacing. Segments before
+    /// <paramref name="firstSegment"/> keep their advances.
+    /// </summary>
     private static RichLineJustification PlanRichCharacterDistribution(List<RichSeg> segments,
-        double naturalWidth, double availableWidth, PdfCreateOptions options, bool useWordJustificationSpacing) {
+        double naturalWidth, double availableWidth, PdfCreateOptions options, bool useWordJustificationSpacing, int firstSegment = 0) {
         var text = new StringBuilder();
         var indexes = new List<int>();
         var owners = new List<(int Segment, int Glyph)>();
@@ -64,6 +67,7 @@ internal static partial class PdfWriter {
             boundaries[index] = false;
             break;
         }
+        for (int index = 0; index < boundaries.Length && owners[index].Segment < firstSegment; index++) boundaries[index] = false;
         int opportunities = boundaries.Count(boundary => boundary);
         if (opportunities == 0) return new RichLineJustification(segments, 0D, naturalWidth, alignCenter: useWordJustificationSpacing);
         if (useWordJustificationSpacing)

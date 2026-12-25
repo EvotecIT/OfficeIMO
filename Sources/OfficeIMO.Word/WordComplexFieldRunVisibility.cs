@@ -156,18 +156,37 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Tests an instruction's visibility in its containing field and source story. Deleted and moved-from
-        /// content counts as hidden unless <paramref name="includeRevisionContent"/> is set, as it is for review
-        /// markup, which draws that content.
+        /// content counts as hidden.
         /// </summary>
-        internal static bool IsVisibleBefore(OfficeXmlNode element, bool includeRevisionContent = false) {
+        internal static bool IsVisibleBefore(OfficeXmlNode element) {
             OfficeXmlNode paragraph = element.Ancestor(W, "p");
-            if (paragraph.IsNone || (!includeRevisionContent && IsInIgnoredRevisionContainer(element))) return false;
+            if (paragraph.IsNone || IsInIgnoredRevisionContainer(element)) return false;
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
             foreach (OfficeXmlNode preceding in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                 if (preceding == element) return visibility.IsVisible;
-                if (preceding.Is(W, "fldChar") && IsObservedFieldMarker(preceding, paragraph, includeRevisionContent)) visibility.Observe(preceding);
+                if (preceding.Is(W, "fldChar") && IsObservedFieldMarker(preceding, paragraph)) visibility.Observe(preceding);
             }
             return false;
+        }
+
+        /// <summary>
+        /// The runs of a paragraph that hold content outside field codes, for review markup, which draws deleted and
+        /// moved-from content too. A run's markers apply in order, so one that holds a field separator and then
+        /// result text counts.
+        /// </summary>
+        internal static HashSet<OfficeXmlNode> GetVisibleReviewRuns(OfficeXmlNode paragraph) {
+            var runs = new HashSet<OfficeXmlNode>();
+            WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
+            foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                if (node.Is(W, "fldChar")) {
+                    // A form field without a result is drawn from the state its begin mark holds.
+                    if (visibility.IsVisible && node.Child(W, "ffData").Exists) runs.Add(node.Parent);
+                    if (IsObservedFieldMarker(node, paragraph, includeRevisionContent: true)) visibility.Observe(node);
+                } else if (visibility.IsVisible && node.Parent.Is(W, "r") && !node.Is(W, "rPr") && !node.Is(W, "instrText") && !node.Is(W, "delInstrText")) {
+                    runs.Add(node.Parent);
+                }
+            }
+            return runs;
         }
 
         /// <summary>Retains the source story's field state on detached pagination fragments.</summary>

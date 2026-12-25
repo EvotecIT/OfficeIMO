@@ -82,7 +82,7 @@ public static partial class WordPdfConverterExtensions {
                         IsNativeRunningFloatingShapeDrawing(drawing) && CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options) ||
                         placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
-                        IsNativeRunningVmlPicture(picture) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
+                        IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingVmlPicture(picture, section, options, margins) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
                     source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
@@ -299,6 +299,16 @@ public static partial class WordPdfConverterExtensions {
         block.WChild("sdtContent") is { Exists: true } content && content.HasChildren() &&
         content.Elements().All(child => child.IsW("p") || WordDocument.IsParagraphNeighborMarker(child) ||
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
+
+    private static bool IsNativeRunningFloatingVmlPicture(OfficeXmlNode picture, WordSection section,
+        WordPdfExportOptions? options, global::OfficeIMO.OfficeInsets margins) {
+        OfficeXmlNode[] shapes = picture.Elements(WordXml.V, "shape").ToArray();
+        return shapes.Length == 1 && IsNativeFloatingVmlPicture(shapes[0]) &&
+            picture.Elements().All(child => child.Is(WordXml.V, "shapetype") || child == shapes[0]) &&
+            TryReadNativeFloatingPictureLayout(shapes[0], out WordDrawingLayoutInfo layout) &&
+            TryResolveNativeAnchoredImageSource(section._document, shapes[0], section, GetNativePageSize(section, options), margins,
+                layout.WidthPoints, layout.HeightPoints, out _, out _, out _, out _);
+    }
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,
         WordPdfExportOptions? options, global::OfficeIMO.OfficeInsets margins) {
@@ -590,7 +600,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
             WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                ApplyNativeTrackedChangeMarkup(item.Run), item.Run.Ancestor(WordXml.W, "hyperlink"));
+                ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField), item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());

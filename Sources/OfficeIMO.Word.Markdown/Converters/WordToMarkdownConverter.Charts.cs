@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
+using OmdListItem = OfficeIMO.Markdown.ListItem;
 
 namespace OfficeIMO.Word.Markdown {
     internal partial class WordToMarkdownConverter {
@@ -39,5 +40,27 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
+        // The title and names of a chart, or the nodes of a SmartArt diagram, as a paragraph and a list.
+        private static void AddGraphicWords(List<IMarkdownBlock> blocks, WordGraphicText graphic, WordMarkdownExportOptions options) {
+            var list = new UnorderedListBlock();
+            string? title = graphic.Chart?.Title;
+            if (graphic.Chart is { } chart) {
+                foreach ((string label, IReadOnlyList<string> texts) in new[] {
+                             ("Axis titles", chart.AxisTitles), ("Series", chart.Series), ("Categories", chart.Categories) }) {
+                    if (texts.Count > 0) list.AddItem(OmdListItem.Text(label + ": " + string.Join("; ", texts)));
+                }
+            }
+            foreach (string node in graphic.Nodes) list.AddItem(OmdListItem.Text(node));
+            if (title == null && list.Items.Count == 0) {
+                if (CreateUnsupportedContentBlock(options, graphic.Kind) is { } placeholder) blocks.Add(placeholder);
+                return;
+            }
+
+            ReportOmission(options, graphic.Chart != null
+                ? "A Word chart was written as its title and names; its values and appearance were left out of Markdown."
+                : "A Word SmartArt diagram was written as a list of its text; its layout was left out of Markdown.", graphic.Kind);
+            if (title != null) blocks.Add(new ParagraphBlock(CreateInlineSequence().Text(title)));
+            if (list.Items.Count > 0) blocks.Add(list);
+        }
     }
 }

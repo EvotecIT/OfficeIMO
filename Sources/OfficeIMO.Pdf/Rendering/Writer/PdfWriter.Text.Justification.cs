@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
     /// <summary>Plans one physical line's glyph and separator advances for paint and paint diagnostics.</summary>
     private static RichLineJustification PlanRichLineJustification(List<RichSeg> segments,
         OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
-        if (TryApplyWordCompressionPlan(segments, availableWidth, out RichLineJustification compression))
+        if (TryApplyWordCompressionPlan(segments, availableWidth, options, out RichLineJustification compression))
             return compression;
         double naturalWidth = MeasureRichLineWidth(segments);
         if (alignment != OfficeAlignment.Justify)
@@ -52,12 +52,12 @@ internal static partial class PdfWriter {
             if (segments[lastTab].LeadingTabAlignment != PdfTabAlignment.Left)
                 return new RichLineJustification(segments, 0D, naturalWidth);
             if (policy.UseWordJustificationSpacing && policy.Mode == PdfJustificationMode.Words)
-                return PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, lastTab + 1, policy.RemainderRight);
+                return PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, FirstExpandableIndex(segments, lastTab), policy.RemainderRight);
             return PlanRichAnchoredWordDistribution(segments, lastTab, naturalWidth, availableWidth, policy.RemainderRight);
         }
         if (policy.Mode != PdfJustificationMode.Characters) {
             if (policy.UseWordJustificationSpacing)
-                return PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, alignRight: policy.RemainderRight);
+                return PlanRichWordSpaceDistribution(segments, naturalWidth, availableWidth, FirstExpandableIndex(segments, 0), policy.RemainderRight);
             int gaps = segments.Where(segment => segment.LeadingSpace && segment.LeadingSpaceIsExpandable)
                 .Sum(segment => segment.LeadingSpaceCount);
             return gaps > 0 ? new RichLineJustification(segments, (availableWidth - naturalWidth) / gaps, availableWidth)
@@ -65,6 +65,10 @@ internal static partial class PdfWriter {
         }
         return PlanRichCharacterDistribution(segments, naturalWidth, availableWidth, options, policy.UseWordJustificationSpacing);
     }
+
+    /// <summary>Spaces before the first word of a line, or after its last tab, keep their width.</summary>
+    private static int FirstExpandableIndex(List<RichSeg> segments, int start) =>
+        segments.FindIndex(start, segment => segment.Text.Length > 0 || segment.InlineElement != null) is >= 0 and var first ? first + 1 : segments.Count;
 
     /// <summary>Consumes source-space preferred expansion before sharing the remaining width per ordinary space.</summary>
     private static RichLineJustification PlanRichWordSpaceDistribution(List<RichSeg> segments,

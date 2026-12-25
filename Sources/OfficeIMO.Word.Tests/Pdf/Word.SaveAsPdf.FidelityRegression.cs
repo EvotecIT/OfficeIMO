@@ -42,14 +42,17 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(false, WordBorderStyle.Nil, 0, false, false)]
-    [InlineData(true, WordBorderStyle.Nil, 0, false, false)]
-    [InlineData(false, WordBorderStyle.None, 0, false, true)]
-    [InlineData(true, WordBorderStyle.None, 0, false, true)]
-    [InlineData(false, WordBorderStyle.Nil, 0, true, false)]
-    [InlineData(false, WordBorderStyle.Nil, 100, false, true)]
-    public void SaveAsPdf_OneSidedBorderOverrideResolvesSharedTableEdge(bool horizontal, WordBorderStyle overrideStyle, int cellSpacingTwips, bool opposingDirectVisible, bool expectedStroke) {
-        string name = $"PdfOneSidedBorder{horizontal}-{overrideStyle}-{cellSpacingTwips}-{opposingDirectVisible}";
+    // Word 16 PDF exports: a line between two cells goes only when both cells remove it, and none alone removes nothing.
+    [InlineData(false, WordBorderStyle.Nil, 0, null, true)]
+    [InlineData(true, WordBorderStyle.Nil, 0, null, true)]
+    [InlineData(false, WordBorderStyle.Nil, 0, WordBorderStyle.Nil, false)]
+    [InlineData(true, WordBorderStyle.Nil, 0, WordBorderStyle.Nil, false)]
+    [InlineData(false, WordBorderStyle.None, 0, WordBorderStyle.None, true)]
+    [InlineData(true, WordBorderStyle.None, 0, WordBorderStyle.None, true)]
+    [InlineData(false, WordBorderStyle.Nil, 0, WordBorderStyle.Single, true)]
+    [InlineData(false, WordBorderStyle.Nil, 100, null, true)]
+    public void SaveAsPdf_OneSidedBorderOverrideResolvesSharedTableEdge(bool horizontal, WordBorderStyle overrideStyle, int cellSpacingTwips, WordBorderStyle? opposingStyle, bool expectedStroke) {
+        string name = $"PdfOneSidedBorder{horizontal}-{overrideStyle}-{cellSpacingTwips}-{opposingStyle}";
         string docPath = Path.Combine(_directoryWithFiles, name + ".docx");
         string pdfPath = Path.Combine(_directoryWithFiles, name + ".pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
@@ -67,10 +70,10 @@ public partial class Word {
             (horizontal ? table.Rows[1].Cells[0] : table.Rows[0].Cells[1]).Paragraphs[0].Text = "Right";
             if (horizontal) {
                 table.Rows[0].Cells[0].Borders.BottomStyle = overrideStyle;
-                if (opposingDirectVisible) table.Rows[1].Cells[0].Borders.TopStyle = WordBorderStyle.Single;
+                table.Rows[1].Cells[0].Borders.TopStyle = opposingStyle;
             } else {
                 table.Rows[0].Cells[0].Borders.RightStyle = overrideStyle;
-                if (opposingDirectVisible) table.Rows[0].Cells[1].Borders.LeftStyle = WordBorderStyle.Single;
+                table.Rows[0].Cells[1].Borders.LeftStyle = opposingStyle;
             }
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -106,12 +109,13 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void SaveAsPdf_ConditionalBorderResolvesInheritedSharedTableEdge(bool isNil, bool expectedStroke) {
+    [InlineData(true, null, true)]
+    [InlineData(true, WordBorderStyle.Nil, false)]
+    [InlineData(false, WordBorderStyle.Nil, true)]
+    public void SaveAsPdf_ConditionalBorderResolvesInheritedSharedTableEdge(bool isNil, WordBorderStyle? neighbour, bool expectedStroke) {
         BorderValues borderStyle = isNil ? BorderValues.Nil : BorderValues.None;
-        string docPath = Path.Combine(_directoryWithFiles, $"PdfConditionalSharedEdge{borderStyle}.docx");
-        string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalSharedEdge{borderStyle}.pdf");
+        string docPath = Path.Combine(_directoryWithFiles, $"PdfConditionalSharedEdge{borderStyle}{neighbour}.docx");
+        string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalSharedEdge{borderStyle}{neighbour}.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalSharedEdge";
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(
@@ -134,6 +138,7 @@ public partial class Word {
             table.ConditionalFormattingFirstColumn = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional left";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Conditional right";
+            table.Rows[0].Cells[1].Borders.LeftStyle = neighbour;
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
@@ -147,7 +152,7 @@ public partial class Word {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void SaveAsPdf_ConditionalHiddenOuterBorderOverridesTableGrid(bool isNil) {
+    public void SaveAsPdf_ConditionalOuterBorderOverridesTableGridOnlyWithNil(bool isNil) {
         BorderValues borderStyle = isNil ? BorderValues.Nil : BorderValues.None;
         string docPath = Path.Combine(_directoryWithFiles, $"PdfConditionalOuterEdge{borderStyle}.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalOuterEdge{borderStyle}.pdf");
@@ -169,13 +174,13 @@ public partial class Word {
             WordTable table = document.AddTable(1, 1);
             table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
-            table.Rows[0].Cells[0].Paragraphs[0].Text = "Hidden outer edge";
+            table.Rows[0].Cells[0].Paragraphs[0].Text = "Outer edge";
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
 
-        Assert.Contains("Hidden outer edge", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(pdfPath));
-        Assert.DoesNotContain(" RG", PdfOperatorSearchText.From(File.ReadAllBytes(pdfPath)));
+        Assert.Contains("Outer edge", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(pdfPath));
+        Assert.Equal(!isNil, PdfOperatorSearchText.From(File.ReadAllBytes(pdfPath)).Contains(" RG", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -186,8 +191,7 @@ public partial class Word {
 
         Assert.Empty(hidden);
         Assert.Single(mixed);
-        Assert.Single(visible);
-        Assert.True(mixed[0] > 5D && mixed[0] < visible[0] - 5D);
+        Assert.True(mixed[0] > 5D && mixed[0] < visible.Sum() - 5D);
 
         double[] ExportBorderLengths(WordBorderStyle upperBorder, WordBorderStyle lowerBorder, string suffix) {
             string docPath = Path.Combine(_directoryWithFiles, $"PdfMergedSharedEdge{suffix}.docx");
@@ -207,6 +211,7 @@ public partial class Word {
                 table.Rows[0].Cells[0].MergeVertically(1);
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Upper";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "Lower";
+                table.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Nil;
                 table.Rows[0].Cells[1].Borders.LeftStyle = upperBorder;
                 table.Rows[1].Cells[1].Borders.LeftStyle = lowerBorder;
                 document.Save();
@@ -231,8 +236,7 @@ public partial class Word {
 
         Assert.Empty(hidden);
         Assert.Single(mixed);
-        Assert.Single(visible);
-        Assert.True(mixed[0] > 5D && mixed[0] < visible[0] - 5D);
+        Assert.True(mixed[0] > 5D && mixed[0] < visible.Sum() - 5D);
 
         double[] ExportBorderLengths(WordBorderStyle leftBorder, WordBorderStyle rightBorder, string suffix) {
             string docPath = Path.Combine(_directoryWithFiles, $"PdfMergedHorizontalSharedEdge{suffix}.docx");
@@ -250,6 +254,7 @@ public partial class Word {
                 table.Rows[0].Cells[0].MergeHorizontally(1);
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "Left";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "Right";
+                table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Nil;
                 table.Rows[1].Cells[0].Borders.TopStyle = leftBorder;
                 table.Rows[1].Cells[1].Borders.TopStyle = rightBorder;
                 document.Save();
@@ -283,6 +288,7 @@ public partial class Word {
             table.Rows[0].Cells[0].MergeHorizontally(1);
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Left";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Right";
+            table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Nil;
             table.Rows[1].Cells[0].Borders.TopStyle = WordBorderStyle.Nil;
             table.Rows[1].Cells[1].Borders.TopStyle = WordBorderStyle.None;
             document.Save();
@@ -312,7 +318,7 @@ public partial class Word {
     [InlineData(3, true)]
     [InlineData(4, false)]
     [InlineData(5, true)]
-    [InlineData(6, false)]
+    [InlineData(6, true)]
     [InlineData(7, true)]
     [InlineData(8, true)]
     public void SaveAsPdf_TableBorderVisibility_FollowsWordOverrides(int borderMode, bool expectedStroke) {

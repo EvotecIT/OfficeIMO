@@ -67,6 +67,14 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(20, letters.Count(letter => letter.Value == "\u6F22"));
     }
 
+    // A line of 22 characters: the Latin word does not fit after the ideographs and moves to the next line whole.
+    [Fact]
+    public void LatinWordAfterIdeographsStaysWholeAtTheLineEnd() {
+        var letters = Letters(new string('\u6F22', 20) + "AAAA" + new string('\u6F22', 3), true, null);
+        Assert.Equal(27, letters.Count);
+        Assert.Single(letters.Where(letter => letter.Value == "A").Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct());
+    }
+
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null) {
         using WordDocument document = WordDocument.Create();

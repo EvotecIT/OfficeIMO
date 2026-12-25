@@ -77,7 +77,7 @@ internal static partial class PdfWriter {
             int? cellLinkStructElementIndex = null, textStructElementIndex = null;
             if (visibleLineCount > 0) {
                 // A cell painted whole reads its laid-out lists as they are; only dropping viewport lines needs copies.
-                bool wholeCell = cell.Viewport == null && !style.PreservePartialCellLines && IsWholeTableCellSlice(lines, sourceStartLine, visibleLineCount);
+                bool wholeCell = cell.Viewport == null && !style.PreservesPartialLinesInRow(rowIndex) && IsWholeTableCellSlice(lines, sourceStartLine, visibleLineCount);
                 var visibleLines = wholeCell ? lines.Lines : SliceTableCellLines(lines, sourceStartLine, visibleLineCount);
                 visibleLines = StripRichLineLinksWhenCellLinked(visibleLines, linkUri, linkDestinationName);
                 var visibleHeights = wholeCell ? lines.LineHeights : SliceTableCellLineHeights(lines, sourceStartLine, visibleLineCount, rowLeading);
@@ -120,7 +120,7 @@ internal static partial class PdfWriter {
                         visibleLines, visibleHeights, firstBaseline, rowSize, rowLeading, contentFrame.Left + cellPadLeft, innerW,
                         new TableCellContentFrame(textClipX, inkClip.Top + textClipBleed, textClipWidth, inkClip.Height + 2D * textClipBleed),
                         alignments: visibleAlignments, offsets: visibleXOffsets, widths: visibleWidths, baselineFont: cellFont);
-                if (cell.Viewport != null || style.PreservePartialCellLines)
+                if (cell.Viewport != null || style.PreservesPartialLinesInRow(rowIndex))
                     OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
                         paragraph.Alignment, firstBaseline, contentFrame.Left + cellPadLeft, innerW,
                         inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, rowLeading, rowSize, currentOpts, cellFont);

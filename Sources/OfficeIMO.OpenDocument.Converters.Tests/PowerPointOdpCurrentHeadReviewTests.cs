@@ -595,7 +595,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     }
 
     [Fact]
-    public void NestedOdpTableListRemainsExplicitLoss() {
+    public void NestedOdpTableListKeepsItsText() {
         OdpDocument source = OdpDocument.Create();
         source.AddSlide().AddTable(OdfTestGeometry.Cm(1, 1, 8, 3), 1, 1);
         XElement cell = source.Package.GetXml("content.xml")
@@ -608,9 +608,8 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "text-lists" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            mapping.Status == OdfConversionMappingStatus.Approximated);
+        Assert.Contains("Nested item", target.Slides.Single().Tables.Single().GetCell(0, 0).Text);
     }
 
     [Theory]
