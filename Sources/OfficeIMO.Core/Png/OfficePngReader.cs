@@ -689,6 +689,18 @@ internal static partial class OfficePngReader {
     private static int ReadBigEndianInt32(byte[] bytes, int offset) =>
         (bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3];
 
+    /// <summary>Adds bytes to others modulo 256, as rows filtered with PNG "Up" need.</summary>
+    internal static void AddBytes(byte[] target, int targetOffset, byte[] values, int valuesOffset, int count) {
+        int i = 0;
+#if NET8_0_OR_GREATER
+        for (; i <= count - System.Numerics.Vector<byte>.Count; i += System.Numerics.Vector<byte>.Count) {
+            (new System.Numerics.Vector<byte>(target, targetOffset + i) + new System.Numerics.Vector<byte>(values, valuesOffset + i))
+                .CopyTo(target, targetOffset + i);
+        }
+#endif
+        for (; i < count; i++) target[targetOffset + i] = unchecked((byte)(target[targetOffset + i] + values[valuesOffset + i]));
+    }
+
     internal static void Unfilter(
         byte[] current,
         byte[] previous,
@@ -714,9 +726,9 @@ internal static partial class OfficePngReader {
                 }
                 return;
             case 2:
-                for (int index = 0; index < current.Length; index++) {
-                    if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                    current[index] = unchecked((byte)(current[index] + previous[index]));
+                for (int index = 0; index < current.Length; index += 4096) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    AddBytes(current, index, previous, index, Math.Min(4096, current.Length - index));
                 }
                 return;
             case 3:

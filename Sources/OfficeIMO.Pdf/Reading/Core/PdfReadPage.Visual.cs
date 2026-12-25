@@ -516,10 +516,10 @@ public sealed partial class PdfReadPage {
         IReadOnlyList<PdfImagePlacement> placements = GetVisualImagePlacements(pageHeight, pageTransform, pageContentBudget,
             new PdfTextClippingBudget(_limits) { ClipsToGlyphOutlines = invocationTextClippingBudget.ClipsToGlyphOutlines });
         if (placements.Count > 0) {
-            IReadOnlyList<PdfExtractedImage> images = GetImages(0, placements, colorizeImageMasks: true, pageContentBudget, cancellationToken: cancellationToken);
+            var images = new ExtractedImageLookup(GetImages(0, placements, colorizeImageMasks: true, pageContentBudget, cancellationToken: cancellationToken));
             for (int i = 0; i < placements.Count; i++) {
                 PdfImagePlacement placement = placements[i];
-                PdfExtractedImage? image = FindImage(images, placement);
+                PdfExtractedImage? image = images.Find(placement);
                 if (image != null) {
                     elements.Add(PdfPageDrawingElement.FromImage(placement, image, elements.Count));
                 }
@@ -1128,10 +1128,11 @@ public sealed partial class PdfReadPage {
         var type3PaintChannelCache = new Type3PaintChannelCache();
         var activeType3PaintChannelStreams = new HashSet<PdfStream>();
         bool hasType3Fonts = fonts.Values.Any(static font => font.Type3 != null);
-        bool needsInvocationDiscovery = invokedResources.HasObjectPaint || hasType3Fonts ||
-            requireSupportedType3Content || initialFillPattern.HasValue || initialStrokePattern.HasValue ||
-            resources?.Items.ContainsKey("Pattern") == true || resources?.Items.ContainsKey("Shading") == true;
-        if (needsInvocationDiscovery) _ = PdfPageXObjectInvocationParser.Parse(
+        // Discovery collects the names of the patterns and shadings to prepare from the resources.
+        bool declaresPatternsOrShadings = resources?.Items.ContainsKey("Pattern") == true || resources?.Items.ContainsKey("Shading") == true;
+        // It is also where text without a CID in a predefined CMap is refused on pages that paint images or forms.
+        bool checksPredefinedText = invokedResources.HasObjectPaint && fonts.Values.Any(static font => font.PredefinedCMap != null);
+        if (declaresPatternsOrShadings || checksPredefinedText) _ = PdfPageXObjectInvocationParser.Parse(
                 content,
                 baseTransform,
                 pageHeight,
@@ -1285,8 +1286,8 @@ public sealed partial class PdfReadPage {
             operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
 
         // Primitive extraction already applied the graphics state and clipping.
-        // Without invocations, Type 3 paint or observers this pass has no output.
-        if (!invokedResources.HasObjectPaint && !hasType3Fonts && !requireSupportedType3Content &&
+        // Without invoked forms, Type 3 paint or observers this pass has no output.
+        if (!(invokedResources.HasObjectPaint && HasFormXObjects(resources)) && !hasType3Fonts && !requireSupportedType3Content &&
             unrenderedPatternVisitor == null && graphicsStateVisitor == null) return;
 
         foreach (PdfPageXObjectInvocation invocation in PdfPageXObjectInvocationParser.Parse(
@@ -3211,16 +3212,16 @@ public sealed partial class PdfReadPage {
                 contentOrderPrefix: PdfContentOrderKey.Root);
             cancellationToken.ThrowIfCancellationRequested();
             if (imagePlacements.Count > 0) {
-                IReadOnlyList<PdfExtractedImage> images = GetImagesForResources(
+                var images = new ExtractedImageLookup(GetImagesForResources(
                     appearanceResources,
                     0,
                     imagePlacements,
                     colorizeImageMasks: true,
-                    pageContentBudget, cancellationToken: cancellationToken);
+                    pageContentBudget, cancellationToken: cancellationToken));
                 for (int imageIndex = 0; imageIndex < imagePlacements.Count; imageIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     PdfImagePlacement placement = imagePlacements[imageIndex];
-                    PdfExtractedImage? image = FindImage(images, placement);
+                    PdfExtractedImage? image = images.Find(placement);
                     if (image != null) {
                         elements.Add(PdfPageDrawingElement.FromImage(placement, image, elements.Count));
                     }
@@ -3586,9 +3587,10 @@ public sealed partial class PdfReadPage {
     }
 
     private static void AddImagePlacements(OfficeDrawing drawing, double pageHeight, IReadOnlyList<PdfImagePlacement> placements, IReadOnlyList<PdfExtractedImage> images) {
+        var lookup = new ExtractedImageLookup(images);
         for (int i = 0; i < placements.Count; i++) {
             PdfImagePlacement placement = placements[i];
-            PdfExtractedImage? image = FindImage(images, placement);
+            PdfExtractedImage? image = lookup.Find(placement);
             if (image == null) {
                 continue;
             }
@@ -3966,6 +3968,23 @@ public sealed partial class PdfReadPage {
             flipVertical: flipVertical);
         (double left, double top, double right, double bottom) = projection.GetDestinationBounds();
         return HasVisibleOverlap(left, top, right - left, bottom - top, drawingWidth, drawingHeight);
+    }
+
+    /// <summary>Finds the images of many placements without searching the whole list for each one.</summary>
+    private sealed class ExtractedImageLookup {
+        private readonly Dictionary<string, List<PdfExtractedImage>> _byName = new(StringComparer.Ordinal);
+
+        internal ExtractedImageLookup(IReadOnlyList<PdfExtractedImage> images) {
+            for (int i = 0; i < images.Count; i++) {
+                if (!_byName.TryGetValue(images[i].ResourceName, out List<PdfExtractedImage>? named)) {
+                    _byName.Add(images[i].ResourceName, named = new List<PdfExtractedImage>(1));
+                }
+                named.Add(images[i]);
+            }
+        }
+
+        internal PdfExtractedImage? Find(PdfImagePlacement placement) =>
+            _byName.TryGetValue(placement.ResourceName, out List<PdfExtractedImage>? named) ? FindImage(named, placement) : null;
     }
 
     private static PdfExtractedImage? FindImage(IReadOnlyList<PdfExtractedImage> images, PdfImagePlacement placement) {

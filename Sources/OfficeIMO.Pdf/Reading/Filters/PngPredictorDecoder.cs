@@ -47,70 +47,47 @@ internal static class PngPredictorDecoder {
         }
 
         var output = new byte[(int)outputLength];
-        int outputOffset = 0;
-        int inputOffset = 0;
-        var previousRow = new byte[rowLength];
-        var currentRow = new byte[rowLength];
-
-        while (inputOffset < data.Length) {
+        // Rows are restored in place. The row above is the previous output row, or zeros for the first one.
+        byte[] above = new byte[rowLength];
+        int aboveOffset = 0;
+        int row = 0;
+        for (int inputOffset = 0; inputOffset < data.Length; inputOffset += rowLength) {
             cancellationToken.ThrowIfCancellationRequested();
             int filterType = data[inputOffset++];
-            if (inputOffset + rowLength > data.Length) {
-                throw new FormatException("PNG predictor row exceeds decoded stream length.");
+            if (filterType > 4) throw new FormatException($"Unsupported PNG predictor filter type '{filterType}'.");
+            Buffer.BlockCopy(data, inputOffset, output, row, rowLength);
+            // Only the first pixel of a row has nothing to its left.
+            int firstPixelEnd = row + Math.Min(bytesPerPixel, rowLength);
+            for (int start = row; filterType != 0 && start < row + rowLength; start += 4096) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int end = Math.Min(row + rowLength, start + 4096);
+                int i = start;
+                switch (filterType) {
+                    case 1:
+                        for (i = Math.Max(i, firstPixelEnd); i < end; i++) output[i] = unchecked((byte)(output[i] + output[i - bytesPerPixel]));
+                        break;
+                    case 2:
+                        OfficeIMO.Drawing.OfficePngReader.AddBytes(output, i, above, aboveOffset + i - row, end - i);
+                        break;
+                    case 3:
+                        for (; i < end && i < firstPixelEnd; i++) output[i] = unchecked((byte)(output[i] + above[aboveOffset + i - row] / 2));
+                        for (; i < end; i++) output[i] = unchecked((byte)(output[i] + (output[i - bytesPerPixel] + above[aboveOffset + i - row]) / 2));
+                        break;
+                    default:
+                        for (; i < end && i < firstPixelEnd; i++) output[i] = unchecked((byte)(output[i] + above[aboveOffset + i - row]));
+                        for (; i < end; i++) {
+                            int up = aboveOffset + i - row;
+                            output[i] = unchecked((byte)(output[i] + PaethPredictor(output[i - bytesPerPixel], above[up], above[up - bytesPerPixel])));
+                        }
+                        break;
+                }
             }
-
-            Buffer.BlockCopy(data, inputOffset, currentRow, 0, rowLength);
-            inputOffset += rowLength;
-
-            switch (filterType) {
-                case 0:
-                    break;
-                case 1:
-                    for (int i = 0; i < rowLength; i++) {
-                        if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                        int left = i >= bytesPerPixel ? currentRow[i - bytesPerPixel] : 0;
-                        currentRow[i] = unchecked((byte)(currentRow[i] + left));
-                    }
-                    break;
-                case 2:
-                    for (int i = 0; i < rowLength; i++) {
-                        if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                        currentRow[i] = unchecked((byte)(currentRow[i] + previousRow[i]));
-                    }
-                    break;
-                case 3:
-                    for (int i = 0; i < rowLength; i++) {
-                        if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                        int left = i >= bytesPerPixel ? currentRow[i - bytesPerPixel] : 0;
-                        int up = previousRow[i];
-                        currentRow[i] = unchecked((byte)(currentRow[i] + ((left + up) / 2)));
-                    }
-                    break;
-                case 4:
-                    for (int i = 0; i < rowLength; i++) {
-                        if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                        int left = i >= bytesPerPixel ? currentRow[i - bytesPerPixel] : 0;
-                        int up = previousRow[i];
-                        int upLeft = i >= bytesPerPixel ? previousRow[i - bytesPerPixel] : 0;
-                        currentRow[i] = unchecked((byte)(currentRow[i] + PaethPredictor(left, up, upLeft)));
-                    }
-                    break;
-                default:
-                    throw new FormatException($"Unsupported PNG predictor filter type '{filterType}'.");
-            }
-
-            Buffer.BlockCopy(currentRow, 0, output, outputOffset, rowLength);
-            outputOffset += rowLength;
-            Buffer.BlockCopy(currentRow, 0, previousRow, 0, rowLength);
+            above = output;
+            aboveOffset = row;
+            row += rowLength;
         }
 
-        if (outputOffset == output.Length) {
-            return output;
-        }
-
-        var trimmed = new byte[outputOffset];
-        Buffer.BlockCopy(output, 0, trimmed, 0, outputOffset);
-        return trimmed;
+        return output;
     }
 
     private static OfficeLimitExceededException CreateDecodedLimitException(int maximum, long actual) =>

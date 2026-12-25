@@ -882,9 +882,9 @@ public sealed partial class PdfReadPage {
             local.All(static transition => transition.ContentOrderKey != null);
         if (hasContentOrderKeys) SortGraphicsEffectTransitions(local);
 
-        // The timeline above owns root graphics effects. No Do/BI means there
-        // are no invoked forms whose inherited effects need another traversal.
-        if (!invokedResources.HasObjectPaint) return;
+        // The timeline above owns root graphics effects. Another traversal only
+        // finds invoked forms and the effects they inherit.
+        if (!invokedResources.HasObjectPaint || !HasFormXObjects(resources)) return;
 
         var formsReadHere = new HashSet<PdfStream>();
         foreach (PdfPageXObjectInvocation invocation in PdfPageXObjectInvocationParser.Parse(
@@ -1193,14 +1193,14 @@ public sealed partial class PdfReadPage {
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root);
         if (placements.Count > 0) {
-            IReadOnlyList<PdfExtractedImage> images = GetImagesForResources(
+            var images = new ExtractedImageLookup(GetImagesForResources(
                 resources,
                 0,
                 placements,
                 colorizeImageMasks: true,
-                pageContentBudget, cancellationToken: cancellationToken);
+                pageContentBudget, cancellationToken: cancellationToken));
             for (int i = 0; i < placements.Count; i++) {
-                PdfExtractedImage? image = FindImage(images, placements[i]);
+                PdfExtractedImage? image = images.Find(placements[i]);
                 if (image != null) elements.Add(PdfPageDrawingElement.FromImage(placements[i], image, elements.Count));
             }
         }
