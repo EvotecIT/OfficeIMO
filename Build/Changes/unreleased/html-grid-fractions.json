@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4810,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "CSS grid rows in `fr` units fill a `min-height` and keep their proportions without a height, and fractions below 1 leave space free, so a page with a header, content and footer keeps its footer at the bottom."
+}
