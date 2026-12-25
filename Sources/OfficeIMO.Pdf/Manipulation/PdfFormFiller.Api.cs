@@ -64,7 +64,13 @@ internal static partial class PdfFormFiller {
         Guard.NotNull(pdf, nameof(pdf));
         cancellationToken.ThrowIfCancellationRequested();
         ValidateFieldValues(fieldValues, cancellationToken);
-        PdfReadDocument source = RejectPushButtonFillValues(pdf, fieldValues.Keys, readOptions, cancellationToken);
+        PdfReadDocument source = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        fieldValues = SelectFillableValues(source, fieldValues, options, cancellationToken);
+        if (fieldValues.Count == 0) {
+            outputReadOptions = source.ReadOptions;
+            return pdf;
+        }
+        RejectPushButtonFillValues(pdf, source, fieldValues.Keys, cancellationToken);
         if (requireMutationPlan) _ = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.FillFormFields, readOptions,
             fieldNames: fieldValues.Keys, cancellationToken);
         PdfFlattenedContentGrowth.ValidateSourceAppearances(source, cancellationToken);
@@ -101,9 +107,33 @@ internal static partial class PdfFormFiller {
         return RewriteAllObjects(objects, catalogObjectNumber, source, pdf, growth, out outputReadOptions, cancellationToken);
     }
 
-    private static PdfReadDocument RejectPushButtonFillValues(byte[] pdf, IEnumerable<string> fieldNames, PdfLoadOptions? readOptions,
-        CancellationToken cancellationToken) {
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+    /// <summary>Leaves out the values of unknown and read-only fields that the options say to skip, and records each of them.</summary>
+    private static IReadOnlyDictionary<string, PdfFormFieldValue> SelectFillableValues(PdfReadDocument source,
+        IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfFormFillerOptions? options, CancellationToken cancellationToken) {
+        if (options is null || !options.SkipUnknownFields && options.ReadOnlyFields == PdfReadOnlyFieldHandling.Fill) return fieldValues;
+        var readOnlyByName = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (PdfFormField field in source.GetFormFields(cancellationToken)) {
+            if (field.Name is { Length: > 0 } name) readOnlyByName[name] = field.IsReadOnly;
+        }
+
+        var selected = new Dictionary<string, PdfFormFieldValue>(StringComparer.Ordinal);
+        foreach (KeyValuePair<string, PdfFormFieldValue> pair in fieldValues) {
+            cancellationToken.ThrowIfCancellationRequested();
+            bool known = readOnlyByName.TryGetValue(pair.Key, out bool isReadOnly);
+            if (!known && options.SkipUnknownFields) {
+                options.AddFieldDiagnostic("form-field-unknown", pair.Key, "The form has no field with this name, so its value was not used.", OfficeConversionLossKind.Omission);
+            } else if (isReadOnly && options.ReadOnlyFields == PdfReadOnlyFieldHandling.Reject) {
+                throw new ArgumentException("PDF form field is read-only: " + pair.Key, nameof(fieldValues));
+            } else if (isReadOnly && options.ReadOnlyFields == PdfReadOnlyFieldHandling.Skip) {
+                options.AddFieldDiagnostic("form-field-read-only", pair.Key, "The field is read-only, so it keeps its value.", OfficeConversionLossKind.Omission);
+            } else {
+                selected.Add(pair.Key, pair.Value);
+            }
+        }
+        return selected;
+    }
+
+    private static void RejectPushButtonFillValues(byte[] pdf, PdfReadDocument document, IEnumerable<string> fieldNames, CancellationToken cancellationToken) {
         IReadOnlyDictionary<string, PdfFormField> fields = PdfInspector.Inspect(pdf, document, cancellationToken).FormFieldsByName;
         foreach (string fieldName in fieldNames) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -111,7 +141,6 @@ internal static partial class PdfFormFiller {
                 throw new ArgumentException("Push-button fields do not have a fillable value: " + fieldName, nameof(fieldNames));
             }
         }
-        return document;
     }
 
     /// <summary>

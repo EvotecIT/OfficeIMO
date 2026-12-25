@@ -1,0 +1,11 @@
+{
+  "kind": "performance",
+  "pr": 4874,
+  "packages": [
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "Converting short HTML pages to PDF takes less memory, with unchanged output. A page with inline SVG patterns, masks or gradients now allocates about an eighth of what it did, a page of Chinese, Japanese or Korean text less than half, and a typical one-page document about 15 to 20% less."
+}

@@ -46,7 +46,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout
+      - &checkout
+        name: Checkout
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - &retry-checkout
+        name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
 
       - name: Setup .NET
@@ -77,8 +86,8 @@ jobs:
       MAX_TOTAL: '600'
       CORPUS_PARALLELISM: '4'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - *checkout
+      - *retry-checkout
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -259,8 +268,8 @@ jobs:
       CORPUS_PARALLELISM: '4'
       WORKER_HEAP_LIMIT_MB: '3072'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - *checkout
+      - *retry-checkout
 
       - name: Decide whether the change touches the compared readers
         id: scope

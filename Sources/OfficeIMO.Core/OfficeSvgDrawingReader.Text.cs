@@ -33,7 +33,7 @@ public static partial class OfficeSvgDrawingReader {
         // Hidden runs can advance later visible descendants, but a wholly hidden text object has no painted font loss.
         if (references.FontTextUsageObserver != null && runs.Any(run => run.Style.VisibilityVisible)) {
             foreach (SvgTextRun run in runs) {
-                references.FontTextUsageObserver(run.Text, run.Style.FontFamily, OfficeFontFaceDescriptor.FromStyle(run.Style.FontStyle));
+                references.FontTextUsageObserver(run.Text, run.Style.FontFamily, run.Style.FontFace);
             }
         }
         ApplyTextAnchors(runs);
