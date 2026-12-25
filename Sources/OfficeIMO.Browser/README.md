@@ -75,7 +75,7 @@ history.SaveDownloads("downloads.csv");
 
 **History is private.** Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their owner in. `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out of every address. A token inside the path stays. Exports aren't encrypted.
 
-`GetVisits` and `GetDownloads` read one entry at a time in the order the browser stored them, so a long history needs little memory. The library works on a temporary copy that only the current user can read, and deletes it on `Dispose`. The profile isn't changed.
+`GetVisits` and `GetDownloads` read one entry at a time in the order the browser stored them, so a long history needs little memory. The library works on a temporary copy that only the current user can read, and deletes it on `Dispose`. The profile isn't changed, and a running browser can go on writing. When the copy might mix two moments, the library tries again a few times and then asks for the browser to be closed.
 
 | | Chrome, Edge, Brave, Chromium | Firefox | Safari |
 | --- | --- | --- | --- |
