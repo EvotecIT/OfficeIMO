@@ -83,8 +83,8 @@ internal static class EmailReportReader {
             .Select(group => group.First()).Take(MaxGroups).ToArray();
         if (addresses.Length == 0) return null;
         var diagnostics = new List<EmailDiagnostic>();
-        // One diagnostic for the field: it can hold any number of entries.
-        if (unreadable || problems.Count > 0) {
+        // One diagnostic for the field: it can hold any number of entries. A repaired display name loses no recipient.
+        if (unreadable || problems.Any(problem => problem.Code == MimeAddressParser.InvalidAddressCode)) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_RECIPIENT_INVALID",
                 "Some failed recipients could not be read; they remain only in the header field.",
                 OfficeDiagnosticSeverity.Warning, "headers/x-failed-recipients"));

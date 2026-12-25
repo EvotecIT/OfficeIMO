@@ -1,6 +1,9 @@
 namespace OfficeIMO.Email;
 
 internal static class MimeAddressParser {
+    /// <summary>Code of the diagnostic for an entry that is no address. Other diagnostics are about display names.</summary>
+    internal const string InvalidAddressCode = "EMAIL_MIME_ADDRESS_INVALID";
+
     private enum AddressListBoundary { GroupStart, GroupEnd, GroupMember, Separator, Semicolon }
 
     internal static IEnumerable<EmailAddress> ParseMany(string? input) {
@@ -476,7 +479,7 @@ internal static class MimeAddressParser {
     }
 
     private static void AddInvalidAddressDiagnostic(IList<EmailDiagnostic> diagnostics, string location) {
-        diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ADDRESS_INVALID",
+        diagnostics.Add(new EmailDiagnostic(InvalidAddressCode,
             "A malformed address-list entry was retained only in the ordered source header.",
             OfficeDiagnosticSeverity.Warning, location));
     }
