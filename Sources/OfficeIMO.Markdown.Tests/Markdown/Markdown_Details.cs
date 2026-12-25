@@ -17,6 +17,16 @@ namespace OfficeIMO.Tests {
             Assert.Equal("<details>\n<summary>More info</summary>\n\n<p>Hidden text</p>\n</details>", ((IMarkdownBlock)details).RenderHtml());
         }
 
+        [Theory]
+        [InlineData("<summary>S</summary>\n[x]: /right\n</details>\n")]
+        [InlineData("<summary>S</summary>\n</details>\n[x]: /right\n")]
+        [InlineData("<summary>\nS\n</summary>\n[x]: /right\n</details>\n")]
+        public void Reader_Finds_Link_Definitions_Directly_After_A_Summary(string afterOpeningTag) {
+            string html = OfficeIMO.Markdown.MarkdownDocument.Parse("[x]\n\n<details>\n" + afterOpeningTag).ToHtml();
+
+            Assert.Contains("<a href=\"/right\">x</a>", html);
+        }
+
         [Fact]
         public void Reader_RoundTrips_Details_Html() {
             string markdown = "<details open>\n<summary>  Expand  </summary>\n\nParagraph text\n</details>";

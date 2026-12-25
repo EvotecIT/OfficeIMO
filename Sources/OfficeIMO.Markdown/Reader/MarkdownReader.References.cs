@@ -35,6 +35,7 @@ internal static partial class MarkdownReader {
         bool inQuotedFence = false;
         char quotedFenceChar = '\0';
         int quotedFenceLen = 0;
+        bool inDetails = false;
 
         for (int idx = 0; idx < lines.Length; idx++) {
             // Lines are checked in place; only quote, fence and definition candidates become strings.
@@ -74,11 +75,19 @@ internal static partial class MarkdownReader {
             if (leading - lineStart >= 4) continue;
             if (leading < lineEnd && lineText[leading] == '\t') continue;
 
-            // The content of an HTML block is literal, except for a details element, whose body is Markdown.
+            // The content of an HTML block is literal, except for a details element, whose body is Markdown
+            // and may follow its summary directly.
+            bool isDetailsTag = false;
+            if (first == '<') {
+                isDetailsTag = StartsAt("<details") || (inDetails && (StartsAt("<summary") || StartsAt("</summary")));
+                inDetails = (inDetails || StartsAt("<details"))
+                    && lineText.IndexOf("</details>", lineStart, lineEnd - lineStart, StringComparison.OrdinalIgnoreCase) < 0;
+            }
+
             if (first == '<'
                 && (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[idx], options)
                     || (HtmlBlockParser.IsHtmlBlockStart(lines[idx], options) && !openParagraph.IsOpen()))
-                && string.Compare(lineText, leading, "<details", 0, "<details".Length, StringComparison.OrdinalIgnoreCase) != 0
+                && !isDetailsTag
                 && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount)) {
                 idx += htmlLineCount - 1;
                 openParagraph.Clear();
@@ -165,6 +174,9 @@ internal static partial class MarkdownReader {
             }
 
             openParagraph.DecideAt(idx);
+
+            bool StartsAt(string tag) =>
+                string.Compare(lineText, leading, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0;
         }
     }
 
