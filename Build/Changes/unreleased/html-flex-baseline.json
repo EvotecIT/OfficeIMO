@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4836,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Flex items with `align-items: baseline` or `align-self: baseline` line up on their text in HTML to PDF and image rendering, so labels beside larger numbers share one text line."
+}
