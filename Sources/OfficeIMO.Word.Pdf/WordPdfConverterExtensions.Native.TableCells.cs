@@ -312,6 +312,8 @@ namespace OfficeIMO.Word.Pdf {
                     spacingAfter = 0D;
                 }
 
+                PdfCore.PdfTableCellParagraphRule? bottomRule = CreateNativeCellParagraphBottomRule(finalParagraph);
+                if (bottomRule != null) spacingAfter += bottomRule.Height;
                 NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
                 NativeParagraphPaginationDefaults pagination = ResolveNativeCellParagraphPagination(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
                 double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, paragraphStyleDefaults, tableStyleDefaults.RunStyle, nativeFontMap);
@@ -358,7 +360,7 @@ namespace OfficeIMO.Word.Pdf {
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
                     fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
                         AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
-                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null };
+                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
                     blocks.Add(cellParagraph.ToBlock());
