@@ -51,14 +51,14 @@ public static partial class PowerPointOdpConverterExtensions {
         else target.Element.AddFirst(elements);
     }
 
-    private static int WriteOdpComments(PowerPointSlide source, OdpSlide target, ref int replies) {
+    private static int WriteOdpComments(PowerPointSlide source, OdpSlide target, ref int approximated) {
         int comments = 0;
         foreach (PowerPointClassicComment comment in source.ClassicComments)
             Write(() => comment.Author, comment.Text, comment.Created, comment.X, comment.Y);
         foreach (PowerPointModernComment comment in source.Comments) {
-            Write(() => comment.Author, comment.Text, comment.Created, comment.X, comment.Y);
+            if (Write(() => comment.Author, comment.Text, comment.Created, comment.X, comment.Y) && comment.Status != PowerPointModernCommentStatus.Active) approximated++;
             foreach (PowerPointModernCommentReply reply in comment.Replies)
-                if (Write(() => reply.Author, reply.Text, reply.Created, comment.X, comment.Y)) replies++;
+                if (Write(() => reply.Author, reply.Text, reply.Created, comment.X, comment.Y)) approximated++;
         }
         return comments;
 

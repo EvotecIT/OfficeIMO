@@ -51,11 +51,11 @@ public sealed partial class OdpTableCell {
 
     /// <summary>Whether a style holds nothing that <see cref="ReadAppearance"/> leaves out.</summary>
     internal static bool IsReadableStyle(XElement style) => style.Attribute(OdfNamespaces.Style + "parent-style-name") == null && style.Elements().All(static properties =>
-        !properties.HasElements && properties.Attributes().All(static attribute => attribute.IsNamespaceDeclaration ||
-            attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("border", StringComparison.Ordinal) && ParseBorder(attribute.Value) != null ||
-            attribute.Name == OdfNamespaces.Fo + "background-color" && (attribute.Value == "transparent" || OdfColor.TryParse(attribute.Value, out _)) ||
-            attribute.Name == OdfNamespaces.Draw + "fill" && attribute.Value is "none" or "solid" ||
-            attribute.Name == OdfNamespaces.Draw + "fill-color" && OdfColor.TryParse(attribute.Value, out _)));
+        !properties.HasElements && properties.Attributes().All(attribute => attribute.IsNamespaceDeclaration ||
+            properties.Name.LocalName is "table-cell-properties" or "paragraph-properties" && attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("border", StringComparison.Ordinal) && ParseBorder(attribute.Value) != null ||
+            properties.Name == OdfNamespaces.Style + "table-cell-properties" && attribute.Name == OdfNamespaces.Fo + "background-color" && (attribute.Value == "transparent" || OdfColor.TryParse(attribute.Value, out _)) ||
+            properties.Name.LocalName == "graphic-properties" && attribute.Name == OdfNamespaces.Draw + "fill" && attribute.Value is "none" or "solid" ||
+            properties.Name.LocalName == "graphic-properties" && attribute.Name == OdfNamespaces.Draw + "fill-color" && OdfColor.TryParse(attribute.Value, out _)));
 
     private static string? ReadBorder(XElement style, string side) {
         foreach (string properties in new[] { "table-cell-properties", "paragraph-properties" })

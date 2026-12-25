@@ -29,7 +29,7 @@ public static partial class PowerPointOdpConverterExtensions {
         int notes = 0, transitions = 0, backgrounds = 0, unsupportedBackgrounds = 0, unsupportedShapes = 0, unsupportedPictures = 0;
         int transformedShapes = 0, skippedBasicFormatting = 0, skippedNotes = 0;
         int unsupportedImageCrop = 0;
-        int groups = 0, diagrams = 0, charts = 0, graphicTexts = 0, inheritedTexts = 0, comments = 0, commentReplies = 0;
+        int groups = 0, diagrams = 0, charts = 0, graphicTexts = 0, inheritedTexts = 0, comments = 0, approximatedComments = 0;
         int mappedPlaceholderRoles = 0, unsupportedPlaceholderRoles = 0;
         int mappedMasters = 0, mappedLayouts = 0, mappedMasterBackgrounds = 0, approximatedMasterLayouts = 0;
         var masterNames = new Dictionary<PowerPointPartRef, string>();
@@ -236,7 +236,7 @@ public static partial class PowerPointOdpConverterExtensions {
             ConvertShapes(sourceSlide, targetSlide, inherited, inGroup: true);
             inheritedTexts += inherited.Length;
             ConvertShapes(sourceSlide, targetSlide, sourceSlide.ShownTopLevelShapes);
-            comments += WriteOdpComments(sourceSlide, targetSlide, ref commentReplies);
+            comments += WriteOdpComments(sourceSlide, targetSlide, ref approximatedComments);
 
             if (effective.IncludeSpeakerNotes && sourceSlide.HasSpeakerNotes) {
                 IReadOnlyList<PowerPointParagraph> noteParagraphs = sourceSlide.Notes.Paragraphs;
@@ -313,8 +313,8 @@ public static partial class PowerPointOdpConverterExtensions {
         AddApproximated(report, "smartart", diagrams, "SmartArt diagrams are written as groups of ordinary shapes.");
         AddApproximated(report, "shape-text", graphicTexts, "Charts and SmartArt diagrams that cannot be drawn are written as text boxes with their words.");
         AddApproximated(report, "master-text", inheritedTexts, "Text of masters and layouts is written on each slide that shows it.");
-        AddConverted(report, "annotations", comments - commentReplies);
-        AddApproximated(report, "annotations", commentReplies, "Replies to PowerPoint comments are written as separate ODP comments.");
+        AddConverted(report, "annotations", comments - approximatedComments);
+        AddApproximated(report, "annotations", approximatedComments, "Replies to PowerPoint comments are written as separate ODP comments, and whether a comment is resolved is not written.");
         AddUnsupported(report, "shapes", unsupportedShapes, "Media, embedded objects, and other advanced drawing shapes are not translated.");
         AddUnsupported(report, "shape-appearance", unsupportedShapeAppearance,
             "Text frame settings, picture effects, and theme, image, gradient, transparency, dash, or shape effect styling outside direct solid RGB fill and outline were omitted.");

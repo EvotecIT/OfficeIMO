@@ -49,10 +49,10 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static OfficeColor ResolveTableCellFillColor(PowerPointTable table, PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme) =>
+        private static OfficeColor ResolveTableCellFillColor(PowerPointTable table, PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) =>
             cell.NoFill ? OfficeColor.Transparent
-                : OfficeXmlThemeColors.ResolveColor(cell.Element.Child(D, "tcPr").Child(D, "solidFill"), colorScheme)
-                ?? ResolveTableStyleFillColor(table, row, column, tableStyle, colorScheme)
+                : OfficeXmlThemeColors.ResolveColor(cell.Element.Child(D, "tcPr").Child(D, "solidFill"), colorScheme, colorMap: colorMap)
+                ?? ResolveTableStyleFillColor(table, row, column, tableStyle, colorScheme, colorMap)
                 ?? OfficeColor.White;
 
         internal static OfficeColor ResolveTableCellFillColorForExport(
@@ -64,23 +64,23 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode colorScheme = ResolveTableColorScheme(table);
             return ResolveTableCellFillColor(table,
                 cell, row, column,
-                tableStyle, colorScheme);
+                tableStyle, colorScheme, ResolveTableColorMap(table));
         }
 
         /// <summary>The fill of a cell or its table style, the first color of a gradient, or null when neither fills it.</summary>
         internal static OfficeColor? FindTableCellFillColorForExport(PowerPointTable table, PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle) {
             if (cell.NoFill) return OfficeColor.Transparent;
-            OfficeXmlNode colorScheme = ResolveTableColorScheme(table), properties = cell.Element.Child(D, "tcPr");
-            return OfficeXmlThemeColors.ResolveColor(properties.Child(D, "solidFill"), colorScheme)
-                ?? OfficeXmlThemeColors.ResolveColor(properties.Child(D, "gradFill").Child(D, "gsLst").Child(D, "gs"), colorScheme)
-                ?? ResolveTableStyleFillColor(table, row, column, tableStyle, colorScheme);
+            OfficeXmlNode colorScheme = ResolveTableColorScheme(table), colorMap = ResolveTableColorMap(table), properties = cell.Element.Child(D, "tcPr");
+            return OfficeXmlThemeColors.ResolveColor(properties.Child(D, "solidFill"), colorScheme, colorMap: colorMap)
+                ?? OfficeXmlThemeColors.ResolveColor(properties.Child(D, "gradFill").Child(D, "gsLst").Child(D, "gs"), colorScheme, colorMap: colorMap)
+                ?? ResolveTableStyleFillColor(table, row, column, tableStyle, colorScheme, colorMap);
         }
 
         /// <summary>The color that a run of a cell has itself or gets from the table style.</summary>
         internal static OfficeColor? FindTableCellTextColorForExport(PowerPointTable table, PowerPointTextRun run, int row, int column, OfficeXmlNode tableStyle) {
-            OfficeXmlNode colorScheme = ResolveTableColorScheme(table);
-            OfficeColor? color = run.PropertiesElement is { Exists: true } properties ? OfficeXmlThemeColors.ResolveColor(properties.Child(D, "solidFill"), colorScheme) : null;
-            foreach (OfficeXmlNode style in ResolveTableCellTextStyleElements(table, row, column, tableStyle)) color ??= OfficeXmlThemeColors.ResolveColor(style, colorScheme);
+            OfficeXmlNode colorScheme = ResolveTableColorScheme(table), colorMap = ResolveTableColorMap(table);
+            OfficeColor? color = run.PropertiesElement is { Exists: true } properties ? OfficeXmlThemeColors.ResolveColor(properties.Child(D, "solidFill"), colorScheme, colorMap: colorMap) : null;
+            foreach (OfficeXmlNode style in ResolveTableCellTextStyleElements(table, row, column, tableStyle)) color ??= OfficeXmlThemeColors.ResolveColor(style, colorScheme, colorMap: colorMap);
             return color;
         }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.PowerPoint {
             (int rowSpan, int columnSpan) = cell.Merge;
             return ResolveTableCellBorders(table,
                 cell, row, column, Math.Max(1, rowSpan), Math.Max(1, columnSpan),
-                tableStyle, colorScheme);
+                tableStyle, colorScheme, ResolveTableColorMap(table));
         }
 
         internal static OfficeColor ResolveTableCellFillColorForBinary(
@@ -105,18 +105,18 @@ namespace OfficeIMO.PowerPoint {
             PowerPointTable table, int row, int column) =>
             ResolveTableCellBordersForExport(table, table.GetCell(row, column), row, column);
 
-        private static OfficeBorderBox ResolveTableCellBorders(PowerPointTable table, PowerPointTableCell cell, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme) {
+        private static OfficeBorderBox ResolveTableCellBorders(PowerPointTable table, PowerPointTableCell cell, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) {
             OfficeXmlNode properties = cell.Element.Child(D, "tcPr");
             return new OfficeBorderBox(
-                ResolveTableCellBorderSide(properties.Child(D, "lnL"), colorScheme, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Left, colorScheme)),
-                ResolveTableCellBorderSide(properties.Child(D, "lnT"), colorScheme, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Top, colorScheme)),
-                ResolveTableCellBorderSide(properties.Child(D, "lnR"), colorScheme, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Right, colorScheme)),
-                ResolveTableCellBorderSide(properties.Child(D, "lnB"), colorScheme, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Bottom, colorScheme)),
-                ResolveOptionalTableCellBorderSide(properties.Child(D, "lnTlToBr"), colorScheme),
-                ResolveOptionalTableCellBorderSide(properties.Child(D, "lnBlToTr"), colorScheme));
+                ResolveTableCellBorderSide(properties.Child(D, "lnL"), colorScheme, colorMap, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Left, colorScheme, colorMap)),
+                ResolveTableCellBorderSide(properties.Child(D, "lnT"), colorScheme, colorMap, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Top, colorScheme, colorMap)),
+                ResolveTableCellBorderSide(properties.Child(D, "lnR"), colorScheme, colorMap, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Right, colorScheme, colorMap)),
+                ResolveTableCellBorderSide(properties.Child(D, "lnB"), colorScheme, colorMap, ResolveTableStyleBorderSide(table, row, column, rowSpan, columnSpan, tableStyle, TableCellBorderEdge.Bottom, colorScheme, colorMap)),
+                ResolveOptionalTableCellBorderSide(properties.Child(D, "lnTlToBr"), colorScheme, colorMap),
+                ResolveOptionalTableCellBorderSide(properties.Child(D, "lnBlToTr"), colorScheme, colorMap));
         }
 
-        private static OfficeBorderSide ResolveTableCellBorderSide(OfficeXmlNode line, OfficeXmlNode colorScheme, OfficeBorderSide? fallback = null) {
+        private static OfficeBorderSide ResolveTableCellBorderSide(OfficeXmlNode line, OfficeXmlNode colorScheme, OfficeXmlNode colorMap, OfficeBorderSide? fallback = null) {
             if (line.IsNone) {
                 return fallback ?? new OfficeBorderSide(OfficeColor.FromRgb(191, 191, 191), OfficeLength.Points(0.5D));
             }
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
             double width = lineWidth > 0
                 ? lineWidth.Value / 12700D
                 : 0.75D;
-            OfficeColor color = OfficeXmlThemeColors.ResolveColor(line.Child(D, "solidFill"), colorScheme)
+            OfficeColor color = OfficeXmlThemeColors.ResolveColor(line.Child(D, "solidFill"), colorScheme, colorMap: colorMap)
                 ?? OfficeColor.FromRgb(191, 191, 191);
             string? dash = line.Child(D, "prstDash").Attribute("val");
             // DrawingML's double-line width includes both strokes and the intervening gap.
@@ -140,8 +140,8 @@ namespace OfficeIMO.PowerPoint {
             return new OfficeBorderSide(color, OfficeLength.Points(width), MapDash(dash));
         }
 
-        private static OfficeBorderSide? ResolveOptionalTableCellBorderSide(OfficeXmlNode line, OfficeXmlNode colorScheme) =>
-            line.IsNone ? null : ResolveTableCellBorderSide(line, colorScheme);
+        private static OfficeBorderSide? ResolveOptionalTableCellBorderSide(OfficeXmlNode line, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) =>
+            line.IsNone ? null : ResolveTableCellBorderSide(line, colorScheme, colorMap);
 
     }
 }

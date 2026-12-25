@@ -107,7 +107,7 @@ internal static class OdfFeatureInspector {
 
             var foreign = document.Root.DescendantsAndSelf()
                 // The fill of a presentation table cell, which the cell reads itself.
-                .Where(element => element.Name != OdfNamespaces.LoExt + "graphic-properties" ||
+                .Where(element => package.Kind != OdfDocumentKind.Presentation || element.Name != OdfNamespaces.LoExt + "graphic-properties" ||
                     (string?)element.Parent?.Attribute(OdfNamespaces.Style + "family") != "table-cell")
                 .Select(element => element.Name.NamespaceName)
                 .Concat(document.Root.DescendantsAndSelf().Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Name.NamespaceName))

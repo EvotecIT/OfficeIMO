@@ -109,6 +109,34 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void TableColorsFollowTheColorMapOfADarkTemplate() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide();
+        PowerPointTable table = slide.AddTable(1, 1);
+        table.GetCell(0, 0).Text = "Light on dark";
+        using var stream = new MemoryStream();
+        source.Save(stream);
+        using (PresentationDocument package = PresentationDocument.Open(stream, true)) {
+            foreach (SlideMasterPart master in package.PresentationPart!.SlideMasterParts) {
+                P.ColorMap map = master.SlideMaster!.ColorMap!;
+                map.Text1 = A.ColorSchemeIndexValues.Light1;
+                map.Background1 = A.ColorSchemeIndexValues.Dark1;
+            }
+            A.TableCell cell = package.PresentationPart.SlideParts.Single().Slide!.Descendants<A.TableCell>().Single();
+            cell.Descendants<A.Run>().Single().RunProperties = new A.RunProperties(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }));
+            cell.TableCellProperties = new A.TableCellProperties(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }));
+        }
+        stream.Position = 0;
+        using PowerPointDocument dark = PowerPointDocument.Load(stream);
+
+        XDocument content = dark.ConvertToOdpWithEvidence().Value.Package.GetXml("content.xml");
+
+        XNamespace fo = "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0";
+        Assert.Contains("#ffffff", content.Descendants().Attributes(fo + "color").Select(color => color.Value.ToLowerInvariant()));
+        Assert.Contains("#1b2433", content.Descendants().Attributes(fo + "background-color").Concat(content.Descendants().Attributes(Draw + "fill-color")).Select(color => color.Value.ToLowerInvariant()));
+    }
+
+    [Fact]
     public void ColumnsWithoutAWidthShareWhatTheOthersLeave() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 3, new PowerPointTableOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(30) })
