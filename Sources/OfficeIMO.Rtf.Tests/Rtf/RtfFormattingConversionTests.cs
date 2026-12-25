@@ -132,9 +132,13 @@ public class RtfFormattingConversionTests {
     [InlineData("", 30D)]
     [InlineData(@"\htmautsp", 20D)]
     public void SpaceBetweenParagraphsFollowsTheDocumentSetting(string setting, double expected) {
-        double Gap(string control, string after, string before) {
+        double Gap(string control, string after, string before, int size = 24) {
+            // Automatic spacing follows the line height, which needs a font that states one.
+            RtfPdfExportOptions options = PortableOptions();
+            options.PdfOptions.RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Spacing Test",
+                OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, Enumerable.Range(32, 95).ToArray())));
             using var pdf = UglyToad.PdfPig.PdfDocument.Open(RtfDocument.Parse(
-                @"{\rtf1\ansi" + control + $@"\pard{after}\fs24 A\par\pard{before} B\par}}").ToPdf(PortableOptions()).ToBytes());
+                @"{\rtf1\ansi\deff0{\fonttbl{\f0 Spacing Test;}}" + control + $@"\pard{after}\fs{size} A\par\pard{before}\fs24 B\par}}").ToPdf(options).ToBytes());
             double Baseline(string text) => Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == text).StartBaseLine.Y;
             return Baseline("A") - Baseline("B");
         }
@@ -145,6 +149,9 @@ public class RtfFormattingConversionTests {
         double automatic = Gap(setting, @"\saauto1", @"\sb0") - Gap(setting, @"\sa0", @"\sb0");
         Assert.InRange(automatic, 1D, 9D);
         Assert.Equal(setting.Length == 0 ? automatic + 10D : 10D, Gap(setting, @"\saauto1", @"\sb200") - Gap(setting, @"\sa0", @"\sb0"), 1);
+        double large = Gap(setting, @"\saauto1", @"\sb0", 48) - Gap(setting, @"\sa0", @"\sb0", 48);
+        Assert.Equal(2D * automatic, large, 1);
+        Assert.Equal(setting.Length == 0 ? large + 10D : 10D, Gap(setting, @"\saauto1", @"\sb200", 48) - Gap(setting, @"\sa0", @"\sb0", 48), 1);
         using WordDocument word = WordDocument.Create();
         Assert.Contains(@"\htmautsp", word.ToRtf().ToRtf(), StringComparison.Ordinal);
     }
@@ -196,6 +203,9 @@ public class RtfFormattingConversionTests {
     public void StyleBordersThatStateOnlyAColourKeepTheLineOfTheirParent() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}{\stylesheet{\s1\brdrt\brdrs\brdrw20\brdrcf1 Base;}{\s2\sbasedon1 Child;}}\pard\s2 Text\par}");
         document.Styles.Single(style => style.Id == 2).TopBorder.ColorIndex = 2;
+        var direct = new RtfParagraph { StyleId = 1 };
+        direct.TopBorder.Color = OfficeColor.FromRgb(0, 128, 0);
+        Assert.Equal(OfficeColor.FromRgb(0, 128, 0), document.ResolveParagraphFormatting(direct).TopBorder.Color);
 
         using WordDocument word = document.ToWord();
 
@@ -206,6 +216,7 @@ public class RtfFormattingConversionTests {
     [Theory]
     [InlineData(@"\sect\sbknone\sect\sbknone C", 1)]
     [InlineData(@"\page\par C", 2)]
+    [InlineData(@"\par\ls0{\pict\pngblip\picwgoal300\pichgoal300 PNG} C", 2)]
     [InlineData(@"\par{\pict\pngblip\picwgoal300\pichgoal300 PNG} C", 2)]
     public void OnlyNeighboursInTheTextShareAFrame(string between, int frames) {
         string picture = BitConverter.ToString(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")).Replace("-", string.Empty);

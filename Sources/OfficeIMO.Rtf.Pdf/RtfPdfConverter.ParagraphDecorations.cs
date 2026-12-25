@@ -13,7 +13,7 @@ internal static partial class RtfPdfConverter {
         OfficeAlignment align = RtfPdfMapping.ToPdfAlign(paragraph.Alignment);
         RtfParagraph? before = previous is RtfParagraph previousParagraph ? document.GetParagraphFormatting(previousParagraph) : null;
         RtfParagraph? after = next is RtfParagraph nextParagraph ? document.GetParagraphFormatting(nextParagraph) : null;
-        ApplyAdjacentSpacing(document, paragraph, previous as RtfParagraph, next as RtfParagraph, style, pageOptions);
+        ApplyAdjacentSpacing(document, source, paragraph, previous as RtfParagraph, next as RtfParagraph, style, pageOptions, options);
 
         OfficeColor? background = GetParagraphBackground(document, paragraph);
         bool hasBorder = HasVisibleBorder(paragraph);
@@ -62,8 +62,10 @@ internal static partial class RtfPdfConverter {
     }
 
     /// <summary>Settles the space towards the neighbouring paragraphs, which the PDF engine adds up.</summary>
-    private static void ApplyAdjacentSpacing(RtfDocument document, RtfParagraph paragraph, RtfParagraph? above, RtfParagraph? below, PdfCore.PdfParagraphStyle style,
-        PdfCore.PdfCreateOptions pageOptions) {
+    private static void ApplyAdjacentSpacing(RtfDocument document, RtfParagraph source, RtfParagraph paragraph, RtfParagraph? above, RtfParagraph? below,
+        PdfCore.PdfParagraphStyle style, PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options) {
+        // Automatic spacing follows the size of the text, so the next paragraph needs the distance found here.
+        options.SpacingAfterParagraphs[source] = style.SpacingAfter?.ToPoints() ?? PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions);
         RtfParagraph? previous = above == null ? null : document.GetParagraphFormatting(above);
         RtfParagraph? next = below == null ? null : document.GetParagraphFormatting(below);
         // Paragraphs of one style drop the space between them when they ask for it.
@@ -74,16 +76,11 @@ internal static partial class RtfPdfConverter {
             style.SpacingBefore = OfficeLength.Zero;
         } else if (document.Settings.CollapsesParagraphSpacing == true && style.SpacingBefore is { } before && !paragraph.PageBreakBefore) {
             // The larger of the two distances counts, and the previous paragraph already left its own.
-            double left = previous.ContextualSpacing == true && SameStyle(paragraph, previous) ? 0D : GetSpacingAfter(document, above!, pageOptions);
+            if (!options.SpacingAfterParagraphs.TryGetValue(above!, out double left) || previous.ContextualSpacing == true && SameStyle(paragraph, previous)) left = 0D;
             style.SpacingBefore = OfficeLength.Points(Math.Max(0D, before.ToPoints() - left));
         }
 
         static bool SameStyle(RtfParagraph first, RtfParagraph second) => (first.StyleId ?? 0) == (second.StyleId ?? 0);
-    }
-
-    private static double GetSpacingAfter(RtfDocument document, RtfParagraph source, PdfCore.PdfCreateOptions pageOptions) {
-        PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, source, Array.Empty<PdfCore.PdfTextRun>(), pageOptions);
-        return style.SpacingAfter?.ToPoints() ?? PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions);
     }
 
     /// <summary>Whether a page break, column break or picture follows the last text, so the next paragraph starts apart from it.</summary>
@@ -93,7 +90,7 @@ internal static partial class RtfPdfConverter {
 
     private static bool StartsWithPicture(RtfDocument document, IRtfBlock? block) => block is RtfParagraph { ListText: null } paragraph &&
         paragraph.Inlines.FirstOrDefault(static inline => inline is not (RtfBookmarkMarker or RtfRun { Text.Length: 0 })) is RtfImage &&
-        document.GetParagraphFormatting(paragraph).ListId == null;
+        document.ResolveListFormatting(paragraph) == null;
 
     private static OfficeColor? GetParagraphBackground(RtfDocument document, RtfParagraph paragraph) => RtfPdfMapping.ToPdfShading(document,
         paragraph.BackgroundColorIndex, paragraph.ShadingForegroundColorIndex, paragraph.ShadingPatternPercent);

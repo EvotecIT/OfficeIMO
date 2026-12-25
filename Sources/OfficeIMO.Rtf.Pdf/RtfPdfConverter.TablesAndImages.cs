@@ -7,6 +7,8 @@ internal static partial class RtfPdfConverter {
     private static void RenderTable(RtfDocument document, RtfTable table, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
         RtfTableTraversalGuard.EnsureGridSize(table);
         RtfTableGrid grid = RtfTableGrid.Create(table);
+        // The PDF layout keeps room for every grid column in every row.
+        RtfTableTraversalGuard.EnsureGridSize(table, grid.ColumnCount);
         // A row whose cells all continue a merge from above has nothing to write and takes no part in the row spans.
         bool[] writtenRows = grid.Rows.Select(row => row.Any(cell => !cell.IsCovered)).ToArray();
         List<PdfCore.PdfTableCell[]> rows = new List<PdfCore.PdfTableCell[]>();
@@ -83,7 +85,7 @@ internal static partial class RtfPdfConverter {
                 ReportCellParagraphDecorations(document, paragraph, options);
                 AppendParagraphRuns(document, paragraph, paragraphRuns, options, state);
                 EnsureParagraphLineBoxStrut(document, paragraph, paragraphRuns, state);
-                cellParagraph = ToCellParagraph(document, paragraph, paragraphRuns, state.FontOptions,
+                cellParagraph = ToCellParagraph(document, paragraph, paragraphRuns, state.FontOptions, options,
                     index > 0 ? cell.Blocks[index - 1] as RtfParagraph : null, index + 1 < cell.Blocks.Count ? cell.Blocks[index + 1] as RtfParagraph : null);
             } else if (block is RtfTable nestedTable) {
                 paragraphRuns.Add(PdfCore.PdfTextRun.Create(FlattenNestedTableText(document, nestedTable, options)));
@@ -113,12 +115,12 @@ internal static partial class RtfPdfConverter {
 
     /// <summary>Projects the common resolved paragraph style into the PDF table paragraph contract.</summary>
     private static PdfCore.PdfTableCellParagraph ToCellParagraph(RtfDocument document, RtfParagraph paragraph,
-        List<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions options, RtfParagraph? previous, RtfParagraph? next) {
+        List<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, RtfParagraph? previous, RtfParagraph? next) {
         RtfParagraph formatting = document.GetParagraphFormatting(paragraph);
-        PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, paragraph, runs, options);
-        ApplyAdjacentSpacing(document, formatting, previous, next, style, options);
+        PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, paragraph, runs, pageOptions);
+        ApplyAdjacentSpacing(document, paragraph, formatting, previous, next, style, pageOptions, options);
         // Automatic spacing separates paragraphs but adds nothing below the last one of a cell.
-        double spacingAfter = style.SpacingAfter?.ToPoints() ?? (next == null ? 0D : PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, options));
+        double spacingAfter = style.SpacingAfter?.ToPoints() ?? (next == null ? 0D : PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions));
         return new PdfCore.PdfTableCellParagraph(
             runs,
             spacingAfter: global::OfficeIMO.OfficeLength.Points(spacingAfter),
