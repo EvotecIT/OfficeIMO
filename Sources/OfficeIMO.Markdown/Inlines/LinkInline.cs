@@ -102,6 +102,8 @@ public sealed class LinkInline : MarkdownInline, IRenderableMarkdownInline, IPla
     }
 
     /// <summary>Whether the link was read from an address in the text and is written as that address.</summary>
+    internal int BareAddressLength => TryRenderAutolinkMarkdown()?.Length ?? 0;
+
     internal bool IsWrittenAsBareAddress => TryRenderAutolinkMarkdown() is { Length: > 0 } markdown && markdown[0] != '<';
 
     // An address next to text that reading would take into it, or that stops it from being one.

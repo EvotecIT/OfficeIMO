@@ -384,7 +384,7 @@ internal static class MarkdownListRendering {
 
     // Text that starts with spaces would be code in the item.
     private static string TrimIndentation(ListItem item) {
-        string markdown = item.RenderMarkdown();
+        string markdown = NormalizeLineEndings(item.RenderMarkdown());
         return item.Content.NodeCount > 0 && item.Content.NodeAt(0) is MarkdownTextRun ? markdown.TrimStart(' ', '\t') : markdown;
     }
 

@@ -23,8 +23,19 @@ namespace OfficeIMO.Tests {
         [InlineData("<summary>\nS\n</summary>\n[x]: /right\n</details>\n")]
         [InlineData("<summary>\n[x]: /wrong\n</summary>\n[x]: /right\n</details>\n")]
         [InlineData("<summary>S</summary>\n\n<div>\n</details>\n\n<summary>\n[x]: /wrong\n</summary>\n\n[x]: /right\n")]
+        [InlineData("<summary>S\n</details>\n\n[x]: /right\n\n<details>\n<summary>S</summary>\n</details>\n")]
         public void Reader_Finds_Link_Definitions_Directly_After_A_Summary(string afterOpeningTag) {
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse("[x]\n\n<details>\n" + afterOpeningTag).ToHtml();
+
+            Assert.Contains("<a href=\"/right\">x</a>", html);
+        }
+
+        [Fact]
+        public void Reader_Finds_Link_Definitions_In_A_Summary_That_Is_Text() {
+            var options = MarkdownLoadOptions.CreateOfficeIMOProfile();
+            options.HtmlBlocks = false;
+
+            string html = OfficeIMO.Markdown.MarkdownDocument.Parse("[x]\n\n<details>\n<summary>\n\n[x]: /right\n\n</summary>\n</details>\n", options).ToHtml();
 
             Assert.Contains("<a href=\"/right\">x</a>", html);
         }

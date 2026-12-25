@@ -50,12 +50,19 @@ internal static partial class MarkdownEscaper {
 
     private static readonly char[] ConvertedTextReserved = ['`', '~', '<', '&', '=', '+', '^'];
 
-    // A run such as "~~" is markup only when text follows it and a later run of the same character ends text.
+    // A run such as "~~" is markup only when text follows it and a later run that matches it ends text.
     private static bool OpensPair(string text, int start, int end, Dictionary<(char Marker, int Length), int> closings) {
         char marker = text[start];
         if (end == text.Length || char.IsWhiteSpace(text[end]) || (marker is '=' or '+' && end - start < 2)) return false;
-        return closings.TryGetValue((marker, end - start), out int last) && last >= end;
+        return closings.TryGetValue((marker, MatchedLength(marker, end - start)), out int last) && last >= end;
     }
+
+    // Only "~" runs need the same length: any two "^" runs match, and "=" and "+" runs of two or more.
+    private static int MatchedLength(char marker, int length) => marker switch {
+        '^' => 1,
+        '=' or '+' => Math.Min(length, 2),
+        _ => length
+    };
 
     // Where the last run of each marker and length that directly follows text starts.
     private static Dictionary<(char Marker, int Length), int> FindLastClosings(string text) {
@@ -65,7 +72,7 @@ internal static partial class MarkdownEscaper {
             if (marker is not ('~' or '=' or '+' or '^')) continue;
             int start = index;
             while (index + 1 < text.Length && text[index + 1] == marker) index++;
-            if (start > 0 && !char.IsWhiteSpace(text[start - 1])) closings[(marker, index + 1 - start)] = start;
+            if (start > 0 && !char.IsWhiteSpace(text[start - 1])) closings[(marker, MatchedLength(marker, index + 1 - start))] = start;
         }
 
         return closings;

@@ -155,6 +155,10 @@ internal static partial class MarkdownReader {
 
                 if (IsCodeFenceOpen(slice, out _, out _, out _)) break;
                 if (IsCustomContainerOpeningLine(slice, options)) break;
+                if (StartsHeadingOrRule(slice, sliceTrim, options)
+                    && !holdsCode
+                    && EndsWithOpenParagraph(collected[collected.Count - 1], options)
+                    && !HtmlBlockParser.IsHtmlBlockStart(collected[0], options)) break;
                 if (sliceTrim.StartsWith(">", StringComparison.Ordinal)) {
                     // More lines of the quote that the item starts with; any other quote is a block of its own.
                     if (!IsQuoteStarter(collected[0]) || string.IsNullOrWhiteSpace(collected[collected.Count - 1]) || !IsQuoteStarter(slice)) break;
@@ -259,6 +263,12 @@ internal static partial class MarkdownReader {
         nextIndex = k;
         return collected;
     }
+
+    // A line of an item that ends the paragraph before it. Dashes make that paragraph a heading instead.
+    private static bool StartsHeadingOrRule(string line, string trimmed, MarkdownLoadOptions options) =>
+        trimmed.Length > 0 && trimmed[0] is '#' or '*' or '_'
+        && CountLeadingIndentColumns(line) < 4
+        && (options.Headings && IsAtxHeading(trimmed, out _, out _) || LooksLikeHr(trimmed));
 
     private static bool IsImmediateListLeadBoundary(
         MarkdownSourceLines lines,

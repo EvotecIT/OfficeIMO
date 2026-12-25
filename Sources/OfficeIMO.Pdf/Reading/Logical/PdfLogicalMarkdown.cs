@@ -525,7 +525,8 @@ public static partial class PdfLogicalMarkdownExtensions {
                 builder.Append(' ');
                 continue;
             }
-            if (IsMarkup(text, i, hasTildePair)) builder.Append('\\');
+            // A link or emphasis mark beside the part also makes an underscore at its edge markup.
+            if (IsMarkup(text, i, hasTildePair) || (ch == '_' && (i == start || i + 1 == end))) builder.Append('\\');
             builder.Append(ch);
         }
     }

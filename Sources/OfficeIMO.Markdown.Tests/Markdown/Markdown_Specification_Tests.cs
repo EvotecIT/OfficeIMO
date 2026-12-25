@@ -104,6 +104,14 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("- a\nb | c\n", "<ul><li>a b | c</li></ul>")]
     [InlineData("- a\n  -\n", "<ul><li><h2>a</h2></li></ul>")]
     [InlineData("- a\n===\n", "<ul><li>a ===</li></ul>")]
+    [InlineData("- a\n  ## b\n  c\n- d\n", "<ul><li>a<h2>b</h2>c</li><li>d</li></ul>")]
+    [InlineData("1. a\n   ***\n   # b\n", "<ol><li>a<hr /><h1>b</h1></li></ol>")]
+    [InlineData("- a\n  #b\n      # c\n", "<ul><li>a #b # c</li></ul>")]
+    [InlineData("- a\n  ---\n", "<ul><li><h2>a</h2></li></ul>")]
+    [InlineData("- <div>\n  # a\n  </div>\n", "<ul><li><div> # a </div></li></ul>")]
+    [InlineData("- ```\n  # a\n  ```\n", "<ul><li><pre><code># a\n</code></pre></li></ul>")]
+    [InlineData("- # a\n  # b\n", "<ul><li><h1>a</h1><h1>b</h1></li></ul>")]
+    [InlineData("- `a\n  b`\n", "<ul><li><code>a b</code></li></ul>")]
     [InlineData("- > a\nb\n", "<ul><li><blockquote><p>a b</p></blockquote></li></ul>")]
     [InlineData("- [a]: /u\n\n[a]\n", "<ul><li></li></ul><p><a href=\"/u\">a</a></p>")]
     [InlineData("-\ta\n\n  b\n", "<ul><li>a</li></ul><p>b</p>")]
@@ -147,6 +155,16 @@ public sealed class Markdown_Specification_Tests {
         Assert.Equal((4, 5), (text.SourceSpan!.Value.StartLine, text.SourceSpan.Value.StartColumn));
     }
 
+    [Fact]
+    public void A_Heading_Directly_After_Item_Text_Keeps_Its_Source_Position() {
+        MarkdownParseInfo result = MarkdownReader.ParseWithSyntaxTree("x\n\n- a\n  ## b\n", MarkdownLoadOptions.CreateCommonMarkProfile());
+
+        HeadingBlock heading = Assert.Single(result.Document.DescendantObjectsOfType<HeadingBlock>());
+        Assert.Equal((4, 3), (heading.SourceSpan!.Value.StartLine, heading.SourceSpan.Value.StartColumn!.Value));
+        MarkdownTextRun text = Assert.Single(result.Document.DescendantObjectsOfType<MarkdownTextRun>(), run => run.Text == "b");
+        Assert.Equal((4, 6), (text.SourceSpan!.Value.StartLine, text.SourceSpan.Value.StartColumn!.Value));
+    }
+
     // Addresses are links in text, but not in code, link destinations or link labels.
     [Theory]
     [InlineData("Run `npm i @a/b` and `git@example.com` now\n", "<p>Run <code>npm i @a/b</code> and <code>git@example.com</code> now</p>")]
@@ -186,6 +204,12 @@ public sealed class Markdown_Specification_Tests {
         });
     }
 
+    private static UnorderedListBlock CreateItemWithHeading() {
+        var item = ListItem.Text("a");
+        item.AddNestedBlock(new HeadingBlock(2, "b"));
+        return new UnorderedListBlock([item]);
+    }
+
     // Content added in code is written so that it is read as the same content.
     public static TheoryData<string, IMarkdownBlock, string> ContentAddedInCode => new() {
         { "image text", new ParagraphBlock(new InlineSequence().Image("&copy; <b>", "/i.png")), "<p><img src=\"/i.png\" alt=\"&amp;copy; &lt;b&gt;\" /></p>" },
@@ -194,6 +218,7 @@ public sealed class Markdown_Specification_Tests {
         { "address in text", new ParagraphBlock(new InlineSequence().Text("https://example.com/__init__.py")), "<p><a href=\"https://example.com/__init__.py\">https://example.com/__init__.py</a></p>" },
         { "line ends in an item", new UnorderedListBlock([ListItem.Text("a\r# b\r\n# c")]), "<ul><li>a # b # c</li></ul>" },
         { "raw tag before text with a tag", new UnorderedListBlock([new ListItem(new InlineSequence { AutoSpacing = false }.AddRaw(new HtmlRawInline("<a id=\"x\">")).Text("a <tag").AddRaw(new HtmlRawInline("</a>")))]), "<ul><li><a id=\"x\">a &lt;tag</a></li></ul>" },
+        { "heading in a tight item", CreateItemWithHeading(), "<ul><li>a<h2>b</h2></li></ul>" },
         { "empty first line", new ParagraphBlock(new InlineSequence().Text("\nhello")), "<p>hello</p>" },
         { "white first line", new ParagraphBlock(new InlineSequence().Text(" \nhello")), "<p>hello</p>" }
     };
@@ -214,8 +239,17 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("```math\n\n```\n")]
     [InlineData("a | b\n--|--\n\\, \\: \\% | c\n")]
     [InlineData("+48123456789 and https://example.com/\\_name\\_\n")]
+    [InlineData("a~~!b~~c\n")]
+    [InlineData("a@b.com{.foo}&copy;\n")]
+    [InlineData("&copy;https://b.com{.foo} c\n")]
+    [InlineData("<span title=\"`\"> `x`{.foo}</span>\n")]
+    [InlineData("a ![&#94;a^^](/x) ![&#61;&#61;a===](/x)\n")]
     public void Reading_What_Was_Written_Gives_The_Same_Document(string markdown) {
-        foreach (var options in new[] { MarkdownLoadOptions.CreateCommonMarkProfile(), MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile(), MarkdownLoadOptions.CreateOfficeIMOProfile() }) {
+        var withoutTags = MarkdownLoadOptions.CreateOfficeIMOProfile();
+        withoutTags.InlineHtml = false;
+        var withAttributes = MarkdownLoadOptions.CreateOfficeIMOProfile();
+        withAttributes.GenericAttributes = true;
+        foreach (var options in new[] { MarkdownLoadOptions.CreateCommonMarkProfile(), MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile(), MarkdownLoadOptions.CreateOfficeIMOProfile(), withoutTags, withAttributes }) {
             MarkdownDocument read = MarkdownDocument.Parse(markdown, options);
 
             string written = read.ToMarkdown();

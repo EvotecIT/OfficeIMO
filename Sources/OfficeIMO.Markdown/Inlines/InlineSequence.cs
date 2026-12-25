@@ -231,10 +231,9 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                     if (node is MarkdownTextRun { IsEscapedCharacter: false } && i > 0 && start > 0 && sb[start - 1] == '\n') EscapeBlockMarkerAt(sb, start);
                     if (node is not MarkdownTextRun { IsEscapedCharacter: true }) DropUnneededLeadingParenthesisEscape(sb, start, i > 0 ? NodeAt(i - 1) : null);
                 } else {
-                    start = SeparateFromPrecedingText(sb, sequenceStart, start, ref backticks);
+                    start = SeparateFromPrecedingText(sb, sequenceStart, start, node, ref backticks);
                     if (node is LinkInline { IsWrittenAsBareAddress: true } link && i > 0 && NodeAt(i - 1) is DecodedHtmlEntityTextRun) {
-                        sb.Length = start;
-                        sb.Append(link.RenderDelimitedAddress());
+                        sb.Remove(start, link.BareAddressLength).Insert(start, link.RenderDelimitedAddress());
                     }
                     if (node is ItalicSequenceInline or ItalicInline) ChooseItalicDelimiter(sb, start, i + 1 < NodeCount ? NodeAt(i + 1) : null, AutoSpacing);
                     if (node is BoldSequenceInline or BoldInline or ItalicSequenceInline or ItalicInline or StrikethroughSequenceInline or StrikethroughInline) {
@@ -252,7 +251,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                 if (node is LinkInline { IsWrittenAsBareAddress: true } address) {
                     bareAddress = address;
                     bareAddressStart = start;
-                    bareAddressLength = sb.Length - start;
+                    bareAddressLength = address.BareAddressLength;
                 } else if (bareAddress != null && EndsAddress(sb, start)) {
                     bareAddress = null;
                 }
@@ -308,7 +307,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
 
     // Text before an inline can turn it into something else: "!" makes a link an image, and a lone backtick run
     // opens a code span at the delimiter of the next one. Returns where the inline starts afterwards.
-    private static int SeparateFromPrecedingText(StringBuilder sb, int sequenceStart, int start, ref OpenBacktickRuns backticks) {
+    private static int SeparateFromPrecedingText(StringBuilder sb, int sequenceStart, int start, IMarkdownInline node, ref OpenBacktickRuns backticks) {
         if (start >= sb.Length || start == sequenceStart) return start;
         if (sb[start] == '[' && sb[start - 1] == '!' && !IsEscaped(sb, start - 1, sequenceStart)) {
             sb.Insert(start - 1, '\\');
@@ -322,9 +321,15 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         if (!backticks.Contains(length)) return start;
 
         // Content between longer delimiters is unchanged; the length must not be open in the text or occur in the code.
+        // Attributes follow the closing delimiter.
+        int end = sb.Length;
+        if (node is MarkdownObject { Attributes.IsEmpty: false } attributed) {
+            end -= MarkdownAttributeBlockRenderer.RenderInlineTrailing(attributed.Attributes).Length;
+        }
+
         int added = 1;
-        while (backticks.Contains(length + added) || HasBacktickRun(sb, start + length, sb.Length - length, length + added)) added++;
-        sb.Append('`', added).Insert(start, "`", added);
+        while (backticks.Contains(length + added) || HasBacktickRun(sb, start + length, end - length, length + added)) added++;
+        sb.Insert(end, "`", added).Insert(start, "`", added);
         return start;
     }
 
@@ -411,7 +416,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         char after = next is MarkdownTextRun { Text.Length: > 0, IsEscapedCharacter: false } text && !autoSpacing ? text.Text[0] : ' ';
         bool opens = !char.IsWhiteSpace(first) && (!IsPunctuation(first) || !IsWordCharacter(before));
         bool closes = !char.IsWhiteSpace(last) && (!IsPunctuation(last) || !IsWordCharacter(after));
-        if (opens && closes || MarkdownRenderContext.WriteContext?.Document.ReadWithCjkFriendlyEmphasis == true) return;
+        if (opens && closes || MarkdownRenderContext.WriteContext?.Document is { } document && (document.ReadWithCjkFriendlyEmphasis || document.ReadWithoutTags)) return;
         sb.Length = contentEnd;
         sb.Append("</").Append(tag).Append('>');
         sb.Remove(start, length).Insert(start, "<" + tag + ">");

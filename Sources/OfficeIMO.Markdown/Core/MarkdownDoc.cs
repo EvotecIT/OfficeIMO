@@ -36,6 +36,9 @@ public partial class MarkdownDocument : MarkdownObject {
     // An address in the text is ordinary text to the reader of this document, not a link.
     internal bool ReadWithoutBareAddresses { get; set; }
 
+    // A tag in the text is ordinary text to the reader of this document.
+    internal bool ReadWithoutTags { get; set; }
+
     /// <summary>Makes room for a parse that expects about <paramref name="count"/> blocks.</summary>
     internal void ReserveBlocks(int count) {
         if (_blocks.Capacity < count) _blocks.Capacity = count;

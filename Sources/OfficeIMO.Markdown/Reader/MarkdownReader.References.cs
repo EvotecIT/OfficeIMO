@@ -36,7 +36,8 @@ internal static partial class MarkdownReader {
         char quotedFenceChar = '\0';
         int quotedFenceLen = 0;
         bool inDetails = false;
-        bool hasSummaryEnd = true;
+        int summaryEnd = -1;
+        int detailsEnd = -1;
 
         for (int idx = 0; idx < lines.Length; idx++) {
             // Lines are checked in place; only quote, fence and definition candidates become strings.
@@ -78,12 +79,12 @@ internal static partial class MarkdownReader {
 
             // The content of an HTML block is literal, except for a details element, whose body is Markdown
             // and may follow its summary directly.
-            bool isDetailsTag = first == '<' && StartsAt("<details");
-            if (hasSummaryEnd && (isDetailsTag ? lines.LineContains(idx, "<summary") : inDetails && first == '<' && StartsAt("<summary"))) {
-                int summaryEnd = idx;
-                while (summaryEnd < lines.Length && !lines.LineContains(summaryEnd, "</summary>")) summaryEnd++;
-                hasSummaryEnd = summaryEnd < lines.Length;
-                if (hasSummaryEnd) {
+            bool isDetailsTag = options.HtmlBlocks && first == '<' && StartsAt("<details");
+            if ((isDetailsTag ? lines.LineContains(idx, "<summary") : inDetails && first == '<' && StartsAt("<summary"))) {
+                // Each search continues where the last one stopped, so all of them read the lines once.
+                if (summaryEnd < idx) summaryEnd = FindLine("</summary>");
+                if (detailsEnd < idx) detailsEnd = FindLine("</details>");
+                if (summaryEnd < lines.Length && summaryEnd <= detailsEnd) {
                     idx = summaryEnd;
                     inDetails = !lines.LineContains(idx, "</details>");
                     openParagraph.Clear();
@@ -194,6 +195,12 @@ internal static partial class MarkdownReader {
 
             bool StartsAt(string tag) =>
                 string.Compare(lineText, leading, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0;
+
+            int FindLine(string tag) {
+                int line = idx;
+                while (line < lines.Length && !lines.LineContains(line, tag)) line++;
+                return line;
+            }
         }
     }
 
