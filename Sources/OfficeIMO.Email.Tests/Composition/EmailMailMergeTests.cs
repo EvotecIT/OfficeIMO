@@ -174,14 +174,17 @@ public sealed class EmailMailMergeTests {
 
     // ----- Headers and addresses -----
 
-    [Fact]
-    public void ReceiptAddressesAreMergedAndAnEmptyOneRequestsNoReceipt() {
+    [Theory]
+    [InlineData(EmailFileFormat.Eml)]
+    [InlineData(EmailFileFormat.OutlookMsg)]
+    public void ReceiptAddressesAreMergedAndAnEmptyOneRequestsNoReceipt(EmailFileFormat format) {
         EmailDocument template = Load("From: me@example.test\r\nTo: ann@example.test\r\nSubject: Hi\r\n" +
             "Disposition-Notification-To: \"{{Rep}}\" <{{RepMail}}>\r\nReturn-Receipt-To: {{Bounce|}}\r\n\r\nText");
 
         EmailDocument merged = Single(template, Record(("Rep", "Lee, \"Kim\" <evil@evil.test>"), ("RepMail", "kim@example.test"), ("Bounce", ""))).EnsureComplete().Document!;
-        EmailDocument reread = EmailDocument.Load(merged.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml }));
+        EmailDocument reread = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(merged, format)).Document;
 
+        Assert.Single(reread.Headers, header => header.Name == "Disposition-Notification-To");
         Assert.Equal("\"Lee, \\\"Kim\\\" <evil@evil.test>\" <kim@example.test>", reread.MessageMetadata.ReadReceiptDestination);
         Assert.False(reread.MessageMetadata.DeliveryReceiptRequested);
         Assert.IsType<InvalidDataException>(Single(template, Record(("Rep", "Kim"), ("RepMail", "a@example.test, b@evil.test"))).Error);
@@ -330,11 +333,13 @@ public sealed class EmailMailMergeTests {
         EmailDocument template = Compose("Hi", "Text", null);
         template.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("{{Team}}")));
         template.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("{{Lead}}")));
+        template.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("{{Team}}", "{{Office}} team")));
 
-        EmailDocument merged = Single(template, Record(("Team", new object[] { "a@example.test", new EmailAddress("b@example.test", "Bee") }),
+        EmailDocument merged = Single(template, Record(("Office", "Oslo"), ("Team", new object[] { "a@example.test", new EmailAddress("b@example.test", "Bee") }),
             ("Lead", new EmailAddress("c@example.test", "Cee")))).EnsureComplete().Document!;
 
-        Assert.Equal(new[] { "To  <a@example.test>", "To Bee <b@example.test>", "Cc Cee <c@example.test>" },
+        Assert.Equal(new[] { "To  <a@example.test>", "To Bee <b@example.test>", "Cc Cee <c@example.test>",
+            "Bcc Oslo team <a@example.test>", "Bcc Oslo team <b@example.test>" },
             merged.Recipients.Select(item => item.Kind + " " + Describe(item.Address)));
     }
 

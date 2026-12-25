@@ -335,6 +335,7 @@ internal sealed class MailMergeMessageTemplate {
             document = CreateMessage(renderer, record, options);
         } catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException) {
             // The failure belongs to this record. Its result carries it, and the next record is merged as usual.
+            document = null;
             error = exception;
         }
         return new EmailMailMergeResult(index, record, document, fields, unused, diagnostics, error);
@@ -349,11 +350,11 @@ internal sealed class MailMergeMessageTemplate {
         MergeRecipients(message, renderer);
         EmailMessageMetadata metadata = message.MessageMetadata;
         if (_readReceipt != null) {
-            metadata.ReadReceiptDestination = MergeReceipt(_readReceipt, renderer);
+            metadata.ReadReceiptDestination = MergeReceipt("Disposition-Notification-To", _readReceipt, message, renderer);
             metadata.ReadReceiptRequested &= metadata.ReadReceiptDestination != null;
         }
         if (_deliveryReceipt != null) {
-            metadata.DeliveryReceiptDestination = MergeReceipt(_deliveryReceipt, renderer);
+            metadata.DeliveryReceiptDestination = MergeReceipt("Return-Receipt-To", _deliveryReceipt, message, renderer);
             metadata.DeliveryReceiptRequested &= metadata.DeliveryReceiptDestination != null;
         }
         if (_text != null) message.Body.Text = renderer.Render(_text, MailMergeContext.Text, EmailMailMergePart.TextBody);
@@ -383,9 +384,12 @@ internal sealed class MailMergeMessageTemplate {
     }
 
     /// <summary>Returns null when every address is optional and empty, so no receipt is requested.</summary>
-    private static string? MergeReceipt(List<Mailbox> mailboxes, MailMergeRenderer renderer) {
-        string text = string.Join(", ", mailboxes.SelectMany(mailbox => MergeMailbox(mailbox, renderer)).Select(MimeWriter.FormatAddress));
-        return text.Length == 0 ? null : text;
+    private static string? MergeReceipt(string header, List<Mailbox> mailboxes, EmailDocument message, MailMergeRenderer renderer) {
+        string text = string.Join(", ", mailboxes.SelectMany(mailbox => MergeMailbox(mailbox, renderer)).Select(MimeWriter.FormatAddress)).Replace("\r\n ", " ");
+        if (text.Length == 0) return null;
+        // Outlook files keep these addresses only in the transport headers.
+        message.HeaderList.Add(new EmailHeader(header, text, text));
+        return text;
     }
 
     private void MergeRecipients(EmailDocument message, MailMergeRenderer renderer) {
@@ -416,9 +420,10 @@ internal sealed class MailMergeMessageTemplate {
                 return addresses;
             }
             if (OfficeTemplateScope.TryGetEnumerable(value, out _) && value is not IDictionary) {
+                string? displayName = mailbox.DisplayName == null ? null : RenderName();
                 foreach (object? item in renderer.ReadRows(field.Marker.Name, value!)) {
-                    if (item is EmailAddress listed) AddAddress(listed.Address, listed.DisplayName);
-                    else AddAddress(item as string, null);
+                    if (item is EmailAddress listed) AddAddress(listed.Address, mailbox.DisplayName == null ? listed.DisplayName : displayName);
+                    else AddAddress(item as string, displayName);
                 }
                 renderer.AddMerged(field.Marker.Name, string.Join(", ", addresses.Select(item => item.Address)));
                 return addresses;
