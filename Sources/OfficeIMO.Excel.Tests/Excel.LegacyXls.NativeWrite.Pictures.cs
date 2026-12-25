@@ -58,14 +58,14 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void PicturesInFormatsXlsLacksKeepTheirPixels() {
-            byte[] webp = OfficeWebpCodec.Encode(OfficeRasterImageDecoder.Decode(CreateImage(12, 8)));
+            byte[] gif = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "Gif", "exiftool-xmp.gif"));
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").AddImage(1, 1, webp, new ExcelImageOptions { ContentType = "image/webp" });
+            document.AddSheet("Data").AddImage(1, 1, gif, new ExcelImageOptions { ContentType = "image/gif" });
 
             using ExcelDocument saved = SaveAsXls(document);
             ExcelImage picture = Assert.Single(saved.Sheets[0].Images);
             Assert.Equal("image/png", picture.ContentType);
-            Assert.Equal(OfficeRasterImageDecoder.Decode(CreateImage(12, 8)).GetPixels(), OfficeRasterImageDecoder.Decode(picture.ToBytes()).GetPixels());
+            Assert.Equal(OfficeRasterImageDecoder.Decode(gif).GetPixels(), OfficeRasterImageDecoder.Decode(picture.ToBytes()).GetPixels());
         }
 
         [Fact]

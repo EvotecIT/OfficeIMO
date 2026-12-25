@@ -99,6 +99,8 @@ BIFF8 has no tables and no spilling formulas, so with `OfficeLossPolicy.Report` 
 - A table becomes plain cells with the look of its built-in style, and references such as `Sales[Qty]` become cell ranges. Filter buttons and automatic growth are gone, and the look of a custom table style is left out.
 - A spilling formula becomes an array formula over the cells it fills at the time of saving, and `A1#` becomes that range. It no longer grows when it returns more values. When the claimed range is far larger than the data in the workbook, the formula fills only its first cell, and a table leaves its missing cells without a format. Both are reported.
 
+Pictures keep their image, place, size, name, alternative text, crop, rotation and flips. PNG, JPEG, BMP, TIFF, EMF and WMF images are stored as they are. Other raster images, such as GIF, are stored as PNG with the same pixels, and an animation keeps its first frame, which is reported. An SVG picture is saved as its PNG image, and borders, shapes, transparency and effects of a picture are dropped; both are reported as approximations. Charts, shapes, groups and links on pictures are reported and left out.
+
 Conditional formatting rules keep their font style and color, borders and fill. A number format, font name or font size set by a rule, and a gradient fill, are reported.
 
 Details that describe the Excel version or its last calculation rather than the workbook, such as `calcId`, the calculation feature list and revision identifiers, are left out without a report. Compatibility version 2 is reported when a formula calls `LEN`, `MID`, `FIND`, `SEARCH` or `REPLACE`, because it changes how they count characters such as emoji.
