@@ -69,8 +69,10 @@ internal static partial class PdfWriter {
                 run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection);
-            if (run.ScriptLineBoxSize > 0D)
-                scaledRun.ScriptLineBoxSize = ScaleTableFontSizeForShrink(run.ScriptLineBoxSize, runFontSizeScale, minimumShrinkFontSize)!.Value;
+            if (run.ScriptLineBox.FontSize > 0D)
+                scaledRun.ScriptLineBox = run.ScriptLineBox with {
+                    FontSize = ScaleTableFontSizeForShrink(run.ScriptLineBox.FontSize, runFontSizeScale, minimumShrinkFontSize)!.Value
+                };
             scaledRuns.Add(run.InlineElement is PdfInlineRule rule ? PdfTextRun.Inline(rule, scaledRun) : scaledRun);
         }
 
@@ -347,7 +349,8 @@ internal static partial class PdfWriter {
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
         if (visible == 0) {
-            return fallbackLeading;
+            // A cell whose text ended before this part of the row takes no line in it.
+            return startLine > 0 ? 0D : fallbackLeading;
         }
 
         double height = startLine == 0 ? layout.TopSpacing : 0D;

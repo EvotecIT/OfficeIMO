@@ -13,6 +13,11 @@ internal static class EmailAttachmentContentTypes {
         [".eml"] = "message/rfc822",
         [".ics"] = "text/calendar",
         [".vcf"] = "text/vcard",
+        [".rtf"] = "application/rtf",
+        [".doc"] = "application/msword",
+        [".xls"] = "application/vnd.ms-excel",
+        [".ppt"] = "application/vnd.ms-powerpoint",
+        [".msg"] = "application/vnd.ms-outlook",
         [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         [".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation"

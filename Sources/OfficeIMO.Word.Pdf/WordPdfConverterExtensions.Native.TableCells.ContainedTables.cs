@@ -11,11 +11,10 @@ public static partial class WordPdfConverterExtensions {
         EnsureNativeTableDepth(depth);
         options?.CancellationToken.ThrowIfCancellationRequested();
         OfficeXmlNode source = table.Node();
-        if (depth == 0 && NativeTableStoryHasVariableFrame(source)) return false;
-        if (source.WChild("tblPr").WChild("tblpPr").Exists ||
-            source.DescendantElements(WordXml.W, "textDirection").Any(direction =>
+        // A table that floats on the page itself does not lay out contained tables.
+        if (depth == 0 && IsNativeFloatingTablePosition(source.WChild("tblPr").WChild("tblpPr"))) return false;
+        if (source.DescendantElements(WordXml.W, "textDirection").Any(direction =>
                 direction.WVal() is { } directionValue && directionValue != "lrTb") ||
-            source.DescendantElements().Any(element => element.IsW("sdt")) ||
             source.HasDescendant(WordXml.W, "footnoteReference") || source.HasDescendant(WordXml.W, "endnoteReference"))
             return false;
         if (source.Elements().Any(child => !child.IsW("tblPr") && !child.IsW("tblGrid") && !child.IsW("tr")) ||
@@ -67,19 +66,6 @@ public static partial class WordPdfConverterExtensions {
         for (int covered = row; covered < end; covered++)
             if (IsNativeContainedFlowRow(layout.Rows[covered]) || HasNativeNoteTableRowConstraint(style, covered)) return false;
         return !EnumerateNativeTableCellParagraphs(cell).Any(paragraph => EnumerateNativeParagraphImages(paragraph, default).Any());
-    }
-
-    /// <summary>
-    /// Contained table continuation currently needs one stable physical frame. An
-    /// anchored object elsewhere in the same story can leave an active exclusion
-    /// when this table is materialized, so decline that story before capturing blocks.
-    /// </summary>
-    private static bool NativeTableStoryHasVariableFrame(OfficeXmlNode table) {
-        OfficeXmlNode story = table.Ancestors().FirstOrDefault(element =>
-            element.IsW("body") || element.IsW("hdr") || element.IsW("ftr") || element.IsW("footnote") || element.IsW("endnote"));
-        if (story.IsNone) story = table;
-        return story.HasDescendant(WordXml.W, "tblpPr") || 
-            story.DescendantElements(WordXml.Wp, "anchor").Any(anchor => !anchor.Child(WordXml.Wp, "wrapNone").Exists);
     }
 
     /// <summary>

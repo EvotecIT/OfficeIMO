@@ -242,16 +242,18 @@ internal static partial class WordRunFormatting {
         return ApplyWordThemeTransforms(resolvedColor.Value, tint, shade).ToRgbHex();
     }
 
+    // WordprocessingML shades and tints a theme colour through its luminance and keeps the hue and saturation, unlike DrawingML,
+    // which mixes the colour with black or white.
     internal static OfficeColor ApplyWordThemeTransforms(OfficeColor color, string? tint, string? shade) {
         OfficeColor transformed = color;
         if (TryParseHexByte(shade, out int shadeValue)) {
             double amount = Math.Max(0D, Math.Min(255D, shadeValue)) / 255D;
-            transformed = OfficeColorTransforms.Shade(transformed, amount);
+            transformed = OfficeColorTransforms.SpreadsheetTint(transformed, amount - 1D);
         }
 
         if (TryParseHexByte(tint, out int tintValue)) {
             double inputRatio = Math.Max(0D, Math.Min(255D, tintValue)) / 255D;
-            transformed = OfficeColorTransforms.Tint(transformed, inputRatio);
+            transformed = OfficeColorTransforms.SpreadsheetTint(transformed, 1D - inputRatio);
         }
 
         return transformed;

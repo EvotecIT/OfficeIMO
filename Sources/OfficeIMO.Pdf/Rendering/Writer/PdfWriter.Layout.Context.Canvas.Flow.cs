@@ -11,6 +11,25 @@ internal static partial class PdfWriter {
                 ? width + style.IndentStart.ToPoints() + style.IndentEnd.ToPoints() + Math.Max(0D, style.FirstLineIndent.ToPoints()) : width;
         }
 
+        /// <summary>A frame that does not wrap its lines takes the width of the longest one.</summary>
+        private PdfCanvasFlowItem FitUnwrappedWidth(PdfCanvasFlowItem item) =>
+            item.UnwrappedAnchor != null && item.Blocks.Count > 0
+                ? item.WithContentWidth(Math.Max(1D, item.Blocks.Max(MeasureUnwrappedBlockWidth)) + 0.01D) : item;
+
+        private static string GetFrameStory(PdfCanvasFlowItem item) =>
+            "Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The height of a positioned frame's blocks, or null when they can only be laid out.</summary>
+        private double? MeasureCanvasFlow(PdfCanvasFlowItem item, double fontSize) {
+            (string savedStory, int? savedPage, double? savedOrigin) = (pictureStory, picturePhysicalPage, pictureStoryOrigin);
+            try {
+                SetPictureStory(GetFrameStory(item), PicturePage, y);
+                return MeasureBlockSequence(item.Blocks, item.X, item.Width, fontSize);
+            } finally {
+                (pictureStory, picturePhysicalPage, pictureStoryOrigin) = (savedStory, savedPage, savedOrigin);
+            }
+        }
+
         /// <summary>
         /// Lays out a positioned frame's blocks with the ordinary flow engine on a virtual page as wide
         /// as the real one and tall enough for the content, then moves that paint into the frame
@@ -18,8 +37,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private void RenderCanvasFlow(PdfCanvasFlowItem item) {
             EnsurePage();
-            if (item.UnwrappedAnchor != null && item.Blocks.Count > 0)
-                item = item.WithContentWidth(Math.Max(1D, item.Blocks.Max(MeasureUnwrappedBlockWidth)) + 0.01D);
+            item = FitUnwrappedWidth(item);
             double pageWidth = currentOpts.PageWidth.ToPoints();
             double pageHeight = currentOpts.PageHeight.ToPoints();
             PdfCreateOptions frame = currentOpts.CreateRunningContentFrame(0D, 0D);
@@ -30,23 +48,16 @@ internal static partial class PdfWriter {
             frame.FooterOffsetY = OfficeLength.Zero;
             // The frame is its own story: body pictures on this page must not wrap its text, and its own
             // pictures must not wrap the body. Measuring and painting both use it.
-            string frameStory = "Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture);
+            string frameStory = GetFrameStory(item);
             int framePage = PicturePage;
-            double? contentHeight;
-            (string savedStory, int? savedPage, double? savedOrigin) = (pictureStory, picturePhysicalPage, pictureStoryOrigin);
-            try {
-                SetPictureStory(frameStory, framePage, y);
-                contentHeight = MeasureBlockSequence(item.Blocks, item.X, item.Width, frame.DefaultFontSize.ToPoints());
-            } finally {
-                (pictureStory, picturePhysicalPage, pictureStoryOrigin) = (savedStory, savedPage, savedOrigin);
-            }
+            double? contentHeight = MeasureCanvasFlow(item, frame.DefaultFontSize.ToPoints());
             double measured = contentHeight ?? pageHeight;
             double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
             double clipHeight = item.ClipHeight, clipX = item.ClipX, clipY = item.ClipY, moveX = 0D, moveY = 0D;
             if (item.GrowingFrameTurn != 0D && contentHeight is { } turned) {
                 // The center of the grown frame is half the growth lower or, for a frame that lies on its side, further right.
                 // The move is that offset turned back, less the offset that the growth itself gives the center.
-                double offset = Math.Max(0D, item.Y - item.ClipY + turned + item.GrowingBackgroundBottomInset - item.StoredFrameHeight) / 2D;
+                double offset = Math.Max(0D, item.FitHeight(turned) - item.StoredFrameHeight) / 2D;
                 double angle = item.GrowingFrameTurn * Math.PI / 180D;
                 double side = Math.Abs(item.GrowingFrameTurn % 180D);
                 bool sideways = side >= 45D && side < 135D;
@@ -54,14 +65,16 @@ internal static partial class PdfWriter {
                 moveY = offset * ((sideways ? -Math.Sin(angle) : Math.Cos(angle)) - 1D);
                 clipX += moveX;
                 clipY += moveY;
+            } else if (contentHeight is { } fitted) {
+                moveY = item.FitOffset(fitted);
+                clipY += moveY;
             }
             if (item.GrowingBackground is { } background) {
                 // The background reaches below the content by its inset. The frame may sit in moved coordinates,
                 // so the page edge is left to clip it. Content that cannot be measured keeps a page of room.
-                double grown = contentHeight is { } height
-                    ? item.Y - item.ClipY + height + item.GrowingBackgroundBottomInset
-                    : pageHeight;
-                clipHeight = Math.Max(item.ClipHeight, grown);
+                double grown = contentHeight is { } height ? item.FitHeight(height) : pageHeight;
+                // Word also shrinks a box to its text. A turned one keeps its stored height as the least.
+                clipHeight = item.GrowingFrameTurn != 0D ? Math.Max(item.ClipHeight, grown) : grown;
                 OfficeShape painted = background.Clone();
                 painted.Width = item.ClipWidth;
                 painted.Height = clipHeight;

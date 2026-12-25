@@ -101,7 +101,7 @@ public sealed partial class PdfCreateOptions {
     internal bool IncludeLayoutPageNumberLabels { get; set; }
     /// <summary>Imported document policy keeping the last layout when anchored pictures still move after the last pass, even if running content or a table of contents would change again.</summary>
     internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
-    /// <summary>Imported Word 2010 and earlier layout: the line spacing below the last text line above the footnotes may run into them.</summary>
+    /// <summary>Imported Word 2010 and earlier layout: the line and paragraph spacing below the last text line above the footnotes may run into them.</summary>
     internal bool LineSpaceMayRunIntoFootnotes { get; set; }
     /// <summary>
     /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
@@ -955,7 +955,7 @@ public sealed partial class PdfCreateOptions {
         Guard.StandardFont(font, nameof(font), "PDF embedded font lookup must target one of the supported standard PDF fonts.");
         ResolvePendingDefaultFontFamilies(font);
         if (_embeddedFontPrograms != null && _embeddedFontPrograms.TryGetValue(font, out PdfTrueTypeFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1002,7 +1002,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_embeddedFontPrograms != null && _embeddedFontPrograms.TryGetValue(font, out PdfTrueTypeFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1023,7 +1023,7 @@ public sealed partial class PdfCreateOptions {
         Guard.StandardFont(font, nameof(font), "PDF embedded font lookup must target one of the supported standard PDF fonts.");
         ResolvePendingDefaultFontFamilies(font);
         if (_embeddedOpenTypeCffFontPrograms != null && _embeddedOpenTypeCffFontPrograms.TryGetValue(font, out PdfOpenTypeCffFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1060,7 +1060,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_embeddedOpenTypeCffFontPrograms != null && _embeddedOpenTypeCffFontPrograms.TryGetValue(font, out PdfOpenTypeCffFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 

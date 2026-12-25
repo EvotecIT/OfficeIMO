@@ -6,36 +6,36 @@ using System.Text;
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         private readonly struct HtmlListDefinition {
-            internal HtmlListDefinition(string className, string listStyleType, int level, int? leftIndentTwips, int? hangingIndentTwips) {
+            internal HtmlListDefinition(string className, string listStyleType, int? leftIndentTwips) {
                 ClassName = className;
                 ListStyleType = listStyleType;
-                Level = level;
                 LeftIndentTwips = leftIndentTwips;
-                HangingIndentTwips = hangingIndentTwips;
             }
 
             internal string ClassName { get; }
             internal string ListStyleType { get; }
-            internal int Level { get; }
             internal int? LeftIndentTwips { get; }
-            internal int? HangingIndentTwips { get; }
         }
 
         private static void ApplyListDefinition(
             IElement listElement,
             WordDocumentTraversal.ListInfo listInfo,
             string? listStyleType,
-            HashSet<HtmlListDefinition> listDefinitions, bool inline) {
+            Dictionary<string, HtmlListDefinition> listDefinitions, bool inline) {
             var effectiveStyle = string.IsNullOrWhiteSpace(listStyleType)
                 ? listInfo.Ordered ? "decimal" : "disc"
                 : listStyleType!;
-            var className = BuildListDefinitionClass(listInfo, effectiveStyle);
 
             if (inline) {
                 var declarations = new StringBuilder();
                 AppendListDeclarations(declarations, effectiveStyle, listInfo.LeftIndentTwips);
                 SetOutputAttribute(listElement, "style", declarations.ToString(), "ListDefinition:style");
             } else {
+                // Labels that differ only in their punctuation have the same name, so later ones are counted.
+                string name = BuildListDefinitionClass(listInfo, effectiveStyle), className = name;
+                for (int count = 2; listDefinitions.TryGetValue(className, out HtmlListDefinition known) && known.ListStyleType != effectiveStyle; count++)
+                    className = name + "-" + count.ToString(CultureInfo.InvariantCulture);
+                listDefinitions[className] = new HtmlListDefinition(className, effectiveStyle, listInfo.LeftIndentTwips);
                 AppendClass(listElement, className);
             }
             SetOutputAttribute(listElement, "data-word-list-level", listInfo.Level.ToString(CultureInfo.InvariantCulture), "ListDefinition:level");
@@ -45,14 +45,6 @@ namespace OfficeIMO.Word.Html {
             if (listInfo.HangingIndentTwips.HasValue) {
                 SetOutputAttribute(listElement, "data-hanging-indent-twips", listInfo.HangingIndentTwips.Value.ToString(CultureInfo.InvariantCulture), "ListDefinition:hanging-indent");
             }
-
-            if (inline) return;
-            listDefinitions.Add(new HtmlListDefinition(
-                className,
-                effectiveStyle,
-                listInfo.Level,
-                listInfo.LeftIndentTwips,
-                listInfo.HangingIndentTwips));
         }
 
         private static void AppendListDeclarations(StringBuilder rule, string style, int? leftIndentTwips) {
@@ -65,7 +57,7 @@ namespace OfficeIMO.Word.Html {
         private static void AppendListDefinitions(
             IDocument htmlDoc,
             IElement head,
-            HashSet<HtmlListDefinition> listDefinitions,
+            Dictionary<string, HtmlListDefinition> listDefinitions,
             CancellationToken cancellationToken) {
             if (listDefinitions.Count == 0) {
                 return;
@@ -74,7 +66,7 @@ namespace OfficeIMO.Word.Html {
             var styleElement = CreateOutputElement(htmlDoc, "style");
             SetOutputAttribute(styleElement, "data-word-list-definitions", "true", "ListDefinitions:marker");
             var sb = new StringBuilder();
-            foreach (var definition in listDefinitions.OrderBy(definition => definition.ClassName, StringComparer.Ordinal)) {
+            foreach (var definition in listDefinitions.Values.OrderBy(definition => definition.ClassName, StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var rule = new StringBuilder();
                 rule.Append('.').Append(definition.ClassName).Append(" { ");

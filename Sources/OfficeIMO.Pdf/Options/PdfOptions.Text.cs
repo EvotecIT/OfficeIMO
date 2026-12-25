@@ -46,7 +46,16 @@ public sealed partial class PdfCreateOptions {
     /// The grid painted glyphs, font sizes and text rules snap to, or null to paint them where layout puts them.
     /// Line breaks and later positions always follow the unrounded layout.
     /// </summary>
-    internal PdfTextPlacement? TextPlacement { get; set; }
+    internal PdfTextPlacement? TextPlacement {
+        get {
+            // Whole advances are measured against the width of the page, which sections can change.
+            if (_textPlacement is { WholeAdvances: true } placement && placement.PageWidth != PageWidth.ToPoints())
+                _textPlacement = placement with { PageWidth = PageWidth.ToPoints() };
+            return _textPlacement;
+        }
+        set => _textPlacement = value;
+    }
+    private PdfTextPlacement? _textPlacement;
 
     /// <summary>
     /// Draws text that no configured font or fallback covers as a covered compatibility form or a visible

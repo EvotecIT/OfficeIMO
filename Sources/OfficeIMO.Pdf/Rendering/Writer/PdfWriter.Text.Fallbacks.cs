@@ -75,7 +75,7 @@ internal static partial class PdfWriter {
         System.Collections.Generic.IReadOnlyList<PdfTextRun> source, int index, System.Collections.Generic.IReadOnlyList<PdfTextRun> painted) {
         foreach (PdfTextRun part in painted) {
             PdfTextRun copy = part.WithHorizontalOffset(part.HorizontalOffset);
-            copy.ScriptLineBoxSize = double.Epsilon;
+            copy.ScriptLineBox = new PdfScriptLineBox(double.Epsilon, 0D);
             target.Add(copy);
         }
         PdfTextRun label = source[index], font = label;

@@ -501,7 +501,7 @@ namespace OfficeIMO.Tests {
         public void APackageLargerThanOneBufferChunkSavesWholeWhenCreatedAndWhenEdited() {
             // Random text barely compresses, so the package passes the megabyte by which the in-memory package grows.
             var random = new Random(7);
-            var bytes = new byte[24];
+            var bytes = new byte[48];
             string Text() { random.NextBytes(bytes); return Convert.ToBase64String(bytes); }
             var expected = new string[60_001];
             using var created = ExcelDocument.Create();

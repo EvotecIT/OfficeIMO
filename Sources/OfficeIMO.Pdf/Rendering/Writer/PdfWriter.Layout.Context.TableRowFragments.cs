@@ -26,11 +26,14 @@ internal static partial class PdfWriter {
                 GetTableRowFixedHeight(style, rowIndex) ?? GetTableRowMinHeight(style, rowIndex)) : height;
         }
 
-        /// <summary>Fits a measured row fragment without crossing the cells' legal paragraph boundaries.</summary>
+        /// <summary>
+        /// Fits a measured row fragment without crossing the cells' legal paragraph boundaries. A merged cell
+        /// that <paramref name="spanFlow"/> continues on its own has no part in the row's boundary.
+        /// </summary>
         private static int GetPreparedTableRowSegmentLineCountThatFits(TableBlock table, PdfTableStyle style,
             PreparedFlowTableRows rows, int columns, double[] columnWidths, double columnGap,
             int rowIndex, int startLine, double available, double fullFrameHeight, bool canMoveToNextFrame,
-            bool requireDefaultFirstFragment = false, int? maximumLineCount = null) {
+            bool requireDefaultFirstFragment = false, int? maximumLineCount = null, TableSpanFlow? spanFlow = null) {
             int remaining = rows.LineCounts[rowIndex] - startLine;
             if (maximumLineCount.HasValue) remaining = Math.Min(remaining, maximumLineCount.Value);
             int best = 0;
@@ -40,8 +43,10 @@ internal static partial class PdfWriter {
                 if (height > available + 0.001D) break;
                 best = candidate;
             }
+            List<TableCellLayout> cells = GetTableCellLayouts(table, rowIndex, columns);
+            if (spanFlow?.CoversRow(rowIndex) == true) cells = cells.Where(cell => !spanFlow.Contains(rowIndex, cell.Column)).ToList();
             return LimitTableRowFragmentToParagraphBoundaries(rows.Lines[rowIndex],
-                GetTableCellLayouts(table, rowIndex, columns), startLine, best,
+                cells, startLine, best,
                 fullFrameHeight, canMoveToNextFrame, requireDefaultFirstFragment, rows.LineCounts[rowIndex]);
         }
     }

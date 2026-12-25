@@ -33,9 +33,12 @@ internal static partial class PdfWriter {
                 ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
             }
             double available = y - FootnoteBodyBottom;
-            ConsumeSpacer(line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height);
+            double height = line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height;
+            ConsumeSpacer(height);
+            if (line.LayoutAnchor is { } anchor)
+                currentPage!.Annotations.Add(new LinkAnnotation { X1 = currentOpts.MarginLeft.ToPoints(), X2 = currentOpts.MarginLeft.ToPoints(), Y1 = y, Y2 = y + height, LayoutAnchor = anchor.Name, LineBelow = anchor.SpacingAfter });
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
-            if (numbered) NumberLine(y + line.Height * .22D);
+            if (numbered) NumberLine(y + height * .22D);
         }
 
         /// <summary>The narrowest room beside a floating object that Word still uses for a line.</summary>

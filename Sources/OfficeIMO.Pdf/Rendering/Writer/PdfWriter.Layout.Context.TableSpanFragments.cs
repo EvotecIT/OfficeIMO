@@ -86,7 +86,7 @@ internal static partial class PdfWriter {
                 span.DestinationEmitted = true;
                 PdfCellBorder? border = null;
                 bool hasBorderOverride = style.CellBorders?.TryGetValue((row, cell.Column), out border) == true;
-                if (hasBorderOverride && HasCellBorderPaintOrConflict(border, collapsedBorders)) {
+                if (hasBorderOverride && HasRenderableCellBorder(border)) {
                     border = PrepareTableSpanFragmentBorder(border!, span, continuation, continues);
                     StringBuilder output = HasPairedCellBorder(border) || flow.HasDeferredFills
                         ? pairedBorders ??= new StringBuilder() : sb;

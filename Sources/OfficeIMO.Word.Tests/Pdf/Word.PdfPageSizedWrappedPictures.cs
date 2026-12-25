@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     // A wrapped picture as large as the page leaves its own paragraph no line, so Word starts the next page with the
-    // paragraph and its picture. The picture never rises above the page, and the text after it goes on a further page.
+    // paragraph and its picture. The picture never passes the top or the sides of the page, and the text after it goes on a further page.
     [Fact]
     public void SaveAsPdf_PageSizedWrappedPictureTakesItsParagraphToTheNextPage() {
         using WordDocument document = WordDocument.Create();
@@ -19,7 +19,7 @@ public partial class Word {
         WordImage image = document.AddParagraph().AddImage(source, OfficeLength.Points(pageWidth), OfficeLength.Points(pageHeight - 40D),
             new WordImageOptions { FileName = "page.png", Wrapping = WordTextWrapping.Square });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-        image.HorizontalPositionOffset = OfficeLength.Points(0D);
+        image.HorizontalPositionOffset = OfficeLength.Points(13D);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeLength.Points(-90D);
         document.AddParagraph("AFTER");
@@ -28,7 +28,9 @@ public partial class Word {
 
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.Empty(pdf.GetPage(1).GetImages());
-        Assert.Equal(pageHeight, Assert.Single(pdf.GetPage(2).GetImages()).BoundingBox.Top, 1);
+        var bounds = Assert.Single(pdf.GetPage(2).GetImages()).BoundingBox;
+        Assert.Equal(pageHeight, bounds.Top, 1);
+        Assert.Equal(0D, bounds.Left, 1);
         Assert.Contains(pdf.GetPage(3).GetWords(), word => word.Text == "AFTER");
     }
 

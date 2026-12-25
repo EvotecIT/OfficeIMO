@@ -1,10 +1,9 @@
 namespace OfficeIMO.Email;
 
 internal static class MimeProtectionProjection {
-    internal static void Apply(EmailDocument document, IReadOnlyList<EmailHeader> headers,
-        IList<EmailDiagnostic> diagnostics, string location) {
-        MimeValue contentType = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Type"),
-            "text/plain", diagnostics, location);
+    internal static void Apply(EmailDocument document, IReadOnlyList<EmailHeader> headers) {
+        // The entity itself was parsed before, so problems with this header are already reported.
+        MimeValue contentType = MimeValueParser.ParseContentType(headers, "text/plain", new List<EmailDiagnostic>(), string.Empty);
         string protocol = contentType.GetParameter("protocol") ?? string.Empty;
         EmailProtectionKind kind = Classify(contentType.Value, protocol);
         if (kind == EmailProtectionKind.None) {

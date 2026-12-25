@@ -34,13 +34,15 @@ namespace OfficeIMO.Word.Pdf {
             if (info.Value.LevelSuffix == WordListLevelSuffix.Space)
                 result.Add(CreateNativeListSpaceSuffixTextRun(paragraph, nativeDefaults, nativeFontMap,
                     out _, out _, tableStyleDefaults.RunStyle));
-            else AddNativeCellListSpacer(result, trailingOffset);
+            else AddNativeCellListSpacer(result, trailingOffset, paragraph, markerRun);
             return (result, anchorShift);
         }
 
-        private static void AddNativeCellListSpacer(List<PdfCore.PdfTextRun> runs, double width) {
+        private static void AddNativeCellListSpacer(List<PdfCore.PdfTextRun> runs, double width,
+            WordParagraph paragraph, PdfCore.PdfTextRun marker) {
             if (width > 0.01D) {
-                runs.Add(PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineBox(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D)) { IsTextSpacer = true }));
+                runs.Add(CreateNativeListMarkerGap(new PdfCore.PdfInlineBox(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(0.01D),
+                    borderWidth: global::OfficeIMO.OfficeLength.Points(0D)) { IsTextSpacer = true }, paragraph, marker));
             }
         }
     }
