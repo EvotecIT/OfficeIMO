@@ -57,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (atomic != null && !sharesAtomic) continue;
             InlineTextLineMetrics source = atomic != null
                 ? new InlineTextLineMetrics(atomic.Height,
-                    Math.Min(atomic.Height, Math.Max(0D, segment.Run.AtomicBaseline ?? atomic.Height)))
+                    Math.Max(0D, segment.Run.AtomicBaseline ?? atomic.Height))
                 : ResolveInlineSharedTextMetrics(segment.Text, segment.Run.Style, hasImage, useNormalImageMetrics);
             double sourceBaseline = source.Baseline;
             baseline = Math.Max(baseline, sourceBaseline);

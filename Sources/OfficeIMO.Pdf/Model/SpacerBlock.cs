@@ -17,6 +17,9 @@ internal sealed class SpacerBlock : IPdfBlock {
 
     public bool SuppressLineNumber { get; init; }
 
+    /// <summary>Records where an empty paragraph's line lands, with the paragraph spacing below it, for the page overlay.</summary>
+    public (string Name, double SpacingAfter)? LayoutAnchor { get; init; }
+
     public SpacerBlock(double height, bool clipsAtFrameEnd = false) {
         Guard.NonNegative(height, nameof(height));
         Height = height;

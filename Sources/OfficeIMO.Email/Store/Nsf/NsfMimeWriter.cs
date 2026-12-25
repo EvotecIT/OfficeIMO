@@ -35,14 +35,26 @@ internal sealed class NsfMimeWriter {
     /// <summary>Reasons why parts were written without their content.</summary>
     internal List<string> UnavailableParts { get; } = new List<string>();
 
-    internal void WriteHeaders(NsfNote note) {
+    /// <summary>Writes the header fields of the message.</summary>
+    /// <param name="note">Note with the fields.</param>
+    /// <param name="skipOverLimit">True to leave out a field that is larger than the limit instead of ending with an error.</param>
+    /// <returns>Why a field was left out, or null.</returns>
+    internal string? WriteHeaders(NsfNote note, bool skipOverLimit = false) {
         bool written = false;
+        string? failure = null;
         foreach (NsfNote.NsfItemEntry item in note.Items) {
-            if (item.IsEncrypted || item.Field.Type != NsfItemType.Rfc822Text && item.Length < 2) continue;
+            if (item.IsEncrypted) continue;
             // Body parts are read separately, and a field can hold a type other than its usual one.
             if (item.Field.Type is NsfItemType.MimePart or NsfItemType.Composite or NsfItemType.Object) continue;
-            if (!_fields.TryRead(item, out NsfValue value)) continue;
-            if (value.Type != NsfItemType.Rfc822Text) continue;
+            // Other values are not read, so their size does not matter here.
+            if (!_fields.IsHeader(item)) continue;
+            NsfValue value;
+            try {
+                if (!_fields.TryRead(item, out value)) continue;
+            } catch (OfficeLimitExceededException exception) when (skipOverLimit) {
+                failure ??= exception.Message;
+                continue;
+            }
             if (!NsfFields.TryReadHeader(value, out NsfHeaderField field)) _fields.ReportDamagedValue();
             // A damaged field has no positions and is left out as well.
             if (field.OriginalLength == 0) continue;
@@ -52,6 +64,7 @@ internal sealed class NsfMimeWriter {
             written = true;
         }
         if (!written) WriteText("MIME-Version: 1.0\r\n");
+        return failure;
     }
 
     /// <summary>Writes the headers and delimiters of all parts without their content, to see what the message consists of.</summary>

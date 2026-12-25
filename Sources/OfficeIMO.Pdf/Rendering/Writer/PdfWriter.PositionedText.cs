@@ -52,7 +52,7 @@ internal static partial class PdfWriter {
             underlineStyle: run.UnderlineStyle, strikethroughStyle: run.StrikethroughStyle,
             decorationColor: run.DecorationColor, featureSettings: run.FeatureSettings,
             textDirection: run.TextDirection, horizontalTextScaling: run.HorizontalTextScaling, characterSpacing: (run.CharacterSpacing.ToPoints()), fontMetricScale: fontMetricScale,
-            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
+            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox);
     }
 
     private static double MeasurePositionedTextWidth(

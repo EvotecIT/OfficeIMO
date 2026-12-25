@@ -13,24 +13,29 @@ namespace OfficeIMO.SharedSource.Packaging;
 /// <summary>Raw deflate (RFC 1951) for <see cref="System.IO.Compression.CompressionLevel.Fastest"/> package parts.</summary>
 /// <remarks>Input is cut into regions at fixed offsets: the first holds up to 160 KiB, each later one 128 KiB after a
 /// copy of the preceding 32 KiB as history. A region is encoded on its own, with a match table that starts from its
-/// history, as one block with the fixed Huffman codes (section 3.2.6), or stored blocks when those would be smaller.
-/// A region other than the last ends with an empty stored block, so the next one starts on a byte boundary.
-/// Regions therefore compress independently: with background encoding several are compressed at once on the thread
-/// pool and written in order, and the output is the same whichever thread encoded them. Each region also hashes its
-/// new bytes, and the encoder joins those values into the CRC-32 of the whole input. Matches come from a single
-/// hash slot per four-byte prefix. Codes are written least-significant bit first, so the encoder relies on a
-/// little-endian host.</remarks>
+/// history, as blocks of up to 16,384 literals and matches. Each block carries Huffman codes built for its own
+/// symbols (section 3.2.7) or uses the fixed codes (section 3.2.6), whichever is smaller; a region that neither
+/// shrinks is stored. A region other than the last ends with an empty stored block, so the next one starts on a byte
+/// boundary. Regions therefore compress independently: with background encoding several are compressed at once on the
+/// thread pool and written in order, and the output is the same whichever thread encoded them. Each region also
+/// hashes its new bytes, and the encoder joins those values into the CRC-32 of the whole input. Matches come from a
+/// single hash slot per seven-byte prefix, which passes over the short matches that markup offers at every tag. Codes
+/// are written least-significant bit first, so the encoder relies on a little-endian host.</remarks>
 internal sealed class OfficeDeflateEncoder : IDisposable {
     private const int HistoryLength = 32 * 1024;
     private const int RegionLength = 128 * 1024;
     private const int BufferLength = HistoryLength + RegionLength;
     private const int HashBits = 15;
     private const int MinimumMatch = 4;
+    // A position is hashed by reading eight bytes, so the last seven of a region start no match.
+    private const int HashedBytes = 8;
     private const int MaximumMatch = 258;
     private const int StoredBlockLimit = 65_535;
-    // A region can hold the whole buffer before any history exists. Fixed codes spend at most 9 bits per byte and
-    // stored output adds 5 bytes per block; the headroom also covers the 8-byte stores past the last whole byte and
-    // the empty stored block that aligns a region's end.
+    // Literals and matches of one block. An array of this size stays out of the large object heap.
+    private const int BlockSymbols = 16 * 1024;
+    // A region can hold the whole buffer before any history exists. Fixed codes, which bound every block, spend at
+    // most 9 bits per byte and stored output adds 5 bytes per block; the headroom also covers the 8-byte stores past
+    // the last whole byte and the empty stored block that aligns a region's end.
     private const int OutputLength = BufferLength / 8 * 9 + 256;
     // Background encoding keeps this many full regions in flight while the caller fills the next one.
     private static readonly int BackgroundRegions = Environment.ProcessorCount > 1 ? Math.Min(Environment.ProcessorCount - 1, 4) : 0;
@@ -261,13 +266,14 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
     }
 
     /// <summary>One region's input, match table and output, and its background state.</summary>
-    private sealed class Region(byte[] buffer, byte[] output, uint[] heads) {
+    private sealed class Region(byte[] buffer, byte[] output, uint[] heads, BlockCodes codes) {
         // A caller that must wait moves Running to RunningWithWaiter; only then does the worker signal the event,
         // and the caller consumes that signal before it can reuse the region.
         private const int Idle = 0, Queued = 1, Running = 2, RunningWithWaiter = 3, Completed = 4;
         private readonly byte[] _buffer = buffer;
         private readonly byte[] _output = output;
         private readonly uint[] _heads = heads;
+        private readonly BlockCodes _codes = codes;
         private int _state;
         private ManualResetEventSlim? _completed;
         private ExceptionDispatchInfo? _failure;
@@ -282,11 +288,12 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
         /// <summary>The origin the next encoding takes; every value in the match table is below it.</summary>
         internal uint Origin { get => _origin; init => _origin = value; }
 
-        internal Region() : this(new byte[BufferLength], new byte[OutputLength], new uint[1 << HashBits]) { }
+        internal Region() : this(new byte[BufferLength], new byte[OutputLength], new uint[1 << HashBits], new BlockCodes()) { }
 
         internal byte[] Buffer => _buffer;
         internal byte[] Output => _output;
         internal uint[] Heads => _heads;
+        internal BlockCodes Codes => _codes;
         /// <summary>The region whose last 32 KiB this one copies as its history when it is encoded.</summary>
         internal Region? HistorySource { get; set; }
         /// <summary>The first byte to encode; the bytes before it are history.</summary>
@@ -338,6 +345,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             Reset();
             Array.Clear(_buffer, 0, _used);
             Array.Clear(_output, 0, _outputUsed);
+            _codes.Clear();
             _used = 0;
             _outputUsed = 0;
         }
@@ -369,12 +377,14 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             _bits = 0;
             _bitCount = 0;
             uint origin = PrimeHistory(start, end);
-            PutBits(Final ? 0b011UL : 0b010UL, 3); // BFINAL, then BTYPE 01 (fixed codes) least-significant bit first
-            EncodeSymbols(start, end, origin);
-            PutBits(0, 7); // end of block: symbol 256 has the 7-bit fixed code 0000000
+            int index = start;
+            do {
+                int symbols = FindSymbols(ref index, end, origin);
+                WriteBlock(symbols, Final && index == end);
+            } while (index < end);
             // A non-final region also spends an empty stored block (3 bits, padding, 4 bytes) to end on a byte boundary.
-            long fixedBits = (long)_outputCount * 8 + _bitCount + (Final ? 0 : 3 + 7 + 32);
-            if (fixedBits > StoredBits(end - start)) {
+            long codedBits = (long)_outputCount * 8 + _bitCount + (Final ? 0 : 3 + 7 + 32);
+            if (codedBits > StoredBits(end - start)) {
                 _outputCount = 0;
                 _bits = 0;
                 _bitCount = 0;
@@ -407,9 +417,8 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             _origin = origin + (uint)end;
             ref byte data = ref ArrayStart(_buffer);
             ref uint heads = ref ArrayStart(_heads);
-            for (int index = 0; index + MinimumMatch <= start; index++) {
-                uint prefix = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, index));
-                Unsafe.Add(ref heads, (int)((prefix * 0x9E37_79B1U) >> (32 - HashBits))) = origin + (uint)index;
+            for (int index = 0; index + HashedBytes <= start; index++) {
+                Unsafe.Add(ref heads, Hash(ref data, index)) = origin + (uint)index;
             }
             return origin;
         }
@@ -459,71 +468,118 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             }
         }
 
-        // A long-running loop per region; skip tiering so the first regions of a process also run optimized code.
+        /// <summary>Writes the block of the symbols just found with the smaller of its own and the fixed codes.</summary>
+        private void WriteBlock(int symbols, bool final) {
+            BlockCodes codes = _codes;
+            CodeTable table = codes.Build(symbols, out bool dynamic);
+            PutBits((final ? 1UL : 0UL) | (dynamic ? 0b100UL : 0b010UL), 3); // BFINAL, then BTYPE least-significant bit first
+            if (dynamic) {
+                foreach (uint item in codes.Header) PutBits(item & 0xFF_FFFF, (int)(item >> 24));
+            }
+            EncodeSymbols(codes.Symbols, symbols, table);
+            uint end = table.Literals[EndOfBlock];
+            PutBits(end & 0xFF_FFFF, (int)(end >> 24));
+        }
+
+        // Long-running loops per region; skip tiering so the first regions of a process also run optimized code.
+        /// <summary>Finds the literals and matches of one block from <paramref name="index"/> on and counts their symbols.</summary>
 #if NET8_0_OR_GREATER
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
 #endif
-        private void EncodeSymbols(int start, int end, uint origin) {
+        private int FindSymbols(ref int index, int end, uint origin) {
+            if (end > _buffer.Length || _codes.Symbols.Length < BlockSymbols) throw new InvalidOperationException("The deflate buffers are invalid.");
+            _codes.Reset();
             ref byte data = ref ArrayStart(_buffer);
             ref uint heads = ref ArrayStart(_heads);
-            ref uint literals = ref ArrayStart(FixedCodes.Literals);
-            ref uint lengths = ref ArrayStart(FixedCodes.Lengths);
-            ref uint nearDistances = ref ArrayStart(FixedCodes.NearDistances);
-            ref byte farSymbols = ref ArrayStart(FixedCodes.FarDistanceSymbols);
-            ref uint symbolCodes = ref ArrayStart(FixedCodes.DistanceSymbolCodes);
-            ref int symbolBases = ref ArrayStart(FixedCodes.DistanceBases);
+            ref uint symbols = ref ArrayStart(_codes.Symbols);
+            ref int literalCounts = ref ArrayStart(_codes.LiteralCounts);
+            ref int distanceCounts = ref ArrayStart(_codes.DistanceCounts);
+            ref byte lengthSymbols = ref ArrayStart(Symbols.LengthSymbols);
+            ref byte nearSymbols = ref ArrayStart(Symbols.NearDistanceSymbols);
+            ref byte farSymbols = ref ArrayStart(Symbols.FarDistanceSymbols);
+            int position = index;
+            int count = 0;
+            int lastMatchStart = end - HashedBytes;
+            while (position <= lastMatchStart && count < BlockSymbols) {
+                uint prefix = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, position));
+                ref uint head = ref Unsafe.Add(ref heads, Hash(ref data, position));
+                uint here = origin + (uint)position;
+                uint distance = here - head;
+                head = here;
+                if (distance - 1 < HistoryLength && distance <= (uint)position
+                    && Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, position - (int)distance)) == prefix) {
+                    int length = ExtendMatch(ref data, position - (int)distance, position, Math.Min(MaximumMatch, end - position));
+                    int offset = (int)distance - 1;
+                    Unsafe.Add(ref literalCounts, FirstLengthSymbol + Unsafe.Add(ref lengthSymbols, length))++;
+                    Unsafe.Add(ref distanceCounts, offset < 256 ? Unsafe.Add(ref nearSymbols, offset) : Unsafe.Add(ref farSymbols, offset >> 7))++;
+                    Unsafe.Add(ref symbols, count++) = ((uint)length << 16) | (uint)offset;
+                    // Two positions inside the match are enough for later matches to find it again.
+                    int second = position + 1, nextToLast = position + length - 2;
+                    if (nextToLast <= lastMatchStart) {
+                        Unsafe.Add(ref heads, Hash(ref data, second)) = origin + (uint)second;
+                        Unsafe.Add(ref heads, Hash(ref data, nextToLast)) = origin + (uint)nextToLast;
+                    }
+                    position += length;
+                } else {
+                    byte literal = (byte)prefix;
+                    Unsafe.Add(ref literalCounts, literal)++;
+                    Unsafe.Add(ref symbols, count++) = literal;
+                    position++;
+                }
+            }
+            for (; position < end && position > lastMatchStart && count < BlockSymbols; position++) {
+                byte literal = Unsafe.Add(ref data, position);
+                Unsafe.Add(ref literalCounts, literal)++;
+                Unsafe.Add(ref symbols, count++) = literal;
+            }
+            index = position;
+            return count;
+        }
+
+#if NET8_0_OR_GREATER
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+#endif
+        private void EncodeSymbols(uint[] found, int count, CodeTable table) {
             byte[] output = _output;
-            if (output.Length < OutputLength || end > _buffer.Length || (long)(end - start) * 9 / 8 + _outputCount + 64 > output.Length)
-                throw new InvalidOperationException("The deflate buffers are invalid.");
+            // No block is larger than the fixed codes make it, which is at most 9 bits for each byte it covers.
+            if (count > found.Length || output.Length < OutputLength) throw new InvalidOperationException("The deflate buffers are invalid.");
+            ref uint symbols = ref ArrayStart(found);
+            ref uint literals = ref ArrayStart(table.Literals);
+            ref uint lengths = ref ArrayStart(table.Lengths);
+            ref uint distances = ref ArrayStart(table.Distances);
+            ref int distanceBases = ref ArrayStart(Symbols.DistanceBases);
+            ref byte nearSymbols = ref ArrayStart(Symbols.NearDistanceSymbols);
+            ref byte farSymbols = ref ArrayStart(Symbols.FarDistanceSymbols);
             ref byte outputStart = ref ArrayStart(output);
             ulong bits = _bits;
             int bitCount = _bitCount;
             int written = _outputCount;
-            int index = start;
-            int lastMatchStart = end - MinimumMatch;
-            while (index <= lastMatchStart) {
-                uint prefix = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, index));
-                ref uint head = ref Unsafe.Add(ref heads, (int)((prefix * 0x9E37_79B1U) >> (32 - HashBits)));
-                uint here = origin + (uint)index;
-                uint distance = here - head;
-                head = here;
-                ulong code;
-                int codeBits;
-                if (distance - 1 < HistoryLength && distance <= (uint)index
-                    && Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, index - (int)distance)) == prefix) {
-                    int length = ExtendMatch(ref data, index - (int)distance, index, Math.Min(MaximumMatch, end - index));
-                    uint lengthCode = Unsafe.Add(ref lengths, length);
-                    int offset = (int)distance - 1;
-                    uint distanceCode;
-                    if (offset < 256) {
-                        distanceCode = Unsafe.Add(ref nearDistances, offset);
-                    } else {
-                        int symbol = Unsafe.Add(ref farSymbols, offset >> 7);
-                        distanceCode = Unsafe.Add(ref symbolCodes, symbol)
-                            + ((uint)((int)distance - Unsafe.Add(ref symbolBases, symbol)) << 5);
-                    }
-                    int lengthBits = (int)(lengthCode >> 24);
-                    code = (lengthCode & 0xFF_FFFF) | ((ulong)(distanceCode & 0xFF_FFFF) << lengthBits);
-                    codeBits = lengthBits + (int)(distanceCode >> 24);
-                    index += length;
+            // The header can leave up to 31 bits pending.
+            Unsafe.WriteUnaligned(ref Unsafe.Add(ref outputStart, written), bits);
+            written += bitCount >> 3;
+            bits >>= bitCount & ~7;
+            bitCount &= 7;
+            for (int index = 0; index < count; index++) {
+                uint symbol = Unsafe.Add(ref symbols, index);
+                if (symbol < 256) {
+                    uint literal = Unsafe.Add(ref literals, (int)symbol);
+                    bits |= (ulong)(literal & 0xFF_FFFF) << bitCount;
+                    bitCount += (int)(literal >> 24);
                 } else {
-                    uint literal = Unsafe.Add(ref literals, Unsafe.Add(ref data, index));
-                    code = literal & 0xFF_FFFF;
-                    codeBits = (int)(literal >> 24);
-                    index++;
+                    uint length = Unsafe.Add(ref lengths, (int)(symbol >> 16));
+                    int offset = (int)(symbol & 0xFFFF);
+                    int distanceSymbol = offset < 256 ? Unsafe.Add(ref nearSymbols, offset) : Unsafe.Add(ref farSymbols, offset >> 7);
+                    uint distance = Unsafe.Add(ref distances, distanceSymbol);
+                    ulong code = length & 0xFF_FFFF;
+                    int codeBits = (int)(length >> 24);
+                    code |= (ulong)(distance & 0xFFFF) << codeBits;
+                    codeBits += (int)(distance >> 16) & 0xFF;
+                    code |= (ulong)(uint)(offset + 1 - Unsafe.Add(ref distanceBases, distanceSymbol)) << codeBits;
+                    codeBits += (int)(distance >> 24);
+                    bits |= code << bitCount;
+                    bitCount += codeBits;
                 }
-                // Store eight bytes and keep fewer than eight bits pending: at most 7 + 31 bits are ever live.
-                bits |= code << bitCount;
-                bitCount += codeBits;
-                Unsafe.WriteUnaligned(ref Unsafe.Add(ref outputStart, written), bits);
-                written += bitCount >> 3;
-                bits >>= bitCount & ~7;
-                bitCount &= 7;
-            }
-            for (; index < end; index++) {
-                uint literal = Unsafe.Add(ref literals, Unsafe.Add(ref data, index));
-                bits |= (ulong)(literal & 0xFF_FFFF) << bitCount;
-                bitCount += (int)(literal >> 24);
+                // Store eight bytes and keep fewer than eight bits pending: at most 7 + 48 bits are ever live.
                 Unsafe.WriteUnaligned(ref Unsafe.Add(ref outputStart, written), bits);
                 written += bitCount >> 3;
                 bits >>= bitCount & ~7;
@@ -533,6 +589,11 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
             _bitCount = bitCount;
             _outputCount = written;
         }
+
+        /// <summary>The table slot of the seven bytes at <paramref name="index"/>.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int Hash(ref byte data, int index) =>
+            (int)(((Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref data, index)) << 8) * 0x9E37_79B1_85EB_CA87UL) >> (64 - HashBits));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int ExtendMatch(ref byte data, int earlier, int current, int limit) {
@@ -576,85 +637,322 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
         private readonly WeakReference<byte[]> _buffer = new(region.Buffer);
         private readonly WeakReference<byte[]> _output = new(region.Output);
         private readonly WeakReference<uint[]> _heads = new(region.Heads);
+        private readonly WeakReference<BlockCodes> _codes = new(region.Codes);
         // The match table still holds the old region's positions, so the next origin carries over with it.
         private readonly uint _origin = region.Origin;
 
         /// <returns>The arrays as a region, or null when a collection has reclaimed any of them.</returns>
         internal Region? TryGetRegion() =>
             _buffer.TryGetTarget(out byte[]? buffer) && _output.TryGetTarget(out byte[]? output) && _heads.TryGetTarget(out uint[]? heads)
-                ? new Region(buffer, output, heads) { Origin = _origin }
+            && _codes.TryGetTarget(out BlockCodes? codes)
+                ? new Region(buffer, output, heads, codes) { Origin = _origin }
                 : null;
     }
 
-    /// <summary>The fixed literal/length and distance codes of RFC 1951 section 3.2.6.</summary>
-    /// <remarks>Entries hold the Huffman code with its bits reversed for least-significant-bit-first output,
-    /// followed by any extra bits, in the low 24 bits; the high 8 bits hold the total bit count.</remarks>
-    private static class FixedCodes {
-        internal static readonly uint[] Literals = CreateLiterals();
-        /// <summary>Indexed by match length, 3 through 258.</summary>
-        internal static readonly uint[] Lengths = CreateLengths();
-        /// <summary>Base distance of each of the 30 distance symbols.</summary>
-        internal static readonly int[] DistanceBases = new int[30];
-        private static readonly byte[] DistanceExtraBits = new byte[30];
-        /// <summary>Reversed 5-bit symbol code with the symbol's total bit count; add (distance - base) &lt;&lt; 5.</summary>
-        internal static readonly uint[] DistanceSymbolCodes = new uint[30];
-        /// <summary>Complete code for distances 1-256, indexed by distance - 1.</summary>
-        internal static readonly uint[] NearDistances = new uint[256];
-        /// <summary>Symbol for distances above 256, indexed by (distance - 1) >> 7; those symbols have 7+ extra bits.</summary>
-        internal static readonly byte[] FarDistanceSymbols = CreateDistanceTables();
+    private const int EndOfBlock = 256;
+    private const int FirstLengthSymbol = 257;
+    private const int LiteralSymbols = 286;
+    // The fixed codes also number two length symbols that no block may use.
+    private const int FixedLiteralSymbols = 288;
+    private const int DistanceSymbols = 30;
 
-        private static byte[] CreateDistanceTables() {
-            int distanceBase = 1;
-            for (int symbol = 0; symbol < 30; symbol++) {
-                DistanceBases[symbol] = distanceBase;
-                DistanceExtraBits[symbol] = (byte)(symbol < 4 ? 0 : symbol / 2 - 1);
-                DistanceSymbolCodes[symbol] = Reverse((uint)symbol, 5) | ((uint)(5 + DistanceExtraBits[symbol]) << 24);
-                distanceBase += 1 << DistanceExtraBits[symbol];
-            }
-            var far = new byte[256];
-            for (int symbol = 0; symbol < 30; symbol++) {
-                int first = DistanceBases[symbol], last = first + (1 << DistanceExtraBits[symbol]) - 1;
-                for (int distance = first; distance <= last; distance++) {
-                    if (distance <= 256) NearDistances[distance - 1] = DistanceSymbolCodes[symbol] + ((uint)(distance - first) << 5);
-                    else far[(distance - 1) >> 7] = (byte)symbol;
-                }
-            }
-            return far;
-        }
+    /// <summary>The length and distance symbols of RFC 1951 section 3.2.5.</summary>
+    private static class Symbols {
+        /// <summary>Length symbol minus 257, indexed by match length, 3 through 258.</summary>
+        internal static readonly byte[] LengthSymbols = new byte[MaximumMatch + 1];
+        internal static readonly int[] LengthBases = new int[LiteralSymbols - FirstLengthSymbol];
+        internal static readonly byte[] LengthExtraBits = new byte[LiteralSymbols - FirstLengthSymbol];
+        internal static readonly int[] DistanceBases = new int[DistanceSymbols];
+        internal static readonly byte[] DistanceExtraBits = new byte[DistanceSymbols];
+        /// <summary>Symbol of distances 1 through 256, indexed by distance - 1.</summary>
+        internal static readonly byte[] NearDistanceSymbols = new byte[256];
+        /// <summary>Symbol of distances above 256, indexed by (distance - 1) >> 7; those symbols have 7+ extra bits.</summary>
+        internal static readonly byte[] FarDistanceSymbols = new byte[256];
 
-        private static uint[] CreateLiterals() {
-            var table = new uint[256];
-            for (int value = 0; value < 256; value++) table[value] = LiteralLengthCode(value, 0, 0);
-            return table;
-        }
-
-        private static uint[] CreateLengths() {
-            var table = new uint[MaximumMatch + 1];
-            int length = 3;
+        static Symbols() {
             // Symbols 257-284 cover four lengths per extra-bit size from 0 to 5 bits; 285 is exactly 258.
-            for (int symbol = 257; symbol <= 284; symbol++) {
-                int extraBits = symbol < 265 ? 0 : (symbol - 261) / 4;
-                for (int extra = 0; extra < 1 << extraBits && length < MaximumMatch; extra++, length++)
-                    table[length] = LiteralLengthCode(symbol, extra, extraBits);
+            int length = 3;
+            for (int symbol = 0; symbol < 28; symbol++) {
+                int extraBits = symbol < 8 ? 0 : symbol / 4 - 1;
+                LengthBases[symbol] = length;
+                LengthExtraBits[symbol] = (byte)extraBits;
+                for (int extra = 0; extra < 1 << extraBits; extra++, length++) LengthSymbols[length] = (byte)symbol;
             }
-            table[MaximumMatch] = LiteralLengthCode(285, 0, 0);
-            return table;
+            LengthBases[28] = MaximumMatch;
+            LengthSymbols[MaximumMatch] = 28;
+
+            int first = 1;
+            for (int symbol = 0; symbol < DistanceSymbols; symbol++) {
+                int extraBits = symbol < 4 ? 0 : symbol / 2 - 1;
+                DistanceBases[symbol] = first;
+                DistanceExtraBits[symbol] = (byte)extraBits;
+                int next = first + (1 << extraBits);
+                for (int distance = first; distance < next; distance++) {
+                    if (distance <= 256) NearDistanceSymbols[distance - 1] = (byte)symbol;
+                    else FarDistanceSymbols[(distance - 1) >> 7] = (byte)symbol;
+                }
+                first = next;
+            }
+        }
+    }
+
+    /// <summary>One set of Huffman codes, ready to write.</summary>
+    /// <remarks>Codes have their bits reversed for least-significant-bit-first output. A literal or length entry holds the
+    /// code and any extra bits in the low 24 bits and the total bit count above them. A distance entry holds the code in
+    /// the low 16 bits, then its bit count and the count of the extra bits that follow it, one byte each.</remarks>
+    private sealed class CodeTable {
+        internal static readonly CodeTable Fixed = CreateFixed();
+        internal readonly uint[] Literals = new uint[FixedLiteralSymbols];
+        /// <summary>Indexed by match length, 3 through 258.</summary>
+        internal readonly uint[] Lengths = new uint[MaximumMatch + 1];
+        internal readonly uint[] Distances = new uint[DistanceSymbols];
+
+        /// <summary>Assigns the codes that <paramref name="literalBits"/> and <paramref name="distanceBits"/> define.</summary>
+        internal void Assign(byte[] literalBits, byte[] distanceBits) {
+            AssignCodes(literalBits, literalBits.Length, Literals);
+            for (int symbol = 0; symbol < LiteralSymbols - FirstLengthSymbol; symbol++) {
+                uint code = Literals[FirstLengthSymbol + symbol];
+                int bits = (int)(code >> 24);
+                if (bits == 0) continue;
+                int extraBits = Symbols.LengthExtraBits[symbol];
+                int length = Symbols.LengthBases[symbol];
+                // Symbol 284 stops one short of its extra bits, because length 258 has a symbol of its own.
+                int last = Math.Min(length + (1 << extraBits), symbol == 28 ? MaximumMatch + 1 : MaximumMatch);
+                uint total = (uint)(bits + extraBits) << 24;
+                for (uint extra = 0; length < last; extra++, length++) Lengths[length] = (code & 0xFF_FFFF) | (extra << bits) | total;
+            }
+            AssignCodes(distanceBits, DistanceSymbols, Distances);
+            for (int symbol = 0; symbol < DistanceSymbols; symbol++) {
+                uint code = Distances[symbol];
+                Distances[symbol] = (code & 0xFFFF) | ((code >> 24) << 16) | ((uint)Symbols.DistanceExtraBits[symbol] << 24);
+            }
         }
 
-        private static uint LiteralLengthCode(int symbol, int extra, int extraBits) {
-            (uint code, int bits) = symbol switch {
-                < 144 => ((uint)(0x30 + symbol), 8),
-                < 256 => ((uint)(0x190 + symbol - 144), 9),
-                < 280 => ((uint)(symbol - 256), 7),
-                _ => ((uint)(0xC0 + symbol - 280), 8)
-            };
-            return (Reverse(code, bits) | ((uint)extra << bits)) | ((uint)(bits + extraBits) << 24);
+        /// <summary>Canonical codes of RFC 1951 section 3.2.2, reversed, with their bit counts in the top byte.</summary>
+        internal static void AssignCodes(byte[] bits, int count, uint[] codes) {
+            Span<int> next = stackalloc int[MaximumCodeBits + 2];
+            next.Clear();
+            for (int symbol = 0; symbol < count; symbol++) next[bits[symbol] + 1]++;
+            next[1] = 0; // symbols without a code
+            for (int length = 1; length <= MaximumCodeBits; length++) next[length] = (next[length] + next[length - 1]) << 1;
+            for (int symbol = 0; symbol < count; symbol++) {
+                int length = bits[symbol];
+                codes[symbol] = length == 0 ? 0 : Reverse((uint)next[length]++, length) | ((uint)length << 24);
+            }
         }
 
         private static uint Reverse(uint value, int bits) {
-            uint result = 0;
-            for (int bit = 0; bit < bits; bit++) result |= ((value >> bit) & 1) << (bits - 1 - bit);
-            return result;
+            value = ((value & 0x5555) << 1) | ((value >> 1) & 0x5555);
+            value = ((value & 0x3333) << 2) | ((value >> 2) & 0x3333);
+            value = ((value & 0x0F0F) << 4) | ((value >> 4) & 0x0F0F);
+            value = ((value & 0x00FF) << 8) | (value >> 8);
+            return value >> (16 - bits);
+        }
+
+        private static CodeTable CreateFixed() {
+            var table = new CodeTable();
+            var bits = new byte[FixedLiteralSymbols];
+            for (int symbol = 0; symbol < bits.Length; symbol++) bits[symbol] = symbol switch { < 144 => 8, < 256 => 9, < 280 => 7, _ => 8 };
+            var distanceBits = new byte[DistanceSymbols];
+            for (int symbol = 0; symbol < distanceBits.Length; symbol++) distanceBits[symbol] = 5;
+            table.Assign(bits, distanceBits);
+            return table;
+        }
+    }
+
+    private const int MaximumCodeBits = 15;
+
+    /// <summary>The symbols of one block, their counts, and the Huffman codes built from them.</summary>
+    private sealed class BlockCodes {
+        // Building codes for a handful of symbols costs more than the bytes it saves.
+        private const int MinimumSymbols = 128;
+        private const int LengthCodeSymbols = 19;
+        private const int MaximumLengthCodeBits = 7;
+        // The order in which a block header lists the code-length code (RFC 1951 section 3.2.7).
+        private static readonly byte[] LengthCodeOrder = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
+        private readonly byte[] _literalBits = new byte[LiteralSymbols];
+        private readonly byte[] _distanceBits = new byte[DistanceSymbols];
+        private readonly byte[] _lengthCodeBits = new byte[LengthCodeSymbols];
+        private readonly int[] _lengthCodeCounts = new int[LengthCodeSymbols];
+        private readonly uint[] _lengthCodes = new uint[LengthCodeSymbols];
+        // Run-length coded bit counts: the symbol, with its extra bits in the high half.
+        private readonly uint[] _runs = new uint[LiteralSymbols + DistanceSymbols];
+        private readonly uint[] _header = new uint[LiteralSymbols + DistanceSymbols + LengthCodeSymbols + 3];
+        private readonly ulong[] _order = new ulong[LiteralSymbols];
+        private readonly int[] _nodes = new int[LiteralSymbols * 2];
+        private readonly CodeTable _table = new();
+        private int _headerCount;
+        private int _used;
+
+        /// <summary>Literals as their byte value; matches as the length in the high half and the distance - 1 below it.</summary>
+        internal uint[] Symbols { get; } = new uint[BlockSymbols];
+        internal int[] LiteralCounts { get; } = new int[LiteralSymbols];
+        internal int[] DistanceCounts { get; } = new int[DistanceSymbols];
+
+        /// <summary>The header of the codes just built, as bits with their count in the top byte.</summary>
+        internal ReadOnlySpan<uint> Header => _header.AsSpan(0, _headerCount);
+
+        internal void Reset() {
+            Array.Clear(LiteralCounts, 0, LiteralCounts.Length);
+            Array.Clear(DistanceCounts, 0, DistanceCounts.Length);
+        }
+
+        /// <summary>Clears the caller's data.</summary>
+        internal void Clear() {
+            Array.Clear(Symbols, 0, _used);
+            _used = 0;
+            Reset();
+        }
+
+        /// <summary>Returns the codes that make the counted block smallest.</summary>
+        internal CodeTable Build(int symbols, out bool dynamic) {
+            _used = Math.Max(_used, symbols);
+            dynamic = false;
+            if (symbols < MinimumSymbols) return CodeTable.Fixed;
+            LiteralCounts[EndOfBlock] = 1;
+            AssignBits(LiteralCounts, LiteralSymbols, MaximumCodeBits, _literalBits);
+            AssignBits(DistanceCounts, DistanceSymbols, MaximumCodeBits, _distanceBits);
+            long own = BuildHeader();
+            long fixedBits = 0;
+            // Extra bits cost the same under either set of codes.
+            for (int symbol = 0; symbol < LiteralSymbols; symbol++) {
+                long count = LiteralCounts[symbol];
+                own += count * _literalBits[symbol];
+                fixedBits += count * (CodeTable.Fixed.Literals[symbol] >> 24);
+            }
+            for (int symbol = 0; symbol < DistanceSymbols; symbol++) {
+                long count = DistanceCounts[symbol];
+                own += count * _distanceBits[symbol];
+                fixedBits += count * 5;
+            }
+            if (own >= fixedBits) return CodeTable.Fixed;
+            _table.Assign(_literalBits, _distanceBits);
+            dynamic = true;
+            return _table;
+        }
+
+        /// <summary>Writes the code description of RFC 1951 section 3.2.7 and returns its size in bits.</summary>
+        private long BuildHeader() {
+            int literals = LiteralSymbols, distances = DistanceSymbols;
+            while (literals > FirstLengthSymbol && _literalBits[literals - 1] == 0) literals--;
+            while (distances > 1 && _distanceBits[distances - 1] == 0) distances--;
+            Array.Clear(_lengthCodeCounts, 0, _lengthCodeCounts.Length);
+            int runs = 0;
+            int total = literals + distances;
+            for (int index = 0; index < total;) {
+                byte bits = BitsAt(index);
+                int run = 1;
+                while (index + run < total && BitsAt(index + run) == bits) run++;
+                index += run;
+                if (bits == 0) {
+                    while (run >= 3) {
+                        int zeros = Math.Min(run, 138);
+                        runs = zeros <= 10 ? AddRun(runs, 17, zeros - 3) : AddRun(runs, 18, zeros - 11);
+                        run -= zeros;
+                    }
+                } else {
+                    runs = AddRun(runs, bits, 0);
+                    run--;
+                    while (run >= 3) {
+                        int repeats = Math.Min(run, 6);
+                        runs = AddRun(runs, 16, repeats - 3);
+                        run -= repeats;
+                    }
+                }
+                while (run-- > 0) runs = AddRun(runs, bits, 0);
+            }
+            AssignBits(_lengthCodeCounts, LengthCodeSymbols, MaximumLengthCodeBits, _lengthCodeBits);
+            CodeTable.AssignCodes(_lengthCodeBits, LengthCodeSymbols, _lengthCodes);
+            int listed = LengthCodeSymbols;
+            while (listed > 4 && _lengthCodeBits[LengthCodeOrder[listed - 1]] == 0) listed--;
+
+            _headerCount = 0;
+            long size = AddHeader((uint)(literals - 257), 5) + AddHeader((uint)(distances - 1), 5) + AddHeader((uint)(listed - 4), 4);
+            for (int index = 0; index < listed; index++) size += AddHeader(_lengthCodeBits[LengthCodeOrder[index]], 3);
+            for (int index = 0; index < runs; index++) {
+                uint run = _runs[index];
+                int symbol = (int)(run & 0xFFFF);
+                uint code = _lengthCodes[symbol];
+                int bits = (int)(code >> 24);
+                int extraBits = symbol switch { 16 => 2, 17 => 3, 18 => 7, _ => 0 };
+                size += AddHeader((code & 0xFF_FFFF) | ((run >> 16) << bits), bits + extraBits);
+            }
+            return size;
+
+            byte BitsAt(int index) => index < literals ? _literalBits[index] : _distanceBits[index - literals];
+        }
+
+        private int AddRun(int count, int symbol, int extra) {
+            _lengthCodeCounts[symbol]++;
+            _runs[count] = (uint)symbol | ((uint)extra << 16);
+            return count + 1;
+        }
+
+        private int AddHeader(uint value, int bits) {
+            _header[_headerCount++] = value | ((uint)bits << 24);
+            return bits;
+        }
+
+        /// <summary>Gives every counted symbol its Huffman code length, none longer than <paramref name="limit"/>.</summary>
+        private void AssignBits(int[] counts, int count, int limit, byte[] bits) {
+            Array.Clear(bits, 0, count);
+            int used = 0;
+            for (int symbol = 0; symbol < count; symbol++) {
+                if (counts[symbol] != 0) _order[used++] = ((ulong)(uint)counts[symbol] << 16) | (uint)symbol;
+            }
+            if (used < 2) {
+                // A block without matches, or with one distance, still describes two codes; some decoders require a complete set.
+                int symbol = used == 0 ? 0 : (int)(_order[0] & 0xFFFF);
+                bits[symbol] = 1;
+                bits[symbol == 0 ? 1 : 0] = 1;
+                return;
+            }
+            Array.Sort(_order, 0, used);
+
+            // Join the two lightest nodes until one remains. New nodes come out in rising weight, so the lightest is
+            // always at the front of the leaves or of the nodes. Leaves are 0 to used - 1, joined nodes follow them;
+            // each entry first holds a joined node's weight and then the parent's index.
+            int[] nodes = _nodes;
+            int leaf = 0, joined = used, root = 2 * used - 2;
+            Span<int> parents = stackalloc int[used];
+            for (int node = used; node <= root; node++) {
+                int weight = 0;
+                for (int side = 0; side < 2; side++) {
+                    if (joined >= node || leaf < used && (int)(_order[leaf] >> 16) <= nodes[joined]) {
+                        weight += (int)(_order[leaf] >> 16);
+                        parents[leaf++] = node;
+                    } else {
+                        weight += nodes[joined];
+                        nodes[joined++] = node;
+                    }
+                }
+                nodes[node] = weight;
+            }
+
+            // Parents have higher indexes, so one pass down from the root turns parents into depths.
+            Span<int> lengths = stackalloc int[MaximumCodeBits + 1];
+            lengths.Clear();
+            nodes[root] = 0;
+            for (int node = root - 1; node >= used; node--) nodes[node] = nodes[nodes[node]] + 1;
+            for (int symbol = 0; symbol < used; symbol++) lengths[Math.Min(nodes[parents[symbol]] + 1, limit)]++;
+
+            // Shortening codes to the limit overfills the code space. Moving one shorter code a level down makes room
+            // for two of its length, one of which a code at the limit takes, and frees one unit each time.
+            int excess = -(1 << limit);
+            for (int length = 1; length <= limit; length++) excess += lengths[length] << (limit - length);
+            for (; excess > 0; excess--) {
+                int length = limit - 1;
+                while (lengths[length] == 0) length--;
+                lengths[length]--;
+                lengths[length + 1] += 2;
+                lengths[limit]--;
+            }
+
+            // The rarest symbols take the longest codes.
+            int next = 0;
+            for (int length = limit; length > 0; length--) {
+                for (int remaining = lengths[length]; remaining > 0; remaining--) bits[(int)(_order[next++] & 0xFFFF)] = (byte)length;
+            }
         }
     }
 }

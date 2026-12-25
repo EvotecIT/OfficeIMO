@@ -7,7 +7,7 @@ internal static class EmailAuthenticationAnalyzer {
     internal static async Task<EmailAuthenticationSummary> AnalyzeAsync(EmailDocument document, string? fromDomain,
         EmailExplanationOptions options, EmailFindingCollector findings, CancellationToken cancellationToken) {
         List<EmailAuthenticationClaim> claims = ReadClaims(document, options, findings);
-        ReportFailingClaims(claims, findings);
+        ReportFailingClaims(claims, fromDomain, findings);
 
         if (options.KeyResolver == null || options.SignatureVerifier == null) {
             findings.Gap(Area, "No signature was verified here because no key resolver and signature verifier were supplied.");
@@ -56,18 +56,40 @@ internal static class EmailAuthenticationAnalyzer {
         return claims;
     }
 
-    private static void ReportFailingClaims(List<EmailAuthenticationClaim> claims, EmailFindingCollector findings) {
-        foreach (EmailAuthenticationClaim claim in claims) {
-            foreach (EmailAuthenticationClaimResult result in claim.Results) {
-                if (result.Result is not ("fail" or "softfail" or "hardfail")) continue;
-                findings.Warning("EMAIL_AUTH_CLAIM_FAILED", Area, EmailFindingBasis.HeaderClaim,
-                    "A header field states that the " + EmailFindingCollector.Clean(result.Method.ToUpperInvariant()) +
-                    " check failed at another server. This was not checked here.",
-                    Location(claim.HeaderIndex), ("header", claim.HeaderName), ("server", claim.AuthenticationServer),
-                    ("result", result.Method + "=" + result.Result), ("reason", result.Reason == null ? null : EmailLinkTarget.Redact(result.Reason)),
-                    ("domain", FindDomain(result)));
-            }
+    // A forwarder that resends a message fails SPF, and often one of its signatures, while DMARC still passes.
+    private static void ReportFailingClaims(List<EmailAuthenticationClaim> claims, string? fromDomain, EmailFindingCollector findings) {
+        // The same server states the same result in Authentication-Results and in ARC-Authentication-Results.
+        var failures = claims
+            .SelectMany(claim => claim.Results.Where(result => result.Result is "fail" or "softfail" or "hardfail")
+                .Select(result => (Claim: claim, Result: result, Domain: FindDomain(result))))
+            .GroupBy(item => (Server: item.Claim.AuthenticationServer?.ToLowerInvariant(), item.Result.Method, item.Result.Result,
+                Domain: item.Domain?.ToLowerInvariant()));
+        foreach (var group in failures) {
+            (EmailAuthenticationClaim claim, EmailAuthenticationClaimResult result, string? domain) = group.First();
+            bool dmarcPassed = result.Method is "spf" or "dkim" && group.All(item => PassedDmarc(claims, item.Claim, fromDomain));
+            findings.Add("EMAIL_AUTH_CLAIM_FAILED", Area,
+                dmarcPassed ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, EmailFindingBasis.HeaderClaim,
+                "A header field states that the " + EmailFindingCollector.Clean(result.Method.ToUpperInvariant()) +
+                (dmarcPassed
+                    ? " check failed at another server, which also states that DMARC passed. This was not checked here."
+                    : " check failed at another server. This was not checked here."),
+                Location(claim.HeaderIndex), ("header", claim.HeaderName), ("server", claim.AuthenticationServer),
+                ("result", result.Method + "=" + result.Result), ("reason", result.Reason == null ? null : EmailLinkTarget.Redact(result.Reason)),
+                ("domain", domain), ("occurrences", group.Count().ToString(CultureInfo.InvariantCulture)));
         }
+    }
+
+    /// <summary>True when the server of a claim states that DMARC passed for the author's domain and nowhere that it failed.</summary>
+    private static bool PassedDmarc(List<EmailAuthenticationClaim> claims, EmailAuthenticationClaim claim, string? fromDomain) {
+        EmailAuthenticationClaimResult[] dmarc = claims
+            .Where(other => other == claim || claim.AuthenticationServer != null &&
+                string.Equals(other.AuthenticationServer, claim.AuthenticationServer, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(other => other.Results).Where(result => result.Method == "dmarc").ToArray();
+        return dmarc.Length > 0 && dmarc.All(result => {
+            string? domain = result.Properties.FirstOrDefault(property => property.Name == "header.from")?.Value;
+            return result.Result == "pass" && (domain == null || fromDomain != null &&
+                EmailHost.AreRelated(EmailHost.Normalize(domain.Substring(domain.LastIndexOf('@') + 1)), fromDomain));
+        });
     }
 
     private static void ReportDkim(EmailDkimVerificationResult dkim, string? fromDomain, EmailFindingCollector findings) {
@@ -129,6 +151,8 @@ internal static class EmailAuthenticationAnalyzer {
 
     // A forwarder can change a message after an honest check, so a conflict is evidence, not proof of a forged field.
     private static void ReportConflicts(List<EmailAuthenticationClaim> claims, EmailDkimVerificationResult dkim, EmailFindingCollector findings) {
+        // Authentication-Results and ARC-Authentication-Results of one server repeat the same statement.
+        var reported = new HashSet<(string?, string)>();
         foreach (EmailAuthenticationClaim claim in claims) {
             foreach (EmailAuthenticationClaimResult result in claim.Results) {
                 if (result.Method != "dkim" || result.Result != "pass") continue;
@@ -142,7 +166,7 @@ internal static class EmailAuthenticationAnalyzer {
                 bool contradicted = same.Length == 0
                     ? dkim.Diagnostics.All(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information)
                     : same.All(signature => signature.Result == EmailDkimResult.Fail);
-                if (!contradicted) continue;
+                if (!contradicted || !reported.Add((claim.AuthenticationServer?.ToLowerInvariant(), host))) continue;
                 findings.Warning("EMAIL_AUTH_CLAIM_CONFLICT", Area, EmailFindingBasis.VerifiedHere,
                     same.Length == 0
                         ? "A header field states that a DKIM signature passed, but the message has no signature from that domain."

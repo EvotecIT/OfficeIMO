@@ -98,4 +98,8 @@ public sealed class EmailHtmlHiddenText {
 
     /// <summary>True when the text reads like instructions to a program or an assistant.</summary>
     public bool IsInstructionLike { get; }
+
+    // The whole hidden text, set by OfficeIMO.Email.Html when the detector's answer can be repeated on it. Text is a
+    // preview for display, which cannot be read back without doubt.
+    internal string? FullText { get; set; }
 }

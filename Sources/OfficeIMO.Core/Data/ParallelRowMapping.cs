@@ -117,6 +117,8 @@ public static partial class ParallelRowMappingExtensions {
     /// uses the ordinary sequential <see cref="DataReaderMappingExtensions.RowsAs{T}(DbDataReader)"/> path.
     /// Readers that expose provider-owned object or other mutable field types also use the sequential
     /// path because those values cannot be copied safely across worker boundaries.
+    /// Rows whose columns already have the type of their properties may be built on the calling thread too, because
+    /// copying them to a worker costs more; use the overload with a factory to run your own work for each row in parallel.
     /// </remarks>
     public static IEnumerable<T> RowsAsParallel<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
@@ -197,6 +199,9 @@ public static partial class ParallelRowMappingExtensions {
         Func<DbDataReader, bool>? includeRow = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true }
             ? plan.HasMappedValue : null;
 
+        // Workers would only set properties, which costs less than handing them a copy of the row.
+        bool mapsDirectly = typeConverter is null && plan.ColumnsMatchProperties(reader);
+
         if (reader is IDataReaderParallelBatchSource batchSource &&
             (batchSource.CanReadParallelBatches ||
              batchSource is IDataReaderTypedParallelBatchSource { CanReadTypedParallelBatches: true })) {
@@ -206,7 +211,7 @@ public static partial class ParallelRowMappingExtensions {
                          options.GetBatchSize(batchSource.PreferredParallelBatchSize),
                          degreeOfParallelism,
                          static batchReader => batchReader.RowsAs<T>(),
-                         () => RowSnapshotSchema.ReaderHasOnlyIndependentFieldTypes(reader)
+                         () => !mapsDirectly && RowSnapshotSchema.ReaderHasOnlyIndependentFieldTypes(reader)
                              ? EnumerateBatches(
                              reader,
                              genericBatchSize,
@@ -223,7 +228,7 @@ public static partial class ParallelRowMappingExtensions {
             yield break;
         }
 
-        if (!RowSnapshotSchema.ReaderHasOnlyIndependentFieldTypes(reader)) {
+        if (mapsDirectly || !RowSnapshotSchema.ReaderHasOnlyIndependentFieldTypes(reader)) {
             foreach (T row in EnumerateSequential(reader.RowsAs<T>(), cancellationToken)) {
                 yield return row;
             }

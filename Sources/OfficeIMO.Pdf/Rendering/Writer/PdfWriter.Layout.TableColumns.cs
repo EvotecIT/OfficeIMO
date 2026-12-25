@@ -218,6 +218,8 @@ internal static partial class PdfWriter {
     }
 
     private static TableColumnLayout ResolveTableColumnLayout(TableBlock table, PdfCreateOptions options, PdfTableStyle style, int columns, double frameWidth, double fontSize, int headerRowCount, int footerStartRowIndex) {
+        if (style.AutomaticColumnFit is { } automaticFit)
+            return ResolveAutomaticColumnFit(table, options, style, automaticFit, columns, frameWidth, fontSize, headerRowCount, footerStartRowIndex);
         AutoFitTableMeasurements? autoFit = style.AutoFitColumns
             ? MeasureAutoFitTableColumns(table, options, style, fontSize, headerRowCount, footerStartRowIndex)
             : null;

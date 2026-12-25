@@ -63,13 +63,35 @@ internal static partial class PdfWriter {
 
         private PictureAnchorPlacement ResolvePictureAnchor(PdfCanvasAnchoredImageItem item, double lineTop, double spaceAbove) {
             PdfAnchoredImagePosition position = item.Position;
-            double x = position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
+            (double left, double down, double width, double height) = GetAnchoredItemBox(item);
+            double x = left + position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
             double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
-            // Word keeps a body picture that text wraps around from rising above the page with its paragraph.
-            if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null)
+            top -= down;
+            // Word keeps a body picture that text wraps around from rising above the page with its paragraph or passing its sides.
+            if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null) {
                 top = Math.Min(top, currentOpts.PageHeight.ToPoints());
+                x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
+            }
             return new PictureAnchorPlacement(GetPictureAnchorKey(item), PicturePage,
-                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, item.Width, item.Height, item.Exclusion);
+                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion);
+        }
+
+        private readonly Dictionary<PdfCanvasFlowItem, (double Left, double Down, double Width, double Height)> fittedContentBoxes = new();
+
+        /// <summary>
+        /// A wrapped box that resizes to its text is as tall as that text, and as wide as its longest line when it does not wrap
+        /// it, which can move its left and upper sides; anything else keeps its stored size.
+        /// </summary>
+        private (double Left, double Down, double Width, double Height) GetAnchoredItemBox(PdfCanvasAnchoredImageItem item) {
+            if (item.Exclusion == null || item.FittedContent is not { } content) return (0D, 0D, item.Width, item.Height);
+            if (!fittedContentBoxes.TryGetValue(content, out (double Left, double Down, double Width, double Height) box)) {
+                PdfCanvasFlowItem fitted = FitUnwrappedWidth(content);
+                box = MeasureCanvasFlow(fitted, currentOpts.DefaultFontSize.ToPoints()) is { } measured
+                    ? (fitted.ClipX, fitted.FitOffset(measured), fitted.ClipWidth, fitted.FitHeight(measured))
+                    : (fitted.ClipX, 0D, fitted.ClipWidth, item.Height);
+                fittedContentBoxes.Add(content, box);
+            }
+            return box;
         }
 
         private static bool HasParagraphPictures(PdfParagraphStyle? style) =>
@@ -156,7 +178,9 @@ internal static partial class PdfWriter {
                 pictureAnchors.Working[placement.Key] = placement;
                 pictureAnchors.Observed[placement.Key] = placement;
             }
-            OfficeTransform translation = OfficeTransform.Translate(placement.X, currentOpts.PageHeight.ToPoints() - placement.Top);
+            // The content moves itself to its fitted place.
+            (double left, double down, _, _) = GetAnchoredItemBox(item);
+            OfficeTransform translation = OfficeTransform.Translate(placement.X - left, currentOpts.PageHeight.ToPoints() - placement.Top - down);
             if (item.Content.Items.Count == 1 && item.Content.Items[0] is PdfCanvasBehindTextItem behind) {
                 // Deferred paint must capture the translation together with the image token.
                 // Capturing only the inner image would leave its source coordinates at (0,0).
@@ -188,7 +212,7 @@ internal static partial class PdfWriter {
                 rowLayout => WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize,
                     ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth,
                     textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(style), currentOpts,
-                    style?.TabStops.ToArray(), lineSpacing: style?.LayoutLineSpacing,
+                    GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing,
                     textWhitespaceMode: style?.TextWhitespaceMode,
                     wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment),
                     rowLayout: rowLayout, cancellationToken: cancellationToken));

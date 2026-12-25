@@ -370,7 +370,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (alignment == "end") return rightToLeft ? 0D : remaining;
         if (alignment == "center") return remaining / 2D;
         if (alignment == "stretch" || alignment == "flex-start") return reverse != rightToLeft ? remaining : 0D;
-        if (alignment == "start") return rightToLeft ? remaining : 0D;
+        // A column has no baseline across its items, so baseline alignment starts at the edge.
+        if (alignment == "start" || alignment == "baseline") return rightToLeft ? remaining : 0D;
         ReportUnsupportedFlexValue(item, "align-self=" + alignment);
         return 0D;
     }

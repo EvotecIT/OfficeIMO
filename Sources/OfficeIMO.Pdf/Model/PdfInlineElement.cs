@@ -63,6 +63,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal bool ClipToParagraphFragment { get; init; }
     /// <summary>The readable text of an equation this drawing sets: it is what extraction returns, and tags the drawing as a formula.</summary>
     internal string? EquationText { get; init; }
+    /// <summary>The character a drawing stands for in the text. It is written with the drawing as invisible, searchable text.</summary>
+    internal string? SearchableText { get; init; }
     /// <summary>The whole equation this drawing is a part of; parts set in turn are tagged as one formula.</summary>
     internal PdfInlineEquation? EquationSource { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
@@ -87,6 +89,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
         EquationText = source.EquationText;
+        SearchableText = source.SearchableText;
         EquationSource = source.EquationSource;
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
@@ -106,6 +109,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
         EquationText = source.EquationText;
+        SearchableText = source.SearchableText;
         EquationSource = source.EquationSource;
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
@@ -197,6 +201,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
             AllowFrameOverflow = AllowFrameOverflow,
             ClipToParagraphFragment = ClipToParagraphFragment,
             EquationText = EquationText,
+            SearchableText = SearchableText,
             EquationSource = EquationSource,
             HangingSpace = HangingSpace * scale,
             SpaceAbove = SpaceAbove * scale,

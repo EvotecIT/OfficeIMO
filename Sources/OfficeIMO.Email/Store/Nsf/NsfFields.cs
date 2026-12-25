@@ -49,6 +49,16 @@ internal sealed class NsfFields {
         }
     }
 
+    /// <summary>True when a value holds an internet header field. Reports a value whose type cannot be read as damaged.</summary>
+    internal bool IsHeader(NsfNote.NsfItemEntry item) {
+        try {
+            return _note.ReadType(item, _cancellationToken) == NsfItemType.Rfc822Text;
+        } catch (InvalidDataException) {
+            ReportDamagedValue();
+            return false;
+        }
+    }
+
     /// <summary>First non-empty text of a field.</summary>
     internal string? Text(string name) {
         string? value = Texts(name).FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));

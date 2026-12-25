@@ -868,15 +868,23 @@ The result serializes with `System.Text.Json`.
 | Codes | What they report |
 | --- | --- |
 | `EMAIL_DELIVERY_NO_PATH`, `EMAIL_DELIVERY_DATE_MISSING`, `EMAIL_DELIVERY_DATE_INVALID`, `EMAIL_DELIVERY_DATE_ORDER`, `EMAIL_DELIVERY_SLOW_HOP` | Missing path, unreadable or contradicting dates, and hops slower than `SlowHopThreshold` |
-| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere |
+| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere; information for SPF and DKIM when every DMARC statement of the same server is a pass that names no domain but the author's. Equal statements are one finding |
 | `EMAIL_AUTH_DKIM_NONE`, `EMAIL_AUTH_DKIM_PASSED`, `EMAIL_AUTH_DKIM_FAILED`, `EMAIL_AUTH_DKIM_NOT_VERIFIED`, `EMAIL_AUTH_DKIM_PARTIAL_BODY`, `EMAIL_AUTH_DKIM_OTHER_DOMAIN` | DKIM signatures checked here, and whether they belong to the author's domain |
 | `EMAIL_AUTH_ARC_PASSED`, `EMAIL_AUTH_ARC_FAILED`, `EMAIL_AUTH_ARC_NOT_VERIFIED`, `EMAIL_AUTH_CLAIM_CONFLICT` | ARC chain checked here, and header fields that contradict the DKIM result |
 | `EMAIL_SENDER_FROM_MISSING`, `EMAIL_SENDER_MULTIPLE_FROM`, `EMAIL_SENDER_REPLY_TO_DIFFERS`, `EMAIL_SENDER_SENDER_DIFFERS`, `EMAIL_SENDER_RETURN_PATH_DIFFERS`, `EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS` | Sender fields that disagree, and display names that contain another address |
 | `EMAIL_SENDER_HOST_MIXED_SCRIPT`, `EMAIL_SENDER_HOST_INTERNATIONAL`, `EMAIL_LINK_HOST_MIXED_SCRIPT`, `EMAIL_LINK_HOST_INTERNATIONAL` | Host names that mix alphabets or use international characters |
-| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address, or that have a user name before the host |
+| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address (information for private network addresses), or that have a user name before the host. Microsoft Safe Links and Proofpoint URL Defense links are decoded offline and judged by their destination; when one cannot be decoded, the coverage says so |
 | `EMAIL_HTML_HIDDEN_TEXT` | Text a reader does not see; a warning when it reads like instructions to a program or an assistant |
 | `EMAIL_ATTACHMENT_EXTENSION_MISMATCH`, `EMAIL_ATTACHMENT_TYPE_MISMATCH`, `EMAIL_ATTACHMENT_DOUBLE_EXTENSION`, `EMAIL_ATTACHMENT_EXECUTABLE`, `EMAIL_ATTACHMENT_MACRO_CAPABLE`, `EMAIL_ATTACHMENT_HAS_MACROS` | Attachments whose content, name and declared type disagree, and files that can run code |
 | `EMAIL_REPORT_DELIVERY_STATUS`, `EMAIL_REPORT_DISPOSITION`, `EMAIL_REPORT_FEEDBACK` | The message is a delivery report, a read receipt or an abuse report |
+
+A mailing list that replaces the author in `From` lowers the reply finding to information when the list fields name the
+`From` address as the list; the display name finding also needs ` via ` in the name, or the named address in `Reply-To`,
+`X-Original-From` or `X-Original-Sender`. Senders can write those fields, so the findings stay listed. A `.com` name,
+common for attached messages named after their subject, counts as a program unless the content has no recognized format,
+is read completely within the limit as UTF-8 or ASCII text and no document extension precedes it, as in `invoice.pdf.com`.
+Every other program extension counts whatever type the message declares. A script saved as `.txt`, `.md` or `.log` with no
+executable declared type is a text file.
 
 Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target
 differ, and mail services send with their own return path. Content is recognized by its signature for common document,
@@ -898,7 +906,10 @@ if (EmailReport.TryRead(message, out EmailReport? report) && report!.DeliverySta
 
 `Disposition` and `Feedback` hold the other two kinds, and `OriginalHeaders` the headers of the message the report is
 about when it includes them. Each report also keeps all its fields in order, including extensions. Reports are as easy to
-forge as any other message. Outlook's own non-delivery items, which hold MAPI properties instead of a report part, are not read.
+forge as any other message.
+
+Some Exim bounces have no report part. An automatically sent message with an `X-Failed-Recipients` field is read as a
+delivery status with `Source` set to `Header`: it names the failed recipients, without status or diagnostic code. Outlook's own non-delivery items, which hold MAPI properties instead of a report part, are not read.
 
 ## OpenPGP
 
@@ -1165,7 +1176,7 @@ export reports an omitted arrival time or loss of sub-second EMLX precision.
 
 ### HCL Notes and Domino NSF
 
-Read the mail of a local Notes or Domino database without Notes installed. All messages are in one folder, and the
+Read the mail of a local Notes or Domino database without Notes installed. The Notes folders are store folders, and the
 usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
 
 ```csharp
@@ -1185,12 +1196,22 @@ Internet mail is rebuilt from its stored header fields and MIME parts. Notes ric
 HTML with character styles, lists, tables, web links and pictures. Attachments are returned with their original
 bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
 
+A Notes message can be in several folders. It is listed once, so that an export has it once: in the trash or junk
+folder, otherwise in the first folder of the user by name, otherwise in the inbox if it is there.
+`Document.Properties["Nsf:Folders"]` has the paths of all its folders as a `string[]`. Notes keeps no list for sent mail
+and drafts, so those are recognised by their fields, as the Notes views do. A message that is in no folder and is neither
+sent mail nor a draft is listed in a folder with the name of the database. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
+
 The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
-14.5. Other versions and encrypted databases are refused with an error that says why. Folders, the read state,
-calendar entries and contacts are not read. Encrypted messages, attachments with LZ1 compression and attachments kept
-outside the database are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows
-that it is incomplete. See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md)
-for what has been verified.
+14.5. It also reads the optional versions 53 and 55, which were checked only on application databases, not on mail;
+a diagnostic says so. Other versions and encrypted databases are refused with an error that says why. The read state,
+calendar entries and contacts are not read. Encrypted messages, attachments kept outside the database and messages
+whose text is only in a form stored with them are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's
+`ContentAvailability` shows that it is incomplete. See the [support
+matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for what has been
+verified. The inbox and one LZ1 attachment were checked on databases made by Notes and Domino. Messages in several
+folders, in folders of the user and in the sent, draft, junk and trash folders were checked only on generated
+databases.
 
 ### Recovering damaged DBX and OLM files
 

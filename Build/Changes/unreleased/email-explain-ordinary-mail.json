@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4821,
+  "packages": ["OfficeIMO.Email", "OfficeIMO.Email.Html"],
+  "description": "`EmailExplainer` no longer warns about ordinary mail: attached messages and text files whose name ends in a domain such as `.com`, scripts saved as text files, links rewritten by Microsoft Safe Links or Proofpoint URL Defense, a missing space after a full stop, mailing lists that replace the author, SPF or DKIM failures next to a DMARC pass at the same server, password-reset preview text and links to private network addresses. It reports incomplete link coverage when the hidden text search stops early, and `EmailReport.TryRead` reads Exim bounces that name failed recipients only in `X-Failed-Recipients`."
+}

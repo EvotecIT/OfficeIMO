@@ -6,7 +6,8 @@ public static partial class WordPdfConverterExtensions {
     internal static bool IsSectionMarkOnly(OfficeXmlNode paragraph) =>
         paragraph.WChild("pPr").WChild("sectPr").Exists &&
         paragraph.Elements().All(element => element.IsW("pPr") || element.IsW("bookmarkStart") ||
-            element.IsW("bookmarkEnd") || element.IsW("proofErr"));
+            element.IsW("bookmarkEnd") || element.IsW("proofErr") ||
+            element.IsW("r") && element.Elements().All(child => child.IsW("rPr") || child.IsW("lastRenderedPageBreak")));
 
     /// <summary>Retains the paragraph line of an otherwise empty authored section.</summary>
     private static bool TryRenderNativeEmptySectionMark(INativePdfFlow flow, WordSection section,

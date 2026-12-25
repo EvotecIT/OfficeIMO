@@ -126,6 +126,14 @@ namespace OfficeIMO.Word.Pdf {
         private static int GetNativeTableRowStartColumn(TableLayout layout, int rowIndex) =>
             Math.Max(0, layout.GetRowStartColumn(rowIndex));
 
+        /// <summary>The column after the last cell of a row, which can lie before the end of the table.</summary>
+        private static int GetNativeTableRowEndColumn(TableLayout layout, int rowIndex) {
+            int column = GetNativeTableRowStartColumn(layout, rowIndex);
+            foreach (WordTableCell cell in layout.Rows[rowIndex])
+                if (!IsNativeHorizontalMergeContinuation(cell)) column += GetNativeCellColumnSpan(cell);
+            return column;
+        }
+
         private static int GetNativeTableRowTrailingColumnCount(TableLayout layout, int rowIndex) =>
             Math.Max(0, layout.GetRowTrailingColumnCount(rowIndex));
 
@@ -270,6 +278,10 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                // "Ignore the end of the cell in the row height": an empty last paragraph takes no room below the others.
+                if (i > 0 && i == cellElements.Count - 1 && cellElements[i - 1] is WordParagraph && !listMarker.HasValue &&
+                    HasNativeHiddenCellMark(cell) && GetNativeRuns(paragraph).Count == 0 && paragraphRuns.All(run => run.IsLineBoxStrut)) continue;
+
                 if (runs.Count > 0) {
                     runs.Add(PdfCore.PdfTextRun.LineBreak());
                 }
@@ -300,7 +312,7 @@ namespace OfficeIMO.Word.Pdf {
                     spacingAfter = 0D;
                 }
 
-                NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+                NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
                 NativeParagraphPaginationDefaults pagination = ResolveNativeCellParagraphPagination(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
                 double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, paragraphStyleDefaults, tableStyleDefaults.RunStyle, nativeFontMap);
                 NativeLineSpacing nativeLineSpacing = ResolveNativeParagraphLineSpacing(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
@@ -444,8 +456,8 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeAlignment.Right => "right",
                 OfficeAlignment.Left => "left",
                 _ => null
-            } ?? ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
-                tableStyleDefaults.ParagraphAlignment, IsNativeBiDiParagraph(paragraph));
+            } ?? ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ??
+                ResolveNativeTableAlignment(GetNativeParagraphStyleDefaults(paragraph), tableStyleDefaults), IsNativeBiDiParagraph(paragraph));
 
         /// <summary>The <c>w:jc</c> token of a paragraph alignment.</summary>
         private static string? ToNativeJustificationToken(WordParagraphAlignment? alignment) => alignment switch {
@@ -506,7 +518,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults,
             NativeTableStyleDefaults tableStyleDefaults,
             NativeFontMap? nativeFontMap = null) {
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
             double fontSize = ResolveNativeTableCellParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults, tableStyleDefaults);
             double lineHeight = ResolveNativeParagraphLineHeight(
                 paragraph,
@@ -552,7 +564,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults,
             NativeTableStyleDefaults tableStyleDefaults,
             NativeFontMap? nativeFontMap = null) {
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
             double fontSize = ResolveNativeTableCellParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults, tableStyleDefaults);
             double lineHeight = ResolveNativeParagraphLineHeight(
                 paragraph,
@@ -792,6 +804,10 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperlink? hyperlink = null) {
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle,
                 nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            if (CreateNativeLegacyCheckBoxRun(text, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, style) is { } checkBox) {
+                target.Add(checkBox);
+                return;
+            }
             MapNativeSymbolFontText(ref text, ref style, paragraph);
             // The text can join the run before it.
             int firstRun = Math.Max(0, target.Count - 1);
@@ -801,7 +817,7 @@ namespace OfficeIMO.Word.Pdf {
                     : CreateNativeCellLinkRun(value, paragraph, hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style), tabStops, ref tabIndex);
             }
             if (CurrentNativeReviewMarkup == null) return;
-            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtEnd(target.GetRange(firstRun, target.Count - firstRun));
+            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtItsWord(target.GetRange(firstRun, target.Count - firstRun));
             target.RemoveRange(firstRun, target.Count - firstRun);
             target.AddRange(added);
         }
@@ -870,6 +886,7 @@ namespace OfficeIMO.Word.Pdf {
             left.Baseline == right.Baseline &&
             left.BaselineShift == right.BaselineShift &&
             left.Hyphenation == right.Hyphenation &&
+            left.LineBreakRules == right.LineBreakRules &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&
