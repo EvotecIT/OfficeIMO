@@ -216,7 +216,8 @@ public sealed partial class OfficeFontFaceCollection {
         Select("wght", descriptor.Weight);
         Select("wdth", descriptor.StretchPercent);
         // A positive CSS angle leans clockwise, which the slnt axis stores as a negative angle.
-        if (descriptor.Slant == OfficeFontSlant.Oblique) Select("slnt", -descriptor.ObliqueAngleDegrees);
+        // Upright faces select zero, because a font can lean by default.
+        if (descriptor.Slant != OfficeFontSlant.Italic) Select("slnt", 0D - descriptor.ObliqueAngleDegrees);
         return coordinates.Count == 0 ? requested : coordinates;
 
         void Select(string axis, double value) {

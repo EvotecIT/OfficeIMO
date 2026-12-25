@@ -7,13 +7,15 @@ namespace OfficeIMO.Html;
 internal static partial class HtmlRenderSystemFontLoader {
     /// <summary>
     /// Lists the distinct styles in which the document's text asks for each of the given families, in document
-    /// order. Every family of a list counts, because a later one can supply glyphs an earlier one lacks.
+    /// order and up to a limit for each family. Every family of a list counts, because a
+    /// later one can supply glyphs an earlier one lacks.
     /// </summary>
     internal static Dictionary<string, List<OfficeFontFaceDescriptor>> CollectFamilyRequests(IHtmlDocument document,
         HtmlComputedStyleSet styles, HtmlRenderOptions options, HtmlCssPageRuleSet? pageRules,
-        IEnumerable<string> familyNames, CancellationToken cancellationToken) {
+        IEnumerable<string> familyNames, int maximumRequestsPerFamily, CancellationToken cancellationToken) {
         var requests = new Dictionary<string, List<OfficeFontFaceDescriptor>>(StringComparer.OrdinalIgnoreCase);
         foreach (string family in familyNames) requests[family] = new List<OfficeFontFaceDescriptor>();
+        var listed = new HashSet<(string Family, OfficeFontFaceDescriptor Descriptor)>();
         var seen = new HashSet<(string Families, OfficeFontFaceDescriptor Descriptor)>();
         var ancestors = new Stack<FontAncestor>();
         var initialFont = new InheritedFont(options.DefaultFontFamily, OfficeFontFaceDescriptor.Regular);
@@ -36,18 +38,18 @@ internal static partial class HtmlRenderSystemFontLoader {
             var font = new InheritedFont(HtmlRenderStyleResolver.ResolveElementFontFamily(tag, computed, fallback, options),
                 HtmlRenderStyleResolver.ResolveFontFaceDescriptor(tag, computed, parent.Descriptor));
             if (element.NamespaceUri == "http://www.w3.org/2000/svg") font = ApplySvgAttributes(element, computed, font, parent);
-            visibility = ResolveDefaultFontVisibility(element, computed, visibility, disclosures);
+            visibility = ResolveDefaultFontVisibility(element, computed, visibility, disclosures, layoutOnly: true);
             ancestors.Push(new FontAncestor(element, index++, font, visibility));
-            // Hidden but laid out text still takes its own width.
+            // Hidden and transparent text still takes its own width.
             if (visibility.Blocked) continue;
-            if (HasDirectDefaultFontText(element, computed, disclosures)
+            if (IsTextControl(element) || HasDirectDefaultFontText(element, computed, disclosures)
                 || element.NamespaceUri != "http://www.w3.org/1999/xhtml"
                     && element.ChildNodes.OfType<IText>().Any(text => !string.IsNullOrWhiteSpace(text.Data))) {
                 Request(font.Families, font.Descriptor);
             }
             foreach (HtmlPseudoElementKind kind in Pseudos) {
                 if (!styles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle pseudo)
-                    || !CanPaintDefaultPseudo(pseudo, visibility)
+                    || pseudo.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)
                     || !TryGetDefaultPseudoRequest(element, kind, pseudo, out _)) continue;
                 Request(HtmlRenderStyleResolver.ResolveFontFamily(string.Empty, pseudo, font.Families, options.DefaultFontFamily),
                     HtmlRenderStyleResolver.ResolveFontFaceDescriptor(string.Empty, pseudo, font.Descriptor));
@@ -63,10 +65,15 @@ internal static partial class HtmlRenderSystemFontLoader {
         void Request(string families, OfficeFontFaceDescriptor descriptor) {
             if (!seen.Add((families, descriptor))) return;
             foreach (string family in OfficeFontFamilyParser.Parse(families)) {
-                if (requests.TryGetValue(family, out List<OfficeFontFaceDescriptor>? styled) && !styled.Contains(descriptor)) styled.Add(descriptor);
+                if (requests.TryGetValue(family, out List<OfficeFontFaceDescriptor>? styled) && styled.Count < maximumRequestsPerFamily
+                    && listed.Add((family.ToLowerInvariant(), descriptor))) styled.Add(descriptor);
             }
         }
     }
+
+    // Controls draw values, placeholders, option labels and default captions that are not text nodes.
+    private static bool IsTextControl(IElement element) => element.LocalName is "select" or "textarea"
+        || element.LocalName == "input" && element.GetAttribute("type")?.Trim().ToLowerInvariant() is not ("checkbox" or "radio" or "range" or "color");
 
     // SVG font attributes style an element and its descendants unless CSS declares the property.
     private static InheritedFont ApplySvgAttributes(IElement element, HtmlComputedStyle computed, InheritedFont font, InheritedFont parent) {

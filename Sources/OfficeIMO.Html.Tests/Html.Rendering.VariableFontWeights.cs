@@ -80,16 +80,73 @@ public sealed class HtmlVariableFontWeightTests {
         Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor.Weight == 850 && Axes(face)["wght"] == 850F);
     }
 
+    [Theory]
+    [InlineData("<select><option selected label='Label'></option></select>")]
+    [InlineData("<textarea placeholder='Hint'></textarea>")]
+    [InlineData("<input type='file'>")]
+    [InlineData("<p style='opacity:0'>Transparent</p>")]
+    public void TextWithoutPaintedTextNodesPreparesItsWeight(string body) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 1000",
+            "<style>select,textarea,input,p{font-family:Variable;font-weight:850}</style>" + body));
+        Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor.Weight == 850);
+    }
+
+    [Fact]
+    public void ContainerQueryWeightUsesTheLaterOfTwoMatchingRules() {
+        // The first rule serves no text until the container query applies, and then both match weight 400.
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(
+            new[] { "font-weight:400 900;font-stretch:100%", "font-weight:100 900;font-style:oblique 0deg 10deg" },
+            "<style>p{font-weight:300}.row{display:flex}.box{flex:0 0 200px;container-type:inline-size}"
+            + "@container (max-width:250px){p{font-weight:400}}</style><div class='row'><div class='box'><p>Narrow</p></div></div>",
+            "RobotoFlex.ttf", "AdobeVFPrototype-Subset.otf"));
+        OfficeFontFace face = Assert.Single(rendered.Fonts.Faces, face => face.Descriptor.Weight == 400);
+        Assert.False(Axes(face).ContainsKey("slnt"));
+    }
+
+    [Fact]
+    public void ContainerQueryWeightReportsAnUnavailableLaterRule() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 900",
+            "<style>@font-face{font-family:Variable;src:url('data:font/ttf;base64,AAAA');font-weight:850}"
+            + ".row{display:flex}.box{flex:0 0 200px;container-type:inline-size}@container (max-width:250px){p{font-weight:850}}</style>"
+            + "<div class='row'><div class='box'><p>Narrow</p></div></div>"));
+        HtmlDiagnostic unavailable = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.FontFaceUnavailable);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, unavailable.Severity);
+    }
+
+    [Fact]
+    public void LaterSourceSuppliesAWeightTheFirstSourceCannotLoad() {
+        string first = Convert.ToBase64String(ReadFont("RobotoFlex.ttf")), second = Convert.ToBase64String(ReadFont("AdobeVFPrototype-Subset.otf"));
+        var options = new HtmlRenderOptions();
+        options.Fonts.FontProgramProvider = new FailingWeightProvider(850F);
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>@font-face{font-family:Variable;font-weight:100 900;src:url(data:font/ttf;base64," + first
+            + "),url(data:font/otf;base64," + second + ")}p{font-family:Variable}</style>"
+            + "<p style='font-weight:300'>Light</p><p style='font-weight:850'>$</p>"), options);
+        Assert.Equal(new[] { (300, true), (850, false) },
+            rendered.Fonts.Faces.Select(face => (face.Descriptor.Weight, Axes(face).ContainsKey("slnt"))));
+    }
+
+    private sealed class FailingWeightProvider(float weight) : IOfficeFontProgramProvider {
+        public bool TryLoad(OfficeFontProgramLoadRequest request, out OfficeFontProgramLoadResult? result) {
+            result = null;
+            if (request.VariationCoordinates.ContainsKey("slnt") && request.VariationCoordinates["wght"] == weight)
+                throw new InvalidOperationException("This weight is not available.");
+            return false;
+        }
+    }
+
+    private static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
+
     private static IReadOnlyDictionary<string, float> Axes(OfficeFontFace face) =>
         Assert.IsAssignableFrom<IReadOnlyDictionary<string, float>>(face.VariationCoordinatesForShaping);
 
     private static HtmlConversionDocument CreateRangeDocument(string descriptors, string body) =>
         CreateRangeDocument(new[] { descriptors }, body);
 
-    private static HtmlConversionDocument CreateRangeDocument(string[] rules, string body) {
-        string data = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "RobotoFlex.ttf")));
-        return HtmlConversionDocument.Parse("<style>" + string.Concat(rules.Select(rule =>
-            "@font-face{font-family:Variable;src:url('data:font/ttf;base64," + data + "');" + rule + "}"))
+    private static HtmlConversionDocument CreateRangeDocument(string[] rules, string body, params string[] files) {
+        return HtmlConversionDocument.Parse("<style>" + string.Concat(rules.Select((rule, index) =>
+            "@font-face{font-family:Variable;src:url('data:font/ttf;base64,"
+            + Convert.ToBase64String(ReadFont(files.Length == 0 ? "RobotoFlex.ttf" : files[index])) + "');" + rule + "}"))
             + "p{font-family:Variable}</style>" + body);
     }
 

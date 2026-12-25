@@ -2,5 +2,5 @@
   "pr": 4867,
   "kind": "fixed",
   "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
-  "description": "HTML rendering and HTML to PDF accept `@font-face` ranges for variable fonts, such as `font-weight: 100 900`, `font-stretch: 75% 125%` and `font-style: oblique 0deg 10deg`. One font file now serves every weight, width and angle the page uses, instead of being dropped in favor of a fallback font."
+  "description": "HTML rendering and HTML to PDF accept `@font-face` ranges for variable fonts, such as `font-weight: 100 900`, `font-stretch: 75% 125%` and `font-style: oblique 0deg 10deg`. One font file now serves the weights, widths and angles that the page uses within the declared range, instead of being dropped in favor of a fallback font."
 }

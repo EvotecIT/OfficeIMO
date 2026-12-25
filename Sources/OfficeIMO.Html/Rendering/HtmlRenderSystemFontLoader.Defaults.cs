@@ -37,13 +37,13 @@ internal static partial class HtmlRenderSystemFontLoader {
 
     /// <summary>Filters default host requests before loading, while allowing a visible child of hidden text.</summary>
     private static DefaultFontVisibility ResolveDefaultFontVisibility(IElement element, HtmlComputedStyle computed,
-        DefaultFontVisibility parent, HtmlDisclosureState disclosures) {
+        DefaultFontVisibility parent, HtmlDisclosureState disclosures, bool layoutOnly = false) {
         string tag = element.LocalName;
         bool blocked = parent.Blocked || disclosures.IsClosedChild(element)
             || tag is "head" or "style" or "script" or "template" or "noscript" or "meta" or "link" or "title" or "base"
             || tag == "input" && string.Equals(element.GetAttribute("type"), "hidden", StringComparison.OrdinalIgnoreCase)
             || HtmlRenderStyleResolver.ResolveDisplay(element, computed.GetValue("display")) == "none"
-            || IsZeroOpacity(computed.GetValue("opacity"));
+            || !layoutOnly && IsZeroOpacity(computed.GetValue("opacity"));
         string visibility = computed.GetValue("visibility").Trim().ToLowerInvariant();
         bool paintVisible = visibility is "" or "inherit" or "unset" ? parent.PaintVisible
             : visibility is not ("hidden" or "collapse");

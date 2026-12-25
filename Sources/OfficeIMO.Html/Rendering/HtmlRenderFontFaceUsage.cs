@@ -22,13 +22,13 @@ internal sealed class HtmlRenderFontFaceUsage {
         _diagnostics = diagnostics;
     }
 
-    internal void RegisterAvailable(string family, OfficeFontFaceDescriptor descriptor, OfficeFontUnicodeRangeSet ranges, int order,
+    internal void RegisterAvailable(OfficeFontFaceCollection fonts, string family, OfficeFontFaceDescriptor descriptor, OfficeFontUnicodeRangeSet ranges, int order,
         IEnumerable<int> diagnosticIndices) {
         // Earlier rejected candidates do not degrade a face that subsequently loaded successfully.
         foreach (int index in diagnosticIndices) {
             if (CanAttribute(_diagnostics[index])) _diagnostics.Replace(index, WithImpact(_diagnostics[index], used: false));
         }
-        foreach (OfficeFontFace face in _fonts.Faces) {
+        foreach (OfficeFontFace face in fonts.Faces) {
             if (face.Descriptor == descriptor && ReferenceEquals(face.UnicodeRanges, ranges)
                 && string.Equals(face.FamilyName, family, StringComparison.OrdinalIgnoreCase)) {
                 _definitionOrder[face] = order;
@@ -49,6 +49,15 @@ internal sealed class HtmlRenderFontFaceUsage {
             HtmlDiagnostic diagnostic = _diagnostics[index];
             _diagnostics.Replace(index, WithImpact(diagnostic, used: false));
         }
+    }
+
+    /// <summary>Returns the position of the CSS rule that supplied a face, if one did.</summary>
+    internal bool TryGetDefinitionOrder(OfficeFontFace face, out int order) => _definitionOrder.TryGetValue(face, out order);
+
+    /// <summary>Lets the next layout pass attribute unavailable faces to its text again.</summary>
+    internal void ForgetObservedText() {
+        _observed.Clear();
+        _cachedCharacters = 0;
     }
 
     internal void Observe(string text, string? familyNames, OfficeFontFaceDescriptor descriptor) {
