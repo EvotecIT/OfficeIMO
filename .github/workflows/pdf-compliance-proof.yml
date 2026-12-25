@@ -194,6 +194,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes qpdf poppler-utils
 
+      - uses: ./.github/actions/check-downloads
+        with:
+          name: pdf-validators
+          pins: .github/workflows/pdf-compliance-proof.yml
+
       - name: Prepare veraPDF validator
         if: github.event_name != 'workflow_dispatch' || inputs.verapdf_path == '' || inputs.pdfua_validator_path == ''
         shell: bash
@@ -204,8 +209,7 @@ jobs:
           install_dir="$RUNNER_TEMP/verapdf"
           install_config="$RUNNER_TEMP/verapdf-install.xml"
 
-          curl --fail --location --silent --show-error "$VERAPDF_INSTALLER_URL" --output "$archive"
-          echo "${VERAPDF_INSTALLER_SHA256}  ${archive}" | sha256sum --check
+          pwsh -NoProfile -File Build/Ci/Save-CheckDownload.ps1 -Uri "$VERAPDF_INSTALLER_URL" -DestinationPath "$archive" -Sha256 "$VERAPDF_INSTALLER_SHA256"
           unzip -q "$archive" -d "$unpacked"
           sed "s|__VERAPDF_INSTALL_PATH__|${install_dir}|g" \
             .github/scripts/verapdf-cli-install.xml > "$install_config"
@@ -225,8 +229,7 @@ jobs:
         run: |
           set -euo pipefail
           jar="$RUNNER_TEMP/Mustang-CLI-${MUSTANG_VERSION}.jar"
-          curl --fail --location --silent --show-error --header 'Accept: application/octet-stream' "$MUSTANG_CLI_URL" --output "$jar"
-          echo "${MUSTANG_CLI_SHA256}  ${jar}" | sha256sum --check
+          pwsh -NoProfile -File Build/Ci/Save-CheckDownload.ps1 -Uri "$MUSTANG_CLI_URL" -DestinationPath "$jar" -Sha256 "$MUSTANG_CLI_SHA256"
           echo "OFFICEIMO_MUSTANG_JAR=$jar" >> "$GITHUB_ENV"
           echo "OFFICEIMO_MUSTANG_VERSION=$MUSTANG_VERSION" >> "$GITHUB_ENV"
 

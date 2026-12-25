@@ -1,11 +1,11 @@
 ---
 title: "Read and Edit Calendars, Contacts, and Outlook Items"
-description: "Read and update iCalendar (ICS), vCalendar, and vCard files, and expand Outlook appointment recurrence with OfficeIMO.Email."
+description: "Read and update iCalendar (ICS), vCalendar, and vCard files, and expand calendar and Outlook recurrence with OfficeIMO.Email."
 meta.seo_title: "Read ICS, vCard, and Outlook items in .NET"
 order: 39
 packages:
   - OfficeIMO.Email
-limits: "Recurrence expansion is bounded by a date window and a maximum occurrence count, and stays in local-clock time until you supply a time zone."
+limits: "Recurrence expansion is bounded by a date window and a maximum occurrence count. Outlook recurrence stays in local-clock time until you supply a time zone."
 search_terms:
   - ics
   - icalendar
@@ -39,6 +39,28 @@ calendar.Save("updated.ics");
 ```
 
 Temporal helpers keep date-only, floating, UTC, and `TZID`-local forms. RRULE helpers change known recurrence fields and keep unknown ones.
+
+## List calendar occurrences
+
+`ExpandOccurrences` returns the occurrences of events, tasks and journal entries that overlap a time window. It follows recurrence rules, added and excluded dates, changed occurrences and the calendar's own time-zone rules.
+
+### C#
+
+```csharp
+using OfficeIMO.Email;
+
+IcsDocument calendar = IcsDocument.Load("team.ics");
+IcsOccurrenceExpansionResult result = calendar.ExpandOccurrences(
+    new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero),
+    new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero));
+
+foreach (IcsOccurrence occurrence in result.Occurrences) {
+    string? summary = occurrence.Component.GetFirstProperty("SUMMARY")?.Value;
+    Console.WriteLine($"{occurrence.StartInstant:g} - {occurrence.EndInstant:g} {summary}");
+}
+```
+
+`result.Diagnostics` lists what could not be expanded, such as an unknown time zone, and `result.Truncated` tells you when a limit left out occurrences.
 
 ## Update a vCard contact
 

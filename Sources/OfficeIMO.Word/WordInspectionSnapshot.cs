@@ -407,6 +407,8 @@ namespace OfficeIMO.Word {
         internal WordRunInfo() { }
 
         internal IReadOnlyDictionary<int, WordBreakType>? NonTextBreaks { get; set; }
+        /// <summary>How many equations the text stands for; 0 for an ordinary run.</summary>
+        internal int EquationCount { get; set; }
         internal IReadOnlyList<WordPositionedImageSnapshot> PositionedImages { get; set; } = Array.Empty<WordPositionedImageSnapshot>();
         /// <summary>Gets text extracted from the run, including text hidden by run formatting.</summary>
         public string Text { get; internal set; } = string.Empty;
@@ -560,6 +562,23 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the maximum number of physical cell elements in any row; inspect each cell's span for logical layout.</summary>
         public int ColumnCount { get; internal set; }
         internal long LogicalColumnCount { get; set; }
+
+        /// <summary>
+        /// The columns the cells take up when each one is placed at its <see cref="WordTableCellInfo.LogicalColumnIndex"/>.
+        /// A row with a merged cell has fewer cells than columns, so the cell count of a row does not say where a cell goes.
+        /// </summary>
+        internal int GridColumnCount {
+            get {
+                long count = Math.Max(1, _rows.SelectMany(row => row.Cells)
+                    .Select(cell => cell.LogicalColumnIndex + Math.Max(1, cell.ColumnSpan)).DefaultIfEmpty(1).Max());
+                if (count > MaximumGridColumns)
+                    throw new InvalidDataException("A Word table spans " + count + " columns; the export supports up to " + MaximumGridColumns + ".");
+                return (int)count;
+            }
+        }
+
+        // Word stops at 63 columns; anything near this limit is a damaged or hostile file.
+        private const int MaximumGridColumns = 4096;
         internal bool HasGridSpans { get; set; }
         /// <summary>Gets the OfficeIMO built-in table-style classification; snapshot creation requires an authored table style identifier to be recognized by the built-in mapping.</summary>
         public string? StyleName { get; internal set; }

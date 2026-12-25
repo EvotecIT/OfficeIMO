@@ -19,8 +19,8 @@ public static partial class WordRtfConverterExtensions {
             if (modelChild && (child.IsW("footnoteReference") || child.IsW("endnoteReference"))) {
                 hasContent |= AppendWordRunTextSpan(wordRun, textChildren, paragraph, ref previousRun, rtfDocument, revisionKind, revisionAuthorIndex);
                 RtfNote note = child.IsW("footnoteReference")
-                    ? CopyNote(wordRun.FootNoteView(child).Paragraphs, RtfNoteKind.Footnote, rtfDocument, revisionAuthorIndexes)
-                    : CopyNote(wordRun.EndNoteView(child).Paragraphs, RtfNoteKind.Endnote, rtfDocument, revisionAuthorIndexes);
+                    ? CopyNote(wordRun.FootNoteView(child).ContentParagraphs, RtfNoteKind.Footnote, rtfDocument, revisionAuthorIndexes)
+                    : CopyNote(wordRun.EndNoteView(child).ContentParagraphs, RtfNoteKind.Endnote, rtfDocument, revisionAuthorIndexes);
                 if (previousRun != null && previousRun.Note == null) {
                     previousRun.Note = note;
                 } else {

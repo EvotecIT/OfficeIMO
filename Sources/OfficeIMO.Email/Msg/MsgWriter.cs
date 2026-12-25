@@ -505,8 +505,17 @@ internal static partial class MsgWriter {
 
     private static string? JoinRecipients(EmailDocument document, EmailRecipientKind kind) {
         string[] values = document.Recipients.Where(recipient => recipient.Kind == kind)
-            .Select(recipient => recipient.Address.ToString()).Where(value => value.Length > 0).ToArray();
+            .Select(recipient => kind == EmailRecipientKind.ReplyTo ? FormatReplyRecipient(recipient.Address) : recipient.Address.ToString())
+            .Where(value => value.Length > 0).ToArray();
         return values.Length == 0 ? null : string.Join("; ", values);
+    }
+
+    // Readers split this list into addresses again, so a separator in a name must not start another one.
+    private static string FormatReplyRecipient(EmailAddress address) {
+        string? name = address.DisplayName;
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(address.Address) ||
+            name!.IndexOfAny(new[] { ',', ';', ':', '<', '>', '(', ')', '"', '\\', '@' }) < 0) return address.ToString();
+        return string.Concat("\"", name.Replace("\\", "\\\\").Replace("\"", "\\\""), "\" <", address.Address, ">");
     }
 
     private static void ResolveSubject(string? subject, EmailMessageMetadata metadata,

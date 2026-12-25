@@ -620,10 +620,11 @@ public static partial class HtmlComputedStyleEngine {
                     source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
         string? directionAttribute = element.GetAttribute("dir")?.Trim();
-        if (string.Equals(directionAttribute, "ltr", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(directionAttribute, "rtl", StringComparison.OrdinalIgnoreCase)) {
+        bool hasExplicitDirection = string.Equals(directionAttribute, "ltr", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(directionAttribute, "rtl", StringComparison.OrdinalIgnoreCase);
+        if (hasExplicitDirection) {
             properties["direction"] = new CascadedProperty(directionAttribute!.ToLowerInvariant(), false,
-                Specificity.PresentationalHint, -1, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                Specificity.PresentationalHint, -1, layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         } else if (string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase)
             || string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(directionAttribute)) {
             OfficeIMO.Drawing.OfficeTextDirection resolvedDirection =
@@ -633,16 +634,19 @@ public static partial class HtmlComputedStyleEngine {
                 false,
                 Specificity.PresentationalHint,
                 -1,
-                source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
+        // Text that keeps the direction around it needs no isolation, and its line stays plain text in the output.
+        bool changesDirection = hasExplicitDirection && !string.Equals(directionAttribute,
+            parent?.GetValue("direction") is { Length: > 0 } outer ? outer.Trim() : "ltr", StringComparison.OrdinalIgnoreCase);
         if (string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase)
+            || (changesDirection || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase))
                 && !string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("isolate", false, Specificity.PresentationalHint, -1,
-                source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         } else if (string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("bidi-override", false, Specificity.PresentationalHint, -1,
-                source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
 
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);
@@ -799,13 +803,14 @@ public static partial class HtmlComputedStyleEngine {
             out HashSet<string> specifiedProperties,
             out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
             out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
+            out string? relativeFontWeight,
             includeCascadeTraces,
             customPropertyRegistrations,
             enforceResolutionLimits: budget.HasDeclarationLimit);
         MaterializeInitialFontValues(resolvedProperties, resetProperties, originRevertedProperties, cascadeTraces, environment.FontDefaults);
         return HtmlComputedStyle.FromOwnedCollections(
             resolvedProperties, inheritedProperties, resetProperties, originRevertedProperties,
-            specifiedProperties, cascadePriorities, cascadeTraces);
+            specifiedProperties, cascadePriorities, cascadeTraces, relativeFontWeight);
     }
 
 }

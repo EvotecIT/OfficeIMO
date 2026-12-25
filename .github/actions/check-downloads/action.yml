@@ -1,0 +1,20 @@
+name: Cache files downloaded by checks
+description: Keep files that Build/Ci/Save-CheckDownload.ps1 downloads, by hash, between runs.
+inputs:
+  name:
+    description: Name of the check, so that each one keeps its own files
+    required: true
+  pins:
+    description: Files that contain the expected hashes, one path or pattern per line
+    required: true
+runs:
+  using: composite
+  steps:
+    # The script checks the hash of every cached file before using it, so an older cache is safe to restore.
+    - uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/officeimo-check-downloads
+        key: check-downloads-${{ inputs.name }}-${{ runner.os }}-${{ hashFiles(inputs.pins) }}
+        restore-keys: check-downloads-${{ inputs.name }}-${{ runner.os }}-
+    - shell: pwsh
+      run: '"OFFICEIMO_DOWNLOAD_CACHE=$(Join-Path $env:RUNNER_TEMP officeimo-check-downloads)" >> $env:GITHUB_ENV'

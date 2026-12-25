@@ -91,8 +91,9 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/studio-engine.zip"
-          curl -fsSL -o "$archive" https://github.com/EvotecIT/OfficeIMO/releases/download/studio-engine-v1.0.0/OfficeIMOStudioEngine-1.0.0.zip
-          echo "97e882243fffcdc04074552ea22cdfa249a8691e7c6b1e9b9ea9b6ff6070cbea  $archive" | shasum -a 256 -c -
+          pwsh -NoProfile -File Build/Ci/Save-CheckDownload.ps1 \
+            -Uri https://github.com/EvotecIT/OfficeIMO/releases/download/studio-engine-v1.0.0/OfficeIMOStudioEngine-1.0.0.zip \
+            -DestinationPath "$archive" -Sha256 97e882243fffcdc04074552ea22cdfa249a8691e7c6b1e9b9ea9b6ff6070cbea
           unzip -q "$archive" 'OfficeIMOStudioEngine.xcframework/*' -d Apple/OfficeIMOStudioEngine
           test -d Apple/OfficeIMOStudioEngine/OfficeIMOStudioEngine.xcframework
       # The apps compile against the header inside the engine, so an engine built before a new export fails with a missing

@@ -345,7 +345,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = runIndex + 1; index < runs.Count; index++) {
             HtmlInlineRun candidate = runs[index];
             if ((candidate.AtomicBlock != null && !candidate.IsFlowMarker) || candidate.FloatingBlock != null) return true;
-            if (!string.IsNullOrWhiteSpace(candidate.Text)) return true;
+            if (!candidate.IsBidiBoundary && !string.IsNullOrWhiteSpace(candidate.Text)) return true;
         }
         return false;
     }
@@ -607,7 +607,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static void TrimCollapsibleTrailingWhitespace(InlineLine line) {
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             if (!IsWhitespaceToken(segment.Text) || segment.Run.Style.PreserveWhitespace) break;
             line.RemoveAt(index);
         }
@@ -616,7 +616,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static void TrimTrailingWhitespace(InlineLine line) {
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             if (!IsWhitespaceToken(segment.Text)) break;
             if (segment.Run.Style.BreakSpaces) break;
             line.RemoveAt(index);
@@ -652,7 +652,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             return IsWhitespaceToken(segment.Text) && !segment.Run.Style.PreserveWhitespace;
         }
         return false;

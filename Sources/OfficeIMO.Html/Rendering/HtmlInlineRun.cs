@@ -133,6 +133,8 @@ internal sealed class HtmlInlineRun {
     internal bool InlineTokenEndsRun { get; set; }
     internal bool IsEmptyInlineBox { get; set; }
     internal bool IsInlineStrutMarker { get; set; }
+    // A generated direction mark takes part in reordering only. White space collapses and lines break as if it was absent.
+    internal bool IsBidiBoundary { get; set; }
     // Removed zero-font source text may retain a CSS whitespace opportunity without content or advance.
     internal bool IsSuppressedWhitespaceBreak { get; set; }
     internal string SemanticRole { get; private set; }
@@ -231,6 +233,7 @@ internal sealed class HtmlInlineRun {
             InlineEdgeScopes = detachInlineAncestors ? Array.Empty<HtmlInlineEdgeScope>() : InlineEdgeScopes,
             InlineStrutStyles = detachInlineAncestors ? Array.Empty<HtmlRenderBoxStyle>() : InlineStrutStyles,
             IsInlineStrutMarker = IsInlineStrutMarker,
+            IsBidiBoundary = IsBidiBoundary,
             IsSuppressedWhitespaceBreak = IsSuppressedWhitespaceBreak,
             InlineClosingAdvance = InlineClosingAdvance,
             InlineTokenEndsRun = InlineTokenEndsRun,

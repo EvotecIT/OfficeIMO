@@ -189,6 +189,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 line.RecordEmptyInlineStruts(run.InlineStrutStyles);
                 continue;
             }
+            if (run.IsBidiBoundary) {
+                line.Add(new InlineSegment(run.Text, 0D, run));
+                continue;
+            }
             if (run.RunningStringElement != null) {
                 line.Add(new InlineSegment(string.Empty, 0D, run));
                 continue;
@@ -394,6 +398,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (context.HasWaitingFloats) CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
         else if (line.Segments.Count > 0) lines.Add(line);
         ExpandLeaderSegments(lines, width);
+        if (lines.Count > 1 && HoldsOnlyClosingMarks(lines, lines[lines.Count - 1])) lines.RemoveAt(lines.Count - 1);
         if (paragraphStyle.LineClamp.HasValue && lines.Count > paragraphStyle.LineClamp.Value) {
             lines.RemoveRange(paragraphStyle.LineClamp.Value, lines.Count - paragraphStyle.LineClamp.Value);
             ApplyEndEllipsis(lines[lines.Count - 1], width, completeLogicalProgress: 0);
@@ -446,7 +451,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             return IsWhitespaceToken(segment.Text) && !segment.Run.Style.PreserveWhitespace;
         }
         return false;
@@ -554,8 +559,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double lineHeight,
         double requiredWidth) {
         HtmlRenderBoxStyle? paragraphStyle = line.ParagraphStyle;
-        InlineSegment[] runningStringMarkers = line.Segments
-            .Where(segment => segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null)
+        InlineSegment[] markers = line.Segments
+            .Where(segment => segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary)
             .ToArray();
         double next = context.NextBottomAfter(y);
         while (next > y + 0.0001D) {
@@ -564,7 +569,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             line = new InlineLine { ParagraphStyle = paragraphStyle };
             line.Place(band.Left, y, band.Width);
             line.Indent(context.FirstLineIndent, context.IndentAtRight);
-            foreach (InlineSegment marker in runningStringMarkers) line.Add(marker);
+            foreach (InlineSegment marker in markers) line.Add(marker);
             if (requiredWidth <= line.AvailableWidth + 0.0001D) return;
             next = context.NextBottomAfter(y);
         }
