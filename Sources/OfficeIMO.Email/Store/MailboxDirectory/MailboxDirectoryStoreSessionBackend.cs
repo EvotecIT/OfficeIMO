@@ -88,7 +88,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         if (file.Summary != null) {
             using FileStream input = OpenRegularMailboxFile(file.Path);
             ValidateFileSource(file, input, cancellationToken);
-            return file.Summary;
+            RefreshReceivedTime(file);
+            if (file.Summary != null) return file.Summary;
         }
         file.Summary = EmailStoreItemSummary.FromItem(ReadItem(reference,
             new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Metadata }, cancellationToken));
@@ -144,6 +145,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             ApplyMaildirFlags(document, file.MaildirFlags);
             // The manifest has the exact time of a message that is still as it was exported. A file time can come from a
             // copy that did not keep it, so the time the last server recorded in the message goes first.
+            RefreshReceivedTime(file);
             if (file.ReceivedTime.IsExact) document.ReceivedDate = file.ReceivedTime.Value;
             else document.ReceivedDate ??= file.ReceivedTime.Value;
             EmailStoreItemReadParts loadedParts = EmailStoreItemReadParts.All;
@@ -401,5 +403,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         internal bool IsEmlx { get; }
         internal string? MaildirFlags { get; }
         internal MaildirReceivedTime ReceivedTime { get; set; }
+        /// <summary>Whether the received time is the time of the file.</summary>
+        internal bool UsesFileTime { get; set; }
     }
 }

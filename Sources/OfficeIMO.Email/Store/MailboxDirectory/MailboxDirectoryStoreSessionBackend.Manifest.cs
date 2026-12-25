@@ -140,11 +140,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         }
     }
 
-    /// <summary>
-    /// The received time that a Maildir program keeps as the time of the file. A copy that did not keep file times has a
-    /// later one, so the delivery time at the start of the usual file name is the upper bound.
-    /// </summary>
-    private static MaildirReceivedTime ReadMaildirFileTime(string path, Dictionary<string, bool> maildirs) {
+    /// <summary>Tells whether a file is in the new or cur directory of a Maildir.</summary>
+    private static bool IsMaildirFile(string path, Dictionary<string, bool> maildirs) {
         string directory = Path.GetDirectoryName(path)!;
         if (!maildirs.TryGetValue(directory, out bool isMaildir)) {
             string? parent = Path.GetDirectoryName(directory);
@@ -153,7 +150,23 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 Directory.Exists(Path.Combine(parent, "cur")) && Directory.Exists(Path.Combine(parent, "new"));
             maildirs.Add(directory, isMaildir);
         }
-        if (!isMaildir) return default;
+        return isMaildir;
+    }
+
+    /// <summary>Reads the file time again, which a mail program can set while the session is open.</summary>
+    private static void RefreshReceivedTime(MailboxFile file) {
+        if (!file.UsesFileTime) return;
+        MaildirReceivedTime current = ReadMaildirFileTime(file.Path);
+        if (current.Value == file.ReceivedTime.Value) return;
+        file.ReceivedTime = current;
+        file.Summary = null;
+    }
+
+    /// <summary>
+    /// The received time that a Maildir program keeps as the time of the file. A copy that did not keep file times has a
+    /// later one, so the delivery time at the start of the usual file name is the upper bound.
+    /// </summary>
+    private static MaildirReceivedTime ReadMaildirFileTime(string path) {
         DateTime written = File.GetLastWriteTimeUtc(path);
         DateTimeOffset? received = IsPlaceholderFileTime(written) ? null : new DateTimeOffset(written, TimeSpan.Zero);
         string file = Path.GetFileName(path);
@@ -211,6 +224,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     /// <summary>State read from a file name is part of the fingerprinted path. State read from the manifest is added here.</summary>
     private static void AppendManifestState(IncrementalHash fingerprint, MailboxFile file) {
+        RefreshReceivedTime(file);
         if (file.MaildirFlags != null && file.RelativePath.EndsWith(ExportedMaildirExtension, StringComparison.Ordinal)) {
             AppendFingerprint(fingerprint, "maildir-flags:" + file.MaildirFlags);
         }
