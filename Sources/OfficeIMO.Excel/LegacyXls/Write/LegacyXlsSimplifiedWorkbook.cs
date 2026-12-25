@@ -300,13 +300,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool wholeRow = reference.Kind == ExcelReferenceKind.WholeRow, wholeColumn = reference.Kind == ExcelReferenceKind.WholeColumn;
             bool oneRow = !wholeColumn && reference.Start.Row == reference.End.Row;
             bool oneColumn = !wholeRow && reference.Start.Column == reference.End.Column;
-            if (oneRow == oneColumn) return oneRow ? Qualifier(operand) + AbsoluteRange(reference.Start.Row, reference.Start.Column, reference.Start.Row, reference.Start.Column) : null;
-            if (oneColumn) {
-                return wholeColumn || cellRow >= reference.Start.Row && cellRow <= reference.End.Row
-                    ? Qualifier(operand) + "$" + ExcelA1.CellReference(cellRow, reference.Start.Column) : null;
-            }
-            return wholeRow || cellColumn >= reference.Start.Column && cellColumn <= reference.End.Column
-                ? Qualifier(operand) + ExcelA1.ColumnIndexToLetters(cellColumn) + "$" + reference.Start.Row.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+            if (oneRow != oneColumn && !(oneColumn
+                ? wholeColumn || cellRow >= reference.Start.Row && cellRow <= reference.End.Row
+                : wholeRow || cellColumn >= reference.Start.Column && cellColumn <= reference.End.Column)) return null;
+            if (!oneRow && !oneColumn) return null;
+            // The part taken from the formula's own row or column moves with the formula; the other one is anchored as written.
+            string columnText = oneColumn ? (reference.Start.ColumnAbsolute ? "$" : "") + ExcelA1.ColumnIndexToLetters(reference.Start.Column)
+                : ExcelA1.ColumnIndexToLetters(cellColumn);
+            int rowNumber = oneRow ? reference.Start.Row : cellRow;
+            return Qualifier(operand) + columnText + (oneRow && reference.Start.RowAbsolute ? "$" : "")
+                + rowNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         private static bool TryParseArea(string reference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) {

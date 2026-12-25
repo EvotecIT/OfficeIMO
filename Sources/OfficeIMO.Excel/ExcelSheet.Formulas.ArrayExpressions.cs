@@ -48,7 +48,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal static bool ReducesRange(string function, int index) {
             switch (function) {
-                case "ROW": case "COLUMN":
+                // These take a reference, but give a result for each of its cells.
+                case "ROW": case "COLUMN": case "N": case "T":
                     return false;
                 case "GCD": case "LCM": case "XOR": case "CONCAT": case "TEXTJOIN": case "MODE.SNGL":
                 case "STDEV.S": case "STDEV.P": case "VAR.S": case "VAR.P":

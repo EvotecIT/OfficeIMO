@@ -316,6 +316,22 @@ namespace OfficeIMO.Tests {
             Assert.All(cells.Take(2), cell => Assert.NotEqual(0, result.Workbook.CellFormats[cell.StyleIndex].FillPattern));
         }
 
+        [Theory]
+        [InlineData("A1:C1", "B1")]
+        [InlineData("$A$1:$C$1", "B$1")]
+        [InlineData("A4:A6", "A5")]
+        [InlineData("$A$4:$A$6", "$A5")]
+        [InlineData("$C:$C", "$C5")]
+        [InlineData("2:2", "B2")]
+        public void IntersectionsKeepTheAnchorsOfTheirRange(string range, string cell) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(5, 2).Formula($"_xlfn.SINGLE({range})*10");
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out OfficeDiagnostic[] losses));
+            Assert.Empty(losses);
+            Assert.Equal(cell + "*10", result.Workbook.Worksheets[0].Cells.Single(item => item.IsFormula).FormulaText);
+        }
+
         [Fact]
         public void WorksheetNamesReferToTheirOwnSpilledCells() {
             using ExcelDocument source = ExcelDocument.Create();
@@ -372,6 +388,8 @@ namespace OfficeIMO.Tests {
         [InlineData("VLOOKUP(B1:B2,B1:C2,1,FALSE)", false)]
         [InlineData("ROUND(B1:B2,0)", false)]
         [InlineData("ROW(B1:B2)", false)]
+        [InlineData("N(B1:B2)", false)]
+        [InlineData("T(B1:B2)", false)]
         [InlineData("IF(B1>0,B1:B2,0)", false)]
         public void OnlyFormulasThatCanSpillAreReported(string formula, bool oneValue) {
             using ExcelDocument document = ExcelDocument.Create();
