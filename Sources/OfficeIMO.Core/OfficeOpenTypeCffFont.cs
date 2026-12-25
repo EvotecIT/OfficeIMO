@@ -389,8 +389,8 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
     }
 
     private const int MaximumCachedGlyphPaths = 4096;
-    // At most about 8 MB of path data per font; glyphs beyond it run their program on each use.
-    private const int MaximumCachedGlyphPathSize = 1 << 20;
+    // At most about 2 MB of path data per font; glyphs beyond it run their program on each use.
+    private const int MaximumCachedGlyphPathSize = 1 << 18;
     private readonly object _glyphPathSync = new();
     private Dictionary<int, OfficeCffGlyphPath>? _glyphPaths;
     private int _cachedGlyphPathSize;
