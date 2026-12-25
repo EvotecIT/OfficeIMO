@@ -690,7 +690,7 @@ public sealed partial class PdfDocument {
             new PdfAnnotationFlattenOptions { CancellationToken = cancellationToken }, readOptions, cancellationToken: cancellationToken);
         return WithBytes(input, result.Bytes, result.OutputReadOptions,
             operationName: nameof(FlattenVisualAnnotations),
-            diagnostics: result.TextDiagnostics.Select(static diagnostic => diagnostic.Message).ToArray(), cancellationToken: cancellationToken);
+            diagnostics: result.TextEncodingDiagnostics.Select(static diagnostic => diagnostic.Message).ToArray(), cancellationToken: cancellationToken);
     }
 
     /// <summary>

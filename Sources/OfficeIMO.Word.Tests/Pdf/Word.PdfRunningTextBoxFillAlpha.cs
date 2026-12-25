@@ -63,6 +63,8 @@ public partial class Word {
             shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
                 Width = 25400
             }, true);
+            // A box that fits its text takes no height from the page.
+            shape.Parent!.GetFirstChild<Wps.TextBodyProperties>()!.RemoveAllChildren<A.ShapeAutoFit>();
         });
         if (footer) {
             WordFooter target = document.Sections[1].PageSetup.FirstPageFooter;

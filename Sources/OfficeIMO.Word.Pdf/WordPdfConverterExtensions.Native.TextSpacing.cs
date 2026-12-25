@@ -11,6 +11,9 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>Whether the text is left out of proofing, which Word never hyphenates; it inherits apart from the language.</summary>
             public bool? NoProof { get; init; }
             public PdfCore.PdfTextHyphenation? Hyphenation { get; init; }
+            /// <summary>The East Asian proofing language, which keeps some characters off the start of a line.</summary>
+            public string? EastAsianLanguage { get; init; }
+            public PdfCore.PdfTextLineBreakRules? LineBreakRules { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
@@ -18,7 +21,8 @@ namespace OfficeIMO.Word.Pdf {
                 WordXml.ParseUInt32(properties.WChild("kern").WVal()) / 2D,
                 ReadNativeLigatureSetting(properties),
                 ReadNativeTextPosition(properties.WChild("position"))) {
-                    Language = properties.WChild("lang").WVal(), NoProof = ReadNativeOnOff(properties.WChild("noProof"))
+                    Language = properties.WChild("lang").WVal(), EastAsianLanguage = properties.WChild("lang").WAttr("eastAsia"),
+                    NoProof = ReadNativeOnOff(properties.WChild("noProof"))
                 });
 
             public NativeTextSpacing Merge(NativeTextSpacing overrides) => new(
@@ -26,10 +30,15 @@ namespace OfficeIMO.Word.Pdf {
                 overrides.CharacterSpacing ?? CharacterSpacing,
                 overrides.KerningMinimumFontSize ?? KerningMinimumFontSize,
                 overrides.LigatureSetting ?? LigatureSetting,
-                overrides.Position ?? Position) { Language = overrides.Language ?? Language, NoProof = overrides.NoProof ?? NoProof };
+                overrides.Position ?? Position) {
+                    Language = overrides.Language ?? Language, EastAsianLanguage = overrides.EastAsianLanguage ?? EastAsianLanguage,
+                    NoProof = overrides.NoProof ?? NoProof
+                };
 
             public NativeTextSpacing Resolve(bool openTypeFeaturesEnabled = true) => new(WidthPercentage ?? 100D, CharacterSpacing ?? 0D,
-                KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) { Language = Language, NoProof = NoProof };
+                KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) {
+                    Language = Language, EastAsianLanguage = EastAsianLanguage, NoProof = NoProof
+                };
 
             // Word uses half-points for the minimum size; zero explicitly disables
             // kerning. Missing formatting inherits, and an entirely absent setting
@@ -56,6 +65,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (run.InlineElement == null) {
                     run.BaselineShift = Position ?? 0D;
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
+                    if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
                 }
                 return run;
             }

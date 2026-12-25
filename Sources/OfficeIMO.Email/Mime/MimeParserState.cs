@@ -10,6 +10,46 @@ internal sealed class MimeParserState {
         Diagnostics = diagnostics;
         CancellationToken = cancellationToken;
         Budget = budget ?? new EmailProcessingBudget(options);
+        MessageCharset = ReadMessageCharset;
+    }
+
+    /// <summary>Finds the text charset of the current message, for raw 8-bit names in a part that declares none.</summary>
+    internal Func<string?> MessageCharset { get; }
+
+    /// <summary>The message whose parts are being parsed.</summary>
+    internal MessageRange Message { get; set; }
+
+    private string? ReadMessageCharset() {
+        MessageRange message = Message;
+        if (message.Data == null) return null;
+        if (!message.CharsetRead) {
+            Message = message = new MessageRange(message.Data, message.Offset, message.HeaderBytes, message.End,
+                message.HasDoubledCarriageReturns, charsetRead: true,
+                MimeHeaderParser.FindTextCharset(message.Data, message.Offset, message.HeaderBytes, message.End));
+        }
+        return message.Charset;
+    }
+
+    internal readonly struct MessageRange {
+        internal MessageRange(byte[] data, int offset, int headerBytes, int end, bool hasDoubledCarriageReturns,
+            bool charsetRead = false, string? charset = null) {
+            Data = data;
+            Offset = offset;
+            HeaderBytes = headerBytes;
+            End = end;
+            HasDoubledCarriageReturns = hasDoubledCarriageReturns;
+            CharsetRead = charsetRead;
+            Charset = charset;
+        }
+
+        internal byte[]? Data { get; }
+        internal int Offset { get; }
+        internal int HeaderBytes { get; }
+        internal int End { get; }
+        /// <summary>True for a file that was saved in text mode twice, so each of its lines ends with CR CR LF.</summary>
+        internal bool HasDoubledCarriageReturns { get; }
+        internal bool CharsetRead { get; }
+        internal string? Charset { get; }
     }
 
     internal EmailLoadOptions Options { get; }

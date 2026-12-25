@@ -28,6 +28,10 @@ namespace OfficeIMO.Word.Pdf {
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>A paragraph property of the table style, kept here because hyphenation is resolved per run.</summary>
             public bool? SuppressAutoHyphens { get; init; }
+            /// <summary>A paragraph property of the table style, kept here because line-break rules are resolved per run.</summary>
+            public bool? Kinsoku { get; init; }
+            /// <summary>The font sizes of the document defaults, where the table style overrides values of the Normal style.</summary>
+            public (double Text, double ComplexScript)? NormalStyleReplacement { get; init; }
             public static NativeTableRunStyleDefaults Empty { get; } = new(null, null, null, null, null, null, null, null, null, null, null);
         }
 
@@ -175,8 +179,8 @@ namespace OfficeIMO.Word.Pdf {
                 paragraphPagination = paragraphPagination.Merge(paragraphProperties);
                 OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                 if (indentation.Exists) {
-                    paragraphLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")) ?? paragraphLeftIndent;
-                    paragraphRightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")) ?? paragraphRightIndent;
+                    paragraphLeftIndent = ReadNativeSideIndent(indentation, "left", "start") ?? paragraphLeftIndent;
+                    paragraphRightIndent = ReadNativeSideIndent(indentation, "right", "end") ?? paragraphRightIndent;
 
                     double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                     double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));
@@ -270,7 +274,9 @@ namespace OfficeIMO.Word.Pdf {
                     colorHex,
                     highlight,
                     null) { SmallCaps = smallCaps, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing,
-                    SuppressAutoHyphens = suppressAutoHyphens },
+                    SuppressAutoHyphens = suppressAutoHyphens,
+                    Kinsoku = paragraphSpacing.Kinsoku,
+                    NormalStyleReplacement = GetNativeNormalStyleReplacement(table.Document, styleChain, nativeDefaults) },
                 firstRowStyle,
                 lastRowStyle,
                 firstColumnStyle,
@@ -344,8 +350,8 @@ namespace OfficeIMO.Word.Pdf {
                 double? paragraphFirstLineIndent = null;
                 OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                 if (indentation.Exists) {
-                    paragraphLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start"));
-                    paragraphRightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end"));
+                    paragraphLeftIndent = ReadNativeSideIndent(indentation, "left", "start");
+                    paragraphRightIndent = ReadNativeSideIndent(indentation, "right", "end");
 
                     double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                     double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));

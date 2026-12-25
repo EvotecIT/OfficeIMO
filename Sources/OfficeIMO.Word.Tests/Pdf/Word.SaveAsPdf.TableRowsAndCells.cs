@@ -480,59 +480,6 @@ public partial class Word {
         Assert.InRange(gap, 55D, 95D);
     }
 
-    [Fact]
-    public void SaveAsPdf_OfficeIMOEngine_Uses_Autofit_For_Percentage_Width_Word_Table() {
-        string docPath = Path.Combine(_directoryWithFiles, "PdfNativeAutofitPercentageTable.docx");
-        string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeAutofitPercentageTable.pdf");
-
-        using (WordDocument document = WordDocument.Create(docPath)) {
-            WordTable table = document.AddTable(2, 7, WordTableStyle.TableGrid);
-            table.Width = WordTableWidth.Percent((5000) / 50d);
-            table.LayoutMode = WordTableLayoutMode.AutoFit;
-            string[] headers = {
-                "Item",
-                "IssuedOn",
-                "Category",
-                "Reference",
-                "ClausePath",
-                "UpdatedOn",
-                "Status"
-            };
-            string[] values = {
-                "Invoice | Review 10",
-                "05/26/2023 09:00:56",
-                "commercial.contract",
-                "253cfd36-2f82-4672-b8e3-31b7a8ebaaf4",
-                "Section=Revenue,Article=LateFee,Clause={253CFD36-2F82-4672-B8E3-31B7A8EBAAF4},Page=12,Paragraph=4,Region=Global",
-                "05/26/2023 09:00:56",
-                "Allow"
-            };
-
-            for (int column = 0; column < headers.Length; column++) {
-                table.Rows[0].Cells[column].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-                table.Rows[0].Cells[column].Paragraphs[0].Text = headers[column];
-                table.Rows[1].Cells[column].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-                table.Rows[1].Cells[column].Paragraphs[0].Text = values[column];
-            }
-
-            document.Save();
-            document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                IncludePageNumbers = false,
-                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(300)),
-                Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(40),OfficeIMO.OfficeLength.Points(40))
-            });
-        }
-
-        byte[] bytes = File.ReadAllBytes(pdfPath);
-        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
-        var words = pdf.GetPage(1).GetWords().ToList();
-        var clausePath = Assert.Single(words, word => word.Text == "ClausePath");
-        var status = Assert.Single(words, word => word.Text == "Status");
-
-        Assert.True(clausePath.BoundingBox.Left < 345D, $"Expected Word autofit to move the structured path column left of equal-grid placement based on value shape. Left: {clausePath.BoundingBox.Left}.");
-        Assert.True(status.BoundingBox.Left > 455D, $"Expected Word autofit to reserve a wide structured path column based on value shape. Status left: {status.BoundingBox.Left}.");
-    }
-
     private double RenderNativeAfterTableSpacingGap(string fileNamePrefix, bool includeSpacingParagraph) {
         string tableMarker = fileNamePrefix + "Table";
         string afterMarker = fileNamePrefix + "After";

@@ -41,9 +41,10 @@ namespace OfficeIMO.Word.Markdown {
             _visualFallbackResourceIndex = 0;
             _exportedImageFileNames.Clear();
             var listIndices = WordDocumentTraversal.BuildListIndices(document);
-            var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document);
-            UseHeadingNumbers(document, listMarkers);
-            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, _headingNumbers!);
+            var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken);
+            Dictionary<OfficeXmlNode, string> writtenLabels = BuildWrittenLabels(listMarkers);
+            _writtenLabels = new(() => writtenLabels);
+            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, writtenLabels);
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -79,6 +80,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             AppendFootnotes(document, markdown, options);
+            ReportOmittedComments(document, options);
         }
 
         private void AppendHeaderFooterSemanticBlocks(
@@ -179,10 +181,10 @@ namespace OfficeIMO.Word.Markdown {
                 paragraphBlocks = extendedBlocks;
             }
 
-            if (!listInfo.MarkerVisible) {
+            if (!IsListItem(listInfo)) {
                 // Markdown has no markerless list syntax. Keep nested content under its
                 // visible parent instead of inventing a bullet or detaching the subtree.
-                int parentDepth = Math.Min(listInfo.Level, listStack.Count);
+                int parentDepth = Math.Min(renderLevel, listStack.Count);
                 if (listStack.Count > parentDepth) {
                     listStack.RemoveRange(parentDepth, listStack.Count - parentDepth);
                 }
@@ -421,6 +423,7 @@ namespace OfficeIMO.Word.Markdown {
 
                 if (element is WordTableOfContents tableOfContent) {
                     addRootBlock(BuildTableOfContentsMarkerBlock(tableOfContent));
+                    ReportRebuiltTableOfContents(options, tableOfContent.ListsMoreThanHeadings || tableOfContent.ListsOtherThanHeadings);
                     continue;
                 }
 
@@ -465,12 +468,8 @@ namespace OfficeIMO.Word.Markdown {
                     : WordDocumentTraversal.GetListInfo(paragraph);
                 if (listInfo != null && !IsHeading(paragraph)) {
                     markerlessAncestorLevels.RemoveAll(level => level >= listInfo.Value.Level);
-                    int renderLevel = listInfo.Value.Level;
-                    if (!listInfo.Value.MarkerVisible) {
-                        markerlessAncestorLevels.Add(listInfo.Value.Level);
-                    } else if (markerlessAncestorLevels.Count > 0) {
-                        renderLevel = Math.Max(0, renderLevel - markerlessAncestorLevels.Count);
-                    }
+                    int renderLevel = Math.Max(0, listInfo.Value.Level - markerlessAncestorLevels.Count);
+                    if (!IsListItem(listInfo.Value)) markerlessAncestorLevels.Add(listInfo.Value.Level);
                     AddListParagraph(addRootBlock, listStack, paragraph, listInfo.Value, options, listIndices, hasCheckbox, checkboxChecked, trimBoundaryWhitespace, renderLevel);
                     return;
                 }
@@ -511,7 +510,7 @@ namespace OfficeIMO.Word.Markdown {
 
             // An empty paragraph whose only visible content is a bottom border is how Word (and Markdown to
             // Word) draws a horizontal rule.
-            if (!hasCheckbox && IsHorizontalRuleParagraph(paragraph)) {
+            if (!hasCheckbox && GetWrittenLabel(paragraph) == null && IsHorizontalRuleParagraph(paragraph)) {
                 blocks.Add(new HorizontalRuleBlock());
                 return blocks;
             }
@@ -546,12 +545,15 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             var inlines = BuildParagraphInlines(paragraph, options, trimBoundaryWhitespace);
+            string? label = GetWrittenLabel(paragraph);
             return BuildParagraphBlocksFromInlines(
                 paragraph,
                 inlines,
                 hasCheckbox,
+                ref label,
                 allowQuoteHeuristic,
-                trimBoundaryWhitespace);
+                trimBoundaryWhitespace,
+                labelAlone: true);
         }
 
         private static bool IsHorizontalRuleParagraph(WordParagraph paragraph) {
@@ -582,14 +584,17 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
+            string? pendingLabel = GetWrittenLabel(paragraph);
 
-            void FlushInlines() {
+            void FlushInlines(bool labelAlone) {
                 IReadOnlyList<IMarkdownBlock> inlineBlocks = BuildParagraphBlocksFromInlines(
                     paragraph,
                     inlines,
                     checkboxPending,
+                    ref pendingLabel,
                     allowQuoteHeuristic,
-                    trimBoundaryWhitespace);
+                    trimBoundaryWhitespace,
+                    labelAlone);
                 foreach (IMarkdownBlock block in inlineBlocks) {
                     blocks.Add(block);
                 }
@@ -618,7 +623,8 @@ namespace OfficeIMO.Word.Markdown {
 
             foreach (WordEquationContentSegment segment in WordConverterNodes.VisibleEquationContentSegments(paragraph.Node(), equations)) {
                 if (segment.Equation != null) {
-                    FlushInlines();
+                    // The label stands before an equation that begins the paragraph.
+                    FlushInlines(labelAlone: true);
                     string latex = segment.Equation.ToLatex();
                     if (!string.IsNullOrWhiteSpace(latex)) {
                         AppendStandaloneBlock(new CodeBlock("math", latex));
@@ -630,7 +636,7 @@ namespace OfficeIMO.Word.Markdown {
                 if (segment.IsRunArtifact) {
                     if (IsBreakArtifact(segment.ArtifactNode()) &&
                         sourceRun.PageBreak != null) {
-                        FlushInlines();
+                        FlushInlines(labelAlone: false);
                         IMarkdownBlock? pageBreak = CreatePageBreakBlock(options);
                         if (pageBreak != null) {
                             AppendStandaloneBlock(pageBreak);
@@ -658,7 +664,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
             }
 
-            FlushInlines();
+            FlushInlines(labelAlone: true);
             return blocks;
         }
 
@@ -753,6 +759,7 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
+            string? pendingLabel = GetWrittenLabel(paragraph);
             List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
             var expandedEquationContainers = new HashSet<OfficeXmlNode>();
@@ -807,6 +814,7 @@ namespace OfficeIMO.Word.Markdown {
                         preferredCodeFont,
                         implicitCodeFont,
                         ref checkboxPending,
+                        ref pendingLabel,
                         allowQuoteHeuristic,
                         trimBoundaryWhitespace)) {
                         continue;
@@ -817,6 +825,7 @@ namespace OfficeIMO.Word.Markdown {
                         paragraph,
                         segment,
                         checkboxPending,
+                        ref pendingLabel,
                         allowQuoteHeuristic,
                         trimBoundaryWhitespace);
                     checkboxPending = false;
@@ -840,8 +849,10 @@ namespace OfficeIMO.Word.Markdown {
                 paragraph,
                 segment,
                 checkboxPending,
+                ref pendingLabel,
                 allowQuoteHeuristic,
-                trimBoundaryWhitespace);
+                trimBoundaryWhitespace,
+                labelAlone: true);
 
             if (blocks.Count == 0 && hasCheckbox) {
                 blocks.Add(new ParagraphBlock(new InlineSequence { AutoSpacing = false }));
@@ -859,6 +870,7 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont,
             string? implicitCodeFont,
             ref bool checkboxPending,
+            ref string? pendingLabel,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace) {
             if (run.Text is not { } runText || runText.IndexOf('\u2028') < 0) {
@@ -879,6 +891,7 @@ namespace OfficeIMO.Word.Markdown {
                             paragraph,
                             segment,
                             checkboxPending,
+                            ref pendingLabel,
                             allowQuoteHeuristic,
                             trimBoundaryWhitespace);
                         checkboxPending = false;
@@ -932,26 +945,34 @@ namespace OfficeIMO.Word.Markdown {
             WordParagraph paragraph,
             InlineSequence segment,
             bool hasCheckbox,
+            ref string? pendingLabel,
             bool allowQuoteHeuristic,
-            bool trimBoundaryWhitespace) {
+            bool trimBoundaryWhitespace,
+            bool labelAlone = false) {
             foreach (var block in BuildParagraphBlocksFromInlines(
                 paragraph,
                 segment,
                 hasCheckbox,
+                ref pendingLabel,
                 allowQuoteHeuristic,
-                trimBoundaryWhitespace)) {
+                trimBoundaryWhitespace,
+                labelAlone)) {
                 blocks.Add(block);
             }
         }
 
+        // The first block takes the label of a paragraph that is split into several. Without content the label waits for the
+        // next block, unless it has to stand alone because none follows.
         private IReadOnlyList<IMarkdownBlock> BuildParagraphBlocksFromInlines(
             WordParagraph paragraph,
             InlineSequence inlines,
             bool hasCheckbox,
+            ref string? pendingLabel,
             bool allowQuoteHeuristic,
-            bool trimBoundaryWhitespace) {
+            bool trimBoundaryWhitespace,
+            bool labelAlone) {
             var blocks = new List<IMarkdownBlock>();
-            if (inlines.Nodes.Count == 0 && !hasCheckbox) {
+            if (inlines.Nodes.Count == 0 && !hasCheckbox && !(labelAlone && pendingLabel != null)) {
                 return blocks;
             }
 
@@ -963,8 +984,16 @@ namespace OfficeIMO.Word.Markdown {
                 ? WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value)
                 : 0;
 
-            if (headingLevel > 0 && GetHeadingNumber(paragraph) is string number) {
-                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(number) }.Concat(inlines.Nodes).ToArray());
+            if (pendingLabel != null) {
+                string label = pendingLabel;
+                string[] plain = inlines.Nodes.TakeWhile(node => node is MarkdownTextRun).Select(node => ((MarkdownTextRun)node).Text).ToArray();
+                string text = label + string.Concat(plain);
+                // Alone or with the text behind it, a label can look like a Markdown marker. "Note: text" stays as it is.
+                bool marker = headingLevel == 0 && !HoldsHtmlSyntax(label) && MarkdownEscaper.EscapeRenderedListItemLineStarts(text) != text;
+                inlines.ReplaceItems(marker
+                    ? new IMarkdownInline[] { new LineStartEscapedTextRun(text) }.Concat(inlines.Nodes.Skip(plain.Length)).ToArray()
+                    : new[] { CreateLabelInline(label) }.Concat(inlines.Nodes).ToArray());
+                pendingLabel = null;
             }
 
             IMarkdownBlock block = headingLevel > 0
@@ -1328,7 +1357,10 @@ namespace OfficeIMO.Word.Markdown {
 
         private IReadOnlyList<IMarkdownBlock> CreateUnsupportedParagraphContentBlocks(WordParagraph paragraph, WordMarkdownExportOptions options) {
             var blocks = new List<IMarkdownBlock>();
-            if (!TryGetUnsupportedParagraphContentKind(paragraph, out var unsupportedParagraphKind)) {
+            IReadOnlyList<WordGraphicText> graphics = Array.Empty<WordGraphicText>();
+            if (WordGraphicText.IsIn(paragraph)) graphics = WordGraphicText.Read(paragraph);
+            string unsupportedParagraphKind = string.Empty;
+            if (graphics.Count == 0 && !TryGetUnsupportedParagraphContentKind(paragraph, out unsupportedParagraphKind)) {
                 return blocks;
             }
 
@@ -1337,10 +1369,17 @@ namespace OfficeIMO.Word.Markdown {
                 return blocks;
             }
 
-            if (TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
+            bool damagedChart = graphics.Any(graphic => graphic.Kind == "chart" && graphic.Chart == null);
+            if (!damagedChart && TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
                 blocks.Add(visualBlock);
+                // The image shows the first chart; the other graphics of the paragraph keep their words.
+                WordGraphicText? drawn = graphics.FirstOrDefault(graphic => graphic.Kind == "chart");
+                foreach (WordGraphicText graphic in graphics.Where(graphic => graphic != drawn)) AddGraphicWords(blocks, graphic, options);
                 return blocks;
             }
+
+            foreach (WordGraphicText graphic in graphics) AddGraphicWords(blocks, graphic, options);
+            if (graphics.Count > 0) return blocks;
 
             IMarkdownBlock? unsupportedBlock = CreateUnsupportedContentBlock(options, unsupportedParagraphKind);
             if (unsupportedBlock != null) {
@@ -1783,6 +1822,8 @@ namespace OfficeIMO.Word.Markdown {
             bool hasTableBorders = HasAuthoredTableBorders(table);
             if (hasMergedCells)
                 options.Warn("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
+            if (table.HasNestedTables)
+                options.Warn("A table inside a Word table cell cannot be represented by a Markdown table; it was written as text in the cell.");
             if (hasCellBorders || hasTableBorders)
                 options.Warn("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
 

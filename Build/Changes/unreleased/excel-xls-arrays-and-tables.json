@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks with tables or spilling formulas can now be saved as `.xls` with `OfficeLossPolicy.Report`. A table becomes plain cells that keep the look of its built-in style, and references such as `Sales[Qty]` become cell ranges, so the formulas still calculate. A spilling formula becomes an array formula over the cells it fills. Both are reported as approximations. Inline arrays such as `{1,2,3}` are now written in array formulas and in functions newer than Excel 2003 without any loss. Array formulas over several cells read from `.xls` keep their range when the workbook is recalculated, also for functions such as `FILTER` and `SEQUENCE`."
+}

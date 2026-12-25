@@ -8,7 +8,9 @@ internal static partial class PdfWriter {
             for (int index = annotations.Count - 1; index >= startIndex; index--) {
                 LinkAnnotation annotation = annotations[index];
                 TransformCanvasRectangle(annotation, transform);
-                if (IsEmptyTransformedAnnotation(transform, annotation.X1, annotation.Y1, annotation.X2, annotation.Y2)) annotations.RemoveAt(index);
+                // The anchor of an empty line marks a place: it has no width, or no height after a quarter turn.
+                double extent = annotation.LayoutAnchor != null ? 1D : 0D;
+                if (IsEmptyTransformedAnnotation(transform, annotation.X1, annotation.Y1, annotation.X2 + extent, annotation.Y2 + extent)) annotations.RemoveAt(index);
             }
         }
 
@@ -46,7 +48,12 @@ internal static partial class PdfWriter {
         }
 
         private static void TransformCanvasRectangle(LinkAnnotation annotation, OfficeTransform transform) {
+            // The line that an anchor stands on turns and scales with it.
+            var line = TransformRectangle(annotation.X1, annotation.Y1 - annotation.LineBelow, annotation.X2, annotation.Y2 + annotation.LineAbove, transform);
             (annotation.X1, annotation.Y1, annotation.X2, annotation.Y2) = TransformRectangle(annotation.X1, annotation.Y1, annotation.X2, annotation.Y2, transform);
+            if (annotation.LayoutAnchor == null) return;
+            annotation.LineBelow = annotation.Y1 - line.Item2;
+            annotation.LineAbove = line.Item4 - annotation.Y2;
         }
 
         private static void TransformCanvasRectangle(TextAnnotation annotation, OfficeTransform transform) {

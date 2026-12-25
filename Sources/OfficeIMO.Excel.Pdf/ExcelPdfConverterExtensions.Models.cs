@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private sealed class SheetExportData {
-            public SheetExportData(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int headerRowCount, int firstBodyRowNumber, IReadOnlyList<StructuredTableVisualData> structuredTables, ConditionalFillData? conditionalFills = null, IReadOnlyList<int>? printTitleColumnIndexes = null, IReadOnlyList<int>? printTitleRowIndexes = null) {
+            public SheetExportData(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int headerRowCount, int firstBodyRowNumber, IReadOnlyList<ExcelTableVisual> structuredTables, ConditionalFillData? conditionalFills = null, IReadOnlyList<int>? printTitleColumnIndexes = null, IReadOnlyList<int>? printTitleRowIndexes = null) {
                 Values = values;
                 Styles = styles;
                 Hyperlinks = hyperlinks;
@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel.Pdf {
             public RowLayoutData? RowHeights { get; }
             public int HeaderRowCount { get; }
             public int FirstBodyRowNumber { get; }
-            public IReadOnlyList<StructuredTableVisualData> StructuredTables { get; }
+            public IReadOnlyList<ExcelTableVisual> StructuredTables { get; }
             public ConditionalFillData? ConditionalFills { get; }
             public IReadOnlyList<int> PrintTitleColumnIndexes { get; }
             public IReadOnlyList<int> RepeatingRowIndexes { get; }

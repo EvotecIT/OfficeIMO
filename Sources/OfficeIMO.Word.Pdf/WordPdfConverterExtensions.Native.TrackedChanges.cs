@@ -60,7 +60,7 @@ namespace OfficeIMO.Word.Pdf {
         /// Applies the markup view's revision formatting to <paramref name="sourceRun"/> when <paramref name="content"/>
         /// sits inside a tracked change, such as an equation inside <c>w:del</c> drawn with its run's formatting.
         /// </summary>
-        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content) {
+        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content, bool pageNumber = false) {
             if (!ShowsNativeRevisionMarkup) return sourceRun;
             bool deleted = false;
             bool inserted = false;
@@ -72,6 +72,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (revision.IsNone) revision = ancestor;
             }
             if (!deleted && !inserted) return sourceRun;
+            // Every reading of a run gets the same markup, so what one finds in it, such as a picture, another recognizes.
+            if (sourceRun == content && !pageNumber && CurrentNativeReviewMarkup?.GetMarkupRun(sourceRun) is { Exists: true } known) return known;
 
             OfficeXmlNode markupRun = sourceRun.Clone();
             if (deleted) {
@@ -84,18 +86,59 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
             OfficeXmlNode properties = markupRun.GetOrPrependChild(WordXml.W, "rPr");
-            properties.RemoveChildren(WordXml.W, "color");
-            AppendNativeMarkupProperty(properties, "color", GetNativeRevisionColor(revision));
+            // Word fills in a page number again on every page: the new text is struck through where it was deleted, but
+            // takes neither the reviewer's colour nor the underline of an insertion.
+            if (!pageNumber) {
+                properties.RemoveChildren(WordXml.W, "color");
+                AppendNativeMarkupProperty(properties, "color", GetNativeRevisionColor(revision));
+            }
             if (deleted) {
                 properties.RemoveChildren(WordXml.W, "strike");
                 properties.RemoveChildren(WordXml.W, "dstrike");
-                AppendNativeMarkupProperty(properties, "strike", null);
-            } else {
+                AppendNativeMarkupProperty(properties, IsNativeMove(revision) ? "dstrike" : "strike", null);
+            } else if (!pageNumber) {
                 properties.RemoveChildren(WordXml.W, "u");
-                AppendNativeMarkupProperty(properties, "u", "single");
+                AppendNativeMarkupProperty(properties, "u", IsNativeMove(revision) ? "double" : "single");
             }
-            MapNativeRevisionMarkupRun(sourceRun, markupRun);
+            MapNativeRevisionMarkupRun(sourceRun, markupRun, reuse: sourceRun == content && !pageNumber);
             return markupRun;
+        }
+
+        /// <summary>How the markup view marks a list label: struck when removed, otherwise underlined.</summary>
+        private readonly struct NativeListMarkerRevision {
+            internal NativeListMarkerRevision(bool deleted, OfficeXmlNode revision, bool coversSuffix) {
+                Deleted = deleted;
+                Color = global::OfficeIMO.OfficeColor.Parse(GetNativeRevisionColor(revision));
+                Style = IsNativeMove(revision) ? global::OfficeIMO.OfficeTextDecorationStyle.Double : global::OfficeIMO.OfficeTextDecorationStyle.Single;
+                CoversSuffix = coversSuffix;
+            }
+
+            internal bool Deleted { get; }
+            internal global::OfficeIMO.OfficeColor Color { get; }
+            internal global::OfficeIMO.OfficeTextDecorationStyle Style { get; }
+            /// <summary>Whether the rule runs on through the tab or space after the label.</summary>
+            internal bool CoversSuffix { get; }
+        }
+
+        /// <summary>
+        /// The tracked change a list label shows: its paragraph mark's, or one that put the paragraph into the list or took
+        /// it out. A label belongs to its paragraph mark, so changes to the text beside it leave it alone.
+        /// </summary>
+        private static NativeListMarkerRevision? GetNativeListMarkerRevision(WordParagraph paragraph) {
+            if (!ShowsNativeRevisionMarkup) return null;
+            OfficeXmlNode properties = paragraph.Node().WChild("pPr");
+            OfficeXmlNode mark = properties.WChild("rPr");
+            if (FirstExisting(mark.WChild("del"), mark.WChild("moveFrom")) is { Exists: true } deletion)
+                return new NativeListMarkerRevision(deleted: true, deletion, coversSuffix: true);
+            WordDocumentTraversal.ListRevision numbering = WordDocumentTraversal.GetListInfo(paragraph)?.Revision ?? default;
+            if (numbering == WordDocumentTraversal.ListRevision.Removed)
+                return new NativeListMarkerRevision(deleted: true, properties.WChild("pPrChange"), coversSuffix: false);
+            if (FirstExisting(mark.WChild("ins"), mark.WChild("moveTo")) is { Exists: true } insertion)
+                return new NativeListMarkerRevision(deleted: false, insertion, coversSuffix: true);
+            return numbering == WordDocumentTraversal.ListRevision.Added
+                ? new NativeListMarkerRevision(deleted: false, properties.WChild("pPrChange"), coversSuffix: true) : null;
+
+            static OfficeXmlNode FirstExisting(OfficeXmlNode first, OfficeXmlNode second) => first.Exists ? first : second;
         }
 
         private static void AppendNativeMarkupProperty(OfficeXmlNode properties, string localName, string? value) {

@@ -49,7 +49,7 @@ public sealed class EmailExplainerTests {
         Assert.Equal("A1", last.Id);
         Assert.Equal("bob@example.org", last.For);
         Assert.Equal(new TimeSpan(2, 59, 55), last.Delay);
-        Assert.Equal(1, last.DelaySinceHop);
+        Assert.Equal(1, last.DelayFromHopIndex);
         Assert.Equal(TimeSpan.FromSeconds(5), explanation.Delivery.SubmissionDelay);
         Assert.Equal(new[] { "EMAIL_DELIVERY_DATE_MISSING", "EMAIL_DELIVERY_DATE_INVALID", "EMAIL_DELIVERY_SLOW_HOP" },
             Codes(explanation, EmailExplanationArea.Delivery));
@@ -305,7 +305,7 @@ public sealed class EmailExplainerTests {
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Delivery).Status);
         Assert.DoesNotContain("EMAIL_DELIVERY_DATE_MISSING", Codes(explanation, EmailExplanationArea.Delivery));
         EmailAuthenticationClaim claim = Assert.Single(explanation.Authentication.HeaderClaims);
-        Assert.True(claim.IsTruncated);
+        Assert.True(claim.Truncated);
         Assert.False(claim.IsMalformed);
         Assert.Contains("too long", Coverage(explanation, EmailExplanationArea.Authentication).Message);
     }
@@ -315,7 +315,7 @@ public sealed class EmailExplainerTests {
     [InlineData("text/plain", false)]
     public async Task BodyThatCouldNotBeDecodedIsAGap(string contentType, bool hiddenText) {
         EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(
-            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nSGVsbG8*gd29ybGQ=\n")), WithHtml);
+            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nS*GVsbG8*gd2*9ybG*Q=\n")), WithHtml);
 
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Links).Status);
         Assert.Equal(hiddenText ? EmailExplanationStatus.NotChecked : EmailExplanationStatus.Completed,
@@ -628,7 +628,7 @@ public sealed class EmailExplainerTests {
 
         Assert.Equal(10, explanation.Delivery.Hops.Count);
         Assert.Equal("h0.example.net", explanation.Delivery.Hops[9].By);
-        Assert.True(explanation.Delivery.IsTruncated);
+        Assert.True(explanation.Delivery.Truncated);
         Assert.Equal(20, explanation.LinkCount);
         Assert.Equal(5, Codes(explanation, EmailExplanationArea.Links).Length);
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Delivery).Status);

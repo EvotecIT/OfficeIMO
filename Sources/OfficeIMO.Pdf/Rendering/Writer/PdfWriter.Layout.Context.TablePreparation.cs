@@ -8,7 +8,7 @@ internal static partial class PdfWriter {
         private PreparedFlowTableRows PrepareFlowTableRows(TableBlock table, PdfTableStyle style, int columns,
             double[] columnWidths, double columnGap, double rowGap, int headerCount, int footerStart,
             PreparedFlowTableRows? previous = null, int continuingRow = -1, int consumedLines = 0, double? fallbackFontSize = null, TableSpanFlow? spanFlow = null) {
-            var result = new PreparedFlowTableRows(table.Rows.Count);
+            var result = new PreparedFlowTableRows(table.Rows.Count) { KeepsSharedBoundary = activeColumnFlow?.Options.BalanceTableRowLines == true };
             // Plain cell text repeats across a document's tables (headers, statuses, names), so the plans outlive one table.
             if (_tableTextLayouts == null || !_tableTextLayouts.Serves(currentOpts)) _tableTextLayouts = new TableTextLayoutReuse(currentOpts, cancellationToken);
             TableTextLayoutReuse textLayouts = _tableTextLayouts;

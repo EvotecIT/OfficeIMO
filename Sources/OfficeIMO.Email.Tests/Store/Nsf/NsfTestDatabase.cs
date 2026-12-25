@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Tests;
 
 /// <summary>
-/// Writes small NSF databases for tests. The structures follow three databases made by Notes and Domino, which
+/// Writes small NSF databases for tests. The structures follow databases made by Notes and Domino, which
 /// <see cref="NsfCorpusTests"/> reads when they are available, and the public format description for the rest.
 /// </summary>
 internal sealed class NsfTestDatabase {
@@ -19,30 +19,53 @@ internal sealed class NsfTestDatabase {
     private readonly List<(string Name, int Type)> _fields = new();
     private readonly List<byte[]> _records = new();
     private readonly List<bool> _inBucket = new();
+    private readonly Dictionary<int, byte[]> _separateContents = new();
 
     internal uint Version { get; set; } = 43;
     internal uint EncryptionTrailer { get; set; }
+
+    /// <summary>Number of records in the first index bucket. The second bucket begins with the next one.</summary>
+    internal int? FirstIndexLength { get; set; }
+
+    /// <summary>True to keep a copy of the first index bucket in the superblock, as databases in use have.</summary>
+    internal bool HasIndexInSuperblock { get; set; } = true;
 
     /// <summary>Position of every record in the last database that was written.</summary>
     internal List<int> Offsets { get; } = new();
 
     internal uint NextIdentifier => FirstIdentifier + 4 * (uint)_records.Count;
 
-    internal uint AddNote(IEnumerable<Item> items, bool inBucket = false, int status = 0) {
+    /// <param name="items">Fields of the note.</param>
+    /// <param name="inBucket">True to store the note in a shared bucket.</param>
+    /// <param name="status">Status flags of the note.</param>
+    /// <param name="noteClass">1 for a document, 8 for a view or folder.</param>
+    /// <param name="hasSeparateContent">True to store the values without the summary flag in an object at the end of the file.</param>
+    /// <param name="unusedLength">Number of unused bytes at the end of that object.</param>
+    internal uint AddNote(IEnumerable<Item> items, bool inBucket = false, int status = 0, int noteClass = 1, bool hasSeparateContent = false,
+        int unusedLength = 0) {
         Item[] ordered = items.ToArray();
         uint identifier = NextIdentifier;
         byte[] summary = Join(ordered.Where(item => (item.Flags & Summary) != 0).Select(item => item.Value));
         byte[] content = Join(ordered.Where(item => (item.Flags & Summary) == 0).Select(item => item.Value));
         int contentOffset = 100 + 8 * ordered.Length + summary.Length;
-        var note = new byte[contentOffset + content.Length];
+        var note = new byte[contentOffset + (hasSeparateContent ? 0 : content.Length)];
         note[0] = 4;
         UInt32(note, 2, (uint)note.Length);
         UInt32(note, 6, identifier);
         UInt16(note, 38, status);
-        UInt16(note, 40, 1);
+        UInt16(note, 40, noteClass);
         UInt16(note, 50, ordered.Length);
         UInt32(note, 56, (uint)contentOffset);
         UInt32(note, 60, (uint)content.Length);
+        if (hasSeparateContent) {
+            var record = new byte[68 + content.Length + unusedLength];
+            record[0] = 0x10;
+            UInt32(record, 2, (uint)record.Length);
+            UInt32(record, 6, identifier);
+            content.CopyTo(record, 68);
+            UInt32(note, 60, (uint)record.Length);
+            _separateContents.Add(_records.Count, record);
+        }
         for (int index = 0; index < ordered.Length; index++) {
             Item item = ordered[index];
             int field = _fields.IndexOf((item.Name, item.Type));
@@ -55,7 +78,7 @@ internal sealed class NsfTestDatabase {
             UInt16(note, 104 + 8 * index, item.Value.Length);
         }
         summary.CopyTo(note, 100 + 8 * ordered.Length);
-        content.CopyTo(note, contentOffset);
+        if (!hasSeparateContent) content.CopyTo(note, contentOffset);
         _records.Add(note);
         _inBucket.Add(inBucket);
         return identifier;
@@ -69,18 +92,7 @@ internal sealed class NsfTestDatabase {
     /// <param name="hash">SHA-1 of the stored bytes for the header of ODS 52, or null for the older header.</param>
     /// <param name="isMessageText">True for a MIME part of the message instead of an attachment.</param>
     internal Item AddFile(string name, byte[] stored, int length, int compression = 0, string? hash = null, bool isMessageText = false) {
-        uint identifier = NextIdentifier;
-        int headerLength = hash == null ? 22 : 115;
-        var record = new byte[headerLength + stored.Length];
-        record[0] = (byte)(hash == null ? 0x07 : 0x1B);
-        UInt32(record, 2, (uint)record.Length);
-        // The class of the note and the kind of object. Unlike a note, an object does not repeat its identifier.
-        UInt16(record, 6, 1);
-        record[10] = 0x81;
-        if (hash != null) Encoding.ASCII.GetBytes(hash).CopyTo(record, 24);
-        stored.CopyTo(record, headerLength);
-        _records.Add(record);
-        _inBucket.Add(false);
+        uint identifier = AddObject(stored, noteClass: 1, kind: 0x81, hash);
 
         byte[] fileName = Encoding.ASCII.GetBytes(name);
         var value = new byte[36 + fileName.Length];
@@ -94,6 +106,54 @@ internal sealed class NsfTestDatabase {
         return new Item("$FILE", 0x0003, Summary, value);
     }
 
+    /// <summary>Adds a folder with the given notes. The title has the name and its aliases, separated by a bar.</summary>
+    /// <param name="title">Name with its aliases.</param>
+    /// <param name="identifiers">Notes in the folder, in ascending order.</param>
+    /// <param name="change">Alters the stored list to damage it.</param>
+    internal uint AddFolder(string title, IReadOnlyList<uint> identifiers, Action<byte[]>? change = null) {
+        // Runs of identifiers that follow each other: the length less one and the first identifier.
+        var runs = new List<byte[]>();
+        for (int index = 0; index < identifiers.Count;) {
+            int length = 1;
+            while (length < 256 && index + length < identifiers.Count && identifiers[index + length] == identifiers[index] + 4 * length) length++;
+            var run = new byte[5];
+            run[0] = (byte)(length - 1);
+            UInt32(run, 1, identifiers[index]);
+            runs.Add(run);
+            index += length;
+        }
+        var header = new byte[18];
+        header[0] = 4;
+        UInt16(header, 4, identifiers.Count);
+        UInt16(header, 6, runs.Count);
+        header[8] = 1;
+        byte[] table = Join(new[] { header }.Concat(runs));
+        change?.Invoke(table);
+        var reference = new byte[6];
+        reference[0] = 10;
+        UInt32(reference, 2, AddObject(table, noteClass: 8, kind: 1, hash: null));
+        return AddNote(new[] { Text("$TITLE", title), Text("$Flags", "FY"), new Item("$FolderIDTable", 0x0003, Summary, reference) }, noteClass: 8);
+    }
+
+    /// <summary>Adds a view, or a folder that was never used.</summary>
+    internal uint AddView(string title, string flags = "Y") => AddNote(new[] { Text("$TITLE", title), Text("$Flags", flags) }, noteClass: 8);
+
+    private uint AddObject(byte[] stored, int noteClass, byte kind, string? hash) {
+        uint identifier = NextIdentifier;
+        int headerLength = hash == null ? 22 : 115;
+        var record = new byte[headerLength + stored.Length];
+        record[0] = (byte)(hash == null ? 0x07 : 0x1B);
+        UInt32(record, 2, (uint)record.Length);
+        // The class of the note and the kind of object. Unlike a note, an object does not repeat its identifier.
+        UInt16(record, 6, noteClass);
+        record[10] = kind;
+        if (hash != null) Encoding.ASCII.GetBytes(hash).CopyTo(record, 24);
+        stored.CopyTo(record, headerLength);
+        _records.Add(record);
+        _inBucket.Add(false);
+        return identifier;
+    }
+
     internal byte[] ToArray() {
         Offsets.Clear();
         byte[] descriptors = CreateDescriptors();
@@ -101,13 +161,12 @@ internal sealed class NsfTestDatabase {
         int superblockLength = 100 + 14 + 8192 + RrvLength + 12;
         int descriptorPage = 4 + Pages(superblockLength);
         int rrvPage = descriptorPage + Pages(descriptors.Length);
-        int bucketPage = rrvPage + Pages(RrvLength);
+        int bucketPage = rrvPage + 2 * Pages(RrvLength);
         int nextPage = bucketPage + Pages(BucketLength);
 
-        var rrv = new byte[RrvLength];
-        rrv[0] = 6;
-        rrv[1] = 0x20;
-        UInt32(rrv, 6, FirstIdentifier);
+        byte[] firstRrv = CreateIndex(FirstIdentifier);
+        byte[] secondRrv = CreateIndex(FirstIdentifier + 4 * (uint)(FirstIndexLength ?? 0));
+        int firstLength = FirstIndexLength ?? int.MaxValue;
         var bucket = new byte[BucketLength];
         int bucketEnd = 66;
         int slots = 0;
@@ -115,21 +174,28 @@ internal sealed class NsfTestDatabase {
         var pages = new List<(int Offset, byte[] Bytes)>();
         for (int index = 0; index < _records.Count; index++) {
             byte[] record = _records[index];
+            byte[] rrv = index < firstLength ? firstRrv : secondRrv;
+            int entry = 32 + 8 * (index < firstLength ? index : index - firstLength);
             if (_inBucket[index]) {
                 slots++;
                 record.CopyTo(bucket, bucketEnd);
                 UInt16(bucket, slotTable - 4 * slots, bucketEnd);
                 UInt16(bucket, slotTable - 4 * slots + 2, record.Length);
-                UInt32(rrv, 32 + 8 * index, 0x80000001);
-                UInt32(rrv, 36 + 8 * index, (uint)slots);
+                UInt32(rrv, entry, 0x80000001);
+                UInt32(rrv, entry + 4, (uint)slots);
                 Offsets.Add(bucketPage * PageLength + bucketEnd);
                 bucketEnd += record.Length;
             } else {
-                UInt32(rrv, 32 + 8 * index, (uint)nextPage);
+                UInt32(rrv, entry, (uint)nextPage);
                 pages.Add((nextPage * PageLength, record));
                 Offsets.Add(nextPage * PageLength);
                 nextPage += Pages(record.Length);
             }
+        }
+        foreach (KeyValuePair<int, byte[]> content in _separateContents) {
+            UInt32(_records[content.Key], 56, (uint)nextPage);
+            pages.Add((nextPage * PageLength, content.Value));
+            nextPage += Pages(content.Value.Length);
         }
         bucket[0] = 2;
         bucket[1] = 0x42;
@@ -160,19 +226,35 @@ internal sealed class NsfTestDatabase {
         UInt32(file, superblock + 64, (uint)superblockLength);
         UInt32(file, superblock + 70, 1);
         UInt32(file, superblock + 100 + 14 + 210, (uint)bucketPage);
-        rrv.CopyTo(file, superblock + 100 + 14 + 8192);
+        if (HasIndexInSuperblock) {
+            UInt32(file, superblock + 26, RrvLength);
+            firstRrv.CopyTo(file, superblock + 100 + 14 + 8192);
+        }
 
         descriptors.CopyTo(file, descriptorPage * PageLength);
         UInt32(file, descriptorPage * PageLength + 66 + 4, (uint)rrvPage);
-        rrv.CopyTo(file, rrvPage * PageLength);
+        firstRrv.CopyTo(file, rrvPage * PageLength);
+        if (FirstIndexLength != null) {
+            UInt32(file, descriptorPage * PageLength + 74 + 4, (uint)(rrvPage + Pages(RrvLength)));
+            secondRrv.CopyTo(file, (rrvPage + Pages(RrvLength)) * PageLength);
+        }
         bucket.CopyTo(file, bucketPage * PageLength);
         foreach ((int offset, byte[] bytes) in pages) bytes.CopyTo(file, offset);
         return file;
     }
 
+    private static byte[] CreateIndex(uint firstIdentifier) {
+        var index = new byte[RrvLength];
+        index[0] = 6;
+        index[1] = 0x20;
+        UInt32(index, 6, firstIdentifier);
+        return index;
+    }
+
     private byte[] CreateDescriptors() {
+        int indexLength = FirstIndexLength == null ? 8 : 16;
         byte[][] names = _fields.Select(field => Encoding.ASCII.GetBytes(field.Name)).ToArray();
-        int bodyLength = 8 + 10 * _fields.Count + 4 + names.Sum(name => name.Length);
+        int bodyLength = indexLength + 10 * _fields.Count + 4 + names.Sum(name => name.Length);
         // The body is one segment that is stored without compression.
         var block = new byte[66 + 4 + bodyLength + 12];
         block[0] = 1;
@@ -181,17 +263,18 @@ internal sealed class NsfTestDatabase {
         UInt32(block, 14, (uint)block.Length);
         UInt32(block, 26, (uint)_fields.Count);
         UInt32(block, 30, 1);
-        UInt32(block, 38, 1);
+        UInt32(block, 38, (uint)indexLength / 8);
         UInt32(block, 66, 0x80000000 | (uint)bodyLength);
         int body = 70;
         UInt32(block, body + 4, FirstIdentifier);
+        if (FirstIndexLength is { } firstLength) UInt32(block, body + 12, FirstIdentifier + 4 * (uint)firstLength);
         int nameOffset = 0;
         for (int index = 0; index < _fields.Count; index++) {
-            int entry = body + 8 + 10 * index;
+            int entry = body + indexLength + 10 * index;
             UInt32(block, entry, (uint)nameOffset);
             UInt16(block, entry + 4, names[index].Length);
             UInt16(block, entry + 6, _fields[index].Type);
-            names[index].CopyTo(block, body + 8 + 10 * _fields.Count + 4 + nameOffset);
+            names[index].CopyTo(block, body + indexLength + 10 * _fields.Count + 4 + nameOffset);
             nameOffset += names[index].Length;
         }
         return block;
@@ -272,6 +355,14 @@ internal sealed class NsfTestDatabase {
         content.CopyTo(segment, 10);
         return Join(new[] { graphic, header, segment });
     }
+
+    /// <summary>Creates the records that show the place of an attachment as an icon.</summary>
+    /// <param name="hasEnd">False to leave out the record that ends the icon.</param>
+    internal static byte[] FileIcon(bool hasEnd = true) =>
+        Join(new[] {
+            new byte[] { 0xA9, 0xFF, 12, 0, 4, 0, 8, 0, 0, 0, 0, 0 }, Picture(Array.Empty<byte>(), null),
+            hasEnd ? new byte[] { 0xAA, 0x02 } : Array.Empty<byte>()
+        });
 
     internal static readonly byte[] Paragraph = { 0x81, 0x02 };
 

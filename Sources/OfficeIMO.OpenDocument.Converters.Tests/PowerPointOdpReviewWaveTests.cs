@@ -31,7 +31,7 @@ public sealed class PowerPointOdpReviewWaveTests {
     [Theory]
     [InlineData("collapse")]
     [InlineData("filter")]
-    public void OdpShapeAccessibilityAndHiddenTableRemainExplicitLoss(string visibility) {
+    public void OdpShapeDescriptionIsKeptAndHiddenTableRowsAreReported(string visibility) {
         OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
         OdpRectangle shape = slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 3, 2));
@@ -44,7 +44,8 @@ public sealed class PowerPointOdpReviewWaveTests {
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = conversion.Value;
-        AssertLoss(conversion.Report, "shape-accessibility");
+        PowerPointShape rectangle = converted.Slides.Single().Shapes.First();
+        Assert.Equal(("Accessible title", "Accessible description"), (rectangle.AltTextTitle, rectangle.AltText));
         AssertLoss(conversion.Report, "table-visibility");
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
             new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));

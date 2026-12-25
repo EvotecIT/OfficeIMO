@@ -48,6 +48,17 @@ internal static partial class ManagedTextShapingTestAssets {
         ushort windowsDescent, params int[] scalars) =>
         CreateFontWithLineBoxMetrics(new byte[78], ascender, descender, lineGap, windowsDescent, scalars);
 
+    /// <summary>Writes the first PANOSE digits (family kind, serif style, weight, proportion) into the OS/2 table of a generated font.</summary>
+    internal static byte[] WithPanose(byte[] font, params byte[] digits) {
+        for (int record = 12; record < 12 + ((font[4] << 8) | font[5]) * 16; record += 16) {
+            if (System.Text.Encoding.ASCII.GetString(font, record, 4) != "OS/2") continue;
+            int table = (font[record + 8] << 24) | (font[record + 9] << 16) | (font[record + 10] << 8) | font[record + 11];
+            digits.CopyTo(font, table + 32);
+            return font;
+        }
+        throw new InvalidOperationException("The test font has no OS/2 table.");
+    }
+
     /// <summary>The same font, whose OS/2 table also declares the Japanese code page.</summary>
     internal static byte[] CreateEastAsianFontWithLineBoxMetrics(short ascender, short descender, short lineGap,
         ushort windowsDescent, params int[] scalars) {
@@ -81,7 +92,8 @@ internal static partial class ManagedTextShapingTestAssets {
         CreateFontFromCmap(CreateFormat12Cmap(new[] { (int)'A' }), inkedNotdef: true);
 
     internal static byte[] CreateFontWithKerning(int leftScalar, int rightScalar, short adjustment, bool includeSpace = false, bool reciprocal = false) {
-        if (leftScalar == rightScalar) throw new ArgumentException("Kerning test scalars must be distinct.", nameof(rightScalar));
+        if (leftScalar == rightScalar)
+            return CreateFontFromCmap(CreateFormat12Cmap(leftScalar, 1, 32, 2), glyphCount: 3, kern: CreateKernTable(1, 1, adjustment));
         return CreateFontFromCmap(
             CreateFormat12Cmap(leftScalar, 1, rightScalar, 2, includeSpace ? 32 : null, 3),
             glyphCount: includeSpace ? 4 : 3,

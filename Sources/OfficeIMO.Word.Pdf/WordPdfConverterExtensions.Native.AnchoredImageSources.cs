@@ -15,7 +15,7 @@ public static partial class WordPdfConverterExtensions {
         string source, out PdfCore.PdfCanvasAnchoredImageItem? item, out string? unsupportedReason, bool runningStory = false) {
         item = null;
         unsupportedReason = null;
-        OfficeXmlNode drawing = image.DrawingNode();
+        OfficeXmlNode drawing = GetNativeFloatingPictureNode(image);
         if (drawing.IsNone ||
             !TryResolveNativeAnchoredImageSource(image.Document, drawing, section, pageSize, margins, width, height,
                 out WordDrawingLayoutInfo layout, out NativeAnchoredImagePlacement placement,
@@ -57,15 +57,17 @@ public static partial class WordPdfConverterExtensions {
         placement = default;
         exclusion = null;
         unsupportedReason = null;
+        bool legacy = drawing.Is(WordXml.V, "shape");
         OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
-        if (anchor.IsNone || width <= 0D || height <= 0D ||
-            !WordConverterNodes.TryReadDrawingLayout(drawing, out layout) ||
+        if (anchor.IsNone && !legacy || width <= 0D || height <= 0D ||
+            !TryReadNativeFloatingPictureLayout(drawing, out layout) ||
             !TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
                 out placement)) {
             layout = null!;
             unsupportedReason = "The picture anchor cannot be resolved in the current page and paragraph frame.";
             return false;
         }
+        if (legacy) return TryReadNativeVmlTextBoxExclusion(drawing, ParseNativeVmlStyle(drawing.Attr("style")), out exclusion);
         if (!TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out unsupportedReason)) return false;
         if (exclusion == null) return true;
         OfficeXmlNode picture = anchor.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic");

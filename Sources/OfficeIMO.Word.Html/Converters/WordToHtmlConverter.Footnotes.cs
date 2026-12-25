@@ -175,7 +175,7 @@ namespace OfficeIMO.Word.Html {
 
         private static bool TryGetNoteCitation(IDocument htmlDoc, WordHtmlExportOptions options, IReadOnlyList<WordParagraph>? noteParagraphs, out string cite) {
             foreach (var paragraph in NoteBody(noteParagraphs).Distinct(ParagraphElementComparer.Instance)) {
-                var runs = VisibleRuns(htmlDoc, paragraph.GetRuns(WordContentControlExpansion.AllButPictures), options).ToList();
+                var runs = VisibleRuns(htmlDoc, paragraph.GetRuns(WordContentControlExpansion.All), options).ToList();
                 foreach (var run in runs) {
                     if (run.Hyperlink?.Uri != null) {
                         cite = run.Hyperlink.Uri.ToString();

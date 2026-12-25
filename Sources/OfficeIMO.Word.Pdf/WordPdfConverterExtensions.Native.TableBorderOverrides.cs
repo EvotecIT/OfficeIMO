@@ -4,9 +4,24 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private static bool HasNativeDirectCellBorder(WordTableCellBorder borders) =>
-            borders.TopStyle.HasValue || borders.RightStyle.HasValue ||
-            borders.BottomStyle.HasValue || borders.LeftStyle.HasValue ||
+            HasNativeDirectCellBorder(borders, NativeBorderEdge.Top) || HasNativeDirectCellBorder(borders, NativeBorderEdge.Right) ||
+            HasNativeDirectCellBorder(borders, NativeBorderEdge.Bottom) || HasNativeDirectCellBorder(borders, NativeBorderEdge.Left) ||
             borders.TopLeftToBottomRightStyle.HasValue || borders.TopRightToBottomLeftStyle.HasValue;
+
+        /// <summary>Whether a cell sets this side itself, see <see cref="IsNativeUnsetCellBorder"/>.</summary>
+        private static bool HasNativeDirectCellBorder(WordTableCellBorder borders, NativeBorderEdge edge) {
+            var (style, size, space, color) = edge switch {
+                NativeBorderEdge.Top => (borders.TopStyle, borders.TopSize, borders.TopSpace, borders.TopColor),
+                NativeBorderEdge.Right => (borders.RightStyle, borders.RightSize, borders.RightSpace, borders.RightColor),
+                NativeBorderEdge.Bottom => (borders.BottomStyle, borders.BottomSize, borders.BottomSpace, borders.BottomColor),
+                _ => (borders.LeftStyle, borders.LeftSize, borders.LeftSpace, borders.LeftColor)
+            };
+            return style.HasValue && !(style == WordBorderStyle.None &&
+                IsNativeUnsetCellBorder((size?.ToPoints() ?? 0D) > 0D, (space?.ToPoints() ?? 0D) > 0D, color.HasValue));
+        }
+
+        /// <summary>Word takes a cell border of none without a size, space or colour as missing, so the table's border shows. With any of them it removes the cell's side like nil.</summary>
+        private static bool IsNativeUnsetCellBorder(bool hasSize, bool hasSpace, bool hasColor) => !hasSize && !hasSpace && !hasColor;
 
         private static void ApplyNativeDirectCellBorders(
             PdfCore.PdfTableStyle style,
@@ -21,8 +36,7 @@ namespace OfficeIMO.Word.Pdf {
                 : style.CellBorders.ToDictionary(static pair => pair.Key, static pair => pair.Value);
 
             // The PDF table grid is drawn before cell borders. Convert it to cell borders
-            // so an explicit Word nil or none side can suppress its own inherited line.
-            // Only nil suppresses the opposing side in a collapsed-border conflict.
+            // so an explicit Word nil side can suppress its own inherited line. The neighbour across a shared edge keeps its line.
             MaterializeNativeTableBorderGrid(style, layout, effective);
 
             foreach (var entry in directBorders) {
@@ -38,19 +52,19 @@ namespace OfficeIMO.Word.Pdf {
                         Left = false
                     };
 
-                if (source.TopStyle.HasValue) {
+                if (HasNativeDirectCellBorder(source, NativeBorderEdge.Top)) {
                     border.Top = HasNativeBorder(source.TopStyle);
                     border.TopBorder = CreateNativeCellBorderSide(source.TopStyle, source.TopColorValue, WordBorderLengths.ToSize(source.TopSize)) ?? NativeHiddenCellBorderSide();
                 }
-                if (source.RightStyle.HasValue) {
+                if (HasNativeDirectCellBorder(source, NativeBorderEdge.Right)) {
                     border.Right = HasNativeBorder(source.RightStyle);
                     border.RightBorder = CreateNativeCellBorderSide(source.RightStyle, source.RightColorValue, WordBorderLengths.ToSize(source.RightSize)) ?? NativeHiddenCellBorderSide();
                 }
-                if (source.BottomStyle.HasValue) {
+                if (HasNativeDirectCellBorder(source, NativeBorderEdge.Bottom)) {
                     border.Bottom = HasNativeBorder(source.BottomStyle);
                     border.BottomBorder = CreateNativeCellBorderSide(source.BottomStyle, source.BottomColorValue, WordBorderLengths.ToSize(source.BottomSize)) ?? NativeHiddenCellBorderSide();
                 }
-                if (source.LeftStyle.HasValue) {
+                if (HasNativeDirectCellBorder(source, NativeBorderEdge.Left)) {
                     border.Left = HasNativeBorder(source.LeftStyle);
                     border.LeftBorder = CreateNativeCellBorderSide(source.LeftStyle, source.LeftColorValue, WordBorderLengths.ToSize(source.LeftSize)) ?? NativeHiddenCellBorderSide();
                 }
@@ -132,23 +146,6 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            foreach (var entry in spans) {
-                if (!borders.TryGetValue(entry.Key, out PdfCore.PdfCellBorder? border)) {
-                    continue;
-                }
-                int row = entry.Key.Item1;
-                int column = entry.Key.Item2;
-                if (IsNativeHiddenCellBorderSide(border.RightBorder) && IsNativeNilBorderSide(table, layout, tableStyleDefaults, headerRowCount, columnCount, entry.Key, entry.Value.Columns, NativeBorderEdge.Right, directBorders)) {
-                    for (int offset = 0; offset < entry.Value.Rows; offset++) {
-                        HideNativeNeighborBorder(occupied, spans, borders, entry.Key, (row + offset, column + entry.Value.Columns), NativeBorderEdge.Left);
-                    }
-                }
-                if (IsNativeHiddenCellBorderSide(border.LeftBorder) && IsNativeNilBorderSide(table, layout, tableStyleDefaults, headerRowCount, columnCount, entry.Key, entry.Value.Columns, NativeBorderEdge.Left, directBorders)) {
-                    for (int offset = 0; offset < entry.Value.Rows; offset++) {
-                        HideNativeNeighborBorder(occupied, spans, borders, entry.Key, (row + offset, column - 1), NativeBorderEdge.Right);
-                    }
-                }
-            }
             ReconcileNativeCellTableBorders(table, layout, tableStyleDefaults, headerRowCount, columnCount,
                 spans, occupied, borders, directBorders);
             style.CellBorders = borders;
@@ -156,71 +153,6 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private enum NativeBorderEdge { Top, Right, Bottom, Left }
-
-        private static bool IsNativeNilBorderSide(
-            WordTable table,
-            TableLayout layout,
-            NativeTableStyleDefaults defaults,
-            int headerRowCount,
-            int columnCount,
-            (int Row, int Column) key,
-            int columnSpan,
-            NativeBorderEdge edge,
-            Dictionary<(int Row, int Column), WordTableCellBorder> directBorders) {
-            if (directBorders.TryGetValue(key, out WordTableCellBorder? direct)) {
-                WordBorderStyle? style = edge switch {
-                    NativeBorderEdge.Top => direct.TopStyle,
-                    NativeBorderEdge.Right => direct.RightStyle,
-                    NativeBorderEdge.Bottom => direct.BottomStyle,
-                    _ => direct.LeftStyle
-                };
-                if (style.HasValue) {
-                    return style.Value == WordBorderStyle.Nil;
-                }
-            }
-
-            string? conditional = GetNativeConditionalCellBorderValue(table, layout, defaults,
-                headerRowCount, columnCount, key, columnSpan, edge);
-            // Word's nil wins a collapsed shared edge; none hides only its own side.
-            return conditional != "none";
-        }
-
-        private static string? GetNativeConditionalCellBorderValue(WordTable table, TableLayout layout,
-            NativeTableStyleDefaults defaults, int headerRowCount, int columnCount,
-            (int Row, int Column) key, int columnSpan, NativeBorderEdge edge) {
-            string? conditional = null;
-            int footerStartRow = table.ConditionalFormattingLastRow == true && layout.Rows.Count > headerRowCount
-                ? layout.Rows.Count - 1 : layout.Rows.Count;
-            UpdateNativeConditionalBorderValue(ref conditional,
-                GetNativeHorizontalBandStyle(table, defaults, key.Row, headerRowCount, footerStartRow).CellBorders, edge);
-            UpdateNativeConditionalBorderValue(ref conditional,
-                GetNativeVerticalBandStyle(table, defaults, key.Row, key.Column, headerRowCount, footerStartRow).CellBorders, edge);
-            if (table.ConditionalFormattingFirstRow == true && key.Row == 0) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.FirstRowStyle.CellBorders, edge);
-            }
-            if (table.ConditionalFormattingLastRow == true && layout.Rows.Count > headerRowCount && key.Row == layout.Rows.Count - 1) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.LastRowStyle.CellBorders, edge);
-            }
-            if (table.ConditionalFormattingFirstColumn == true && key.Column == 0) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.FirstColumnStyle.CellBorders, edge);
-            }
-            if (table.ConditionalFormattingLastColumn == true && key.Column + columnSpan >= columnCount) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.LastColumnStyle.CellBorders, edge);
-            }
-            return conditional;
-        }
-
-        private static void UpdateNativeConditionalBorderValue(ref string? value, OfficeXmlNode borders, NativeBorderEdge edge) {
-            OfficeXmlNode border = edge switch {
-                NativeBorderEdge.Top => borders.WChild("top"),
-                NativeBorderEdge.Right => FirstNativeBorderSide(borders, "right", "end"),
-                NativeBorderEdge.Bottom => borders.WChild("bottom"),
-                _ => FirstNativeBorderSide(borders, "left", "start")
-            };
-            if (HasNativeConditionalBorderOverride(border)) {
-                value = border.WVal();
-            }
-        }
 
         private static void HideNativeNeighborBorder(
             Dictionary<(int Row, int Column), (int Row, int Column)> occupied,

@@ -6,5 +6,5 @@
     "OfficeIMO.Tool",
     "OfficeIMO.Workflows"
   ],
-  "description": "`officeimo pdf` and the MCP server number, watermark, crop, protect and repair PDFs, always in a separate copy. Passwords come only from environment variables, and edits that would break a signature are refused. `OfficeWorkflowRunner` gains the matching `AddPageNumbers`, `AddWatermark` and `CropPages` operations, and `PdfWatermarkOptions.PageShare` sizes a watermark to the page. Denying copying leaves the text available to screen readers."
+  "description": "`officeimo pdf` and the MCP server number, watermark, crop, protect and repair PDFs, always in a separate copy. Passwords come only from environment variables, and edits that would break a signature are refused. `OfficeWorkflowRunner` gains the matching `AddPageNumbers`, `AddWatermark` and `CropPages` operations, `PdfDocument.Stamp.PageNumbers` numbers the pages of an existing PDF, and `PdfWatermarkOptions.PageShare` sizes a watermark to the page. Denying copying leaves the text available to screen readers."
 }

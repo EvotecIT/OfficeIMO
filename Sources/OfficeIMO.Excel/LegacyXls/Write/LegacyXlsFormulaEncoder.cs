@@ -210,6 +210,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         offset += 1;
                         break;
                     case 0x1e:
+                    case 0x29:
+                    case 0x49:
+                    case 0x69:
                         offset += 2;
                         break;
                     case 0x1f:
@@ -400,8 +403,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         /// <summary>Encodes a function BIFF8 calls by name: PtgName or PtgNameX, the arguments, and PtgFuncVar 0x00FF counting the name too.</summary>
-        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) {
+        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) =>
+            TryEncodeNamedFunction(formulaText, nameIndex, formulaSheetIndex, arrayConstants: false, out tokens, out _);
+
+        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, bool arrayConstants,
+            out byte[] tokens, out byte[] extraData) {
             tokens = Array.Empty<byte>();
+            extraData = Array.Empty<byte>();
             int openParenthesis = formulaText.IndexOf('(');
             if (openParenthesis <= 0 || !formulaText.EndsWith(")", StringComparison.Ordinal)) return false;
 
@@ -430,8 +438,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (arguments.Count > BiffNamedFunctions.MaximumArguments) return false;
 
             foreach (string argument in arguments) {
-                if (!TryEncodeFunctionArgument(argument, allowArea: true, nameIndex, formulaSheetIndex, out byte[] argumentTokens)) return false;
+                byte[] argumentExtra = Array.Empty<byte>();
+                if (!(arrayConstants
+                    ? TryEncodeArrayAwareArgument(argument, nameIndex, formulaSheetIndex, out byte[] argumentTokens, out argumentExtra)
+                    : TryEncodeFunctionArgument(argument, allowArea: true, nameIndex, formulaSheetIndex, out argumentTokens))) return false;
                 stream.Write(argumentTokens, 0, argumentTokens.Length);
+                extraData = CombineExtraData(extraData, argumentExtra);
             }
 
             stream.WriteByte(0x42);
@@ -679,6 +691,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
 
+                if (currentOperator is "+" or "-" && IsExponentSign(formulaText, i)) {
+                    continue;
+                }
+
                 char previous = PreviousNonWhiteSpace(formulaText, i);
                 if ((currentOperator == "+" || currentOperator == "-")
                     && (previous == '\0' || previous == '+' || previous == '-' || previous == '*' || previous == '/' || previous == '^' || previous == '&' || previous == '=' || previous == '<' || previous == '>')) {
@@ -698,6 +714,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return parenthesisDepth == 0 && arrayDepth == 0 ? found : -1;
+        }
+
+        /// <summary>Whether the sign belongs to the exponent of a number, such as 1E+20, rather than to a cell or name that ends in E.</summary>
+        private static bool IsExponentSign(string text, int index) {
+            int position = index - 1;
+            if (position < 1 || text[position] is not ('E' or 'e') || index + 1 >= text.Length || !char.IsDigit(text[index + 1])) return false;
+            while (position > 0 && (char.IsDigit(text[position - 1]) || text[position - 1] == '.')) position--;
+            return position < index - 1 && (position == 0 || !(char.IsLetter(text[position - 1]) || text[position - 1] is '_' or '$' or '\\' or '!'));
         }
 
         private static char PreviousNonWhiteSpace(string text, int index) {
@@ -1018,7 +1042,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeExternalDefinedName(text, nameIndex, out tokens)) {
+            if (TryEncodeExternalDefinedName(text, nameIndex, out tokens) || TryEncodeSheetDefinedName(text, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 
@@ -1112,6 +1136,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             tokens = BuildExternalDefinedNameToken(externSheetIndex, oneBasedNameIndex);
+            return true;
+        }
+
+        /// <summary>Encodes a name with the sheet it belongs to in front, such as Sheet2!Rate.</summary>
+        private static bool TryEncodeSheetDefinedName(string text, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) {
+            tokens = Array.Empty<byte>();
+            if (!SheetNameLookup.TryParseSheetQualifiedReference(text, out string sheetName, out string name, allowExternalWorkbookReferences: false)
+                || !IsValidExternalNameOperand(name)) return false;
+            if (nameIndex.TryGetSheetNameIndex(sheetName, name, out ushort externSheetIndex, out uint sheetNameIndex)) {
+                tokens = BuildExternalDefinedNameToken(externSheetIndex, sheetNameIndex);
+                return true;
+            }
+
+            // Without such a name on that sheet, it is the name of the whole workbook.
+            if (!nameIndex.TryGetWorkbookNameIndex(sheetName, name, formulaSheetIndex, out uint workbookNameIndex)) return false;
+            tokens = BuildDefinedNameToken(workbookNameIndex);
             return true;
         }
 

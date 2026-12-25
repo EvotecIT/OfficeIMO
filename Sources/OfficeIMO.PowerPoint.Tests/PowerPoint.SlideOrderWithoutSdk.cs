@@ -40,6 +40,33 @@ public class PowerPointSlideOrderWithoutSdkTests {
     }
 
     [Fact]
+    public void SlideEditsMadeOneAfterAnotherEachStartFromTheLastResult() {
+        using var other = PowerPointDocument.Create();
+        other.AddSlide().AddTextBox("Imported");
+        using var presentation = PowerPointDocument.Create();
+        foreach (string text in new[] { "A", "B", "C" }) presentation.AddSlide().AddTextBox(text);
+        presentation.Slides[2].Notes.Text = "Notes";
+
+        presentation.DuplicateSlide(2, 0);
+        presentation.MoveSlide(3, 1);
+        presentation.ImportSlide(other, 0, 2);
+        presentation.RemoveSlide(3);
+        presentation.AddSection("Last", 3);
+        presentation.DuplicateSlide(2);
+        presentation.AddSlide().AddTextBox("D");
+        presentation.MoveSlide(5, 0);
+        presentation.RemoveSlide(1);
+
+        string[] expected = { "D", "C", "Imported", "Imported", "B" };
+        Assert.Equal(expected, Titles(presentation));
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        Assert.Equal(expected, Titles(reopened));
+        Assert.Equal("Notes", reopened.Slides[1].Notes.Text);
+
+        static IEnumerable<string> Titles(PowerPointDocument document) => document.Slides.Select(slide => slide.TextBoxes.Single().Text);
+    }
+
+    [Fact]
     public void KeepsSectionsInLineWithTheSlides() {
         byte[] source;
         using (var created = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {

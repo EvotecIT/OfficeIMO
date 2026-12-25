@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4814,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "HTML rendering reads the CSS shorthands `grid`, `grid-template` and `grid-gap`, and `inset` with `auto` sides, so pages that use them keep their columns, gaps and positions."
+}

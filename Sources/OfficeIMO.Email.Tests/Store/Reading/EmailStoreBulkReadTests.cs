@@ -1,4 +1,5 @@
 using OfficeIMO.Email.Store.Tests.Olm;
+using OfficeIMO.Email.Tests;
 
 namespace OfficeIMO.Email.Store.Tests;
 
@@ -137,14 +138,15 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void APstThatGrowsDuringAnExportToFilesIsReported(bool recovery) {
+    [InlineData("pst", false)]
+    [InlineData("pst", true)]
+    [InlineData("nsf", false)]
+    public void ADatabaseThatGrowsDuringAnExportToFilesIsReported(string format, bool recovery) {
         using var source = new MemoryStream();
-        byte[] pst = PstWithOrphan();
-        source.Write(pst, 0, pst.Length);
+        byte[] database = format == "pst" ? PstWithOrphan() : Nsf();
+        source.Write(database, 0, database.Length);
         source.Position = 0;
-        using EmailStoreSession session = EmailStoreSession.Open(source, "source.pst");
+        using EmailStoreSession session = EmailStoreSession.Open(source, "source." + format);
         string destination = Path.Combine(_root, "out");
         var progress = new FirstReport(() => source.SetLength(source.Length + 512));
 
@@ -155,6 +157,13 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
                 new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress }).NativeDiagnostics;
 
         Assert.Single(diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_SOURCE_CHANGED");
+    }
+
+    private static byte[] Nsf() {
+        var builder = new NsfTestDatabase();
+        uint message = builder.AddNote(new[] { NsfTestDatabase.Text("Form", "Memo"), NsfTestDatabase.Text("Subject", "Listed") });
+        builder.AddFolder("Projects", new[] { message });
+        return builder.ToArray();
     }
 
     /// <summary>A PST with one listed message, and one that is only in the node index.</summary>

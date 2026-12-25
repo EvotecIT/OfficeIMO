@@ -208,6 +208,263 @@ namespace OfficeIMO.Tests {
             Assert.Equal("After the settings", result.Document.Sheets[0].Cell(1, 1).GetValue<string>());
         }
 
+        [Fact]
+        public void SavesTablesAsCellsWithTheLookOfTheTable() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            string[,] cells = { { "Item", "Qty", "Price" }, { "Pen", "2", "3" }, { "Book", "4", "5" } };
+            for (int row = 0; row < 3; row++) {
+                for (int column = 0; column < 3; column++) {
+                    if (row > 0 && column > 0) sheet.Cell(row + 1, column + 1).Value(double.Parse(cells[row, column], System.Globalization.CultureInfo.InvariantCulture));
+                    else sheet.Cell(row + 1, column + 1).Value(cells[row, column]);
+                }
+            }
+            sheet.AddTable("A1:C3", hasHeaderRow: true, name: "Sales", ExcelTableStyle.TableStyleMedium2);
+            sheet.Cell(2, 5).Formula("SUM(Sales[Qty])");
+            sheet.Cell(3, 5).Formula("Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]");
+            ExcelSheet summary = document.AddSheet("Summary");
+            summary.Cell(1, 1).Formula("SUMPRODUCT(Sales[Qty],Sales[Price])");
+            document.SetNamedRange("Prices", "Data!C2:C3");
+            document.Calculate();
+
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            byte[] xls = SaveWithReport(document, out OfficeDiagnostic[] losses);
+            Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(losses).LossKind);
+            Assert.Equal("Sales", Assert.Single(document.GetTables()).Name);
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            LegacyXlsCell header = result.Workbook.Worksheets[0].Cells.Single(cell => cell.Row == 1 && cell.Column == 1);
+            Assert.True(result.Workbook.TryResolveColor(result.Workbook.CellFormats[header.StyleIndex].FillForegroundColorIndex, out string? fill));
+            XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            string accent = (string)Part(document, "xl/theme/theme1.xml").Descendants(drawing + "accent1").Single().Elements().Single().Attribute("val")!;
+            Assert.Equal("FF" + accent, fill);
+            AssertValues(result.Document, () => {
+                Assert.Equal(6d, result.Document.Sheets[0].Cell(2, 5).GetValue<double>());
+                Assert.Equal(20d, result.Document.Sheets[0].Cell(3, 5).GetValue<double>());
+                Assert.Equal(26d, result.Document.Sheets[1].Cell(1, 1).GetValue<double>());
+            });
+        }
+
+        [Fact]
+        public void SavesSpillingFormulasAsArrayFormulasWithTheSameValues() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.SetDynamicArrayFormula("A1", "SEQUENCE(2,3)");
+            document.Calculate();
+            sheet.Cell(4, 1).Formula("SUM(_xlfn.ANCHORARRAY(A1))");
+            sheet.Cell(5, 2).Formula("_xlfn.SINGLE(A1:C1)*10");
+            document.Calculate();
+
+            byte[] xls = SaveWithReport(document, out OfficeDiagnostic[] losses);
+            OfficeDiagnostic loss = Assert.Single(losses);
+            Assert.Equal(OfficeConversionLossKind.Approximation, loss.LossKind);
+            Assert.Contains("A1", loss.Message);
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            XElement formula = Part(result.Document, "xl/worksheets/sheet1.xml").Descendants(Main + "f").First();
+            Assert.Equal("array", (string?)formula.Attribute("t"));
+            Assert.Equal("A1:C2", (string?)formula.Attribute("ref"));
+            ExcelSheet saved = result.Document.Sheets[0];
+            AssertValues(result.Document, () => {
+                Assert.Equal(new[] { 1d, 2d, 3d, 4d, 5d, 6d }, Enumerable.Range(0, 6).Select(index => saved.Cell(index / 3 + 1, index % 3 + 1).GetValue<double>()));
+                Assert.Equal(21d, saved.Cell(4, 1).GetValue<double>());
+                Assert.Equal(20d, saved.Cell(5, 2).GetValue<double>());
+            });
+        }
+
+        [Fact]
+        public void TableCellsKeepTheFormatOfTheirRowOrColumn() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Day");
+            sheet.Cell(1, 2).Value("Due");
+            sheet.Cell(2, 1).Value(45000d);
+            sheet.Cell(3, 2).Value(45001d);
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: "Days", ExcelTableStyle.TableStyleMedium2);
+            sheet.Cell(9, 9).Value(1d);
+            sheet.Cell(9, 9).NumberFormat("0.000");
+            using ExcelDocument document = EditPart(source, "xl/worksheets/sheet1.xml", worksheet => {
+                XElement data = worksheet.Element(Main + "sheetData")!;
+                string style = (string)data.Descendants(Main + "c").Single(cell => (string?)cell.Attribute("r") == "I9").Attribute("s")!;
+                worksheet.Elements(Main + "cols").Remove();
+                data.AddBeforeSelf(new XElement(Main + "cols", new XElement(Main + "col",
+                    new XAttribute("min", 1), new XAttribute("max", 1), new XAttribute("width", 12), new XAttribute("style", style))));
+                data.Elements(Main + "row").Single(row => (string?)row.Attribute("r") == "3").Add(new XAttribute("s", style), new XAttribute("customFormat", 1));
+                foreach (XElement cell in data.Descendants(Main + "c").Where(cell => (string?)cell.Attribute("r") is "A2" or "B3")) cell.Attribute("s")?.Remove();
+            });
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out _));
+            ushort Format(int row, int column) => result.Workbook.CellFormats[
+                result.Workbook.Worksheets[0].Cells.Single(cell => cell.Row == row && cell.Column == column).StyleIndex].NumberFormatId;
+            Assert.Equal(Format(9, 9), Format(2, 1));
+            Assert.Equal(Format(9, 9), Format(3, 2));
+        }
+
+        [Fact]
+        public void TableCellsWithoutAnAddressGetTheLookOfTheTable() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            for (int row = 1; row <= 2; row++) {
+                for (int column = 1; column <= 2; column++) sheet.Cell(row, column).Value(row == 1 ? "Column " + column : "Value " + column);
+            }
+            sheet.AddTable("A1:B2", hasHeaderRow: true, name: "Sales", ExcelTableStyle.TableStyleMedium2);
+            using ExcelDocument document = EditPart(source, "xl/worksheets/sheet1.xml", worksheet => worksheet.Descendants(Main + "c").Attributes("r").Remove());
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out _));
+            LegacyXlsCell[] cells = result.Workbook.Worksheets[0].Cells.ToArray();
+            Assert.Equal(new[] { (1, 1), (1, 2), (2, 1), (2, 2) }, cells.Select(cell => (cell.Row, cell.Column)));
+            Assert.All(cells.Take(2), cell => Assert.NotEqual(0, result.Workbook.CellFormats[cell.StyleIndex].FillPattern));
+        }
+
+        [Theory]
+        [InlineData("A1:C1", "B1")]
+        [InlineData("$A$1:$C$1", "B$1")]
+        [InlineData("A4:A6", "A5")]
+        [InlineData("$A$4:$A$6", "$A5")]
+        [InlineData("$C:$C", "$C5")]
+        [InlineData("2:2", "B2")]
+        public void IntersectionsKeepTheAnchorsOfTheirRange(string range, string cell) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(5, 2).Formula($"_xlfn.SINGLE({range})*10");
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out OfficeDiagnostic[] losses));
+            Assert.Empty(losses);
+            Assert.Equal(cell + "*10", result.Workbook.Worksheets[0].Cells.Single(item => item.IsFormula).FormulaText);
+        }
+
+        [Theory]
+        [InlineData("1E+20*B1", "1E+20*B1")]
+        [InlineData("SIN(-1.5E-20*2)", "SIN(-1.5E-20*2)")]
+        [InlineData("$E1+E1-1", "$E1+E1-1")]
+        [InlineData("SUM(B1:INDEX(B1:B5,3))", "SUM(B1:INDEX(B1:B5,3))")]
+        [InlineData("IF(B1>0,SUM(INDEX(B1:B5,1,1):$B2),0)", "IF(B1>0,SUM(INDEX(B1:B5,1,1):$B2),0)")]
+        [InlineData("AREAS(B1:INDEX(B1:B5,3) B2:B4)", "AREAS((B1:INDEX(B1:B5,3) B2:B4))")]
+        [InlineData("COUNT(OFFSET(B1,1,0):B5)+1", "COUNT(OFFSET(B1,1,0):B5)+1")]
+        [InlineData("SUM(Data:Last!B1:'Data:Last'!B2)", "SUM('Data:Last'!B1:'Data:Last'!B2)")]
+        [InlineData("SUM(Data:Last!B1:B2)", "SUM('Data:Last'!B1:B2)")]
+        [InlineData("ISO.CEILING(4.3)", "ISO.CEILING(4.3)")]
+        [InlineData("'O''Brien'!Rate*2", "'O''Brien'!Rate*2")]
+        [InlineData("Last!Total*2", "Total*2")]
+        [InlineData("SUM('O''Brien'!Rate:INDEX(B1:B5,3))", "SUM('O''Brien'!Rate:INDEX(B1:B5,3))")]
+        [InlineData("_xlfn.XMATCH(2,B1:B5)", "_xlfn.XMATCH(2,B1:B5)")]
+        [InlineData("_xlfn.F.TEST(B1:B3,B2:B4)", "_xlfn.F.TEST(B1:B3,B2:B4)")]
+        [InlineData("_xlfn.SUMIFS(B1:B5,B1:B5,\">1\")", "SUMIFS(B1:B5,B1:B5,\">1\")")]
+        public void SavesFormulasInTheirOriginalForm(string formula, string saved) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet data = document.AddSheet("Data");
+            for (int row = 1; row <= 5; row++) data.Cell(row, 2).Value(row);
+            ExcelSheet scoped = document.AddSheet("O'Brien");
+            document.AddSheet("Last");
+            document.SetNamedRange("Rate", "A1", scoped, save: false);
+            document.SetNamedRange("Rate", "B1", data, save: false);
+            document.SetNamedRange("Total", "'Data'!B5", save: false);
+            data.Cell(1, 1).Formula(formula);
+
+            using LegacyXlsLoadResult result = Reopen(document.ToBytes(ExcelFileFormat.Xls));
+            Assert.Equal(saved, result.Workbook.Worksheets[0].Cells.Single(cell => cell.IsFormula).FormulaText);
+        }
+
+        [Fact]
+        public void WorksheetNamesReferToTheirOwnSpilledCells() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            sheet.SetDynamicArrayFormula("A1", "SEQUENCE(2,3)");
+            sheet.Cell(4, 1).Formula("SUM(Spill)");
+            source.Calculate();
+            using ExcelDocument document = EditPart(source, "xl/workbook.xml", workbook => workbook.Element(Main + "sheets")!.AddAfterSelf(
+                new XElement(Main + "definedNames", new XElement(Main + "definedName",
+                    new XAttribute("name", "Spill"), new XAttribute("localSheetId", 0), "_xlfn.ANCHORARRAY($A$1)"))));
+            document.Calculate();
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out OfficeDiagnostic[] losses));
+            Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(losses).LossKind);
+            AssertValues(result.Document, () => Assert.Equal(21d, result.Document.Sheets[0].Cell(4, 1).GetValue<double>()));
+        }
+
+        [Fact]
+        public void RangesFarLargerThanTheDataAddNoCells() {
+            using ExcelDocument source = ExcelDocument.Create();
+            source.AddSheet("Array").SetDynamicArrayFormula("A1", "SEQUENCE(1,2)");
+            ExcelSheet sheet = source.AddSheet("Table");
+            for (int column = 1; column <= 5; column++) sheet.Cell(1, column).Value("Column " + column);
+            sheet.Cell(2, 1).Value(7d);
+            sheet.AddTable("A1:E2", hasHeaderRow: true, name: "Wide", ExcelTableStyle.TableStyleMedium2);
+            source.Calculate();
+            using ExcelDocument array = EditPart(source, "xl/worksheets/sheet1.xml", worksheet =>
+                worksheet.Descendants(Main + "f").Single().SetAttributeValue("ref", "A1:IV65536"));
+            using ExcelDocument document = EditPart(array, "xl/tables/table1.xml", table => {
+                foreach (XElement element in table.DescendantsAndSelf().Where(element => element.Attribute("ref") != null)) element.SetAttributeValue("ref", "A1:E65536");
+            });
+
+            byte[] xls = SaveWithReport(document, out OfficeDiagnostic[] losses);
+            Assert.Contains(losses, loss => loss.Message.Contains("only their first cell: A1"));
+            Assert.Contains(losses, loss => loss.Message.Contains("Missing cells in 'Wide'"));
+            using LegacyXlsLoadResult result = Reopen(xls);
+            Assert.Equal(new[] { 1d, 2d }, new[] { 1, 2 }.Select(column => result.Document.Sheets[0].Cell(1, column).GetValue<double>()));
+            Assert.All(result.Workbook.Worksheets, worksheet => Assert.InRange(worksheet.Cells.Count, 1, 100));
+        }
+
+        [Theory]
+        [InlineData("B1*B2", true)]
+        [InlineData("IF(B1>0,\"more: \"&ROUND(B1/3,1),SUM(B1:B2*2))", true)]
+        [InlineData("SUM(B1:B2)+B1:B1", false)]
+        [InlineData("B1:B2*2", false)]
+        [InlineData("SEQUENCE(B1)", false)]
+        [InlineData("OFFSET(B1,0,0,B2)", false)]
+        [InlineData("COUNTIF(B1:B2,\">0\")", true)]
+        [InlineData("COUNTIF(B1:B2,B1:B2)", false)]
+        [InlineData("SUMIFS(B1:B2,B1:B2,\">0\",B1:B2,B1)", true)]
+        [InlineData("SUMIFS(B1:B2,B1:B2,B1:B2)", false)]
+        [InlineData("AVERAGEIF(B1:B2,\">0\",B1:B2)/MATCH(B1,{1,2},0)", true)]
+        [InlineData("VLOOKUP(B1,B1:C2,1,FALSE)", true)]
+        [InlineData("VLOOKUP(B1:B2,B1:C2,1,FALSE)", false)]
+        [InlineData("ROUND(B1:B2,0)", false)]
+        [InlineData("ROW(B1:B2)", false)]
+        [InlineData("N(B1:B2)", false)]
+        [InlineData("T(B1:B2)", false)]
+        [InlineData("IF(B1>0,B1:B2,0)", false)]
+        public void OnlyFormulasThatCanSpillAreReported(string formula, bool oneValue) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 2).Value(1d);
+            sheet.Cell(2, 2).Value(1d);
+            sheet.SetDynamicArrayFormula("D1", formula);
+
+            SaveWithReport(document, out OfficeDiagnostic[] losses);
+            Assert.Equal(oneValue, losses.Length == 0);
+        }
+
+        [Fact]
+        public void SavesInlineArraysInArrayFormulasAndNewerFunctions() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.SetArrayFormula("A1:C1", "{1,2,3}*2");
+            sheet.Cell(2, 1).Formula("_xlfn.XLOOKUP(2,{1,2,3},{10,20,30})");
+            document.Calculate();
+
+            using LegacyXlsLoadResult result = Reopen(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            ExcelSheet saved = result.Document.Sheets[0];
+            AssertValues(result.Document, () => {
+                Assert.Equal(new[] { 2d, 4d, 6d }, Enumerable.Range(1, 3).Select(column => saved.Cell(1, column).GetValue<double>()));
+                Assert.Equal(20d, saved.Cell(2, 1).GetValue<double>());
+            });
+        }
+
+        /// <summary>Checks the values stored in the file, then the ones its formulas give.</summary>
+        private static void AssertValues(ExcelDocument document, Action check) {
+            check();
+            document.ClearCachedFormulaResults();
+            document.Calculate();
+            check();
+        }
+
+        private static byte[] SaveWithReport(ExcelDocument document, out OfficeDiagnostic[] losses) {
+            OfficeConversionReport? report = null;
+            byte[] xls = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+            losses = report!.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).ToArray();
+            return xls;
+        }
+
         private static byte[] SaveAsXls(string sheet, string properties = "", string workbook = "", string? styles = null, OfficeLossPolicy loss = OfficeLossPolicy.Fail) {
             using var package = new MemoryStream();
             using (var archive = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true)) {
@@ -232,6 +489,23 @@ namespace OfficeIMO.Tests {
             package.Position = 0;
             using ExcelDocument document = ExcelDocument.Load(package);
             return document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = loss });
+        }
+
+        private static ExcelDocument EditPart(ExcelDocument document, string name, Action<XElement> edit) {
+            var package = new MemoryStream();
+            byte[] source = document.ToBytes();
+            package.Write(source, 0, source.Length);
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.GetEntry(name)!;
+                XElement root;
+                using (Stream stream = entry.Open()) root = XElement.Load(stream);
+                edit(root);
+                entry.Delete();
+                using Stream output = archive.CreateEntry(name).Open();
+                root.Save(output);
+            }
+            package.Position = 0;
+            return ExcelDocument.Load(package);
         }
 
         private static LegacyXlsLoadResult Reopen(byte[] xls) {

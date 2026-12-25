@@ -54,7 +54,7 @@ public static partial class WordPdfConverterExtensions {
         if (visible.Count == 0) visible.Add(first);
         double? fontSize = visible.Min(paragraph => ResolveNativeJoinedCellFontSize(paragraph, defaults, tableStyle));
         double naturalHeight = visible.Max(paragraph => ResolveNativeParagraphSingleLineHeight(paragraph, defaults,
-            GetNativeParagraphStyleDefaults(paragraph), tableStyle.RunStyle, fontMap));
+            GetNativeParagraphStyleDefaults(paragraph, tableStyle.RunStyle), tableStyle.RunStyle, fontMap));
         NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(first, GetNativeParagraphStyleDefaults(first), defaults, tableStyle);
         if (tableStyle.UseConfiguredTypography && !spacing.Value.HasValue) return (fontSize, null, null);
         double? lineHeight = spacing.Resolve(fontSize ?? defaults.FontSize, naturalHeight) ?? tableStyle.ParagraphLineHeight;
@@ -63,7 +63,7 @@ public static partial class WordPdfConverterExtensions {
 
     private static double? ResolveNativeJoinedCellFontSize(WordParagraph paragraph, NativeDocumentDefaults defaults,
         NativeTableStyleDefaults tableStyle) {
-        NativeParagraphStyleDefaults style = GetNativeParagraphStyleDefaults(paragraph);
+        NativeParagraphStyleDefaults style = GetNativeParagraphStyleDefaults(paragraph, tableStyle.RunStyle);
         if (!tableStyle.UseConfiguredTypography) return ResolveNativeParagraphLayoutFontSize(paragraph, defaults, style, tableStyle.RunStyle);
         string? markSize = paragraph.Node().WChild("pPr").WChild("rPr").WChild("sz").WVal();
         return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(markSize, NumberStyles.Float, CultureInfo.InvariantCulture, out double halfPoints) && halfPoints > 0D

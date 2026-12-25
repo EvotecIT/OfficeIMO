@@ -142,11 +142,11 @@ public sealed class PdfDocumentSourceLifetimeTests {
 
     [Fact]
     public void LeafPagesAreBuiltOnlyWhenThePageIsRead() {
-        byte[] pdf = CreateTextPdf(pageCount: 5);
+        byte[] pdf = CreateTextPdf(pageCount: 40);
 
         PdfReadDocument document = PdfReadDocument.OpenOwned(pdf, options: null);
 
-        Assert.Equal(5, document.Pages.Count);
+        Assert.Equal(40, document.Pages.Count);
         Assert.All(document.Pages, page => Assert.False(document.Objects[page.ObjectNumber].IsValueBuilt));
         Assert.Contains("Marker page 4.", document.Pages[3].ExtractText(), StringComparison.Ordinal);
         Assert.True(document.Objects[document.Pages[3].ObjectNumber].IsValueBuilt);
@@ -154,15 +154,19 @@ public sealed class PdfDocumentSourceLifetimeTests {
         Assert.False(document.RepairReport.HasRepairs);
     }
 
-    [Fact]
-    public void LeafPageWithAWrongParentIsStillRepairedWhenItsDictionaryIsDeferred() {
+    // A file with few objects is built at once; a larger one is checked first and built when read.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(40, false)]
+    public void LeafPageWithAWrongParentIsStillRepaired(int extraObjects, bool builtAtLoad) {
         // Page 4 names the catalog as its parent; the page-tree walk must still report and restore /Parent.
-        byte[] pdf = BuildClassicPdf(
+        byte[] pdf = BuildClassicPdf(new[] {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>",
             "<< /Type /Page /Parent 1 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>",
-            "<< /Length 0 >>\nstream\n\nendstream");
+            "<< /Length 0 >>\nstream\n\nendstream"
+        }.Concat(Enumerable.Repeat("<< /Unused true >>", extraObjects)).ToArray());
 
         PdfReadDocument document = PdfReadDocument.OpenOwned(pdf, options: null);
 
@@ -171,7 +175,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
         Assert.Equal(4, repair.ObjectNumber);
         var restored = Assert.IsType<PdfReference>(document.Pages[1].PageDictionary.Items["Parent"]);
         Assert.Equal(2, restored.ObjectNumber);
-        Assert.False(document.Objects[3].IsValueBuilt);
+        Assert.Equal(builtAtLoad, document.Objects[3].IsValueBuilt);
         Assert.Throws<OfficeInvalidFileException>(() => PdfReadDocument.OpenOwned(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
     }
 

@@ -83,8 +83,8 @@ namespace OfficeIMO.Word.Pdf {
                 ResetSpacingCollapse();
             }
 
-            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber) {
-                _inner.EmptyLine(height, fitHeight, suppressLineNumber);
+            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null) {
+                _inner.EmptyLine(height, fitHeight, suppressLineNumber, layoutAnchor);
                 ResetSpacingCollapse();
             }
 

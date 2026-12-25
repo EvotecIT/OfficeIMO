@@ -44,6 +44,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>Position of each Analysis ToolPak function the workbook calls, in the external names of the add-in book.</summary>
         private Dictionary<string, ExternalNameIndex> AddInFunctions { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The reference that formulas use for names of other sheets, or null when the workbook has none.</summary>
+        internal ushort? SheetNameReference { get; private init; }
+
         internal string[] SheetNames { get; }
 
         internal IReadOnlyList<SupportingLinkRecord> SupportingLinkRecords { get; }
@@ -121,10 +124,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 AddAddInFunctions(document, sheets, supportingLinkRecords, entries, addInFunctionIndexes);
             }
 
+            // Excel refers to a name of another sheet through a reference without a sheet, and the name states its sheet.
+            ushort? sheetNameReference = null;
+            if (addInFunctions && HasSheetNames(document)) {
+                const ushort withoutSheet = 0xFFFE;
+                sheetNameReference = checked((ushort)entries.Count);
+                entries.Add(new ExternSheetEntry(0, withoutSheet, withoutSheet));
+            }
+
             return new LegacyXlsExternSheetTable(sheetNames, rangeIndexes, externalSheetIndexes, externalNameIndexes, supportingLinkRecords, BuildPayload(entries), linkTargets) {
-                AddInFunctions = addInFunctionIndexes
+                AddInFunctions = addInFunctionIndexes,
+                SheetNameReference = sheetNameReference
             };
         }
+
+        private static bool HasSheetNames(ExcelDocument document) => document.ReadWorkbookMarkup(workbook => workbook.Child(Spreadsheet, "definedNames")
+            .Children(Spreadsheet, "definedName").ToList().Any(name => name.HasAttribute("localSheetId")
+                && name.Attribute("name")?.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase) != true));
 
         private static void AddAddInFunctions(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets,
             List<SupportingLinkRecord> supportingLinkRecords, List<ExternSheetEntry> entries, Dictionary<string, ExternalNameIndex> indexes) {

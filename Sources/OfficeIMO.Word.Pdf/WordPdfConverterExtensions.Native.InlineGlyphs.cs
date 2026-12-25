@@ -1,15 +1,17 @@
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    private static readonly char[] NativeLiteralWhitespace = { '\t', '\r', '\n' };
+    private static readonly char[] NativeLiteralControls = { '\t', '\r', '\n', '\u00AD' };
 
     // Normalize once on the writable snapshot. Header fields can rebuild their
     // runs on each page. Keep xml:space and structural tabs and breaks intact.
-    private static void NormalizeNativeLiteralWhitespace(WordDocument snapshot, CancellationToken cancellationToken) {
+    // Only w:softHyphen is an optional hyphen: Word draws one typed as text wherever it stands.
+    private static void NormalizeNativeLiteralText(WordDocument snapshot, CancellationToken cancellationToken) {
         NormalizeStory(snapshot.BodyNode());
         foreach (OfficeXmlNode story in snapshot.HeaderFooterRootNodes()) NormalizeStory(story);
         NormalizeStory(snapshot.FootnotesNode());
@@ -22,8 +24,8 @@ public static partial class WordPdfConverterExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (text.Elements().Any()) continue;
                 string value = text.InnerText;
-                if (value.IndexOfAny(NativeLiteralWhitespace) >= 0)
-                    text.SetInnerText(NormalizeNativeDirectText(value));
+                if (value.IndexOfAny(NativeLiteralControls) >= 0)
+                    text.SetInnerText(NormalizeNativeDirectText(value).Replace('\u00AD', '\u2011'));
             }
         }
     }
@@ -118,6 +120,38 @@ public static partial class WordPdfConverterExtensions {
             resolvedRun.Append(CreateNativeTextElement(resolvedRun, text));
             runs.Add(paragraph._document.RunView(paragraphNode, run, hyperlink, resolvedRun));
         }
+    }
+
+    /// <summary>
+    /// Word draws a legacy check box that sizes itself as a square as tall and as wide as a line of its run's font, with the frame a
+    /// little inside it.
+    /// </summary>
+    private static PdfCore.PdfTextRun? CreateNativeLegacyCheckBoxRun(string text, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults,
+        NativeDocumentDefaults nativeDefaults, NativeFontMap? fontMap, NativeResolvedTextStyle style) {
+        // A drawing carries no link target, so a linked check box stays text.
+        if (text is not (NativeCheckedBoxGlyph or NativeUncheckedBoxGlyph) || run.IsHyperlink && run.Hyperlink != null ||
+            !run.RunNode().WElements("fldChar").Any(field => field.WChild("ffData").WChild("checkBox") is { Exists: true } box && box.WChild("size").IsNone)) return null;
+        PdfCore.PdfTextRun metricStyle = CreateNativeCellTextRun(" ", run, tableStyleDefaults, nativeDefaults, fontMap, style);
+        if (fontMap?.MeasureTextBox(metricStyle) is not { } font) return null;
+        const double Inset = .78D, FrameWidth = .72D, CrossWidth = .48D;
+        double line = style.EffectiveFontSize * ResolveNativeRunSingleLineHeight(run, nativeDefaults, GetNativeParagraphStyleDefaults(run),
+            tableStyleDefaults.RunStyle, fontMap);
+        double frame = line - 2D * Inset, side = frame - FrameWidth;
+        if (!(side > FrameWidth)) return null;
+        OfficeColor color = metricStyle.Color ?? OfficeColor.Black;
+        var drawing = new OfficeDrawing(line, frame);
+        void Add(OfficeShape shape, double width) {
+            shape.StrokeColor = color;
+            shape.StrokeWidth = width;
+            drawing.AddShape(shape, Inset + FrameWidth / 2D, FrameWidth / 2D);
+        }
+        Add(OfficeShape.Rectangle(side, side), FrameWidth);
+        if (text == NativeCheckedBoxGlyph) {
+            Add(OfficeShape.Line(0D, 0D, side, side), CrossWidth);
+            Add(OfficeShape.Line(side, 0D, 0D, side), CrossWidth);
+        }
+        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(line), OfficeLength.Points(frame),
+            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle);
     }
 
     private static OfficeXmlNode CreateNativeTextElement(OfficeXmlNode context, string text) {
@@ -249,16 +283,19 @@ public static partial class WordPdfConverterExtensions {
     /// drawn; the content diagnostics report it.
     /// </summary>
     private static void AddNativeRubyBaseRuns(List<WordParagraph> runs, WordParagraph paragraph,
-        OfficeXmlNode run, OfficeXmlNode hyperlink) {
+        OfficeXmlNode run, OfficeXmlNode hyperlink, Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources) {
         OfficeXmlNode paragraphNode = paragraph.Node();
-        WordParagraph view = paragraph._document.RunView(paragraphNode, run, hyperlink);
+        OfficeXmlNode markupRun = ApplyMarkup(run);
+        WordParagraph view = paragraph._document.RunView(paragraphNode, markupRun, hyperlink);
         // A hidden run hides its ruby too; its base runs are not projected as visible text.
         if (IsNativeHiddenTextRun(view, paragraph)) {
             runs.Add(view);
             return;
         }
         var pending = new List<OfficeXmlNode>();
-        foreach (OfficeXmlNode child in run.Elements()) {
+        // The markup run is a copy outside the tracked change, so its base runs are read from the run itself.
+        var rubies = new Queue<OfficeXmlNode>(run.WElements("ruby"));
+        foreach (OfficeXmlNode child in markupRun.Elements()) {
             if (child.IsW("rPr")) continue;
             if (!child.IsW("ruby")) {
                 pending.Add(child);
@@ -268,9 +305,31 @@ public static partial class WordPdfConverterExtensions {
                 AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending.ToArray()));
                 pending.Clear();
             }
-            foreach (OfficeXmlNode baseRun in child.WChild("rubyBase").WElements("r"))
-                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, baseRun, hyperlink));
+            foreach ((OfficeXmlNode baseRun, OfficeXmlNode baseHyperlink) in EnumerateNativeRubyBaseRuns(rubies.Dequeue().WChild("rubyBase"), hyperlink))
+                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, ApplyMarkup(baseRun), baseHyperlink));
         }
         if (pending.Count > 0) AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending));
+
+        OfficeXmlNode ApplyMarkup(OfficeXmlNode source) {
+            OfficeXmlNode markup = ApplyNativeTrackedChangeMarkup(source);
+            if (markup != source && markupRunSources != null) markupRunSources[markup] = source;
+            return markup;
+        }
+    }
+
+    // The runs of a ruby's base text, also inside its fields, links, direction marks and visible tracked changes, each with
+    // the link it is in: one of the base text's own, or the one around the ruby.
+    private static IEnumerable<(OfficeXmlNode Run, OfficeXmlNode Hyperlink)> EnumerateNativeRubyBaseRuns(OfficeXmlNode rubyBase, OfficeXmlNode hyperlink) {
+        var pending = new Stack<(OfficeXmlNode Next, OfficeXmlNode Hyperlink)>();
+        pending.Push((rubyBase.FirstChild, hyperlink));
+        while (pending.Count > 0) {
+            (OfficeXmlNode element, OfficeXmlNode link) = pending.Pop();
+            if (element.IsNone) continue;
+            pending.Push((element.NextSibling, link));
+            if (element.IsW("r")) yield return (element, link);
+            else if (element.IsW("hyperlink")) pending.Push((element.FirstChild, element));
+            else if (element.IsW("fldSimple") || IsNativeInlineWrapper(element)) pending.Push((element.FirstChild, link));
+            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push((revision.FirstChild, link));
+        }
     }
 }

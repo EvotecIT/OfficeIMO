@@ -9,7 +9,7 @@ public sealed class EmailDeliveryPath {
         Hops = hops;
         SubmissionDelay = submissionDelay;
         TotalDuration = totalDuration;
-        IsTruncated = isTruncated;
+        Truncated = isTruncated;
     }
 
     /// <summary>Hops, oldest first.</summary>
@@ -22,7 +22,7 @@ public sealed class EmailDeliveryPath {
     public TimeSpan? TotalDuration { get; }
 
     /// <summary>True when the message has more Received fields than the configured limit. The oldest ones are left out.</summary>
-    public bool IsTruncated { get; }
+    public bool Truncated { get; }
 }
 
 /// <summary>One server that handled a message, as its Received header field states it.</summary>
@@ -66,13 +66,13 @@ public sealed class EmailDeliveryHop {
     public bool HasUnknownTimeZone { get; internal set; }
 
     /// <summary>
-    /// Time since the closest older hop with a date, named by <see cref="DelaySinceHop"/>; null when there is none. It is
+    /// Time since the closest older hop with a date, named by <see cref="DelayFromHopIndex"/>; null when there is none. It is
     /// negative when the servers' clocks or the header fields contradict each other.
     /// </summary>
     public TimeSpan? Delay { get; internal set; }
 
     /// <summary>Index of the hop <see cref="Delay"/> is measured from.</summary>
-    public int? DelaySinceHop { get; internal set; }
+    public int? DelayFromHopIndex { get; internal set; }
 }
 
 internal static class EmailDeliveryAnalyzer {
@@ -121,7 +121,7 @@ internal static class EmailDeliveryAnalyzer {
             }
             if (lastDated != null) {
                 hop.Delay = hop.Date.Value - lastDated.Date!.Value;
-                hop.DelaySinceHop = lastDated.Index;
+                hop.DelayFromHopIndex = lastDated.Index;
                 if (hop.Delay.Value < -options.Authentication.AllowedClockSkew) {
                     findings.Information("EMAIL_DELIVERY_DATE_ORDER", area, EmailFindingBasis.MessageContent,
                         "This hop is dated earlier than the hop before it. A wrong clock or an added header field can cause this.",
