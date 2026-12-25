@@ -179,6 +179,21 @@ public sealed class OdsDataStyle {
         return true;
     }
 
+    /// <summary>Projects a <c>number:text-style</c> that adds words around cell text to an Excel text format.</summary>
+    internal static bool TryGetExcelTextFormatCode(XElement textStyle, out string formatCode) {
+        formatCode = string.Empty;
+        var builder = new System.Text.StringBuilder();
+        foreach (XElement child in textStyle.Elements()) {
+            if (child.Name == OdfNamespaces.Number + "text") {
+                if (!TryAppendExcelLiteral(builder, child.Value)) return false;
+            } else if (child.Name == OdfNamespaces.Number + "text-content") {
+                if (!TryAppend(builder, "@")) return false;
+            } else if (child.Name.Namespace == OdfNamespaces.Number) return false;
+        }
+        formatCode = builder.ToString();
+        return formatCode.Length > 0;
+    }
+
     private bool HasLocalizedTextComponents() {
         bool hasTextualComponent = Element.Elements().Any(child =>
             child.Name == OdfNamespaces.Number + "day-of-week" ||

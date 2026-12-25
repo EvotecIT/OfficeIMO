@@ -4,7 +4,8 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>Text that the typed paragraph, cell and table views do not return.</summary>
 internal readonly struct OdfOutsideText {
-    internal OdfOutsideText(string? label, string text, OdfOutsideTextKind kind, long row, long column) {
+    internal OdfOutsideText(XElement source, string? label, string text, OdfOutsideTextKind kind, long row, long column) {
+        Source = source;
         Label = label;
         Text = text;
         Kind = kind;
@@ -12,6 +13,8 @@ internal readonly struct OdfOutsideText {
         Column = column;
     }
 
+    /// <summary>The paragraph, field or object that holds the text.</summary>
+    internal XElement Source { get; }
     /// <summary>What the text belongs to, or null for the ordinary text of a drawing shape.</summary>
     internal string? Label { get; }
     internal string Text { get; }
@@ -133,7 +136,7 @@ internal static class OdfTextOutsideBlocks {
                     next = Enter(element, state, drawing);
                     if (element.Name == OdfNamespaces.Draw + "object") {
                         if (ReadObject(document, element) is (string label, string content) && content.Length > 0)
-                            yield return new OdfOutsideText(label, content, OdfOutsideTextKind.Shape, next.Row, next.Column);
+                            yield return new OdfOutsideText(element, label, content, OdfOutsideTextKind.Shape, next.Row, next.Column);
                         continue;
                     }
                     if (element.Name == OdfNamespaces.Text + "ruby-text" || element.Name == OdfNamespaces.Svg + "title" ||
@@ -141,7 +144,7 @@ internal static class OdfTextOutsideBlocks {
                     else if (element.Name.Namespace == OdfNamespaces.Form) text = ReadFormField(element);
                 }
 
-                if (!string.IsNullOrWhiteSpace(text)) yield return new OdfOutsideText(next.Label, text!.Trim(), next.Kind, next.Row, next.Column);
+                if (!string.IsNullOrWhiteSpace(text)) yield return new OdfOutsideText(element, next.Label, text!.Trim(), next.Kind, next.Row, next.Column);
                 if (element.HasElements) pending.Push((element.Elements().GetEnumerator(), next));
             }
         } finally {
