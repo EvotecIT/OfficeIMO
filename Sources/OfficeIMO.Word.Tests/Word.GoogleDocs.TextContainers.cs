@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 public sealed class GoogleDocsTextContainerTests {
     /// <summary>Endnotes become footnotes and nested tables become paragraphs of their cell; both are reported.</summary>
     [Fact]
-    public void GoogleDocsBatch_KeepsTheTextOfEveryContainerExceptEquations() {
+    public void GoogleDocsBatch_KeepsTheTextOfEveryContainer() {
         using var stream = new MemoryStream(WordTextContainers.Create());
         using WordDocument document = WordDocument.Load(stream);
 
@@ -21,7 +21,8 @@ public sealed class GoogleDocsTextContainerTests {
         });
         string text = string.Join("\n", paragraphs.SelectMany(paragraph => paragraph.Runs)
             .SelectMany(run => new[] { run.Text }.Concat(run.Footnote?.Paragraphs.SelectMany(note => note.Runs).Select(note => note.Text) ?? Array.Empty<string>())));
-        Assert.Equal(new[] { WordTextContainers.Equation }, WordTextContainers.Missing(text));
+        Assert.Empty(WordTextContainers.Missing(text));
+        Assert.Contains(batch.Report.Notices, notice => notice.Code == "DOCS.EQUATION.FLATTENED");
         // The cell after one that spans two columns belongs to the third column, where the new table keeps it after the merge.
         GoogleDocsTable merged = batch.Requests.OfType<GoogleDocsInsertTableRequest>().Select(request => request.Table).Single(table => table.RowCount == 2);
         Assert.Equal(3, merged.ColumnCount);

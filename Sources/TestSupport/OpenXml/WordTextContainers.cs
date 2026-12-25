@@ -23,8 +23,8 @@ internal static class WordTextContainers {
 
     private static readonly string[] BodyWords = {
         "InDirectionOverride", "InDirectionEmbedding", "InSmartTag", "InInlineCustomXml", "InFieldStart", "InFieldEnd", "InLinkedField", "InSplitLink",
-        "InBlockCustomXml", "InBlockControl", "InCell", NestedTable, "InCellControl", "InMergedCell", "AfterMergedCell", "InListOfFigures", "InIndex", Equation,
-        "InFootnote", "InFootnoteTable", "InFootnoteControl", "InCellFootnote", "InEndnote"
+        "InBlockCustomXml", "InBlockControl", "InCell", NestedTable, "AfterNestedTable", "InCellControl", "InMergedCell", "AfterMergedCell", "InListOfFigures", "InIndex", Equation, "InRuby", "InRubyField", "AfterCustomMark",
+        "InFootnote", "InFootnoteTable", "InFootnoteControl", "InCellFootnote", "InCellEndnote", "InEndnote", "InNoteAfterMark"
     };
 
     /// <summary>The words of the body, notes and headers that <paramref name="output"/> does not contain.</summary>
@@ -46,18 +46,20 @@ internal static class WordTextContainers {
                 + FieldCharacter("separate") + Run("InSplitLink") + "</w:hyperlink>" + FieldCharacter("end"))
             + "<w:customXml w:uri=\"urn:test\" w:element=\"block\">" + Paragraph(Run("InBlockCustomXml")) + "</w:customXml>"
             + Control("InBlockControl")
-            + Table(Paragraph(Run("InCell")) + Table(Paragraph(Run(NestedTable))) + Control("InCellControl"))
+            + Table(Paragraph(Run("InCell")) + Table(Paragraph(Run(NestedTable))) + Paragraph(Run("AfterNestedTable")) + Control("InCellControl"))
             + "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>"
             + "<w:tr>" + Cell("InMergedCell", span: 2) + Cell("AfterMergedCell") + "</w:tr><w:tr>" + Cell("A") + Cell("B")
-            + "<w:tc><w:tcPr/>" + Paragraph(Run("C") + "<w:r><w:footnoteReference w:id=\"2\"/></w:r>") + "</w:tc></w:tr></w:tbl>"
+            + "<w:tc><w:tcPr/>" + Paragraph(Run("C") + "<w:r><w:footnoteReference w:id=\"2\"/><w:endnoteReference w:id=\"2\"/></w:r>") + "</w:tc></w:tr></w:tbl>"
             + "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/></w:docPartObj></w:sdtPr><w:sdtContent>"
             + Paragraph(FieldCharacter("begin") + "<w:r><w:instrText>TOC \\h \\c \"Figure\"</w:instrText></w:r>" + FieldCharacter("separate")
                 + Run("InListOfFigures, 1") + FieldCharacter("end")) + "</w:sdtContent></w:sdt>"
             + Paragraph(FieldCharacter("begin") + "<w:r><w:instrText>INDEX \\h \"A\"</w:instrText></w:r>" + FieldCharacter("separate")
                 + Run("InIndex, 2") + FieldCharacter("end"))
             + Paragraph(Run("Area ") + "<m:oMath><m:r><m:t>" + Equation + "</m:t></m:r></m:oMath>")
+            + Paragraph("<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>a</w:t></w:r></w:rt><w:rubyBase>" + Run("InRuby ") + "<w:fldSimple w:instr=\" QUOTE \">"
+                + Run("InRubyField") + "</w:fldSimple></w:rubyBase></w:ruby></w:r>")
             // The endnote has a custom mark, so its text starts without a reference mark of its own.
-            + Paragraph(Run("Notes") + "<w:r><w:footnoteReference w:id=\"1\"/></w:r><w:r><w:endnoteReference w:id=\"1\" w:customMarkFollows=\"1\"/><w:t>*</w:t></w:r>")
+            + Paragraph(Run("Notes") + "<w:r><w:footnoteReference w:id=\"1\"/></w:r><w:r><w:endnoteReference w:id=\"1\" w:customMarkFollows=\"1\"/><w:t>*</w:t><w:footnoteReference w:id=\"3\"/></w:r>" + Run("AfterCustomMark"))
             + "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdHeader\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/>"
             + "<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
 
@@ -76,9 +78,9 @@ internal static class WordTextContainers {
             Add(archive, "word/footnotes.xml", "<w:footnotes" + Namespaces + "><w:footnote w:id=\"1\">"
                 + Paragraph("<w:r><w:footnoteRef/></w:r>" + Run("InFootnote")) + Table(Paragraph(Run("InFootnoteTable")))
                 + Control("InFootnoteControl") + "</w:footnote><w:footnote w:id=\"2\">"
-                + Paragraph("<w:r><w:footnoteRef/></w:r>" + Run("InCellFootnote")) + "</w:footnote></w:footnotes>");
+                + Paragraph("<w:r><w:footnoteRef/></w:r>" + Run("InCellFootnote")) + "</w:footnote><w:footnote w:id=\"3\">" + Paragraph(Run("InNoteAfterMark")) + "</w:footnote></w:footnotes>");
             Add(archive, "word/endnotes.xml", "<w:endnotes" + Namespaces + "><w:endnote w:id=\"1\">" + Paragraph(Run("InEndnote"))
-                + "</w:endnote></w:endnotes>");
+                + "</w:endnote><w:endnote w:id=\"2\">" + Paragraph(Run("InCellEndnote")) + "</w:endnote></w:endnotes>");
         }
         return stream.ToArray();
     }

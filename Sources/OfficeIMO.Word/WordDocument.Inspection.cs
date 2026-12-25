@@ -20,10 +20,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Creates the snapshot a format converter reads: plain and rich text controls are listed as the runs they hold,
-        /// so their formatting survives, while other controls stay one run.
+        /// so their formatting survives, while other controls stay one run. Equations are runs of text on one line.
         /// </summary>
-        internal WordDocumentInfo InspectForConversion() =>
-            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, WordContentControlExpansion.TextControls);
+        internal WordDocumentInfo InspectForConversion(WordContentControlExpansion contentControls = WordContentControlExpansion.TextControls, bool equations = true) =>
+            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, contentControls, equations);
 
         /// <summary>Inspects text and metadata without resolving formatting, tab stops, images or statistics.</summary>
         internal WordDocumentInfo InspectTextStructure(CancellationToken cancellationToken = default) =>
@@ -37,7 +37,7 @@ namespace OfficeIMO.Word {
             Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
 
         private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken,
-            WordContentControlExpansion contentControls = WordContentControlExpansion.None) {
+            WordContentControlExpansion contentControls = WordContentControlExpansion.None, bool equations = false) {
             cancellationToken.ThrowIfCancellationRequested();
             using var bodySections = UseBodySectionSnapshot();
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
@@ -59,6 +59,7 @@ namespace OfficeIMO.Word {
                 TextStructureOnly = textStructureOnly,
                 ContentControls = contentControls,
                 ReaderStyles = forReader ? GetStyleDefinitionsRoot() : null,
+                Equations = equations || forReader,
                 CancellationToken = cancellationToken
             };
 
@@ -285,7 +286,7 @@ namespace OfficeIMO.Word {
             // same run sequence that is stored in the inspection snapshot.
             int runIndex = 0;
             var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph.ParagraphNode);
-            bool readEquations = expansionContext.ReaderStyles.HasValue;
+            bool readEquations = expansionContext.Equations;
             bool hasEquation = false;
             foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode, expansionContext.ContentControls, readEquations)) {
                 OfficeXmlNode containingLink = item.Ancestor(W, "hyperlink");

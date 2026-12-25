@@ -34,7 +34,10 @@ public static partial class WordOdtConverterExtensions {
         int runFormatting = convertedParagraphs.SelectMany(paragraph => paragraph.Runs).Count(HasUnsupportedRunFormatting);
         int fieldResultFormatting = convertedParagraphs.SelectMany(paragraph => paragraph.InlineFields)
             .Count(field => field.HasFormattedResult && field.ResultText.Length > 0);
-        int tableFormatting = snapshot.Sections.SelectMany(section => section.Elements).OfType<WordTableInfo>().Count(HasUnsupportedTableFormatting);
+        List<WordTableInfo> convertedTables = snapshot.Sections.SelectMany(section => section.Elements).OfType<WordTableInfo>().ToList();
+        if (effective.IncludeHeadersAndFooters && snapshot.Sections.Count > 0)
+            convertedTables.AddRange(EnumerateMappedHeaderFooters(snapshot.Sections[0]).SelectMany(part => part?.Tables ?? Array.Empty<WordTableInfo>()));
+        int tableFormatting = convertedTables.SelectMany(table => EnumerateNestedTables(table).Prepend(table)).Count(HasUnsupportedTableFormatting);
         int imageLayout = convertedParagraphs.SelectMany(paragraph => paragraph.Runs)
             .SelectMany(run => run.PositionedImages).Count(positioned =>
                 !string.IsNullOrWhiteSpace(positioned.Image.AltText) || !string.IsNullOrWhiteSpace(positioned.Image.AltTextTitle) ||
@@ -71,25 +74,23 @@ public static partial class WordOdtConverterExtensions {
         if (effective.IncludeHeadersAndFooters && snapshot.Sections.Count > 0) {
             notes.CurrentSectionIndex = 0;
             WordSectionInfo first = snapshot.Sections[0];
-            CopyHeaderFooter(first.DefaultHeader, target.PageLayout.Header, effective, imageValidationBudget, ref hyperlinks, ref images,
+            CopyHeaderFooter(first.DefaultHeader, target.PageLayout.Header, target, effective, imageValidationBudget, ref hyperlinks, ref images,
                 ref unsupportedImages, ref bookmarks, notes);
-            CopyHeaderFooter(first.DefaultFooter, target.PageLayout.Footer, effective, imageValidationBudget, ref hyperlinks, ref images,
+            CopyHeaderFooter(first.DefaultFooter, target.PageLayout.Footer, target, effective, imageValidationBudget, ref hyperlinks, ref images,
                 ref unsupportedImages, ref bookmarks, notes);
             if (first.DifferentFirstPage) {
-                CopyHeaderFooter(first.FirstHeader, target.PageLayout.EnsureFirstHeader(), effective, imageValidationBudget,
+                CopyHeaderFooter(first.FirstHeader, target.PageLayout.EnsureFirstHeader(), target, effective, imageValidationBudget,
                     ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
-                CopyHeaderFooter(first.FirstFooter, target.PageLayout.EnsureFirstFooter(), effective, imageValidationBudget,
+                CopyHeaderFooter(first.FirstFooter, target.PageLayout.EnsureFirstFooter(), target, effective, imageValidationBudget,
                     ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
             }
             if (first.DocumentOddEvenSettingEnabled) {
-                CopyHeaderFooter(first.EvenHeader, target.PageLayout.EnsureLeftHeader(), effective, imageValidationBudget,
+                CopyHeaderFooter(first.EvenHeader, target.PageLayout.EnsureLeftHeader(), target, effective, imageValidationBudget,
                     ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
-                CopyHeaderFooter(first.EvenFooter, target.PageLayout.EnsureLeftFooter(), effective, imageValidationBudget,
+                CopyHeaderFooter(first.EvenFooter, target.PageLayout.EnsureLeftFooter(), target, effective, imageValidationBudget,
                     ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
             }
-            int firstTables = EnumerateMappedHeaderFooters(first).Sum(part => part?.Tables.Count ?? 0);
-            if (firstTables > 0) report.Add("header-footer-tables", OdfConversionMappingStatus.Skipped, firstTables,
-                "Header and footer tables are not represented by the current ODT header/footer surface.");
+            AddCount(report, "header-footer-tables", EnumerateMappedHeaderFooters(first).Sum(part => part?.Tables.Count ?? 0));
             int laterDefaultBlocks = snapshot.Sections.Skip(1).Sum(section =>
                 (section.HasExplicitDefaultHeader ? Math.Max(1, section.DefaultHeader?.Elements.Count ?? 0) : 0) +
                 (section.HasExplicitDefaultFooter ? Math.Max(1, section.DefaultFooter?.Elements.Count ?? 0) : 0));
@@ -117,9 +118,7 @@ public static partial class WordOdtConverterExtensions {
         AddCount(report, "headings", headings);
         AddCount(report, "lists", lists);
         AddCount(report, "tables", tables);
-        int nestedTables = source.TablesIncludingNestedTables.Count - source.Tables.Count;
-        if (nestedTables > 0) report.Add("nested-tables", OdfConversionMappingStatus.Unsupported, nestedTables,
-            "Nested Word table content is omitted by the current DOCX-to-ODT table projection.");
+        AddCount(report, "nested-tables", convertedTables.Sum(table => EnumerateNestedTables(table).Count()));
         AddCount(report, "hyperlinks", hyperlinks);
         AddCount(report, "images", images);
         if (unsupportedImages > 0) report.Add("images", OdfConversionMappingStatus.Unsupported, unsupportedImages,
@@ -647,12 +646,18 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static void CopyHeaderFooter(WordHeaderFooterInfo? source, OdtHeaderFooter target,
+    private static void CopyHeaderFooter(WordHeaderFooterInfo? source, OdtHeaderFooter target, OdtDocument targetDocument,
         WordOdtExportOptions options, OdfImageValidationBudget imageValidationBudget,
         ref int hyperlinks, ref int images, ref int unsupportedImages,
         ref int bookmarks, NoteMappingStats notes) {
         if (source == null) return;
-        foreach (WordParagraphInfo paragraph in source.Paragraphs) {
+        foreach (WordBlockInfo block in source.Elements) {
+            if (block is WordTableInfo table) {
+                ConvertTable(table, targetDocument, options, imageValidationBudget, ref hyperlinks, ref images, ref unsupportedImages,
+                    ref bookmarks, notes, target.Element);
+                continue;
+            }
+            var paragraph = (WordParagraphInfo)block;
             int headingLevel = GetHeadingLevel(paragraph);
             OdtParagraph converted = headingLevel > 0 ? target.AddHeading(string.Empty, headingLevel) : target.AddParagraph();
             CopyParagraph(paragraph, converted, options, imageValidationBudget, ref hyperlinks, ref images, ref unsupportedImages,
@@ -692,7 +697,7 @@ public static partial class WordOdtConverterExtensions {
             foreach (WordBlockInfo block in section.Elements) {
                 if (block is WordParagraphInfo paragraph) yield return paragraph;
                 else if (block is WordTableInfo table) {
-                    foreach (WordParagraphInfo nested in table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs)) yield return nested;
+                    foreach (WordParagraphInfo nested in EnumerateTableParagraphs(table)) yield return nested;
                 }
             }
         }
@@ -710,7 +715,8 @@ public static partial class WordOdtConverterExtensions {
     private static IEnumerable<WordParagraphInfo> EnumerateMappedHeaderFooterParagraphs(WordSectionInfo section) =>
         EnumerateMappedHeaderFooters(section)
             .Where(item => item != null)
-            .SelectMany(item => item!.Paragraphs);
+            .SelectMany(item => item!.Elements)
+            .SelectMany(block => block is WordTableInfo table ? EnumerateTableParagraphs(table) : new[] { (WordParagraphInfo)block });
 
     private static bool HasUnsupportedParagraphFormatting(WordParagraphInfo paragraph) =>
         (paragraph.Alignment != null && !TryMapWordAlignment(paragraph, out _)) ||
@@ -782,6 +788,10 @@ public static partial class WordOdtConverterExtensions {
         int images, int hyperlinks, int bookmarks, NoteMappingStats notes) {
         var structural = new HashSet<string>(StringComparer.Ordinal) { "Paragraphs", "Tables", "Sections", "Fields" };
         foreach (WordFeatureFinding finding in features.Features.Where(item => item.Count > 0 && !structural.Contains(item.Name))) {
+            if (finding.Name == "Equations") {
+                report.Add("equations", OdfConversionMappingStatus.Approximated, finding.Count, "Word equations are written as text on one line.");
+                continue;
+            }
             int handled = finding.Name == "Images" ? images : finding.Name == "External hyperlinks" ? hyperlinks :
                 finding.Name == "Bookmarks" ? bookmarks : finding.Name == "Footnotes" ?
                     notes.SeenWordFootnotes + notes.UnreferencedFootnoteDefinitions :

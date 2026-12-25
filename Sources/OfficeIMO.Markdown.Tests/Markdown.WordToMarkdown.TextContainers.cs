@@ -55,6 +55,18 @@ public partial class Markdown {
         }
     }
 
+    [Fact]
+    public void ToMarkdown_WritesTheTextOfABoxInACodeParagraphOnce() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph code = document.AddParagraph("var a = 1;");
+        code.StyleId("CodeLang_csharp");
+        code.AddTextBox("Boxed text");
+
+        string markdown = document.ToMarkdown().ToMarkdown();
+
+        Assert.Matches(@"```csharp\s+var a = 1;\s+```\s+Boxed text\s*$", markdown);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -8,22 +8,30 @@ public static partial class WordOdtConverterExtensions {
     private static void ConvertTable(WordTableInfo source, OdtDocument targetDocument,
         WordOdtExportOptions options, OdfImageValidationBudget imageValidationBudget,
         ref int hyperlinks, ref int images, ref int unsupportedImages,
-        ref int bookmarks, NoteMappingStats notes) {
+        ref int bookmarks, NoteMappingStats notes, XElement? container = null) {
         int rows = Math.Max(1, source.RowCount);
         int columns = source.GridColumnCount;
-        OdtTable target = targetDocument.AddTable(rows, columns, source.Title);
+        OdtTable target = container == null
+            ? targetDocument.AddTable(rows, columns, source.Title)
+            : targetDocument.AddTable(container, rows, columns, source.Title);
         var covered = new bool[rows, columns];
         foreach (WordTableRowInfo row in source.Rows) {
             foreach (WordTableCellInfo cell in row.Cells) {
                 int column = (int)cell.LogicalColumnIndex;
                 if (row.RowIndex < 0 || row.RowIndex >= rows || covered[row.RowIndex, column]) continue;
                 OdtTableCell targetCell = target.Cell(row.RowIndex, column);
-                for (int paragraphIndex = 0; paragraphIndex < cell.Paragraphs.Count; paragraphIndex++) {
-                    OdtParagraph targetParagraph = paragraphIndex == 0
-                        ? targetCell.Paragraphs[0]
-                        : targetCell.AddParagraph();
-                    CopyParagraph(cell.Paragraphs[paragraphIndex], targetParagraph, options, imageValidationBudget, ref hyperlinks, ref images,
-                        ref unsupportedImages, ref bookmarks, notes);
+                // A new cell holds an empty paragraph, which the first paragraph of the source fills.
+                bool first = true;
+                foreach (WordBlockInfo block in cell.Content) {
+                    if (block is WordTableInfo nested) {
+                        if (first) targetCell.Element.RemoveNodes();
+                        ConvertTable(nested, targetDocument, options, imageValidationBudget, ref hyperlinks, ref images,
+                            ref unsupportedImages, ref bookmarks, notes, targetCell.Element);
+                    } else {
+                        CopyParagraph((WordParagraphInfo)block, first ? targetCell.Paragraphs[0] : targetCell.AddParagraph(), options,
+                            imageValidationBudget, ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
+                    }
+                    first = false;
                 }
                 int rowSpan = Math.Min(cell.RowSpan, rows - row.RowIndex);
                 int columnSpan = Math.Min(cell.ColumnSpan, columns - column);
@@ -99,6 +107,13 @@ public static partial class WordOdtConverterExtensions {
             target.MergeCells(merge.Row, merge.Column, rowSpan, columnSpan);
         }
     }
+
+    private static IEnumerable<WordParagraphInfo> EnumerateTableParagraphs(WordTableInfo table) =>
+        EnumerateNestedTables(table).Prepend(table).SelectMany(item => item.Rows).SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs);
+
+    private static IEnumerable<WordTableInfo> EnumerateNestedTables(WordTableInfo table) =>
+        table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Content).OfType<WordTableInfo>()
+            .SelectMany(nested => EnumerateNestedTables(nested).Prepend(nested));
 
     private static IEnumerable<OdtParagraph> EnumerateTableParagraphs(OdtTable table) {
         foreach (OdtTableRow row in table.Rows) foreach (OdtTableCell cell in row.Cells) {

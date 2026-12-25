@@ -349,6 +349,8 @@ namespace OfficeIMO.Word.Markdown {
         private IReadOnlyList<(string? Text, WordImage? Image, WordNoteMark? Note)> OrderedContent(WordParagraph run) =>
             run.GetOrderedContent(textBoxes: !_separateTextBoxRuns.Contains(run.RunNode()));
 
+        private string CodeText(WordParagraph run) => string.Concat(OrderedContent(run).Select(item => item.Text));
+
         private bool HasContentBesideTextBoxes(WordParagraph paragraph) =>
             paragraph.GetRuns(WordContentControlExpansion.TextControls).Any(run => run.IsCheckBox
                 || OrderedContent(run).Any(item => item.Text == null || !string.IsNullOrWhiteSpace(item.Text)));
@@ -518,7 +520,8 @@ namespace OfficeIMO.Word.Markdown {
             if (styleId is { Length: > 0 } sid && sid.StartsWith(codeLangPrefix, StringComparison.Ordinal)) {
                 var runs = paragraph.GetRuns(WordContentControlExpansion.TextControls)
                     .Where(run => !run.IsCheckBox)
-                    .Where(run => !string.IsNullOrEmpty(run.Text))
+                    .Select(CodeText)
+                    .Where(text => text.Length > 0)
                     .ToList();
 
                 if (runs.Count > 0) {
@@ -527,7 +530,7 @@ namespace OfficeIMO.Word.Markdown {
                         return BuildCodeParagraphBlocksWithPageBreaks(paragraph, options, language);
                     }
 
-                    string code = string.Concat(runs.Select(run => run.Text));
+                    string code = string.Concat(runs);
                     blocks.Add(new CodeBlock(language, code));
                     return blocks;
                 }
@@ -659,7 +662,7 @@ namespace OfficeIMO.Word.Markdown {
             return blocks;
         }
 
-        private static IReadOnlyList<IMarkdownBlock> BuildCodeParagraphBlocksWithPageBreaks(
+        private IReadOnlyList<IMarkdownBlock> BuildCodeParagraphBlocksWithPageBreaks(
             WordParagraph paragraph,
             WordMarkdownExportOptions options,
             string language) {
@@ -677,8 +680,8 @@ namespace OfficeIMO.Word.Markdown {
                 }
 
                 bool containsPageBreak = RunContainsPageBreak(run);
-                string? text = run.Text;
-                if (string.IsNullOrEmpty(text)) {
+                string text = CodeText(run);
+                if (text.Length == 0) {
                     if (containsPageBreak) {
                         AddCodeBlockIfNeeded(blocks, language, code);
                         AddPageBreakBlock(blocks, options);

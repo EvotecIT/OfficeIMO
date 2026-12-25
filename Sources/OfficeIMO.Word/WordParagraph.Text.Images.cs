@@ -20,16 +20,15 @@ public partial class WordParagraph {
     /// </summary>
     internal IReadOnlyList<(string? Text, WordImage? Image, WordNoteMark? Note)> GetOrderedContent(bool textBoxes = true) {
         string text = textBoxes ? Text : TextBesideBoxes();
-        var marks = new List<(int Offset, WordImage? Image, WordNoteMark? Note, bool CustomMark)>();
-        ObservePositionedContent((offset, image) => marks.Add((offset, image, null, false)),
-            (offset, note, customMark) => marks.Add((offset, null, note, customMark)), textBoxes);
+        var marks = new List<(int Offset, WordImage? Image, WordNoteMark? Note, int MarkLength)>();
+        ObservePositionedContent((offset, image) => marks.Add((offset, image, null, 0)),
+            (offset, note) => marks.Add((offset, null, note, 0)), (offset, length) => marks.Add((offset, null, null, length)), textBoxes);
         var result = new List<(string? Text, WordImage? Image, WordNoteMark? Note)>();
         int start = 0;
-        foreach ((int offset, WordImage? image, WordNoteMark? note, bool customMark) in marks) {
+        foreach ((int offset, WordImage? image, WordNoteMark? note, int markLength) in marks) {
             if (offset > start) result.Add((text.Substring(start, offset - start), null, null));
-            start = Math.Max(start, offset);
-            result.Add((null, image, note));
-            if (customMark) return result;
+            start = Math.Max(start, offset) + markLength;
+            if (markLength == 0) result.Add((null, image, note));
         }
         if (start < text.Length) result.Add((text.Substring(start), null, null));
         return result;
@@ -41,7 +40,8 @@ public partial class WordParagraph {
         return builder.ToString();
     }
 
-    private void ObservePositionedContent(Action<int, WordImage> observeImage, Action<int, WordNoteMark, bool>? observeNote, bool textBoxes = true) {
+    private void ObservePositionedContent(Action<int, WordImage> observeImage, Action<int, WordNoteMark>? observeNote,
+        Action<int, int>? observeCustomMark = null, bool textBoxes = true) {
         OfficeXmlNode content = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
         if (content.IsNone) return;
         var images = new Dictionary<OfficeXmlNode, WordImage>();
@@ -62,12 +62,17 @@ public partial class WordParagraph {
             images = mapped;
         }
 
+        OfficeXmlNode marked = default;
         AppendVisibleText(new StringBuilder(), content, observeElement: (element, offset) => {
             if (images.TryGetValue(element, out WordImage? image)) observeImage(offset, image);
             if (hasNote && (element.Is(W, "footnoteReference") || element.Is(W, "endnoteReference")) &&
                 long.TryParse(element.Attribute(W, "id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id))
-                observeNote!(offset, new WordNoteMark(id, element.LocalName == "endnoteReference"),
-                    WordXml.ParseBoolean(element.WAttr("customMarkFollows")) == true);
+            {
+                observeNote!(offset, new WordNoteMark(id, element.LocalName == "endnoteReference"));
+                marked = WordNoteLabels.HasCustomMark(element) ? element : default;
+            } else if (marked.Exists && element.Is(W, "t") && element.Parent == marked.Parent) {
+                observeCustomMark?.Invoke(offset, ReadWordprocessingText(element).Length);
+            }
         }, textBoxes: textBoxes);
     }
 }

@@ -85,7 +85,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             if (plan.EquationCount > 0) {
-                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.FallbackFor(options.UnsupportedFeatures.Equations), "equations", RasterizeUnavailable(options));
+                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.FallbackFor(options.UnsupportedFeatures.Equations), "equations", RasterizeUnavailable(options),
+                    "they are written as text on one line.");
             }
 
             if (plan.ImageCount > 0) {
@@ -137,7 +138,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             int count,
             UnsupportedFeatureMode? mode,
             string description,
-            string? rasterizeUnavailable = LeaseRequired) {
+            string? rasterizeUnavailable = LeaseRequired,
+            string flattened = "a readable fallback notice will be inserted in the Google document.") {
             switch (mode) {
                 case null:
                     report.Add(
@@ -161,7 +163,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     report.Add(
                         OfficeDiagnosticSeverity.Warning,
                         feature,
-                        $"The document contains {count} {description}; a readable fallback notice will be inserted in the Google document.",
+                        $"The document contains {count} {description}; {flattened}",
                         code: codePrefix + ".FLATTENED",
                         action: TranslationAction.Flatten,
                         count: count);

@@ -10,7 +10,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             var plan = GoogleDocsPlanBuilder.Build(document, options);
             var report = plan.Report;
             using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
-            var snapshot = (filled ?? document).Inspect();
+            var snapshot = (filled ?? document).InspectForConversion(WordContentControlExpansion.None,
+                equations: options.UnsupportedFeatures.Equations != UnsupportedFeatureMode.Skip);
             var title = ResolveTitle(document, snapshot, options);
             var batch = new GoogleDocsBatch(title, plan, report, snapshot);
 
@@ -238,7 +239,6 @@ namespace OfficeIMO.Word.GoogleDocs {
                 "content controls");
             AddFallbackName(flattened, options.UnsupportedFeatures.EmbeddedObjects, batch.Plan.EmbeddedObjectCount, "embedded objects");
             AddFallbackName(flattened, options.UnsupportedFeatures.Watermarks, batch.Plan.WatermarkCount, "watermarks");
-            AddFallbackName(flattened, options.UnsupportedFeatures.Equations, batch.Plan.EquationCount, "equations");
             if (flattened.Count > 0) {
                 string text = "[OfficeIMO flattened unsupported Word content: " + string.Join(", ", flattened) + "]";
                 var paragraph = new GoogleDocsParagraph { Text = text };
@@ -495,6 +495,10 @@ namespace OfficeIMO.Word.GoogleDocs {
                         WrapText = run.InlineImage.WrapText,
                     },
                 });
+                // A run holds one note, so the second one follows in a run without text.
+                if (run.Footnote != null && run.Endnote != null) {
+                    converted.AddRun(new GoogleDocsParagraphRun { Footnote = ConvertNote(run.Endnote.ReferenceId, run.Endnote.Paragraphs) });
+                }
             }
 
             foreach (var tabStop in paragraph.TabStops) {

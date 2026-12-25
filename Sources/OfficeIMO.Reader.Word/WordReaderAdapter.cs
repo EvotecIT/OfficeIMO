@@ -485,10 +485,11 @@ internal static class WordReaderAdapter {
         IEnumerable<WordBlockInfo> content = table.Rows.Take(dataRows + (table.RepeatHeaderRow ? 1 : 0))
             .SelectMany(row => row.Cells).SelectMany(cell => cell.Content);
         foreach (WordRunInfo run in WordRichMapping.EnumerateWordParagraphs(content).SelectMany(paragraph => paragraph.RunsWithFieldResults)) {
-            IReadOnlyList<WordParagraphInfo>? note = run.Footnote?.Paragraphs ?? run.Endnote?.Paragraphs;
-            if (note == null) continue;
-            string text = string.Join(" ", note.Select(static item => item.Text).Where(static item => !string.IsNullOrWhiteSpace(item)));
-            if (text.Length > 0) result.AppendLine().AppendLine().Append("[^note: ").Append(text).Append(']');
+            foreach (IReadOnlyList<WordParagraphInfo>? note in new[] { run.Footnote?.Paragraphs, run.Endnote?.Paragraphs }) {
+                if (note == null) continue;
+                string text = string.Join(" ", note.Select(static item => item.Text).Where(static item => !string.IsNullOrWhiteSpace(item)));
+                if (text.Length > 0) result.AppendLine().AppendLine().Append("[^note: ").Append(text).Append(']');
+            }
         }
         return result.ToString();
     }
