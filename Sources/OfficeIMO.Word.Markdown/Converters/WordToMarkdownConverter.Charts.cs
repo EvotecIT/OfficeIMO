@@ -44,13 +44,7 @@ namespace OfficeIMO.Word.Markdown {
         private static void AddGraphicWords(List<IMarkdownBlock> blocks, WordGraphicText graphic, WordMarkdownExportOptions options) {
             var list = new UnorderedListBlock();
             string? title = graphic.Chart?.Title;
-            if (graphic.Chart is { } chart) {
-                foreach ((string label, IReadOnlyList<string> texts) in new[] {
-                             ("Axis titles", chart.AxisTitles), ("Series", chart.Series), ("Categories", chart.Categories) }) {
-                    if (texts.Count > 0) list.AddItem(OmdListItem.Text(label + ": " + string.Join("; ", texts)));
-                }
-            }
-            foreach (string node in graphic.Nodes) list.AddItem(OmdListItem.Text(node));
+            foreach (string line in graphic.Lines) list.AddItem(OmdListItem.Text(line));
             if (title == null && list.Items.Count == 0) {
                 if (CreateUnsupportedContentBlock(options, graphic.Kind) is { } placeholder) blocks.Add(placeholder);
                 return;
