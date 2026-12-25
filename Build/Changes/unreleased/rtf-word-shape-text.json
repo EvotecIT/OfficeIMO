@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4816,
+  "packages": [
+    "OfficeIMO.Word.Rtf"
+  ],
+  "description": "Converting RTF to Word keeps the words in drawings. Text boxes, older drawing text boxes, the shapes of a group and WordArt become Word text boxes with their size, position, wrapping and fill, and their text becomes lines inside notes and comments. Equations, EQ fields without a stored result and the chosen entry of a legacy dropdown are kept as text. The report lists simplified shapes separately from shapes without text, which are still left out."
+}

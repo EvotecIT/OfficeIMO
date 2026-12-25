@@ -489,6 +489,9 @@ public static partial class WordRtfConverterExtensions {
                 WordTable wordNestedTable = destination.AddTable(GetRowCount(nestedTable), GetColumnCount(nestedTable), WordTableStyle.TableGrid, removePrecedingParagraph: first);
                 ApplyTable(nestedTable, wordNestedTable, rtfDocument, numbering);
                 first = false;
+            } else if (block is RtfShape shape) {
+                AppendShape(destination.AddParagraph(removeExistingParagraphs: first), shape, rtfDocument, numbering);
+                first = false;
             }
         }
     }

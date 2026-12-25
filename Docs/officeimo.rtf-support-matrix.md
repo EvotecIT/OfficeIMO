@@ -96,7 +96,7 @@ Each producer entry identifies whether its bytes are redistributed, verified ext
 | Headers/footers | Broad | Round-trip profile; otherwise omitted + diagnostic | Omitted + diagnostic | Broad text mapping | Extractive |
 | Equations | Text on one line | Text on one line | Text on one line | Text on one line | Text on one line |
 | Section layout | Broad | Metadata plus CSS subset | Flattened + diagnostic | Page-starting geometry and equal-width columns; named limits | Extractive |
-| Objects/shapes | Omitted + report where unsupported | Metadata/text subset | Text + diagnostic | Text/image subset + report | Text/placeholder subset |
+| Objects/shapes | Shapes with text as text boxes + report; others omitted + report | Metadata/text subset | Text + diagnostic | Text/image subset + report | Text/placeholder subset |
 
 ## Paragraph layout boundaries
 
