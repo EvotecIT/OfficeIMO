@@ -33,6 +33,12 @@ public sealed class PdfRepairReport {
         "broken-page-tree-root" or "missing-page-tree-kids" or "invalid-page-tree-kid" or "incorrect-page-tree-count" or
         "unreadable-indirect-object" or "missing-end-object");
 
+    /// <summary>
+    /// The least number of pages that are gone. It needs both a damaged page tree and fewer pages than its root
+    /// declares, because a wrong /Count alone does not mean that pages were lost.
+    /// </summary>
+    internal int MissingPages => Diagnostics.Count == 0 ? 0 : Diagnostics.Max(static diagnostic => diagnostic.MissingPages);
+
     internal bool HasUnreadableObjects => Diagnostics.Any(static diagnostic => diagnostic.Code == "unreadable-indirect-object");
 
     internal PdfRepairReport Append(IEnumerable<PdfRepairDiagnostic> diagnostics) {

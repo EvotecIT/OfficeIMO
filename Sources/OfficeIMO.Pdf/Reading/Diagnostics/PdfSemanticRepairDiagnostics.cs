@@ -37,22 +37,43 @@ internal static class PdfSemanticRepairDiagnostics {
     }
 
     private static void RepairPageTree(Dictionary<int, PdfIndirectObject> objects, PdfDictionary root, IReadOnlyList<PdfReadPage> pages, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, System.Threading.CancellationToken cancellationToken) {
-        int declared = (int)(root.Get<PdfNumber>("Count")?.Value ?? -1);
+        double? declared = ReadPageCount(objects, root);
         if (declared != pages.Count) {
-            AddDefect(options, diagnostics, "incorrect-page-tree-count", "The page-tree root declares /Count " + declared + " but traversal found " + pages.Count + " page(s); lenient loading rebuilt /Count from reachable leaves.", FindObjectNumber(objects, root, cancellationToken), recovered: true);
+            AddDefect(options, diagnostics, "incorrect-page-tree-count", "The page-tree root declares " + (declared.HasValue ? "/Count " + declared.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "no readable /Count") + " but traversal found " + pages.Count + " page(s); lenient loading rebuilt /Count from reachable leaves.", FindObjectNumber(objects, root, cancellationToken), recovered: true);
             root.Items["Count"] = new PdfNumber(pages.Count);
         }
 
-        if (ResolveArray(objects, root.Items.TryGetValue("Kids", out PdfObject? kidsObject) ? kidsObject : null) is not PdfArray kids) {
+        int damageStart = diagnostics.Count;
+        if (ResolveArray(objects, root.Items.TryGetValue("Kids", out PdfObject? kidsObject) ? kidsObject : null) is PdfArray kids) {
+            HashSet<PdfDictionary>? withPages = null;
+            RepairPageNode(objects, root, kids, pages, options, diagnostics, new HashSet<PdfDictionary>(), ref withPages, 1, cancellationToken);
+        } else {
             AddDefect(options, diagnostics, "missing-page-tree-kids", "The page-tree root has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery.", FindObjectNumber(objects, root, cancellationToken), recovered: pages.Count > 0);
-            return;
         }
 
-        var visited = new HashSet<PdfDictionary>();
-        RepairPageNode(objects, root, kids, options, diagnostics, visited, 1, cancellationToken);
+        // Pages are missing when the tree is damaged and its root promised more than were found. The root's count is
+        // the only one used: a wrong count alone, or damage whose pages were all found, loses nothing.
+        diagnostics.Skip(damageStart).FirstOrDefault(static defect => defect.Code is "invalid-page-tree-kid" or "missing-page-tree-kids")
+            ?.SetMissingPages(declared, pages.Count);
     }
 
-    private static void RepairPageNode(Dictionary<int, PdfIndirectObject> objects, PdfDictionary parent, PdfArray kids, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, HashSet<PdfDictionary> visited, int depth, System.Threading.CancellationToken cancellationToken) {
+    private static double? ReadPageCount(Dictionary<int, PdfIndirectObject> objects, PdfDictionary node) =>
+        (node.Items.TryGetValue("Count", out PdfObject? count) ? PdfObjectLookup.Resolve(objects, count) as PdfNumber : null)?.Value;
+
+    /// <summary>Finds the page-tree nodes that a page which was read names as its parent, directly or further up.</summary>
+    private static HashSet<PdfDictionary> FindNodesWithPages(Dictionary<int, PdfIndirectObject> objects, IReadOnlyList<PdfReadPage> pages, System.Threading.CancellationToken cancellationToken) {
+        var nodes = new HashSet<PdfDictionary>();
+        foreach (PdfReadPage page in pages) {
+            cancellationToken.ThrowIfCancellationRequested();
+            PdfDictionary? node = objects.TryGetValue(page.ObjectNumber, out PdfIndirectObject? pageObject) ? pageObject.Value as PdfDictionary : null;
+            do node = ResolveDictionary(objects, node?.Items.TryGetValue("Parent", out PdfObject? parent) == true ? parent : null);
+            while (node is not null && nodes.Add(node));
+        }
+        return nodes;
+    }
+
+    private static void RepairPageNode(Dictionary<int, PdfIndirectObject> objects, PdfDictionary parent, PdfArray kids, IReadOnlyList<PdfReadPage> pages, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, HashSet<PdfDictionary> visited,
+        ref HashSet<PdfDictionary>? withPages, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > options.Limits.MaxPageTreeDepth || !visited.Add(parent)) return;
         for (int index = kids.Items.Count - 1; index >= 0; index--) {
@@ -76,7 +97,21 @@ internal static class PdfSemanticRepairDiagnostics {
                 }
             }
 
-            if (ResolveArray(objects, kid.Items.TryGetValue("Kids", out PdfObject? nestedKidsObject) ? nestedKidsObject : null) is PdfArray nestedKids) RepairPageNode(objects, kid, nestedKids, options, diagnostics, visited, depth + 1, cancellationToken);
+            if (ResolveArray(objects, kid.Items.TryGetValue("Kids", out PdfObject? nestedKidsObject) ? nestedKidsObject : null) is PdfArray nestedKids) {
+                RepairPageNode(objects, kid, nestedKids, pages, options, diagnostics, visited, ref withPages, depth + 1, cancellationToken);
+            } else if (kid.Get<PdfName>("Type")?.Name == "Pages") {
+                // Pages without a way down to them can still have been found through their /Parent references.
+                withPages ??= FindNodesWithPages(objects, pages, cancellationToken);
+                bool hasPages = withPages.Contains(kid);
+                bool isEmpty = !hasPages && ReadPageCount(objects, kid) <= 0;
+                AddDefect(options, diagnostics, "missing-page-tree-kids", isEmpty
+                        ? "An empty page-tree branch has no readable /Kids array; lenient loading added an empty one."
+                        : hasPages ? "A page-tree branch has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery."
+                        : "A page-tree branch has no readable /Kids array and none of its pages were found; lenient loading removed the branch.",
+                    kidObject is PdfReference branchReference ? branchReference.ObjectNumber : FindObjectNumber(objects, kid, cancellationToken), recovered: true);
+                if (isEmpty) kid.Items["Kids"] = new PdfArray();
+                else if (!hasPages) kids.Items.RemoveAt(index);
+            }
         }
     }
 
