@@ -549,6 +549,20 @@ public sealed class EmailLenientReadingTests {
         Assert.Equal(payload, Read(rewritten.Attachments[0]));
     }
 
+    [Theory]
+    [InlineData(EmailReadContentStorage.Memory)]
+    [InlineData(EmailReadContentStorage.TemporaryFiles)]
+    public void AnUndecodedBodyKeepsTheDoubledCarriageReturnsThatWereSent(EmailReadContentStorage storage) {
+        string line = new string('Q', 60);
+        string sent = line + "\r\r\n" + line;
+        const string Header = "Content-Transfer-Encoding: x-opaque\r\r\n\r\r\n";
+
+        using EmailDocument document = Load("Subject: Q\r\r\n" + Header + sent, out _, storage);
+
+        Assert.Equal(line + "\r\n" + line, document.Body.Text);
+        Assert.EndsWith("\r\n\r\n" + sent, Encoding.ASCII.GetString(document.ToBytes()).TrimEnd('\r', '\n'), StringComparison.Ordinal);
+    }
+
     private static string Uuencode(byte[] data) {
         var output = new StringBuilder("begin 644 data.bin\r\n");
         for (int offset = 0; offset < data.Length; offset += 45) {

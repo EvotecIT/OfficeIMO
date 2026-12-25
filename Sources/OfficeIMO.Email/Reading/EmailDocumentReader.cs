@@ -482,9 +482,7 @@ internal sealed partial class EmailDocumentReader {
                 if (Array.IndexOf(data, (byte)0, i, lineEnd - i) >= 0) return false;
                 break;
             }
-            lineStart = lineEnd;
-            if (lineStart < limit && data[lineStart] == '\r') lineStart++;
-            if (lineStart < limit && data[lineStart] == '\n') lineStart++;
+            lineStart = lineEnd + MimeHeaderParser.GetLineEndingLength(data, lineEnd, limit);
         }
         return false;
     }

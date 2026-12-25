@@ -290,6 +290,8 @@ internal static partial class MimeParser {
                     MimeTextCodec.NormalizeTransferEncoding(transferEncoding), "."),
                 OfficeDiagnosticSeverity.Warning, location));
         }
+        byte[] sentData = data;
+        int sentOffset = offset, sentCount = count;
         // The lines are repaired before decoding, so carriage returns that the encoding itself holds are kept.
         if (isBody && state.Message.HasDoubledCarriageReturns && MimeTextCodec.NormalizeTransferEncoding(transferEncoding) != "base64") {
             data = RepairDoubledCarriageReturns(data, offset, count);
@@ -341,7 +343,7 @@ internal static partial class MimeParser {
             }
             MimeUndecodedBody? undecodedSource = undecodedBody && MimeUndecodedBody.LooksEncoded(decoded,
                 state.HasDiagnosticSince(payloadDiagnosticStart, diagnostic => diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN"))
-                ? new MimeUndecodedBody(text, decoded, MimeHeaderParser.GetRawValue(headers, "Content-Type") ?? contentType.Value,
+                ? new MimeUndecodedBody(text, ReferenceEquals(data, sentData) ? decoded : sentData.AsSpan(sentOffset, sentCount).ToArray(), MimeHeaderParser.GetRawValue(headers, "Content-Type") ?? contentType.Value,
                     transferEncoding!)
                 : null;
             if (string.Equals(contentType.Value, "text/rtf", StringComparison.OrdinalIgnoreCase)) {
