@@ -61,6 +61,14 @@
           "note": "`MaxItems` is gone; use `Take`."
         },
         {
+          "old": "EmailStoreReadResult",
+          "new": "EmailStore"
+        },
+        {
+          "old": "EmailStore.RootFolders",
+          "new": "EmailStore.Folders"
+        },
+        {
           "old": "EmailStoreDiagnostic",
           "new": "EmailDiagnostic"
         }
@@ -111,6 +119,27 @@
         {
           "old": "EmailStoreContentMatchMode, OfflineAddressBookSearchMatchMode",
           "new": "EmailSearchMatchMode"
+        },
+        {
+          "old": "EmailStoreTableQuery.Select, EmailStoreProjection",
+          "new": "EmailStoreSearchResult.Summary"
+        },
+        {
+          "old": "field.Ascending()",
+          "new": "new EmailStoreSort(field)"
+        },
+        {
+          "old": "field.Descending(EmailStoreNullOrder.First)",
+          "new": "new EmailStoreSort(field, descending: true, nullsFirst: true)"
+        },
+        {
+          "old": "EmailStoreSort.Direction, .NullOrder",
+          "new": "EmailStoreSort.Descending, .NullsFirst"
+        },
+        {
+          "old": "EmailStoreFilter.Kind, .Field, .ComparisonOperator, .StringOperator, .Children, .Operands",
+          "new": "(removed)",
+          "note": "They only described the parsed filter, like `EmailStoreQueryPlan`."
         },
         {
           "old": "EmailStoreTableQuery.PageSize",
@@ -231,8 +260,20 @@
           "new": "EmailStoreMailDirectoryExportOptions, EmailStoreMailDirectoryFormat"
         },
         {
-          "old": "EmailStoreMailboxMigrationOptions, ...Plan, ...Report, ...Verification",
-          "new": "EmailStoreThunderbirdMigrationOptions, ...Plan, ...Report, ...Verification"
+          "old": "EmailStoreMailboxMigrationOptions",
+          "new": "EmailStoreThunderbirdMigrationOptions"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationPlan",
+          "new": "EmailStoreThunderbirdMigrationPlan"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationReport",
+          "new": "EmailStoreThunderbirdMigrationReport"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationVerification",
+          "new": "EmailStoreThunderbirdMigrationVerification"
         }
       ],
       "example": {
@@ -272,6 +313,14 @@
         {
           "old": "EmailStorePstConversionReport.Disposition",
           "new": "EmailStorePstExportReport.HasLoss"
+        },
+        {
+          "old": "EmailStoreRecoveryExportReport.RecoveredCount",
+          "new": "EmailStoreRecoveryExportReport.SucceededCount"
+        },
+        {
+          "old": "EmailStorePstSplitPlan.QueryPlan",
+          "new": "EmailStorePstSplitPlan.Options.Query"
         }
       ]
     },
@@ -282,6 +331,11 @@
       "group": "Mail stores",
       "replacement": "`Scope` holds the folder and the item kinds in every query and export. An operation that cannot honour a part of it throws instead of ignoring it.",
       "renames": [
+        {
+          "old": "EmailStoreSelection, EmailStoreOutput",
+          "new": "EmailStoreScope",
+          "note": "What they held is on the options now."
+        },
         {
           "old": "EmailStoreExportOptions.Selection.MaxItems",
           "new": "EmailStoreExportOptions.MaxItems",
@@ -308,7 +362,9 @@
       "action": "change",
       "group": "Mail stores",
       "old": [
-        "EmailStoreReminderSignalSource"
+        "EmailStoreFolderClassificationSource",
+        "EmailStoreReminderSignalSource",
+        "EmailStoreReminderQueueItem.SignalSource"
       ],
       "replacement": "`IsRoleFromSource` tells whether the store itself names the role of a folder. How a reminder time was found is no longer listed.",
       "renames": [
@@ -468,6 +524,10 @@
       "replacement": "Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences.",
       "renames": [
         {
+          "old": "EmailReadResult",
+          "new": "EmailDocument"
+        },
+        {
           "old": "new EmailMailboxReader(...).ReadEntries(path)",
           "new": "EmailMailbox.ReadMessages(path, options)"
         },
@@ -486,6 +546,10 @@
         {
           "old": "EmailDataInspector.Open(path)",
           "new": "EmailDataArtifact.Open(path)"
+        },
+        {
+          "old": "EmailDataOpenResult",
+          "new": "EmailDataArtifact"
         },
         {
           "old": "EmailDataInspector.Inspect(path)",
@@ -524,6 +588,14 @@
         {
           "old": "GetMapiValueOrDefault<T>(id, ...)",
           "new": "GetMapiValueOrDefault<T>(key, ...)"
+        },
+        {
+          "old": "GetMapiValue<T>(...), GetNullableMapiValue<T>(...)",
+          "new": "TryGetMapiValue<T>(key, out value)"
+        },
+        {
+          "old": "GetRawMapiProperty(...)",
+          "new": "GetMapiProperty(key)"
         }
       ]
     },
@@ -611,6 +683,15 @@
           "new": "OfficeConversionLossKind"
         },
         {
+          "old": "EmailDiagnostic.DataLossRisk, EmailStoreMaintenanceRecommendation.DataLossRisk",
+          "new": "LossKind"
+        },
+        {
+          "old": "EmailDiagnostic.IsRetryable",
+          "new": "(removed)",
+          "note": "It was never true."
+        },
+        {
           "old": "EmailStoreDiagnostic, EmailDataInspectionDiagnostic",
           "new": "EmailDiagnostic"
         },
@@ -623,6 +704,10 @@
           "new": "IReadOnlyList<EmailDiagnostic>"
         },
         {
+          "old": "OutlookDistributionListValidationIssue, OutlookTaskCommunicationValidationIssue",
+          "new": "EmailDiagnostic"
+        },
+        {
           "old": "EmailSmimeDiagnosticCodes, EmailArtifactDiagnosticCodes",
           "new": "EmailDiagnosticCodes"
         },
@@ -633,6 +718,14 @@
         {
           "old": "EmailSaveReport.LossDisposition",
           "new": "EmailSaveReport.HasLoss"
+        },
+        {
+          "old": "EmailSaveReport.DiagnosticCodes",
+          "new": "EmailSaveReport.Diagnostics"
+        },
+        {
+          "old": "EmailSaveReport.AttachmentContentLifetime",
+          "new": "(removed)"
         }
       ]
     },
@@ -659,6 +752,60 @@
           "old": "EmailMailboxLoadOptions.MaxMessageCount",
           "new": "EmailMailboxLoadOptions.MaxItems",
           "note": "Also in `Open-OfficeEmailMailbox -LoadOptions @{ MaxItems = 5000 }`."
+        },
+        {
+          "old": "EmailStoreReaderOptions.MaxAttachmentsPerItem",
+          "new": "EmailStoreReaderOptions.MaxAttachments"
+        },
+        {
+          "old": "MaxDecodedPropertyBytesPerItem",
+          "new": "MaxDecodedPropertyBytes"
+        },
+        {
+          "old": "MaxQuoteChars, MaxBodyChars, MaxTextChars",
+          "new": "MaxQuoteCharacters, MaxBodyCharacters, MaxTextCharacters"
+        },
+        {
+          "old": "MaxSourceChars, MaxProjectionChars",
+          "new": "MaxSourceCharacters, MaxProjectionCharacters"
+        },
+        {
+          "old": "EmailAttachmentExtractionOptions.MaxDepth",
+          "new": "EmailAttachmentExtractionOptions.MaxNestedMessageDepth"
+        },
+        {
+          "old": "EmailAttachmentExtractionOptions.MaxTotalBytes",
+          "new": "EmailAttachmentExtractionOptions.MaxOutputBytes"
+        },
+        {
+          "old": "EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth",
+          "new": "EmailSemanticComparisonOptions.MaxNestedMessageDepth"
+        },
+        {
+          "old": "EmailStoreMergeSource.ReaderOptions, EmailStoreSalvageOptions.ReaderOptions",
+          "new": "LoadOptions"
+        },
+        {
+          "old": "EmailStoreSalvageOptions.WriterOptions",
+          "new": "EmailStoreSalvageOptions.MessageOptions"
+        },
+        {
+          "old": "EmailStorePstMutationOptions.OverwriteBackup",
+          "new": "EmailStorePstMutationOptions.BackupFileConflict"
+        },
+        {
+          "old": "EmailStorePstWriterOptions.RetainCheckpointOnDispose",
+          "new": "EmailStorePstWriterOptions.KeepCheckpoint"
+        },
+        {
+          "old": "MaxIndexRecordsInMemory, MaxCachedBTreePages",
+          "new": "(removed)",
+          "note": "Fixed at the old default."
+        },
+        {
+          "old": "UnknownItemEstimateBytes, PerItemOverheadBytes, FixedPstOverheadBytes",
+          "new": "(removed)",
+          "note": "Fixed at the old default."
         },
         {
           "old": "CheckpointIntervalItems",
@@ -689,6 +836,11 @@
           "new": "ThunderbirdSummary.Load(path, options)"
         },
         {
+          "old": "ThunderbirdSummary.Tables, ThunderbirdSummaryTable, ThunderbirdSummaryRow",
+          "new": "ThunderbirdSummary.FolderInfo, .Messages",
+          "note": "The raw tables are internal."
+        },
+        {
           "old": "FastTransferReaderOptions, ThunderbirdSummaryReaderOptions",
           "new": "FastTransferLoadOptions, ThunderbirdSummaryLoadOptions"
         }
@@ -704,8 +856,31 @@
         {
           "old": "EmailStoreMergeProgress, EmailStoreMailboxMigrationProgress, EmailStoreContentSearchProgress",
           "new": "OfficeProgress"
+        },
+        {
+          "old": "EmailStoreMergeStage",
+          "new": "OfficeProgressStage"
         }
       ]
+    },
+    {
+      "id": "internal-types",
+      "title": "Types that only described the implementation",
+      "action": "internalize",
+      "group": "Options and reports",
+      "old": [
+        "EmailAttachmentPatchChange",
+        "EmailAttachmentPatchOperation",
+        "MapiPropertyPatchChange",
+        "MapiPropertyPatchOperation",
+        "EmailAttachmentContentLifetime",
+        "EmailArtifactSourceSelection",
+        "EmailSmimeProcessingStage",
+        "EmailStorePstMutationVerificationEntity",
+        "EmailStoreMigrationDisposition",
+        "EmailConversionLossDisposition"
+      ],
+      "replacement": "`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say."
     }
   ]
 }

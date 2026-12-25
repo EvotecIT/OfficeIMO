@@ -23,6 +23,7 @@
     "email/recurrence",
     "email/diagnostics",
     "email/option-names",
-    "email/progress"
+    "email/progress",
+    "email/internal-types"
   ]
 }

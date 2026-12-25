@@ -58,11 +58,13 @@ Loading returns the model, and the report of a load goes to `OnReport`. An mbox 
 
 | Before | After |
 | --- | --- |
+| `EmailReadResult` | `EmailDocument` |
 | `new EmailMailboxReader(...).ReadEntries(path)` | `EmailMailbox.ReadMessages(path, options)` |
 | `new EmailMailboxWriter(...).WriteEntries(entries, path)` | `EmailMailbox.WriteMessages(entries, path, options)` |
 | `EmailMailboxLoadOptions.MessageOptions` | `EmailMailboxLoadOptions.LoadOptions` |
 | `EmailMailboxLoadOptions.Variant` | `EmailMailboxLoadOptions.MboxVariant` |
 | `EmailDataInspector.Open(path)` | `EmailDataArtifact.Open(path)` |
+| `EmailDataOpenResult` | `EmailDataArtifact` |
 | `EmailDataInspector.Inspect(path)` | `EmailDataArtifact.Open(path).Inspect()` |
 | `EmailHtmlDataInspector.Inspect(path)` | `EmailDataArtifact.Open(path).InspectHtml()` |
 | `EmailDataInspectionDiagnostic` | `EmailDiagnostic` |
@@ -76,6 +78,8 @@ The remaining extension methods take a `MapiPropertyKey`, which covers named and
 | `GetMapiProperty(id), GetMapiProperty(propertySet, name)` | `GetMapiProperty(key)` |
 | `TryGetMapiValue<T>(id, ...)` | `TryGetMapiValue<T>(key, ...)` |
 | `GetMapiValueOrDefault<T>(id, ...)` | `GetMapiValueOrDefault<T>(key, ...)` |
+| `GetMapiValue<T>(...), GetNullableMapiValue<T>(...)` | `TryGetMapiValue<T>(key, out value)` |
+| `GetRawMapiProperty(...)` | `GetMapiProperty(key)` |
 
 ## Mail stores
 
@@ -92,6 +96,8 @@ The remaining extension methods take a `MapiPropertyKey`, which covers named and
 | `EmailStoreSalvage.RecoverDbxToDirectory(...)` | `EmailStore.Salvage(path, directory, options)` |  |
 | `EmailStoreSalvage.RecoverOlmToDirectory(...)` | `EmailStore.Salvage(path, directory, options)` |  |
 | `EmailStoreEnumerationOptions` | `EmailStoreScope` | `MaxItems` is gone; use `Take`. |
+| `EmailStoreReadResult` | `EmailStore` |  |
+| `EmailStore.RootFolders` | `EmailStore.Folders` |  |
 | `EmailStoreDiagnostic` | `EmailDiagnostic` |  |
 
 ```csharp
@@ -119,6 +125,11 @@ One query and one report replace three pairs. `EmailStoreQuery` has settable pro
 | `EmailStoreContentSearchCheckpoint, EmailStoreContinuationToken` | `EmailStoreSearchCheckpoint` |  |
 | `EmailStoreContentSearchFields` | `EmailStoreTextFields` |  |
 | `EmailStoreContentMatchMode, OfflineAddressBookSearchMatchMode` | `EmailSearchMatchMode` |  |
+| `EmailStoreTableQuery.Select, EmailStoreProjection` | `EmailStoreSearchResult.Summary` |  |
+| `field.Ascending()` | `new EmailStoreSort(field)` |  |
+| `field.Descending(EmailStoreNullOrder.First)` | `new EmailStoreSort(field, descending: true, nullsFirst: true)` |  |
+| `EmailStoreSort.Direction, .NullOrder` | `EmailStoreSort.Descending, .NullsFirst` |  |
+| `EmailStoreFilter.Kind, .Field, .ComparisonOperator, .StringOperator, .Children, .Operands` | `(removed)` | They only described the parsed filter, like `EmailStoreQueryPlan`. |
 | `EmailStoreTableQuery.PageSize` | `EmailStoreQuery.MaxResults` |  |
 | `EmailStoreTablePage.NextToken` | `EmailStoreSearchReport.NextCheckpoint` |  |
 | `EmailStoreContentQuery.ContinueOnItemError` | `EmailStoreQuery.ContinueOnError` |  |
@@ -161,7 +172,10 @@ Conversions are methods of the open store named after what they write. `SaveAsMa
 | `EmailStoreMailboxConversionFolder` | `EmailStoreExportFolder` |
 | `EmailStoreMailboxConversionOptions.WriteMaildirManifest` | `EmailStoreFolderExportOptions.WriteManifest` |
 | `EmailStoreNativeDirectoryExportOptions, EmailStoreNativeDirectoryFormat` | `EmailStoreMailDirectoryExportOptions, EmailStoreMailDirectoryFormat` |
-| `EmailStoreMailboxMigrationOptions, ...Plan, ...Report, ...Verification` | `EmailStoreThunderbirdMigrationOptions, ...Plan, ...Report, ...Verification` |
+| `EmailStoreMailboxMigrationOptions` | `EmailStoreThunderbirdMigrationOptions` |
+| `EmailStoreMailboxMigrationPlan` | `EmailStoreThunderbirdMigrationPlan` |
+| `EmailStoreMailboxMigrationReport` | `EmailStoreThunderbirdMigrationReport` |
+| `EmailStoreMailboxMigrationVerification` | `EmailStoreThunderbirdMigrationVerification` |
 
 ```csharp
 // Before
@@ -184,6 +198,8 @@ Reports that repeated each other are one type. `HasLoss` tells what `Disposition
 | `EmailStorePstCompactionReport.IsVerified` | `EmailStorePstExportReport.Verification?.IsSuccessful` |  |
 | `EmailStorePstMutationVerificationReport, EmailStorePstMutationVerificationIssue` | `EmailStorePstVerificationReport, EmailStorePstVerificationIssue` | The item and folder identifiers are null when they do not apply. |
 | `EmailStorePstConversionReport.Disposition` | `EmailStorePstExportReport.HasLoss` |  |
+| `EmailStoreRecoveryExportReport.RecoveredCount` | `EmailStoreRecoveryExportReport.SucceededCount` |  |
+| `EmailStorePstSplitPlan.QueryPlan` | `EmailStorePstSplitPlan.Options.Query` |  |
 
 ### Selecting folders and item kinds
 
@@ -191,6 +207,7 @@ Reports that repeated each other are one type. `HasLoss` tells what `Disposition
 
 | Before | After | Notes |
 | --- | --- | --- |
+| `EmailStoreSelection, EmailStoreOutput` | `EmailStoreScope` | What they held is on the options now. |
 | `EmailStoreExportOptions.Selection.MaxItems` | `EmailStoreExportOptions.MaxItems` | The same for mbox and mail directory exports. |
 | `EmailStoreExportOptions.Selection.FolderId, .IncludeDescendants` | `EmailStoreExportOptions.Scope.FolderId, .IncludeDescendants` |  |
 | `EmailStoreExportOptions.Output.ContinueOnError` | `EmailStoreExportOptions.ContinueOnError` | The same for `WriteManifest` and `PreserveFolderHierarchy`. |
@@ -260,33 +277,53 @@ Expansion and conversion are methods of the recurrence and the rule. The report 
 
 `EmailDiagnostic` replaces the diagnostic types of stores, inspection, validation and mail merge. `LossKind` alone says whether content was lost; what could be a loss is `Approximation` and what was not checked is `Unassessed`.
 
-| Before | After |
-| --- | --- |
-| `EmailDataLossRisk, EmailDiagnosticDisposition` | `OfficeConversionLossKind` |
-| `EmailStoreDiagnostic, EmailDataInspectionDiagnostic` | `EmailDiagnostic` |
-| `ContentLineValidationIssue, OutlookRecurrenceIcsIssue, OutlookTimeZoneConsistencyIssue` | `EmailDiagnostic` |
-| `OutlookDistributionListValidationReport, OutlookTaskCommunicationValidationReport` | `IReadOnlyList<EmailDiagnostic>` |
-| `EmailSmimeDiagnosticCodes, EmailArtifactDiagnosticCodes` | `EmailDiagnosticCodes` |
-| `EmailSaveReport.SourceSelection` | `EmailSaveReport.UsedPreservedSource` |
-| `EmailSaveReport.LossDisposition` | `EmailSaveReport.HasLoss` |
+| Before | After | Notes |
+| --- | --- | --- |
+| `EmailDataLossRisk, EmailDiagnosticDisposition` | `OfficeConversionLossKind` |  |
+| `EmailDiagnostic.DataLossRisk, EmailStoreMaintenanceRecommendation.DataLossRisk` | `LossKind` |  |
+| `EmailDiagnostic.IsRetryable` | `(removed)` | It was never true. |
+| `EmailStoreDiagnostic, EmailDataInspectionDiagnostic` | `EmailDiagnostic` |  |
+| `ContentLineValidationIssue, OutlookRecurrenceIcsIssue, OutlookTimeZoneConsistencyIssue` | `EmailDiagnostic` |  |
+| `OutlookDistributionListValidationReport, OutlookTaskCommunicationValidationReport` | `IReadOnlyList<EmailDiagnostic>` |  |
+| `OutlookDistributionListValidationIssue, OutlookTaskCommunicationValidationIssue` | `EmailDiagnostic` |  |
+| `EmailSmimeDiagnosticCodes, EmailArtifactDiagnosticCodes` | `EmailDiagnosticCodes` |  |
+| `EmailSaveReport.SourceSelection` | `EmailSaveReport.UsedPreservedSource` |  |
+| `EmailSaveReport.LossDisposition` | `EmailSaveReport.HasLoss` |  |
+| `EmailSaveReport.DiagnosticCodes` | `EmailSaveReport.Diagnostics` |  |
+| `EmailSaveReport.AttachmentContentLifetime` | `(removed)` |  |
 
 ### One name for each limit and setting
 
-A limit or setting has the same name everywhere, and the defaults did not change. Exports to PST and mail folders have no default `MaxOutputBytes`.
+A limit or setting has the same name everywhere, and the defaults did not change. Exports to PST and mail folders have no default `MaxOutputBytes`. The parameters of the PSWriteOffice commands keep their names.
 
-| Before | After |
-| --- | --- |
-| `MaxFolderCount` | `MaxFolders` |
-| `MaxItemCount` | `MaxItems` |
-| `MaxAttachmentCount` | `MaxAttachments` |
-| `CheckpointIntervalItems` | `CheckpointInterval` |
-| `ContinueOnItemError, ContinueOnEntryError` | `ContinueOnError` |
-| `StopOnError = true` | `ContinueOnError = false` |
-| `PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState` | `KeepCheckpoint = true` |
-| `PartialResultPolicy = EmailStorePartialResultPolicy.DiscardIncompleteState` | `KeepCheckpoint = false` |
-| `new FastTransferMessageReader(options).Read(stream)` | `FastTransferMessage.Load(stream, options)` |
-| `new ThunderbirdSummaryReader(options).Read(path)` | `ThunderbirdSummary.Load(path, options)` |
-| `FastTransferReaderOptions, ThunderbirdSummaryReaderOptions` | `FastTransferLoadOptions, ThunderbirdSummaryLoadOptions` |
+| Before | After | Notes |
+| --- | --- | --- |
+| `MaxFolderCount` | `MaxFolders` |  |
+| `MaxItemCount` | `MaxItems` |  |
+| `MaxAttachmentCount` | `MaxAttachments` |  |
+| `EmailMailboxLoadOptions.MaxMessageCount` | `EmailMailboxLoadOptions.MaxItems` | Also in `Open-OfficeEmailMailbox -LoadOptions @{ MaxItems = 5000 }`. |
+| `EmailStoreReaderOptions.MaxAttachmentsPerItem` | `EmailStoreReaderOptions.MaxAttachments` |  |
+| `MaxDecodedPropertyBytesPerItem` | `MaxDecodedPropertyBytes` |  |
+| `MaxQuoteChars, MaxBodyChars, MaxTextChars` | `MaxQuoteCharacters, MaxBodyCharacters, MaxTextCharacters` |  |
+| `MaxSourceChars, MaxProjectionChars` | `MaxSourceCharacters, MaxProjectionCharacters` |  |
+| `EmailAttachmentExtractionOptions.MaxDepth` | `EmailAttachmentExtractionOptions.MaxNestedMessageDepth` |  |
+| `EmailAttachmentExtractionOptions.MaxTotalBytes` | `EmailAttachmentExtractionOptions.MaxOutputBytes` |  |
+| `EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth` | `EmailSemanticComparisonOptions.MaxNestedMessageDepth` |  |
+| `EmailStoreMergeSource.ReaderOptions, EmailStoreSalvageOptions.ReaderOptions` | `LoadOptions` |  |
+| `EmailStoreSalvageOptions.WriterOptions` | `EmailStoreSalvageOptions.MessageOptions` |  |
+| `EmailStorePstMutationOptions.OverwriteBackup` | `EmailStorePstMutationOptions.BackupFileConflict` |  |
+| `EmailStorePstWriterOptions.RetainCheckpointOnDispose` | `EmailStorePstWriterOptions.KeepCheckpoint` |  |
+| `MaxIndexRecordsInMemory, MaxCachedBTreePages` | `(removed)` | Fixed at the old default. |
+| `UnknownItemEstimateBytes, PerItemOverheadBytes, FixedPstOverheadBytes` | `(removed)` | Fixed at the old default. |
+| `CheckpointIntervalItems` | `CheckpointInterval` |  |
+| `ContinueOnItemError, ContinueOnEntryError` | `ContinueOnError` |  |
+| `StopOnError = true` | `ContinueOnError = false` |  |
+| `PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState` | `KeepCheckpoint = true` |  |
+| `PartialResultPolicy = EmailStorePartialResultPolicy.DiscardIncompleteState` | `KeepCheckpoint = false` |  |
+| `new FastTransferMessageReader(options).Read(stream)` | `FastTransferMessage.Load(stream, options)` |  |
+| `new ThunderbirdSummaryReader(options).Read(path)` | `ThunderbirdSummary.Load(path, options)` |  |
+| `ThunderbirdSummary.Tables, ThunderbirdSummaryTable, ThunderbirdSummaryRow` | `ThunderbirdSummary.FolderInfo, .Messages` | The raw tables are internal. |
+| `FastTransferReaderOptions, ThunderbirdSummaryReaderOptions` | `FastTransferLoadOptions, ThunderbirdSummaryLoadOptions` |  |
 
 ### Progress of long operations
 
@@ -295,3 +332,8 @@ Store operations report the shared `OfficeProgress` through `Progress` of their 
 | Before | After |
 | --- | --- |
 | `EmailStoreMergeProgress, EmailStoreMailboxMigrationProgress, EmailStoreContentSearchProgress` | `OfficeProgress` |
+| `EmailStoreMergeStage` | `OfficeProgressStage` |
+
+### Types that only described the implementation
+
+`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say.
