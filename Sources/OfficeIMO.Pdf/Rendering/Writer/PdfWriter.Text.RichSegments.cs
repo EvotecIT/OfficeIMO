@@ -183,6 +183,8 @@ internal static partial class PdfWriter {
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
             previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
             previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents &&
+            // What an anchor marks at the end of one run or the start of the next would move with the joined text.
+            previous.LayoutAnchor?.Contains('!') != true && LayoutAnchor?.Contains('^') != true &&
             PdfTextRun.KeepLayoutAnchorEdges(previous.LayoutAnchor, false, false) == PdfTextRun.KeepLayoutAnchorEdges(LayoutAnchor, false, false) &&
             previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBox == ScriptLineBox &&
             previous.HorizontalTextScaling == HorizontalTextScaling && previous.CharacterSpacing == CharacterSpacing &&

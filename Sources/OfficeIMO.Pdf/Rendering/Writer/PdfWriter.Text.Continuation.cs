@@ -64,7 +64,10 @@ internal static partial class PdfWriter {
         }
 
         private static PdfTextRun BuildTextRunFromWrappedSegment(string text, RichSeg segment, bool preserveFootnote = true, bool preserveTab = false) {
+            // What stands around a segment's own text belongs to its anchor, but is neither the start nor the end of its run.
+            string? anchor = segment.LayoutAnchor;
             if (ReferenceEquals(text, segment.Text)) text = segment.AuthoredText;
+            else anchor = PdfTextRun.KeepLayoutAnchorEdges(anchor, start: false, end: false);
             var run = new PdfTextRun(
                 text,
                 segment.Bold,
@@ -101,7 +104,7 @@ internal static partial class PdfWriter {
             run.LineBreakRules = segment.LineBreakRules;
             if (!preserveTab && segment.FormField != null) run = run.WithFormField(segment.FormField);
             if (preserveFootnote && segment.FootnoteReference != null && text == segment.Text) run = run.WithFootnoteReference(segment.FootnoteReference);
-            return run;
+            return run.WithLayoutAnchor(anchor);
         }
 
 }

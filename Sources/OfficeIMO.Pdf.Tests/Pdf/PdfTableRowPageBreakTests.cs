@@ -233,6 +233,29 @@ public class PdfTableRowPageBreakTests {
         Assert.Contains("Row1Marker", pdf.GetPage(2).Text);
     }
 
+    // The page has room for both rows but not for the padding below the last one.
+    [Theory]
+    [InlineData(5D, 1)]
+    [InlineData(20D, 2)]
+    public void RowKeptWithTheLastRowMovesWithItWhenThePaddingBelowDoesNotFit(double padding, int expectedPage) {
+        PdfTableStyle style = Style();
+        style.FixedRowHeights = FixedRows(20D, 20D, 20D);
+        style.RowKeepWithNext = new[] { false, true, false };
+        var panel = new PdfPanelStyle {
+            Padding = new OfficeInsets(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(padding)),
+            SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero, RepeatFragmentDecoration = false
+        };
+
+        using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(100D))
+            .Table(new[] { new[] { "FirstTableMarker" } }, style: FixedRowStyle(30D))
+            .Panel(_ => _.Table(Rows(3), new PdfTableOptions { Style = style }), panel));
+
+        Assert.Equal(expectedPage, pdf.NumberOfPages);
+        Assert.Contains("Row0Marker", pdf.GetPage(1).Text);
+        Assert.Contains("Row1Marker", pdf.GetPage(expectedPage).Text);
+        Assert.Contains("Row2Marker", pdf.GetPage(expectedPage).Text);
+    }
+
     [Fact]
     public void HeadingKeptWithATableThatBreaksLaterStaysBelowEarlierContent() {
         PdfTableStyle style = Style();

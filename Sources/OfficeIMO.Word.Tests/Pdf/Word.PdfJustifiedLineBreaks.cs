@@ -1,3 +1,5 @@
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 
@@ -92,6 +94,26 @@ public partial class Word {
         using PdfPigDocument pdf = RenderTextFlow(NarrowThenWideColumn(Run("zzzzzzzz zzzzzzzz aaaa-", "en-US") + Run("bbb-)ccc", "zh-CN"), wide), MonospacedDefaults, settings: "<w:autoHyphenation/>");
         Assert.Equal("zzzzzzzz zzzzzzzz " + expected, string.Join(" ", pdf.GetPage(1).GetWords()
             .OrderBy(word => Math.Round(word.Letters[0].StartBaseLine.X)).ThenByDescending(word => word.Letters[0].StartBaseLine.Y).Select(word => word.Text)));
+    }
+
+    // A comment starts or ends between the two runs of a word that breaks there again in a wider column, or goes on whole in one wide enough.
+    [Theory]
+    [InlineData(1500, true, "bbbbbbbb")]
+    [InlineData(1500, false, "aaaa-")]
+    [InlineData(2000, true, "aaaa-bbbbbbbb")]
+    [InlineData(2000, false, "aaaa-bbbbbbbb")]
+    public void SaveAsPdf_CommentAtTheSecondRunOfAWordHangsFromItsLineInTheNextColumn(int wide, bool starts, string target) {
+        static string Run(string text) => BalloonRun(text, "<w:rFonts w:ascii=\"Courier New\" w:hAnsi=\"Courier New\"/><w:sz w:val=\"20\"/>");
+        string word = Run("zzzzzzzz zzzzzzzz aaaa-") + (starts ? CommentStart : CommentEnd + CommentMark) + Run("bbbbbbbb");
+        // A comment that ends right behind a table hangs from its start.
+        string body = NarrowThenWideColumn(starts ? word : CommentStart + word, wide) + (!starts ? "" :
+            "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>" + CommentEnd + BalloonParagraph(CommentMark));
+        using WordDocument document = LoadReviewMarkupDocument(starts ? body.Replace("<w:p/><w:tbl>", "<w:tbl>") : body,
+            "<w:comments " + ReviewMarkupWordNamespaces + ">" + BalloonComment(1, "Check") + "</w:comments>");
+        document.Settings.AutoHyphenation = true;
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup })
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(BalloonBaseline(pdf, target), BalloonBaseline(pdf, "[AS1]:"), 3D);
     }
 
     // Two lines of ten characters in a first column and wider lines in the second, where the rest of the paragraph wraps again.

@@ -87,6 +87,22 @@ public class PdfLayoutPageOverlayTests {
         Assert.Equal(turned ? 0D : (plain.Top - plain.LineTop) / 2D, changed.Top - changed.LineTop, 2);
     }
 
+    // The anchor of an empty paragraph has no width, and so no height once its box is turned by 90 degrees.
+    [Theory]
+    [InlineData(1D)]
+    [InlineData(-1D)]
+    public void AnchorOfAnEmptyLineInATurnedCanvas_KeepsItsPlace(double turn) {
+        var anchors = new List<PdfLayoutAnchorRectangle>();
+        var options = new PdfCreateOptions { PageOverlay = context => { anchors.AddRange(context.Anchors); return null; } };
+        var line = new SpacerBlock(20D) { IsEmptyLine = true, FitHeight = 20D, LayoutAnchor = ("a", 0D) };
+        PdfDocument.Create(options).Canvas(page => page.Effect(new OfficeTransform(0D, turn, -turn, 0D, 300D, 300D), 1D, canvas =>
+            canvas.PlacedFlow(new IPdfBlock[] { line }, 10D, 10D, 100D, 50D, 0D, 0D, 100D, 50D))).ToBytes();
+
+        PdfLayoutAnchorRectangle place = Assert.Single(anchors);
+        Assert.Equal(300D + turn * 10D, place.Top, 2);
+        Assert.Equal(20D, place.Right - place.Left, 2);
+    }
+
     // A word over three lines: what an anchor marks at the start or the end of its run stays with the first or the last piece.
     [Fact]
     public void AnchorPartsOfARunsStartAndEnd_StayOnItsFirstAndLastLine() {
