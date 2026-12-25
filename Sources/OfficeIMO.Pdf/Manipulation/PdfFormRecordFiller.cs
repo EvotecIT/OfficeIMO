@@ -77,5 +77,8 @@ internal static class PdfFormRecordFiller {
     }
 
     private static bool IsEmpty(PdfFormField field, string? value) =>
-        string.IsNullOrEmpty(value) || field.IsButtonField && string.Equals(value, "Off", StringComparison.Ordinal);
+        string.IsNullOrEmpty(value) || field.IsButtonField && PdfButtonFieldValueResolver.IsOffValue(value!)
+            // A button can have a state or export value that is spelled like "no", such as 0.
+            && !field.Options.Any(option => string.Equals(option.ExportValue, value, StringComparison.Ordinal))
+            && !field.Widgets.Any(widget => !string.Equals(value, "Off", StringComparison.Ordinal) && widget.NormalAppearanceStates.Contains(value!, StringComparer.Ordinal));
 }

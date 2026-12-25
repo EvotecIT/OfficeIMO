@@ -41,7 +41,8 @@ public sealed partial class PdfFormDataSet {
         if (fdf.Length > limits.Document) throw limits.DocumentExceeded("FDF document size limit exceeded.");
         if (!HasFdfHeader(fdf)) throw InvalidFdf("The file is not an FDF file: its %FDF header is missing.");
 
-        (Dictionary<int, PdfIndirectObject> objects, string trailer) = PdfSyntax.ParseObjects(fdf, null, out _, out _, cancellationToken);
+        // Each field level takes a dictionary and its array of kids.
+        (Dictionary<int, PdfIndirectObject> objects, string trailer) = PdfSyntax.ParseObjects(fdf, new PdfLoadOptions { Limits = new PdfReadLimits { MaxObjectNestingDepth = MaxFdfFieldDepth * 2 + 16 } }, out _, out _, cancellationToken);
         if (PdfSyntax.ContainsAnyPdfName(trailer, "Encrypt")) throw new NotSupportedException("Encrypted FDF files are not supported.");
         // Older revisions can leave other catalogs behind, so they are only searched when the trailer does not lead to one.
         IEnumerable<PdfDictionary> catalogs = PdfSyntax.TryGetTrailerRootReference(trailer, out PdfReference root, cancellationToken)

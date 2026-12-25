@@ -49,6 +49,42 @@ public class PdfTextSearchSourceTests {
             report.Issues.Where(static issue => issue.Feature is "RemovedAnnotationMarker" or "RemovedFormFieldMarker").Select(static issue => issue.Feature + ":" + issue.Marker));
     }
 
+    [Fact]
+    public void SearchUsesTheSelectedOptionAndVerificationReadsOverriddenParentValues() {
+        byte[] pdf = System.Text.Encoding.ASCII.GetBytes("""
+            %PDF-1.7
+            1 0 obj
+            <</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[4 0 R 6 0 R]>>>>
+            endobj
+            2 0 obj
+            <</Type/Pages/Kids[3 0 R]/Count 1>>
+            endobj
+            3 0 obj
+            <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Annots[5 0 R 6 0 R]>>
+            endobj
+            4 0 obj
+            <</FT/Tx/T(Person)/V(Secret)/Kids[5 0 R]>>
+            endobj
+            5 0 obj
+            <</Type/Annot/Subtype/Widget/Parent 4 0 R/T(Name)/V(Public)/Rect[10 10 90 30]>>
+            endobj
+            6 0 obj
+            <</Type/Annot/Subtype/Widget/FT/Ch/T(Pick)/V(x)/I[1]/Opt[[(x)(First)][(x)(Second)]]/Rect[10 50 90 90]>>
+            endobj
+            trailer
+            <</Root 1 0 R/Size 7>>
+            %%EOF
+            """);
+        using PdfDocument document = PdfDocument.Load(pdf);
+        var fields = new PdfTextSearchOptions { Sources = PdfTextSearchSources.FormFieldValues };
+        Assert.Equal("Pick", Assert.Single(document.TextEditor.Find("Second", fields)).FormField!.Name);
+        Assert.Empty(document.TextEditor.Find("First", fields));
+
+        var options = new PdfRedactionVerificationOptions { CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false };
+        options.RemovedTextMarkers.Add("Secret");
+        Assert.Contains(PdfRedactionVerification.Verify(pdf, options).Issues, static issue => issue.Feature == "RemovedFormFieldMarker");
+    }
+
     private static string Corpus(string name) =>
         Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Pdf", "IndependentCorpus", name);
 }

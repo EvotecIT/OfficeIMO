@@ -118,6 +118,9 @@ public class PdfFormDataTests {
         Assert.Equal(new[] { "Customer.Agree=Yes please", "Customer.Name=\u0141", "Regions=EU|APAC", "Note=(a)\u00E9" }, Describe(parsed));
         Assert.Equal(Describe(parsed), Describe(PdfFormDataSet.ParseFdf(parsed.ToFdf())));
         Assert.Contains("/V/Yes#20please", Encoding.ASCII.GetString(parsed.ToFdf()), StringComparison.Ordinal);
+        string deepName = string.Join(".", Enumerable.Repeat("n", 100));
+        Assert.Equal(new[] { deepName + "=x" }, Describe(PdfFormDataSet.ParseFdf(Data((deepName, "x")).ToFdf())));
+
         // The value limit counts values only, and an unused catalog before the current one does not matter.
         const string revised = "%FDF-1.2\n1 0 obj\n<</FDF<</Fields[<</T(A)/V(old)>>]>>>>\nendobj\n2 0 obj\n<</FDF<</Fields[<</T(Name)/V(B)>>]>>>>\nendobj\ntrailer\n<</Root 2 0 R>>\n%%EOF\n";
         Assert.Equal(new[] { "Name=B" }, Describe(PdfFormDataSet.ParseFdf(Encoding.ASCII.GetBytes(revised), maxValueCharacters: 1)));
@@ -185,6 +188,11 @@ public class PdfFormDataTests {
 
         Assert.Equal(new[] { "Name=Ada,City=Paris", nameof(ArgumentException), "Name=,City=Rome" }, seen);
         Assert.Equal(new[] { "Name=", "City=Paris" }, Describe(template.Forms.ExportData()));
+
+        using PdfDocument consent = PdfDocument.Load(PdfDocument.Create().CheckBox("Agree", style: new PdfFormFieldStyle { IsRequired = true }).ToBytes());
+        PdfFormRecordResult declined = Assert.Single(consent.Forms.FillRecords(new[] { Data(("Agree", "false")) }));
+        declined.Document!.Dispose();
+        Assert.Equal("form-field-required-empty", Assert.Single(declined.Diagnostics).Code);
 
         using var cancellation = new CancellationTokenSource();
         using IEnumerator<PdfFormRecordResult> canceled = template.Forms.FillRecords(Records(), cancellationToken: cancellation.Token).GetEnumerator();

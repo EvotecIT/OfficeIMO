@@ -32,11 +32,11 @@ internal static partial class PdfRedactionVerification {
             issues.AddRange(FindUndecodableStreamIssues(redactedPdf, effectiveReadOptions, options.CancellationToken));
         }
 
-        string[] annotationTexts = Array.Empty<string>(), fieldTexts = Array.Empty<string>();
+        IReadOnlyCollection<string> annotationTexts = Array.Empty<string>(), fieldTexts = Array.Empty<string>();
         if (options.RemovedTextMarkers.Count > 0) {
-            annotationTexts = readDocument.Pages.SelectMany(static page => page.GetAnnotationsForContentSafety())
+            annotationTexts = readDocument.Pages.SelectMany(page => page.GetAnnotationsForContentSafety(options.CancellationToken))
                 .SelectMany(PdfDocumentDataText.GetAnnotationTexts).ToArray();
-            fieldTexts = readDocument.UncheckedFormFields.SelectMany(PdfDocumentDataText.GetStoredTexts).ToArray();
+            fieldTexts = PdfDocumentDataText.GetStoredFieldTexts(readDocument, options.CancellationToken);
         }
         StringComparison markerComparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         for (int i = 0; i < options.RemovedTextMarkers.Count; i++) {

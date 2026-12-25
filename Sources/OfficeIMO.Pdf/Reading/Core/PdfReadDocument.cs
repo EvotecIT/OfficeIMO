@@ -202,6 +202,10 @@ internal sealed partial class PdfReadDocument {
     internal PdfOptionalContentProperties? UncheckedOptionalContent => _optionalContent;
     internal PdfDocumentOpenAction? UncheckedOpenAction => _openAction;
     internal IReadOnlyList<PdfFormField> UncheckedFormFields => _formFields;
+    internal IReadOnlyList<PdfFormField> GetFormFields(CancellationToken cancellationToken) {
+        _formsFeature.Complete(cancellationToken);
+        return _formFields;
+    }
     internal string? UncheckedAcroFormDefaultAppearance => _acroFormDefaultAppearance;
     internal int? UncheckedAcroFormQuadding => _acroFormQuadding;
     internal bool? UncheckedAcroFormNeedAppearances => _acroFormNeedAppearances;

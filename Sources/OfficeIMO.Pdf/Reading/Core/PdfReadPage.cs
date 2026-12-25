@@ -602,7 +602,7 @@ public sealed partial class PdfReadPage {
 
     internal IReadOnlyList<PdfAnnotation> GetAnnotationsUnchecked(CancellationToken cancellationToken = default) => GetAnnotationsUnchecked(includeUnreadableRectangles: false, cancellationToken);
 
-    internal IReadOnlyList<PdfAnnotation> GetAnnotationsForContentSafety() => GetAnnotationsUnchecked(includeUnreadableRectangles: true);
+    internal IReadOnlyList<PdfAnnotation> GetAnnotationsForContentSafety(CancellationToken cancellationToken = default) => GetAnnotationsUnchecked(includeUnreadableRectangles: true, cancellationToken);
 
     private IReadOnlyList<PdfAnnotation> GetAnnotationsUnchecked(bool includeUnreadableRectangles, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
