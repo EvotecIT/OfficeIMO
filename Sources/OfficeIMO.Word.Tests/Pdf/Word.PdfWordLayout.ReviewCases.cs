@@ -159,4 +159,12 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(drawn, BordersPage(1));
         Assert.False(BordersPage(2));
     }
+
+    // A row that may break starts on the page of the heading before the table when some of its lines fit there.
+    [Fact]
+    public void SaveAsPdf_HeadingStaysWithTheFirstLinesOfARowThatBreaks() {
+        string lines = string.Concat(Enumerable.Range(1, 6).Select(index => Exact("L" + index, 20D)));
+        using PdfPigDocument pdf = Render(Exact("FILLER", 680D) + Exact("HEADING", 20D, "<w:keepNext/>") + Table(200D, Row(Cell(200D, lines))) + Exact("END", 20D));
+        Assert.Equal(new[] { "FILLER", "HEADING", "L1", "L2", "L3" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
 }
