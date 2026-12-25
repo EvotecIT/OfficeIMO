@@ -50,11 +50,11 @@ public class HtmlWordToHtmlStyleFormatting {
 
     [Fact]
     public void AStyledListItemKeepsItsLookOffTheItemsInsideIt() {
-        IDocument page = Export("Item", "<w:rPr><w:color w:val=\"00B050\"/></w:rPr>", properties: new W.NumberingProperties(
+        IDocument page = Export("Item", "<w:pPr><w:jc w:val=\"center\"/></w:pPr><w:rPr><w:color w:val=\"00B050\"/></w:rPr>", properties: new W.NumberingProperties(
             new W.NumberingLevelReference { Val = 0 }, new W.NumberingId { Val = 1 }));
 
         IElement item = page.QuerySelector("li")!;
-        Assert.Null(item.GetAttribute("style"));
+        Assert.Equal("text-align:center", item.GetAttribute("style"));
         Assert.Equal("color:#00b050", item.QuerySelector("span")!.GetAttribute("style"));
     }
 
@@ -87,12 +87,13 @@ public class HtmlWordToHtmlStyleFormatting {
 
         IElement paragraph = page.QuerySelector("p")!;
         Assert.Equal("break-before:page", paragraph.GetAttribute("style"));
-        Assert.Equal("text<span class=\"word-page-break\" style=\"display:block;break-after:page\"></span>next page", paragraph.InnerHtml);
+        const string marker = "<span class=\"word-page-break\" style=\"display:block;break-after:page\"></span>";
+        Assert.Equal("text" + marker + marker + "next page", paragraph.InnerHtml);
 
         using WordDocument imported = HtmlConversionDocument.Parse(page.DocumentElement.OuterHtml).ToWord();
         IElement again = new HtmlParser().ParseDocument(imported.ToHtml()).QuerySelector("p")!;
         Assert.Contains("break-before:page", again.GetAttribute("style"));
-        Assert.Single(again.QuerySelectorAll("span.word-page-break"));
+        Assert.Equal(2, again.QuerySelectorAll("span.word-page-break").Length);
         Assert.Equal("textnext page", again.TextContent);
     }
 
@@ -116,7 +117,7 @@ public class HtmlWordToHtmlStyleFormatting {
             if (properties != null) paragraphProperties.Append(properties);
             var text = new W.Run(new W.Text("text"));
             if (run != null) text.RunProperties = run;
-            if (breakInText) text.Append(new W.Break { Type = W.BreakValues.Page }, new W.Text("next page"));
+            if (breakInText) text.Append(new W.Break { Type = W.BreakValues.Page }, new W.Break { Type = W.BreakValues.Page }, new W.Text("next page"));
             paragraph.RemoveAllChildren();
             paragraph.Append(paragraphProperties);
             if (emptyFirstRun) paragraph.Append(new W.Run(new W.Text(string.Empty)));

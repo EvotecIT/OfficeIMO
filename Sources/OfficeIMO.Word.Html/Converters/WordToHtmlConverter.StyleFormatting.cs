@@ -42,16 +42,21 @@ namespace OfficeIMO.Word.Html {
         private static TextLook StyleTextLook(WordDocument document, string? styleId) =>
             ReadTextLook(StyleTextSources(document, styleId).Append(DefaultTextSource(document)), document);
 
+        private static TextLook DefaultTextLook(WordDocument document) => ReadTextLook(new[] { DefaultTextSource(document) }, document);
+
         /// <summary>
         /// The look of a paragraph's text through its own and its table's style. Bold, italic and capitals set by both
-        /// cancel each other out; a style and the styles it is based on count once.
+        /// cancel each other out; a style and the styles it is based on count once. A level that sets none takes the document
+        /// default, so the default has to be taken back out once.
         /// </summary>
         private static TextLook ParagraphTextLook(WordParagraph paragraph) {
             OfficeXmlNode[] table = WordRunFormatting.EnumerateTableRunPropertySources(paragraph.ParagraphNode,
                 WordRunFormatting.GetStylesRoot(paragraph._document)).Append(DefaultTextSource(paragraph._document)).ToArray();
-            TextLook own = StyleTextLook(paragraph._document, paragraph.StyleId), ofTable = ReadTextLook(table, paragraph._document);
+            TextLook own = StyleTextLook(paragraph._document, paragraph.StyleId), ofTable = ReadTextLook(table, paragraph._document),
+                defaults = DefaultTextLook(paragraph._document);
             return ReadTextLook(StyleTextSources(paragraph._document, paragraph.StyleId).Concat(table), paragraph._document) with {
-                Bold = own.Bold ^ ofTable.Bold, Italic = own.Italic ^ ofTable.Italic, Caps = own.Caps ^ ofTable.Caps, SmallCaps = own.SmallCaps ^ ofTable.SmallCaps
+                Bold = own.Bold ^ ofTable.Bold ^ defaults.Bold, Italic = own.Italic ^ ofTable.Italic ^ defaults.Italic,
+                Caps = own.Caps ^ ofTable.Caps ^ defaults.Caps, SmallCaps = own.SmallCaps ^ ofTable.SmallCaps ^ defaults.SmallCaps
             };
         }
 
@@ -63,16 +68,17 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode direct = run.RunPropertiesNode();
             TextLook look = paragraph;
             if (!includeStyle || string.IsNullOrEmpty(run.CharacterStyleId)) return WithDirectOffSwitches(look);
+            TextLook defaults = DefaultTextLook(run._document);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode properties in StyleTextSources(run._document, run.CharacterStyleId, "character")) {
                 bool Sets(string name) => properties.WChild(name).Exists && seen.Add(name) && direct.WChild(name).IsNone;
                 if (Sets("color")) look = look with { Color = NormalizeSixDigitHexColor(WordConverterNodes.ResolveColorHex(properties.WChild("color"), run._document)) };
                 if (Sets("sz") && properties.WChild("sz").WInt32("val") is int size) look = look with { HalfPoints = size };
                 if (Sets("spacing") && properties.WChild("spacing").WInt32("val") is int spacing) look = look with { SpacingTwips = spacing };
-                if (Sets("b")) look = look with { Bold = Toggle(properties, "b") == true ^ paragraph.Bold };
-                if (Sets("i")) look = look with { Italic = Toggle(properties, "i") == true ^ paragraph.Italic };
-                if (Sets("caps")) look = look with { Caps = Toggle(properties, "caps") == true ^ paragraph.Caps };
-                if (Sets("smallCaps")) look = look with { SmallCaps = Toggle(properties, "smallCaps") == true ^ paragraph.SmallCaps };
+                if (Sets("b")) look = look with { Bold = Toggle(properties, "b") == true ^ paragraph.Bold ^ defaults.Bold };
+                if (Sets("i")) look = look with { Italic = Toggle(properties, "i") == true ^ paragraph.Italic ^ defaults.Italic };
+                if (Sets("caps")) look = look with { Caps = Toggle(properties, "caps") == true ^ paragraph.Caps ^ defaults.Caps };
+                if (Sets("smallCaps")) look = look with { SmallCaps = Toggle(properties, "smallCaps") == true ^ paragraph.SmallCaps ^ defaults.SmallCaps };
             }
             return WithDirectOffSwitches(look);
 
@@ -200,7 +206,7 @@ namespace OfficeIMO.Word.Html {
                 OfficeXmlNode edge = sources.Select(borders => borders.WChild(side)).FirstOrDefault(value => value.Exists);
                 if (edge.IsNone) continue;
                 OfficeXmlNode copy = edge.Clone();
-                if (copy.WAttr("color") is null or "auto" && WordConverterNodes.ResolveBorderColorHex(edge, paragraph._document) is { } color)
+                if (WordConverterNodes.ResolveBorderColorHex(edge, paragraph._document) is { } color)
                     copy.SetAttribute(WordXml.W, "color", color);
                 shownBorders.Append(copy);
             }
