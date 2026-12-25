@@ -4,6 +4,12 @@
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- The tests start this assembly as the program that keeps writing to a database. -->
+    <OutputType>Exe</OutputType>
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <StartupObject>OfficeIMO.Browser.Tests.DatabaseWriter</StartupObject>
+    <!-- A .NET Framework program would get the 32-bit SQLite. -->
+    <PlatformTarget Condition=" '$(TargetFramework)' == 'net472' ">x64</PlatformTarget>
     <LangVersion>Latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>

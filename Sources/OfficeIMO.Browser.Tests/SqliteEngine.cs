@@ -9,7 +9,7 @@ internal sealed class SqliteEngine : IDisposable {
 
     internal SqliteEngine(string path) {
         Path = path;
-        _connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        _connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, DefaultTimeout = 1 }.ToString());
         _connection.Open();
     }
 

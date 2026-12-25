@@ -168,38 +168,29 @@ public sealed class SqliteDatabaseTests {
     [InlineData("WAL")]
     [InlineData("DELETE")]
     [InlineData("TRUNCATE")]
-    public async Task CopiesOfABusyDatabaseHoldOneMoment(string mode) {
+    [InlineData("PERSIST")]
+    public void ADatabaseAnotherProgramWritesIsCopiedWholeAndUndisturbed(string mode) {
         using var folder = new TemporaryFolder();
         string path = folder.At("test.db");
-        using (var engine = new SqliteEngine(path)) {
-            engine.Run($"PRAGMA journal_mode={mode}").Run("CREATE TABLE t(a INTEGER PRIMARY KEY, amount INT, filler BLOB)")
-                .Run("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<200) INSERT INTO t SELECT i, 100, randomblob(2000) FROM n");
-        }
-        using var stop = new CancellationTokenSource();
-        Task writer = Task.Run(() => {
-            using var engine = new SqliteEngine(path);
-            engine.Run($"PRAGMA journal_mode={mode}").Run("PRAGMA synchronous=OFF").Run("PRAGMA wal_autocheckpoint=20");
-            var random = new Random(1);
-            while (!stop.IsCancellationRequested) {
-                engine.Run("BEGIN").Run("UPDATE t SET amount=amount-1 WHERE a=$1", random.Next(1, 100)).Run("UPDATE t SET amount=amount+1 WHERE a=$1", random.Next(100, 200)).Run("COMMIT");
-                Thread.Sleep(random.Next(mode == "WAL" ? 3 : 15));
-            }
-        });
         int read = 0;
-        try {
-            for (int round = 0; round < 150 && !writer.IsCompleted; round++) {
-                try {
-                    using SqliteDatabase database = SqliteSnapshot.Open(path, long.MaxValue, default);
-                    Assert.Equal(20000, database.Rows(database.Find("t")!, default).Sum(row => row.Integer("amount")!.Value));
-                    read++;
-                } catch (IOException exception) when (exception.Message.Contains("kept changing") || exception.Message.Contains("unfinished")) { }
-            }
-        } finally {
-            // The folder can't be removed while the writer uses it.
-            stop.Cancel();
-            await writer;
+        // A reader that locks the file would stop the writer.
+        File.WriteAllBytes(path, Array.Empty<byte>());
+        using FileStream held = SqliteSnapshot.Shared(path);
+        using var writer = new DatabaseWriter(path, mode);
+        var states = new HashSet<string>();
+        for (int round = 0; round < 60; round++) {
+            try {
+                using SqliteDatabase database = SqliteSnapshot.Open(path, long.MaxValue, default);
+                long[] amounts = database.Rows(database.Find("t")!, default).Select(row => row.Integer("amount")!.Value).ToArray();
+                Assert.Equal(DatabaseWriter.Rows, amounts.Length);
+                Assert.Equal(DatabaseWriter.Rows * DatabaseWriter.Amount, amounts.Sum());
+                states.Add(string.Join(",", amounts));
+                read++;
+            } catch (IOException exception) when (exception.Message.Contains("kept changing") || exception.Message.Contains("unfinished")) { }
         }
-        Assert.True(read > 0);
+        string changes = writer.Stop();
+        Assert.True(long.TryParse(changes, out long count) && count > 100, $"The writer reports: {changes}");
+        Assert.True(read > 10 && states.Count > 5, $"{read} of 60 copies worked, with {states.Count} different contents.");
     }
 
     [Fact]

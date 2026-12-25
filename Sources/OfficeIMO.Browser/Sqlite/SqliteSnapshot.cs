@@ -37,7 +37,8 @@ internal static class SqliteSnapshot {
     /// <summary>Copies the pair and returns null, or says why the copies may not belong together.</summary>
     /// <remarks>
     /// With a log, the program changes the database only by moving pages over from it. The log is read last, so it still holds
-    /// every page that moved while the database was read, unless it was started anew, which its header shows. Without one, the
+    /// every page that moved while the database was read, unless it was started anew. That changes its header first, so the
+    /// header must be the same before the database is read, in the copy, and after the log is read. Without a log, the
     /// program changes the file itself and keeps the old pages in a journal meanwhile. Two equal readings with no journal in
     /// use between them are then the content of that moment.
     /// </remarks>
@@ -55,7 +56,8 @@ internal static class SqliteSnapshot {
             }
             var after = new byte[SqliteLog.HeaderLength];
             log.Position = 0;
-            return SqliteDatabase.Fill(log, after, after.Length) == after.Length && after.SequenceEqual(before) ? null : Changing;
+            return SqliteDatabase.Fill(log, after, after.Length) == after.Length && after.SequenceEqual(before)
+                && Start(path + "-wal", SqliteLog.HeaderLength).SequenceEqual(before) ? null : Changing;
         }
         // SQLite clears or removes the journal when a change is complete.
         if (Start(path + "-journal", 1) is { Length: 1 } journal && journal[0] != 0)
@@ -66,7 +68,8 @@ internal static class SqliteSnapshot {
     // Pages are read whole and from everywhere, so a buffer would only read more than is needed.
     private static Stream Temporary() => OfficeTemporaryFile.CreateHandleOnly("officeimo-browser-", ".tmp", 1, FileOptions.None);
 
-    private static FileStream Shared(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
+    // A lock would keep the browser from writing, or this from reading.
+    internal static FileStream Shared(string path) => OfficePathIdentity.OpenForReadWithoutLock(path, 81920);
 
     private static bool CanRead(string path) {
         try {
