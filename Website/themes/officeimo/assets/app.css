@@ -165,7 +165,7 @@ pre code{background:none;padding:0;color:inherit}
 .pricing-card-featured{border-color:rgba(56,189,248,0.3);box-shadow:0 0 0 1px rgba(56,189,248,0.2),var(--imo-shadow-glow-sm)}
 .pricing-badge{position:absolute;top:-0.75rem;left:50%;transform:translateX(-50%);padding:0.25rem 1rem;background:var(--imo-accent-gradient);color:var(--imo-on-accent,#fff);font-size:0.7rem;font-weight:700;border-radius:99px}
 .pricing-icon{margin-bottom:1rem;color:var(--imo-accent)} .pricing-icon svg{width:28px;height:28px}
-.pricing-title{font-size:1.4rem;font-weight:700} .pricing-tag{font-size:0.8rem;color:var(--imo-text-muted);display:block;margin-bottom:0.75rem}
+.pricing-title{font-family:inherit;font-size:1.4rem;font-weight:700} .pricing-tag{font-size:0.8rem;color:var(--imo-text-muted);display:block;margin-bottom:0.75rem}
 .pricing-amount{font-size:2rem;font-weight:800;background:var(--imo-accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.5rem}
 .pricing-description{font-size:0.9rem;color:var(--imo-text-secondary);line-height:1.6;margin-bottom:1.5rem}
 .pricing-features{list-style:none;padding:0;margin:0 0 1.75rem;flex:1}
@@ -176,7 +176,7 @@ pre code{background:none;padding:0;color:inherit}
 .pricing-btn-primary:hover{color:var(--imo-on-accent,#fff);box-shadow:var(--imo-shadow-glow)}
 .pricing-btn-secondary{background:var(--imo-glass);backdrop-filter:blur(12px);color:var(--imo-text);border:1px solid var(--imo-glass-border-hover)}
 .pricing-btn-secondary:hover{border-color:var(--imo-accent);box-shadow:var(--imo-shadow-glow-sm)}
-.imo-pricing-note{max-width:600px;margin:2rem auto 0;text-align:center;font-size:0.9rem;color:var(--imo-text-secondary)} .imo-pricing-note h2{font-size:1.35rem}
+.imo-pricing-note{max-width:600px;margin:2rem auto 0;text-align:center;font-size:0.9rem;color:var(--imo-text-secondary)} .imo-pricing-note h2{font-family:inherit;font-size:1.35rem;font-weight:700}
 
 /* Blog */
 .imo-editorial-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2rem}
