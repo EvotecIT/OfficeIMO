@@ -16,7 +16,7 @@ internal sealed class SqliteDatabase : IDisposable {
     private readonly Stream _file;
     private readonly Stream? _log;
     private readonly Dictionary<uint, long> _logged;
-    private readonly KeyValuePair<uint, byte[]>[] _cache = new KeyValuePair<uint, byte[]>[64];
+    private readonly KeyValuePair<uint, byte[]>[] _cache = Array.Empty<KeyValuePair<uint, byte[]>>();
     private readonly object _reading = new();
     private readonly int _pageSize, _usable;
     private readonly uint _pageCount;
@@ -52,6 +52,8 @@ internal sealed class SqliteDatabase : IDisposable {
         long count = _logged.Count > 0 ? committed!.PageCount : isStated ? stated : held;
         if (count > held + _logged.Count) throw new InvalidDataException($"The database is cut off: it has {held} of {count} pages.");
         _pageCount = checked((uint)count);
+        // Visits refer to pages all over the file. This keeps up to 8 MiB of them.
+        _cache = new KeyValuePair<uint, byte[]>[Math.Max(1, Math.Min(count, 8 * 1024 * 1024 / _pageSize))];
         _hasPointerPages = Number(header, 52) != 0;
         Encoding = Number(header, 56) switch {
             0 or 1 => Encoding.UTF8,

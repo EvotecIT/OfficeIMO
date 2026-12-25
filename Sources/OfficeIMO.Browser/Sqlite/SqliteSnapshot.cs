@@ -63,7 +63,8 @@ internal static class SqliteSnapshot {
         return IsSame(path, file, cancellationToken) && Start(path + "-wal", 1).Length == 0 ? null : Changing;
     }
 
-    private static Stream Temporary() => OfficeTemporaryFile.CreateHandleOnly("officeimo-browser-", ".tmp", 81920, FileOptions.None);
+    // Pages are read whole and from everywhere, so a buffer would only read more than is needed.
+    private static Stream Temporary() => OfficeTemporaryFile.CreateHandleOnly("officeimo-browser-", ".tmp", 1, FileOptions.None);
 
     private static FileStream Shared(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
 
