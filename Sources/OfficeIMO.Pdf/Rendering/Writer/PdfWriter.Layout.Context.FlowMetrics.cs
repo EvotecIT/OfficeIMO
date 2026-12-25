@@ -739,13 +739,14 @@ internal static partial class PdfWriter {
             ValidateTableColumnStyleBounds(style, columns);
             ValidateTableRowStyleBounds(style, table.Rows.Count);
             ValidateTableRowSpansWithinRoleBoundaries(table, columns, headerRowCount, footerStartRowIndex);
-            style = PreparePairedTableBorders(table, style);
+            style = FitSetRowHeightsToPage(PreparePairedTableBorders(table, style));
             double tableFontSize = GetTableBodyFontSize(style, fontSize);
             TableColumnLayout columnLayout = ResolveTableColumnLayout(table, currentOpts, style, columns, frameWidth, tableFontSize, headerRowCount, footerStartRowIndex);
 
             PreparedFlowTableRows prepared = PrepareFlowTableRows(table, style, columns, columnLayout.Widths,
                 columnGap, rowGap, headerRowCount, footerStartRowIndex, fallbackFontSize: fontSize);
             double[] rowHeights = prepared.Heights;
+            style = FitRowsToPage(style, rowHeights);
             double captionHeight = 0D;
             if (!string.IsNullOrWhiteSpace(style.Caption)) {
                 double captionSize = style.CaptionFontSize?.ToPoints() ?? fontSize;

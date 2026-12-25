@@ -580,6 +580,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ApplyNativeTableRowOptions(WordTable table, PdfCore.PdfTableStyle style) {
             style.GrowLastSpannedRow = true;
+            style.FitRowsToPage = true;
             style.AllowRowBreakAcrossPages = GetNativeVisibleTableRows(table).Any(static row => row.AllowRowBreakAcrossPages);
             List<bool?>? rowBreakPolicies = GetNativeTableRowBreakPolicies(table);
             if (rowBreakPolicies != null) {

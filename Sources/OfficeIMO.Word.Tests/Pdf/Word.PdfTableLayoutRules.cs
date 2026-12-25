@@ -28,6 +28,22 @@ public partial class Word {
     }
 
     [Theory]
+    [InlineData("<w:trHeight w:val=\"12000\" w:hRule=\"atLeast\"/>", 1)]
+    [InlineData("<w:trHeight w:val=\"12000\" w:hRule=\"exact\"/>", 1)]
+    [InlineData("<w:cantSplit/>", 40)]
+    [InlineData("<w:tblHeader/>", 40)]
+    public void SaveAsPdf_TableRowTallerThanAPageStartsOnTheNextPage(string row, int lines) {
+        string tall = string.Concat(Enumerable.Range(0, lines).Select(line => TableRuleParagraph("TALL" + line)));
+        using var pdf = OpenTableRulePdf(TableRuleParagraph("BEFORE") +
+            TableRuleTable("", new[] { 2000 }, TableRuleRow(row, TableRuleCell(2000, tall)), TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("LAST")))));
+
+        Assert.Equal(3, pdf.NumberOfPages);
+        Assert.Equal("BEFORE", Assert.Single(pdf.GetPage(1).GetWords()).Text);
+        Assert.Equal("TALL0", pdf.GetPage(2).GetWords().First().Text);
+        Assert.Equal("LAST", pdf.GetPage(3).GetWords().Last().Text);
+    }
+
+    [Theory]
     [InlineData("<w:vMerge w:val=\"restart\"/>", "", "<w:vMerge/>")]
     [InlineData("", "<w:trHeight w:val=\"1000\" w:hRule=\"exact\"/>", "")]
     public void SaveAsPdf_NestedTableKeepsItsColumnsInMergedCellsAndExactRows(string first, string row, string second) {
