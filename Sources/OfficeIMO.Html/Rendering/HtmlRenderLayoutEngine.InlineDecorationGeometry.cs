@@ -37,7 +37,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlInlineRun run = segment.Run;
             double x = cursor + segment.LeadingAdvance;
             cursor += segment.Advance;
-            if (run.IsFlowMarker || run.PositionedMarkerElement != null
+            if (run.IsFlowMarker || run.IsBidiBoundary || run.PositionedMarkerElement != null
                 || run.RunningStringElement != null || run.RunningElementAssignment != null) continue;
             double segmentDecorationBaseline = decorationBaseline;
             if (!ordinaryTextBoxes && qualifiedLine && !hasAtomic) {
@@ -81,7 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static bool IsOrdinaryInlineDecorationRun(HtmlInlineRun run, HtmlRenderBoxStyle paragraphStyle) {
-        if (run.IsFlowMarker || run.PositionedMarkerElement != null
+        if (run.IsFlowMarker || run.IsBidiBoundary || run.PositionedMarkerElement != null
             || run.RunningStringElement != null || run.RunningElementAssignment != null) return true;
         // Leaders paint with their own line-relative glyph/stroke placement.
         // Keep that specialized route outside the ordinary text/strut font box.

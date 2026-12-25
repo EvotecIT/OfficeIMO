@@ -13,6 +13,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         bool preserveSourceEncryption = true,
         Action<IReadOnlyDictionary<int, int>>? captureObjectNumbers = null,
         Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth = null,
+        Action<PdfFileVersion>? captureFileVersion = null,
         CancellationToken cancellationToken = default) => RewriteCore(
             sourcePdf,
             sourceDocument: null,
@@ -20,7 +21,7 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride: null, forkSource: false, forks: null, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride: null, forkSource: false, forks: null, captureFileVersion, cancellationToken);
 
     /// <summary>
     /// Rewrites the parsed <paramref name="sourceDocument"/>. The edit changes its objects unless
@@ -40,6 +41,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         PdfFileVersion? fileVersionOverride = null,
         bool forkSource = false,
         Dictionary<int, PdfIndirectObject>? forks = null,
+        Action<PdfFileVersion>? captureFileVersion = null,
         CancellationToken cancellationToken = default) => RewriteCore(
             sourcePdf,
             sourceDocument,
@@ -47,7 +49,7 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, forks, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, forks, captureFileVersion, cancellationToken);
 
     private static byte[] RewriteCore(
         byte[] sourcePdf,
@@ -58,7 +60,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         long? maximumOutputBytes,
         bool preserveSourceEncryption, Action<IReadOnlyDictionary<int, int>>? captureObjectNumbers,
         Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth, PdfFileVersion? fileVersionOverride, bool forkSource,
-        Dictionary<int, PdfIndirectObject>? forks, CancellationToken cancellationToken) {
+        Dictionary<int, PdfIndirectObject>? forks, Action<PdfFileVersion>? captureFileVersion, CancellationToken cancellationToken) {
         Guard.NotNull(sourcePdf, nameof(sourcePdf));
         cancellationToken.ThrowIfCancellationRequested();
         if (maximumOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
@@ -150,6 +152,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 reachableObjectNumbers = collector.ObjectIds;
             }
         }
+        captureFileVersion?.Invoke(fileVersion);
         PdfFileForm form = PdfRewriteFileForm.Limit(sourceForm, fileVersion);
         var numberMap = new Dictionary<int, int>(reachableObjectNumbers.Count);
         for (int i = 0; i < reachableObjectNumbers.Count; i++) {

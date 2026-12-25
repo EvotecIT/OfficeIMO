@@ -70,6 +70,7 @@ internal static partial class PdfStamper {
         PdfLoadOptions? targetReadOptions = null,
         bool allowVisualOnlySource = false,
         long? maximumOutputBytes = null,
+        Action<PdfFileVersion>? captureFileVersion = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(targetPdf, nameof(targetPdf));
         Guard.NotNull(requests, nameof(requests));
@@ -256,6 +257,7 @@ internal static partial class PdfStamper {
         RemoveWatermarksOutsideTargets(targetObjects, pageObjectNumbers, overrides, requests, cancellationToken);
         if (requests.Any(request => request.Options.ContentIdentifier is not null))
             PruneUnusedWatermarkResources(targetObjects, pageObjectNumbers, overrides, targetReadOptions, cancellationToken);
+        captureFileVersion?.Invoke(outputVersion);
         return PdfPageExtractor.ExtractPages(
             targetObjects,
             target.UncheckedMetadata,

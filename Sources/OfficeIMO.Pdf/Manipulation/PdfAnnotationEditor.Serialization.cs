@@ -28,7 +28,7 @@ internal static partial class PdfAnnotationEditor {
         int infoId = rewritten.Count + 1;
         rewritten.Add(PdfPageExtractor.WrapObject(infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(source.UncheckedMetadata, cancellationToken)));
 
-        PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
+        PdfFileVersion fileVersion = PdfPageExtractor.GetSourceFileVersion(sourcePdf);
         rewrittenObjectNumbers = numberMap;
         return PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, PdfRewriteFileForm.Resolve(source, fileVersion), cancellationToken);
     }

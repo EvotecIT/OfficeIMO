@@ -133,6 +133,8 @@ internal sealed class HtmlInlineRun {
     internal bool InlineTokenEndsRun { get; set; }
     internal bool IsEmptyInlineBox { get; set; }
     internal bool IsInlineStrutMarker { get; set; }
+    // A generated direction mark takes part in reordering only. White space collapses and lines break as if it was absent.
+    internal bool IsBidiBoundary { get; set; }
     // Removed zero-font source text may retain a CSS whitespace opportunity without content or advance.
     internal bool IsSuppressedWhitespaceBreak { get; set; }
     internal string SemanticRole { get; private set; }
@@ -145,6 +147,10 @@ internal sealed class HtmlInlineRun {
     internal string? BookmarkAnchorText { get; private set; }
     internal string FloatSide { get; } = "none";
     internal string ClearSide { get; } = "none";
+    // The margin box as CSS measures it. Negative margins can make it narrower than nothing, which the painted block cannot express.
+    internal double? FloatOuterWidth { get; set; }
+    // The floats that the line after this forced break has to clear.
+    internal string BreakClearSide { get; set; } = "none";
     internal bool TextTransformPending { get; private set; }
     // Suppressed text participates in casing and first-letter selection before paint.
     internal bool IsTextTransformContextOnly { get; set; }
@@ -227,9 +233,11 @@ internal sealed class HtmlInlineRun {
             InlineEdgeScopes = detachInlineAncestors ? Array.Empty<HtmlInlineEdgeScope>() : InlineEdgeScopes,
             InlineStrutStyles = detachInlineAncestors ? Array.Empty<HtmlRenderBoxStyle>() : InlineStrutStyles,
             IsInlineStrutMarker = IsInlineStrutMarker,
+            IsBidiBoundary = IsBidiBoundary,
             IsSuppressedWhitespaceBreak = IsSuppressedWhitespaceBreak,
             InlineClosingAdvance = InlineClosingAdvance,
-            InlineTokenEndsRun = InlineTokenEndsRun
+            InlineTokenEndsRun = InlineTokenEndsRun,
+            BreakClearSide = BreakClearSide
         };
         return clone;
     }

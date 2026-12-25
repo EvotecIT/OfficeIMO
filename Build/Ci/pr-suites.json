@@ -31,6 +31,7 @@
     "global.json",
     "Directory.Build.*",
     "Directory.Packages.*",
+    "Build/Ci/Save-CheckDownload.ps1",
     "Build/Ci/Save-PowerShellTools.ps1",
     "Build/Ci/powershell-tools.json",
     "Build/Test-AotProjectCoverage.ps1",
@@ -43,6 +44,13 @@
     "Build/CompatibilityCatalog/**",
     "Assets/**",
     "Sources/OfficeIMO.TestAssets/**"
+  ],
+  "native_aot_inputs": [
+    "Build/Test-AotProjectCoverage.ps1",
+    "Build/Test-AotScenarios.ps1",
+    "Directory.Build.*",
+    "Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1",
+    "global.json"
   ],
   "shared_inputs": [
     ".github/actions/contract-selection/**",
@@ -64,6 +72,7 @@
   "path_suites": {
     "studio-apple": [
       ".github/workflows/studio-apple.yml",
+      "Build/Ci/Save-CheckDownload.ps1",
       "Apple/**",
       "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf"
     ],
@@ -71,6 +80,7 @@
       ".github/workflows/powershell-dotnet.yml",
       ".github/workflows/powershell-tests.yml",
       ".github/actions/powershell-modules/**",
+      "Build/Ci/Save-CheckDownload.ps1",
       "Build/Ci/Save-PowerShellTools.ps1",
       "Build/Ci/powershell-tools.json",
       "PowerShell/PSWriteOffice/PSWriteOffice.*",

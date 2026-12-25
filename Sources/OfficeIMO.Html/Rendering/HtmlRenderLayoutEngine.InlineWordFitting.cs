@@ -32,6 +32,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool[]? breaks = null;
         foreach (HtmlInlineRun run in runs) {
             CheckCancellation();
+            if (run.IsBidiBoundary) continue;
             bool wordBreak = run.OwnerElement?.LocalName == "wbr"
                 && !paragraphStyle.PreventTextWrapping && !run.Style.PreventTextWrapping
                 && (wordBreakElements ??= new HashSet<object>()).Add(run.OwnerElement);

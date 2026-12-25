@@ -14,18 +14,33 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style,
         string? link,
         ICollection<HtmlInlineRun> runs) {
-        double measuredOuterWidth = IsReplacedImageElement(element)
-            ? ResolveFloatingImageOuterWidth(element, style)
-            : ResolvePositionedOuterWidth(element, style, containingWidth, null, null, depth);
-        double outerWidth = Math.Min(Math.Max(1D, containingWidth), measuredOuterWidth);
         HtmlRenderBoxStyle floatStyle = style.Clone();
-        if (!floatStyle.ExplicitWidth.HasValue) SetPositionedExplicitWidth(floatStyle, outerWidth);
+        double? outerWidth = null;
+        double layoutWidth = Math.Max(1D, containingWidth);
+        if (style.Display == "table") {
+            // Only table layout knows the used width; as an inline-level table it reports that instead of the available width.
+            floatStyle.Display = "inline-table";
+        } else {
+            double measured = IsReplacedImageElement(element)
+                ? style.MarginLeft + ResolveReplacedImageBoxWidth(element, style) + style.MarginRight
+                : ResolveShrinkToFitOuterWidth(element, style, containingWidth, null, null, depth);
+            // The painted box is never narrower than its minimum width, padding and borders.
+            double minimum = IsReplacedImageElement(element) ? double.NegativeInfinity
+                : style.MarginLeft + ResolveBoxWidth(1D, style, allowZeroWidth: style.ExplicitWidth == 0D) + style.MarginRight;
+            outerWidth = style.ExplicitWidth.HasValue ? Math.Max(measured, minimum) : Math.Min(Math.Max(layoutWidth, minimum), measured);
+            layoutWidth = Math.Min(layoutWidth, Math.Max(1D, measured));
+            if (!floatStyle.ExplicitWidth.HasValue) SetPositionedExplicitWidth(floatStyle, outerWidth.Value);
+        }
+        // The margins of the content stay inside a float, which lays out its own flow.
+        if (floatStyle.Display == "block") floatStyle.Display = "flow-root";
         floatStyle.FloatSide = "none";
         floatStyle.ClearSide = "none";
         floatStyle.UnsupportedFloat = string.Empty;
         floatStyle.UnsupportedClear = string.Empty;
+        // The page places a float as a unit, so nothing inside it belongs to the ordinary flow of the page.
+        using OrdinaryPageSourceScope pageSource = EnterOrdinaryPageSource(style);
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
-            element, outerWidth, floatStyle, parentStyle, depth + 1);
+            element, layoutWidth, floatStyle, parentStyle, depth + 1);
         block = WrapEditableLayoutRegion(block, element, style, HtmlRenderLayoutRegionKind.Floating);
         runs.Add(new HtmlInlineRun(
             block,
@@ -34,7 +49,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(element),
             style.FloatSide,
             style.ClearSide,
-            element));
+            element) { FloatOuterWidth = outerWidth });
     }
 
     /// <summary>Rejects a used-style walk only when the immutable element snapshot proves floats absent.</summary>
@@ -42,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_mayHaveFloatingElements.HasValue) return _mayHaveFloatingElements.Value;
         foreach (KeyValuePair<IElement, HtmlComputedStyle> item in _computedStyles.Elements) {
             CheckCancellation();
-            if (IsFloatValue(item.Value.GetValue("float"))
+            if (IsFloatValue(item.Value.GetValue("float")) || HtmlRenderStyleResolver.ResolveLegacyFloatSide(item.Key) != null
                 || _computedStyles.TryGetPseudoStyle(item.Key, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle letter)
                     && IsFloatValue(letter.GetValue("float"))) {
                 _mayHaveFloatingElements = true;
@@ -105,6 +120,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         context.FirstLineIndent = paragraphStyle.TextIndent?.Resolve(width) ?? 0D;
         context.IndentAtRight = paragraphStyle.Direction == "rtl";
         var placements = new List<InlineFloatPlacement>();
+        context.BeginLines(placements, pageBoundary);
         var lines = new List<InlineLine>();
         double y = 0D;
         // Fit float bands with the same normal selected-face height that commits
@@ -136,46 +152,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     noWrapRangeStart = -1;
                     noWrapRangeStartedAfterContent = false;
                 }
-                HtmlRenderFlowBlock floatingBlock = run.FloatingBlock;
-                // A first letter stays with its own first line: the page break moves both, never the letter alone.
-                if (run.ClearSide == "none"
-                    && !run.IsFirstLetter
-                    && pageBoundary.HasValue
-                    && pageBoundary.Value.ShouldDefer(y, floatingBlock.Height)) {
-                    InlineFloatPlacement deferred = context.Place(run, pageBoundary.Value.RemainingHeight);
-                    placements.Add(deferred);
-                    double available = pageBoundary.Value.RemainingHeight - y;
-                    if (!floatingBlock.AvoidBreakInside
-                        && floatingBlock.AvoidBreakRanges.Any(range =>
-                            (range.Scope & HtmlFragmentationScope.Page) != 0
-                            && range.Start < available - 0.0001D && range.End > available + 0.0001D)
-                        && FindFragmentEnd(floatingBlock, 0D, available,
-                            fullPageHeight: pageBoundary.Value.PageHeight) <= 0.01D + 0.0001D) {
-                        context.ReserveOriginatingPageExclusion(deferred, y, pageBoundary.Value.RemainingHeight);
-                    }
-                    _pagedFloatDeferredInRelayout = true;
+                // A float that does not fit beside the content of its line, or that has to stand lower,
+                // waits until that line is complete, and so do the floats after it.
+                if (context.HasWaitingFloats || line.HasFlowContent && !FitsCurrentLine(run, line, y, context)) {
+                    context.WaitForLineEnd(run);
                     continue;
                 }
-                InlineFloatBand floatBand = context.ResolveBand(y, floatingBlock.Height);
-                bool sharesCurrentLine = line.HasFlowContent
-                    && run.ClearSide == "none"
-                    && Math.Abs(floatBand.Left - line.X) <= 0.0001D
-                    && Math.Abs(floatBand.Width - line.AvailableWidth) <= 0.0001D
-                    && line.Width + Math.Max(0.01D, floatingBlock.Width) <= floatBand.Width + 0.0001D;
-                if (!sharesCurrentLine && line.Segments.Count > 0) {
-                    CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
-                }
-                InlineFloatPlacement placement = context.Place(run, y);
-                placements.Add(placement);
-                if (sharesCurrentLine) {
-                    InlineFloatBand remainingBand = context.ResolveBand(y, defaultLineHeight);
-                    line.Place(remainingBand.Left, y, remainingBand.Width);
-                } else {
-                    IReadOnlyList<HtmlRenderBoxStyle> emptyStruts = line.EmptyInlineStrutStyles;
-                    line = CreateFloatLine(context, ref y, defaultLineHeight, paragraphStyle);
-                    line.RecordEmptyInlineStruts(emptyStruts);
-                }
-                if (!sharesCurrentLine) previousWasCollapsibleSpace = false;
+                // An empty line may already have moved below earlier floats, which a float with negative margins need not do.
+                double floatY = line.HasFlowContent ? y : context.LineStart;
+                if (!PlaceFlowFloat(run, floatY, context)) continue;
+                y = floatY;
+                InlineFloatBand band = line.HasFlowContent
+                    ? context.ResolveBand(y, defaultLineHeight) : context.ResolveUsableBand(ref y, defaultLineHeight);
+                line.Place(band.Left, y, band.Width);
                 continue;
             }
             bool runPreventsWrapping = !paragraphStyle.PreventTextWrapping && run.Style.PreventTextWrapping;
@@ -198,6 +187,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (run.IsInlineStrutMarker) {
                 line.RecordEmptyInlineStruts(run.InlineStrutStyles);
+                continue;
+            }
+            if (run.IsBidiBoundary) {
+                line.Add(new InlineSegment(run.Text, 0D, run));
                 continue;
             }
             if (run.RunningStringElement != null) {
@@ -267,6 +260,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     // struts to the line that is actually being committed.
                     line.Add(new InlineSegment(string.Empty, 0D, run, string.Empty));
                     CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight, includeEmpty: true);
+                    double clearance = context.Clearance(run.BreakClearSide);
+                    // The empty line after the break may already stand below the floats, and it is dropped at the end.
+                    lines[lines.Count - 1].ClearedBottom = clearance;
+                    if (clearance > line.Y) {
+                        y = clearance;
+                        line = CreateFloatLine(context, ref y, defaultLineHeight, paragraphStyle);
+                    }
                     previousWasCollapsibleSpace = false;
                     noWrapRangeStart = runPreventsWrapping ? 0 : -1;
                     noWrapStrutStart = 0;
@@ -395,8 +395,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         TrimTrailingWhitespace(line);
-        if (line.Segments.Count > 0) lines.Add(line);
+        if (context.HasWaitingFloats) CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
+        else if (line.Segments.Count > 0) lines.Add(line);
         ExpandLeaderSegments(lines, width);
+        if (lines.Count > 1 && HoldsOnlyClosingMarks(lines, lines[lines.Count - 1])) lines.RemoveAt(lines.Count - 1);
         if (paragraphStyle.LineClamp.HasValue && lines.Count > paragraphStyle.LineClamp.Value) {
             lines.RemoveRange(paragraphStyle.LineClamp.Value, lines.Count - paragraphStyle.LineClamp.Value);
             ApplyEndEllipsis(lines[lines.Count - 1], width, completeLogicalProgress: 0);
@@ -449,7 +451,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             return IsWhitespaceToken(segment.Text) && !segment.Run.Style.PreserveWhitespace;
         }
         return false;
@@ -499,10 +501,50 @@ internal sealed partial class HtmlRenderLayoutEngine {
             y = line.Y + height;
             if (line.HasFlowContent || includeEmpty) context.FirstLineIndent = 0D;
         }
+        foreach (HtmlInlineRun waiting in context.TakeWaitingFloats()) PlaceFlowFloat(waiting, y, context);
         line = CreateFloatLine(context, ref y, defaultLineHeight, line.ParagraphStyle);
     }
 
+    private static bool FitsCurrentLine(HtmlInlineRun run, InlineLine line, double y, InlineFloatContext context) =>
+        line.Width + InlineFloatContext.OuterWidth(run) <= line.AvailableWidth + 0.0001D
+        && context.Locate(run, y).Y <= y + 0.0001D;
+
+    /// <summary>Places a float at or below a position. Returns false when it moved to the next page, which leaves the lines as they are.</summary>
+    private bool PlaceFlowFloat(HtmlInlineRun run, double y, InlineFloatContext context) {
+        HtmlRenderFlowBlock block = run.FloatingBlock!;
+        if (context.PageBoundary.HasValue) y = context.Locate(run, y).Y;
+        // A first letter stays with its own first line: the page break moves both, never the letter alone.
+        if (run.IsFirstLetter
+            || context.PageBoundary is not { } page || !page.ShouldDefer(y, block.Height)) {
+            context.Place(run, y);
+            return true;
+        }
+        if (StartsOnRemainingPage(block, page.RemainingHeight - y, page.PageHeight)) {
+            context.Place(run, y);
+            _pagedFloatStartedInRelayout = true;
+            return true;
+        }
+        InlineFloatPlacement deferred = context.Place(run, page.RemainingHeight);
+        double available = page.RemainingHeight - y;
+        if (!block.AvoidBreakInside
+            && block.AvoidBreakRanges.Any(range =>
+                (range.Scope & HtmlFragmentationScope.Page) != 0
+                && range.Start < available - 0.0001D && range.End > available + 0.0001D)
+            && FindFragmentEnd(block, 0D, available, fullPageHeight: page.PageHeight) <= 0.01D + 0.0001D) {
+            context.ReserveOriginatingPageExclusion(deferred, y, page.RemainingHeight);
+        }
+        _pagedFloatDeferredInRelayout = true;
+        return false;
+    }
+
+    // A small float moves to the next page as a whole. A long column starts here and continues there,
+    // because moving it would leave most of this page empty.
+    private bool StartsOnRemainingPage(HtmlRenderFlowBlock block, double available, double pageHeight) =>
+        !block.AvoidBreakInside && block.Height > pageHeight / 2D
+        && FindFragmentEnd(block, 0D, available, fullPageHeight: pageHeight) > available / 2D;
+
     private static InlineLine CreateFloatLine(InlineFloatContext context, ref double y, double lineHeight, HtmlRenderBoxStyle? paragraphStyle = null) {
+        context.LineStart = y;
         InlineFloatBand band = context.ResolveUsableBand(ref y, lineHeight);
         var line = new InlineLine { ParagraphStyle = paragraphStyle };
         line.Place(band.Left, y, band.Width);
@@ -517,8 +559,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double lineHeight,
         double requiredWidth) {
         HtmlRenderBoxStyle? paragraphStyle = line.ParagraphStyle;
-        InlineSegment[] runningStringMarkers = line.Segments
-            .Where(segment => segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null)
+        InlineSegment[] markers = line.Segments
+            .Where(segment => segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary)
             .ToArray();
         double next = context.NextBottomAfter(y);
         while (next > y + 0.0001D) {
@@ -527,7 +569,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             line = new InlineLine { ParagraphStyle = paragraphStyle };
             line.Place(band.Left, y, band.Width);
             line.Indent(context.FirstLineIndent, context.IndentAtRight);
-            foreach (InlineSegment marker in runningStringMarkers) line.Add(marker);
+            foreach (InlineSegment marker in markers) line.Add(marker);
             if (requiredWidth <= line.AvailableWidth + 0.0001D) return;
             next = context.NextBottomAfter(y);
         }

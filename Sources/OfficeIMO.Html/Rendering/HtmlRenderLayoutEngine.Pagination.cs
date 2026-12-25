@@ -61,6 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double remainingHeight = ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y;
             HtmlRenderFlowBlock floatAwareBlock = block;
             bool deferredFloat = false;
+            _pagedFloatStartedInRelayout = false;
             if (block.Height > remainingHeight + 0.0001D && remainingHeight > 0.0001D && !HasInternalForcedBreak(block)) {
                 HtmlCssPageGeometry nextPageGeometry = _pageRules.ResolveGeometry(pages.Count + 2, block.PageName, _options);
                 if (SamePageGeometry(pageGeometry, nextPageGeometry)
@@ -97,7 +98,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
             if (TryRelayoutConstrainedOverflow(block,
                 ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y, contentHeight,
-                pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock constrainedBlock))
+                pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock constrainedBlock, onlyPaintOverflow: deferredFloat || _pagedFloatStartedInRelayout))
                 block = constrainedBlock.ForPagination();
 
             // Auto-height columns need the physical capacity even when their

@@ -3125,3 +3125,5 @@ static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.TargetSizeBytes(this OfficeIMO
 OfficeIMO.Pdf.PdfWatermarkOptions.PageShare.get -> double?
 OfficeIMO.Pdf.PdfWatermarkOptions.PageShare.set -> void
 static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.PageShare(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, double? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+OfficeIMO.Pdf.PdfTextRedlineResult.InputWarnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.PdfVisualComparisonReport.InputWarnings.get -> System.Collections.Generic.IReadOnlyList<string!>!

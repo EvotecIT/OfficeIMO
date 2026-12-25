@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool isBlock = HtmlRenderStyleResolver.IsBlockElement(element, style)
             && !(flattenInternalTableBoxes && IsInternalTableDisplay(style.Display));
         if (tag == "br") {
-            runs.Add(new HtmlInlineRun("\u2028", inheritedStyle, inheritedLink, HtmlRenderStyleResolver.DescribeSource(element), inheritedPaintOffsetX, inheritedPaintOffsetY, element));
+            runs.Add(new HtmlInlineRun("\u2028", inheritedStyle, inheritedLink, HtmlRenderStyleResolver.DescribeSource(element), inheritedPaintOffsetX, inheritedPaintOffsetY, element) { BreakClearSide = style.ClearSide });
             return;
         }
         bool isPageFloat = TryGetPageFloatSide(element, style, out _);
@@ -295,7 +295,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // when wrapping. An extra opening marker would leave those struts on
         // the preceding line after all of the inline's text moved away.
         if (inlineStrutMarker != null && targetRuns.Skip(firstInlineRun + 1)
-            .Any(run => !string.IsNullOrWhiteSpace(run.Text) || run.AtomicBlock != null || run.LeaderPattern != null))
+            .Any(run => !string.IsNullOrWhiteSpace(run.Text) && !run.IsBidiBoundary || run.AtomicBlock != null || run.LeaderPattern != null))
             targetRuns.RemoveAt(firstInlineRun);
         if (style.Display == "inline") CaptureInlineStrutStyles(targetRuns, firstInlineRun, style);
         AppendSemanticInlineRuns(element, style, semanticRuns, runs, link, paintOffsetX, paintOffsetY);
@@ -317,7 +317,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(owner),
             paintOffsetX,
             paintOffsetY,
-            owner));
+            owner) { IsBidiBoundary = true });
     }
 
     private static string GetUnicodeBidiBoundary(string unicodeBidi, string direction, bool opening) {

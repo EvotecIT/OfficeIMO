@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4772,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Punctuation in a right-to-left paragraph of Latin text now stands where browsers put it. The full stop of `<p dir=\"rtl\">Latin text.</p>` appears on the left. Before, this only worked when the paragraph also contained Hebrew or Arabic letters. A line after `<br>` is ordered on its own, and an inline element whose `dir` differs from the text around it no longer mixes with that text."
+}

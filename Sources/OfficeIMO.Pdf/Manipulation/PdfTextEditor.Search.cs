@@ -8,6 +8,7 @@ internal static partial class PdfTextEditor {
         Action<int, int, IReadOnlyList<TextSearchHit>>? pageSearched = null,
         bool hiddenOptionalContentOnly = false,
         bool letterSpacedOnly = false,
+        PdfReadDocument? document = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(text, nameof(text));
@@ -16,7 +17,7 @@ internal static partial class PdfTextEditor {
         workBudget?.Charge((long)pdf.Length + text.Length + 1_000L);
         PdfTextSearchOptions snapshot = (options ?? new PdfTextSearchOptions()).Snapshot();
         PdfReadLimits limits = readOptions?.Limits ?? new PdfReadLimits();
-        PdfReadDocument document = PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);
+        document ??= PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);
         int[] pages = snapshot.PageSelector is null
             ? Enumerable.Range(1, document.Pages.Count).ToArray()
             : snapshot.PageSelector.Resolve(document.Pages.Count).Distinct().ToArray();

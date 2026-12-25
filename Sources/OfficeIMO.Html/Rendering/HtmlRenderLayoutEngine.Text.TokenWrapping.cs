@@ -307,11 +307,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double availableWidth = line.ResolveAvailableWidth(width);
         TrimTrailingWhitespace(line);
         HtmlInlineRun? ellipsisRun = line.Segments
-            .LastOrDefault(segment => segment.Run.AtomicBlock == null && segment.Text.Length > 0)?.Run;
+            .LastOrDefault(segment => segment.Run.AtomicBlock == null && !segment.Run.IsBidiBoundary && segment.Text.Length > 0)?.Run;
         if (ellipsisRun == null && line.Segments.Count > 0) ellipsisRun = line.Segments[line.Segments.Count - 1].Run;
         while (line.Segments.Count > 0) {
             InlineSegment segment = line.Segments[line.Segments.Count - 1];
-            if (segment.Run.AtomicBlock != null || segment.Text.Length == 0) {
+            if (segment.Run.AtomicBlock != null || segment.Run.IsBidiBoundary || segment.Text.Length == 0) {
                 line.RemoveAt(line.Segments.Count - 1);
                 continue;
             }
@@ -354,7 +354,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static HtmlInlineRun CreateEllipsisRun(HtmlInlineRun source) {
-        if (source.AtomicBlock == null) return source;
+        if (source.AtomicBlock == null && !source.IsBidiBoundary) return source;
         var run = new HtmlInlineRun(
             "\u2026",
             source.Style,

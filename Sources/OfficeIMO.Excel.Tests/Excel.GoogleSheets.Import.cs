@@ -130,7 +130,8 @@ namespace OfficeIMO.Tests {
                   "namedRanges":[
                     {"name":"InputData","range":{"sheetId":42,"startRowIndex":0,"endRowIndex":2,"startColumnIndex":0,"endColumnIndex":2}},
                     {"name":"InputColumns","range":{"sheetId":42,"startColumnIndex":0,"endColumnIndex":2}},
-                    {"name":"InputRows","range":{"sheetId":42,"startRowIndex":0,"endRowIndex":2}}
+                    {"name":"InputRows","range":{"sheetId":42,"startRowIndex":0,"endRowIndex":2}},
+                    {"name":"InputBelowHeader","range":{"sheetId":42,"startRowIndex":1,"startColumnIndex":1,"endColumnIndex":2}}
                   ],
                   "sheets":[{
                     "properties":{"sheetId":42,"title":"Summary","index":0,"rightToLeft":true,"tabColor":{"red":0.2,"green":0.4,"blue":0.6},"gridProperties":{"frozenRowCount":1,"hideGridlines":true}},
@@ -172,6 +173,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputData");
                 Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputColumns" && range.Reference.Contains("$A$1:$B$1048576", StringComparison.Ordinal));
                 Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputRows" && range.Reference.Contains("$A$1:$XFD$2", StringComparison.Ordinal));
+                Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputBelowHeader" && range.Reference.Contains("$B$2:$B$1048576", StringComparison.Ordinal));
                 GoogleSheetsBatch roundTripBatch = new GoogleSheetsExporter().BuildBatch(result.Document);
                 GoogleSheetsAddSheetRequest roundTripSheet = Assert.Single(roundTripBatch.Requests.OfType<GoogleSheetsAddSheetRequest>());
                 Assert.Equal(1000, roundTripSheet.RowCount);
