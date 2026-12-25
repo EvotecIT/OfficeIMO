@@ -9,7 +9,8 @@ public sealed partial class EmailStoreSession {
     /// <remarks>
     /// From the second page on, the session keeps the matching rows until the last page, so further pages do not scan the
     /// store again. Each of them checks that the source is unchanged. That takes a complete read of the source for a
-    /// directory or a caller's stream, and only its length and write time for a file that the session opened.
+    /// directory or a caller's stream, and only its length and write time for a file that the session opened. A change to
+    /// such a file that keeps both is noticed at the last page, which compares the complete file again.
     /// </remarks>
     public EmailStoreTablePage SearchPage(EmailStoreTableQuery query,
         CancellationToken cancellationToken = default) {
