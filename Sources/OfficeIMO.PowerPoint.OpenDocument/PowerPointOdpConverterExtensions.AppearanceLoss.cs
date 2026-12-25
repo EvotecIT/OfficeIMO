@@ -172,8 +172,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (properties == null) return false;
         string? fill = (string?)properties.Attribute(OdfNamespaces.Draw + "fill");
         string? stroke = (string?)properties.Attribute(OdfNamespaces.Draw + "stroke");
-        if (fill != null && fill != "solid" && !(shape is OdpLine && fill == "none") ||
-            stroke != null && stroke != "solid") return true;
+        if (fill is not (null or "solid" or "none") || stroke is not (null or "solid" or "none")) return true;
         if (fill == "solid" && !OdfColor.TryParse((string?)properties.Attribute(OdfNamespaces.Draw + "fill-color"), out _)) return true;
         if (stroke == "solid" && !OdfColor.TryParse((string?)properties.Attribute(OdfNamespaces.Svg + "stroke-color"), out _)) return true;
         // Image clips, including malformed imported values, are handled by the crop mapper.
@@ -182,6 +181,7 @@ public static partial class PowerPointOdpConverterExtensions {
             attribute.Name != OdfNamespaces.Draw + "fill" && attribute.Name != OdfNamespaces.Draw + "fill-color" &&
             attribute.Name != OdfNamespaces.Draw + "stroke" && attribute.Name != OdfNamespaces.Svg + "stroke-color" &&
             attribute.Name != OdfNamespaces.Svg + "stroke-width" &&
+            !(shape is OdpTextBox && IsMappedOdpTextPlacement(attribute)) &&
             (attribute.Name != OdfNamespaces.Fo + "clip" || !mappedImageClip));
     }
 
@@ -243,13 +243,27 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedOdpTableAppearance(OdpTable table) =>
         table.Element.Descendants(OdfNamespaces.Table + "table-row-group").Any() ||
         table.Element.DescendantsAndSelf().Any(element => element.Attributes().Any(attribute =>
-            attribute.Name == OdfNamespaces.Table + "style-name" ||
+            attribute.Name == OdfNamespaces.Table + "style-name" && !IsMappedOdpTableStyle(table, element, attribute.Value) ||
                 attribute.Name == OdfNamespaces.Table + "default-cell-style-name" ||
                 attribute.Name == OdfNamespaces.Table + "template-name" ||
                 attribute.Name.Namespace == OdfNamespaces.Table &&
                 attribute.Name.LocalName.StartsWith("use-", StringComparison.Ordinal) &&
                 attribute.Name.LocalName.EndsWith("-styles", StringComparison.Ordinal) &&
                 attribute.Value is "true" or "1"));
+
+    /// <summary>Whether a column, row or cell style holds nothing but a size, or fills and borders.</summary>
+    private static bool IsMappedOdpTableStyle(OdpTable table, XElement element, string styleName) {
+        if (element.Name == OdfNamespaces.Table + "table-cell")
+            return table.Presentation.Styles.Find(OdfStyleFamily.TableCell, styleName)?.Element is { } cellStyle && OdpTableCell.IsReadableStyle(cellStyle);
+        bool column = element.Name == OdfNamespaces.Table + "table-column";
+        if (!column && element.Name != OdfNamespaces.Table + "table-row") return false;
+        XElement? style = table.Presentation.Styles.Find(column ? OdfStyleFamily.TableColumn : OdfStyleFamily.TableRow, styleName)?.Element;
+        return style != null && style.Attribute(OdfNamespaces.Style + "parent-style-name") == null && style.Elements().All(properties => !properties.HasElements &&
+            properties.Attributes().All(attribute => attribute.Name == OdfNamespaces.Style + (column ? "column-width" : "row-height") &&
+                IsTableSize(OdfLength.ParseOfficeLength(attribute.Value))));
+    }
+
+    private static bool IsTableSize(OfficeLength? size) => size is { } length && length.ToPoints() is > 0 and <= 4032;
 
     private static bool HasUnmappedOdpShapeAccessibility(XElement container) =>
         container.Elements().Any(element => element.Name == OdfNamespaces.Svg + "title" || element.Name == OdfNamespaces.Svg + "desc");

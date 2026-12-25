@@ -16,6 +16,11 @@ internal sealed class WordGraphicText {
     /// <summary>The texts of a SmartArt diagram's nodes, in reading order.</summary>
     internal IReadOnlyList<string> Nodes { get; private set; } = Array.Empty<string>();
 
+    /// <summary>The axis titles, series and categories of a chart, one line each, or the nodes of a SmartArt diagram.</summary>
+    internal IEnumerable<string> Lines => Chart is not { } chart ? Nodes : new[] {
+        ("Axis titles", chart.AxisTitles), ("Series", chart.Series), ("Categories", chart.Categories)
+    }.Where(group => group.Item2.Count > 0).Select(group => group.Item1 + ": " + string.Join("; ", group.Item2));
+
     /// <summary>Whether the paragraph shows a chart or SmartArt diagram of its own.</summary>
     internal static bool IsIn(WordParagraph paragraph) => ShownDrawings(paragraph).Any();
 

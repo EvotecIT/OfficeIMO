@@ -32,6 +32,10 @@ internal sealed class NsfDatabase {
     // Items refer to their field with a 16-bit number.
     private const int MaximumFieldCount = 65536;
     private const uint SlotFlag = 0x80000000;
+    private const int ShortObjectHeaderLength = 22;
+    private const int LongObjectHeaderLength = 115;
+    private const int ObjectChecksumOffset = 24;
+    private const int ObjectChecksumLength = 40;
 
     private readonly NsfSource _source;
     private readonly int _rrvBucketLength;
@@ -40,7 +44,7 @@ internal sealed class NsfDatabase {
     private readonly List<RrvDescriptor> _rrvBuckets = new List<RrvDescriptor>();
     private readonly List<NsfFieldName> _fields = new List<NsfFieldName>();
     private readonly Dictionary<uint, byte[]> _bucketCache = new Dictionary<uint, byte[]>();
-    private readonly byte[] _currentRrvBucket;
+    private readonly byte[]? _currentRrvBucket;
     private byte[]? _loadedRrvBucket;
     private int _loadedRrvIndex = -1;
 
@@ -50,9 +54,14 @@ internal sealed class NsfDatabase {
         byte[] header = source.Read(0, FileHeaderLength, cancellationToken);
         if (!HasSignature(header, header.Length)) throw NsfSource.Invalid("The file header is invalid.");
         uint version = NsfSource.UInt32(header, 6);
-        if (version != 43 && version != 52) {
-            throw NsfSource.Invalid("Its on-disk structure version is " + version.ToString(CultureInfo.InvariantCulture) +
-                ". Versions 43 and 52 are supported; compact a copy of the database in Notes or Domino to one of them.");
+        if (version is not (43 or 52 or 53 or 55)) {
+            throw NsfSource.Invalid("On-disk structure (ODS) version " + version.ToString(CultureInfo.InvariantCulture) +
+                " is not supported. Versions 43, 52, 53 and 55 are; compact a copy of the database in Notes or Domino to one of them.");
+        }
+        if (version is 53 or 55) {
+            report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_VERSION_WITHOUT_MAIL_CHECK", "The database has on-disk structure (ODS) version " +
+                version.ToString(CultureInfo.InvariantCulture) + ". Reading this version was checked only on application databases, not on mail.",
+                OfficeDiagnosticSeverity.Information, "nsf:header"));
         }
         bool encrypted = NsfSource.UInt32(header, 640) != 0;
         _rrvBucketLength = NsfSource.UInt16(header, 76);
@@ -93,9 +102,15 @@ internal sealed class NsfDatabase {
                 continue;
             }
             uint first = _rrvBuckets[bucketIndex].FirstIdentifier;
+            uint end = bucketIndex + 1 < _rrvBuckets.Count ? _rrvBuckets[bucketIndex + 1].FirstIdentifier : uint.MaxValue;
+            bool hasEntriesOfNext = false;
             for (int entry = 0; entry < EntriesPerRrvBucket; entry++) {
-                if (IsInUse(bucket, entry)) yield return first + 4 * (uint)entry;
+                if (!IsInUse(bucket, entry)) continue;
+                uint identifier = first + 4 * (uint)entry;
+                if (identifier < end) yield return identifier;
+                else hasEntriesOfNext = true;
             }
+            if (hasEntriesOfNext) reportDamaged();
         }
     }
 
@@ -115,6 +130,25 @@ internal sealed class NsfDatabase {
             : new NsfRecord(_source, (long)location << PageShift);
     }
 
+    /// <summary>Opens the contents of an object, or returns null when they are not in the database.</summary>
+    /// <param name="identifier">Identifier of the object.</param>
+    /// <param name="checksum">SHA-1 field of the longer header as text, or null for the shorter header. Only files fill it.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    internal NsfRecord? OpenObject(uint identifier, out string? checksum, CancellationToken cancellationToken) {
+        checksum = null;
+        NsfRecord? record = OpenRecord(identifier, cancellationToken);
+        if (record == null || !record.IsInFile) return null;
+        // The header names the class of the note and the kind of object, but not the object's identifier.
+        byte[] header = record.Read(0, (int)Math.Max(ShortObjectHeaderLength, Math.Min(LongObjectHeaderLength, record.Length)), cancellationToken);
+        int headerLength = header[1] != 0 ? 0 : header[0] == 0x07 ? ShortObjectHeaderLength
+            : header[0] == 0x1B && header.Length == LongObjectHeaderLength ? LongObjectHeaderLength : 0;
+        long length = NsfSource.UInt32(header, 2) - (long)headerLength;
+        if (headerLength == 0 || length <= 0 || headerLength + length > record.Length) throw NsfSource.Invalid("An object record is damaged.");
+        if (headerLength == LongObjectHeaderLength)
+            checksum = System.Text.Encoding.ASCII.GetString(header, ObjectChecksumOffset, ObjectChecksumLength);
+        return new NsfRecord(_source, record.Offset + headerLength, length);
+    }
+
     /// <summary>Opens the separately stored values of a note.</summary>
     internal NsfRecord OpenNonSummary(uint location, CancellationToken cancellationToken) =>
         (location & SlotFlag) != 0
@@ -123,7 +157,7 @@ internal sealed class NsfDatabase {
 
     private int EntriesPerRrvBucket => (_rrvBucketLength - RrvHeaderLength) / RrvEntryLength;
 
-    private byte[] ReadSuperblock(byte[] fileHeader, Action<EmailStoreDiagnostic> report,
+    private byte[]? ReadSuperblock(byte[] fileHeader, Action<EmailStoreDiagnostic> report,
         CancellationToken cancellationToken) {
         var copies = new List<(uint WriteCount, long Offset, byte[] Header)>();
         for (int index = 0; index < 4; index++) {
@@ -140,7 +174,7 @@ internal sealed class NsfDatabase {
             try {
                 byte[] body = ReadBody(offset, header, SuperblockHeaderLength, NsfSource.UInt32(header, 10),
                     NsfSource.UInt32(header, 64), compressed: header[68] != 0, cancellationToken);
-                byte[] current = ReadBucketMaps(header, body, NsfSource.UInt16(fileHeader, 0x3C), cancellationToken);
+                byte[]? current = ReadBucketMaps(header, body, NsfSource.UInt16(fileHeader, 0x3C), cancellationToken);
                 TrashCount = NsfSource.UInt32(header, 78);
                 if (index > 0) {
                     report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_SUPERBLOCK_DAMAGED",
@@ -167,7 +201,7 @@ internal sealed class NsfDatabase {
         return stored;
     }
 
-    private byte[] ReadBucketMaps(byte[] header, byte[] body, int bitmapCount, CancellationToken cancellationToken) {
+    private byte[]? ReadBucketMaps(byte[] header, byte[] body, int bitmapCount, CancellationToken cancellationToken) {
         long residentSummary = NsfSource.UInt32(header, 14);
         long residentNonSummary = NsfSource.UInt32(header, 18);
         long summaryPages = NsfSource.UInt32(header, 70);
@@ -199,7 +233,9 @@ internal sealed class NsfDatabase {
             offset += MapPageLength;
         }
 
-        // The newest note index bucket is kept here. Its copy in the file can lack the newest notes.
+        // The newest note index bucket is kept here, and its copy in the file can lack the newest notes. The header has the
+        // size of the bucket, or zero when all buckets are only in the file.
+        if (NsfSource.UInt32(header, 26) == 0) return null;
         offset += (long)bitmapCount * BitmapDescriptorLength;
         if (offset > body.Length - _rrvBucketLength) throw NsfSource.Invalid("The newest note index is missing.");
         var current = new byte[_rrvBucketLength];
@@ -267,11 +303,13 @@ internal sealed class NsfDatabase {
             _rrvBuckets.Add(new RrvDescriptor(page, NsfSource.UInt32(body, index * rrvDescriptorLength + 4)));
         }
         _rrvBuckets.Sort((left, right) => left.FirstIdentifier.CompareTo(right.FirstIdentifier));
-        uint span = 4 * (uint)EntriesPerRrvBucket;
+        // A bucket can begin before the end of the previous one. Its identifiers then belong to it, and Notes leaves the
+        // entries at the end of the previous bucket unused.
         for (int index = 1; index < _rrvBuckets.Count; index++) {
-            if (_rrvBuckets[index].FirstIdentifier - _rrvBuckets[index - 1].FirstIdentifier < span)
-                throw NsfSource.Invalid("Two note index buckets overlap.");
+            if (_rrvBuckets[index].FirstIdentifier == _rrvBuckets[index - 1].FirstIdentifier)
+                throw NsfSource.Invalid("Two note index buckets have the same identifiers.");
         }
+        uint span = 4 * (uint)EntriesPerRrvBucket;
         if (_rrvBuckets.Count > 0 && _rrvBuckets[_rrvBuckets.Count - 1].FirstIdentifier > uint.MaxValue - span)
             throw NsfSource.Invalid("A note index bucket has an invalid identifier.");
 
@@ -297,17 +335,16 @@ internal sealed class NsfDatabase {
         return _rrvBuckets.Count == 0;
     }
 
+    // Finds the last bucket that begins at or before the identifier.
     private int FindRrvBucket(uint identifier) {
         int low = 0;
         int high = _rrvBuckets.Count - 1;
         while (low <= high) {
             int middle = low + (high - low) / 2;
-            uint first = _rrvBuckets[middle].FirstIdentifier;
-            if (identifier < first) high = middle - 1;
-            else if (identifier - first < 4 * (uint)EntriesPerRrvBucket) return middle;
+            if (identifier < _rrvBuckets[middle].FirstIdentifier) high = middle - 1;
             else low = middle + 1;
         }
-        return -1;
+        return high >= 0 && identifier - _rrvBuckets[high].FirstIdentifier < 4 * (uint)EntriesPerRrvBucket ? high : -1;
     }
 
     private byte[]? TryLoadRrvBucket(int index, CancellationToken cancellationToken) {
@@ -322,7 +359,7 @@ internal sealed class NsfDatabase {
     private byte[]? ReadRrvBucket(int index, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         RrvDescriptor descriptor = _rrvBuckets[index];
-        return NsfSource.UInt32(_currentRrvBucket, 6) == descriptor.FirstIdentifier
+        return _currentRrvBucket != null && NsfSource.UInt32(_currentRrvBucket, 6) == descriptor.FirstIdentifier
             ? _currentRrvBucket
             : (long)descriptor.Page << PageShift > _source.Length - _rrvBucketLength ? null
             : _source.Read((long)descriptor.Page << PageShift, _rrvBucketLength, cancellationToken);
@@ -399,10 +436,13 @@ internal sealed class NsfRecord {
     private readonly NsfSource _source;
     private readonly byte[]? _bucket;
 
-    internal NsfRecord(NsfSource source, long offset) {
+    internal NsfRecord(NsfSource source, long offset) : this(source, offset, source.Length - offset) {
+    }
+
+    internal NsfRecord(NsfSource source, long offset, long length) {
         _source = source;
         Offset = offset;
-        Length = source.Length - offset;
+        Length = length;
     }
 
     internal NsfRecord(NsfSource source, byte[] bucket, int offset, int length) {

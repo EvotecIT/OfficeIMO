@@ -2,7 +2,6 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Exposes the messages of one unencrypted Notes or Domino mail database through the common store session.</summary>
 internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
-    private const string FolderId = "nsf:folder:all";
     private const string ItemIdPrefix = "nsf:item:";
     private const int MaximumUnreadableNotes = 1000;
 
@@ -11,7 +10,7 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
     private readonly NsfDatabase _database;
     private readonly EmailStoreReadResources _resources;
     private readonly List<uint> _messages = new List<uint>();
-    private readonly HashSet<uint> _messageIdentifiers;
+    private readonly NsfFolderIndex _folders;
     private readonly EmailStoreDiagnosticCollection _diagnostics = new EmailStoreDiagnosticCollection();
 
     internal NsfStoreSessionBackend(Stream stream, string? sourceName, EmailStoreReaderOptions options,
@@ -25,10 +24,9 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
         SourceLength = source.Length;
         using (source.BeginIndexing()) {
             _database = new NsfDatabase(source, _diagnostics.Add, cancellationToken);
-            IndexMessages(cancellationToken);
+            _folders = new NsfFolderIndex(_database, options);
+            Folders = IndexMessages(cancellationToken);
         }
-        _messageIdentifiers = new HashSet<uint>(_messages);
-        Folders = new[] { new EmailStoreFolderInfo(FolderId, null, DisplayName, _messages.Count, 0) };
     }
 
     public EmailStoreFormat Format => EmailStoreFormat.Nsf;
@@ -37,7 +35,8 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
 
-    private void IndexMessages(CancellationToken cancellationToken) {
+    private IReadOnlyList<EmailStoreFolderInfo> IndexMessages(CancellationToken cancellationToken) {
+        var messages = new Dictionary<uint, EmailStoreSpecialFolderKind>();
         long damagedBuckets = 0;
         long unreadableNotes = 0;
         long readableNotes = 0;
@@ -50,12 +49,15 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
                 if (note == null) continue;
                 readableNotes++;
                 if (note.IsInTrash) trashedNotes++;
-                if (!note.IsDocument || note.IsDeleted) continue;
+                if (note.IsDeleted) continue;
+                if (note.IsView) _folders.AddDesign(note, cancellationToken);
+                if (!note.IsDocument) continue;
                 if (NsfMessageReader.IsMail(note, cancellationToken)) {
                     if (_messages.Count >= _options.MaxItemCount) {
                         throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
                             _messages.Count + 1L, _options.MaxItemCount);
                     }
+                    messages[identifier] = NsfFolderIndex.ComputeRole(note, cancellationToken);
                     _messages.Add(identifier);
                 } else {
                     otherDocuments++;
@@ -84,9 +86,11 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
                 Count(otherDocuments) + " documents are not messages and are not listed, such as profiles, calendar entries and contacts.",
                 OfficeDiagnosticSeverity.Information, "nsf:index"));
         }
-        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_FOLDERS_UNAVAILABLE",
-            "All messages are listed in one folder. The Notes folders and the read state are not read.",
-            OfficeDiagnosticSeverity.Information, FolderId));
+        IReadOnlyList<EmailStoreFolderInfo> folders = _folders.Build(messages, DisplayName, cancellationToken);
+        _folders.Report(_diagnostics.Add);
+        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_READ_STATE_UNAVAILABLE",
+            "Whether a message was read is not available.", OfficeDiagnosticSeverity.Information, "nsf:index"));
+        return folders;
     }
 
     private static string Count(long value) => value.ToString(CultureInfo.InvariantCulture);
@@ -94,14 +98,25 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.FolderId is { } requested && !string.Equals(requested.Value, FolderId, StringComparison.Ordinal))
-            throw new KeyNotFoundException("The requested folder does not belong to this NSF session.");
+        HashSet<string>? scope = null;
+        if (options.FolderId is { } requested) {
+            if (!Folders.Any(folder => folder.Id.Value == requested.Value))
+                throw new KeyNotFoundException("The requested folder does not belong to this NSF session.");
+            scope = new HashSet<string>(StringComparer.Ordinal) { requested.Value };
+            if (options.IncludeDescendants) {
+                // Parents are listed before their children.
+                foreach (EmailStoreFolderInfo folder in Folders)
+                    if (folder.ParentId is { } parentId && scope.Contains(parentId.Value)) scope.Add(folder.Id.Value);
+            }
+        }
         if (!options.IncludeRegularItems) yield break;
-        int count = Math.Min(options.MaxItems, _messages.Count);
-        for (int index = 0; index < count; index++) {
+        int count = 0;
+        foreach (uint identifier in _messages) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return new EmailStoreItemReference(FormatIdentifier(_messages[index]), FolderId,
-                isAssociated: false, isOrphaned: false);
+            string folderId = _folders.FindFolderId(identifier)!;
+            if (scope != null && !scope.Contains(folderId)) continue;
+            if (++count > options.MaxItems) yield break;
+            yield return new EmailStoreItemReference(FormatIdentifier(identifier), folderId, isAssociated: false, isOrphaned: false);
         }
     }
 
@@ -114,7 +129,8 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(options);
         NsfNote note = OpenNote(reference, cancellationToken);
-        return CreateReader(reference, cancellationToken).ReadItem(note, reference.Id.Value, FolderId, options, _resources);
+        return CreateReader(reference, cancellationToken).ReadItem(note, reference.Id.Value, reference.FolderId.Value,
+            _folders.FolderPaths(note.Identifier), options, _resources);
     }
 
     private NsfMessageReader CreateReader(EmailStoreItemReference reference, CancellationToken cancellationToken) =>
@@ -123,10 +139,10 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
     private NsfNote OpenNote(EmailStoreItemReference reference, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         string id = reference.Id.Value;
-        if (!string.Equals(reference.FolderId.Value, FolderId, StringComparison.Ordinal) || reference.IsAssociated ||
-            reference.IsOrphaned || !id.StartsWith(ItemIdPrefix, StringComparison.Ordinal) ||
+        if (reference.IsAssociated || reference.IsOrphaned || !id.StartsWith(ItemIdPrefix, StringComparison.Ordinal) ||
             !uint.TryParse(id.Substring(ItemIdPrefix.Length), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture,
-                out uint identifier) || !_messageIdentifiers.Contains(identifier) ||
+                out uint identifier) || _folders.FindFolderId(identifier) is not { } folderId ||
+            !string.Equals(reference.FolderId.Value, folderId, StringComparison.Ordinal) ||
             !string.Equals(FormatIdentifier(identifier), id, StringComparison.Ordinal)) {
             throw new KeyNotFoundException("The item reference does not belong to this NSF session.");
         }

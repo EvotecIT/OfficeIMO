@@ -22,6 +22,25 @@ namespace OfficeIMO.PowerPoint {
             return ResolveExportColor(ResolveThemeOutline().Child(D, "solidFill"), ShapeStyleLineColorChoice(createPlaceholder: false));
         }
 
+        /// <summary>The first color of a gradient fill, for formats that get a single color.</summary>
+        internal OfficeColor? ResolveGradientFillColorForExport() {
+            OfficeXmlNode properties = ShapePropertiesElement(create: false);
+            if (!properties.IsNone && HasExplicitFillChoice(properties)) return ResolveFirstStop(properties);
+            OfficeXmlNode themeFill = ResolveThemeFill();
+            return themeFill.Is(D, "gradFill")
+                ? ResolveExportColor(themeFill.Child(D, "gsLst").Child(D, "gs"), ShapeStyleFillColorChoice(createPlaceholder: false)) : null;
+        }
+
+        /// <summary>The first color of a gradient outline, for formats that get a single color.</summary>
+        internal OfficeColor? ResolveGradientOutlineColorForExport() {
+            OfficeXmlNode outline = GetOutline();
+            return !outline.IsNone && HasExplicitFillChoice(outline) ? ResolveFirstStop(outline)
+                : ResolveFirstStop(ResolveThemeOutline(), ShapeStyleLineColorChoice(createPlaceholder: false));
+        }
+
+        private OfficeColor? ResolveFirstStop(OfficeXmlNode owner, OfficeXmlNode placeholder = default) =>
+            ResolveExportColor(owner.Child(D, "gradFill").Child(D, "gsLst").Child(D, "gs"), placeholder);
+
         internal string? UnsupportedFillKindForExport {
             get {
                 OfficeXmlNode properties = ShapePropertiesElement(create: false);

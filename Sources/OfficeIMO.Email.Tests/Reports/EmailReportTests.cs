@@ -222,4 +222,49 @@ public sealed class EmailReportTests {
         Assert.False(EmailReport.TryRead(document, out EmailReport? report));
         Assert.Null(report);
     }
+
+    [Fact]
+    public async Task BounceThatNamesFailuresOnlyInItsHeaderSaysSo() {
+        const string body = "\nThis message was created automatically by mail delivery software.\n";
+        EmailDocument bounce = EmailDocument.Load(Ascii("Return-Path: <>\nFrom: Mail Delivery System <Mailer-Daemon@mx.example.com>\n" +
+            "X-Failed-Recipients: nobody@example.net,\n other@example.net\nAuto-Submitted: auto-replied\n" + body));
+
+        Assert.True(EmailReport.TryRead(bounce, out EmailReport? report));
+        Assert.Equal(EmailReportSource.Header, report!.Source);
+        Assert.Equal(new[] { "nobody@example.net", "other@example.net" }, report.DeliveryStatus!.Recipients.Select(item => item.FinalRecipient!.Value));
+        Assert.All(report.DeliveryStatus.Recipients, item => Assert.Equal(EmailDeliveryAction.Failed, item.Action));
+        Assert.Null(report.DeliveryStatus.ReportingMta);
+        EmailFinding finding = Assert.Single((await EmailExplainer.ExplainAsync(bounce)).Findings, item => item.Area == EmailExplanationArea.Report);
+        Assert.Equal("X-Failed-Recipients", finding.Evidence["source"]);
+
+        Assert.Throws<OperationCanceledException>(() => EmailReport.TryRead(bounce, out _, new CancellationToken(canceled: true)));
+
+        // An entry that cannot be read is reported, not dropped in silence.
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii(
+            "Return-Path: <>\nX-Failed-Recipients: nobody@example.net, bad>\n\n" + body)), out EmailReport? partial));
+        Assert.Equal("nobody@example.net", Assert.Single(partial!.DeliveryStatus!.Recipients).FinalRecipient!.Value);
+        Assert.Equal("EMAIL_REPORT_RECIPIENT_INVALID", Assert.Single(partial.Diagnostics).Code);
+
+        // Local parts can differ by case alone, and only the domain is compared without it.
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\n" +
+            "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\nx\n")), out EmailReport? cased));
+        Assert.Equal(new[] { "Ann@example.net", "ann@example.net" }, cased!.DeliveryStatus!.Recipients.Select(item => item.FinalRecipient!.Value));
+
+        // Neither an empty field nor "no" says that a mail system sent the message.
+        foreach (string automatic in new[] { "", "(by hand) no", "No; x=1" }) {
+            Assert.False(EmailReport.TryRead(EmailDocument.Load(Ascii("From: olga@example.com\nAuto-Submitted: " + automatic +
+                "\nX-Failed-Recipients: nobody@example.net\n" + body)), out _));
+        }
+
+        // More recipients than are read must not look like the whole list.
+        string many = string.Join(",\n ", Enumerable.Range(1, 10001).Select(index => "r" + index + "@example.net"));
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nX-Failed-Recipients: " + many + "\n" + body)), out EmailReport? cut));
+        Assert.Equal(10000, cut!.DeliveryStatus!.Recipients.Count);
+        Assert.Equal("EMAIL_REPORT_TRUNCATED", Assert.Single(cut.Diagnostics).Code);
+        // The header is kept once, so the result grows with the number of recipients and not with its square.
+        Assert.True(System.Text.Json.JsonSerializer.Serialize(cut).Length < 10 * many.Length * 4);
+
+        // The field on a message a person sent is not a bounce.
+        Assert.False(EmailReport.TryRead(EmailDocument.Load(Ascii("From: olga@example.com\nX-Failed-Recipients: nobody@example.net\n" + body)), out _));
+    }
 }
