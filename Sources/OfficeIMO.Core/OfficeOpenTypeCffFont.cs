@@ -363,9 +363,44 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         OfficeCffOperationBudget operationBudget) {
         if (glyphId < 0 || glyphId >= _cff.GlyphCount) throw new InvalidDataException("A CFF glyph identifier is outside CharStrings.");
         var sink = new CffPathSink(x, baseline, scale, contours, pointCount, maximumPointCount, cancellationToken);
-        var interpreter = new OfficeType2CharStringInterpreter(_cff, glyphId, sink, cancellationToken, operationBudget);
-        interpreter.Render(_cff.GetCharString(glyphId));
+        OfficeCffGlyphPath? path = GetCachedGlyphPath(glyphId);
+        if (path != null && operationBudget.TryConsume(path.Operations)) {
+            path.Replay(sink);
+        } else {
+            int remaining = operationBudget.RemainingOperations;
+            uint randomState = operationBudget.RandomState;
+            OfficeCffFontData.CffSlice charString = _cff.GetCharString(glyphId);
+            var recorder = new OfficeCffGlyphPath.Recorder(sink, charString.Length);
+            new OfficeType2CharStringInterpreter(_cff, glyphId, recorder, cancellationToken, operationBudget).Render(charString);
+            // A program that draws random numbers can produce another outline next time.
+            if (path == null && operationBudget.RandomState == randomState)
+                CacheGlyphPath(glyphId, recorder.ToPath(remaining - operationBudget.RemainingOperations));
+        }
         pointCount = sink.PointCount;
+    }
+
+    private const int MaximumCachedGlyphPaths = 4096;
+    // At most about 8 MB of path data per font; glyphs beyond it run their program on each use.
+    private const int MaximumCachedGlyphPathSize = 1 << 20;
+    private readonly object _glyphPathSync = new();
+    private Dictionary<int, OfficeCffGlyphPath>? _glyphPaths;
+    private int _cachedGlyphPathSize;
+
+    private OfficeCffGlyphPath? GetCachedGlyphPath(int glyphId) {
+        lock (_glyphPathSync) {
+            return _glyphPaths != null && _glyphPaths.TryGetValue(glyphId, out OfficeCffGlyphPath? path) ? path : null;
+        }
+    }
+
+    private void CacheGlyphPath(int glyphId, OfficeCffGlyphPath path) {
+        lock (_glyphPathSync) {
+            _glyphPaths ??= new Dictionary<int, OfficeCffGlyphPath>();
+            if (_glyphPaths.Count >= MaximumCachedGlyphPaths ||
+                path.Size > MaximumCachedGlyphPathSize - _cachedGlyphPathSize ||
+                _glyphPaths.ContainsKey(glyphId)) return;
+            _glyphPaths.Add(glyphId, path);
+            _cachedGlyphPathSize += path.Size;
+        }
     }
 
     private PositionedGlyph[] ValidateShapedGlyphs(string text, OfficeTextShapingResult result) {

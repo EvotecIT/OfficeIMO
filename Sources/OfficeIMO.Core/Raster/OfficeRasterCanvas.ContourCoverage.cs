@@ -133,13 +133,18 @@ internal sealed partial class OfficeRasterCanvas {
                     double low = rowBoundaries[index - 1], high = rowBoundaries[index];
                     if (high <= low) continue;
                     double sample = (low + high) / 2D;
-                    int firstNew = activeCount;
-                    while (nextEdge < edgeCount && edgeLows[nextEdge] <= sample) {
-                        ContourCrossing[] grown = workspace.ActiveCrossings(activeCount + 1);
-                        grown[activeCount++] = new ContourCrossing(0D, edgeOrder[nextEdge++], 0);
+                    if (nextEdge == edgeCount || edgeLows[nextEdge] > sample) {
+                        // Most samples start no edge.
+                        activeCount = ComputeCrossings(edges, workspace.Active, 0, activeCount, workspace.Active, sample);
+                    } else {
+                        int firstNew = activeCount;
+                        while (nextEdge < edgeCount && edgeLows[nextEdge] <= sample) {
+                            ContourCrossing[] grown = workspace.ActiveCrossings(activeCount + 1);
+                            grown[activeCount++] = new ContourCrossing(0D, edgeOrder[nextEdge++], 0);
+                        }
+                        activeCount = UpdateActiveCrossings(edges, workspace.Active, activeCount, firstNew, sample,
+                            workspace.AddedCrossings(activeCount - firstNew));
                     }
-                    activeCount = UpdateActiveCrossings(edges, workspace.Active, activeCount, firstNew, sample,
-                        workspace.AddedCrossings(activeCount - firstNew));
                     ContourCrossing[] crossings = workspace.Active;
                     if (activeCount >= 2) {
                         if (activeCount > MaximumRetainedContourCrossings - retainedCrossings) {
@@ -149,6 +154,8 @@ internal sealed partial class OfficeRasterCanvas {
                         // Ordinary glyphs fit one tile. Accumulate in the same
                         // scanline order without retaining every sample's crossings;
                         // wide shapes still need those samples for subsequent tiles.
+                        // Sloped edges move between samples, so such a row cannot repeat its first sample.
+                        if (uniformRow && scanlineCount == 0 && !HasOnlyVerticalEdges(edges, crossings, activeCount)) uniformRow = false;
                         if (singleTile && uniformRow) {
                             // Rows whose samples all cross the same edges at the same positions, such as
                             // rectangles, are summed once per pixel after the row.
@@ -167,7 +174,9 @@ internal sealed partial class OfficeRasterCanvas {
                             }
                             scanlineCount = 0;
                         }
-                        if (singleTile) {
+                        if (singleTile && singleNonZeroShape) {
+                            AccumulateNonZeroIntervals(crossings.AsSpan(0, activeCount), left, right, high - low, coverage);
+                        } else if (singleTile) {
                             AccumulateContourIntervals(crossings, 0, activeCount, edges, fillRule,
                                 left, right, high - low, coverage, intersectionClips, clipWindings, singleNonZeroShape);
                         } else {

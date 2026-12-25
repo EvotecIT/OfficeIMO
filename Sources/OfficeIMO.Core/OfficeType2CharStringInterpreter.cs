@@ -38,6 +38,16 @@ internal sealed class OfficeCffOperationBudget {
         if (_operationOwner._remaining-- <= 0) throw new InvalidDataException("The CFF CharString operation budget was exceeded.");
     }
 
+    /// <summary>Charges a glyph whose path is already known, or returns false when the allowance would run out in it.</summary>
+    internal bool TryConsume(int operations) {
+        if (_operationOwner._remaining < operations) return false;
+        _operationOwner._remaining -= operations;
+        return true;
+    }
+
+    /// <summary>Changes whenever a glyph program draws a random number.</summary>
+    internal uint RandomState => _randomState;
+
     internal double NextRandom() {
         // Type 2 requires a pseudo-random sequence in (0, 1]. Keep it deterministic for
         // reproducible document output and shared across every glyph in one bounded render.
