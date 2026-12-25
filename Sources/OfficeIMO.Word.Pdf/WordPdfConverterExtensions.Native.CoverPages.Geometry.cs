@@ -208,14 +208,11 @@ namespace OfficeIMO.Word.Pdf {
                 return (0D, 0D);
             }
 
+            // A coordinate of zero can be left out.
             string[] parts = coordOrigin!.Split(',');
-            if (parts.Length == 2 &&
-                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x) &&
-                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y)) {
-                return (x, y);
-            }
-
-            return (0D, 0D);
+            double Read(int index) => parts.Length > index &&
+                OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(parts[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0D;
+            return (Read(0), Read(1));
         }
 
         private static string? NormalizeNativeVmlColor(string? value) {

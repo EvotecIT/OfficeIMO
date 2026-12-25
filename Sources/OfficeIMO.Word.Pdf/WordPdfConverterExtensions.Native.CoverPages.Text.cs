@@ -278,23 +278,14 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeVmlTextBoxInset(PdfCore.PdfCanvasTextBoxStyle style, OfficeXmlNode element) {
             OfficeXmlNode textBox = element.DescendantElements().FirstOrDefault(child => child.NamespaceUri == "urn:schemas-microsoft-com:vml" && child.LocalName == "textbox");
             string? inset = textBox.IsNone ? null : GetNativeOpenXmlAttribute(textBox, "inset");
-            if (string.IsNullOrWhiteSpace(inset)) {
-                style.PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingTop = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
-                return;
-            }
-
-            string[] parts = inset!.Split(',');
-            if (parts.Length < 2) {
-                return;
-            }
-
-            style.PaddingLeft = global::OfficeIMO.OfficeLength.Points(ResolveNativeVmlLength(parts[0], 0D, 0D) ?? 0D);
-            style.PaddingTop = global::OfficeIMO.OfficeLength.Points(ResolveNativeVmlLength(parts[1], 0D, 0D) ?? 0D);
-            style.PaddingRight = parts.Length > 2 && ResolveNativeVmlLength(parts[2], 0D, 0D) is double rightPadding ? global::OfficeIMO.OfficeLength.Points(rightPadding) : style.PaddingLeft;
-            style.PaddingBottom = parts.Length > 3 && ResolveNativeVmlLength(parts[3], 0D, 0D) is double bottomPadding ? global::OfficeIMO.OfficeLength.Points(bottomPadding) : style.PaddingTop;
+            // A distance that is left out has its default: 0.1 inch at the sides, 0.05 inch above and below. Text on a path has no box.
+            string[] parts = inset?.Split(',') ?? Array.Empty<string>();
+            OfficeLength Read(int index, double fallback) => OfficeLength.Points(textBox.IsNone ? 0D
+                : parts.Length > index ? ResolveNativeVmlLength(parts[index], 0D, 0D) ?? fallback : fallback);
+            style.PaddingLeft = Read(0, 7.2D);
+            style.PaddingTop = Read(1, 3.6D);
+            style.PaddingRight = Read(2, 7.2D);
+            style.PaddingBottom = Read(3, 3.6D);
         }
 
     }

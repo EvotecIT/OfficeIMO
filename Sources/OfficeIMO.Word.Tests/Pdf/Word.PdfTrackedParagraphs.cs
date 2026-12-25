@@ -48,6 +48,22 @@ public partial class Word {
         });
     }
 
+    // The paragraphs of a text box have their own numbers, also when the box itself was inserted or deleted.
+    [Theory]
+    [InlineData("ins")]
+    [InlineData("del")]
+    public void SaveAsPdf_MarkupKeepsTheListNumbersOfATrackedTextBox(string mark) {
+        string box = "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+            "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>2540000</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>2540000</wp:posOffset></wp:positionV>" +
+            "<wp:extent cx=\"2540000\" cy=\"1270000\"/><wp:wrapNone/><wp:docPr id=\"1\" name=\"Box\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+            "<wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr>" +
+            $"<wps:txbx><w:txbxContent><w:p><w:pPr>{TrackedNumbering}</w:pPr><w:r><w:t>One</w:t></w:r></w:p><w:p><w:pPr>{TrackedNumbering}</w:pPr><w:r><w:t>Two</w:t></w:r></w:p></w:txbxContent></wps:txbx>" +
+            "<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:{mark} {TrackedAuthor}>{box}</w:{mark}></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), markup: WordPdfMarkupView.Inline);
+        Assert.Equal(new[] { "1.", "One", "2.", "Two" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     [Fact]
     public void SaveAsPdf_MarkupKeepsTheNumberAChangeRemoved() {
         string body = $"<w:p><w:pPr>{TrackedNumbering}</w:pPr><w:r><w:t>One</w:t></w:r></w:p>" +

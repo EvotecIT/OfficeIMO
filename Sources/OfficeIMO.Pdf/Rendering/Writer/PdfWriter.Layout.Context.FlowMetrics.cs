@@ -867,6 +867,7 @@ internal static partial class PdfWriter {
             ValidateHorizontalRule(ruleStyle);
             double spacingBefore = PlaceFixedFlowBlock("Horizontal rule", 0D, ruleStyle.FrameHeight,
                 ruleStyle.SpacingBefore.ToPoints(), ruleStyle.SpacingAfter.ToPoints(), ref containerWidth);
+            double top = y;
             if (spacingBefore > 0) y -= spacingBefore;
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
             RecordFlowPlacement(y);
@@ -874,6 +875,7 @@ internal static partial class PdfWriter {
             DrawHLine(sb, ruleStyle.Color, ruleStyle.Thickness.ToPoints(), containerX, containerX + containerWidth, yLine, emitGeneratedStructure);
             pageDirty = true;
             y -= ruleStyle.FrameHeight + ruleStyle.SpacingAfter.ToPoints();
+            if (ruleStyle.LeadsParagraph is { } leads) AddLineSpace(top, y, aboveLine: leads);
         }
 
     }

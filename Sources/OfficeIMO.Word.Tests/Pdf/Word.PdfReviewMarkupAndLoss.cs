@@ -269,15 +269,18 @@ public partial class Word {
         Assert.Equal(shown, text.Contains("GoneEquation"));
     }
 
-    // Markup view draws a deleted equation struck through and an inserted one underlined, in the revision colour,
-    // the way it draws revised text.
+    // Word sets a changed equation in the revision colour: a deleted one struck through and an inserted one without the
+    // underline of inserted text. The change stands around the equation or inside its runs.
     [Theory]
-    [InlineData("del", true)]
-    [InlineData("ins", false)]
-    public void SaveAsPdf_MarkupDrawsRevisedEquationsLikeRevisedText(string revision, bool struck) {
-        string body =
-            "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" +
-            "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + "><m:oMath><m:r><m:t>RevisedEquation</m:t></m:r></m:oMath></w:" + revision + "></w:p>";
+    [InlineData("del", true, false)]
+    [InlineData("ins", false, false)]
+    [InlineData("del", true, true)]
+    [InlineData("ins", false, true)]
+    public void SaveAsPdf_MarkupColorsRevisedEquationsAndStrikesDeletedOnes(string revision, bool struck, bool inRun) {
+        string start = "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + ">", end = "</w:" + revision + ">";
+        string body = "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" + (inRun
+            ? "<m:oMath><m:r>" + start + "<m:t>RevisedEquation</m:t>" + end + "</m:r></m:oMath>"
+            : start + "<m:oMath><m:r><m:t>RevisedEquation</m:t></m:r></m:oMath>" + end) + "</w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
@@ -298,14 +301,14 @@ public partial class Word {
         var revisedLetters = Letters("RevisedEquation");
         Assert.All(revisedLetters, letter => Assert.True(Marked(letter)));
 
-        // Decoration lines under the revised letters: a strike crosses the middle, an underline sits at the baseline.
+        // A strike crosses the letters; an underline would sit below their baseline.
         double left = revisedLetters.Min(letter => letter.GlyphRectangle.Left), right = revisedLetters.Max(letter => letter.GlyphRectangle.Right);
         double bottom = revisedLetters.Min(letter => letter.StartBaseLine.Y), top = revisedLetters.Max(letter => letter.GlyphRectangle.Top);
         var lines = page.Paths.Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue).Select(bounds => bounds!.Value)
             .Where(bounds => bounds.Height < 3D && bounds.Width > 10D && bounds.Left < right && bounds.Right > left).ToList();
-        double middle = (bottom + top) / 2D;
-        Assert.Equal(struck, lines.Any(line => Math.Abs(line.Centroid.Y - middle) < (top - bottom) / 4D));
-        Assert.Equal(!struck, lines.Any(line => line.Centroid.Y < bottom + 1D && line.Centroid.Y > bottom - 4D));
+        Assert.Equal(struck, lines.Any(line => line.Centroid.Y > bottom + 1D && line.Centroid.Y < top));
+        Assert.DoesNotContain(lines, line => line.Centroid.Y < bottom + 1D && line.Centroid.Y > bottom - 4D);
+        Assert.Single(ChangeBars(page));
     }
 
     [Fact]
