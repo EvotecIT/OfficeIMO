@@ -1,5 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using OfficeIMO.Archives;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using OfficeIMO.Epub;
@@ -9,8 +12,12 @@ using OfficeIMO.Markdown;
 using OfficeIMO.OneNote;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Filters;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
 using OfficeIMO.Rtf;
+using OfficeIMO.Tests;
 using OfficeIMO.Visio;
 using OfficeIMO.Word;
 
@@ -50,10 +57,94 @@ internal static class FuzzTargets {
         new("odf", "OdfDocument.Load on OpenDocument packages", [".odt", ".ods", ".odp", ".odg"], bytes => OdfDocument.Load(new MemoryStream(bytes)).Dispose()),
         new("onenote", "OneNoteSection.Load on .one sections", [".one"], bytes => OneNoteSection.Load(new MemoryStream(bytes)).Dispose(), MaxSeedBytes: 1024 * 1024),
         new("visio", "VisioDocument.Load and shape enumeration", [".vsdx", ".vsdm", ".vssx"], LoadVisio, MaxSeedBytes: 512 * 1024),
+        Image("jpeg", ".jpg", ".jpeg"),
+        Image("png-gif-bmp", ".png", ".gif", ".bmp", ".ico", ".ppm", ".pbm", ".pgm"),
+        Image("tiff", ".tif", ".tiff"),
+        Image("webp", ".webp"),
+        Image("avif-heif", ".avif", ".heic", ".heif") with { GenerateSeeds = SeedGenerator.HeifGrid },
+        new("jpeg2000", "The JPEG 2000 decoder that PDF images use, on .jp2, .j2k and .j2c", [".jp2", ".j2k", ".j2c"], DecodeJpeg2000),
+        Image("jpeg-xr", ".jxr", ".wdp"),
+        new("svg", "OfficeSvgDrawingReader.TryRead", [".svg"], bytes => Accept(OfficeSvgDrawingReader.TryRead(bytes, out _)), MaxSeedBytes: 64 * 1024),
+        new("metafile", "EMF and WMF conversion to SVG", [".emf", ".wmf"], bytes => Accept(OfficeMetafileSvgConverter.TryConvert(bytes, out _)), SeedGenerator.Metafiles),
+        new("font", "OfficeTrueTypeFont.TryLoad on fonts and WOFF containers, then outlines", [".ttf", ".otf", ".ttc", ".woff", ".woff2"], LoadFont),
+        new("jbig2", "Decoding of the JBIG2 segments of a PDF image", [".jbig2"], DecodeJbig2, ConvertSeed: Jbig2EmbeddedStream.FromFile),
+        Reader("visio-binary", "source.vsd", 512 * 1024, ".vsd", ".vss", ".vst"),
+        Reader("xps", "source.xps", 256 * 1024, ".xps", ".oxps"),
+        Reader("djvu", "source.djvu", 256 * 1024, ".djvu", ".djv"),
+        Reader("mobi", "source.mobi", 256 * 1024, ".mobi", ".azw3", ".pdb", ".prc"),
+        Reader("fb2", "source.fb2", 256 * 1024, ".fb2"),
+        Reader("dbf", "source.dbf", 256 * 1024, ".dbf"),
+        Reader("xlsb", "source.xlsb", 256 * 1024, ".xlsb"),
+        Reader("wordperfect", "source.wpd", 256 * 1024, ".wpd", ".wp"),
+        new("old-word-processors", "OfficeDocumentReader.ReadDocument on Works, Write, Ami Pro, WordStar and Word Pro files", [], ReadOldWordProcessors, SeedGenerator.OldWordProcessors),
+        Reader("works-sheet", "source.wks", 256 * 1024, ".wks"),
+        Reader("lotus-123", "source.123", 256 * 1024, ".123"),
+        Reader("quattro-pro", "source.wb1", 256 * 1024, ".wb1"),
+        Reader("sylk", "source.slk", 256 * 1024, ".slk"),
+        Reader("dif", "source.dif", 256 * 1024, ".dif"),
+        Reader("vcard", "source.vcf", 64 * 1024, ".vcf"),
+        Reader("icalendar", "source.ics", 64 * 1024, ".ics"),
+        new("tnef", "EmailDocument.Load on TNEF (winmail.dat)", [".tnef"], LoadEmail, SeedGenerator.Tnef),
     ];
 
     public static FuzzTarget? Find(string name) =>
         All.FirstOrDefault(target => string.Equals(target.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly OfficeDocumentReader AllFormats = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
+
+    /// <summary>A format read the way a host reads an uploaded file: through the reader for all formats, by file name.</summary>
+    private static FuzzTarget Reader(string name, string fileName, int maxSeedBytes, params string[] extensions) =>
+        new(name, "OfficeDocumentReader.ReadDocument on " + string.Join(", ", extensions), extensions,
+            bytes => _ = AllFormats.ReadDocument(bytes, fileName).Chunks.Count, MaxSeedBytes: maxSeedBytes);
+
+    // The extension decides between these formats, so every input is read under each of them.
+    private static void ReadOldWordProcessors(byte[] bytes) {
+        bool accepted = false;
+        foreach (string extension in new[] { ".wps", ".wri", ".sam", ".ws", ".lwp" }) {
+            try {
+                _ = AllFormats.ReadDocument(bytes, "source" + extension).Chunks.Count;
+                accepted = true;
+            } catch (Exception exception) when (ContractExceptions.IsExpected(exception)) {
+                // The next format may still accept the input.
+            }
+        }
+        Accept(accepted);
+    }
+
+    private static FuzzTarget Image(string name, params string[] extensions) =>
+        new(name, "Raster decoding, frames and metadata for " + string.Join(", ", extensions), extensions, DecodeImage, MaxSeedBytes: 64 * 1024);
+
+    private static void DecodeImage(byte[] bytes) {
+        OfficeImageReader.TryIdentify(new MemoryStream(bytes), null, out _);
+        try {
+            _ = OfficeImageMetadata.Read(bytes);
+        } catch (FormatException) {
+            // The metadata reader reports damaged containers and profiles this way.
+        }
+        Accept(OfficeRasterImageDecoder.TryDecodeFrames(bytes, out _));
+    }
+
+    // The raster pipeline refuses most JPEG 2000 files from their headers, so the decoder runs directly.
+    private static void DecodeJpeg2000(byte[] bytes) {
+        OfficeRasterImageDecoder.TryDecodeFrames(bytes, out _);
+        Accept(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out _));
+    }
+
+    private static void LoadFont(byte[] bytes) {
+        byte[] data = OfficeFontContainerDecoder.TryDecodeToOpenType(bytes, out byte[] decoded, out _, out _) ? decoded : bytes;
+        Accept(OfficeTrueTypeFont.TryLoad(data, out OfficeTrueTypeFont? font));
+        _ = font!.Measure("Office fi 0123", 12);
+        _ = font.GetTextContours("Office fi 0123", 0, 0, 12).Count;
+    }
+
+    // Rendering a PDF page would hide a failed decode, so the decoder runs directly. The size covers the fixtures.
+    private static void DecodeJbig2(byte[] bytes) =>
+        Jbig2Decoder.Decode(bytes, null, 399, 400, 64 * 1024 * 1024, CancellationToken.None);
+
+    /// <summary>Reports an input that a Try method refused, so a run shows how many seeds the target really reads.</summary>
+    private static void Accept([DoesNotReturnIf(false)] bool accepted) {
+        if (!accepted) throw new InvalidDataException("The input was refused.");
+    }
 
     private static string Text(byte[] bytes) => Encoding.UTF8.GetString(bytes);
 

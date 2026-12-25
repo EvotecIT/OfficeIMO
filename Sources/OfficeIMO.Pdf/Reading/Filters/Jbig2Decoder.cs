@@ -12,6 +12,9 @@ internal static partial class Jbig2Decoder {
     private const int MaximumSegments = 100_000;
     private const int MaximumSymbols = 1_000_000;
     private const long MaximumBitmapPixels = 256L * 1024 * 1024;
+    // A scanned page needs about 25 units per pixel. The base covers small images that refer to large symbol dictionaries.
+    private const long BaseWork = 64L * 1024 * 1024;
+    private const long WorkPerPixel = 64;
 
     /// <summary>Decodes page 1 to packed 1-bit rows where 0 is black, the PDF JBIG2Decode convention.</summary>
     internal static byte[] Decode(byte[] data, byte[]? globals, int width, int height, int maximumBytes, CancellationToken cancellationToken) {
@@ -110,7 +113,9 @@ internal static partial class Jbig2Decoder {
 
         internal DecodingContext(int width, int height, int maximumBytes, CancellationToken cancellationToken) {
             _maximumBytes = maximumBytes;
-            _maximumWork = Math.Min(MaximumBitmapPixels * 4, Math.Max(1_000_000L, maximumBytes * 32L));
+            // Work follows the image size, so many small images in one file can't each use the largest budget.
+            long imageWork = BaseWork + (long)width * height * WorkPerPixel;
+            _maximumWork = Math.Min(Math.Min(MaximumBitmapPixels * 4, imageWork), Math.Max(1_000_000L, maximumBytes * 32L));
             _width = width;
             _height = height;
             _cancellationToken = cancellationToken;
