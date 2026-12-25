@@ -60,6 +60,7 @@ internal static class HtmlDocumentParser {
     /// Removes control characters from the text. HTML keeps them, but no document format can store them and browsers draw
     /// nothing for them. In content written without escapes, such as comments and scripts, and in attribute values they become
     /// U+FFFD instead, because removing one can join its neighbors to an end tag, a comment end or a script address.
+    /// At both ends of an attribute value they are removed, as browsers do for an address.
     /// Only a source that holds one, or a numeric character reference, is searched.
     /// </summary>
     private static void RemoveControlCharacters(string html, INode root, CancellationToken cancellationToken) {
@@ -77,7 +78,7 @@ internal static class HtmlDocumentParser {
                 }
             } else if (node is IElement element) {
                 foreach (IAttr attribute in element.Attributes) {
-                    if (HasControlCharacter(attribute.Value)) attribute.Value = WithoutControlCharacters(attribute.Value, '\uFFFD');
+                    if (HasControlCharacter(attribute.Value)) attribute.Value = WithoutControlCharacters(attribute.Value, '\uFFFD', removeAtEnds: true);
                 }
                 if (element is IHtmlTemplateElement template) pending.Push(template.Content);
             }
@@ -90,11 +91,16 @@ internal static class HtmlDocumentParser {
         return false;
     }
 
-    private static string WithoutControlCharacters(string value, char? replacement) {
+    private static string WithoutControlCharacters(string value, char? replacement, bool removeAtEnds = false) {
+        int start = 0, end = value.Length;
+        if (removeAtEnds) {
+            while (start < end && value[start] <= ' ') start++;
+            while (end > start && value[end - 1] <= ' ') end--;
+        }
         var kept = new StringBuilder(value.Length);
-        foreach (char character in value) {
-            if (!IsRemovedCharacter(character)) kept.Append(character);
-            else if (replacement.HasValue) kept.Append(replacement.Value);
+        for (int index = 0; index < value.Length; index++) {
+            if (!IsRemovedCharacter(value[index])) kept.Append(value[index]);
+            else if (replacement.HasValue && index >= start && index < end) kept.Append(replacement.Value);
         }
         return kept.ToString();
     }
