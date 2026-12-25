@@ -208,6 +208,100 @@ namespace OfficeIMO.Tests {
             Assert.Equal("After the settings", result.Document.Sheets[0].Cell(1, 1).GetValue<string>());
         }
 
+        [Fact]
+        public void SavesTablesAsCellsWithTheLookOfTheTable() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            string[,] cells = { { "Item", "Qty", "Price" }, { "Pen", "2", "3" }, { "Book", "4", "5" } };
+            for (int row = 0; row < 3; row++) {
+                for (int column = 0; column < 3; column++) {
+                    if (row > 0 && column > 0) sheet.Cell(row + 1, column + 1).Value(double.Parse(cells[row, column], System.Globalization.CultureInfo.InvariantCulture));
+                    else sheet.Cell(row + 1, column + 1).Value(cells[row, column]);
+                }
+            }
+            sheet.AddTable("A1:C3", hasHeaderRow: true, name: "Sales", ExcelTableStyle.TableStyleMedium2);
+            sheet.Cell(2, 5).Formula("SUM(Sales[Qty])");
+            sheet.Cell(3, 5).Formula("Sales[[#This Row],[Qty]]*Sales[[#This Row],[Price]]");
+            ExcelSheet summary = document.AddSheet("Summary");
+            summary.Cell(1, 1).Formula("SUMPRODUCT(Sales[Qty],Sales[Price])");
+            document.SetNamedRange("Prices", "Data!C2:C3");
+            document.Calculate();
+
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            byte[] xls = SaveWithReport(document, out OfficeDiagnostic[] losses);
+            Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(losses).LossKind);
+            Assert.Equal("Sales", Assert.Single(document.GetTables()).Name);
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            LegacyXlsCell header = result.Workbook.Worksheets[0].Cells.Single(cell => cell.Row == 1 && cell.Column == 1);
+            Assert.True(result.Workbook.TryResolveColor(result.Workbook.CellFormats[header.StyleIndex].FillForegroundColorIndex, out string? fill));
+            XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            string accent = (string)Part(document, "xl/theme/theme1.xml").Descendants(drawing + "accent1").Single().Elements().Single().Attribute("val")!;
+            Assert.Equal("FF" + accent, fill);
+            AssertValues(result.Document, () => {
+                Assert.Equal(6d, result.Document.Sheets[0].Cell(2, 5).GetValue<double>());
+                Assert.Equal(20d, result.Document.Sheets[0].Cell(3, 5).GetValue<double>());
+                Assert.Equal(26d, result.Document.Sheets[1].Cell(1, 1).GetValue<double>());
+            });
+        }
+
+        [Fact]
+        public void SavesSpillingFormulasAsArrayFormulasWithTheSameValues() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.SetDynamicArrayFormula("A1", "SEQUENCE(2,3)");
+            document.Calculate();
+            sheet.Cell(4, 1).Formula("SUM(_xlfn.ANCHORARRAY(A1))");
+            sheet.Cell(5, 2).Formula("_xlfn.SINGLE(A1:C1)*10");
+            document.Calculate();
+
+            byte[] xls = SaveWithReport(document, out OfficeDiagnostic[] losses);
+            OfficeDiagnostic loss = Assert.Single(losses);
+            Assert.Equal(OfficeConversionLossKind.Approximation, loss.LossKind);
+            Assert.Contains("A1", loss.Message);
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            XElement formula = Part(result.Document, "xl/worksheets/sheet1.xml").Descendants(Main + "f").First();
+            Assert.Equal("array", (string?)formula.Attribute("t"));
+            Assert.Equal("A1:C2", (string?)formula.Attribute("ref"));
+            ExcelSheet saved = result.Document.Sheets[0];
+            AssertValues(result.Document, () => {
+                Assert.Equal(new[] { 1d, 2d, 3d, 4d, 5d, 6d }, Enumerable.Range(0, 6).Select(index => saved.Cell(index / 3 + 1, index % 3 + 1).GetValue<double>()));
+                Assert.Equal(21d, saved.Cell(4, 1).GetValue<double>());
+                Assert.Equal(20d, saved.Cell(5, 2).GetValue<double>());
+            });
+        }
+
+        [Fact]
+        public void SavesInlineArraysInArrayFormulasAndNewerFunctions() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.SetArrayFormula("A1:C1", "{1,2,3}*2");
+            sheet.Cell(2, 1).Formula("_xlfn.XLOOKUP(2,{1,2,3},{10,20,30})");
+            document.Calculate();
+
+            using LegacyXlsLoadResult result = Reopen(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            ExcelSheet saved = result.Document.Sheets[0];
+            AssertValues(result.Document, () => {
+                Assert.Equal(new[] { 2d, 4d, 6d }, Enumerable.Range(1, 3).Select(column => saved.Cell(1, column).GetValue<double>()));
+                Assert.Equal(20d, saved.Cell(2, 1).GetValue<double>());
+            });
+        }
+
+        /// <summary>Checks the values stored in the file, then the ones its formulas give.</summary>
+        private static void AssertValues(ExcelDocument document, Action check) {
+            check();
+            document.Calculate();
+            check();
+        }
+
+        private static byte[] SaveWithReport(ExcelDocument document, out OfficeDiagnostic[] losses) {
+            OfficeConversionReport? report = null;
+            byte[] xls = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+            losses = report!.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).ToArray();
+            return xls;
+        }
+
         private static byte[] SaveAsXls(string sheet, string properties = "", string workbook = "", string? styles = null, OfficeLossPolicy loss = OfficeLossPolicy.Fail) {
             using var package = new MemoryStream();
             using (var archive = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true)) {

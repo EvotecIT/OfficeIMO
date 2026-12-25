@@ -158,6 +158,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             (sourceCompoundFile == null ? null : LegacyWorkbookStreamLocator.FindWorkbookStreamName(sourceCompoundFile.Streams)) ?? "Workbook";
 
         private static byte[] BuildWorkbookStream(ExcelDocument document, byte[]? filePass = null, long maximumBytes = int.MaxValue) {
+            using ExcelDocument? simplified = LegacyXlsSimplifiedWorkbook.Create(document);
+            return BuildWorkbookStream(simplified ?? document, document, filePass, maximumBytes);
+        }
+
+        /// <param name="document">The workbook to write: the saved one or its simplified copy.</param>
+        /// <param name="source">The saved workbook, which owns the .xls file it may come from.</param>
+        /// <param name="filePass">The encryption record, if the file is encrypted.</param>
+        /// <param name="maximumBytes">The largest stream allowed.</param>
+        private static byte[] BuildWorkbookStream(ExcelDocument document, ExcelDocument source, byte[]? filePass, long maximumBytes) {
             var sheets = document.Sheets.ToArray();
             if (sheets.Length == 0) {
                 throw new InvalidOperationException("Native XLS saving requires at least one worksheet.");
@@ -201,8 +210,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, 0x01ba, workbookCodeNamePayload);
             }
 
-            if (document.LegacyXlsSourceCompoundFile != null
-                && document.LegacyXlsCompoundFeatures.Any(feature =>
+            if (source.LegacyXlsSourceCompoundFile != null
+                && source.LegacyXlsCompoundFeatures.Any(feature =>
                     feature.Kind == XlsCompoundFeatureRecordKind.VbaProject)) {
                 WriteRecord(stream, 0x00d3, Array.Empty<byte>());
             }
@@ -1019,8 +1028,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             EnsureSupportedFormulaPayloadLength(formulaTokens, formulaExtraData.Length, 22, "formula", address);
         }
 
-        private static void EnsureSupportedArrayFormulaPayloadLength(byte[] formulaTokens, string address) {
-            EnsureSupportedFormulaPayloadLength(formulaTokens, extraPayloadLength: 0, fixedPayloadLength: 14, "array formula", address);
+        private static void EnsureSupportedArrayFormulaPayloadLength(byte[] formulaTokens, byte[] formulaExtraData, string address) {
+            EnsureSupportedFormulaPayloadLength(formulaTokens, formulaExtraData.Length, fixedPayloadLength: 14, "array formula", address);
         }
 
         private static void EnsureSupportedSharedFormulaPayloadLength(byte[] formulaTokens, string address) {
@@ -1291,17 +1300,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static byte[] BuildArrayFormulaPayload(ushort row, ushort column, byte[] formulaTokens) {
-            return BuildArrayFormulaPayload(row, column, row, column, formulaTokens);
+            return BuildArrayFormulaPayload(row, column, row, column, formulaTokens, Array.Empty<byte>());
         }
 
-        private static byte[] BuildArrayFormulaPayload(ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, byte[] formulaTokens) {
-            byte[] payload = new byte[checked(14 + formulaTokens.Length)];
+        private static byte[] BuildArrayFormulaPayload(ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, byte[] formulaTokens, byte[] formulaExtraData) {
+            byte[] payload = new byte[checked(14 + formulaTokens.Length + formulaExtraData.Length)];
             WriteUInt16(payload, 0, firstRow);
             WriteUInt16(payload, 2, lastRow);
             payload[4] = checked((byte)firstColumn);
             payload[5] = checked((byte)lastColumn);
             WriteUInt16(payload, 12, checked((ushort)formulaTokens.Length));
             Buffer.BlockCopy(formulaTokens, 0, payload, 14, formulaTokens.Length);
+            Buffer.BlockCopy(formulaExtraData, 0, payload, 14 + formulaTokens.Length, formulaExtraData.Length);
             return payload;
         }
 
