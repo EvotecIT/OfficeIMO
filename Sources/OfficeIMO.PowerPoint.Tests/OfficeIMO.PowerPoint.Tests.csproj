@@ -57,6 +57,7 @@
     <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
     <Compile Include="..\TestSupport\Office\OfficeSaveComRoundTrip.cs" Link="Shared\OfficeSaveComRoundTrip.cs" />
     <Compile Include="..\TestSupport\OpenXml\OpenXmlComparableParts.cs" Link="Shared\OpenXmlComparableParts.cs" />
+    <Compile Include="..\TestSupport\OpenXml\PowerPointShownText.cs" Link="Shared\PowerPointShownText.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\OpenXmlValidationFormatting.cs" Link="Shared\OpenXmlValidationFormatting.cs" />
     <Compile Include="..\OfficeIMO.Pdf.Tests\Pdf\PdfPngTestImages.cs" Link="Pdf\PdfPngTestImages.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />

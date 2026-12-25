@@ -74,6 +74,13 @@ internal static partial class PowerPointMarkupCompatibility {
     internal static bool SupportsChoice(OfficeXmlNode choice, OfficeOpenXmlFileFormatVersion target) =>
         SupportsChoice(choice, uri => Understands(uri, target));
 
+    /// <summary>Whether a choice with this <c>Requires</c> value is one <see cref="SupportsChoice(OfficeXmlNode, OfficeOpenXmlFileFormatVersion)"/>
+    /// accepts, for a reader that has no tree.</summary>
+    internal static bool SupportsChoice(string? requires, Func<string, string?> lookupNamespace, OfficeOpenXmlFileFormatVersion target) {
+        string[] prefixes = (requires ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return prefixes.Length > 0 && prefixes.All(prefix => Understands(lookupNamespace(prefix), target));
+    }
+
     internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternate, OfficeOpenXmlFileFormatVersion target) =>
         SelectBranch(alternate, uri => Understands(uri, target));
 

@@ -34,16 +34,20 @@ public sealed class PowerPointSlideContentOmissionTests {
     }
 
     [Fact]
-    public void Pdf_reports_markup_compatibility_equation_shapes_as_omitted() {
+    public void Pdf_draws_equations_as_text_and_reports_ink_as_omitted() {
         PdfCore.PdfDocumentConversionResult result = Convert((_, _) => { }, xml => xml.Replace("</p:spTree>",
-            "<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"80\" name=\"Group\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>" +
-            EquationAlternateContent(81) + "</p:grpSp>" + EquationAlternateContent(90) + "</p:spTree>"));
+            "<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"80\" name=\"Group\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"254000\" y=\"2540000\"/><a:ext cx=\"3000000\" cy=\"500000\"/>" +
+            "<a:chOff x=\"254000\" y=\"1270000\"/><a:chExt cx=\"3000000\" cy=\"500000\"/></a:xfrm></p:grpSpPr>" +
+            EquationAlternateContent(81) + "</p:grpSp>" + EquationAlternateContent(90) +
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">" +
+            "<mc:Choice xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" Requires=\"p14\"><p14:contentPart/></mc:Choice></mc:AlternateContent></p:spTree>"));
 
         string text = PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText();
-        Assert.DoesNotContain("QQ=1", text);
+        Assert.Equal(3, text.Split(new[] { "QQ=1" }, StringSplitOptions.None).Length);
+        Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(result.Warnings, item => item.Code == "equation-approximation").LossKind);
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "unsupported-shape");
         Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
-        Assert.StartsWith("2 ", warning.Message, StringComparison.Ordinal);
+        Assert.StartsWith("1 ", warning.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -10,6 +10,17 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class PowerPointOdpReviewLossTests {
     [Fact]
+    public void WrappedShapesAndEquationsKeepTheirTextInOdp() {
+        using PowerPointDocument source = PowerPointDocument.Load(new MemoryStream(TestSupport.PowerPointShownText.Create()));
+
+        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
+
+        OdpTextBox text = Assert.Single(Assert.Single(result.Value.Slides).Shapes.OfType<OdpTextBox>());
+        Assert.Equal("InWrappedShape\nInSharedPart(InNumerator)/(InDenominator)", string.Concat(text.Paragraphs.Select(paragraph => paragraph.Text)));
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "equations" && mapping.Status == OdfConversionMappingStatus.Approximated);
+    }
+
+    [Fact]
     public void EditableCustomShowAndAnimationRemainStrictConversionLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());

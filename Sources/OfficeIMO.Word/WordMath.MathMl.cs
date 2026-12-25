@@ -1,18 +1,8 @@
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
+using static OfficeIMO.OpenXml.Internal.OfficeMathText;
 
 namespace OfficeIMO.Word {
-    internal sealed class WordMathMlOutputLimitExceededException : InvalidOperationException {
-        internal WordMathMlOutputLimitExceededException(long actual, long limit)
-            : base("MathML output exceeds the configured " + limit + " character limit.") {
-            Actual = actual;
-            Limit = limit;
-        }
-
-        internal long Actual { get; }
-        internal long Limit { get; }
-    }
-
     internal static partial class WordMath {
         internal static string ToMathMl(OfficeXmlNode element) => ToMathMl(element, long.MaxValue);
 
@@ -265,51 +255,8 @@ namespace OfficeIMO.Word {
         private static bool HasProjectedText(OfficeXmlNode element) {
             try {
                 return GetTextValidated(element, 1).Length > 0;
-            } catch (WordMathMlOutputLimitExceededException) {
+            } catch (OfficeMathOutputLimitExceededException) {
                 return true;
-            }
-        }
-
-        private sealed class BoundedStringBuilder {
-            private readonly StringBuilder _builder = new StringBuilder();
-            private readonly long _maxCharacters;
-
-            internal BoundedStringBuilder(long maxCharacters) {
-                ArgumentOutOfRangeException.ThrowIfNegative(maxCharacters);
-                _maxCharacters = maxCharacters;
-            }
-
-            internal int Length => _builder.Length;
-
-            internal long RemainingCharacters => Math.Max(0, _maxCharacters - _builder.Length);
-
-            internal BoundedStringBuilder Append(string? value) {
-                if (string.IsNullOrEmpty(value)) return this;
-                EnsureCapacity(value!.Length);
-                _builder.Append(value);
-                return this;
-            }
-
-            internal BoundedStringBuilder Append(char value) {
-                EnsureCapacity(1);
-                _builder.Append(value);
-                return this;
-            }
-
-            internal BoundedStringBuilder Insert(int index, string value) {
-                ArgumentNullException.ThrowIfNull(value);
-                EnsureCapacity(value.Length);
-                _builder.Insert(index, value);
-                return this;
-            }
-
-            public override string ToString() => _builder.ToString();
-
-            private void EnsureCapacity(int characters) {
-                long projected = (long)_builder.Length + characters;
-                if (projected > _maxCharacters) {
-                    throw new WordMathMlOutputLimitExceededException(projected, _maxCharacters);
-                }
             }
         }
 
