@@ -267,7 +267,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry,
                     progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap))))).ToList();
         var (rowItems, rowBounds) = ResolveFlexLineRows(lines, contentY);
-        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak);
+        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak, IsSafeRowBreak);
         RecordRowFragmentation(element, ignoredBreak, parallelTables || lines.SelectMany(line => line.Items).All(item =>
             item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0
             || repeatingItems.Any(repeating => ReferenceEquals(repeating.Item, item))), outerHeight);

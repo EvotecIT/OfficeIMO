@@ -549,9 +549,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             breakOffsets,
             lineBreakGroups: lineBreakGroups,
             trailingGroups: trailingGroups,
-            continuationVisuals: semanticContinuationVisuals,
-            continuationHeight: continuationHeight,
-            continuationStartsAfter: continuationSourceEnd,
+            // The margin below the table does not bring its header to another page.
+            continuationGroups: semanticContinuationVisuals.Count > 0 && continuationHeight > 0D
+                ? new[] { new HtmlRenderContinuationGroup(Math.Max(0D, continuationSourceEnd),
+                    outerHeight - Math.Max(0D, style.MarginBottom), continuationHeight, semanticContinuationVisuals) } : null,
             pageName: style.PageName,
             runningStringAssignments: runningStringAssignments,
             inlineBreakProgress: continuationBreakProgress,

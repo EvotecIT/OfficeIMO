@@ -4,6 +4,7 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _rowsWithLostFragmentation = new();
+    private readonly HashSet<IElement> _rowsIgnoringBreaks = new();
 
     /// <summary>
     /// Remembers whether the last layout of a grid or flex row left out a forced break, or a table header or footer
@@ -13,6 +14,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool lost = ignoredBreak || !repeatsEveryTable
             && height > ResolvePageBodyContentHeight(1, _pageRules.ResolveGeometry(1, null, _options)) + 0.0001D;
         if (lost) _rowsWithLostFragmentation.Add(element); else _rowsWithLostFragmentation.Remove(element);
+        if (ignoredBreak && _suppressedPageBoundaryDepth == 0) _rowsIgnoringBreaks.Add(element); else _rowsIgnoringBreaks.Remove(element);
     }
 
     /// <summary>
@@ -21,13 +23,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private IReadOnlyList<HtmlRenderForcedBreak> ResolveParallelForcedBreaks(
         IReadOnlyList<(HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)> items,
-        IReadOnlyList<(double Start, double End)> rows, out bool ignored) {
+        IReadOnlyList<(double Start, double End)> rows, out bool ignored, Func<double, bool>? isSafeBreak = null) {
         ignored = false;
         if (rows.Count == 0 || !items.Any(item => item.Block.BreakBefore != HtmlPageBreakTarget.None
             || item.Block.BreakAfter != HtmlPageBreakTarget.None || item.Block.ForcedBreaks.Count > 0))
             return Array.Empty<HtmlRenderForcedBreak>();
         var boundaries = new HtmlPageBreakTarget[rows.Count + 1];
-        var interior = new SortedDictionary<double, HtmlPageBreakTarget>();
+        var interior = new SortedDictionary<double, (HtmlRenderFlowBlock? Owner, List<HtmlRenderForcedBreak> Breaks)>();
         foreach (var item in items) {
             Request(item.FirstRow, item.Block.BreakBefore);
             Request(item.EndRow, item.Block.BreakAfter);
@@ -36,10 +38,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ChargeLayoutOperation("parallel forced break propagation");
                 if (cut.Edge == HtmlRenderBreakEdge.Leading) Request(item.FirstRow, cut.Target);
                 else if (cut.Edge == HtmlRenderBreakEdge.Trailing) Request(item.EndRow, cut.Target);
-                else if (items.All(other => ReferenceEquals(other.Block, item.Block)
+                else if (cut.Target == HtmlPageBreakTarget.Column && isSafeBreak?.Invoke(item.Y + cut.Offset) == true || items.All(other => ReferenceEquals(other.Block, item.Block)
                     || other.EndRow <= item.FirstRow || other.FirstRow >= item.EndRow || EndsBefore(other, item.Y + cut.Offset))) {
-                    interior.TryGetValue(item.Y + cut.Offset, out HtmlPageBreakTarget earlier);
-                    interior[item.Y + cut.Offset] = Combine(earlier, cut.Target);
+                    AddInterior(item.Y + cut.Offset, item.Block, cut);
                 } else ignored |= ApplicableForcedFlowBreak(cut.Target) != HtmlPageBreakTarget.None;
             }
         }
@@ -49,14 +50,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ignored = true;
                 continue;
             }
-            interior.TryGetValue(rows[row].Start, out HtmlPageBreakTarget earlier);
-            interior[rows[row].Start] = Combine(earlier, boundaries[row]);
+            AddInterior(rows[row].Start, null, new HtmlRenderForcedBreak(rows[row].Start, boundaries[row]));
         }
         var result = new List<HtmlRenderForcedBreak>();
         if (boundaries[0] != HtmlPageBreakTarget.None)
             result.Add(new HtmlRenderForcedBreak(rows[0].Start, boundaries[0], edge: HtmlRenderBreakEdge.Leading));
-        result.AddRange(interior.Where(item => item.Value != HtmlPageBreakTarget.None)
-            .Select(item => new HtmlRenderForcedBreak(item.Key, item.Value)));
+        result.AddRange(interior.SelectMany(item => item.Value.Breaks));
         if (boundaries[rows.Count] != HtmlPageBreakTarget.None)
             result.Add(new HtmlRenderForcedBreak(rows[rows.Count - 1].End, boundaries[rows.Count],
                 edge: HtmlRenderBreakEdge.Trailing, isAfter: true));
@@ -66,6 +65,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
             item.Y + LastAtomicParallelVisualBottom(item.Block.Visuals) <= offset + 0.0001D;
 
         void Request(int row, HtmlPageBreakTarget target) => boundaries[row] = Combine(boundaries[row], target);
+
+        // An empty block with a break on both sides has two breaks at one offset. Items beside each other share theirs.
+        void AddInterior(double offset, HtmlRenderFlowBlock? owner, HtmlRenderForcedBreak cut) {
+            HtmlPageBreakTarget target = ApplicableForcedFlowBreak(cut.Target);
+            if (target == HtmlPageBreakTarget.None) return;
+            var added = new HtmlRenderForcedBreak(offset, target, boundary: cut.Boundary, isAfter: cut.IsAfter);
+            if (!interior.TryGetValue(offset, out var known)) {
+                interior[offset] = (owner, new List<HtmlRenderForcedBreak> { added });
+            } else if (owner != null && ReferenceEquals(known.Owner, owner)) {
+                known.Breaks.Add(added);
+            } else {
+                HtmlRenderForcedBreak first = known.Breaks[0];
+                known.Breaks[0] = new HtmlRenderForcedBreak(offset, Combine(first.Target, target), boundary: first.Boundary, isAfter: first.IsAfter);
+            }
+        }
 
         HtmlPageBreakTarget Combine(HtmlPageBreakTarget earlier, HtmlPageBreakTarget later) {
             later = ApplicableForcedFlowBreak(later);

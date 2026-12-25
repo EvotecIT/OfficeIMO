@@ -51,6 +51,12 @@ internal sealed partial class HtmlRenderFlowBlock {
         // KnownNoInFlowLineBoxes deliberately retains the general constructor's false default.
     }
 
+    private HtmlRenderFlowBlock(HtmlRenderFlowBlock source, IReadOnlyList<HtmlRenderTrailingGroup> trailingGroups)
+        : this(source, source.Visuals, source.LayoutViewportWidth, source.LayoutViewportHeight) => TrailingGroups = trailingGroups;
+
+    internal HtmlRenderFlowBlock WithTrailingGroups(IReadOnlyList<HtmlRenderTrailingGroup> trailingGroups) =>
+        TrailingGroups.Count == 0 ? this : CopyLayoutFacts(new HtmlRenderFlowBlock(this, trailingGroups));
+
     private HtmlRenderFlowBlock(HtmlRenderFlowBlock source, double top, double bottom, IElement ownerElement,
         bool collapsesThrough, HtmlCollapsedMargin? topGroup, HtmlCollapsedMargin? bottomGroup)
         : this(source, source.Visuals, source.LayoutViewportWidth, source.LayoutViewportHeight) {

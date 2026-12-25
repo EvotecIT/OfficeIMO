@@ -43,21 +43,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (cursor.Offset <= 0.0001D && cursor.Block.AvoidBreakInside
                         && cursor.Block.Height <= context.PageHeight + 0.0001D
                         && cursor.Block.Height > available + 0.0001D) break;
-                    PagedBlockFragment? fragment = PlanPagedFragment(cursor.Block, cursor.Offset,
+                    // Below its content a stretched item is empty, so it can fill any space.
+                    PagedBlockFragment? fragment = cursor.Offset >= cursor.ContentEnd - 0.0001D
+                        ? new PagedBlockFragment(null, null, Math.Min(cursor.Block.Height, cursor.Offset + available), available,
+                            false, false, false, null)
+                        : PlanPagedFragment(cursor.Block, cursor.Offset,
                         available, context.PageHeight,
                         canForceFragment: used <= 0.0001D && capacity >= context.PageHeight - 0.0001D);
                     if (fragment == null || fragment.End <= cursor.Offset + 0.0001D) break;
                     if (fragment.SuppressedHeader || fragment.SuppressedFooter || fragment.Forced)
                         cursor.Losses.Add(fragment);
-                    // A margin below the table does not bring its header to another page.
-                    if (fragment.Header != null && cursor.Offset < cursor.PaintEnd - 0.0001D) {
+                    if (fragment.Header != null) {
                         AppendParallelTablePaint(cursor, fragment.Header.Visuals, bandStart + used);
                         used += fragment.HeaderHeight;
                     }
                     double sourceStart = cursor.Offset;
-                    // Below its content a stretched item is empty, so it fills the page.
                     double sourceEnd = fragment.End < cursor.ContentEnd - 0.0001D ? fragment.End
-                        : Math.Max(fragment.End, Math.Min(cursor.Block.Height, sourceStart + available));
+                        : Math.Max(fragment.End, Math.Min(cursor.Block.Height, sourceStart + fragment.Available));
                     IReadOnlyList<HtmlRenderVisual> body = SliceBlockVisuals(cursor.Block, sourceStart, sourceEnd,
                         ResolvePagedBackgroundWindow(sourceStart, fragment));
                     AppendParallelTablePaint(cursor, body, bandStart + used);
@@ -130,15 +132,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed class ParallelTableCursor {
-        internal ParallelTableCursor(HtmlRenderFlowBlock block) {
-            Block = block;
-            PaintEnd = LastAtomicParallelVisualBottom(block.Visuals);
-        }
+        internal ParallelTableCursor(HtmlRenderFlowBlock block) => Block = block;
         internal HtmlRenderFlowBlock Block { get; }
         internal double Offset { get; set; }
         internal double End { get; set; }
         internal double ContentEnd { get; init; }
-        internal double PaintEnd { get; }
         internal bool Complete => Offset >= Block.Height - 0.0001D;
         internal List<HtmlRenderVisual> Visuals { get; } = new();
         internal List<double> Breaks { get; } = new();

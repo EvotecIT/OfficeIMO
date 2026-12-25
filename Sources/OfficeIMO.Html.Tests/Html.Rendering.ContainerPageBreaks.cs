@@ -14,6 +14,9 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<p>A</p><div style='display:flex'><p>B</p><p class='b'>C</p></div>", "A|B C")]
     [InlineData("<div style='display:flex'><p>A</p><div><p>B</p><p class='b'>C</p><p class='b'>D</p></div></div>", "A B|C|D")]
     [InlineData("<div style='display:grid'><div style='display:grid'><p>A</p><p class='b'>B</p></div><p class='b'>C</p></div>", "A|B|C")]
+    // An empty block with a break on both sides leaves a blank page.
+    [InlineData("<div style='display:flex'><div><p>A</p><p style='break-before:page;break-after:page'></p><p>B</p></div></div>", "A||B")]
+    [InlineData("<div style='display:grid'><div><p>A</p><p style='break-before:page;break-after:page'></p><p>B</p></div></div>", "A||B")]
     // The item beside the break continues past it, so both stay whole.
     [InlineData("<div style='display:flex'><p>A<br>B</p><div><p>C</p><p class='b'>D</p></div></div>", "A C B D")]
     public void HtmlPagedContainers_BreakPagesBetweenAndInsideItems(string content, string expected) {
@@ -88,5 +91,43 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal("A H R1 R2 R3 R4 R5 R6 R7 R8|H R9 R10 R11 R12 Z", string.Join("|", rendered.Pages.Select(page =>
             string.Join(" ", EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().OrderBy(text => text.Y).Select(text => text.Text.Trim())))));
+    }
+
+    /// <summary>The spacing around a break that a longer neighbor rules out is the same as without the break.</summary>
+    [Theory]
+    [InlineData("display:grid;grid-template-columns:50px 1fr")]
+    [InlineData("display:flex")]
+    public void HtmlPagedContainers_CollapseMarginsAroundAnIgnoredBreak(string container) {
+        double Distance(string breakBefore) {
+            HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<!DOCTYPE html><style>@page{size:200px 200px;margin:0}body{margin:0}p{margin:0;font:16px/20px Arial}</style>"
+                + "<div style='" + container + "'><p>S<br>S<br>S<br>S</p><div><p style='margin-bottom:16px'>A</p><p style='margin-top:18px;break-before:" + breakBefore + "'>B</p></div></div>",
+                new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+            HtmlRenderText[] texts = EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>().ToArray();
+            return texts.Single(text => text.Text == "B").Y - texts.Single(text => text.Text == "A").Y;
+        }
+
+        Assert.Equal(Distance("auto"), Distance("page"), 3);
+    }
+
+    /// <summary>The shorter of two stretched tables keeps its box until the row ends, and empty rows keep their header.</summary>
+    [Theory]
+    [InlineData("display:grid;grid-template-columns:1fr 1fr")]
+    [InlineData("display:flex")]
+    public void HtmlPagedContainers_StretchAShorterTableBesideALongerOne(string container) {
+        static string Table(string name, int rows, string text) => "<div style='flex:1'><table><thead><tr><th>" + name + "</th></tr></thead><tfoot><tr><td>F</td></tr></tfoot><tbody>"
+            + string.Concat(Enumerable.Repeat("<tr><td>" + text + "</td></tr>", rows)) + "</tbody></table></div>";
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<!DOCTYPE html><style>@page{size:200px 200px;margin:0}body{margin:0;font:16px/20px Arial}table{margin:0;border-spacing:0}td,th{padding:0;height:20px}main>*:first-child{background:#88ccff}</style>"
+            + "<main style='" + container + "'>" + Table("Short", 3, "R") + Table("Long", 20, "") + "</main>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        Assert.Equal(new[] { 1, 0, 0 }, rendered.Pages.Select(page => CountText(page, "Short")));
+        Assert.Equal(new[] { 1, 1, 1 }, rendered.Pages.Select(page => CountText(page, "Long")));
+        Assert.Equal(new[] { 200D, 200D, 120D }, rendered.Pages.Select(page => Math.Round(EnumerateRenderVisuals(page.Scene)
+            .OfType<HtmlRenderShape>().Where(shape => shape.Shape.FillColor == OfficeColor.FromRgb(0x88, 0xcc, 0xff))
+            .Max(shape => Math.Min(page.Height, shape.Y + shape.Height)), 3)));
+
+        static int CountText(HtmlRenderPage page, string value) =>
+            EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().Count(text => text.Text.Trim() == value);
     }
 }
