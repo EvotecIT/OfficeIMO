@@ -259,15 +259,19 @@ public class PdfPanelContinuationTests {
 
     [Theory]
     [InlineData(0D)]
+    [InlineData(1D)]
     [InlineData(6D)]
     public void Panel_DrawsDashedAndDoubleBordersWithAnyCorner(double radius) {
-        var border = new PdfPanelBorder { Color = global::OfficeIMO.OfficeColor.Black, DashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Dash, LineStyle = PdfCellBorderLineStyle.TwoLine };
+        var border = new PdfPanelBorder { Color = global::OfficeIMO.OfficeColor.Black, Width = global::OfficeIMO.OfficeLength.Points(4), DashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Dash, LineStyle = PdfCellBorderLineStyle.TwoLine };
         var style = new PdfPanelStyle { CornerRadius = global::OfficeIMO.OfficeLength.Points(radius), TopBorder = border };
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }).Panel(panel => panel.Paragraph(p => p.AddText("Marker")), style).ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
-        Assert.Equal(2, pdf.GetPage(1).Paths.Count(path => path.IsStroked && path.LineDashPattern is { Array.Count: > 0 }));
+        double[] lines = pdf.GetPage(1).Paths.Where(path => path.IsStroked && path.LineDashPattern is { Array.Count: > 0 })
+            .Select(path => path.GetBoundingRectangle()!.Value.Top).ToArray();
+        Assert.Equal(2, lines.Length);
+        Assert.Equal(8D, Math.Abs(lines[0] - lines[1]), 2);
     }
 
     [Theory]

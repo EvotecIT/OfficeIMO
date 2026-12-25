@@ -88,12 +88,13 @@ internal static partial class RtfPdfConverter {
                 List<PdfCore.ImageBlock> images = BuildCellImages(paragraph, options).Select(static image => new PdfCore.ImageBlock(image.Bytes,
                     image.Width.ToPoints(), image.Height.ToPoints(), image.Info, ScaleToCell(image.Style))).ToList();
                 if (images.Count == 0 || runs.Count > 0 || IsDecorated(document, paragraph)) {
+                    bool hasText = runs.Count > 0;
                     EnsureParagraphLineBoxStrut(document, paragraph, runs, state);
                     (PdfCore.PdfParagraphStyle style, OfficeAlignment align, PdfCore.PdfPanelStyle? panel) =
                         PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next);
                     if (next == null) style.SpacingAfter ??= OfficeLength.Zero;
                     var content = new List<PdfCore.IPdfBlock>();
-                    if (images.Count == 0 || paragraph.Inlines.Any(static inline => inline is not RtfImage)) content.Add(new PdfCore.RichParagraphBlock(runs, align, null, style));
+                    if (images.Count == 0 || hasText) content.Add(new PdfCore.RichParagraphBlock(runs, align, null, style));
                     if (panel != null) {
                         // The pictures of the paragraph stand inside its borders and shading.
                         content.AddRange(images);
@@ -249,10 +250,10 @@ internal static partial class RtfPdfConverter {
         return images;
     }
 
-    private static bool TryGetRenderableImage(RtfImage image, RtfPdfExportOptions options, string source, out byte[] imageBytes) {
+    private static bool TryGetRenderableImage(RtfImage image, RtfPdfExportOptions options, string source, out byte[] imageBytes, RtfImageLayout? layout = null) {
         if (!TryGetImagePayload(image, options, source, out imageBytes)) return false;
         try {
-            RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
+            layout ??= image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
             if (!HasNegativeImageCrop(image)) return true;
             var decodeOptions = new OfficeRasterDecodeOptions { CancellationToken = options.CancellationToken };
             if (!OfficeRasterImageDecoder.TryDecode(imageBytes, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null) {

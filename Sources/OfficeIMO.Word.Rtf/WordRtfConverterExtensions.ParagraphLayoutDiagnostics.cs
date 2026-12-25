@@ -31,12 +31,12 @@ public static partial class WordRtfConverterExtensions {
             "Word tab stops to the left of the paragraph margin have no representation in the RTF bridge and are omitted.",
             RtfConversionAction.Omitted, feature: "tab-negative", count: negativeTabs);
         OfficeXmlNode numbering = document.NumberingNode();
-        IReadOnlyDictionary<int, RtfImage> pictures = ReadWordPictureBullets(document);
+        IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(document);
         int pictureBullets = numbering.IsNone ? 0 : numbering.ModelChildren("abstractNum")
             .Sum(list => list.ModelChildren("lvl").Count(level => level.ModelChild("lvlPicBulletId") is { Exists: true } bullet &&
                 !(WordXml.ParseInt32(bullet.WVal()) is int id && pictures.ContainsKey(id))));
         if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfPictureBulletsFlattened",
-            "Word picture bullets whose picture is missing or has a format RTF does not store are written as their text character.",
+            "Word picture bullets whose picture is missing, too large or has a format RTF does not store are written as their text character.",
             RtfConversionAction.Flattened, feature: "list-picture", count: pictureBullets);
     }
 }

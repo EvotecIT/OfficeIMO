@@ -62,14 +62,20 @@ internal static partial class PdfWriter {
             // Panel side borders are standalone (no thin border underneath), so each sits centred on the
             // path (outerBorderWidth == its own width -> no inset).
             bool drawnRounded = false;
-            foreach ((PdfPanelBorder? border, RoundedRectSide side) in new[] { (top, RoundedRectSide.Top), (right, RoundedRectSide.Right), (bottom, RoundedRectSide.Bottom), (left, RoundedRectSide.Left) }) {
-                if (!IsRenderablePanelBorderSide(border)) continue;
-                double width = border!.Width.ToPoints(), pair = border.PairOffset;
-                DrawRoundedSideStrokeCore(sb, border.Color!.Value, width, width, border.DashStyle, side, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, additionalInset: -pair, artifact);
-                if (pair > 0D) DrawRoundedSideStrokeCore(sb, border.Color.Value, width, width, border.DashStyle, side, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, additionalInset: pair, artifact);
+            DrawSide(top, RoundedRectSide.Top, left, right);
+            DrawSide(right, RoundedRectSide.Right, top, bottom);
+            DrawSide(bottom, RoundedRectSide.Bottom, left, right);
+            DrawSide(left, RoundedRectSide.Left, top, bottom);
+            return drawnRounded;
+
+            void DrawSide(PdfPanelBorder? border, RoundedRectSide side, PdfPanelBorder? start, PdfPanelBorder? end) {
+                if (!IsRenderablePanelBorderSide(border)) return;
+                DrawRoundedCellBorderSide(sb, ToCellSide(border)!, border!.Width.ToPoints(), side, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, ToCellSide(start), ToCellSide(end), artifact);
                 drawnRounded = true;
             }
-            return drawnRounded;
+
+            static PdfCellBorderSide? ToCellSide(PdfPanelBorder? border) => !IsRenderablePanelBorderSide(border) ? null
+                : new PdfCellBorderSide { Color = border!.Color, Width = border.Width, DashStyle = border.DashStyle, LineStyle = border.LineStyle, CenteredPair = true };
         }
 
         bool drawn = false;

@@ -161,7 +161,7 @@ public static partial class WordRtfConverterExtensions {
     private static void CopyWordNumbering(WordDocument source, RtfDocument destination) {
         OfficeXmlNode numbering = source.NumberingNode();
         if (numbering.IsNone) return;
-        IReadOnlyDictionary<int, RtfImage> pictures = ReadWordPictureBullets(source);
+        IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(source);
         foreach (OfficeXmlNode abstractNum in numbering.ModelChildren("abstractNum")) {
             int? id = WordXml.ParseInt32(abstractNum.WAttr("abstractNumId"));
             if (!id.HasValue) continue;
@@ -203,7 +203,7 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    private static RtfListLevel ReadWordListLevel(OfficeXmlNode source, int index, WordDocument word, RtfDocument document, IReadOnlyDictionary<int, RtfImage> pictures) {
+    private static RtfListLevel ReadWordListLevel(OfficeXmlNode source, int index, WordDocument word, RtfDocument document, IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures) {
         string? format = source.ChildVal("numFmt");
         OfficeXmlNode indentation = source.ModelChild("pPr").ModelChild("ind");
         var level = new RtfListLevel(index, format == "bullet" ? RtfListKind.Bullet : RtfListKind.Decimal) {
@@ -218,9 +218,9 @@ public static partial class WordRtfConverterExtensions {
             NoRestart = WordXml.ParseInt32(source.ChildVal("lvlRestart")) == 0 ? true : (bool?)null,
             LegalNumbering = ReadToggle(source.ModelChild("isLgl"))
         };
-        if (WordXml.ParseInt32(source.ChildVal("lvlPicBulletId")) is int pictureId && pictures.TryGetValue(pictureId, out RtfImage? picture)) {
-            level.Picture = picture;
-            level.PictureIndex = pictures.Keys.OrderBy(static key => key).TakeWhile(key => key != pictureId).Count();
+        if (WordXml.ParseInt32(source.ChildVal("lvlPicBulletId")) is int pictureId && pictures.TryGetValue(pictureId, out (RtfImage Picture, int Index) picture)) {
+            level.Picture = picture.Picture;
+            level.PictureIndex = picture.Index;
         }
         OfficeXmlNode marker = source.ModelChild("rPr");
         if (marker.IsNone) return level;

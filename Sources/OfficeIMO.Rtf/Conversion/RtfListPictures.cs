@@ -3,22 +3,36 @@ namespace OfficeIMO.Rtf;
 /// <summary>The distinct bullet pictures of a document, numbered in the order its list levels use them.</summary>
 internal sealed class RtfListPictures {
     private readonly List<RtfImage> _pictures = new List<RtfImage>();
+    private readonly Dictionary<object, int> _numbers = new Dictionary<object, int>();
+    private readonly Dictionary<RtfImage, object> _keys = new Dictionary<RtfImage, object>();
+    private readonly Dictionary<byte[], string> _contents = new Dictionary<byte[], string>();
 
     internal RtfListPictures(IEnumerable<RtfListLevel> levels) {
         foreach (RtfListLevel level in levels) {
-            if (level.Picture != null && IndexOf(level.Picture) < 0) _pictures.Add(level.Picture);
+            if (level.Picture == null || IndexOf(level.Picture) >= 0) continue;
+            _numbers.Add(GetKey(level.Picture), _pictures.Count);
+            _pictures.Add(level.Picture);
         }
     }
 
     internal IReadOnlyList<RtfImage> Pictures => _pictures;
 
     /// <summary>The number of an equal picture, or -1. Copies of a list level carry copies of its picture.</summary>
-    internal int IndexOf(RtfImage picture) => _pictures.FindIndex(item => ReferenceEquals(item, picture) ||
-        item.Format == picture.Format && item.DesiredWidthTwips == picture.DesiredWidthTwips && item.DesiredHeightTwips == picture.DesiredHeightTwips &&
-        item.SourceWidth == picture.SourceWidth && item.SourceHeight == picture.SourceHeight && item.ScaleXPercent == picture.ScaleXPercent && item.ScaleYPercent == picture.ScaleYPercent &&
-        item.CropLeftTwips == picture.CropLeftTwips && item.CropTopTwips == picture.CropTopTwips &&
-        item.CropRightTwips == picture.CropRightTwips && item.CropBottomTwips == picture.CropBottomTwips && item.AltText == picture.AltText &&
-        item.Data.AsSpan().SequenceEqual(picture.Data));
+    internal int IndexOf(RtfImage picture) => _numbers.TryGetValue(GetKey(picture), out int index) ? index : -1;
+
+    // Thousands of levels can carry pictures, so the bytes are read once per array instead of being compared with every other picture.
+    private object GetKey(RtfImage picture) {
+        if (_keys.TryGetValue(picture, out object? key)) return key;
+        byte[] data = picture.Data;
+        if (!_contents.TryGetValue(data, out string? content)) {
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            _contents.Add(data, content = Convert.ToBase64String(hash.ComputeHash(data)));
+        }
+        key = (content, picture.Format, picture.AltText, (picture.DesiredWidthTwips, picture.DesiredHeightTwips, picture.SourceWidth, picture.SourceHeight),
+            (picture.ScaleXPercent, picture.ScaleYPercent), (picture.CropLeftTwips, picture.CropTopTwips, picture.CropRightTwips, picture.CropBottomTwips));
+        _keys.Add(picture, key);
+        return key;
+    }
 
     /// <summary>The size of a bullet picture before and after cropping, or null when its scale or crop leaves nothing to show.</summary>
     internal static RtfImageLayout? ResolveLayout(RtfImage picture) {

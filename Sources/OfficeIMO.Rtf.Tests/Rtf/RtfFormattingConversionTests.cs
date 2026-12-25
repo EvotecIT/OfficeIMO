@@ -312,15 +312,23 @@ public class RtfFormattingConversionTests {
 {\list{\listlevel\levelnfc23\levelstartat1\levelpicture0{\leveltext\'01\u8226 ?;}{\levelnumbers;}\fi-360\li720}\listid1}}
 {\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\pard\ls1\ilvl0\fi-360\li720\fs24 Item\par}");
 
-        RtfDocument cropped = Create(@"\piccropl120");
+        RtfDocument cropped = Create(@"\piccropl120\piccropr-60");
         using WordDocument word = cropped.ToWord();
         foreach (RtfDocument returned in new[] {
             RtfDocument.Parse(word.ToRtf().ToRtf()),
             HtmlConversionDocument.Parse(cropped.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile())).ToRtf()
         }) {
             RtfImage picture = returned.ListDefinitions.SelectMany(definition => definition.Levels).Single(level => level.Picture != null).Picture!;
-            Assert.Equal((12D, 6D), (Math.Round(picture.DesiredWidth!.Value.ToPoints(), 1), Math.Round(picture.CropLeft!.Value.ToPoints(), 1)));
+            Assert.Equal((12D, 6D, -3D), (Math.Round(picture.DesiredWidth!.Value.ToPoints(), 1), Math.Round(picture.CropLeft!.Value.ToPoints(), 1), Math.Round(picture.CropRight!.Value.ToPoints(), 1)));
         }
+
+        // A damaged crop that leaves next to nothing would ask for an endless picture.
+        WordPartXml.EditNumbering(word, numbering => {
+            var data = numbering.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Single();
+            data.CropLeft = "0.9999999999999999";
+            data.CropRight = null;
+        });
+        Assert.Contains(word.ConvertToRtfWithEvidence().Report.NativeDiagnostics, item => item.Code == "WordRtfPictureBulletsFlattened");
 
         RtfDocument unusable = Create(@"\piccropl240");
         RtfConversionResult<WordDocument> converted = unusable.ConvertToWordWithEvidence();
@@ -328,6 +336,50 @@ public class RtfFormattingConversionTests {
         Assert.Contains(converted.Report.NativeDiagnostics, item => item.Code == "RtfWordPictureBulletsFlattened");
         Assert.DoesNotContain("<img", unusable.ToHtml(), StringComparison.Ordinal);
         Assert.Contains("Item", PdfCore.PdfReadDocument.Open(unusable.ToPdf().ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PictureBulletsThatRepeatALargePictureStayWithinATotalSize() {
+        var noise = new byte[1024 * 1024 * 4];
+        new Random(1).NextBytes(noise);
+        RtfDocument source = RtfDocument.Create();
+        for (int list = 1; list <= 3; list++) {
+            RtfListDefinition definition = source.AddListDefinition(list);
+            for (int level = 0; level < 9; level++) definition.AddLevel(RtfListKind.Bullet).Text = "\u2022";
+        }
+        source.ListDefinitions[0].Levels[0].Picture = new RtfImage(OfficeImageFormat.Png, OfficeIMO.Drawing.OfficePngWriter.EncodeRgba(1024, 1024, noise)) {
+            DesiredWidth = OfficeLength.Points(12), DesiredHeight = OfficeLength.Points(12)
+        };
+        using WordDocument word = source.ToWord();
+        WordPartXml.EditNumbering(word, numbering => {
+            var bullet = numbering.Elements<W.NumberingPictureBullet>().Single();
+            int id = 0;
+            foreach (W.Level level in numbering.Descendants<W.Level>()) {
+                if (id > 0) {
+                    var copy = (W.NumberingPictureBullet)bullet.CloneNode(true);
+                    copy.NumberingPictureBulletId = id;
+                    copy.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single().Style = "width:" + (12 + id) + "pt;height:12pt";
+                    numbering.InsertAfter(copy, numbering.Elements<W.NumberingPictureBullet>().Last());
+                }
+                level.RemoveAllChildren<W.LevelPictureBulletId>();
+                level.AddChild(new W.LevelPictureBulletId { Val = id++ }, true);
+            }
+        });
+
+        RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
+
+        RtfImage[] pictures = result.Value.ListDefinitions.SelectMany(definition => definition.Levels).Select(level => level.Picture).OfType<RtfImage>().ToArray();
+        Assert.InRange(pictures.Sum(picture => picture.Length), 32L * 1024 * 1024, 64L * 1024 * 1024);
+        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == "WordRtfPictureBulletsFlattened" && item.Count == 27 - pictures.Length);
+    }
+
+    [Fact]
+    public void AListPictureInANestedLayoutKeepsItsMarker() {
+        string picture = BitConverter.ToString(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")).Replace("-", string.Empty);
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}{\*\listtable{\list{\listlevel\levelnfc0\levelstartat7{\leveltext\'02\'00.;}{\levelnumbers\'01;}\fi-360\li720}\listid1}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\trowd\cellx3000\intbl\cbpat1\ls1\ilvl0{\pict\pngblip\picwgoal600\pichgoal600 " + picture + @"}\cell\row\pard\par}");
+
+        Assert.Contains("7.", PdfCore.PdfReadDocument.Open(document.ToPdf().ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
     }
 
     [Theory]

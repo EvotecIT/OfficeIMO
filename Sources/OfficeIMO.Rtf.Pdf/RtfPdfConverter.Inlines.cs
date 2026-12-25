@@ -408,8 +408,8 @@ internal static partial class RtfPdfConverter {
     }
 
     private static PdfCore.PdfTextRun? CreateMarkerPicture(RtfListLevel level, RtfRun format, RtfPdfExportOptions options, PdfRenderState state) {
-        if (!TryGetRenderableImage(level.Picture!, options, "Paragraph/List/Picture", out byte[] bytes)) return null;
-        if (RtfListPictures.ResolveLayout(level.Picture!) is not { } layout) return null;
+        if (RtfListPictures.ResolveLayout(level.Picture!) is not { } layout ||
+            !TryGetRenderableImage(level.Picture!, options, "Paragraph/List/Picture", out byte[] bytes, layout)) return null;
         (double width, double height) = RtfListPictures.GetSize(level, layout, (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints());
         return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(level.Picture!, layout), baselineOffset: OfficeLength.Zero));
     }

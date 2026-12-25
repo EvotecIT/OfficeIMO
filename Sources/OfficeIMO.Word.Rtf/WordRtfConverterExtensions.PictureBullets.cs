@@ -6,36 +6,65 @@ public static partial class WordRtfConverterExtensions {
     // Far more than a picture beside a line of text needs, and small enough that a crafted document cannot exhaust memory.
     private const long MaxPictureBulletBytes = 16L * 1024 * 1024;
 
-    /// <summary>The bullet pictures of the numbering part that RTF can store, by their Word number.</summary>
-    private static IReadOnlyDictionary<int, RtfImage> ReadWordPictureBullets(WordDocument document) {
+    // For all bullets together. Bullets of one picture count separately, since RTF stores the picture again for each size.
+    private const long MaxPictureBulletTotalBytes = 64L * 1024 * 1024;
+
+    // The largest picture size that RTF readers accept, 32767 twips.
+    private const double MaxPictureBulletPoints = 32767D / 20D;
+
+    /// <summary>The bullet pictures of the numbering part that RTF can store and their positions, by their Word number.</summary>
+    private static IReadOnlyDictionary<int, (RtfImage Picture, int Index)> ReadWordPictureBullets(WordDocument document) {
         var pictures = new Dictionary<int, RtfImage>();
+        var payloads = new Dictionary<string, (OfficeImageFormat Format, byte[] Data)?>(StringComparer.Ordinal);
+        long remaining = MaxPictureBulletTotalBytes;
         foreach (OfficeXmlNode bullet in document.NumberingNode().ModelChildren("numPicBullet")) {
             if (WordXml.ParseInt32(bullet.WAttr("numPicBulletId")) is not int id || pictures.ContainsKey(id)) continue;
             OfficeXmlNode shape = bullet.DescendantElements().FirstOrDefault(static node => node.Is(WordXml.V, "shape"));
             OfficeXmlNode data = shape.Exists ? shape.Child(WordXml.V, "imagedata") : default;
             string? relationship = data.Exists ? data.Attribute(WordXml.R, "id") : null;
-            if (relationship == null || document.ReadNumberingImage(relationship, MaxPictureBulletBytes, out string? fileName) is not { Length: > 0 } bytes ||
-                !TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] payload, out _, out _)) continue;
-            var picture = new RtfImage(format, payload);
+            if (relationship == null || ReadPayload(relationship) is not { } payload || payload.Data.LongLength > remaining) continue;
+            remaining -= payload.Data.LongLength;
+            var picture = new RtfImage(payload.Format, payload.Data);
             string? style = shape.Attribute("style");
-            if (ReadCrop("cropleft", "cropright") is { } across) (picture.DesiredWidth, picture.CropLeft, picture.CropRight) = Uncrop("width", across);
-            if (ReadCrop("croptop", "cropbottom") is { } down) (picture.DesiredHeight, picture.CropTop, picture.CropBottom) = Uncrop("height", down);
+            if (!TryUncrop("width", "cropleft", "cropright", out (OfficeLength? Whole, OfficeLength? Near, OfficeLength? Far) across) ||
+                !TryUncrop("height", "croptop", "cropbottom", out (OfficeLength? Whole, OfficeLength? Near, OfficeLength? Far) down)) continue;
+            (picture.DesiredWidth, picture.CropLeft, picture.CropRight) = across;
+            (picture.DesiredHeight, picture.CropTop, picture.CropBottom) = down;
             pictures.Add(id, picture);
 
-            (double Near, double Far)? ReadCrop(string near, string far) =>
-                WordImageOptimizationInventory.TryVmlCrop(data, near, out double first) && WordImageOptimizationInventory.TryVmlCrop(data, far, out double second) &&
-                first + second < 1D ? (first, second) : (0D, 0D);
+            // The shape has the visible size, while RTF states the whole picture and what is cut off, or added by a negative crop.
+            bool TryUncrop(string name, string near, string far, out (OfficeLength? Whole, OfficeLength? Near, OfficeLength? Far) size) {
+                size = default;
+                if (WordVmlImageGeometry.ReadDimension(style, name) is not { } pixels || pixels <= 0D) return true;
+                double first = ReadVmlCrop(data, near), second = ReadVmlCrop(data, far);
+                double whole = pixels * 0.75D / (1D - first - second);
+                if (!(whole > 0D && whole <= MaxPictureBulletPoints && Math.Abs(whole * first) <= MaxPictureBulletPoints && Math.Abs(whole * second) <= MaxPictureBulletPoints)) return false;
+                size = (OfficeLength.Points(whole), Cut(first), Cut(second));
+                return true;
 
-            // The shape has the visible size, while RTF states the whole picture and what is cut off.
-            (OfficeLength?, OfficeLength?, OfficeLength?) Uncrop(string name, (double Near, double Far) crop) {
-                if (WordVmlImageGeometry.ReadDimension(style, name) is not { } pixels || pixels <= 0D) return default;
-                double whole = pixels * 0.75D / (1D - crop.Near - crop.Far);
-                return (OfficeLength.Points(whole), Cut(crop.Near), Cut(crop.Far));
-
-                OfficeLength? Cut(double share) => share > 0D ? OfficeLength.Points(whole * share) : null;
+                OfficeLength? Cut(double share) => share != 0D ? OfficeLength.Points(whole * share) : null;
             }
         }
-        return pictures;
+        return pictures.OrderBy(static item => item.Key).Select(static (item, index) => (item.Key, item.Value, Index: index))
+            .ToDictionary(static item => item.Key, static item => (item.Value, item.Index));
+
+        (OfficeImageFormat Format, byte[] Data)? ReadPayload(string relationship) {
+            if (payloads.TryGetValue(relationship, out (OfficeImageFormat, byte[])? known)) return known;
+            if (remaining <= 0L) return null;
+            byte[]? bytes = document.ReadNumberingImage(relationship, MaxPictureBulletBytes, out string? fileName);
+            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _)) known = (format, data);
+            else if (fileName != null) remaining -= bytes?.LongLength ?? MaxPictureBulletBytes; // Reading an unusable picture costs as much.
+            payloads.Add(relationship, known);
+            return known;
+        }
+    }
+
+    /// <summary>A VML crop: a share of the picture, or 65536ths of it with the suffix f.</summary>
+    private static double ReadVmlCrop(OfficeXmlNode data, string name) {
+        string text = data.Attribute(name)?.Trim() ?? string.Empty;
+        bool fixedPoint = text.EndsWith("f", StringComparison.OrdinalIgnoreCase);
+        if (fixedPoint) text = text.Substring(0, text.Length - 1);
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? fixedPoint ? value / 65536D : value : 0D;
     }
 
     private static bool TryGetWordPictureBullet(RtfImage picture, out byte[] payload, out string fileName, out RtfImageLayout? layout) {
