@@ -144,6 +144,19 @@ public partial class Word {
         Assert.Equal(row.Length == 0 ? 12D : 50D, TableRuleY(pdf, "UPPER") - TableRuleY(pdf, "LOWER"), 1);
     }
 
+    [Fact]
+    public void SaveAsPdf_CellWithOnlyAHiddenTableTakesNoLine() {
+        double Advance(string content) {
+            using var pdf = OpenTableRulePdf(TableRuleTable("", new[] { 4000 }, TableRuleRow("", TableRuleCell(4000, TableRuleParagraph("ABOVE"))),
+                TableRuleRow("", TableRuleCell(4000, content + TableRuleParagraph(""), content.Length == 0 ? "" : "<w:hideMark/>")), TableRuleRow("", TableRuleCell(4000, TableRuleParagraph("BELOW")))));
+            return TableRuleY(pdf, "ABOVE") - TableRuleY(pdf, "BELOW");
+        }
+
+        string hidden = TableRuleTable("", new[] { 2000 }, TableRuleRow("<w:hidden/>", TableRuleCell(2000,
+            "<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r></w:p>")));
+        Assert.Equal(12D, Advance("") - Advance(hidden), 1);
+    }
+
     private static string TableRuleParagraph(string text) =>
         "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/></w:pPr>" + (text.Length == 0 ? "" : "<w:r><w:t>" + text + "</w:t></w:r>") + "</w:p>";
 

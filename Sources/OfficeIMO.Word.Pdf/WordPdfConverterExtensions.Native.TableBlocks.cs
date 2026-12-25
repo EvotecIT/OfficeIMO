@@ -122,9 +122,9 @@ namespace OfficeIMO.Word.Pdf {
                         noWrap: usesAutoFitLayout && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText,
                         textRotation: GetNativeCellTextRotation(cell.TextDirection),
                         blocks: cellText.Blocks) {
-                        SuppressEmptyLine = cellText.Runs.Count == 0 && cellText.Paragraphs.Count <= 1 &&
-                            cellText.Blocks == null &&
-                            HasNativeHiddenCellMark(cell),
+                        // The end of a cell takes no line below a nested table, also when that table is hidden.
+                        SuppressEmptyLine = cellText.Blocks != null ? cellText.Blocks.Count == 0 && IsNativeContainedFlowCell(cell)
+                            : cellText.Runs.Count == 0 && cellText.Paragraphs.Count <= 1 && HasNativeHiddenCellMark(cell),
                         OrientedRowTextHeight = GetNativeOrientedCellMarkHeight(cell, cellText.Runs, embeddedContent,
                             nativeDefaults, cellStyleDefaults, nativeFontMap)
                     });
