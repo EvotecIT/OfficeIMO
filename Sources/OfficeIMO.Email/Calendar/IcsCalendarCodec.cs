@@ -81,8 +81,10 @@ internal static partial class IcsCalendarCodec {
                 });
             return !result.Report.IsLossless;
         }
+        // The date of an all-day appointment is midnight in its own time zone. The stored UTC time can be on another day.
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
-            !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
+            !string.IsNullOrWhiteSpace(appointment.RecurrencePattern) || appointment.TimeZoneStructure != null ||
+            (appointment.StartTimeZone != null || appointment.StartTimeZoneDefinition != null) && appointment.Start is { } start && start.TimeOfDay != TimeSpan.Zero;
     }
 
     internal static bool HasOpaqueTaskState(OutlookTask task) {

@@ -37,7 +37,10 @@ internal static class MsgProjection {
                 state,
                 string.Concat(location, "/rtf-html"));
         }
-        if (document.Body.Html != null) document.Body.HtmlContentLocation = mapi.GetValueOrDefault(MsgWriter.BodyContentLocation);
+        if (document.Body.Html != null) {
+            document.Body.HtmlContentLocation = mapi.GetValueOrDefault(MsgWriter.BodyContentLocation) ??
+                mapi.GetValueOrDefault(MsgWriter.FormerBodyContentLocation);
+        }
 
         document.From = MsgAddressProjection.ReadAddress(
             properties, MapiKnownProperties.PidTag.SentRepresentingName,

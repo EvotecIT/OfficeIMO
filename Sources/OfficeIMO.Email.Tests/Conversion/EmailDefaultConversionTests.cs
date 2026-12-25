@@ -222,6 +222,47 @@ public sealed class EmailDefaultConversionTests {
         Assert.Equal(new[] { EmailRecipientKind.To, EmailRecipientKind.Cc }, written.Recipients.Select(recipient => recipient.Kind));
     }
 
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(false, 12, true)]
+    [InlineData(false, 0, false)]
+    public void An_all_day_appointment_whose_date_depends_on_its_time_zone_is_not_written_as_a_date(bool legacy, int hour, bool blocked) {
+        var appointment = new OutlookAppointment {
+            IsAllDay = true, Start = new DateTimeOffset(2026, 7, 14, hour, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 7, 15, hour, 0, 0, TimeSpan.Zero)
+        };
+        if (legacy) {
+            appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = new OutlookTimeZoneRule { BiasMinutes = -720 } };
+            appointment.TimeZoneStructure = OutlookTimeZoneBinary.EncodeStructure(appointment.LegacyTimeZone);
+        } else {
+            appointment.StartTimeZone = new OutlookTimeZoneDefinition { KeyName = "New Zealand Standard Time" };
+        }
+        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment).Subject("Holiday").Appointment(appointment);
+
+        Exception? stopped = Record.Exception(() => EmailPortableContentExport.ToCalendar(source));
+
+        Assert.Equal(blocked ? typeof(OfficeConversionException) : null, stopped?.GetType());
+    }
+
+    [Fact]
+    public void The_place_of_an_HTML_body_is_read_from_the_property_that_earlier_builds_used() {
+        EmailDocument source = Message();
+        source.Body.Html = "<img src=\"logo.png\">";
+        source.Body.HtmlContentLocation = "https://example.test/a/";
+        var msg = new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg };
+        // The identifier is in the property table and in the name of the value stream.
+        string file = Encoding.GetEncoding(28591).GetString(source.ToBytes(msg)).Replace("\u001F\0\u0014\u0010", "\u001F\0\u0014\u0030")
+            .Replace("1\0" + "0\0" + "1\0" + "4\0" + "0\0" + "0\0" + "1\0F", "3\0" + "0\0" + "1\0" + "4\0" + "0\0" + "0\0" + "1\0F");
+        EmailDocument read = EmailDocument.Load(Encoding.GetEncoding(28591).GetBytes(file));
+        Assert.Contains(read.MapiProperties, property => property.PropertyId == 0x3014);
+
+        Assert.Equal("https://example.test/a/", read.Body.HtmlContentLocation);
+        read.Body.HtmlContentLocation = "https://example.test/b/";
+        EmailDocument again = EmailDocument.Load(read.ToBytes(msg));
+
+        Assert.Equal("https://example.test/b/", again.Body.HtmlContentLocation);
+        Assert.DoesNotContain(again.MapiProperties, property => property.PropertyId == 0x3014);
+    }
+
     private static EmailDocument Appointment() => EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment)
         .Subject("Plans").Appointment(new OutlookAppointment {
             Start = new DateTimeOffset(2026, 12, 24, 9, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero)

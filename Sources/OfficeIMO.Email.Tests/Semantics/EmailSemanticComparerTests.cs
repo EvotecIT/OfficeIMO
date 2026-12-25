@@ -16,6 +16,8 @@ public sealed class EmailSemanticComparerTests {
         var options = new EmailSemanticComparisonOptions { Profile = EmailSemanticComparisonProfile.Deduplication };
 
         Assert.Empty(EmailSemanticComparer.Compare(eml, msg, options).Differences);
+        // PidTagBodyContentLocation
+        Assert.Equal("https://example.test/a/", Assert.Single(msg.MapiProperties, property => property.PropertyId == 0x1014).Value);
         msg.Body.HtmlContentLocation = "https://example.test/b/";
         Assert.False(EmailSemanticComparer.Compare(eml, msg, options).IsMatch);
         msg.Body.HtmlContentLocation = eml.Body.HtmlContentLocation;

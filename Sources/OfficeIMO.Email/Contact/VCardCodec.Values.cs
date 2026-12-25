@@ -71,12 +71,57 @@ internal static partial class VCardCodec {
             mailing.HasSameLocation(contact.OtherAddress) ? "OTHER" : null;
     }
 
-    /// <summary>Restores the mailing address from the address it repeats. Without the reference the first work address is used.</summary>
-    private static OutlookPostalAddress? GetMailingAddress(IEnumerable<VCardProperty> properties, OutlookContact contact) =>
+    /// <summary>Returns the address that the mailing address repeats. Without the reference the first work address is used.</summary>
+    private static VCardAddressSlot? GetMailingSlot(IEnumerable<VCardProperty> properties) =>
         GetValue(properties, MailingAddressProperty)?.Trim().ToUpperInvariant() switch {
-            "WORK" => contact.WorkAddress,
-            "HOME" => contact.HomeAddress,
-            "OTHER" => contact.OtherAddress,
+            "WORK" => VCardAddressSlot.Work,
+            "HOME" => VCardAddressSlot.Home,
+            "OTHER" => VCardAddressSlot.Other,
             _ => null
         };
+
+    private static OutlookPostalAddress GetAddress(OutlookContact contact, VCardAddressSlot slot) => slot switch {
+        VCardAddressSlot.Home => contact.HomeAddress,
+        VCardAddressSlot.Business => contact.BusinessAddress,
+        VCardAddressSlot.Work => contact.WorkAddress,
+        _ => contact.OtherAddress
+    };
+
+    /// <summary>
+    /// Says which address of the contact every ADR and LABEL fills. Reading the card and reporting what does not fit both
+    /// use this, so an address that replaces another one is always reported.
+    /// </summary>
+    private static List<KeyValuePair<VCardProperty, VCardAddressSlot>> AssignAddresses(IReadOnlyList<VCardProperty> properties) {
+        var assigned = new List<KeyValuePair<VCardProperty, VCardAddressSlot>>();
+        // With a reference to the mailing address, a work address is always the work address itself.
+        VCardAddressSlot firstWork = GetMailingSlot(properties) == null ? VCardAddressSlot.Business : VCardAddressSlot.Work;
+        // A single label for two work addresses belongs to the address before it.
+        bool labelFollowsAddress = properties.Count(property => property.Name == "LABEL" && IsWork(property)) == 1;
+        VCardAddressSlot nextAddress = firstWork, nextLabel = firstWork;
+        foreach (VCardProperty property in properties) {
+            if (property.Name is not ("ADR" or "LABEL")) continue;
+            VCardAddressSlot slot = ContainsType(GetTypes(property), "HOME") ? VCardAddressSlot.Home : VCardAddressSlot.Other;
+            if (IsWork(property)) {
+                if (property.Name == "ADR") {
+                    slot = nextAddress;
+                    if (labelFollowsAddress) nextLabel = slot;
+                    nextAddress = VCardAddressSlot.Work;
+                } else {
+                    slot = nextLabel;
+                    nextLabel = VCardAddressSlot.Work;
+                }
+            }
+            assigned.Add(new KeyValuePair<VCardProperty, VCardAddressSlot>(property, slot));
+        }
+        return assigned;
+
+        static bool IsWork(VCardProperty property) => !ContainsType(GetTypes(property), "HOME") && ContainsType(GetTypes(property), "WORK");
+    }
+
+    private enum VCardAddressSlot {
+        Home,
+        Business,
+        Work,
+        Other
+    }
 }

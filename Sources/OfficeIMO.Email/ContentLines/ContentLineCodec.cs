@@ -182,21 +182,16 @@ internal static class ContentLineCodec {
         currentIsQuotedPrintable = delimiter > 0 &&
             IsQuotedPrintableHeader(line.Substring(0, delimiter));
         if (currentIsQuotedPrintable == true) {
-            int writeIndex = 0;
-            int deferredIndex = 0;
-            for (int readIndex = 0; readIndex < current.Length; readIndex++) {
-                if (deferredIndex < deferredSoftBreaks.Count &&
-                    readIndex == deferredSoftBreaks[deferredIndex]) {
-                    deferredIndex++;
-                    if (readIndex > delimiter) {
-                        currentBytes--;
-                        continue;
-                    }
-                }
-                if (writeIndex != readIndex) current[writeIndex] = current[readIndex];
-                writeIndex++;
+            // A builder looks every index up in its blocks, so a long line is copied in parts instead.
+            current.Clear();
+            int start = 0;
+            foreach (int softBreak in deferredSoftBreaks) {
+                if (softBreak <= delimiter) continue;
+                current.Append(line, start, softBreak - start);
+                start = softBreak + 1;
+                currentBytes--;
             }
-            current.Length = writeIndex;
+            current.Append(line, start, line.Length - start);
         }
         deferredSoftBreaks.Clear();
     }

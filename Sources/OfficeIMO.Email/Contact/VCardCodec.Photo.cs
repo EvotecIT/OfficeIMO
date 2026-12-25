@@ -11,6 +11,15 @@ internal static partial class VCardCodec {
             : document.Attachments.FirstOrDefault(attachment => attachment.IsContactPhoto && attachment.EmbeddedDocument == null &&
                 (attachment.Content is { Length: > 0 } || attachment.ContentSource != null || EmailAttachmentStreamScope.HasStagedContent(attachment)));
 
+    /// <summary>
+    /// Returns the contact picture that the written card holds. A source card that is written as it is has only the picture
+    /// that was read from it, and the contact can have its picture next to the card.
+    /// </summary>
+    internal static EmailAttachment? FindPhotoInCard(EmailDocument document, bool sourceReused) =>
+        FindPhoto(document) is not { } photo ? null
+            : sourceReused ? document.Attachments.FirstOrDefault(attachment => attachment.IsContactPhoto && attachment.IsReadFromVCard)
+            : photo;
+
     private static void WritePhoto(EmailContentLineOutput output, EmailDocument document, long maxOutputBytes,
         CancellationToken cancellationToken) {
         EmailAttachment? photo = FindPhoto(document);
@@ -41,7 +50,8 @@ internal static partial class VCardCodec {
             ContentType = subtype == null ? "application/octet-stream" : "image/" + subtype,
             Content = content,
             Length = content.LongLength,
-            IsContactPhoto = true
+            IsContactPhoto = true,
+            IsReadFromVCard = true
         });
         document.Contact!.HasPicture = true;
         return true;

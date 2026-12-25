@@ -20,8 +20,7 @@ internal sealed class SemanticPartProperties {
             projected = document.OutlookItemKind switch {
                 OutlookItemKind.Appointment or OutlookItemKind.Task => IcsCalendarCodec.TryProject(
                     Encoding.UTF8.GetString(IcsCalendarCodec.Create(document, maxOutputBytes)), copy, diagnostics, "calendar"),
-                OutlookItemKind.Contact when document.Contact != null => VCardCodec.TryProject(
-                    Encoding.UTF8.GetString(VCardCodec.CreateWithoutPhoto(document, maxOutputBytes)), copy, diagnostics, "contact"),
+                OutlookItemKind.Contact when document.Contact != null => ReadCard(VCardCodec.CreateWithoutPhoto(document, maxOutputBytes)),
                 _ => false
             };
         } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or NotSupportedException) {
@@ -31,6 +30,9 @@ internal sealed class SemanticPartProperties {
         return projected
             ? new SemanticPartProperties(MsgWriter.CreateMessageProperties(copy, diagnostics, "semantic-content").Properties)
             : Empty;
+
+        bool ReadCard(byte[] card) => VCardCodec.TryProject(Encoding.UTF8.GetString(card), copy, diagnostics, "contact",
+            ContentLineLoadOptions.ForOwnOutput(card));
     }
 
     internal bool Holds(MapiProperty source) => _properties.Any(property =>

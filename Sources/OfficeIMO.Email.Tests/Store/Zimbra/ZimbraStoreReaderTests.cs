@@ -418,6 +418,30 @@ public sealed class ZimbraStoreReaderTests {
             .Select(reference => session.ReadItem(reference).Document.ReceivedDate!.Value.ToUnixTimeSeconds()));
     }
 
+    [Fact]
+    public void AContactPictureNextToItsCardIsKeptInAnEmlFile() {
+        byte[] photo = { 0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4 };
+        byte[] mime = Encoding.ASCII.GetBytes("MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/vcard\r\n\r\n" +
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann\r\nEND:VCARD\r\n--b\r\nContent-Type: image/jpeg\r\n" +
+            "Content-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=me.jpg\r\n\r\n" + System.Convert.ToBase64String(photo) + "\r\n--b--\r\n");
+        string ann = ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+            ["fld"] = new Dictionary<string, object> { ["firstName"] = "Ann" },
+            ["att"] = new object[] {
+                new Dictionary<string, object> { ["name"] = "ann.vcf", ["part"] = "1", ["field"] = "card" },
+                new Dictionary<string, object> { ["name"] = "me.jpg", ["part"] = "2", ["field"] = "image" }
+            }
+        });
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(new ZimbraExportBuilder().Item(6, 270, "Contacts/Ann", mime, encoded: ann).ToTgz()), "contacts.tgz");
+        EmailDocument contact = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+        Assert.Single(contact.Attachments, attachment => attachment.IsContactPhoto);
+
+        EmailDocument written = EmailDocument.Load(contact.ToBytes());
+        EmailPortableContentExportResult<VCardDocument> card = EmailPortableContentExport.ToVCard(contact);
+
+        Assert.Equal(photo, Assert.Single(written.Attachments, attachment => attachment.ContentType == "image/jpeg").Content);
+        Assert.Equal(card.Document.Cards[0].GetFirstProperty("PHOTO") == null, card.Diagnostics.Any(diagnostic => diagnostic.Location == "contact/photo"));
+    }
+
     [Theory]
     [InlineData("contact")]
     [InlineData("card file")]
