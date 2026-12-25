@@ -313,7 +313,9 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode properties = paragraph.WChild("pPr");
                 OfficeXmlNode cell = paragraph.Parent.IsW("tc") && PreviousContent(paragraph) is { } before && (before.IsNone || before.IsW("tcPr")) ? paragraph.Parent : default;
                 bool first = properties.WChild("pPrChange").Exists || cell.Parent.WChild("trPr").WChild("trPrChange").Exists;
-                bool last = properties.WChild("rPr").Elements().Any(change => IsNativeContentRevision(change) || change.IsW("rPrChange"));
+                // The end of a cell can't be inserted or deleted without its row, so its last paragraph keeps the mark.
+                bool endsCell = paragraph.Parent.IsW("tc") && !paragraph.ElementsAfter().Any(next => next.IsW("p") || next.IsW("tbl") || next.IsW("sdt"));
+                bool last = properties.WChild("rPr").Elements().Any(change => !endsCell && IsNativeContentRevision(change) || change.IsW("rPrChange"));
                 last |= MarkRevisedLineEndSpaces(document, paragraph);
                 if (!first && !last) {
                     _hasRevisions |= IsInRevisedRow(paragraph) || paragraph.DescendantElements().Any(change => change.IsW("rPrChange"));

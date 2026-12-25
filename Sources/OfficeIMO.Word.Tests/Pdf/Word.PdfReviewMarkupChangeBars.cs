@@ -201,6 +201,18 @@ public partial class Word {
         Assert.Equal(alone.Bottom - 7.2D, beside.Bottom, 0.05D);
     }
 
+    // The end of a cell can't be inserted without the cell, so only the empty line above it is a change.
+    [Fact]
+    public void SaveAsPdf_ChangeBarStandsBesideAnInsertedEmptyLineOfACellButNotItsEnd() {
+        const string mark = "<w:pPr><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" + BalloonParagraph(BalloonRun("One")) + "<w:p>" + mark + "</w:p>" +
+            "<w:p>" + mark + BalloonRun("Three") + "</w:p></w:tc></w:tr></w:tbl>" + BalloonParagraph());
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        PdfRectangle bar = Assert.Single(ChangeBars(pdf.GetPage(1)));
+        Assert.True(bar.Top < BalloonBaseline(pdf, "One") && bar.Bottom > BalloonBaseline(pdf, "Three"));
+    }
+
     [Fact]
     public void SaveAsPdf_TrackedEmptyParagraphKeepsItsPlaceBesideATable() {
         PdfPigDocument Render(bool tracked) {
