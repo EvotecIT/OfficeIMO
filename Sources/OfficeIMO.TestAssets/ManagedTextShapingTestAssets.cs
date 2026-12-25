@@ -92,7 +92,8 @@ internal static partial class ManagedTextShapingTestAssets {
         CreateFontFromCmap(CreateFormat12Cmap(new[] { (int)'A' }), inkedNotdef: true);
 
     internal static byte[] CreateFontWithKerning(int leftScalar, int rightScalar, short adjustment, bool includeSpace = false, bool reciprocal = false) {
-        if (leftScalar == rightScalar) throw new ArgumentException("Kerning test scalars must be distinct.", nameof(rightScalar));
+        if (leftScalar == rightScalar)
+            return CreateFontFromCmap(CreateFormat12Cmap(leftScalar, 1, 32, 2), glyphCount: 3, kern: CreateKernTable(1, 1, adjustment));
         return CreateFontFromCmap(
             CreateFormat12Cmap(leftScalar, 1, rightScalar, 2, includeSpace ? 32 : null, 3),
             glyphCount: includeSpace ? 4 : 3,

@@ -60,6 +60,23 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal("-2 -109", Adjustments(content => content.ShowText(Glyphs(" ", 500), 12D).TextMatrix(72D + 6D + 1.3D, 400D).ShowText(Glyphs("0", 500), 12D)));
         }
 
+        // Imported leaders stand at whole multiples of the dot's own advance, which kerning between two dots doesn't change. The text behind them stays clear.
+        [Fact]
+        public void ImportedTabLeaderIsNotKerned() {
+            var options = new PdfCreateOptions { UseFontUnitTextLayout = true };
+            var style = new PdfParagraphStyle();
+            style.AddTabStop(OfficeLength.Points(200D), leader: PdfTabLeaderStyle.Dots);
+            options.FontFamily(new PdfEmbeddedFontFamily("Dots", ManagedTextShapingTestAssets.CreateFontWithKerning('.', '.', 300)));
+            byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(new[] {
+                PdfTextRun.Tab(PdfTabLeaderStyle.Dots).WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1)), PdfTextRun.Create(".") }),
+                style: style).ToBytes();
+            using var pdf = PdfPigDocument.Open(bytes);
+            double[] dots = pdf.GetPage(1).Letters.Select(letter => letter.StartBaseLine.X).ToArray();
+            double advance = dots[1] - dots[0];
+            Assert.All(Enumerable.Range(0, dots.Length - 1), index => Assert.Equal(Math.Round(dots[index] / advance) * advance, dots[index], 1));
+            Assert.InRange(dots[dots.Length - 1] - dots[dots.Length - 2], advance - .01D, 2D * advance);
+        }
+
         // The glyph that goes backwards is not on the grid, so the text after it moves by the exact distance and not by the space's whole steps.
         [Fact]
         public void TextBehindTheGridDoesNotMoveByTheWholeStepsOfAnEarlierSpace() {
