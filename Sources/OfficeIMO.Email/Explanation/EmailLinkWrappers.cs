@@ -36,7 +36,8 @@ internal static class EmailLinkWrappers {
         return link;
     }
 
-    // "wraps" is true for a link of a service that rewrites links, as opposed to another page of its host.
+    // "wraps" is true for a link of a service that rewrites links, as opposed to another page of its host. A link is decoded
+    // only when it has the form the service writes; anything in doubt stays undecoded.
     private static string? ReadDestination(string value, EmailLinkTarget link, out bool wraps) {
         wraps = false;
         // Only the service's own host names count, so another host cannot pose as a wrapper and hide where it leads.
@@ -48,41 +49,62 @@ internal static class EmailLinkWrappers {
         // A link without a scheme starts at its slashes; a colon further on belongs to the destination.
         int start = EmailLinkTarget.StartsWithHost(value) ? 0 : value.IndexOf(':') + 1;
         while (start < value.Length && value[start] is '/' or '\\') start++;
-        while (start < value.Length && value[start] is not ('/' or '\\' or '?' or '#')) start++;
-        string rest = value.Substring(start);
-        wraps = safeLinks ? ReadRawParameter(rest, "url") != null
-            : rest.Length > 3 && rest[0] == '/' && rest[1] == 'v' && char.IsDigit(rest[2]) && rest[3] == '/';
-        if (safeLinks) return ReadParameter(rest, "url");
+        int end = start;
+        while (end < value.Length && value[end] is not ('/' or '\\' or '?' or '#')) end++;
+        string authority = value.Substring(start, end - start);
+        string rest = value.Substring(end);
+        if (safeLinks) {
+            wraps = rest.Trim('/').Length > 0;
+        } else {
+            string path = rest.Replace('\\', '/');
+            wraps = path.Length > 3 && path[0] == '/' && path[1] == 'v' && char.IsDigit(path[2]) && path[3] == '/';
+        }
+        // The services write no port, user or encoded host, and no backslashes, which browsers rewrite.
+        if (authority.IndexOfAny(new[] { ':', '@', '%' }) >= 0 || value.IndexOf('\\') >= 0) return null;
 
+        if (safeLinks) {
+            // The address is "/", or "/ap/..." for links opened from Office documents and Teams.
+            return ReadParameter(rest, "url", path => path is "" or "/" || path.StartsWith("/ap/", StringComparison.Ordinal) && !HasDotSegment(path));
+        }
         if (rest.StartsWith("/v3/__", StringComparison.Ordinal)) {
-            int end = rest.LastIndexOf("__;", StringComparison.Ordinal);
-            if (end < 6) return null;
-            string destination = rest.Substring(6, end - 6);
+            int close = rest.LastIndexOf("__;", StringComparison.Ordinal);
+            if (close < 6) return null;
+            string destination = rest.Substring(6, close - 6);
+            // The service writes "#" as "*", so a "#" here starts a fragment that the service never receives.
+            int query = destination.IndexOf('?');
+            if (destination.IndexOf('#') >= 0 || HasDotSegment(query < 0 ? destination : destination.Substring(0, query))) return null;
             // "*" stands for characters that are kept apart. In a host name that would leave the destination unknown.
             EmailLinkTarget? target = EmailLinkTarget.Parse(destination);
             return target == null || target.Host.IndexOf('*') >= 0 ? null : destination;
         }
-        if (rest.StartsWith("/v2/url?", StringComparison.Ordinal)) {
+        if (ReadRawParameter(rest, "u", path => path == "/v2/url") is { } encoded) {
             // Version 2 writes "%" as "-" and "/" as "_".
-            string? encoded = ReadRawParameter(rest, "u");
-            return encoded == null ? null : Uri.UnescapeDataString(encoded.Replace('-', '%').Replace('_', '/'));
+            return Uri.UnescapeDataString(encoded.Replace('-', '%').Replace('_', '/'));
         }
-        return rest.StartsWith("/v1/url?", StringComparison.Ordinal) ? ReadParameter(rest, "u") : null;
+        return ReadParameter(rest, "u", path => path == "/v1/url");
     }
 
-    private static string? ReadParameter(string rest, string name) =>
-        ReadRawParameter(rest, name) is { } value ? Uri.UnescapeDataString(value) : null;
+    private static bool HasDotSegment(string path) =>
+        path.IndexOf("/..", StringComparison.Ordinal) >= 0 || path.IndexOf("%2e", StringComparison.OrdinalIgnoreCase) >= 0;
 
-    private static string? ReadRawParameter(string rest, string name) {
+    private static string? ReadParameter(string rest, string name, Func<string, bool> isServicePath) =>
+        ReadRawParameter(rest, name, isServicePath) is { } value ? Uri.UnescapeDataString(value) : null;
+
+    // The value of the one parameter with this name in the query, which ends at the first "#". A parameter that is repeated
+    // or whose name is written differently leaves open which destination the service takes.
+    private static string? ReadRawParameter(string rest, string name, Func<string, bool> isServicePath) {
+        int fragment = rest.IndexOf('#');
+        if (fragment >= 0) rest = rest.Substring(0, fragment);
         int query = rest.IndexOf('?');
-        if (query < 0) return null;
-        int fragment = rest.IndexOf('#', query);
-        string parameters = rest.Substring(query + 1, (fragment < 0 ? rest.Length : fragment) - query - 1);
-        foreach (string parameter in parameters.Split('&')) {
-            if (parameter.Length > name.Length && parameter[name.Length] == '=' && parameter.StartsWith(name, StringComparison.OrdinalIgnoreCase)) {
-                return parameter.Substring(name.Length + 1);
-            }
+        if (query < 0 || !isServicePath(rest.Substring(0, query))) return null;
+        string? found = null;
+        foreach (string parameter in rest.Substring(query + 1).Split('&')) {
+            int equals = parameter.IndexOf('=');
+            string written = equals < 0 ? parameter : parameter.Substring(0, equals);
+            if (!Uri.UnescapeDataString(written).Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (found != null || equals < 0 || written != name) return null;
+            found = parameter.Substring(equals + 1);
         }
-        return null;
+        return found;
     }
 }

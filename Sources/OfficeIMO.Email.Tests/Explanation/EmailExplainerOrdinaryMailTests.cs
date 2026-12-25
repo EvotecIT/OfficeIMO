@@ -204,13 +204,43 @@ public sealed class EmailExplainerOrdinaryMailTests {
         Assert.Contains("EMAIL_LINK_TEXT_HOST_DIFFERS", Warnings(await Html("<a href='" + target + "'>www.bank.example</a>")));
 
     [Theory]
-    [InlineData("hier.Es", false)]
-    [InlineData("web.De", false)]
+    [InlineData("Mehr dazu hier.Es lohnt sich", false)]
+    [InlineData("Alles auf web.De lesen", false)]
+    // On its own, or with more dots, a longer ending, a path or capitals, it names a host.
+    [InlineData("paypal.De", true)]
+    [InlineData("login.microsoft.Online", true)]
+    [InlineData("Sign in at login.microsoft.Online today", true)]
+    [InlineData("Visit paypal.Online today", true)]
+    [InlineData("Visit PAYPAL.DE today", true)]
+    [InlineData("Visit WWW.Paypal.De today", true)]
+    [InlineData("Visit bank.De/login today", true)]
+    // A Cyrillic letter in the ending.
+    [InlineData("paypal.\u0441om", true)]
     [InlineData("paypal.Com", true)]
     [InlineData("Bank.De", true)]
     [InlineData("bank.de/login", true)]
     public async Task MissingSpaceAfterASentenceIsNotAHost(string text, bool warned) =>
         Assert.Equal(warned, Warnings(await Html("<a href='https://firma.example/'>" + text + "</a>")).Length > 0);
+
+    [Theory]
+    // A fragment, another address of the service, a port, a backslash and parameters that leave the destination open.
+    [InlineData("eur01.safelinks.protection.outlook.com/#?url=https%3A%2F%2Fwww.bank.example", false)]
+    [InlineData("eur01.safelinks.protection.outlook.com/x?url=https%3A%2F%2Fwww.bank.example", true)]
+    [InlineData("eur01.safelinks.protection.outlook.com/ap/../x?url=https%3A%2F%2Fwww.bank.example", true)]
+    [InlineData("eur01.safelinks.protection.outlook.com:8443/?url=https%3A%2F%2Fwww.bank.example", true)]
+    [InlineData("eur01.safelinks.protection.outlook.com\\?url=https%3A%2F%2Fwww.bank.example", true)]
+    [InlineData("eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.bank.example&url=https%3A%2F%2Fevil.example", true)]
+    [InlineData("eur01.safelinks.protection.outlook.com/?u%72l=https%3A%2F%2Fwww.bank.example", true)]
+    [InlineData("eur01.safelinks.protection.outlook.com/?data=x#&url=https%3A%2F%2Fwww.bank.example", true)]
+    [InlineData("urldefense.com/v3/__https://www.bank.example/#__;!!x$", true)]
+    [InlineData("urldefense.proofpoint.com/v2/url?u=https-3A__www.bank.example&u=https-3A__evil.example", true)]
+    public async Task WrapperLinkInDoubtIsNotDecoded(string target, bool unread) {
+        EmailExplanation explanation = await Html("<a href='https://" + target + "'>www.bank.example</a>");
+
+        Assert.Contains("EMAIL_LINK_TEXT_HOST_DIFFERS", Warnings(explanation));
+        Assert.Equal(unread ? EmailExplanationStatus.Partial : EmailExplanationStatus.Completed,
+            explanation.Coverage.Single(item => item.Area == EmailExplanationArea.Links).Status);
+    }
 
     [Theory]
     [InlineData("10.1.2.3", OfficeDiagnosticSeverity.Information)]

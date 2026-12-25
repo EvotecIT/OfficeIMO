@@ -139,8 +139,9 @@ internal static class EmailLinkAnalyzer {
         text = EmailLinkTarget.RemoveInvisible(text);
         string target = WithoutWww(targetHost);
         string? related = null;
-        foreach (string word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
-            string? host = GetVisibleHost(TrimEnd(word.TrimStart(Punctuation)));
+        string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        foreach (string word in words) {
+            string? host = GetVisibleHost(TrimEnd(word.TrimStart(Punctuation)), words.Length > 1);
             if (host == null || WithoutWww(host).Equals(target, StringComparison.OrdinalIgnoreCase) ||
                 wrapper != null && host.Equals(wrapper, StringComparison.OrdinalIgnoreCase)) continue;
             if (!EmailHost.AreRelated(host, targetHost)) return host;
@@ -171,7 +172,7 @@ internal static class EmailLinkAnalyzer {
         return value.Substring(0, end);
     }
 
-    private static string? GetVisibleHost(string word) {
+    private static string? GetVisibleHost(string word, bool amongWords) {
         int scheme = word.IndexOf("://", StringComparison.Ordinal);
         if (scheme > 0) {
             int start = FindSchemeStart(word, scheme);
@@ -190,22 +191,21 @@ internal static class EmailLinkAnalyzer {
         string[] labels = host.Split('.');
         if (labels.Length < 2 || labels.Any(label => label.Length == 0 || !label.All(character => char.IsLetterOrDigit(character) || character == '-'))) return null;
         string ending = labels[labels.Length - 1].ToLowerInvariant();
-        if (end < 0 && JoinsSentences(labels, ending)) return null;
+        if (end < 0 && amongWords && JoinsSentences(labels, ending)) return null;
         bool known = HostEndings.Contains(ending) || ending.StartsWith("xn--", StringComparison.Ordinal) ||
-            ending.Length == 2 && ending.All(character => character is >= 'a' and <= 'z') && !FileExtensions.Contains(ending);
+            ending.Length == 2 && ending.All(character => character is >= 'a' and <= 'z') && !FileExtensions.Contains(ending) ||
+            // An ending that looks like another one through letters of a second alphabet.
+            EmailHost.FindMixedScripts(labels[labels.Length - 1]) != null;
         // A one-letter name before a country code is an abbreviation more often than a host.
         return known && labels[labels.Length - 2].Length > 1 ? EmailHost.Normalize(host) : null;
     }
 
     /// <summary>
-    /// True for text such as "hier.Es", where the space after a full stop is missing: the next word is capitalized and the word
-    /// before is not. Capitalized common endings, as in "paypal.Com", still count as host names.
+    /// True for two words such as "hier.Es" in a longer text, where the space after a full stop is missing: the next word is
+    /// capitalized and the word before is not. A name on its own, one with more dots or one with a longer ending is a host.
     /// </summary>
-    private static bool JoinsSentences(string[] labels, string ending) {
-        string last = labels[labels.Length - 1];
-        return char.IsUpper(last[0]) && last.Skip(1).All(char.IsLower) && char.IsLower(labels[labels.Length - 2][0]) &&
-            ending is not ("com" or "net" or "org" or "edu" or "gov");
-    }
+    private static bool JoinsSentences(string[] labels, string ending) =>
+        labels.Length == 2 && ending.Length == 2 && char.IsUpper(labels[1][0]) && char.IsLower(labels[1][1]) && char.IsLower(labels[0][0]);
 
     private static IEnumerable<string> FindTextLinks(string text) {
         int position = 0;

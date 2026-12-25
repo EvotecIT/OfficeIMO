@@ -794,21 +794,23 @@ The result serializes with `System.Text.Json`.
 | Codes | What they report |
 | --- | --- |
 | `EMAIL_DELIVERY_NO_PATH`, `EMAIL_DELIVERY_DATE_MISSING`, `EMAIL_DELIVERY_DATE_INVALID`, `EMAIL_DELIVERY_DATE_ORDER`, `EMAIL_DELIVERY_SLOW_HOP` | Missing path, unreadable or contradicting dates, and hops slower than `SlowHopThreshold` |
-| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere; information for SPF and DKIM when the same server states that DMARC passed. Equal statements are one finding |
+| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere; information for SPF and DKIM when every DMARC statement of the same server is a pass that names no domain but the author's. Equal statements are one finding |
 | `EMAIL_AUTH_DKIM_NONE`, `EMAIL_AUTH_DKIM_PASSED`, `EMAIL_AUTH_DKIM_FAILED`, `EMAIL_AUTH_DKIM_NOT_VERIFIED`, `EMAIL_AUTH_DKIM_PARTIAL_BODY`, `EMAIL_AUTH_DKIM_OTHER_DOMAIN` | DKIM signatures checked here, and whether they belong to the author's domain |
 | `EMAIL_AUTH_ARC_PASSED`, `EMAIL_AUTH_ARC_FAILED`, `EMAIL_AUTH_ARC_NOT_VERIFIED`, `EMAIL_AUTH_CLAIM_CONFLICT` | ARC chain checked here, and header fields that contradict the DKIM result |
 | `EMAIL_SENDER_FROM_MISSING`, `EMAIL_SENDER_MULTIPLE_FROM`, `EMAIL_SENDER_REPLY_TO_DIFFERS`, `EMAIL_SENDER_SENDER_DIFFERS`, `EMAIL_SENDER_RETURN_PATH_DIFFERS`, `EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS` | Sender fields that disagree, and display names that contain another address |
 | `EMAIL_SENDER_HOST_MIXED_SCRIPT`, `EMAIL_SENDER_HOST_INTERNATIONAL`, `EMAIL_LINK_HOST_MIXED_SCRIPT`, `EMAIL_LINK_HOST_INTERNATIONAL` | Host names that mix alphabets or use international characters |
-| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address (information for private network addresses), or that have a user name before the host. Microsoft Safe Links and Proofpoint URL Defense links are decoded offline and judged by their destination; one that cannot be decoded is named in the coverage |
+| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address (information for private network addresses), or that have a user name before the host. Microsoft Safe Links and Proofpoint URL Defense links are decoded offline and judged by their destination; when one cannot be decoded, the coverage says so |
 | `EMAIL_HTML_HIDDEN_TEXT` | Text a reader does not see; a warning when it reads like instructions to a program or an assistant |
 | `EMAIL_ATTACHMENT_EXTENSION_MISMATCH`, `EMAIL_ATTACHMENT_TYPE_MISMATCH`, `EMAIL_ATTACHMENT_DOUBLE_EXTENSION`, `EMAIL_ATTACHMENT_EXECUTABLE`, `EMAIL_ATTACHMENT_MACRO_CAPABLE`, `EMAIL_ATTACHMENT_HAS_MACROS` | Attachments whose content, name and declared type disagree, and files that can run code |
 | `EMAIL_REPORT_DELIVERY_STATUS`, `EMAIL_REPORT_DISPOSITION`, `EMAIL_REPORT_FEEDBACK` | The message is a delivery report, a read receipt or an abuse report |
 
-A mailing list that replaces the author in `From` lowers the reply and display name findings to information when the list
-fields name the `From` address as the list. Senders can write those fields, so the findings stay listed. Attached messages
-are named after their subject, so a `.com` name, which also ends domain names, counts as a program only when the content
-is not, from start to end, UTF-8 or ASCII text or a document extension precedes it, as in `invoice.pdf.com`. Every other program extension counts
-whatever type the message declares, and a script saved as `.txt`, `.md` or `.log` is a text file.
+A mailing list that replaces the author in `From` lowers the reply finding to information when the list fields name the
+`From` address as the list; the display name finding also needs ` via ` in the name, or the named address in `Reply-To`,
+`X-Original-From` or `X-Original-Sender`. Senders can write those fields, so the findings stay listed. A `.com` name,
+common for attached messages named after their subject, counts as a program unless the content has no recognized format,
+is read completely within the limit as UTF-8 or ASCII text and no document extension precedes it, as in `invoice.pdf.com`.
+Every other program extension counts whatever type the message declares. A script saved as `.txt`, `.md` or `.log` with no
+executable declared type is a text file.
 
 Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target
 differ, and mail services send with their own return path. Content is recognized by its signature for common document,

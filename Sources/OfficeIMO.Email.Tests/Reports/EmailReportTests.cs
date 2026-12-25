@@ -239,6 +239,12 @@ public sealed class EmailReportTests {
 
         Assert.Throws<OperationCanceledException>(() => EmailReport.TryRead(bounce, out _, new CancellationToken(canceled: true)));
 
+        // An entry that cannot be read is reported, not dropped in silence.
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii(
+            "Return-Path: <>\nX-Failed-Recipients: nobody@example.net, bad>\n\n" + body)), out EmailReport? partial));
+        Assert.Equal("nobody@example.net", Assert.Single(partial!.DeliveryStatus!.Recipients).FinalRecipient!.Value);
+        Assert.Equal("EMAIL_REPORT_RECIPIENT_INVALID", Assert.Single(partial.Diagnostics).Code);
+
         // Local parts can differ by case alone, and only the domain is compared without it.
         Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\n" +
             "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\nx\n")), out EmailReport? cased));
