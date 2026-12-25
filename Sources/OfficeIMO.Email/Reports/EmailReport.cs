@@ -10,6 +10,17 @@ public enum EmailReportKind {
     Feedback = 2
 }
 
+/// <summary>Where a report was read from.</summary>
+public enum EmailReportSource {
+    /// <summary>A machine-readable report part, as the report standards define it.</summary>
+    ReportPart = 0,
+    /// <summary>
+    /// The <c>X-Failed-Recipients</c> header field of a bounce without a report part, as Exim writes it. It names the
+    /// recipients only: there is no status, diagnostic code or reporting server.
+    /// </summary>
+    Header = 1
+}
+
 /// <summary>A report field of the form <c>type; value</c>, such as <c>rfc822; user@example.com</c>.</summary>
 public sealed class EmailReportTypedValue {
     internal EmailReportTypedValue(string? type, string value) {
@@ -42,7 +53,8 @@ public sealed class EmailReportField {
 }
 
 /// <summary>
-/// Typed delivery status notification, read receipt or abuse report read from a <c>multipart/report</c> message.
+/// Typed delivery status notification, read receipt or abuse report read from a <c>multipart/report</c> message, or the
+/// failed recipients a bounce names in its header. <see cref="Source"/> says which.
 /// Everything here is what the reporting system wrote; a report can be forged like any other message.
 /// </summary>
 public sealed class EmailReport {
@@ -53,6 +65,9 @@ public sealed class EmailReport {
 
     /// <summary>Report kind. It selects which of the typed properties is set.</summary>
     public EmailReportKind Kind { get; }
+
+    /// <summary>Whether the report was read from a report part or only from a header field.</summary>
+    public EmailReportSource Source { get; internal set; }
 
     /// <summary>Human-readable explanation from the message's plain-text body.</summary>
     public string? Explanation { get; internal set; }
@@ -80,7 +95,8 @@ public sealed class EmailReport {
 
     /// <summary>
     /// Reads the report a message carries. Returns false when the message has no delivery status, disposition notification
-    /// or feedback part of its own; reports inside attached messages are not considered.
+    /// or feedback part of its own and is not an automatic bounce with an <c>X-Failed-Recipients</c> field; reports inside
+    /// attached messages are not considered.
     /// </summary>
     /// <param name="document">Loaded message. Its attachment content is needed for the report fields.</param>
     /// <param name="report">The report, or null when the message carries none.</param>

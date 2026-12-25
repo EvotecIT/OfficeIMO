@@ -72,6 +72,8 @@ internal static class EmailAttachmentAnalyzer {
         bool isWorkbook = false;
         if (attachment.EmbeddedDocument != null) {
             findings.Gap(Area, "Attached messages were not examined.");
+            kind = await DetectMessageProgramAsync(attachment, cancellationToken).ConfigureAwait(false);
+            summary.DetectedContentType = GetContentType(kind);
         } else {
             if (attachment.Content == null && attachment.ContentSource == null) {
                 findings.Gap(Area, "The content of some attachments was not loaded, so only their names and types were checked.");
@@ -101,8 +103,15 @@ internal static class EmailAttachmentAnalyzer {
             }
         }
 
-        bool executableContent = kind is Kind.Executable or Kind.Shortcut or Kind.Script;
-        bool executableName = ExecutableExtensions.Contains(extension);
+        // A script kept as a text file, such as deploy.txt, opens in an editor.
+        bool executableContent = kind is Kind.Executable or Kind.Shortcut ||
+            kind == Kind.Script && !(extension is "txt" or "md" or "log" && !ExecutableTypes.Contains(declared));
+        // ".com" also ends domain names, which end many subjects and file names. A DOS program of that name is machine code,
+        // not readable text. After a document extension, as in invoice.pdf.com, it is no domain name.
+        bool domainName = extension == "com" && kind == Kind.Unknown &&
+            !(extensions.Length >= 2 && DocumentExtensions.Contains(extensions[extensions.Length - 2])) &&
+            await ReadsAsTextAsync(attachment, options.MaxAttachmentBytes, cancellationToken).ConfigureAwait(false);
+        bool executableName = ExecutableExtensions.Contains(extension) && !domainName;
         if (executableContent || executableName || ExecutableTypes.Contains(declared)) {
             findings.Warning("EMAIL_ATTACHMENT_EXECUTABLE", Area, EmailFindingBasis.MessageContent,
                 executableContent
@@ -273,6 +282,53 @@ internal static class EmailAttachmentAnalyzer {
         if (start.StartsWith("{\\rt", StringComparison.Ordinal)) return Kind.Rtf;
         return start.StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase) || start.StartsWith("<html", StringComparison.OrdinalIgnoreCase)
             ? Kind.Html : Kind.Unknown;
+    }
+
+    // The sender chooses the declared type, so a program can be declared as an attached message.
+    private static async Task<Kind> DetectMessageProgramAsync(EmailAttachment attachment, CancellationToken cancellationToken) {
+        if (attachment.HasUndecodedContent || attachment.Content == null && attachment.ContentSource == null) return Kind.Unknown;
+        try {
+            using Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false);
+            Kind kind = Detect(EmailBoundedContent.ReadPrefix(stream, PrefixBytes, out _, cancellationToken));
+            return kind is Kind.Executable or Kind.Shortcut ? kind : Kind.Unknown;
+        } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
+            return Kind.Unknown;
+        }
+    }
+
+    /// <summary>
+    /// True when the whole content is UTF-8 or ASCII text without control characters. Other bytes above 0x7F can be
+    /// instructions, as in the DOS calls "CD 21". Content that cannot be read to its end is not known to be text.
+    /// </summary>
+    private static async Task<bool> ReadsAsTextAsync(EmailAttachment attachment, long limit, CancellationToken cancellationToken) {
+        // An Outlook message attached to another has no bytes of its own. A message read from EML has, so bytes that were
+        // not loaded are unknown.
+        if (attachment.Content == null && attachment.ContentSource == null) {
+            return attachment.EmbeddedDocument != null && attachment.EmbeddedDocument.Format != EmailFileFormat.Eml;
+        }
+        if (attachment.HasUndecodedContent) return false;
+        try {
+            using Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false);
+            Decoder decoder = new UTF8Encoding(false, true).GetDecoder();
+            var buffer = new byte[81920];
+            var characters = new char[buffer.Length + 4];
+            long total = 0;
+            int read;
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
+                cancellationToken.ThrowIfCancellationRequested();
+                total += read;
+                if (total > limit) return false;
+                for (int index = 0; index < read; index++) {
+                    byte value = buffer[index];
+                    if ((value < 0x20 || value == 0x7F) && value is not ((byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'\f')) return false;
+                }
+                decoder.GetChars(buffer, 0, read, characters, 0, flush: false);
+            }
+            decoder.GetChars(buffer, 0, 0, characters, 0, flush: true);
+            return true;
+        } catch (Exception exception) when (exception is DecoderFallbackException || EmailBoundedContent.IsReadFailure(exception)) {
+            return false;
+        }
     }
 
     // Text can start with "MZ" too, so the header it points to must be there, or the first block must be binary.

@@ -10,9 +10,8 @@ internal sealed class NsfAttachment {
     private const int MessageTextHostType = 0x0900;
     private const int CompressionMask = 0x000F;
     private const int CompressionHuffman = 1;
+    private const int CompressionLz1 = 2;
     private const int FlagStillEncoded = 0x0008;
-    private const int ShortHeaderLength = 22;
-    private const int LongHeaderLength = 115;
     private const int BufferLength = 81920;
 
     private readonly NsfDatabase _database;
@@ -28,8 +27,9 @@ internal sealed class NsfAttachment {
         IsMessageText = (NsfSource.UInt16(bytes, start + 8) & HostTypeMask) == MessageTextHostType;
         IsStillEncoded = (NsfSource.UInt16(bytes, start + 14) & FlagStillEncoded) != 0;
         Length = NsfSource.UInt32(bytes, start + 16);
-        Created = NsfText.DecodeTime(bytes, start + 20);
-        Modified = NsfText.DecodeTime(bytes, start + 28);
+        Created = NsfText.DecodeTime(bytes, start + 20, out bool isCreatedDamaged);
+        Modified = NsfText.DecodeTime(bytes, start + 28, out bool isModifiedDamaged);
+        HasDamagedTime = isCreatedDamaged || isModifiedDamaged;
         Name = name;
         HasUnknownCharacters = hasUnknownCharacters;
     }
@@ -39,6 +39,7 @@ internal sealed class NsfAttachment {
     internal long Length { get; }
     internal DateTimeOffset? Created { get; }
     internal DateTimeOffset? Modified { get; }
+    internal bool HasDamagedTime { get; }
 
     /// <summary>True for a long text or a picture that belongs to the message body.</summary>
     internal bool IsMessageText { get; }
@@ -62,23 +63,21 @@ internal sealed class NsfAttachment {
     /// <remarks>After a failure the output can hold a part of the content, which the caller has to discard.</remarks>
     internal string? CopyTo(Stream output, CancellationToken cancellationToken) {
         if (_isEncrypted) return "is encrypted";
-        if (_compression > CompressionHuffman) return "uses the unsupported LZ1 compression";
+        if (_compression > CompressionLz1) return "uses an unsupported compression";
         if (Length == 0) return null;
         try {
-            NsfRecord? record = _database.OpenRecord(_objectIdentifier, cancellationToken);
-            if (record == null || !record.IsInFile) return "is not stored in the database; it can be in an external attachment store";
-            // The header names the class of the note and the kind of object, but not the object's identifier.
-            byte[] header = record.Read(0, (int)Math.Max(ShortHeaderLength, Math.Min(LongHeaderLength, record.Length)), cancellationToken);
-            int headerLength = header[1] != 0 ? 0 : header[0] == 0x07 ? ShortHeaderLength
-                : header[0] == 0x1B && header.Length == LongHeaderLength ? LongHeaderLength : 0;
-            long stored = NsfSource.UInt32(header, 2) - (long)headerLength;
-            if (headerLength == 0 || stored <= 0 || headerLength + stored > record.Length) return "has a damaged object record";
-            long offset = record.Offset + headerLength;
-            // The longer header has a checksum of the stored bytes. The shorter one has none.
-            if (headerLength == LongHeaderLength && !MatchesChecksum(header, offset, stored, cancellationToken))
+            NsfRecord? record = _database.OpenObject(_objectIdentifier, out string? checksum, cancellationToken);
+            if (record == null) return "is not stored in the database; it can be in an external attachment store";
+            long offset = record.Offset;
+            long stored = record.Length;
+            if (checksum != null && !MatchesChecksum(checksum, offset, stored, cancellationToken))
                 return "does not match its stored checksum";
             if (_compression == CompressionHuffman) {
                 NsfCompression.DecodeHuffman(_database.Source, offset, stored, output, Length, cancellationToken);
+                return null;
+            }
+            if (_compression == CompressionLz1) {
+                NsfCompression.DecodeLz1(_database.Source, offset, stored, output, Length, cancellationToken);
                 return null;
             }
             if (stored != Length) return "does not have its declared size";
@@ -89,8 +88,7 @@ internal sealed class NsfAttachment {
         }
     }
 
-    private bool MatchesChecksum(byte[] header, long offset, long length, CancellationToken cancellationToken) {
-        string expected = System.Text.Encoding.ASCII.GetString(header, 24, 40);
+    private bool MatchesChecksum(string expected, long offset, long length, CancellationToken cancellationToken) {
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
         Copy(offset, length, hash.AppendData, cancellationToken);
         return string.Equals(expected, EmailHashing.ToHexLower(hash.GetHashAndReset()), StringComparison.OrdinalIgnoreCase);

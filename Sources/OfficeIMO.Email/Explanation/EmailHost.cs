@@ -172,6 +172,16 @@ internal static class EmailHost {
         ? IPAddress.TryParse(normalized, out _)
         : ParseIPv4(normalized) != null;
 
+    /// <summary>True for an IPv4 address of RFC 1918 and an IPv6 unique local address (RFC 4193).</summary>
+    internal static bool IsPrivateNetworkAddress(string normalized) {
+        if (!IPAddress.TryParse(normalized, out IPAddress? address)) return false;
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        byte[] bytes = address.GetAddressBytes();
+        return bytes.Length == 4
+            ? bytes[0] == 10 || bytes[0] == 172 && bytes[1] is >= 16 and <= 31 || bytes[0] == 192 && bytes[1] == 168
+            : (bytes[0] & 0xFE) == 0xFC;
+    }
+
     /// <summary>True when two hosts are the same or one is a subdomain of the other. Which registrar owns them is not known here.</summary>
     internal static bool AreRelated(string first, string second) {
         if (first.Equals(second, StringComparison.OrdinalIgnoreCase)) return true;

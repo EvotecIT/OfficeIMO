@@ -28,7 +28,7 @@ internal static class EmailReportReader {
                 original = index;
             }
         }
-        if (reportPart == null) return null;
+        if (reportPart == null) return ReadFailedRecipients(document, cancellationToken);
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
@@ -57,6 +57,70 @@ internal static class EmailReportReader {
         }
         if (original != null) report.OriginalHeaders = ReadOriginalHeaders(document.Attachments[original.Value], diagnostics, cancellationToken);
         return report;
+    }
+
+    // Exim bounces that predate delivery status notifications name the failed addresses in this field only.
+    private static EmailReport? ReadFailedRecipients(EmailDocument document, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        string[] values = MimeHeaderParser.GetValues(document.Headers, "X-Failed-Recipients").ToArray();
+        if (values.Length == 0 || !IsAutomaticBounce(document)) return null;
+        var problems = new List<EmailDiagnostic>();
+        bool unreadable = false;
+        string[] addresses = values.SelectMany(value => {
+                cancellationToken.ThrowIfCancellationRequested();
+                return MimeAddressParser.ParseMany(value, problems, "headers/x-failed-recipients");
+            })
+            .Select(address => {
+                string? normalized = EmailSmtpAddress.NormalizeValue(address.Address);
+                unreadable |= normalized == null;
+                return normalized;
+            }).Where(address => address != null).Select(address => address!)
+            // The part before "@" can differ by case alone; the domain cannot.
+            .GroupBy(address => {
+                cancellationToken.ThrowIfCancellationRequested();
+                return EmailSmtpAddress.ComparisonKey(new EmailAddress(address)) ?? address;
+            }, StringComparer.Ordinal)
+            .Select(group => group.First()).Take(MaxGroups).ToArray();
+        if (addresses.Length == 0) return null;
+        var diagnostics = new List<EmailDiagnostic>();
+        // One diagnostic for the field: it can hold any number of entries.
+        if (unreadable || problems.Count > 0) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_RECIPIENT_INVALID",
+                "Some failed recipients could not be read; they remain only in the header field.",
+                OfficeDiagnosticSeverity.Warning, "headers/x-failed-recipients"));
+        }
+        if (addresses.Length == MaxGroups) {
+            Array.Resize(ref addresses, MaxGroups - 1);
+            diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_TRUNCATED", "The bounce names more failed recipients than are read; the rest were left out.",
+                OfficeDiagnosticSeverity.Warning, "headers/x-failed-recipients"));
+        }
+
+        EmailReportField[] fields = ToFields(document.Headers.Where(header => header.Name.Equals("X-Failed-Recipients", StringComparison.OrdinalIgnoreCase)));
+        return new EmailReport(EmailReportKind.DeliveryStatus, diagnostics) {
+            Source = EmailReportSource.Header,
+            Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
+            DeliveryStatus = new EmailDeliveryStatusReport {
+                Recipients = addresses.Select(address => new EmailDeliveryStatusRecipient {
+                    FinalRecipient = new EmailReportTypedValue("rfc822", address),
+                    Action = EmailDeliveryAction.Failed
+                }).ToArray(),
+                // The header names every recipient, so it is kept once: a copy for each would grow with their square.
+                Fields = fields
+            }
+        };
+    }
+
+    // The field alone could be on any message, so the message must also look like one a mail system sent by itself.
+    private static bool IsAutomaticBounce(EmailDocument document) {
+        // RFC 3834: a keyword, which can carry comments and parameters. "no" says that a person sent the message.
+        string? automatic = MimeHeaderParser.GetValue(document.Headers, "Auto-Submitted");
+        if (automatic != null) {
+            string keyword = MimeDateParser.RemoveComments(automatic, out _).Split(';')[0].Trim();
+            if (keyword.Length > 0 && !keyword.Equals("no", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        if (MimeHeaderParser.GetRawValue(document.Headers, "Return-Path")?.Trim() == "<>") return true;
+        string? from = EmailSmtpAddress.SelectPortableEnvelopeAddress(document.From, document.Headers, "From")?.Address;
+        return from != null && from.StartsWith("mailer-daemon@", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryGetKind(string? contentType, out EmailReportKind kind) {
