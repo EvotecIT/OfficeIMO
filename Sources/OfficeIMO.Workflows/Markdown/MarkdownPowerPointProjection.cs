@@ -2,6 +2,9 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Markup;
 using OfficeIMO.Markup.PowerPoint;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Html;
+using OfficeIMO.Markdown.Html;
+using System.Globalization;
 
 namespace OfficeIMO.Workflows;
 
@@ -54,15 +57,45 @@ internal static partial class MarkdownPowerPointProjection {
         IList<OfficeMarkupDiagnostic> diagnostics, MarkdownLoadOptions reading, List<OfficeDiagnostic> findings, CancellationToken token) {
         foreach (IMarkdownBlock block in blocks) {
             token.ThrowIfCancellationRequested();
-            if (block is QuoteBlock quote) {
-                if (quote.ChildBlocks.Count > 0) MapVisibleBlocks(quote.ChildBlocks, target, diagnostics, reading, findings, token);
-                else target.Add(new OfficeMarkupParagraphBlock(string.Join("\n", quote.Lines)));
+            if (ExpandToSlideBlocks(block) is { } content) {
+                MapVisibleBlocks(content, target, diagnostics, reading, findings, token);
             } else {
                 int start = target.Count;
-                OfficeMarkupParser.MapMarkdownBlocks(new[] { block }, target, OfficeMarkupProfile.Presentation, diagnostics, reading);
+                OfficeMarkupParser.MapMarkdownBlocks(new[] { block }, target, OfficeMarkupProfile.Presentation, diagnostics, reading, ExpandToSlideBlocks);
                 if (block is MarkdownObject source && target.Count > start) InspectInlines(source, target[start], findings, token);
             }
         }
+    }
+
+    /// <summary>The headings, paragraphs, lists and tables that show the words of a block slides have no equivalent for.</summary>
+    private static IReadOnlyList<IMarkdownBlock>? ExpandToSlideBlocks(IMarkdownBlock block) {
+        switch (block) {
+            case QuoteBlock quote:
+                return quote.ChildBlocks.Count > 0 ? quote.ChildBlocks : [Paragraph(string.Join("\n", quote.Lines))];
+            case CalloutBlock callout:
+                return [new ParagraphBlock(new InlineSequence().Bold(callout.Title.Length > 0 ? callout.Title
+                    : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(callout.Kind.ToLowerInvariant()))), .. callout.ChildBlocks];
+            case FootnoteDefinitionBlock note:
+                return [Paragraph(note.Label + "."), .. note.ChildBlocks];
+            case CustomContainerBlock container:
+                return container.ChildBlocks;
+            case DetailsBlock details:
+                return details.Summary == null ? details.ChildBlocks : [new ParagraphBlock(details.Summary.Inlines), .. details.ChildBlocks];
+            case DefinitionListBlock definitions:
+                return definitions.Groups.SelectMany(group => group.Terms.Select(term => (IMarkdownBlock)new ParagraphBlock(term))
+                    .Concat(group.Definitions.SelectMany(definition => definition.ChildBlocks))).ToArray();
+            case MathBlock math:
+                return [Paragraph(math.Content)];
+            case HtmlCommentBlock:
+                return [];
+            case HtmlRawBlock html:
+                // Markup the Markdown converter keeps as HTML has no words of its own to show.
+                return HtmlConversionDocument.Parse(html.Html).ToMarkdown().Blocks.Where(item => item is not HtmlRawBlock).ToArray();
+            default:
+                return null;
+        }
+
+        static ParagraphBlock Paragraph(string text) => new(new InlineSequence().Text(text));
     }
 
     // Markup text blocks have one style, not an inline-run model. Keep common formatting

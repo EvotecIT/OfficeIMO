@@ -1497,6 +1497,16 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
+        // The accessible name of a drawing, or the words drawn in it.
+        private static string GetSvgDescription(IElement svg) {
+            string? name = svg.GetAttribute("aria-label");
+            if (string.IsNullOrWhiteSpace(name)) name = svg.Children.FirstOrDefault(child => child.LocalName == "title")?.TextContent;
+            if (string.IsNullOrWhiteSpace(name)) {
+                name = string.Join(" ", svg.QuerySelectorAll("*").Where(child => child.LocalName is "text" or "foreignObject").Select(child => child.TextContent));
+            }
+            return CollapseWhiteSpace(name!, noWrap: false).Trim();
+        }
+
         private bool ProcessSvgElement(AngleSharp.Dom.IElement svg, WordDocument doc, WordSection section, HtmlWordExportOptions options, WordParagraph? currentParagraph, WordHeaderFooter? headerFooter) {
             double? width = null;
             double? height = null;
@@ -1524,7 +1534,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 reservedBytes = svgByteCount;
 
-                SvgHelper.AddSvg(paragraph, markup, width, height, string.Empty);
+                SvgHelper.AddSvg(paragraph, markup, width, height, GetSvgDescription(svg));
                 reservedBytes = 0;
                 return true;
             } catch (Exception ex) {

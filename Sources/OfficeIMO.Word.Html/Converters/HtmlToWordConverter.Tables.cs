@@ -173,6 +173,7 @@ namespace OfficeIMO.Word.Html {
 
                         cIndex++;
                     }
+                    if (_hiddenElements.Contains(htmlRow) && !_partlyHiddenElements.Contains(htmlRow)) HideContent(wordRow.Node());
                     rIndex++;
                     localRowIndex++;
                 }

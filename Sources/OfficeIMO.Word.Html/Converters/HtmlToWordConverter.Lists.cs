@@ -8,6 +8,7 @@ using System.Text;
 namespace OfficeIMO.Word.Html {
     internal partial class HtmlToWordConverter {
         private int? _orderedListNumberId;
+        private (INode? Parent, WordList? List) _looseItemList;
 
         private void ProcessList(IElement element, WordDocument doc, WordSection section, HtmlWordExportOptions options,
             Stack<WordList> listStack, WordTableCell? cell, TextFormatting formatting, WordHeaderFooter? headerFooter) {
@@ -64,7 +65,21 @@ namespace OfficeIMO.Word.Html {
 
             int itemIndex = 0;
             WordParagraph? insertionAnchor = null;
-            foreach (var li in element.Children.OfType<IHtmlListItemElement>()) {
+            WordParagraph? looseParagraph = null;
+            foreach (INode child in element.ChildNodes) {
+                if (child is not IHtmlListItemElement li) {
+                    // Text, nested lists and other blocks placed directly in the list are shown between its items.
+                    if (child is IComment || looseParagraph == null && child is IText text && string.IsNullOrWhiteSpace(text.Text)) continue;
+                    bool startsOwnParagraph = child is IElement childElement && ShouldStartContainerChildParagraph(childElement);
+                    ScopeMark mark = MarkScope(section, cell, headerFooter, replaceableCellParagraphIsGenerated: false, includeTables: false);
+                    ProcessNode(child, doc, section, options, startsOwnParagraph ? null : looseParagraph, listStack, formatting, cell, headerFooter);
+                    WordParagraph? added = GetLastGeneratedParagraph(section, cell, headerFooter, mark);
+                    looseParagraph = startsOwnParagraph ? null : added ?? looseParagraph;
+                    insertionAnchor = added ?? insertionAnchor;
+                    continue;
+                }
+
+                looseParagraph = null;
                 if (ordered) {
                     if (TryGetListItemValue(li, out int liValue)) {
                         if (itemIndex == 0) {

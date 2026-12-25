@@ -360,11 +360,19 @@ public static partial class HtmlPowerPointConverterExtensions {
         var items = new List<SemanticListItem>();
         AppendSemanticListItems(list, 0, items, result);
         if (items.Count == 0) return;
-        textBox.Text = string.Join("\n", items.Select(item => item.Block.Text));
+        // Further lines of an item are paragraphs of their own, indented like the item but without its marker.
+        var lines = items.SelectMany(item => SplitSemanticLines(item.Block.Runs)
+            .Select((runs, line) => (Item: item, Runs: runs, StartsItem: line == 0))).ToList();
+        textBox.Text = string.Join("\n", lines.Select(line => GetSemanticText(line.Runs)));
         IReadOnlyList<PptCore.PowerPointParagraph> paragraphs = textBox.Paragraphs;
-        for (int index = 0; index < Math.Min(items.Count, paragraphs.Count); index++) {
-            SemanticListItem item = items[index];
+        for (int index = 0; index < Math.Min(lines.Count, paragraphs.Count); index++) {
+            SemanticListItem item = lines[index].Item;
             PptCore.PowerPointParagraph paragraph = paragraphs[index];
+            if (!lines[index].StartsItem) {
+                paragraph.Level = Math.Min(8, item.Level);
+                ApplySemanticRuns(paragraph, lines[index].Runs, hyperlinkPolicy);
+                continue;
+            }
             if (item.Ordered) {
                 if (item.ShouldRestart) {
                     paragraph.Numbered(item.Ordinal ?? 1);
@@ -375,8 +383,26 @@ public static partial class HtmlPowerPointConverterExtensions {
                 paragraph.Bullet();
             }
             paragraph.Level = Math.Min(8, item.Level);
-            ApplySemanticRuns(paragraph, item.Block.Runs, hyperlinkPolicy);
+            ApplySemanticRuns(paragraph, lines[index].Runs, hyperlinkPolicy);
         }
+    }
+
+    private static string GetSemanticText(IEnumerable<HtmlSemanticRun> runs) => string.Concat(runs.Select(run => run.Text));
+
+    private static List<List<HtmlSemanticRun>> SplitSemanticLines(IReadOnlyList<HtmlSemanticRun> runs) {
+        var lines = new List<List<HtmlSemanticRun>> { new() };
+        foreach (HtmlSemanticRun run in runs) {
+            if (run.IsLineBreak) {
+                lines.Add(new());
+                continue;
+            }
+            string[] parts = run.Text.Replace("\r\n", "\n").Split('\n');
+            for (int index = 0; index < parts.Length; index++) {
+                if (index > 0) lines.Add(new());
+                if (parts[index].Length > 0) lines[lines.Count - 1].Add(parts.Length == 1 ? run : run.WithText(parts[index]));
+            }
+        }
+        return lines;
     }
 
     private static void AppendSemanticListItems(
@@ -483,18 +509,10 @@ public static partial class HtmlPowerPointConverterExtensions {
             return;
         }
 
-        var paragraphRuns = new List<List<HtmlSemanticRun>> { new List<HtmlSemanticRun>() };
-        foreach (HtmlSemanticRun run in runs) {
-            if (run.IsLineBreak) {
-                paragraphRuns.Add(new List<HtmlSemanticRun>());
-            } else {
-                paragraphRuns[paragraphRuns.Count - 1].Add(run);
-            }
-        }
-
+        List<List<HtmlSemanticRun>> paragraphRuns = SplitSemanticLines(runs);
         IReadOnlyList<PptCore.PowerPointParagraph> targetParagraphs = textBox.Paragraphs;
         if (targetParagraphs.Count != paragraphRuns.Count) {
-            textBox.Text = string.Join("\n", paragraphRuns.Select(items => string.Concat(items.Select(run => run.Text))));
+            textBox.Text = string.Join("\n", paragraphRuns.Select(items => GetSemanticText(items)));
             targetParagraphs = textBox.Paragraphs;
         }
         if (targetParagraphs.Count != paragraphRuns.Count) return;

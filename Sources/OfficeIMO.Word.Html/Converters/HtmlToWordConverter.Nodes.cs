@@ -32,6 +32,17 @@ namespace OfficeIMO.Word.Html {
 
         private void ProcessNode(INode node, WordDocument doc, WordSection section, HtmlWordExportOptions options,
             WordParagraph? currentParagraph, Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter = null, WordList? headingList = null) {
+            if (StartsHiddenContent(node)) {
+                ProcessHiddenNode(() => ProcessNodeContent(node, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList),
+                    section, currentParagraph, cell, headerFooter);
+            } else {
+                ProcessNodeContent(node, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList);
+            }
+            if (node is IHtmlBodyElement) HideParagraphsWithoutVisibleContent();
+        }
+
+        private void ProcessNodeContent(INode node, WordDocument doc, WordSection section, HtmlWordExportOptions options,
+            WordParagraph? currentParagraph, Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter, WordList? headingList) {
             if (node is IElement element) {
                 ApplyCssToElement(element);
                 ReportAccessibilityDiagnostics(element);
@@ -939,12 +950,25 @@ namespace OfficeIMO.Word.Html {
                             break;
                         }
                     case "ul":
+                    case "menu":
+                    case "dir":
                     case "ol": {
                             ProcessList(element, doc, section, options, listStack, cell, formatting, headerFooter);
                             break;
                         }
                     case "li": {
+                            // An item outside a list is shown with a bullet; the ones beside it belong to the same list.
+                            bool outsideList = listStack.Count == 0;
+                            if (outsideList) {
+                                INode? itemParent = element.Parent;
+                                if (_looseItemList.List == null || !ReferenceEquals(_looseItemList.Parent, itemParent)) {
+                                    _looseItemList = (itemParent, cell != null ? cell.AddList(WordListStyle.Bulleted)
+                                        : headerFooter != null ? headerFooter.AddList(WordListStyle.Bulleted) : doc.AddList(WordListStyle.Bulleted));
+                                }
+                                listStack.Push(_looseItemList.List);
+                            }
                             ProcessListItem((IHtmlListItemElement)element, doc, section, options, listStack, formatting, cell, headerFooter, insertionAnchor: null);
+                            if (outsideList) listStack.Pop();
                             break;
                         }
                     case "table": {

@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Word.Html", "OfficeIMO.PowerPoint.Html", "OfficeIMO.Word.Markdown"],
+  "description": "HTML content a browser doesn't show (`display:none`, `hidden`, closed dialogs) no longer turns up as normal text. Word imports keep it as hidden text, and slides leave it out. Markdown made from a Word document now leaves out hidden text and reports it once, as the HTML and PDF exports do; hidden equations stay out of the HTML too.",
+  "pr": 4806
+}

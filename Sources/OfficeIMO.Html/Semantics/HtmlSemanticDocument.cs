@@ -292,6 +292,11 @@ public sealed class HtmlSemanticRun {
     /// <summary>Nearest effective nontransparent inline background color, suitable for native text highlighting.</summary>
     public string? BackgroundColor { get; }
 
+    /// <summary>The same run with other text.</summary>
+    internal HtmlSemanticRun WithText(string text) =>
+        new(text, Hyperlink, Bold, Italic, Underline, UnderlineStyle, Strikethrough, StrikethroughStyle, Superscript, Subscript,
+            Style, SourceLocation, IsLineBreak, DataAttributes, BackgroundColor);
+
     private static OfficeTextDecorationStyle NormalizeDecorationStyle(OfficeTextDecorationStyle value) =>
         value == OfficeTextDecorationStyle.None ? OfficeTextDecorationStyle.Single : value;
 

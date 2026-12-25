@@ -415,7 +415,7 @@ namespace OfficeIMO.Word.Html {
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
                 var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None).ToList();
                 List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(para.Node());
-                IReadOnlyList<WordEquationOccurrence> equations = para._document.EquationOccurrences(para.Node());
+                IReadOnlyList<WordEquationOccurrence> equations = VisibleEquations(htmlDoc, para, options);
                 // The equations covering each paragraph child, built once instead of filtered for every run.
                 List<WordEquationOccurrence>?[]? equationsByChild = null;
                 if (equations.Count > 0) {

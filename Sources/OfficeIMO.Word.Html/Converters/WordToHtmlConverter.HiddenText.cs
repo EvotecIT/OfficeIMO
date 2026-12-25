@@ -51,7 +51,7 @@ namespace OfficeIMO.Word.Html {
         private static bool IsHiddenParagraph(IDocument htmlDoc, WordParagraph paragraph, WordHtmlExportOptions options) {
             if (!IsHiddenParagraphMark(htmlDoc, paragraph)) return false;
             // Runs leave out Office Math, so an equation is checked on the paragraph itself.
-            if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
+            if (paragraph._document.EquationOccurrences(paragraph.Node()).Any(item => !IsHiddenEquation(item))) return false;
             var expansion = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent
                 ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None;
             foreach (WordParagraph run in paragraph.GetRuns(expansion)) {
@@ -89,6 +89,23 @@ namespace OfficeIMO.Word.Html {
             if (ruby.IsNone) return run.Text;
             // Plain text uses the base reading, without the pronunciation annotation.
             return string.Concat(VisibleRubyRuns(htmlDoc, run, ruby.ModelChild("rubyBase"), options).Select(WordParagraph.ReadVisibleText));
+        }
+
+        private static bool IsHiddenEquation(WordEquationOccurrence occurrence) {
+            OfficeXmlNode math = occurrence.Equation.MathNode;
+            bool hidden = false;
+            foreach (OfficeXmlNode run in math.Exists ? math.Descendants(WordXml.M, "r") : Enumerable.Empty<OfficeXmlNode>()) {
+                if (run.WChild("rPr").WChild("vanish").OnOff() != true) return false;
+                hidden = true;
+            }
+            return hidden;
+        }
+
+        private static IReadOnlyList<WordEquationOccurrence> VisibleEquations(IDocument htmlDoc, WordParagraph paragraph, WordHtmlExportOptions options) {
+            IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
+            if (!equations.Any(IsHiddenEquation)) return equations;
+            ReportHiddenTextOmitted(htmlDoc, paragraph._document, options);
+            return equations.Where(item => !IsHiddenEquation(item)).ToList();
         }
 
         private static bool IsHiddenParagraphMark(IDocument htmlDoc, WordParagraph paragraph) {

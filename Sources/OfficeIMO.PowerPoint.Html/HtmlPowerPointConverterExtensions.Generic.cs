@@ -165,7 +165,14 @@ public static partial class HtmlPowerPointConverterExtensions {
                         contentTop = pictureTop = 30D;
                     }
                     pictureTop = Math.Max(pictureTop, contentTop);
+                    int previousPictures = result.Pictures;
                     ImportPicture(block.SourceElement, slide, result, budget, options, ref pictureTop, fallbackLeft: 64D);
+                    if (result.Pictures == previousPictures) {
+                        if (block.Resource != null && !HtmlImageDataUri.TryParse(block.Resource.Source, out _)) {
+                            ReportGenericPictureNotEmbedded(block.Resource, result);
+                        }
+                        pictureTop = ImportPictureAlternative(block.SourceElement.GetAttribute("alt"), slide, pictureTop, result, budget, options);
+                    }
                     contentTop = Math.Max(contentTop, pictureTop);
                 }
                 if (slideLimitReached) break;
@@ -182,7 +189,11 @@ public static partial class HtmlPowerPointConverterExtensions {
                             contentTop = pictureTop = 30D;
                         }
                         pictureTop = Math.Max(pictureTop, contentTop);
+                        int previousPictures = result.Pictures;
                         ImportSemanticResourcePicture(resource, slide, presentation, result, budget, options, ref pictureTop);
+                        if (result.Pictures == previousPictures) {
+                            pictureTop = ImportPictureAlternative(resource.AlternateText, slide, pictureTop, result, budget, options);
+                        }
                         contentTop = Math.Max(contentTop, pictureTop);
                     }
                 }
@@ -681,9 +692,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         ref double top) {
         if (!HtmlImageDataUri.TryParse(resource.Source, out HtmlImageDataUri dataUri)
             || !TryGetImagePartType(dataUri.MediaType, out OfficeImageFormat imagePartType)) {
-            AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ResourceTypeUnsupported,
-                "An inline generic slide image was omitted because native import requires a supported bounded image data URI.",
-                lossKind: OfficeConversionLossKind.Omission, source: resource.Source);
+            ReportGenericPictureNotEmbedded(resource, result);
             return;
         }
         if (!budget.TryReserveImageWithShape(dataUri, out HtmlImportBudgetReservation imageReservation, out string limit)) {
@@ -716,6 +725,19 @@ public static partial class HtmlPowerPointConverterExtensions {
                 detail: "fittedWidthPoints=" + width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
                     + "; fittedHeightPoints=" + height.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
         }
+    }
+
+    private static void ReportGenericPictureNotEmbedded(HtmlSemanticResource resource, HtmlToPowerPointResult result) =>
+        AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ResourceTypeUnsupported,
+            "An inline generic slide image was omitted because native import requires a supported bounded image data URI.",
+            lossKind: OfficeConversionLossKind.Omission, source: resource.Source);
+
+    /// <summary>Writes the words that stand in for a picture that could not be placed, as a browser shows them.</summary>
+    private static double ImportPictureAlternative(string? alternative, PptCore.PowerPointSlide slide, double top,
+        HtmlToPowerPointResult result, HtmlImportBudget budget, HtmlPowerPointExportOptions options) {
+        string text = NormalizeText(alternative);
+        return text.Length == 0 ? top
+            : ImportTextBox(null, text, slide, top, result, budget, MeasureGenericTitleHeight(text), options);
     }
 
     private static bool IsGenericTextBlock(HtmlSemanticBlockKind kind) =>
