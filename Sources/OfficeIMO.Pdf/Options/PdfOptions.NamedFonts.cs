@@ -208,7 +208,9 @@ public sealed partial class PdfCreateOptions {
             return true;
         }
 
-        if (_namedFontProgramFailures?.Contains(face) == true ||
+        // A face already parsed as TrueType holds no CFF outlines.
+        if (_namedFontPrograms?.ContainsKey(face) == true ||
+            _namedFontProgramFailures?.Contains(face) == true ||
             !TryGetNamedFontData(face, out byte[]? data, out string? fontName) ||
             data == null ||
             !IsOpenTypeCffFontData(data)) {

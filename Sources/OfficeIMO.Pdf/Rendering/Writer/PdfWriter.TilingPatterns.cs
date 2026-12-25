@@ -34,10 +34,11 @@ internal static partial class PdfWriter {
         double stepX = pattern.RepeatX ? pattern.HorizontalStep : NonRepeatingPatternStep(bounds.Left, bounds.Right, pattern.OriginX, width);
         double stepY = pattern.RepeatY ? pattern.VerticalStep : NonRepeatingPatternStep(bounds.Top, bounds.Bottom, pattern.OriginY, height);
         var resources = new StringBuilder();
-        PdfPageDictionaryBuilder.AppendResourcePart(resources, "Font", FilterPdfResources(tileContent, fonts));
-        PdfPageDictionaryBuilder.AppendResourcePart(resources, "XObject", FilterPdfResources(tileContent, xobjects));
-        PdfPageDictionaryBuilder.AppendResourcePart(resources, "ExtGState", FilterPdfResources(tileContent, graphicsStates));
-        PdfPageDictionaryBuilder.AppendResourcePart(resources, "Shading", FilterPdfResources(tileContent, shadings));
+        HashSet<string> tileResourceNames = CollectPdfResourceNames(tileContent);
+        PdfPageDictionaryBuilder.AppendResourcePart(resources, "Font", FilterPdfResources(tileResourceNames, fonts));
+        PdfPageDictionaryBuilder.AppendResourcePart(resources, "XObject", FilterPdfResources(tileResourceNames, xobjects));
+        PdfPageDictionaryBuilder.AppendResourcePart(resources, "ExtGState", FilterPdfResources(tileResourceNames, graphicsStates));
+        PdfPageDictionaryBuilder.AppendResourcePart(resources, "Shading", FilterPdfResources(tileResourceNames, shadings));
         string entries = "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 " +
             PdfNumberFormatter.Precise(width) + " " + PdfNumberFormatter.Precise(height) + "] /XStep " +
             PdfNumberFormatter.Precise(stepX) + " /YStep " + PdfNumberFormatter.Precise(stepY) +

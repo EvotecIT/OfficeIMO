@@ -399,7 +399,9 @@ PDF text font.
 
 HTML body text and SVG text share font discovery, including nested SVG viewports, effect groups and tiling patterns. Fonts registered through `options.Fonts` are available to layout and PDF encoding in those groups. Automatic installed-font fallback follows `ResourcePolicy` for both HTML and SVG text; `CreatePortableDeterministic()` requires explicit in-memory or allowed document fonts. Already registered style faces in the requested family remain eligible when the nominal face lacks a glyph. If the selected fonts cannot encode painted text, PDF conversion throws `HtmlConversionException` with the encoding diagnostics before returning a generated document. Logical `ActualText` and accessibility labels do not require painted-glyph coverage.
 
-No font-program package or license key is required. Select variable-font axes on the font collection before conversion:
+An `@font-face` rule for a variable font can declare ranges, such as `font-weight: 100 900`, `font-stretch: 75% 125%` or `font-style: oblique 0deg 10deg`. Each weight, width and angle that the text uses gets its own instance, clamped to the declared range and to the limits of the font. Only the styles in use are prepared, up to 64 for each rule, and every instance counts towards the decoded-font byte limit. When a limit is reached, the report says so and the nearest prepared style is used.
+
+No font-program package or license key is required. Axes selected on the font collection before conversion take precedence over the `@font-face` rule:
 
 ```csharp
 using System.Collections.Generic;

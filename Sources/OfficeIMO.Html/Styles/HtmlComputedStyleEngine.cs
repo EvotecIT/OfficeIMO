@@ -87,6 +87,9 @@ public static partial class HtmlComputedStyleEngine {
         "text-anchor",
         "dominant-baseline"
     };
+
+    internal static IReadOnlyCollection<string> SupportedPropertyNames => SupportedProperties;
+
     private static readonly HashSet<string> SupportedProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "all",
         "-webkit-text-emphasis",
@@ -815,14 +818,14 @@ public static partial class HtmlComputedStyleEngine {
             out HashSet<string> specifiedProperties,
             out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
             out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
-            out string? relativeFontWeight,
+            out HtmlRelativeFontKeywords relativeFont,
             includeCascadeTraces,
             customPropertyRegistrations,
             enforceResolutionLimits: budget.HasDeclarationLimit);
         MaterializeInitialFontValues(resolvedProperties, resetProperties, originRevertedProperties, cascadeTraces, environment.FontDefaults);
         return HtmlComputedStyle.FromOwnedCollections(
             resolvedProperties, inheritedProperties, resetProperties, originRevertedProperties,
-            specifiedProperties, cascadePriorities, cascadeTraces, relativeFontWeight);
+            specifiedProperties, cascadePriorities, cascadeTraces, relativeFont);
     }
 
 }

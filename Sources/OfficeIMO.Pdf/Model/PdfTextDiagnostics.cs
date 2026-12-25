@@ -466,6 +466,42 @@ internal static partial class PdfTextDiagnostics {
     }
 
     /// <summary>
+    /// Whether <see cref="AnalyzeEmbeddedFontText(string, PdfTrueTypeFontProgram, string, string?, PdfTextShapingOptions?)"/>
+    /// would report nothing for the text, answered without building the diagnostics of a face that does not cover it.
+    /// </summary>
+    internal static bool CoversEmbeddedFontText(string text, PdfTrueTypeFontProgram font) {
+        if (font.HasBitmapColorGlyphs) return AnalyzeEmbeddedFontText(text, font).Count == 0;
+        if (font.HasVerifiedScalarCoverage(text)) return true;
+        if (!TryCheckScalarCoverage(text, font, null, out bool covered)) return AnalyzeEmbeddedFontText(text, font).Count == 0;
+        if (covered) font.RememberVerifiedScalarCoverage(text);
+        return covered;
+    }
+
+    /// <summary>The same answer for an OpenType/CFF program.</summary>
+    internal static bool CoversEmbeddedFontText(string text, PdfOpenTypeCffFontProgram font) =>
+        TryCheckScalarCoverage(text, null, font, out bool covered)
+            ? covered
+            : AnalyzeEmbeddedFontText(text, font).Count == 0;
+
+    // False for malformed surrogates, which the diagnostic owner validates and reports itself.
+    private static bool TryCheckScalarCoverage(string text, PdfTrueTypeFontProgram? trueType, PdfOpenTypeCffFontProgram? cff, out bool covered) {
+        covered = true;
+        for (int index = 0; index < text.Length; index++) {
+            int scalar = text[index];
+            if (char.IsSurrogate(text[index])) {
+                if (index + 1 >= text.Length || !char.IsSurrogatePair(text[index], text[index + 1])) return false;
+                scalar = char.ConvertToUtf32(text[index], text[++index]);
+            }
+            if (!covered || scalar is '\n' or '\r' or '\t') continue;
+            int glyphId = 0;
+            covered = scalar >= ' ' && scalar != '\u007F'
+                && (trueType != null ? trueType.TryGetGlyphId(scalar, out glyphId) : cff!.TryGetGlyphId(scalar, out glyphId))
+                && glyphId > 0;
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Finds text-run scalars that are not covered by a caller-supplied embedded TrueType or OpenType/CFF font program.
     /// Explicit PDF line-break and tab runs are treated as layout controls rather than literal text.
     /// </summary>

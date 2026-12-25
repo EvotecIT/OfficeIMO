@@ -29,7 +29,7 @@ internal static partial class HtmlPdfRenderedConverter {
         IReadOnlyList<OfficeFontFallbackRun> planned = webFonts.Faces.PlanFallbackRuns(
             visual.Text,
             visual.Font.FamilyName,
-            requestedStyle);
+            visual.FontDescriptor);
         if (planned.Count == 0) return false;
 
         var resolvedRuns = new List<OutlinedFontRun>(planned.Count);
@@ -43,9 +43,9 @@ internal static partial class HtmlPdfRenderedConverter {
             if (!webFonts.Faces.TryResolveFaceForText(
                     run.Text,
                     run.FamilyRequest,
-                    requestedStyle,
-                    visual.Font.Size,
-                    out OfficeFontFace? face)
+                    out OfficeFontFace? face,
+                    visual.FontDescriptor,
+                    visual.Font.Size)
                 || face == null) {
                 return false;
             }
