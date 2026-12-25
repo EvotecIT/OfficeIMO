@@ -995,6 +995,29 @@ namespace OfficeIMO.Tests {
             Assert.Contains("list-style-type:'+\\a0\\a0 '", html, StringComparison.OrdinalIgnoreCase);
         }
 
+        // Word leaves no gap behind a label or bullet whose level says so.
+        [Theory]
+        [InlineData(true, "Note:", "'Note:'")]
+        [InlineData(false, "\u2713", "'\u2713'")]
+        [InlineData(false, "\u2013", "'\\2013'")]
+        public void Test_WordToHtml_MarkerWithoutASuffixHasNoGap(bool label, string marker, string expected) {
+            using var doc = WordDocument.Create();
+            var list = doc.AddList(WordListStyle.Bulleted);
+            if (label) list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+            list.Numbering.Levels[0].LevelText = marker;
+            list.Numbering.Levels[0].Node.WChild("rPr").Remove();
+            list.Numbering.Levels[0].LevelSuffix = WordListLevelSuffix.Nothing;
+            list.AddItem("Item");
+
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListStyles = true, IncludeListDefinitions = true });
+
+            Assert.Contains("list-style-type:" + expected, html, StringComparison.Ordinal);
+            Assert.DoesNotContain("\\a0", html, StringComparison.Ordinal);
+            using var imported = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+            WordParagraph item = imported.Paragraphs.First(paragraph => paragraph.IsListItem);
+            Assert.Equal(marker, WordDocumentTraversal.GetListInfo(item)!.Value.LevelText);
+        }
+
         // Two labels that differ only in characters a class name leaves out still need a rule each.
         [Theory]
         [InlineData(true, "Tip:", "Tip!")]
