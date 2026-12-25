@@ -65,6 +65,19 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(0D, FindBodyText(rendered, 1, "Two").Y, 0);
     }
 
+    /// <summary>Children are stacked where a grid would lose a repeated header, with nothing left over from the grid.</summary>
+    [Fact]
+    public void HtmlPagedBody_StacksAGridThatCannotRepeatItsTableHeader() {
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr",
+            "<p>Top</p><div style='position:absolute'>Loose</div><p>Next</p><p>Side</p><div style='display:table'>"
+            + "<div style='display:table-header-group'><div style='display:table-row'><div style='display:table-cell'>Header</div></div></div>"
+            + string.Concat(Enumerable.Repeat("<div style='display:table-row'><div style='display:table-cell'>Row</div></div>", 20)) + "</div>");
+
+        Assert.Equal(20D, FindBodyText(rendered, 0, "Loose").Y - FindBodyText(rendered, 0, "Top").Y, 0);
+        Assert.True(rendered.Pages.Count > 1);
+        for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
+    }
+
     [Theory]
     [InlineData("body")]
     [InlineData("section")]

@@ -239,6 +239,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : HtmlRenderTextDirection.LeftToRight;
     }
 
+    private bool _stacksRootItems;
+
     internal HtmlRenderDocument Render() =>
         HtmlExecutionStack.TryRun(RenderWithReadyViews, HtmlExecutionStack.StackBytesFor(_options.MaxLayoutDepth), out HtmlRenderDocument rendered)
             ? rendered
@@ -315,28 +317,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : new HtmlCssPageGeometry(_options.ViewportWidth, _options.ViewportHeight ?? 1056D, _options.Margins);
         SetActivePageGeometry(initialGeometry);
         double surfaceWidth = initialGeometry.Width;
-        double contentWidth = initialGeometry.ContentWidth;
-        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, contentWidth);
-        _layoutStyles[root] = rootStyle.Clone();
-        ConfigureRootSurface(root, rootStyle, contentWidth);
-
-        IReadOnlyList<HtmlRenderFlowBlock> blocks = rootStyle.Display == "none"
-            ? Array.Empty<HtmlRenderFlowBlock>()
-            : BuildRootBlocks(root, contentWidth, rootStyle);
-        blocks = AddDocumentTopDestination(blocks, contentWidth);
+        _stacksRootItems = false;
+        IReadOnlyList<HtmlRenderFlowBlock> blocks = LayoutRootBlocks(root, initialGeometry.ContentWidth);
         if (_options.Mode == HtmlRenderMode.Paged && blocks.Count > 0 && blocks[0].PageName != null) {
             HtmlCssPageGeometry namedGeometry = _pageRules.ResolveGeometry(1, blocks[0].PageName, _options);
             if (!SamePageGeometry(initialGeometry, namedGeometry)) {
                 ResetLayoutPassState();
                 SetActivePageGeometry(namedGeometry);
-                contentWidth = namedGeometry.ContentWidth;
-                rootStyle = ResolveRootStyle(root, contentWidth);
-                _layoutStyles[root] = rootStyle.Clone();
-                ConfigureRootSurface(root, rootStyle, contentWidth);
-                blocks = rootStyle.Display == "none"
-                    ? Array.Empty<HtmlRenderFlowBlock>()
-                    : BuildRootBlocks(root, contentWidth, rootStyle);
-                blocks = AddDocumentTopDestination(blocks, contentWidth);
+                blocks = LayoutRootBlocks(root, namedGeometry.ContentWidth);
             }
         }
         if (TryRebuildWithPreparedFontMetrics(blocks, out HtmlRenderDocument prepared)) return prepared;
@@ -346,6 +334,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
         CheckCancellation();
         return CompletePrintLayout(rendered);
     }
+
+    private IReadOnlyList<HtmlRenderFlowBlock> LayoutRootBlocks(IElement root, double contentWidth) {
+        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, contentWidth);
+        _layoutStyles[root] = rootStyle.Clone();
+        ConfigureRootSurface(root, rootStyle, contentWidth);
+        IReadOnlyList<HtmlRenderFlowBlock> blocks = rootStyle.Display == "none"
+            ? Array.Empty<HtmlRenderFlowBlock>()
+            : BuildRootBlocks(root, contentWidth, rootStyle);
+        if (!_stacksRootItems && ArrangesRootItems(root, rootStyle)
+            && _rowsWithLostFragmentation.Any(row => ContainsElementOrSelf(root, row))) {
+            // Separate blocks keep every forced break and repeat every table header. Start over, so that
+            // nothing recorded for the arranged items remains.
+            _stacksRootItems = true;
+            HtmlCssPageGeometry geometry = _activePageGeometry;
+            ResetLayoutPassState();
+            SetActivePageGeometry(geometry);
+            return LayoutRootBlocks(root, contentWidth);
+        }
+        return AddDocumentTopDestination(blocks, contentWidth);
+    }
+
+    /// <summary>
+    /// Whether a grid or a flex row on body places its children beside each other, which separate root blocks cannot do.
+    /// </summary>
+    private bool ArrangesRootItems(IElement root, HtmlRenderBoxStyle rootStyle) =>
+        _options.Mode == HtmlRenderMode.Paged && !_stacksRootItems && !HasMultiColumnLayout(rootStyle)
+        && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
+        && !RequiresSeparateRootBlocks(root);
 
     private IReadOnlyList<HtmlRenderFlowBlock> BuildRootBlocks(
         IElement root,
@@ -372,15 +388,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !HasDescendantPageDirective(root)
             && SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
             && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
-        // A grid or a flex row on body places its children beside each other, which separate root blocks cannot do.
-        bool arrangedBody = _options.Mode == HtmlRenderMode.Paged
-            && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
-            && !RequiresSeparateRootBlocks(root);
-        if (arrangedBody) {
-            HtmlRenderFlowBlock arranged = LayoutRootElement(root, contentWidth, rootStyle);
-            // Separate blocks keep every forced break and repeat every table header.
-            if (!_rowsWithLostFragmentation.Any(row => ContainsElementOrSelf(root, row))) return new[] { arranged };
-        }
+        if (ArrangesRootItems(root, rootStyle)) return new[] { LayoutRootElement(root, contentWidth, rootStyle) };
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.
         bool layeredBody = !ReferenceEquals(_surfaceRootElement, root)
@@ -582,6 +590,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && Math.Abs(left.Margins.Bottom - right.Margins.Bottom) <= 0.0001D;
 
     private void ResetLayoutPassState() {
+        _rowsWithLostFragmentation.Clear();
         ResetColumnPagination();
         ResetParallelTablePagination();
         ResetConstrainedSourceProjection();
