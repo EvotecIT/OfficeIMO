@@ -15,6 +15,7 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Mhtml;
 using OfficeIMO.OneNote;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.Browser;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -70,6 +71,7 @@ public sealed class SaveCancellationContractTests {
         ["Ods"] = () => With(OdsDocument.Create(), workbook => workbook.AddSheet("Data").Cell(0, 0).Text("Reopened")),
         ["Odt"] = () => With(OdtDocument.Create(), document => document.AddParagraph("Reopened")),
         ["Opml"] = () => With(OpmlDocument.Create(), outline => outline.AddOutline("Reopened")),
+        ["BrowserBookmarks"] = () => With(BrowserBookmarks.Create(), bookmarks => bookmarks.Toolbar.AddBookmark("Reopened", "https://example.com/")),
         ["Pdf"] = () => With(PdfDocument.Create(), document => document.Content.Table(new[] { new[] { "Name", "Value" }, new[] { "Reopened", "1" }, new[] { "Other", "2" } })),
         ["PowerPoint"] = () => With(PowerPointDocument.Create(), deck => deck.AddSlide().AddTextBox("Reopened")),
         ["Project"] = () => With(ProjectDocument.Create(), project => {

@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4843,
+  "packages": [
+    "OfficeIMO.Browser"
+  ],
+  "description": "The new `OfficeIMO.Browser` package reads bookmarks of Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari, and converts them to bookmark HTML, Chromium JSON, Firefox backups, CSV, Markdown and OPML. It lists the profiles in a folder you name, backs up their bookmarks to a checked ZIP file, and plans a restore before it changes a profile. Passwords, cookies and other sign-in data are never read, and backups aren't encrypted."
+}
