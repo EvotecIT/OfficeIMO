@@ -107,6 +107,36 @@ public sealed class ArchiveVolumePathTests {
         }
     }
 
+    [Theory]
+    [InlineData(false)] // A 7z archive whose prefix holds a ZIP signature.
+    [InlineData(true)] // A ZIP archive that stores this 7z archive.
+    public void VolumeSetDetectionLooksPastSignaturesThatBelongToOtherContent(bool zip) {
+        byte[] content = File.ReadAllBytes(Assert.Single(FixturePaths("IndependentSevenZipEnvelope", "lzma2-solid-encoded.7z")));
+        byte[] prefix = { (byte)'M', (byte)'Z', (byte)'P', (byte)'K', 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        if (zip) {
+            using var stored = new MemoryStream();
+            TestArchives.Write(ArchiveFormat.Zip, stored, new[] { ArchiveWriteEntry.File("inner.7z", content) },
+                new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
+            content = stored.ToArray();
+        }
+        byte[] joined = prefix.Concat(content).ToArray();
+        // The last part is shorter than the end record of a ZIP.
+        byte[][] parts = { joined.Take(20).ToArray(), joined.Skip(20).Take(joined.Length - 30).ToArray(), joined.Skip(joined.Length - 10).ToArray() };
+        using var output = new ArchiveFixtures();
+        string[] paths = parts.Select((part, index) => Path.Combine(output.Root, "part" + index)).ToArray();
+        for (int index = 0; index < paths.Length; index++) File.WriteAllBytes(paths[index], parts[index]);
+        IReadOnlyList<Stream> streams = parts.Select(part => (Stream)new MemoryStream(part)).ToArray();
+        ArchiveFormatKind expected = zip ? ArchiveFormatKind.Zip : ArchiveFormatKind.SevenZip;
+
+        Assert.Equal(expected, ArchiveVolumes.Detect(paths, 4096, default));
+        Assert.Equal(expected, ArchiveVolumes.Detect(ref streams, 4096, long.MaxValue, default));
+        // ZIP parts can't have a prefix that their offsets don't count.
+        if (zip) return;
+        var options = new ArchiveReaderOptions { MaxPrefixBytes = 4096 };
+        using (ArchiveReader reader = ArchiveReader.Open(paths, options)) Assert.Contains(reader.Entries, entry => entry.Path == "a-data.bin");
+        using (ArchiveReader reader = ArchiveReader.Open(streams, options)) Assert.Contains(reader.Entries, entry => entry.Path == "a-data.bin");
+    }
+
     [Fact]
     public void AnEmptyZipIsAOneVolumeSet() {
         using var zip = new MemoryStream();

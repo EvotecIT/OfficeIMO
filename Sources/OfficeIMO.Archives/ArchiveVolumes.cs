@@ -1,6 +1,7 @@
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
@@ -10,6 +11,8 @@ namespace OfficeIMO.Archives;
 internal static class ArchiveVolumes {
     private const int SignatureLength = 8;
     private const int ChunkBytes = 64 * 1024;
+    // The classic end record with the longest comment.
+    private const int ZipTailLength = 22 + ushort.MaxValue;
 
     internal static ArchiveFormatKind? Detect(IReadOnlyList<string> volumePaths, int prefix,
         CancellationToken token) {
@@ -22,6 +25,8 @@ internal static class ArchiveVolumes {
             if (scan.Complete) break;
         }
         ArchiveFormatKind? format = scan.Result();
+        if (scan.FoundAfterPrefix) return ResolvePrefixed(volumePaths.Count, prefix, format, true, token,
+            index => new FileStream(volumePaths[index], FileMode.Open, FileAccess.Read, FileShare.Read));
         if (format == ArchiveFormatKind.Cab) {
             using var first = new FileStream(volumePaths[0], FileMode.Open, FileAccess.Read, FileShare.Read);
             if (IsCabinetSlice(first)) return null;
@@ -31,6 +36,38 @@ internal static class ArchiveVolumes {
             if (IsSelfExtractingRar(first, token)) return ArchiveFormatKind.RarLegacy;
         }
         return format;
+    }
+
+    /// <summary>Decides between ZIP and 7z like a single archive with a prefix: the end record of a ZIP closes the set, and
+    /// otherwise a 7z start header with a valid checksum counts. The prefix itself can hold the signature of either.</summary>
+    private static ArchiveFormatKind? ResolvePrefixed(int count, int prefix, ArchiveFormatKind? found, bool ownsVolumes,
+        CancellationToken token, Func<int, Stream> open) {
+        using MemoryStream tail = Copy(ZipTailLength, fromEnd: true);
+        if (OfficeArchiveSafety.HasTerminalZipEndRecord(tail, token)) return ArchiveFormatKind.Zip;
+        using MemoryStream head = Copy(Math.Min(prefix, SevenZipEnvelope.MaximumPrefix) + SevenZipEnvelope.HeaderSize, fromEnd: false);
+        return SevenZipEnvelope.TryFind(head, prefix, token, out _) ? ArchiveFormatKind.SevenZip : found;
+
+        // Copies the first or last bytes of the joined volumes, however short each one is.
+        MemoryStream Copy(int length, bool fromEnd) {
+            var parts = new List<byte[]>();
+            for (int step = 0; step < count && length > 0; step++) {
+                Stream volume = open(fromEnd ? count - 1 - step : step);
+                try {
+                    var part = new byte[(int)Math.Min(volume.Length, length)];
+                    volume.Position = fromEnd ? volume.Length - part.Length : 0;
+                    SevenZipInput.Fill(volume, part, 0, part.Length, token);
+                    parts.Add(part);
+                    length -= part.Length;
+                } finally {
+                    if (ownsVolumes) volume.Dispose(); else volume.Position = 0;
+                }
+            }
+            if (fromEnd) parts.Reverse();
+            var joined = new MemoryStream();
+            foreach (byte[] part in parts) joined.Write(part, 0, part.Length);
+            joined.Position = 0;
+            return joined;
+        }
     }
 
     /// <summary>Whether a first volume is an executable module followed by a legacy RAR volume. A single archive cut into byte
@@ -103,6 +140,11 @@ internal static class ArchiveVolumes {
         }
         if (replaced != null) volumes = replaced;
         ArchiveFormatKind? format = scan.Result();
+        // Nonseekable volumes can't be searched to their end, so the first signature decides there.
+        if (scan.FoundAfterPrefix) {
+            IReadOnlyList<Stream> set = volumes;
+            return set.All(volume => volume.CanSeek) ? ResolvePrefixed(set.Count, prefix, format, false, token, index => set[index]) : format;
+        }
         // A nonseekable module would have to be buffered whole, so only a seekable first volume is searched.
         if (format == null && volumes[0].CanSeek && IsSelfExtractingRar(volumes[0], token)) return ArchiveFormatKind.RarLegacy;
         if (format != ArchiveFormatKind.Cab) return format;
@@ -173,6 +215,9 @@ internal static class ArchiveVolumes {
         internal int ChunkLength => (int)Math.Min(ChunkBytes, _limit);
 
         internal bool Complete => _leading != null || _headClassified && _prefixed != null || _count >= _limit;
+
+        /// <summary>Whether <see cref="Result"/> comes from a signature after a prefix.</summary>
+        internal bool FoundAfterPrefix => _leading == null && _prefixed != null;
 
         internal int NextReadLength(int available) => (int)Math.Min(available, _limit - _count);
 

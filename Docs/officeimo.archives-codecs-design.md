@@ -25,7 +25,7 @@ ZIP and gzip use a managed Deflate decoder with 32 KiB of history. CAB and other
 Core consumers retain their own qualified paths. The 7z reader supports
 Copy, LZMA and LZMA2 with an optional final Delta filter, and BZip2 in simple
 data folders. Managed writers cover ZIP, CAB, ar, cpio, TAR, gzip, Zstandard,
-LZ4, bzip2 and the Copy profile of 7z.
+xz, lzip, LZ4, bzip2, Brotli, ISO 9660, and 7z with Copy, LZMA or LZMA2.
 
 New readers enter through signature detection, passive inventory, planning,
 verified member reads and staged extraction. The Reader adapter uses the engine

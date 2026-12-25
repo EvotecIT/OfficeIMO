@@ -119,6 +119,7 @@ public sealed class ArchiveEverydayUseTests {
 
 #if NET8_0_OR_GREATER
     [Fact]
+    [Trait("Category", "Performance")]
     public void ExtractingManySmallZipMembersReusesItsBuffers() {
         const int count = 200;
         byte[] content = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, 2000).Select(index => $"line {index}\n")));

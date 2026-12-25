@@ -128,6 +128,20 @@ public sealed class ZipEncryptionTests {
     }
 
     [Fact]
+    public void AMemberWithoutItsAesFieldIsReportedAsDamaged() {
+        using var output = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.Zip, output, new[] { ArchiveWriteEntry.File("text.txt", new byte[] { 1 }) },
+            new ZipArchiveWriterOptions { Password = Password });
+        byte[] archive = output.ToArray();
+        ZipMember member = FindMember(archive, "text.txt");
+        int extra = member.Central + 46 + "text.txt".Length;
+        Assert.Equal(0x9901, ReadUInt16(archive, extra));
+        archive[extra] = 0x02;
+        using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = Password });
+        Assert.Equal(OfficeDiagnosticSeverity.Error, Assert.Single(reader.Entries).Diagnostic?.Severity);
+    }
+
+    [Fact]
     public void StrongEncryptionIsReportedAsUnsupported() {
         byte[] archive = ReadFixture("zipcrypto-7zip.zip");
         ZipMember member = FindMember(archive, "text.txt");

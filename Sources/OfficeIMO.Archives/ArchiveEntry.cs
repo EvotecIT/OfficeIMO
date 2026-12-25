@@ -142,7 +142,8 @@ public sealed class ArchiveEntry {
         get => _rare?.EffectiveTime;
         internal set { if (value != null || _rare != null) (_rare ??= new RareMetadata()).EffectiveTime = value; }
     }
-    /// <summary>Kind of authored link or redirection, when the member is one. Extraction never creates or follows links.</summary>
+    /// <summary>Kind of authored link or redirection, when the member is one. Extraction creates links only when
+    /// <see cref="ArchiveExtractionOptions.Links"/> is <see cref="ArchiveExtractionLink.Create"/>.</summary>
     public ArchiveLinkKind? LinkKind {
         get => _rare?.LinkKind;
         internal set { if (value != null || _rare != null) (_rare ??= new RareMetadata()).LinkKind = value; }

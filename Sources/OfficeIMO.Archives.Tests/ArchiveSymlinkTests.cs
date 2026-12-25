@@ -4,6 +4,21 @@ namespace OfficeIMO.Archives.Tests;
 /// <summary>Protects extraction beneath normal Unix aliases and the controlled staging link boundary.</summary>
 public sealed class ArchiveSymlinkTests {
     [UnixSymlinkFact]
+    public void AFolderReachedThroughALinkDoesNotArchiveTheDestination() {
+        using var fixture = new ArchiveFixtures();
+        string source = Path.Combine(fixture.Root, "source"), alias = Path.Combine(fixture.Root, "alias"), archive = Path.Combine(source, "backup.zip");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "a.txt"), "a");
+        File.WriteAllText(archive, "an earlier backup");
+        Directory.CreateSymbolicLink(alias, source);
+
+        ArchiveWriter.CreateFromDirectory(alias, archive);
+
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+        Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
+    }
+
+    [UnixSymlinkFact]
     public void CallerSymlinkedAncestorCanHostPackageAndDestination() {
         using var fixture = new ArchiveFixtures();
         string physical = Path.Combine(fixture.Root, "physical");

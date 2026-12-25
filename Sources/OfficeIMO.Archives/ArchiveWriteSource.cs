@@ -1,10 +1,9 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Archives;
 
 /// <summary>Enumerates a source folder into archive entries in ordinal path order.</summary>
 internal static class ArchiveWriteSource {
-    private static readonly StringComparison PathComparison =
-        Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
     internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes,
         bool preserveUnixPermissions, string? archiveDirectory, bool storeSymbolicLinks, CancellationToken token,
         string? excludedFile = null) {
@@ -31,7 +30,7 @@ internal static class ArchiveWriteSource {
             string directory = pending.Pop();
             foreach (string child in Directory.EnumerateFileSystemEntries(directory)) {
                 token.ThrowIfCancellationRequested();
-                if (excludedFile != null && string.Equals(child, excludedFile, PathComparison)) continue;
+                if (excludedFile != null && IsSameFile(child, excludedFile)) continue;
                 var info = new FileInfo(child);
                 string relative = prefix + child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');
@@ -56,6 +55,13 @@ internal static class ArchiveWriteSource {
         }
         return entries.OrderBy(item => item.Path, StringComparer.Ordinal).Select(item => item.Entry).ToList();
     }
+
+    // The source folder can be reached through a link, and a file system can ignore case. Comparing the folders as well
+    // keeps a hard link of the file in another folder.
+    private static bool IsSameFile(string child, string file) =>
+        string.Equals(Path.GetFileName(child), Path.GetFileName(file), StringComparison.OrdinalIgnoreCase)
+        && OfficePathIdentity.AreEquivalent(Path.GetDirectoryName(child)!, Path.GetDirectoryName(file)!)
+        && OfficePathIdentity.AreEquivalent(child, file);
 
     internal static ArchiveWriteEntry FromFile(string sourceFile, bool preserveFileTimes, bool preserveUnixPermissions,
         string? archivePath) {

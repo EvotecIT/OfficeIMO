@@ -25,7 +25,7 @@ public class ArchiveReaderOptions {
     /// <summary>Apply size limits to the members you read instead of to every member when the archive is opened. By default an
     /// archive with one member over <see cref="MaxEntryBytes"/>, or a ZIP whose declared sizes together exceed
     /// <see cref="MaxExpandedBytes"/>, is refused. Input size and entry count limits always apply on opening, and so does the
-    /// declared total of formats other than ZIP. A shared 7z folder or RAR solid group counts in full towards the expansion and work limits.</summary>
+    /// declared total, except for ZIP, 7z and legacy RAR, which check it when members are read. A shared 7z folder or RAR solid group counts in full towards the expansion and work limits.</summary>
     public bool DeferSizeLimitsUntilRead { get; set; }
     /// <summary>Open a Debian binary package (.deb) as <see cref="ArchiveFormat.Deb"/> and a flat macOS installer package (.pkg) as
     /// <see cref="ArchiveFormat.Pkg"/>, listing the files they install. By default they open as the ar and XAR archives they are, with

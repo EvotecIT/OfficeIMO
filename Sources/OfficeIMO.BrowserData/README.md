@@ -52,6 +52,8 @@ foreach (BrowserProfile profile in BrowserProfile.Find(folder))
 
 `Find` takes a browser's data folder or one profile folder. Account names and email addresses are never read into the model. A profile that is named after an email address shows its folder name instead.
 
+Opera, Vivaldi and other Chromium browsers are read when you pass their folder to `Find`. They are listed as `BrowserKind.Chromium`, and `GetDefaultFolder` doesn't know where they keep their data. None of them has been started for a check.
+
 - **Chrome, Edge, Brave, Chromium:** the profile's `Bookmarks` file, and the signed-in account's `AccountBookmarks` where the browser has one. Reading works while the browser runs. Bookmarks that exist only in the browser's encrypted file can't be read; export them to HTML in the browser.
 - **Firefox:** the current bookmarks in `places.sqlite`, with tags, keywords and separators. Firefox on Windows locks this file while it runs. When it can't be read, you get the newest of the backups Firefox makes in `bookmarkbackups`, which can be some days old. The report gives its date and the reason.
 - **Safari:** macOS lets an app read Safari's folder only with Full Disk Access.
@@ -72,6 +74,8 @@ foreach (BrowserDailyVisits day in history.GetDailyVisits()) Console.WriteLine($
 history.SaveVisits("history.html");
 history.SaveDownloads("downloads.csv");
 ```
+
+Visits and downloads export to CSV, JSON or HTML. The file extension picks the format.
 
 **History is private.** Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their owner in. `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out of every address. A token inside the path stays. Exports aren't encrypted.
 

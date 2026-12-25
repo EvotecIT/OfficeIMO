@@ -74,12 +74,12 @@ internal static partial class ZipEncryption {
         long overhead = ZipCryptoHeaderLength;
         if (method == AesMethod) {
             if (!TryReadAesExtra(record.CentralExtra, out int version, out int strength, out method))
-                return new ArchiveDiagnostic("ZIP_AES_EXTRA", "The WinZip AES extra field is missing or malformed.");
+                return new ArchiveDiagnostic("ZIP_AES_EXTRA", "The WinZip AES extra field is missing or malformed.", OfficeDiagnosticSeverity.Error);
             if (version != 1 && version != 2 || strength < 1 || strength > 3)
                 return new ArchiveDiagnostic("ZIP_ENCRYPTION", "The ZIP member uses an unknown WinZip AES version or key strength.");
             // AE-2 replaces the CRC with the authentication code and stores zero in its place (WinZip AES specification).
             if (version == 2 && record.Crc32 != 0)
-                return new ArchiveDiagnostic("ZIP_AES_EXTRA", "A WinZip AE-2 member stores a nonzero CRC.");
+                return new ArchiveDiagnostic("ZIP_AES_EXTRA", "A WinZip AE-2 member stores a nonzero CRC.", OfficeDiagnosticSeverity.Error);
             cipher = ZipCipher.WinZipAes;
             keyLength = 8 * (strength + 1);
             checksCrc = version == 1;
@@ -90,7 +90,7 @@ internal static partial class ZipEncryption {
         if ((record.Flags & ~(EncryptedFlags | (method == Deflate ? 0x0006 : 0))) != 0)
             return new ArchiveDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
         if (record.CompressedSize < overhead || method == Stored && record.CompressedSize - overhead != record.UncompressedSize)
-            return new ArchiveDiagnostic("ZIP_ENCRYPTED_SIZE", "The encrypted ZIP member is shorter than its encryption header or its sizes disagree.");
+            return new ArchiveDiagnostic("ZIP_ENCRYPTED_SIZE", "The encrypted ZIP member is shorter than its encryption header or its sizes disagree.", OfficeDiagnosticSeverity.Error);
         scheme = new ZipMemberScheme(cipher, method, keyLength, checksCrc);
         return null;
     }

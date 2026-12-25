@@ -12,9 +12,10 @@ namespace OfficeIMO.Archives;
 internal static partial class ArchiveExtractor {
     /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, RPM, XAR, ar,
     /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
-    /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
+    /// Selecting a link fails the extraction unless Links is Skip or Create. Device records are never created.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
-    /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
+    /// By default the destination must be absent or empty, and a completed staging directory is published by a same-volume move.
+    /// Other FileConflict values merge into an existing folder.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>

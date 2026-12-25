@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives.SevenZip;
 internal static class SevenZipEnvelope {
     // Every byte of the prefix is compared, so the search stays bounded even when the caller allows more for ZIP.
     internal const int MaximumPrefix = 8 * 1024 * 1024;
-    private const int HeaderSize = 32;
+    internal const int HeaderSize = 32;
     private const int ReadSize = 65536;
 
     internal static bool TryFind(Stream source, int maximumPrefix, CancellationToken token, out long start) {

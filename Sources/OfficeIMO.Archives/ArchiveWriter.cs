@@ -129,8 +129,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <paramref name="path"/> is replaced unless <see cref="OfficeOutputOptions.FileConflict"/> says otherwise, and never becomes part of
     /// the new one.</summary>
     /// <remarks>The archive holds what <see cref="ArchiveWriteEntry.FromDirectory"/> lists by default: file times and Unix permissions
-    /// are left out, so the same content gives the same bytes, and symbolic links are refused. CAB and ar archives have no
-    /// place for empty folders. To choose those or to combine folders,
+    /// are left out, so the same content gives the same bytes, and symbolic links are refused. CAB archives have no
+    /// place for empty folders, and an ar archive holds only files directly in the source folder. To choose those or to combine folders,
     /// add its entries to a writer from <see cref="Create(string, ArchiveFormat, ArchiveWriterOptions?)"/>.</remarks>
     /// <param name="sourceDirectory">The folder to archive.</param>
     /// <param name="path">The archive to write.</param>
