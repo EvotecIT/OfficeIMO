@@ -185,6 +185,23 @@ public sealed class EmailSemanticProjectionLossTests {
     }
 
     [Theory]
+    [InlineData("format=flowed", "Content-Type;FORMAT", true)]
+    [InlineData("profile=person", "Content-Type;PROFILE", true)]
+    [InlineData("x-mac-type=54455854", "Content-Type;X-MAC-TYPE", true)]
+    [InlineData("x-department=Engines", "Content-Type;X-DEPARTMENT", false)]
+    public void ReportsParametersOfAVcardPartThatAnOutlookFormatCannotHold(string parameter, string name, bool canWrite) {
+        byte[] eml = Encoding.ASCII.GetBytes(
+            "Content-Type: text/vcard; charset=utf-8; " + parameter + "\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\nEND:VCARD\r\n");
+        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
+
+        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(document, EmailFileFormat.OutlookMsg);
+
+        Assert.Equal("Ada Lovelace", document.Contact!.DisplayName);
+        Assert.Equal((canWrite, !canWrite), (report.CanWrite, report.HasLoss));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Message.Contains(name));
+    }
+
+    [Theory]
     [InlineData("METHOD:PUBLISH\r\n", "ORGANIZER:mailto:alice@example.com?subject=Meeting")]
     [InlineData("METHOD:REQUEST\r\n", "ATTENDEE:mailto:alice@example.com?subject=Meeting")]
     public void BlocksCalendarMailtoUrisWithHeaderFieldsBeforeStoreConversion(

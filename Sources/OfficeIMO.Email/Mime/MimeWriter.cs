@@ -131,8 +131,7 @@ internal static partial class MimeWriter {
         EmailAttachment? vcardAttachment = VCardCodec.FindSemanticAttachment(document);
         var regularAttachmentList = document.Attachments.Where(attachment =>
             !ReferenceEquals(attachment, calendarAttachment) && !ReferenceEquals(attachment, vcardAttachment)).ToList();
-        // The vCard holds the contact picture. The HTML body can only show a picture that is a part of its own.
-        if (VCardCodec.FindPhotoInCard(document, semanticSourceUnchanged && vcardAttachment != null) is { } contactPhoto && !IsRelatedResource(document, contactPhoto)) regularAttachmentList.Remove(contactPhoto);
+        if (FindPhotoLeftToCard(document, semanticSourceUnchanged) is { } contactPhoto) regularAttachmentList.Remove(contactPhoto);
         if (calendarIsAttachment && calendarAttachment != null) {
             regularAttachmentList.Add(calendarSourceReused
                 ? calendarAttachment
@@ -180,6 +179,14 @@ internal static partial class MimeWriter {
             HasUnrelatedAttachments = hasUnrelatedAttachments
         };
     }
+
+    /// <summary>
+    /// Returns the contact picture that is not written as a part, because the vCard holds it. The HTML body can only show a
+    /// picture that is a part of its own.
+    /// </summary>
+    internal static EmailAttachment? FindPhotoLeftToCard(EmailDocument document, bool semanticSourceUnchanged) =>
+        VCardCodec.FindPhotoInCard(document, semanticSourceUnchanged && VCardCodec.FindSemanticAttachment(document) != null) is { } photo &&
+        !IsRelatedResource(document, photo) ? photo : null;
 
     /// <summary>Checks whether the ordinary EML body plan can retain the original text and related HTML nesting.</summary>
     internal static bool CanPreserveRelatedHtmlAlternative(EmailDocument document) =>

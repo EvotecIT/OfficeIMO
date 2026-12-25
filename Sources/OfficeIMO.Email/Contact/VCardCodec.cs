@@ -9,8 +9,9 @@ internal static partial class VCardCodec {
         string location, ContentLineLoadOptions? limits = null, bool includePhotoContent = true) {
         int projectionDiagnosticStart = diagnostics.Count;
         List<VCardProperty> properties;
+        List<VCardProperty> repeated;
         try {
-            properties = NormalizeVendorProperties(Parse(text.TrimStart('\uFEFF'), diagnostics, location, limits));
+            properties = NormalizeVendorProperties(Parse(text.TrimStart('\uFEFF'), diagnostics, location, limits), out repeated);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             diagnostics.Add(exception is OfficeLimitExceededException limit
                 ? EmailLimit.PartNotRead("EMAIL_VCARD_LIMIT_EXCEEDED", limit, "vCard", "contact", location)
@@ -25,6 +26,7 @@ internal static partial class VCardCodec {
             diagnostic.Code == "EMAIL_MIME_QUOTED_PRINTABLE_INVALID" ||
             diagnostic.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED")) details.AddLost("text that could not be decoded");
         AssessProperties(properties, details);
+        foreach (VCardProperty property in repeated) AssessParameters(property, details);
 
         var contact = document.Contact ?? new OutlookContact();
         document.Contact = contact;

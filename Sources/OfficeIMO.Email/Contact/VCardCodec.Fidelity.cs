@@ -46,6 +46,11 @@ internal static partial class VCardCodec {
         "ALTID", "LABEL", "LANGUAGE", "PREF", "SORT-AS", "TYPE", "X-SERVICE-TYPE"
     };
 
+    // Parameters of the message part that name the file or say how it is encoded.
+    private static readonly HashSet<string> FileParameters = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "DELSP", "FORMAT", "NAME", "PROFILE", "VERSION", "X-UNIX-MODE"
+    };
+
     /// <summary>Returns the record of what the contact does not hold, which the card or the message around it can add to.</summary>
     internal static VCardProjectionDetails GetDetails(EmailDocument document) =>
         document.VCardProjection ??= new VCardProjectionDetails();
@@ -87,14 +92,20 @@ internal static partial class VCardCodec {
         AssessUrls(properties, details);
     }
 
-    private static bool IsBlank(VCardProperty property) => string.IsNullOrWhiteSpace(property.Value.Replace(";", string.Empty));
+    /// <summary>Whether a semicolon separates the parts of the value. In a text it is a part of what the text says.</summary>
+    private static bool HasParts(string name) => name is "ADR" or "N" or "ORG" ||
+        !ProjectedVCardProperties.Contains(name) && !ProjectedVCardExtensions.Contains(name);
+
+    private static bool IsBlank(VCardProperty property) =>
+        string.IsNullOrWhiteSpace(HasParts(property.Name) ? property.Value.Replace(";", string.Empty) : property.Value);
 
     /// <summary>
-    /// Returns what a property says in one spelling, to compare it with another one: dates in one form, and the parts of any
-    /// other value escaped alike and without empty parts at the end.
+    /// Returns what a property says in one spelling, to compare it with another one: dates in one form, texts without
+    /// escapes, and values with parts escaped alike and without empty parts at the end.
     /// </summary>
     private static string GetContent(string name, VCardProperty property) {
         if (name is "BDAY" or "ANNIVERSARY" && ReadDate(property) is { } date) return FormatDate(date);
+        if (!HasParts(name)) return Unescape(property.Value);
         string[] parts = SplitEscaped(property.Value, ';');
         int count = parts.Length;
         while (count > 0 && string.IsNullOrWhiteSpace(parts[count - 1])) count--;
@@ -114,6 +125,23 @@ internal static partial class VCardCodec {
                 }
             } else if (DescriptiveParameters.Contains(key) || property.Name == "PHOTO") {
                 // The other parameters of a picture say how the source program crops or shows it.
+                details.AddAdjusted(name);
+            } else {
+                details.AddLost(name);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Assesses the parameters of the message part that holds the card. Those that describe the file are only noted. The
+    /// profile vCard repeats the media type.
+    /// </summary>
+    internal static void AssessPartParameters(IEnumerable<KeyValuePair<string, string>> parameters, VCardProjectionDetails details) {
+        foreach (KeyValuePair<string, string> parameter in parameters) {
+            string key = parameter.Key.ToUpperInvariant();
+            if (key == "CHARSET" || key == "PROFILE" && parameter.Value.Trim().Equals("vcard", StringComparison.OrdinalIgnoreCase)) continue;
+            string name = "Content-Type;" + key + " (part header)";
+            if (FileParameters.Contains(key) || key.StartsWith("X-MAC-", StringComparison.Ordinal) || key.StartsWith("X-APPLE-", StringComparison.Ordinal)) {
                 details.AddAdjusted(name);
             } else {
                 details.AddLost(name);
@@ -177,9 +205,11 @@ internal static partial class VCardCodec {
 
     /// <summary>
     /// Gives the vendor spelling of a contact field its usual name. Apple says what a date or a related person is in a
-    /// label that shares the group of the property.
+    /// label that shares the group of the property. A property that repeats what another one says goes to the second list,
+    /// because its parameters can still say more.
     /// </summary>
-    private static List<VCardProperty> NormalizeVendorProperties(List<VCardProperty> properties) {
+    private static List<VCardProperty> NormalizeVendorProperties(List<VCardProperty> properties, out List<VCardProperty> repeated) {
+        repeated = new List<VCardProperty>();
         var result = new List<VCardProperty>(properties.Count);
         var usedLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var known = new Dictionary<string, Lazy<string>>(StringComparer.Ordinal);
@@ -206,12 +236,11 @@ internal static partial class VCardCodec {
                 continue;
             }
             if (property.Name.StartsWith("X-AB", StringComparison.Ordinal)) usedLabels.Add(property.Group!);
-            if (isRepeated) continue;
             var renamed = new VCardProperty(name, property.Value, property.Group);
             // The type of these properties only says which entry Apple shows first.
             foreach (KeyValuePair<string, string> parameter in property.Parameters.Where(parameter =>
                          !parameter.Key.Equals("TYPE", StringComparison.OrdinalIgnoreCase))) renamed.Parameters.Add(parameter);
-            result.Add(renamed);
+            (isRepeated ? repeated : result).Add(renamed);
         }
         result.RemoveAll(property => property.Name == "X-ABLABEL" && property.Group != null && usedLabels.Contains(property.Group));
         return result;

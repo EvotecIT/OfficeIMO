@@ -426,6 +426,10 @@ internal static partial class MimeParser {
             document.MimeSemanticProjectionIsIncomplete = true;
             document.VCardProjection?.AddLost("text that could not be decoded");
         }
+        if (attachment.IsProjectedSemanticContent && vcardContent && document.VCardProjection is { } card) {
+            VCardCodec.AssessPartParameters(contentType.Parameters, card);
+            document.MimeSemanticProjectionIsIncomplete |= card.Lost.Count > 0;
+        }
         if (attachment.IsProjectedSemanticContent && mimeDepth > 0) {
             if (calendarContent) document.MimeSemanticProjectionIsIncomplete |= FindUnpreservedSemanticPartHeaders(headers).Any();
             // The headers of a contact part describe the file, not the contact.

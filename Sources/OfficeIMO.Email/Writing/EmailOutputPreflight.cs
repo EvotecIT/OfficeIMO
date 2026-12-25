@@ -21,7 +21,9 @@ internal static class EmailOutputPreflight {
         if (document.Body.Html != null) total = Add(total, document.Body.Html.Length, maxOutputBytes);
         IEnumerable<EmailAttachment> attachments = format == EmailFileFormat.Eml ? document.Attachments :
             OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(document);
+        EmailAttachment? photoInCard = format == EmailFileFormat.Eml ? MimeWriter.FindPhotoLeftToCard(document, retainProjectedMimeSources) : null;
         foreach (EmailAttachment attachment in attachments) {
+            if (ReferenceEquals(attachment, photoInCard)) continue;
             if (attachment.IsProjectedSemanticContent && !retainProjectedMimeSources) continue;
             if (attachment.EmbeddedDocument != null) {
                 total = Add(total, CountRetainedPayloadBytes(attachment.EmbeddedDocument, format, visited, maxOutputBytes),
