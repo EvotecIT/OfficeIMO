@@ -35,8 +35,37 @@ namespace OfficeIMO.Word {
             return span;
         }
 
+        /// <summary>
+        /// Whether a cell continues a merged cell above it. Word starts a merge at a continuation without a merged cell
+        /// of the same columns right above, and shows its content.
+        /// </summary>
+        internal static bool IsVerticalMergeContinuation(WordTableCell cell) {
+            if (cell.VerticalMerge != WordCellMerge.Continue) return false;
+            OfficeXmlNode row = cell.CellNode.Parent.AncestorOrSelf(W, "tr");
+            OfficeXmlNode above = PreviousRow(row);
+            if (above.IsNone || !TryGetLogicalColumn(cell.CellNode, out int column)) return false;
+            int current = Math.Max(0, WordTableXml.GridBefore(above));
+            foreach (OfficeXmlNode candidate in WordTableXml.Cells(above)) {
+                if (current == column)
+                    return candidate.WChild("tcPr").WChild("vMerge").Exists && GetColumnSpan(candidate) == GetColumnSpan(cell);
+                if (current > column) return false;
+                current += GetGridWidth(candidate);
+            }
+            return false;
+        }
+
+        private static OfficeXmlNode PreviousRow(OfficeXmlNode row) {
+            if (row.PreviousSibling is { } sibling && sibling.Is(W, "tr") && sibling.IsModelElement()) return sibling;
+            OfficeXmlNode previous = default;
+            foreach (OfficeXmlNode candidate in WordTableXml.Rows(row.Parent.AncestorOrSelf(W, "tbl"))) {
+                if (candidate == row) return previous;
+                previous = candidate;
+            }
+            return default;
+        }
+
         internal static int GetRowSpan(WordTableCell cell) {
-            if (cell.VerticalMerge != WordCellMerge.Restart) {
+            if (cell.VerticalMerge == null || IsVerticalMergeContinuation(cell)) {
                 return 1;
             }
 

@@ -27,6 +27,14 @@ public partial class Word {
         Assert.Equal(12D, TableRuleY(pdf, "INONE") - TableRuleY(pdf, "AFTER"), 1);
     }
 
+    [Fact]
+    public void SaveAsPdf_TableShowsMergeContinuationWithoutAMergedCellAbove() {
+        using var pdf = OpenTableRulePdf(TableRuleTable("", new[] { 2000, 2000 },
+            TableRuleRow("", TableRuleCell(2000, TableRuleParagraph("FIRST"), "<w:vMerge/>"), TableRuleCell(2000, TableRuleParagraph("SECOND")))));
+
+        Assert.Equal(TableRuleY(pdf, "SECOND"), TableRuleY(pdf, "FIRST"), 2);
+    }
+
     [Theory]
     [InlineData("<w:trHeight w:val=\"12000\" w:hRule=\"atLeast\"/>", 1)]
     [InlineData("<w:trHeight w:val=\"12000\" w:hRule=\"exact\"/>", 1)]

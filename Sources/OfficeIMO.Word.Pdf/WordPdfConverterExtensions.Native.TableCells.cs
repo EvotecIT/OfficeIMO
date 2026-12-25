@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.Pdf {
             cell.HorizontalMerge == WordCellMerge.Continue;
 
         private static bool IsNativeVerticalMergeContinuation(WordTableCell cell) =>
-            cell.VerticalMerge == WordCellMerge.Continue;
+            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell);
 
         private static int GetNativeCellColumnSpan(WordTableCell cell) =>
             Math.Max(1, cell.ColumnSpan);
