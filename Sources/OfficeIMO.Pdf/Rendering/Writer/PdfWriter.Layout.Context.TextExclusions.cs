@@ -165,6 +165,15 @@ internal static partial class PdfWriter {
             }
         }
 
+        /// <summary>Measures a positive first-line indent from the start of the room beside an exclusion, as it is from the margin.</summary>
+        private static RichTextRowFrame IndentFirstRow(RichTextRowFrame row, double indent) {
+            RichTextInterval first = row.Intervals[0];
+            if (indent <= 0D || first.Width - indent <= RichTextWidthTolerance) return row;
+            RichTextInterval[] intervals = row.Intervals.ToArray();
+            intervals[0] = new RichTextInterval(first.X + indent, first.Width - indent);
+            return new RichTextRowFrame(intervals, row.Gap, row.StartsPage);
+        }
+
         /// <summary>
         /// Moves a row that follows a clearing line break below every floating object beside it, or only those
         /// nearer the side it clears.

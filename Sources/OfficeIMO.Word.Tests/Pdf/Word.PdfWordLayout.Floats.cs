@@ -56,6 +56,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(cell.Bottom > picture.Bottom);
     }
 
+    // The first-line indent counts from where the free room beside a picture starts; a hanging one goes back only as far as that.
+    [Theory]
+    [InlineData("w:firstLine=\"720\"", 36D)]
+    [InlineData("w:left=\"720\" w:hanging=\"720\"", 0D)]
+    public void SaveAsPdf_FirstLineIndentCountsFromThePicture(string indent, double expected) {
+        using PdfPigDocument pdf = Render(Paragraph("TOP", 240, AnchoredPicture(150D, 100D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)) +
+            Paragraph("NEXT", 240).Replace("</w:pPr>", $"<w:ind {indent}/></w:pPr>"));
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double Left(string text) => Assert.Single(words, word => word.Text == text).Letters[0].StartBaseLine.X;
+        Assert.Equal(expected, Left("NEXT") - Left("TOP"), 1);
+    }
+
     // The text stops above a wrapping footer picture on every page, also when it is kept with the next paragraph.
     [Fact]
     public void SaveAsPdf_FooterPictureEndsTheTextAboveItOnEveryPage() {
