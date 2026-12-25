@@ -124,9 +124,9 @@ internal readonly struct OfficeOpenTypeLineMetrics {
                     advance = Math.Max(advance, ascent + descent);
                 }
             }
-            // USE_TYPO_METRICS is defined from OS/2 version four onward. Older
-            // versions reserve this bit; a truncated table cannot supply a gap.
-            if (length >= 74 && reader.ReadUInt16(offset) >= 4 &&
+            // USE_TYPO_METRICS is defined from OS/2 version four onward, but Cambria Math sets it in version three
+            // and Word follows it there. A truncated table cannot supply a gap.
+            if (length >= 74 && reader.ReadUInt16(offset) >= 3 &&
                 (reader.ReadUInt16(offset + 62) & 128) != 0) {
                 int typoDescent = reader.ReadInt16(offset + 70);
                 int typoAdvance = reader.ReadInt16(offset + 68) - typoDescent + reader.ReadInt16(offset + 72);
