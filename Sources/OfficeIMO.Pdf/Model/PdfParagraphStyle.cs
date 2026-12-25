@@ -133,6 +133,9 @@ public sealed class PdfParagraphStyle {
     /// <summary>Places justified lines that are not stretched, such as the last line, at the right edge, as right-to-left text does.</summary>
     internal bool AlignJustifiedRemainderRight { get; set; }
 
+    /// <summary>Places the start indent and the first-line indent at the right, as right-to-left text does.</summary>
+    internal bool IndentsFromRight { get; set; }
+
     /// <summary>Uses the imported Word ordinary-space resource when admitting justified lines.</summary>
     internal bool UseWordJustificationSpacing { get; set; }
 
@@ -197,6 +200,7 @@ public sealed class PdfParagraphStyle {
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine,
             AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
+            IndentsFromRight = IndentsFromRight,
             UseWordJustificationSpacing = UseWordJustificationSpacing,
             CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
             FontSize = FontSize,

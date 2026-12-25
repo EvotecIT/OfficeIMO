@@ -9,6 +9,7 @@ public static partial class WordPdfConverterExtensions {
         string? resolvedAlignment = null) {
         string? alignment = resolvedAlignment ?? ResolveNativeParagraphJustification(paragraph);
         // A right-to-left paragraph ends justified text, which Word does not stretch, at its right edge.
+        style.IndentsFromRight = IsNativeBiDiParagraph(paragraph);
         style.AlignJustifiedRemainderRight = IsNativeBiDiParagraph(paragraph) && alignment != "distribute" &&
             alignment != "thaiDistribute" && MapNativeParagraphAlign(alignment) == global::OfficeIMO.OfficeAlignment.Justify;
         if (alignment != "both" && alignment != "distribute") {

@@ -37,6 +37,7 @@ public sealed partial class PdfTextRun {
         BaselineShift = source.BaselineShift;
         Hyphenation = source.Hyphenation;
         LineBreakRules = source.LineBreakRules;
+        Embedding = source.Embedding;
         FloatClearance = source.FloatClearance;
         ScriptLineBox = source.ScriptLineBox;
         PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;

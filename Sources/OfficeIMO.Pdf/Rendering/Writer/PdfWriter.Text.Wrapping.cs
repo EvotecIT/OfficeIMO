@@ -106,6 +106,7 @@ internal static partial class PdfWriter {
         string resumedWordStart = string.Empty;
         int runStartLine = 0, runStartSegment = 0;
         PdfTextLineBreakRules? currentRunBreakRules = null;
+        PdfTextEmbedding? currentRunEmbedding = null;
         string? currentRunAnchor = null;
         // How many characters of the current word, counted from the next run, the line still takes before it ends at a dash.
         int? charactersToLineEnd = null;
@@ -425,7 +426,7 @@ internal static partial class PdfWriter {
 
         PdfTextLineBreakRules? PrecedingBreakRules() => lines[lines.Count - 1] is { Count: > 0 } line ? line[line.Count - 1].LineBreakRules : null;
 
-        // Marks where the run just wrapped starts and gives its segments its hyphenation and line break rules.
+        // Marks where the run just wrapped starts and gives its segments its hyphenation, line break rules and stated direction.
         void RetainRunProvenance() {
             if (PdfTextRun.HasLayoutAnchorEdges(currentRunAnchor)) KeepRunAnchorEdges();
             bool started = false;
@@ -433,8 +434,9 @@ internal static partial class PdfWriter {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
                     RichSeg segment = lines[line][index];
                     if (!started) segment.StartsRun = started = true;
-                    if (currentRunHyphenation == null && currentRunBreakRules == null) return;
+                    if (currentRunHyphenation == null && currentRunBreakRules == null && currentRunEmbedding == null) return;
                     segment.Hyphenation ??= currentRunHyphenation;
+                    segment.Embedding ??= currentRunEmbedding;
                     segment.LineBreakRules ??= currentRunBreakRules;
                 }
             }
@@ -898,6 +900,7 @@ internal static partial class PdfWriter {
             runStartLine = lines.Count - 1;
             runStartSegment = lines[runStartLine].Count;
             currentRunBreakRules = run.LineBreakRules;
+            currentRunEmbedding = run.Embedding;
             currentRunAnchor = run.LayoutAnchor;
             double runLineBoxSize = CurrentRunLineBoxSize(runFontSize);
             bool whitespaceFootnote = run.InlineElement == null && run.FootnoteReference != null && text.All(character => character is ' ' or '\t' or '\n');
@@ -963,7 +966,7 @@ internal static partial class PdfWriter {
                 leadingDecorationColor: currentRunUnderlineColor, leadingDecorationFontSize: currentRunDecorationFontSize,
                 leadingDecorationTextRise: currentRunDecorationTextRise, leadingStrikethroughStyle: currentRunStrikethroughStyle,
                 horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, sourceText: currentTextRun?.SourceText, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBox: currentTextRun?.ScriptLineBox ?? default,
-                footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true) { LineBreakRules = currentRunBreakRules } : null;
+                footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true) { LineBreakRules = currentRunBreakRules, Embedding = currentRunEmbedding } : null;
             if (whitespaceFootnote && currentSpaceStyle != null) {
                 int index = invisibleFootnoteAnchors!.Count - 1;
                 var anchor = invisibleFootnoteAnchors[index];

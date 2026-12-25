@@ -896,6 +896,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            if (rightToLeft)
+                foreach (PdfCore.PdfTextRun label in builder.Runs) label.Embedding = new PdfCore.PdfTextEmbedding(true, true);
             int bodyRunStart = builder.Runs.Count;
             var emittedNoteTokens = new HashSet<int>();
             IReadOnlyList<WordTabStop> tabStops = GetNativeParagraphEffectiveTabStops(paragraph)
@@ -957,7 +959,7 @@ namespace OfficeIMO.Word.Pdf {
                 AddNativeText(builder, content, paragraph, tabStops, ref tabIndex, nativeDefaults, nativeFontMap);
             }
 
-            builder.ReplaceRunsFrom(bodyRunStart, added => ApplyNativeEastAsianSpacing(paragraph, added, nativeDefaults));
+            builder.ReplaceRunsFrom(bodyRunStart, added => StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph, added, nativeDefaults)));
             builder.AddRuns(CreateNativeNoteReferenceRuns(paragraph, paragraphFootnoteNumbers, footnoteNumbersById,
                 nativeDefaults, nativeFontMap, emittedNoteTokens: emittedNoteTokens));
             // Inspect emitted content rather than a wrapper's first-run text.

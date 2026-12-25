@@ -157,6 +157,51 @@ public partial class Word {
         Assert.InRange(pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X - lastEnd, 0D, advance);
     }
 
+    // In a right-to-left paragraph the left indent, the first line and the number of a list item count from the right margin.
+    [Theory]
+    [InlineData("<w:ind w:left=\"1000\" w:right=\"400\"/>", 50D, false)]
+    [InlineData("<w:ind w:left=\"1000\" w:firstLine=\"600\"/>", 80D, false)]
+    [InlineData("<w:ind w:left=\"1000\" w:hanging=\"600\"/>", 20D, true)]
+    [InlineData("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>", 36D, false)]
+    public void SaveAsPdf_RightToLeftParagraphCountsItsIndentsFromTheRight(string properties, double expected, bool inCell) {
+        string body = $"<w:p><w:pPr>{properties}<w:bidi/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(inCell
+                ? "<w:tbl><w:tblPr><w:tblW w:w=\"9026\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+                    $"<w:tblGrid><w:gridCol w:w=\"9026\"/></w:tblGrid><w:tr><w:tc>{body}</w:tc></w:tr></w:tbl><w:p/>"
+                : body, string.Format(TextFlowDefaults, string.Empty));
+        double RightEdge(string text) => pdf.GetPage(1).Letters.First(letter => letter.Value == text).EndBaseLine.X;
+        Assert.Equal(595.3D - 72D - expected, RightEdge("t"), 1);
+        if (properties.Contains("w:numPr")) Assert.Equal(595.3D - 72D - 18D, RightEdge("1"), 1);
+    }
+
+    // Runs take their direction from their own mark, not from their letters, and follow each other in the paragraph's direction.
+    // A right-to-left run reads its numbers one by one around a slash, but a decimal comma holds its number together.
+    [Theory]
+    [InlineData("", "<w:rtl/>", "12,34", "ab12,34cd")]
+    [InlineData("", "<w:rtl/>", "12/34", "ab34/12cd")]
+    [InlineData("<w:bidi/>", "<w:rtl/>", "12,34", "cd12,34ab")]
+    [InlineData("<w:bidi/>", "<w:rtl/>", "12/34", "cd34/12ab")]
+    [InlineData("<w:bidi/>", "", "12,34", "ab12,34cd")]
+    public void SaveAsPdf_RunsAreOrderedByTheirStatedDirection(string paragraph, string run, string text, string expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{paragraph}</w:pPr><w:r><w:t>ab</w:t></w:r><w:r><w:rPr>{run}</w:rPr><w:t>{text}</w:t></w:r><w:r><w:t>cd</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(expected, string.Concat(pdf.GetPage(1).Letters.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)));
+    }
+
+    // Arabic letters connect across runs of one format, so a word that editing split keeps its shape and width.
+    [Fact]
+    public void SaveAsPdf_ArabicWordSplitIntoRunsIsSetAsOneWord() {
+        string? family = new[] { "Arial", "DejaVu Sans" }.FirstOrDefault(name => OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem(name, out _));
+        if (family == null) return;
+        double Width(params string[] parts) {
+            string runs = string.Concat(parts.Select(part =>
+                $"<w:r><w:rPr><w:rFonts w:ascii=\"{family}\" w:hAnsi=\"{family}\" w:cs=\"{family}\"/><w:rtl/></w:rPr><w:t>{part}</w:t></w:r>"));
+            using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:bidi/></w:pPr>{runs}</w:p>", string.Format(TextFlowDefaults, string.Empty));
+            return 595.3D - 72D - pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X);
+        }
+        Assert.Equal(Width("\u0633\u0645\u0633\u0645"), Width("\u0633", "\u0645\u0633", "\u0645"), 1);
+    }
+
     private static string FloatingRectangle(string wrap) =>
         "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
         "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
@@ -302,18 +347,19 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("", true)]
-    [InlineData("<w:bidi/>", false)]
-    public void SaveAsPdf_ParagraphDirectionComesFromItsSettingAndNotFromItsText(string bidi, bool leftToRight) {
+    [InlineData("", "", true)]
+    [InlineData("<w:bidi/>", "", true)]
+    [InlineData("<w:bidi/>", "<w:rtl/>", false)]
+    public void SaveAsPdf_DirectionComesFromTheSettingsAndNotFromTheText(string bidi, string mark, bool leftToRight) {
         using PdfPigDocument pdf = RenderTextFlow(
-            $"<w:p><w:pPr>{bidi}</w:pPr><w:r><w:t xml:space=\"preserve\">\u05E9\u05DC\u05D5\u05DD \u05D0\u05D1\u05D2 </w:t></w:r><w:r><w:t>Latin</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            $"<w:p><w:pPr>{bidi}</w:pPr><w:r><w:rPr>{mark}</w:rPr><w:t xml:space=\"preserve\">\u05E9\u05DC\u05D5\u05DD \u05D0\u05D1\u05D2 </w:t></w:r><w:r><w:t>Latin</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
         double latin = letters.First(letter => letter.Value == "L").StartBaseLine.X;
         double hebrew = letters.First(letter => letter.Value == "\u05E9").StartBaseLine.X;
         Assert.Equal(leftToRight, hebrew < latin);
         // The Hebrew words keep their own order either way.
         Assert.True(letters.First(letter => letter.Value == "\u05D0").StartBaseLine.X < hebrew - 10D);
-        double edge = leftToRight ? letters.Min(letter => letter.GlyphRectangle.Left) - 72D : 595.3D - 72D - letters.Max(letter => letter.GlyphRectangle.Right);
+        double edge = bidi.Length == 0 ? letters.Min(letter => letter.GlyphRectangle.Left) - 72D : 595.3D - 72D - letters.Max(letter => letter.GlyphRectangle.Right);
         Assert.InRange(edge, -1D, 2D);
     }
 

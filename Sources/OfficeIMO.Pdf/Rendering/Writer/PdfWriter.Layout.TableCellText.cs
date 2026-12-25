@@ -105,7 +105,7 @@ internal static partial class PdfWriter {
                 (ScaleTableFontSizeForShrink((paragraph.FontSize?.ToPoints()), runFontSizeScale, minimumShrinkFontSize) is { } points2810874636 ? global::OfficeIMO.OfficeLength.Points(points2810874636) : (global::OfficeIMO.OfficeLength?)null),
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
-                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
+                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
                 AnchoredCanvas = paragraph.AnchoredCanvas
             });
         }
@@ -172,7 +172,7 @@ internal static partial class PdfWriter {
                 baseFont,
                 paragraphLeading,
                 paragraphFrame.FirstLineWidth,
-                paragraphFrame.FirstLineX - paragraphFrame.X,
+                paragraphFrame.Width - paragraphFrame.FirstLineWidth,
                 GetParagraphTabStopWidth(paragraphStyle),
                 options,
                 paragraphStyle.TabStops.ToArray(), rowLayout: exclusions?.CreateRowLayout(paragraphFrame, lineDepth), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
@@ -268,7 +268,7 @@ internal static partial class PdfWriter {
             JustificationMode = paragraph.JustificationMode,
             JustifyExplicitLineBreaks = paragraph.JustifyExplicitLineBreaks,
             JustifyLastLine = paragraph.JustifyLastLine,
-            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
+            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
             UseWordJustificationSpacing = paragraph.UseWordJustificationSpacing
         };
 

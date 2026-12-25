@@ -211,7 +211,7 @@ internal static partial class PdfWriter {
             return WrapPictureText(paragraph, style?.AnchoredCanvas, textFrame, (frameX, frameWidth), fontSize, paragraphTop, pageStarts,
                 rowLayout => WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize,
                     ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth,
-                    textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(style), currentOpts,
+                    textFrame.Width - textFrame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
                     GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing,
                     textWhitespaceMode: style?.TextWhitespaceMode,
                     wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment),

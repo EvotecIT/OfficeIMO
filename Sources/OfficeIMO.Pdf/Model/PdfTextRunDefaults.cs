@@ -91,4 +91,7 @@ public sealed class PdfTextRunDefaults {
 
     /// <summary>Where the words of new text runs may end a line, or null for the default rules.</summary>
     internal PdfTextLineBreakRules? LineBreakRules { get; set; }
+
+    /// <summary>The stated direction of new text runs, or null to read it from their characters.</summary>
+    internal PdfTextEmbedding? Embedding { get; set; }
 }

@@ -172,6 +172,8 @@ internal static partial class PdfWriter {
         internal bool StartsRun { get; set; }
         /// <summary>The source run's own rules for ending a line inside a word.</summary>
         internal PdfTextLineBreakRules? LineBreakRules { get; set; }
+        /// <summary>The directions the source run states for itself and its paragraph.</summary>
+        internal PdfTextEmbedding? Embedding { get; set; }
         /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
         internal bool EndsWithAddedHyphen { get; set; }
         /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
@@ -218,6 +220,7 @@ internal static partial class PdfWriter {
             Hyphenation = source.Hyphenation;
             StartsRun = source.StartsRun;
             LineBreakRules = source.LineBreakRules;
+            Embedding = source.Embedding;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
