@@ -349,10 +349,10 @@ and editable output: an uninset body and Arial fallback. PDF output made with
 default spacing, so an unstyled page breaks much like the browser's own print
 output: an eight-pixel body margin, 40-pixel indents for lists, descriptions,
 quotes and figures, separate margins for each heading level, no extra gap
-between list items, and table cells centered vertically. Author styles and the
-`valign` attribute win over all of these. Options created from existing ones, as
-in `new HtmlPdfExportOptions(renderOptions)`, keep the spacing of the options
-they are given.
+between list items or below tables, and table cells centered vertically. Author
+styles and the `valign` attribute win over all of these. Options created from
+existing ones, as in `new HtmlPdfExportOptions(renderOptions)`, keep the spacing
+of the options they are given.
 
 Select the bounded browser user-agent defaults when a screen or application
 capture should begin with the conventional eight-pixel body margin and generic
