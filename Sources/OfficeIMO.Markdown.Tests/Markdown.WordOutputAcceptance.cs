@@ -100,7 +100,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
     public void AChartDrawnAsAnImageKeepsTheWordsOfTheNextGraphicInItsParagraph() {
         using var source = WordDocument.Create();
         foreach (string title in new[] { "Drawn", "Second" })
-            source.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries("Orders", new double[] { 10 }) }),
+            source.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries(title + " orders", new double[] { 10 }) }),
                 new WordChartOptions { Title = title });
         using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
             var runs = package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>()
@@ -112,7 +112,8 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         string markdown = word.ToMarkdown(new WordMarkdownExportOptions { VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri }).ToMarkdown();
 
         Assert.Contains("![Drawn](data:image/svg+xml", markdown);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(markdown, "Series: Orders").Cast<System.Text.RegularExpressions.Match>());
+        Assert.Contains("Series: Second orders", markdown);
+        Assert.DoesNotContain("Series: Drawn orders", markdown);
     }
 
     [Theory]

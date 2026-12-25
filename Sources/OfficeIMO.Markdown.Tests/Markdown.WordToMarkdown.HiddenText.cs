@@ -27,6 +27,7 @@ public partial class Markdown {
         Assert.Single(report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(document.Paragraphs, run => run.Text == " answer");
 
+        report = null!;
         string chunks = string.Concat(document.ExtractMarkdownChunks(new WordMarkdownExportOptions { OnReport = value => report = value }).Select(chunk => chunk.Markdown));
         Assert.Contains("Question", chunks);
         Assert.DoesNotContain("answer", chunks);
