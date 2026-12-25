@@ -834,10 +834,11 @@ internal static partial class PdfWriter {
                 for (; next < tb.Rows.Count - 1 && IsTableRowKeptWithNext(style, next) && !GetTableRowPageBreakBefore(style, next + 1); next++)
                     kept += rowHeights[next] + GetTableRowGapAfter(next, tb.Rows.Count, rowGapPx);
                 double room = y - TableBottom() - kept;
-                bool startFits = rowHeights[next] <= room + .001D || room > 0D && GetTableRowAllowBreakAcrossPages(style, next) &&
+                double height = rowHeights[next] + (next == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D);
+                bool startFits = height <= room + .001D || room > 0D && GetTableRowAllowBreakAcrossPages(style, next) &&
                     rowLineCounts[next] > 1 && !TableRowHasViewport(tb, next, cols) &&
                     GetTableRowSegmentLineCountThatFits(next, 0, room - GetLastRowFrameClosing(tb, next), requireDefaultFirstFragment: true, canMoveToNextFrame: true) > 0;
-                return !startFits && kept + rowHeights[next] + (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D) <= maxContentHeight + .001D;
+                return !startFits && kept + height + (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D) <= maxContentHeight + .001D;
             }
 
             bool ShouldBreakBeforeFinalBodyRows(int rowIndex) {
