@@ -129,6 +129,11 @@ internal static class EmailConversionAnalyzer {
                 "Outlook writes the date of a task as midnight UTC. DTSTART and DUE at that time become dates in a calendar made from the item.",
                 OfficeDiagnosticSeverity.Warning, "task/due");
         }
+        if ((document.CalendarAdjustments & CalendarAdjustments.SeriesEnd) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK",
+                "Outlook ends every occurrence of a series at the same clock time. An occurrence during which the clocks change is therefore longer or shorter than in the calendar.",
+                OfficeDiagnosticSeverity.Warning, "appointment/recurrence", OfficeConversionLossKind.Approximation);
+        }
         if (IcsCalendarCodec.HasSeparateOrganizer(document)) {
             yield return new EmailDiagnostic("EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER",
                 string.Concat("The message is from ", document.From, ", but its calendar entry names ", document.Appointment!.Organizer,

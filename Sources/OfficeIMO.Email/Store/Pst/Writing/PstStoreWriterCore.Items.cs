@@ -335,7 +335,10 @@ internal sealed partial class PstStoreWriterCore {
                     : diagnostic.Severity == OfficeDiagnosticSeverity.Information
                         ? OfficeDiagnosticSeverity.Information
                         : OfficeDiagnosticSeverity.Warning,
-                diagnostic.Location));
+                diagnostic.Location, diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
+                diagnostic.MaximumValue, diagnostic.Disposition,
+                diagnostic.LossKind == OfficeConversionLossKind.Omission ? EmailDataLossRisk.Confirmed : diagnostic.DataLossRisk,
+                diagnostic.SuggestedAction, diagnostic.IsRetryable));
         }
     }
 

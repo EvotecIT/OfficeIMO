@@ -619,7 +619,8 @@ OfficeConversionResult<IReadOnlyList<EmailDocument>> imported =
 
 foreach (OfficeDiagnostic diagnostic in imported.Report.Diagnostics)
     Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
-imported.Value[0].Save("meeting.msg");
+foreach (EmailDocument item in imported.Value)
+    item.Save($"{Guid.NewGuid():N}.msg");
 ```
 
 - A series and its changed occurrences become one item. `METHOD` decides whether an event is an appointment, a meeting
@@ -636,7 +637,11 @@ imported.Value[0].Save("meeting.msg");
 - All-day items use the date in their own time zone. A task with `VALUE=DATE` keeps its dates.
 - Outlook keeps every changed occurrence between its neighbours, one a day. An occurrence that doesn't fit, `RDATE`, and
   rules Outlook has no pattern for block the conversion under the default policy. With `OfficeLossPolicy.Report` that
-  occurrence is left out, and the diagnostic names it.
+  occurrence is left out, and the diagnostic names it. A rule without a pattern, such as one with several `BYHOUR` values,
+  is left out as a whole: the item then has only the first occurrence.
+- Outlook ends every occurrence at the same clock time, while `DTEND` and `PT24H` give an exact length.
+  `EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK` says when the clocks change during an occurrence. `DURATION:P1D` is a calendar
+  day in both.
 - An Outlook item has one reminder. It is taken from the first alarm that shows or plays something, and the others are
   reported.
 - An Outlook item has one subject and one text. Without a `SUMMARY` or `DESCRIPTION`, a calendar made from the item takes

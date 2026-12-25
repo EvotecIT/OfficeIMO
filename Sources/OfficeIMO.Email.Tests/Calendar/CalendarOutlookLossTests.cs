@@ -15,6 +15,30 @@ public sealed class CalendarOutlookLossTests {
     private const string Reply = "From: Alice <alice@example.com>\nTo: Owner <owner@example.com>\n";
     private const string NotSender = " ?EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER";
     private const string FromMessage = " ?EMAIL_CALENDAR_TEXT_FROM_MESSAGE";
+    private const string EndFollowsClock = " ?EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK";
+    // The second occurrence of a daily series is two hours later. What follows is about that occurrence.
+    private const string ThenChange = "RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nDTSTAMP:20260715T080000Z\n" +
+        "RECURRENCE-ID:20260802T100000Z\nDTSTART:20260802T120000Z\nDTEND:20260802T130000Z\n";
+    private const string Alarm = "BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Reminder\nTRIGGER;VALUE=DATE-TIME:20260802T113000Z\nEND:VALARM\n";
+    private const string Zone = "BEGIN:VTIMEZONE\nTZID:Zone\n" +
+        "BEGIN:DAYLIGHT\nDTSTART:20200329T020000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\nEND:DAYLIGHT\n" +
+        "BEGIN:STANDARD\nDTSTART:20201025T030000\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\nEND:STANDARD\n" +
+        "END:VTIMEZONE\n";
+    // The same clock changes, for the last time in 2039.
+    private const string LateEndingZone = "BEGIN:VTIMEZONE\nTZID:Zone\n" +
+        "BEGIN:DAYLIGHT\nDTSTART:20200329T020000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU;UNTIL=20391231T000000Z\nEND:DAYLIGHT\n" +
+        "BEGIN:STANDARD\nDTSTART:20201025T030000\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;COUNT=20\nEND:STANDARD\n" +
+        "END:VTIMEZONE\n";
+    // Outlook has no rule for a single change within a year.
+    private const string LateChangingZone = "BEGIN:VTIMEZONE\nTZID:Zone\n" +
+        "BEGIN:STANDARD\nDTSTART:20200101T000000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0100\nEND:STANDARD\n" +
+        "BEGIN:STANDARD\nDTSTART:20400601T000000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nEND:STANDARD\n" +
+        "END:VTIMEZONE\n";
+    // Two days with another offset, between two samples of a scan by weeks.
+    private const string TwoDayZone = "BEGIN:VTIMEZONE\nTZID:Zone\n" +
+        "BEGIN:STANDARD\nDTSTART:20200101T000000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0100\nRDATE:20270105T000000\nEND:STANDARD\n" +
+        "BEGIN:DAYLIGHT\nDTSTART:20270103T000000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nEND:DAYLIGHT\n" +
+        "END:VTIMEZONE\n";
     // Both rules end in 2027, so the clocks no longer change in 2028.
     private const string EndingZone = "BEGIN:VTIMEZONE\nTZID:Zone\n" +
         "BEGIN:DAYLIGHT\nDTSTART:20260329T020000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU;UNTIL=20271031T010000Z\nEND:DAYLIGHT\n" +
@@ -95,6 +119,30 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=WEEKLY;COUNT=3\nEXDATE;TZID=Zone:20240108T090000\n", "", EndingZone, "DTSTART;TZID=Zone:20240101T090000\n")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=MONTHLY;COUNT=30\n", "", EndingZone, "DTSTART;TZID=Zone:20260601T090000\n")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=MONTHLY;COUNT=30\n", "lost VTIMEZONE", RestlessZone, "DTSTART;TZID=Zone:20260601T090000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=MONTHLY\n", "", LateEndingZone, "DTSTART;TZID=Zone:20260601T090000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=MONTHLY\n", "lost VTIMEZONE", LateChangingZone, "DTSTART;TZID=Zone:20260601T090000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=20\n", "", TwoDayZone, "DTSTART;TZID=Zone:20261225T090000\n")]
+    // Lengths across a clock change: days follow the clock, hours and DTEND are exact, and Outlook follows the clock.
+    [InlineData("PUBLISH", Owner, "", "=DTEND;TZID=Zone:20260329T130000", Zone, "DTSTART;TZID=Zone:20260328T120000\nDURATION:P1DT1H\n")]
+    [InlineData("PUBLISH", Owner, "", "=DTEND;TZID=Zone:20260329T130000", Zone, "DTSTART;TZID=Zone:20260328T120000\nDURATION:PT24H\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", "=DURATION:P1D", Zone, "DTSTART;TZID=Zone:20260327T120000\nDURATION:P1D\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", EndFollowsClock, Zone, "DTSTART;TZID=Zone:20260327T120000\nDURATION:PT24H\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", EndFollowsClock, Zone, "DTSTART;TZID=Zone:20260326T230000\nDTEND;TZID=Zone:20260327T070000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\n", "=DTEND;TZID=Zone:20260427T070000", Zone, "DTSTART;TZID=Zone:20260426T230000\nDTEND;TZID=Zone:20260427T070000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=WEEKLY;COUNT=3\n", "", Zone, "DTSTART;TZID=Zone:20260329T013000\nDTEND;TZID=Zone:20260329T033000\n")]
+    // Changed occurrences.
+    [InlineData("PUBLISH", Owner, ThenChange + Alarm, "=TRIGGER:-PT30M")]
+    [InlineData("PUBLISH", Owner, ThenChange + "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER;VALUE=DATE-TIME:20260802T113020Z\nEND:VALARM\n", "lost TRIGGER of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, ThenChange + Alarm + Alarm, "lost another VALARM of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, ThenChange + "BEGIN:VALARM\nACTION:EMAIL\nTRIGGER:-PT5M\nEND:VALARM\n", "lost VALARM;ACTION=EMAIL of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, Organizer + Alice + ThenChange + Organizer + Alice, "=ATTENDEE;CN=Alice;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:alice@example.com")]
+    [InlineData("PUBLISH", Owner, Organizer + Alice + ThenChange + Organizer + "ATTENDEE;CN=Alice;RSVP=TRUE;PARTSTAT=DECLINED:mailto:alice@example.com\n", "lost ATTENDEE of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, Organizer + Alice + "ATTENDEE:mailto:bob@example.com\n" + ThenChange + Organizer + Alice, "lost ATTENDEE of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, "SUMMARY:Planning\n" + ThenChange + "SUMMARY:\n", "=SUMMARY:Planning =SUMMARY:")]
+    [InlineData("PUBLISH", Owner, "STATUS:TENTATIVE\n" + ThenChange + "STATUS:CONFIRMED\n", "=X-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE =X-MICROSOFT-CDO-BUSYSTATUS:BUSY")]
+    [InlineData("PUBLISH", Owner, ThenChange + "STATUS:TENTATIVE\nTRANSP:TRANSPARENT\n", "lost STATUS of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nRECURRENCE-ID;TZID=Zone:20261025T090000\nDTSTART:20261025T013000Z\nDTEND:20261025T030000Z\n",
+        "lost a changed occurrence in an hour the clock repeats", Zone, "DTSTART;TZID=Zone:20261024T090000\nDTEND;TZID=Zone:20261024T100000\n")]
     // Tasks keep dates.
     [InlineData(null, "", "DUE;VALUE=DATE:20260801\n", "=DUE;VALUE=DATE:20260801", "", "")]
     [InlineData(null, "", "DTSTART;VALUE=DATE:20260730\nDUE;VALUE=DATE:20260801\n", "=DTSTART;VALUE=DATE:20260730 =DUE;VALUE=DATE:20260801", "", "")]
@@ -126,7 +174,8 @@ public sealed class CalendarOutlookLossTests {
         Assert.True(report.CanWrite, string.Join("; ", report.Diagnostics.Select(value => value.Message)));
         EmailDocument stored = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
         IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
-        string[] written = Assert.Single(exported.GetComponents(component)).Properties.Select(Format).ToArray();
+        string[] written = exported.GetComponents(component).SelectMany(value => value.Properties.Concat(value.GetComponents("VALARM").SelectMany(alarm => alarm.Properties)))
+            .Select(Format).ToArray();
 
         string[] expectations = expected.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(value => value.Replace('~', ' ')).ToArray();
         Assert.Equal(expectations.Where(value => value[0] == '?').Select(value => value.Substring(1)), report.Diagnostics
@@ -140,13 +189,16 @@ public sealed class CalendarOutlookLossTests {
         if (headers.Length > 0) Assert.Equal(source.From!.ToString(), stored.From!.ToString());
         Assert.Equal(source.Recipients.Select(value => value.Kind + value.Address.ToString()), stored.Recipients.Select(value => value.Kind + value.Address.ToString()));
         Assert.Equal(source.MessageId, stored.MessageId);
-        if (component == "VEVENT") Assert.Equal(Expand(IcsDocument.Parse(calendar)), Expand(exported));
+        if (headers.Contains("Sender:")) Assert.Equal(source.Sender!.ToString(), stored.Sender!.ToString());
+        bool hasOtherEnds = expected.Contains(EndFollowsClock);
+        if (component == "VEVENT") Assert.Equal(Expand(IcsDocument.Parse(calendar), hasOtherEnds), Expand(exported, hasOtherEnds));
     }
 
     private static string Format(ContentLineProperty property) => string.Concat(property.Name, string.Concat(property.Parameters
         .OrderBy(value => value.Name, StringComparer.Ordinal).Select(value => ";" + value.Name + "=" + string.Join(",", value.Values))), ":", property.Value);
 
-    private static string[] Expand(IcsDocument calendar) => calendar.ExpandOccurrences(new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero),
-        new DateTimeOffset(2036, 1, 1, 0, 0, 0, TimeSpan.Zero)).Occurrences
-        .Select(value => value.StartInstant.UtcDateTime.ToString("s", CultureInfo.InvariantCulture)).ToArray();
+    private static string[] Expand(IcsDocument calendar, bool onlyStarts) => calendar.ExpandOccurrences(new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero),
+        new DateTimeOffset(2045, 1, 1, 0, 0, 0, TimeSpan.Zero)).Occurrences
+        .Select(value => value.StartInstant.UtcDateTime.ToString("s", CultureInfo.InvariantCulture) +
+            (onlyStarts ? "" : "/" + value.EndInstant.UtcDateTime.ToString("s", CultureInfo.InvariantCulture))).ToArray();
 }

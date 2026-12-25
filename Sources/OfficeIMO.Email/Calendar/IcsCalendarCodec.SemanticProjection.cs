@@ -6,6 +6,7 @@ internal static partial class IcsCalendarCodec {
     private const int ReceivedFlag = 2;
     private const int CancelledFlag = 4;
     private const int TentativeBusyStatus = 1;
+    private const int BusyBusyStatus = 2;
     private const int WorkingElsewhereBusyStatus = 4;
 
     internal static bool TryProject(string text, EmailDocument document, IList<EmailDiagnostic> diagnostics,
@@ -115,11 +116,12 @@ internal static partial class IcsCalendarCodec {
         AddAttendeeRecipients(properties, document, method);
     }
 
-    /// <summary>A duration in days or weeks keeps the clock time when the UTC offset changes, a duration in hours does not.</summary>
+    /// <summary>Days and weeks keep the clock time when the UTC offset changes, and hours are added after them as exact time.</summary>
     private static DateTimeOffset AddDuration(DateTimeOffset start, string text, TimeSpan duration, IcsClock? clock) {
-        if (clock == null || text.IndexOf('T') >= 0 || text.IndexOf('t') >= 0) return start.Add(duration);
-        DateTime local = start.DateTime.Add(duration);
-        return ToDateTimeOffset(local, clock.Resolve(local).UtcTicks);
+        DateTimeOffset exact = start.Add(duration);
+        if (clock == null || !IcsSpan.TryRead(text, out IcsSpan span)) return exact;
+        long end = span.GetEnd(clock, start.DateTime, start.UtcTicks);
+        return ToDateTimeOffset(clock.ToLocal(end), end);
     }
 
     /// <summary>

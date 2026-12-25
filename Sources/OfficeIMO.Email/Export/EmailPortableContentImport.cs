@@ -29,7 +29,13 @@ public static class EmailPortableContentImport {
             string text = item.Value();
             var document = new EmailDocument();
             var found = new List<EmailDiagnostic>();
-            IcsCalendarCodec.TryProject(text, document, found, "calendar");
+            if (!IcsCalendarCodec.TryProject(text, document, found, "calendar")) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_ITEM_NOT_IMPORTED",
+                    string.Concat("An entry of the calendar could not be read again and was not imported. ",
+                        string.Join(" ", found.Select(diagnostic => diagnostic.Message))).TrimEnd(),
+                    OfficeDiagnosticSeverity.Warning, "calendar", OfficeConversionLossKind.Omission));
+                continue;
+            }
             IcsCalendarItems.AddSource(document, text, "text/calendar");
             document.MimeSemanticSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
             string location = "items/" + documents.Count.ToString(CultureInfo.InvariantCulture) + "/";

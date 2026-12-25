@@ -24,14 +24,15 @@ internal static partial class IcsCalendarCodec {
             IcsRecurrenceRule rule = IcsRecurrenceRule.Parse(rules[0].Value);
             var series = new SeriesTime(start.Value, zones);
             NormalizeUntil(rule, series);
+            IcsSpan span = GetSpan(master, series, item.IsEvent);
             var options = new OutlookRecurrenceIcsImportOptions {
                 Start = start.Value.Kind == IcsTemporalValueKind.UtcDateTime
                     ? IcsTemporalValue.Zoned(DateTime.SpecifyKind(start.Value.Value, DateTimeKind.Unspecified), OutlookTimeZoneRules.UtcKeyName)
                     : start.Value,
-                Duration = GetRecurrenceDuration(master, series, item.IsEvent)
+                Duration = TimeSpan.FromTicks(checked(span.Days * TimeSpan.TicksPerDay + span.ExactTicks))
             };
             AddExcludedDates(master, series, options, Report);
-            if (item.IsEvent) AddExceptionComponents(item, series, options, document, Report);
+            if (item.IsEvent) AddExceptionComponents(item, series, span, options, document, Report);
             if (series.HasUnresolvedValue) {
                 Report("EMAIL_ICALENDAR_RECURRENCE_TIMEZONE_REQUIRED",
                     "Recurrence limits or exceptions in another time zone cannot be projected, because the time zone of the series is not defined.",
@@ -50,8 +51,9 @@ internal static partial class IcsCalendarCodec {
             if (result.Recurrence == null || !AlignWithRule(result.Recurrence, Report)) return;
             if (item.IsEvent && result.Recurrence.Start != series.Start) {
                 document.Appointment!.Start = series.ToDateTimeOffset(result.Recurrence.Start);
-                document.Appointment.End = series.ToDateTimeOffset(result.Recurrence.Start.Add(result.Recurrence.Duration));
+                document.Appointment.End = series.ToDateTimeOffset(series.GetEnd(result.Recurrence.Start, span));
             }
+            if (series.HasOtherEnds(result.Recurrence, span)) document.CalendarAdjustments |= CalendarAdjustments.SeriesEnd;
             // An all-day series is stored as midnight in UTC, like a single all-day item.
             if (item.IsEvent && start.Value.Kind == IcsTemporalValueKind.Date)
                 result.Recurrence.TimeZoneId = OutlookTimeZoneRules.UtcKeyName;
@@ -121,11 +123,21 @@ internal static partial class IcsCalendarCodec {
         return true;
     }
 
-    private static TimeSpan GetRecurrenceDuration(ContentLineComponent component, SeriesTime series, bool isEvent) {
+    /// <summary>Gets how long every occurrence lasts. An end gives the exact length of the first one (RFC 5545 section 3.8.5.3).</summary>
+    private static IcsSpan GetSpan(ContentLineComponent component, SeriesTime series, bool isEvent) {
         IcsTemporalValue? end = component.GetTemporalValue(isEvent ? "DTEND" : "DUE");
-        if (end.HasValue && series.ToLocal(end.Value) is DateTime local) return local - series.Start;
-        TimeSpan? duration = IcsDurationCodec.Parse(component.GetFirstProperty("DURATION")?.Value);
-        return duration ?? (series.IsDate ? TimeSpan.FromDays(1) : TimeSpan.Zero);
+        if (end.HasValue && series.ToLocal(end.Value) is DateTime local) {
+            return series.IsDate || end.Value.Kind == IcsTemporalValueKind.Date
+                ? new IcsSpan((local.Date - series.Start.Date).Days, 0)
+                : new IcsSpan(0, series.ToUtcTicks(end.Value) - series.ToUtcTicks(series.Start));
+        }
+        return ReadDuration(component) ?? (series.IsDate ? new IcsSpan(1, 0) : default);
+    }
+
+    private static IcsSpan? ReadDuration(ContentLineComponent component) {
+        string? text = component.GetFirstProperty("DURATION")?.Value;
+        return text != null && IcsSpan.TryRead(text, out IcsSpan span) ? span
+            : IcsDurationCodec.Parse(text) is TimeSpan exact ? new IcsSpan(0, exact.Ticks) : (IcsSpan?)null;
     }
 
     private static void AddExcludedDates(ContentLineComponent master, SeriesTime series, OutlookRecurrenceIcsImportOptions options,
@@ -144,7 +156,7 @@ internal static partial class IcsCalendarCodec {
         }
     }
 
-    private static void AddExceptionComponents(CalendarItem item, SeriesTime series, OutlookRecurrenceIcsImportOptions options,
+    private static void AddExceptionComponents(CalendarItem item, SeriesTime series, IcsSpan seriesSpan, OutlookRecurrenceIcsImportOptions options,
         EmailDocument document, Action<string, string, string> report) {
         if (item.Overrides.Count == 0) {
             if (GetUid(item.Properties) == null && item.Root.GetComponents("VEVENT")
@@ -156,7 +168,7 @@ internal static partial class IcsCalendarCodec {
             return;
         }
         OutlookAppointment appointment = document.Appointment!;
-        string? subject = UnescapeOrNull(GetValue(item.Properties, "SUMMARY"));
+        string subject = Unescape(GetValue(item.Properties, "SUMMARY"));
         string place = Unescape(GetValue(item.Properties, "LOCATION"));
         int? busyStatus = ReadBusyStatus(item.Properties);
         foreach (ContentLineComponent component in item.Overrides) {
@@ -192,18 +204,28 @@ internal static partial class IcsCalendarCodec {
             // A change without DTSTART or an end keeps those of the series.
             if (!((start.HasValue ? series.ToLocal(start.Value) : original) is DateTime localStart)) continue;
             IcsTemporalValue? end = component.GetTemporalValue("DTEND");
-            TimeSpan duration = IcsDurationCodec.Parse(component.GetFirstProperty("DURATION")?.Value) ??
-                (start?.Kind == IcsTemporalValueKind.Date && !series.IsDate ? TimeSpan.FromDays(1) : options.Duration);
-            DateTime localEnd = (end.HasValue ? series.ToLocal(end.Value) : null) ?? localStart.Add(duration);
+            IcsSpan span = ReadDuration(component) ??
+                (start?.Kind == IcsTemporalValueKind.Date && !series.IsDate ? new IcsSpan(1, 0) : seriesSpan);
+            DateTime localEnd = (end.HasValue ? series.ToLocal(end.Value) : null) ?? series.GetEnd(localStart, span);
+            long startTicks = start.HasValue ? series.ToUtcTicks(start.Value) : series.ToUtcTicks(localStart);
+            long endTicks = end.HasValue ? series.ToUtcTicks(end.Value) : series.GetEndTicks(localStart, span);
+            // Outlook stores the clock time, which stands for the first of two instants when the clock is set back.
+            if (series.IsRepeated(startTicks) || series.IsRepeated(endTicks)) Lose(document, "a changed occurrence in an hour the clock repeats");
 
             List<IcsProperty> properties = ToProperties(component);
-            string? ownSubject = UnescapeOrNull(GetValue(properties, "SUMMARY"));
+            string? ownSubject = GetProperty(properties, "SUMMARY") is IcsProperty summary ? Unescape(summary.Value) : null;
             string? ownPlace = GetProperty(properties, "LOCATION") is IcsProperty property ? Unescape(property.Value) : null;
-            int? ownBusyStatus = ReadBusyStatus(properties);
+            // A state that is not tentative means busy, which is the default of TRANSP.
+            int? ownBusyStatus = ReadBusyStatus(properties) ??
+                (busyStatus.HasValue && GetProperty(properties, "STATUS") != null ? BusyBusyStatus : null);
+            if (ownBusyStatus != TentativeBusyStatus && string.Equals(GetValue(properties, "STATUS")?.Trim(), "TENTATIVE", StringComparison.OrdinalIgnoreCase))
+                Lose(document, "STATUS" + OfChangedOccurrence);
             bool isDate = start.HasValue ? start.Value.Kind == IcsTemporalValueKind.Date : series.IsDate;
             IcsAlarm alarm = IcsAlarm.Find(component);
             bool hasReminder = alarm.IsSet == true;
-            int? reminderDelta = hasReminder ? alarm.GetRelativeMinutes(localEnd - localStart) : null;
+            ReportAlarmLosses(alarm, properties, document, OfChangedOccurrence);
+            int? reminderDelta = hasReminder ? alarm.GetWholeMinutesBefore(startTicks, endTicks) : null;
+            if (hasReminder && !reminderDelta.HasValue) Lose(document, "TRIGGER" + OfChangedOccurrence);
             options.Exceptions.Add(new OutlookRecurrenceIcsException {
                 OriginalStart = IcsTemporalValue.Floating(original),
                 Start = IcsTemporalValue.Floating(localStart),
@@ -244,6 +266,43 @@ internal static partial class IcsCalendarCodec {
             if (source != null && _clock != null) return _clock.ToLocal(source.Resolve(written).UtcTicks);
             HasUnresolvedValue = true;
             return null;
+        }
+
+        /// <summary>Gets the instant of a value. Without a known time zone, clock times are compared as they are.</summary>
+        internal long ToUtcTicks(IcsTemporalValue value) =>
+            ((value.Kind == IcsTemporalValueKind.Date ? _clock : _zones.FindClock(value)) ?? _clock)?.Resolve(value.Value).UtcTicks ?? value.Value.Ticks;
+
+        internal long ToUtcTicks(DateTime local) => _clock?.Resolve(local).UtcTicks ?? local.Ticks;
+
+        internal long GetEndTicks(DateTime start, IcsSpan span) => span.GetEnd(_clock ?? IcsCalendarZones.UtcClock, start, ToUtcTicks(start));
+
+        internal DateTime GetEnd(DateTime start, IcsSpan span) => (_clock ?? IcsCalendarZones.UtcClock).ToLocal(GetEndTicks(start, span));
+
+        /// <summary>Tells whether the clock shows an instant as a time that it also had an hour earlier.</summary>
+        internal bool IsRepeated(long utcTicks) => _clock != null && _clock.Resolve(_clock.ToLocal(utcTicks)).UtcTicks != utcTicks;
+
+        /// <summary>
+        /// Tells whether some occurrences end at another time in Outlook. It stores the clock time at which every occurrence ends,
+        /// and a calendar the exact length, so they differ when the clocks change during an occurrence.
+        /// </summary>
+        internal bool HasOtherEnds(OutlookRecurrence recurrence, IcsSpan span) {
+            if (_clock == null || IsDate || span.ExactTicks <= 0 || recurrence.Duration <= TimeSpan.Zero) return false;
+            // Weekdays and dates meet again after 28 years. An occurrence of many days meets a change much sooner.
+            int days = Math.Min(366, recurrence.Duration.Days + 1);
+            int years = days > 31 ? 2 : 28;
+            DateTime last = recurrence.EndDate ?? DateTime.MaxValue;
+            if (last.Year - recurrence.Start.Year > years) last = recurrence.Start.AddYears(years);
+            var dates = new List<DateTime>();
+            foreach (IcsClockChange change in _clock.GetChanges(ToUtcTicks(recurrence.Start), GetEndTicks(last.Date.Add(Start.TimeOfDay), span))) {
+                DateTime date = _clock.ToLocal(change.UtcTicks).Date;
+                for (int day = days; day >= 0 && date.Ticks >= day * TimeSpan.TicksPerDay; day--) {
+                    DateTime start = date.AddDays(-day).Add(Start.TimeOfDay);
+                    if (start >= recurrence.Start && ToUtcTicks(start.Add(recurrence.Duration)) != GetEndTicks(start, span)) dates.Add(start);
+                }
+            }
+            dates.RemoveAll(date => recurrence.DeletedOccurrenceDates.Contains(date.Date) ||
+                recurrence.Exceptions.Any(exception => exception.OriginalStart.Date == date.Date));
+            return dates.Count > 0 && OutlookRecurrenceExpander.FindBaseOccurrenceDates(recurrence, dates).Count > 0;
         }
 
         /// <summary>Finds the start of the occurrence that EXDATE or RECURRENCE-ID names, or null when it names another time.</summary>

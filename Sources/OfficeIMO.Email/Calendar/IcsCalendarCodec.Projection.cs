@@ -243,6 +243,8 @@ internal static partial class IcsCalendarCodec {
         Lose(document, "ATTENDEE;ROLE=" + role.ToUpperInvariant());
     }
 
+    private const string OfChangedOccurrence = " of a changed occurrence";
+
     /// <summary>An Outlook series keeps the times, subject, location, busy status and reminder of a changed occurrence.</summary>
     private static void ReportOccurrenceLosses(CalendarItem item, EmailDocument document) {
         if (item.Overrides.Count == 0) return;
@@ -251,16 +253,34 @@ internal static partial class IcsCalendarCodec {
             return;
         }
         var series = new HashSet<string>(item.Properties.Select(Describe), StringComparer.Ordinal);
-        foreach (IcsProperty property in item.Overrides.Where(component => !IsCancelled(component)).SelectMany(ToProperties)) {
-            if (property.Name is "ORGANIZER" or "UID" or "SEQUENCE" or "DTSTART" or "DTEND" or "DURATION" or "RECURRENCE-ID" or "SUMMARY" or
-                "LOCATION" or "TRANSP" or "STATUS" or "X-MICROSOFT-CDO-BUSYSTATUS" or "X-MICROSOFT-CDO-INTENDEDSTATUS" ||
-                IsBookkeeping(property.Name) || property.Name.StartsWith("X-OFFICEIMO-", StringComparison.Ordinal) ||
-                series.Contains(Describe(property))) continue;
-            Lose(document, property.Name + " of a changed occurrence");
+        string[] attendees = item.Properties.Where(property => property.Name == "ATTENDEE").Select(GetMailbox).ToArray();
+        foreach (List<IcsProperty> properties in item.Overrides.Where(component => !IsCancelled(component)).Select(ToProperties)) {
+            // An occurrence that lists attendees lists all of them. One without any has those of the series.
+            string[] own = properties.Where(property => property.Name == "ATTENDEE").Select(GetMailbox).ToArray();
+            if (own.Length > 0 && attendees.Except(own, StringComparer.Ordinal).Any()) Lose(document, "ATTENDEE" + OfChangedOccurrence);
+            foreach (IcsProperty property in properties) ReportOccurrenceLoss(property);
         }
 
-        static string Describe(IcsProperty property) => property.Name + ":" +
-            (property.Name == "ATTENDEE" ? StripMailTo(property.Value)?.ToUpperInvariant() : property.Value.Trim());
+        void ReportOccurrenceLoss(IcsProperty property) {
+            if (property.Name is "UID" or "SEQUENCE" or "DTSTART" or "DTEND" or "DURATION" or "RECURRENCE-ID" or "SUMMARY" or
+                "LOCATION" or "TRANSP" or "X-MICROSOFT-CDO-BUSYSTATUS" or "X-MICROSOFT-CDO-INTENDEDSTATUS" ||
+                IsBookkeeping(property.Name) || property.Name.StartsWith("X-OFFICEIMO-", StringComparison.Ordinal) ||
+                property.Name == "STATUS" && property.Value.Trim().ToUpperInvariant() is "CONFIRMED" or "TENTATIVE" ||
+                series.Contains(Describe(property))) return;
+            Lose(document, property.Name + OfChangedOccurrence);
+        }
+
+        static string GetMailbox(IcsProperty property) => (StripMailTo(property.Value) ?? property.Value.Trim()).ToUpperInvariant();
+
+        static string Describe(IcsProperty property) => property.Name + ":" + (property.Name switch {
+            "ATTENDEE" => GetMailbox(property) + string.Concat(property.Parameters.Where(pair => !IsDefaultOfAttendee(pair.Key.ToUpperInvariant(), pair.Value.Trim()))
+                .Select(pair => ";" + pair.Key.ToUpperInvariant() + "=" + pair.Value.Trim().ToUpperInvariant()).OrderBy(value => value, StringComparer.Ordinal)),
+            "ORGANIZER" => GetMailbox(property),
+            _ => property.Value.Trim()
+        });
+
+        static bool IsDefaultOfAttendee(string name, string value) => IsBookkeepingParameter(name, value) || name is "EMAIL" or "X-MS-OLK-RESPTIME" ||
+            (name + "=" + value).ToUpperInvariant() is "ROLE=REQ-PARTICIPANT" or "PARTSTAT=NEEDS-ACTION" or "CUTYPE=INDIVIDUAL" or "RSVP=FALSE";
     }
 
     private static bool IsDateOnly(IcsProperty property) {

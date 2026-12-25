@@ -14,14 +14,7 @@ internal static partial class IcsCalendarCodec {
         reminder.SignalTime = ParseDate(GetProperty(item.Properties, "X-OFFICEIMO-REMINDER-SIGNAL-TIME"), diagnostics, location, out _);
         if (alarm.IsSet != true) return;
 
-        if (alarm.HasOthers) Lose(document, "another VALARM");
-        if (alarm.Action is not ("DISPLAY" or "AUDIO")) Lose(document, "VALARM;ACTION=" + alarm.Action);
-        foreach (IcsProperty property in alarm.Properties) {
-            string name = property.Name;
-            bool isText = name == "DESCRIPTION" && !IsUsualAlarmText(property.Value, item);
-            if (isText || name is not ("ACTION" or "TRIGGER" or "DESCRIPTION" or "UID" or "ACKNOWLEDGED") &&
-                !name.StartsWith("X-", StringComparison.Ordinal)) Lose(document, "VALARM/" + name);
-        }
+        ReportAlarmLosses(alarm, item.Properties, document, string.Empty);
         if (alarm.IsAbsolute) {
             reminder.SignalTime ??= ParseDate(alarm.Trigger, diagnostics, location, out _);
             return;
@@ -37,11 +30,23 @@ internal static partial class IcsCalendarCodec {
         if (incomplete) Lose(document, "TRIGGER");
     }
 
-    private static bool IsUsualAlarmText(string value, CalendarItem item) {
+    private static void ReportAlarmLosses(IcsAlarm alarm, IReadOnlyList<IcsProperty> properties, EmailDocument document, string suffix) {
+        if (alarm.IsSet != true) return;
+        if (alarm.HasOthers) Lose(document, "another VALARM" + suffix);
+        if (alarm.Action is not ("DISPLAY" or "AUDIO")) Lose(document, "VALARM;ACTION=" + alarm.Action + suffix);
+        foreach (IcsProperty property in alarm.Properties) {
+            string name = property.Name;
+            bool isText = name == "DESCRIPTION" && !IsUsualAlarmText(property.Value, properties);
+            if (isText || name is not ("ACTION" or "TRIGGER" or "DESCRIPTION" or "UID" or "ACKNOWLEDGED") &&
+                !name.StartsWith("X-", StringComparison.Ordinal)) Lose(document, "VALARM/" + name + suffix);
+        }
+    }
+
+    private static bool IsUsualAlarmText(string value, IReadOnlyList<IcsProperty> properties) {
         string text = Unescape(value).Trim();
         return text.Length == 0 || CommonAlarmTexts.Contains(text) ||
-            string.Equals(text, Unescape(GetValue(item.Properties, "SUMMARY")).Trim(), StringComparison.Ordinal) ||
-            string.Equals(text, Unescape(GetValue(item.Properties, "DESCRIPTION")).Trim(), StringComparison.Ordinal);
+            string.Equals(text, Unescape(GetValue(properties, "SUMMARY")).Trim(), StringComparison.Ordinal) ||
+            string.Equals(text, Unescape(GetValue(properties, "DESCRIPTION")).Trim(), StringComparison.Ordinal);
     }
 
     private sealed class IcsAlarm {
@@ -81,8 +86,15 @@ internal static partial class IcsCalendarCodec {
             }
         }
 
-        internal int? GetRelativeMinutes(TimeSpan duration) => GetTimeBefore(duration) is TimeSpan before &&
-            Math.Abs(before.TotalMinutes) < int.MaxValue ? (int)before.TotalMinutes : (int?)null;
+        /// <summary>Gets the minutes between the alarm and the start of one occurrence, or null when Outlook cannot store them.</summary>
+        internal int? GetWholeMinutesBefore(long startUtcTicks, long endUtcTicks) {
+            TimeSpan? before = !IsAbsolute ? GetTimeBefore(TimeSpan.FromTicks(endUtcTicks - startUtcTicks))
+                : IcsTemporalValue.TryParseValue(Trigger!.Value, "DATE-TIME", null, out IcsTemporalValue value) &&
+                    value.Kind == IcsTemporalValueKind.UtcDateTime ? TimeSpan.FromTicks(startUtcTicks - value.Value.Ticks)
+                : (TimeSpan?)null;
+            return before.HasValue && before.Value.Ticks % TimeSpan.TicksPerMinute == 0 && Math.Abs(before.Value.TotalMinutes) < int.MaxValue
+                ? (int)before.Value.TotalMinutes : (int?)null;
+        }
 
         private static string ReadAction(IReadOnlyList<IcsProperty> alarm) =>
             GetValue(alarm, "ACTION")?.Trim().ToUpperInvariant() ?? "DISPLAY";

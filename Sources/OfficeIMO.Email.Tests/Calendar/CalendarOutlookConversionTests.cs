@@ -116,6 +116,15 @@ public sealed class CalendarOutlookConversionTests {
         Assert.Contains("2026-10-13", loss.Message, StringComparison.Ordinal);
         Assert.Equal(new[] { "2026-10-06T07:00Z", "2026-10-20T07:00Z", "2026-10-27T08:00Z" },
             Expand(EmailPortableContentExport.ToCalendar(stored).Document).Select(value => value.Split(' ')[0]));
+
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pst");
+        try {
+            using EmailStorePstWriter writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+            writer.AddItem(writer.AddFolder("Calendar"), document);
+            Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(writer.Complete().Diagnostics, value => value.Code == loss.Code).LossKind);
+        } finally {
+            File.Delete(path);
+        }
     }
 
     [Fact]
@@ -204,6 +213,70 @@ public sealed class CalendarOutlookConversionTests {
         // MS-OXCICAL 2.1.3.1.1.20.26: a UID from another calendar is stored after this marker.
         Assert.Contains(BitConverter.ToString(Encoding.ASCII.GetBytes("vCal-Uid")), identifiers[0], StringComparison.Ordinal);
         Assert.Equal("040000008200E00074C5B7101A82E008-custom@example.com", Assert.Single(uids.Distinct()));
+    }
+
+    [Fact]
+    public void ForeignUidHasTheIdentifierOfThePublishedExample() {
+        // MS-ASEMAIL 4.3, example 2: the size counts the zero after the UID, and clients take one byte off to read it.
+        IcsDocument source = Parse("", Event("{81412D3C-2A24-4E9D-B20E-11F7BBE92799}", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"), "PUBLISH");
+
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
+
+        Assert.Equal("BAAAAIIA4AB0xbcQGoLgCAAAAAAAAAAAAAAAAAAAAAAAAAAAMwAAAHZDYWwtVWlkAQAAAHs4MTQxMkQzQy0yQTI0LTRFOUQtQjIwRS0xMUY3QkJFOTI3OTl9AA==",
+            Convert.ToBase64String(document.Appointment!.CleanGlobalObjectId!));
+    }
+
+    [Fact]
+    public void MapiPropertiesDoNotChangeWhatAnItemSays() {
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)
+        });
+        document.From = new EmailAddress("ann@example.com");
+        document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com"));
+        string before = EmailPortableContentExport.ToCalendar(document).Document.ToIcs();
+
+        document.Mapi.Set(new MapiPropertyKey<string>("Project", MapiPropertySets.PublicStrings, "Project", MapiPropertyType.Unicode), "Apollo");
+
+        Assert.Contains("METHOD:REQUEST", before, StringComparison.Ordinal);
+        Assert.Equal(before, EmailPortableContentExport.ToCalendar(document).Document.ToIcs());
+        Assert.Equal(Value(IcsDocument.Parse(before), "UID"), Value(EmailPortableContentExport.ToCalendar(ThroughMsg(document)).Document, "UID"));
+    }
+
+    [Fact]
+    public void AssignedTaskStaysARequest() {
+        IcsDocument source = IcsDocument.Parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//Calendar//EN\r\nMETHOD:REQUEST\r\nBEGIN:VTODO\r\n" +
+            "UID:task@example.com\r\nDTSTAMP:20260715T080000Z\r\nDUE;VALUE=DATE:20260801\r\nSUMMARY:Report\r\nORGANIZER:mailto:ann@example.com\r\n" +
+            "ATTENDEE;ROLE=REQ-PARTICIPANT:mailto:bob@example.com\r\nEND:VTODO\r\nEND:VCALENDAR\r\n");
+
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
+
+        Assert.Equal("REQUEST", EmailPortableContentExport.ToCalendar(stored).Document.Calendars[0].GetFirstProperty("METHOD")!.Value);
+    }
+
+    [Fact]
+    public void TimesThatNeedUtcPutBothEndpointsInUtc() {
+        // 00:30Z is 02:30 in Warsaw, and 01:45Z is 02:45 after the clock was set back, which a local time cannot say.
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 10, 25, 1, 45, 0, TimeSpan.Zero),
+            StartTimeZone = WarsawDefinition(), EndTimeZone = WarsawDefinition()
+        });
+
+        IcsDocument calendar = EmailPortableContentExport.ToCalendar(document).Document;
+
+        Assert.Equal("20261025T003000Z", Value(calendar, "DTSTART"));
+        Assert.Equal("20261025T014500Z", Value(calendar, "DTEND"));
+        Assert.DoesNotContain(calendar.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void EntryThatCannotBeReadAgainIsReportedAndNotImported() {
+        IcsDocument source = Parse("", Event("long@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"), "PUBLISH");
+        Assert.Single(source.GetComponents("VEVENT")).Properties.Add(new ContentLineProperty("DESCRIPTION", new string('a', 1024 * 1024 + 1)));
+
+        OfficeConversionResult<IReadOnlyList<EmailDocument>> imported = EmailPortableContentImport.FromCalendar(source);
+
+        Assert.Empty(imported.Value);
+        Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(imported.Report.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_ITEM_NOT_IMPORTED").LossKind);
     }
 
     [Fact]

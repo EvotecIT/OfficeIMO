@@ -15,6 +15,23 @@ internal readonly struct IcsInstant {
     internal bool IsSkipped { get; }
 }
 
+/// <summary>One change of the UTC offset of a clock.</summary>
+internal readonly struct IcsClockChange : IEquatable<IcsClockChange> {
+    internal IcsClockChange(long utcTicks, TimeSpan before, TimeSpan after) {
+        UtcTicks = utcTicks;
+        Before = before;
+        After = after;
+    }
+
+    internal long UtcTicks { get; }
+    internal TimeSpan Before { get; }
+    internal TimeSpan After { get; }
+
+    public bool Equals(IcsClockChange other) => UtcTicks == other.UtcTicks && Before == other.Before && After == other.After;
+    public override bool Equals(object? obj) => obj is IcsClockChange other && Equals(other);
+    public override int GetHashCode() => UtcTicks.GetHashCode();
+}
+
 /// <summary>
 /// Converts between local clock time and UTC as RFC 5545 section 3.3.5 requires: a repeated local time is its first
 /// occurrence, and a skipped one uses the UTC offset before the gap.
@@ -23,6 +40,12 @@ internal abstract class IcsClock {
     internal abstract IcsInstant Resolve(DateTime local);
 
     internal abstract TimeSpan GetOffset(long utcTicks);
+
+    /// <summary>Gets the changes of the UTC offset after one instant, up to and including another.</summary>
+    internal abstract IEnumerable<IcsClockChange> GetChanges(long afterUtcTicks, long lastUtcTicks);
+
+    /// <summary>The last year for which the zone names a change of its own. Later changes only repeat yearly rules.</summary>
+    internal abstract int LastExplicitYear { get; }
 
     internal DateTime ToLocal(long utcTicks) =>
         new DateTime(Clamp(utcTicks + GetOffset(utcTicks).Ticks), DateTimeKind.Unspecified);
@@ -37,6 +60,7 @@ internal abstract class IcsClock {
         ICollection<ContentLineValidationIssue> issues) => new ComponentClock(timeZone, budget, issues);
 
     private sealed class SystemClock : IcsClock {
+        private const long ScanStep = 8 * TimeSpan.TicksPerDay;
         private readonly TimeZoneInfo _zone;
 
         internal SystemClock(TimeZoneInfo zone) => _zone = zone;
@@ -50,13 +74,39 @@ internal abstract class IcsClock {
 
         internal override TimeSpan GetOffset(long utcTicks) =>
             _zone.GetUtcOffset(new DateTime(Clamp(utcTicks), DateTimeKind.Utc));
+
+        // The time zone database lists changes up to this year and has a yearly rule from then on.
+        internal override int LastExplicitYear => 2037;
+
+        /// <summary>Looks for changes, because the system does not list them. Its zones never change twice within the step.</summary>
+        internal override IEnumerable<IcsClockChange> GetChanges(long afterUtcTicks, long lastUtcTicks) {
+            TimeSpan before = GetOffset(afterUtcTicks);
+            for (long from = afterUtcTicks; from < lastUtcTicks;) {
+                long to = Math.Min(lastUtcTicks, from + ScanStep);
+                TimeSpan after = GetOffset(to);
+                if (after != before) {
+                    // Whole minutes, on which every current rule changes.
+                    long low = from / TimeSpan.TicksPerMinute;
+                    long high = (to + TimeSpan.TicksPerMinute - 1) / TimeSpan.TicksPerMinute;
+                    while (high - low > 1) {
+                        long middle = low + (high - low) / 2;
+                        if (GetOffset(middle * TimeSpan.TicksPerMinute) == before) low = middle; else high = middle;
+                    }
+                    yield return new IcsClockChange(high * TimeSpan.TicksPerMinute, before, after);
+                }
+                from = to;
+                before = after;
+            }
+        }
     }
 
     private sealed class ComponentClock : IcsClock {
+        private const int LastReadYear = 2100;
         private readonly List<Observance> _observances = new List<Observance>();
         private readonly IcsExpansionBudget _budget;
         private Transition[] _transitions = Array.Empty<Transition>();
         private long _coveredTicks = -1;
+        private int? _lastExplicitYear;
 
         internal ComponentClock(ContentLineComponent timeZone, IcsExpansionBudget budget,
             ICollection<ContentLineValidationIssue> issues) {
@@ -97,6 +147,20 @@ internal abstract class IcsClock {
         internal override TimeSpan GetOffset(long utcTicks) {
             Cover(utcTicks);
             return OffsetAfter(FindLast(utcTicks));
+        }
+
+        internal override int LastExplicitYear => _lastExplicitYear ??= Math.Min(LastReadYear,
+            _observances.Max(observance => observance.GetLastExplicit(new DateTime(LastReadYear, 12, 31), _budget)).Year);
+
+        internal override IEnumerable<IcsClockChange> GetChanges(long afterUtcTicks, long lastUtcTicks) {
+            Cover(lastUtcTicks);
+            for (int index = FindLast(afterUtcTicks) + 1; index < _transitions.Length && _transitions[index].UtcTicks <= lastUtcTicks; index++) {
+                Transition transition = _transitions[index];
+                // Of several changes at one instant the last one counts.
+                if (index + 1 < _transitions.Length && _transitions[index + 1].UtcTicks == transition.UtcTicks) continue;
+                TimeSpan before = GetOffset(transition.UtcTicks - 1);
+                if (transition.OffsetTo != before) yield return new IcsClockChange(transition.UtcTicks, before, transition.OffsetTo);
+            }
         }
 
         private TimeSpan OffsetAfter(int index) => index >= 0
@@ -179,6 +243,12 @@ internal abstract class IcsClock {
             internal DateTime Start { get; }
             internal TimeSpan OffsetFrom { get; }
             internal TimeSpan OffsetTo { get; }
+
+            /// <summary>Gets the last onset that is not one of a rule without an end.</summary>
+            internal DateTime GetLastExplicit(DateTime before, IcsExpansionBudget budget) => _rules.Count > 0 &&
+                _rules.All(rule => rule.GetValue("COUNT") != null || rule.GetValue("UNTIL") != null)
+                    ? GetOnsets(before, budget).DefaultIfEmpty(Start).Max()
+                    : _dates.Concat(new[] { Start }).Max();
 
             internal IEnumerable<DateTime> GetOnsets(DateTime before, IcsExpansionBudget budget) {
                 if (Start > before || !budget.TrySpend()) yield break;

@@ -371,6 +371,8 @@ public static class OutlookRecurrenceIcsConverter {
             return DateTime.SpecifyKind(timeZone.ConvertUtc(new DateTimeOffset(value.Value, TimeSpan.Zero)).DateTime,
                 DateTimeKind.Unspecified);
         }
+        if (value.Kind == IcsTemporalValueKind.ZonedDateTime && timeZone == null && isUtcSeries && !OutlookTimeZoneRules.IsUtcName(value.TimeZoneId))
+            Warning(report, "ICAL_TIMEZONE_UNRESOLVED", field + " is in a time zone, but the series is in UTC and no Outlook time-zone rules were supplied.");
         if (value.Kind == IcsTemporalValueKind.ZonedDateTime && timeZone != null &&
             !string.Equals(value.TimeZoneId, timeZone.KeyName, StringComparison.OrdinalIgnoreCase))
             Warning(report, "ICAL_TIMEZONE_ID_MISMATCH", field + " TZID does not match the supplied Outlook definition key.");

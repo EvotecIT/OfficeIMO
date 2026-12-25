@@ -3,10 +3,8 @@ namespace OfficeIMO.Email;
 /// <summary>Expresses the UTC offsets of a clock as the yearly rules an Outlook time-zone definition holds.</summary>
 internal static class OutlookTimeZoneRules {
     internal const string UtcKeyName = "UTC";
-    // The offsets that system zones and calendars define don't change their yearly rule after this.
-    private const int LastChangingYear = 2037;
+    // The dates of a yearly rule show within this time whether Outlook's form of it is the same.
     private const int OpenEndedYears = 10;
-    private const long ScanStep = 8 * TimeSpan.TicksPerDay;
 
     internal static OutlookTimeZoneDefinition CreateUtc() {
         var result = new OutlookTimeZoneDefinition { KeyName = UtcKeyName };
@@ -30,12 +28,13 @@ internal static class OutlookTimeZoneRules {
     internal static OutlookTimeZoneDefinition? TryCreate(IcsClock clock, string keyName, long earliestUtcTicks,
         long? latestUtcTicks) {
         int firstYear = Math.Min(9998, new DateTime(IcsClock.Clamp(earliestUtcTicks)).Year);
-        int lastYear = Math.Max(LastChangingYear, firstYear + OpenEndedYears);
+        // After the last change the zone names itself, the rules only repeat.
+        int lastYear = Math.Max(firstYear, clock.LastExplicitYear) + OpenEndedYears;
         long latest = StartOf(lastYear + 1);
         if (latestUtcTicks < latest) latest = Math.Max(earliestUtcTicks, latestUtcTicks!.Value);
         lastYear = Math.Min(9998, new DateTime(IcsClock.Clamp(latest)).Year);
 
-        var years = new Dictionary<int, List<Change>>();
+        var years = new Dictionary<int, List<IcsClockChange>>();
         var result = new OutlookTimeZoneDefinition { KeyName = keyName };
         OutlookTimeZoneRule? current = null;
         for (int year = firstYear; year <= lastYear; year++) {
@@ -66,15 +65,16 @@ internal static class OutlookTimeZoneRules {
             long end = Math.Min(StartOf(year + 1), latest);
             if (!OutlookTimeZoneResolver.TryConvertUtc(rule, new DateTimeOffset(start, TimeSpan.Zero), out DateTimeOffset local) ||
                 local.Offset != clock.GetOffset(start)) return false;
-            Change[] expected = GetChanges(year).Where(IsInside).ToArray();
-            Change[] actual = GetRuleChanges(rule, year).Where(IsInside).OrderBy(change => change.UtcTicks).ToArray();
+            IcsClockChange[] expected = GetChanges(year).Where(IsInside).ToArray();
+            IcsClockChange[] actual = GetRuleChanges(rule, year).Where(IsInside).OrderBy(change => change.UtcTicks).ToArray();
             return expected.SequenceEqual(actual);
 
-            bool IsInside(Change change) => change.UtcTicks > start && change.UtcTicks <= end;
+            bool IsInside(IcsClockChange change) => change.UtcTicks > start && change.UtcTicks <= end;
         }
 
-        List<Change> GetChanges(int year) {
-            if (!years.TryGetValue(year, out List<Change>? changes)) years.Add(year, changes = FindChanges(clock, year));
+        List<IcsClockChange> GetChanges(int year) {
+            if (!years.TryGetValue(year, out List<IcsClockChange>? changes))
+                years.Add(year, changes = clock.GetChanges(StartOf(year), StartOf(year + 1)).ToList());
             return changes;
         }
     }
@@ -83,11 +83,11 @@ internal static class OutlookTimeZoneRules {
         ? new[] { new OutlookTimeZoneRule { BiasMinutes = -(int)offset.TotalMinutes } }
         : Array.Empty<OutlookTimeZoneRule>();
 
-    private static IEnumerable<OutlookTimeZoneRule> CreateYearRules(List<Change> changes) {
+    private static IEnumerable<OutlookTimeZoneRule> CreateYearRules(List<IcsClockChange> changes) {
         if (changes.Count != 2 || changes[0].Before != changes[1].After || changes[0].After != changes[1].Before ||
             !IsWholeMinute(changes[0].Before) || !IsWholeMinute(changes[0].After)) yield break;
-        Change daylight = changes[0].After > changes[0].Before ? changes[0] : changes[1];
-        Change standard = changes[0].After > changes[0].Before ? changes[1] : changes[0];
+        IcsClockChange daylight = changes[0].After > changes[0].Before ? changes[0] : changes[1];
+        IcsClockChange standard = changes[0].After > changes[0].Before ? changes[1] : changes[0];
         int bias = -(int)standard.After.TotalMinutes;
         foreach (OutlookTimeZoneTransition daylightTransition in CreateTransitions(daylight)) {
             foreach (OutlookTimeZoneTransition standardTransition in CreateTransitions(standard)) {
@@ -102,7 +102,7 @@ internal static class OutlookTimeZoneRules {
     }
 
     /// <summary>A date late in a month can be the fourth weekday or the last one.</summary>
-    private static IEnumerable<OutlookTimeZoneTransition> CreateTransitions(Change change) {
+    private static IEnumerable<OutlookTimeZoneTransition> CreateTransitions(IcsClockChange change) {
         var local = new DateTime(change.UtcTicks + change.Before.Ticks);
         if (local.Day + 7 > DateTime.DaysInMonth(local.Year, local.Month)) yield return Create(5);
         if (local.Day <= 28) yield return Create((local.Day - 1) / 7 + 1);
@@ -111,54 +111,15 @@ internal static class OutlookTimeZoneRules {
             (ushort)local.DayOfWeek, (ushort)occurrence, (ushort)local.Hour, (ushort)local.Minute);
     }
 
-    private static IEnumerable<Change> GetRuleChanges(OutlookTimeZoneRule rule, int year) {
+    private static IEnumerable<IcsClockChange> GetRuleChanges(OutlookTimeZoneRule rule, int year) {
         if (!rule.HasDaylightSaving) yield break;
         if (rule.DaylightTransition.GetDateTime(year) is DateTime daylight)
-            yield return new Change(daylight.Ticks - rule.StandardUtcOffset.Ticks, rule.StandardUtcOffset, rule.DaylightUtcOffset);
+            yield return new IcsClockChange(daylight.Ticks - rule.StandardUtcOffset.Ticks, rule.StandardUtcOffset, rule.DaylightUtcOffset);
         if (rule.StandardTransition.GetDateTime(year) is DateTime standard)
-            yield return new Change(standard.Ticks - rule.DaylightUtcOffset.Ticks, rule.DaylightUtcOffset, rule.StandardUtcOffset);
-    }
-
-    private static List<Change> FindChanges(IcsClock clock, int year) {
-        var result = new List<Change>();
-        long end = StartOf(year + 1);
-        long from = StartOf(year);
-        TimeSpan before = clock.GetOffset(from);
-        while (from < end) {
-            long to = Math.Min(end, from + ScanStep);
-            TimeSpan after = clock.GetOffset(to);
-            if (after != before) {
-                long low = from;
-                long high = to;
-                while (high - low > TimeSpan.TicksPerMinute) {
-                    long middle = low + (high - low) / 2 / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute;
-                    if (clock.GetOffset(middle) == before) low = middle; else high = middle;
-                }
-                result.Add(new Change(high, before, after));
-            }
-            from = to;
-            before = after;
-        }
-        return result;
+            yield return new IcsClockChange(standard.Ticks - rule.DaylightUtcOffset.Ticks, rule.DaylightUtcOffset, rule.StandardUtcOffset);
     }
 
     private static bool IsWholeMinute(TimeSpan value) => value.Ticks % TimeSpan.TicksPerMinute == 0;
 
     private static long StartOf(int year) => year > 9999 ? DateTime.MaxValue.Ticks : new DateTime(year, 1, 1).Ticks;
-
-    private readonly struct Change : IEquatable<Change> {
-        internal Change(long utcTicks, TimeSpan before, TimeSpan after) {
-            UtcTicks = utcTicks;
-            Before = before;
-            After = after;
-        }
-
-        internal long UtcTicks { get; }
-        internal TimeSpan Before { get; }
-        internal TimeSpan After { get; }
-
-        public bool Equals(Change other) => UtcTicks == other.UtcTicks && Before == other.Before && After == other.After;
-        public override bool Equals(object? obj) => obj is Change other && Equals(other);
-        public override int GetHashCode() => UtcTicks.GetHashCode();
-    }
 }

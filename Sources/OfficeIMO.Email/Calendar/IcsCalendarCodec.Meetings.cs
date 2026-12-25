@@ -15,7 +15,9 @@ internal enum CalendarAdjustments {
     /// <summary>The text of the message is the description, or a part of it.</summary>
     Description = 2,
     /// <summary>A task time at midnight UTC is a date.</summary>
-    TaskTime = 4
+    TaskTime = 4,
+    /// <summary>Occurrences during which the clocks change end at the usual clock time, an hour earlier or later.</summary>
+    SeriesEnd = 8
 }
 
 internal static partial class IcsCalendarCodec {
@@ -51,9 +53,10 @@ internal static partial class IcsCalendarCodec {
         if (messageClass.IndexOf("Request", StringComparison.OrdinalIgnoreCase) >= 0) return "REQUEST";
         if (messageClass.IndexOf("Resp", StringComparison.OrdinalIgnoreCase) >= 0)
             return document.MeetingCommunication is { IsCounterProposal: true, ProposedStart: not null } ? "COUNTER" : "REPLY";
-        // An item from a calendar is the owner's own copy, also when it lists attendees. It does not invite them again.
-        bool isCalendarCopy = document.MapiProperties.Count > 0 || IsForwardNotification(document) ||
-            ((document.Appointment?.MeetingStatus ?? 0) & MeetingFlag) != 0;
+        // A meeting in a calendar is the owner's own copy, also when it lists attendees, and does not invite them again. A stored
+        // appointment that says it is no meeting does not invite anybody either.
+        bool isCalendarCopy = document.OutlookItemKind != OutlookItemKind.Task && (IsForwardNotification(document) ||
+            document.Appointment?.MeetingStatus is int status && ((status & MeetingFlag) != 0 || IsStoredItem(document)));
         return isCalendarCopy || !HasCalendarRecipients(document) ? "PUBLISH" : "REQUEST";
     }
 
@@ -216,16 +219,20 @@ internal static partial class IcsCalendarCodec {
         string? uid = OutlookMeetingIdentity.GetUid(document.Appointment);
         if (uid != null) return uid;
         if (!string.IsNullOrWhiteSpace(document.MessageId)) return document.MessageId!.Trim().Trim('<', '>');
-        if (document.MapiProperties.Count == 0) return document.CalendarIdentity.Uid;
+        if (!IsStoredItem(document)) return document.CalendarIdentity.Uid;
         byte[]? searchKey = document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.SearchKey);
         return searchKey is { Length: > 0 }
             ? string.Concat(OutlookMeetingIdentity.GetUid(searchKey), "@officeimo.local")
             : CreateDeterministicUid(document, document.Appointment?.Start ?? document.Task?.Start ?? document.Task?.Due);
     }
 
+    /// <summary>Tells whether the item was read from an Outlook format. An item made in code can also have MAPI properties.</summary>
+    private static bool IsStoredItem(EmailDocument document) => document.Format == EmailFileFormat.Tnef ||
+        document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.MessageClass) != null;
+
     /// <summary>Creates the identifier an Outlook meeting made in code needs, so that its later messages belong together.</summary>
     internal static byte[]? CreateMeetingIdentity(EmailDocument document) =>
-        document.MapiProperties.Count == 0 && document.Appointment != null && (IsMeetingMessage(document) || HasAttendees(document))
+        !IsStoredItem(document) && document.Appointment != null && (IsMeetingMessage(document) || HasAttendees(document))
             ? OutlookMeetingIdentity.Create(GetUid(document))
             : null;
 
@@ -239,7 +246,7 @@ internal static partial class IcsCalendarCodec {
         return (IsResponse(method) ? communication?.AttendeeCriticalChange : communication?.OwnerCriticalChange) ??
             (method == "PUBLISH" ? document.MessageMetadata.ModifiedDate : null) ?? document.Date ?? document.MessageMetadata.ModifiedDate ?? document.MessageMetadata.CreatedDate ??
             // An undated message is as new as the calendar made from it. An undated appointment gives the same calendar each time.
-            (document.MapiProperties.Count == 0 || method != "PUBLISH" ? document.CalendarIdentity.CreatedAt : DeterministicEpoch);
+            (!IsStoredItem(document) || method != "PUBLISH" ? document.CalendarIdentity.CreatedAt : DeterministicEpoch);
     }
 
     /// <summary>Writes which occurrence of a series an update, cancellation or response is about.</summary>

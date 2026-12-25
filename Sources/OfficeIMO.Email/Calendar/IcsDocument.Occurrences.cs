@@ -308,7 +308,7 @@ public sealed partial class IcsDocument {
                         long endTicks = -1;
                         if (IcsTemporalValue.TryParseValue(end, null, timeZoneId, out IcsTemporalValue endValue))
                             endTicks = clock.Resolve(endValue.Value).UtcTicks;
-                        else if (TryReadDuration(end, out Span duration))
+                        else if (IcsSpan.TryRead(end, out IcsSpan duration))
                             endTicks = duration.GetEnd(clock, value.Value, instant.UtcTicks);
                         if (_budget.IsExhausted) return;
                         // A start the clock skipped moves forward, which can put it after the end.
@@ -470,7 +470,7 @@ public sealed partial class IcsDocument {
         /// also the length of the series when it gives no end.
         /// </summary>
         private Schedule? ReadSchedule(Series series, LocatedComponent source, IcsTemporalValue? originalStart = null,
-            Span? seriesSpan = null) {
+            IcsSpan? seriesSpan = null) {
             if (!_budget.TrySpend()) return null;
             ContentLineComponent component = source.Component;
             bool isTask = string.Equals(component.Name, "VTODO", StringComparison.OrdinalIgnoreCase);
@@ -504,8 +504,8 @@ public sealed partial class IcsDocument {
 
             bool isDate = start.Kind == IcsTemporalValueKind.Date;
             bool hasOnlyDue = ReferenceEquals(endProperty, startProperty) && endProperty != null;
-            Span span = startProperty == null && seriesSpan.HasValue ? seriesSpan.Value
-                : isDate && !hasOnlyDue ? new Span(1, 0) : default;
+            IcsSpan span = startProperty == null && seriesSpan.HasValue ? seriesSpan.Value
+                : isDate && !hasOnlyDue ? new IcsSpan(1, 0) : default;
             IcsTemporalValue? endForm = null;
             IcsClock? endClock = null;
             if (endProperty != null && !hasOnlyDue) {
@@ -517,9 +517,9 @@ public sealed partial class IcsDocument {
                     endClock = series.Clocks.Get(end, clock, location);
                     if (endClock != null) {
                         // DTEND and DUE give every occurrence the same exact length (RFC 5545 section 3.8.5.3).
-                        Span length = isDate
-                            ? new Span((end.Value - start.Value).Days, 0)
-                            : new Span(0, endClock.Resolve(end.Value).UtcTicks - instant.UtcTicks);
+                        IcsSpan length = isDate
+                            ? new IcsSpan((end.Value - start.Value).Days, 0)
+                            : new IcsSpan(0, endClock.Resolve(end.Value).UtcTicks - instant.UtcTicks);
                         if (length.Days < 0 || length.ExactTicks < 0) {
                             Report("ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID", endName + " is earlier than DTSTART and was ignored.",
                                 OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Recovered);
@@ -531,25 +531,11 @@ public sealed partial class IcsDocument {
                     }
                 }
             } else if (component.GetFirstProperty("DURATION") is { } durationProperty) {
-                if (TryReadDuration(durationProperty.Value, out Span duration)) span = duration;
+                if (IcsSpan.TryRead(durationProperty.Value, out IcsSpan duration)) span = duration;
                 else ReportInvalidValue(source.Location + "/DURATION");
             }
             return new Schedule(source, start, clock, instant, span, endForm ?? start,
                 endForm.HasValue ? endClock! : clock);
-        }
-
-        private static bool TryReadDuration(string text, out Span span) {
-            span = default;
-            string value = text.Trim();
-            if (!ValidateDuration(value, allowNegative: false, requireNonZero: false)) return false;
-            // Weeks and days follow the calendar, hours and smaller units are exact (RFC 5545 section 3.3.6).
-            int time = value.IndexOf('T');
-            string days = time < 0 ? value : value.Substring(0, time);
-            TimeSpan? nominal = days.EndsWith("P", StringComparison.Ordinal) ? TimeSpan.Zero : IcsDurationCodec.Parse(days);
-            TimeSpan? exact = time < 0 ? TimeSpan.Zero : IcsDurationCodec.Parse("P" + value.Substring(time));
-            if (!nominal.HasValue || !exact.HasValue) return false;
-            span = new Span(nominal.Value.Days, exact.Value.Ticks);
-            return true;
         }
 
         /// <summary>A date has no time that a clock could skip, so it always stays.</summary>
@@ -742,31 +728,9 @@ public sealed partial class IcsDocument {
             }
         }
 
-        /// <summary>A length in calendar days, which follow the local clock, plus exact time.</summary>
-        private readonly struct Span {
-            internal Span(int days, long exactTicks) {
-                Days = days;
-                ExactTicks = exactTicks;
-            }
-
-            internal int Days { get; }
-            internal long ExactTicks { get; }
-            internal long LongestTicks => Math.Min(DateTime.MaxValue.Ticks,
-                Math.Min(Days, 3652059L) * TimeSpan.TicksPerDay + Math.Min(ExactTicks, DateTime.MaxValue.Ticks));
-
-            internal long GetEnd(IcsClock clock, DateTime startLocal, long startTicks) {
-                long earliest = startTicks;
-                if (Days != 0)
-                    startTicks = clock.Resolve(new DateTime(IcsClock.Clamp(
-                        AddBounded(startLocal.Ticks, Days * TimeSpan.TicksPerDay)))).UtcTicks;
-                // A zone that skips a whole day must not end an occurrence before it starts.
-                return Math.Max(earliest, IcsClock.Clamp(AddBounded(startTicks, ExactTicks)));
-            }
-        }
-
         private sealed class Schedule {
             internal Schedule(LocatedComponent source, IcsTemporalValue start, IcsClock clock, IcsInstant startInstant,
-                Span span, IcsTemporalValue endForm, IcsClock endClock) {
+                IcsSpan span, IcsTemporalValue endForm, IcsClock endClock) {
                 Source = source;
                 Start = start;
                 Clock = clock;
@@ -781,7 +745,7 @@ public sealed partial class IcsDocument {
             internal DateTime StartLocal => DateTime.SpecifyKind(Start.Value, DateTimeKind.Unspecified);
             internal IcsClock Clock { get; }
             internal IcsInstant StartInstant { get; }
-            internal Span Span { get; }
+            internal IcsSpan Span { get; }
             internal IcsTemporalValue EndForm { get; }
             internal IcsClock EndClock { get; }
         }

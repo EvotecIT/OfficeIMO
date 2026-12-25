@@ -101,13 +101,17 @@ internal static partial class IcsCalendarCodec {
         OutlookRecurrenceIcsExportResult? series = null;
         IcsTemporalValue? startValue = null;
         IcsTemporalValue? endValue = null;
+        TimeSpan? wholeDays = null;
         if (recurrence != null) {
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? timeZoneId);
             series = ExportRecurrence(recurrence, timeZone, timeZoneId, isAllDay);
             TimeSpan duration = isAllDay && recurrence.Duration < TimeSpan.FromDays(1) ? TimeSpan.FromDays(1) : recurrence.Duration;
             DateTime first = GetFirstOccurrence(recurrence);
             startValue = OutlookRecurrenceIcsConverter.ToTemporal(first, timeZoneId, isAllDay);
-            endValue = OutlookRecurrenceIcsConverter.ToTemporal(first.Add(duration), timeZoneId, isAllDay);
+            // Outlook ends every occurrence at the same clock time. Whole days say so, while DTEND would make each exactly as long.
+            if (startValue.Value.Kind == IcsTemporalValueKind.ZonedDateTime && duration > TimeSpan.Zero && duration.Ticks % TimeSpan.TicksPerDay == 0)
+                wholeDays = duration;
+            else endValue = OutlookRecurrenceIcsConverter.ToTemporal(first.Add(duration), timeZoneId, isAllDay);
             WriteTimeZones(output, new[] { startValue }.Concat(series.Exceptions.Select(exception => (IcsTemporalValue?)exception.Start)), timeZone);
         } else if (start.HasValue && isAllDay) {
             OutlookTimeZoneDefinition? timeZone = appointment.StartTimeZone ?? CreateDefinition(appointment.LegacyTimeZone, null);
@@ -118,6 +122,11 @@ internal static partial class IcsCalendarCodec {
         } else if (start.HasValue) {
             startValue = ToEventTime(start.Value, appointment.StartTimeZone);
             if (end.HasValue) endValue = ToEventTime(end.Value, appointment.EndTimeZone ?? appointment.StartTimeZone);
+            // Both have to be in UTC when one of them is (RFC 5545 section 3.8.2.2).
+            if (endValue.HasValue && startValue.Value.Kind != endValue.Value.Kind) {
+                startValue = IcsTemporalValue.Utc(start.Value);
+                endValue = IcsTemporalValue.Utc(end!.Value);
+            }
             WriteTimeZones(output, new[] { startValue, endValue }, appointment.StartTimeZone, appointment.EndTimeZone);
         }
 
@@ -126,6 +135,7 @@ internal static partial class IcsCalendarCodec {
         if (recurrence == null) WriteRecurrenceId(output, document, appointment);
         if (startValue.HasValue) AppendTemporal(output, "DTSTART", startValue.Value);
         if (endValue.HasValue) AppendTemporal(output, "DTEND", endValue.Value);
+        else if (wholeDays.HasValue) AppendLine(output, string.Concat("DURATION:", IcsDurationCodec.Format(wholeDays.Value)));
         else if (startValue.HasValue && minutes.HasValue) AppendLine(output,
             string.Concat("DURATION:", IcsDurationCodec.Format(TimeSpan.FromMinutes(minutes.Value))));
         if (series?.Rule != null) {
@@ -256,7 +266,8 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "RECURRENCE-ID", exception.OriginalStart);
             AppendTemporal(output, "DTSTART", exception.Start);
             AppendTemporal(output, "DTEND", exception.End);
-            AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
+            if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
+            else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
             AppendText(output, "DESCRIPTION", document.Body.Text);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
             else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
