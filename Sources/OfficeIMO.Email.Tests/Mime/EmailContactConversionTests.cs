@@ -583,6 +583,81 @@ public sealed class EmailContactConversionTests {
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3 }, picture.Content);
     }
 
+    [Theory]
+    [InlineData("image/svg+xml", "PHOTO;ENCODING=b;TYPE=SVG+XML", "image/svg+xml", "ContactPicture.svg")]
+    [InlineData("application/octet-stream", "PHOTO;ENCODING=b", "application/octet-stream", "ContactPicture")]
+    public void APictureKeepsItsTypeInTheVcard(string contentType, string property, string readType, string readName) {
+        EmailPortableContentExportResult<VCardDocument> card = EmailPortableContentExport.ToVCard(ContactWithPhoto(contentType));
+
+        Assert.Contains("\r\n" + property + ":", Encoding.UTF8.GetString(card.ToBytes()));
+        EmailAttachment read = Assert.Single(EmailPortableContentImport.FromVCards(card.Document).Value[0].Attachments, attachment => attachment.IsContactPhoto);
+        Assert.Equal(new[] { readType, readName }, new[] { read.ContentType, read.FileName });
+        Assert.Equal(new byte[] { 1, 2, 3 }, read.Content);
+    }
+
+    [Theory]
+    [InlineData("cid:portrait", true)]
+    [InlineData("https://example.com/portrait.png", true)]
+    [InlineData("cid:other", false)]
+    public void APictureShownByTheHtmlBodyStaysAPartOfTheMessage(string reference, bool shown) {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Body.Html = "<img src=\"" + reference + "\">";
+        source.Attachments[0].ContentId = "portrait";
+        source.Attachments[0].ContentLocation = "https://example.com/portrait.png";
+
+        EmailDocument written = EmailDocument.Load(source.ToBytes());
+
+        Assert.Equal(shown, written.Attachments.Any(attachment => attachment.ContentId == "portrait" && attachment.Content!.Length == 3));
+        Assert.Single(written.Attachments, attachment => attachment.IsContactPhoto);
+    }
+
+    [Fact]
+    public void AnalysisNamesOtherDataOfThePictureWithoutReadingThePicture() {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Attachments[0].Content = null;
+        source.Attachments[0].ContentSource = new UnreadableSource();
+        source.Attachments[0].Length = 1 << 20;
+        source.Attachments[0].AddMapiProperty(new MapiProperty(0x7FFF, MapiPropertyType.Boolean, true));
+        source.Attachments[0].AddMapiProperty(new MapiProperty(0x7A03, MapiPropertyType.Unicode, "value"));
+        source.AddMapiProperty(new MapiProperty(0x7A04, MapiPropertyType.Unicode, "value"));
+
+        EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions { MaxOutputBytes = 4096 })
+            .AnalyzeConversion(source, EmailFileFormat.Eml);
+
+        string message = Assert.Single(report.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml).Message;
+        Assert.Contains("7A03", message);
+        Assert.Contains("7A04", message);
+        Assert.DoesNotContain("ContactPhoto", message);
+    }
+
+    [Theory]
+    [InlineData("PHOTO:https://pictures.example/ada.jpg")]
+    [InlineData("PHOTO;VALUE=uri:https\\://pictures.example/ada.jpg")]
+    public void APictureThatIsOnlyAWebAddressIsReportedAndDoesNotStopTheConversion(string photo) {
+        EmailDocument document = ReadCard(photo);
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+
+        EmailDiagnostic warning = Assert.Single(report.NativeDiagnostics);
+        Assert.Equal("EMAIL_VCARD_PHOTO_ADDRESS_NOT_PROJECTED", warning.Code);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
+        Assert.True(report.HasLoss);
+        Assert.Equal("Ada Lovelace", EmailDocument.Load(output.ToArray()).Contact!.DisplayName);
+    }
+
+    private static EmailDocument ContactWithPhoto(string contentType) {
+        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(new OutlookContact { DisplayName = "Ada Lovelace" });
+        source.AddAttachment(new EmailAttachment { FileName = "portrait", ContentType = contentType, Content = new byte[] { 1, 2, 3 }, IsContactPhoto = true });
+        return source;
+    }
+
+    private sealed class UnreadableSource : IEmailContentSource {
+        public long? Length => 1 << 20;
+        public Stream OpenRead() => throw new InvalidOperationException("The analysis read the picture.");
+        public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) => throw new InvalidOperationException("The analysis read the picture.");
+    }
+
     [Fact]
     public void AContactWithoutPictureBytesDoesNotClaimAPicture() {
         EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact)
@@ -604,6 +679,8 @@ public sealed class EmailContactConversionTests {
         OutlookPostalAddress repeated = kind == "WORK" ? contact.WorkAddress : kind == "HOME" ? contact.HomeAddress : contact.OtherAddress;
         contact.BusinessAddress.Street = repeated.Street = "1 Engine Way";
         contact.BusinessAddress.City = repeated.City = "London";
+        contact.BusinessAddress.Formatted = "Ada\n1 Engine Way";
+        repeated.Formatted = "1 Engine Way";
         EmailDocument msg = EmailDocument.Load(EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact)
             .ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
 
@@ -615,6 +692,7 @@ public sealed class EmailContactConversionTests {
         Assert.Equal("1 Engine Way", read.BusinessAddress.Street);
         Assert.Equal("1 Engine Way", (kind == "WORK" ? read.WorkAddress : kind == "HOME" ? read.HomeAddress : read.OtherAddress).Street);
         Assert.Equal(kind == "HOME" ? "1 Engine Way" : null, read.HomeAddress.Street);
+        Assert.Equal("Ada\n1 Engine Way", read.BusinessAddress.Formatted);
     }
 
     [Theory]
@@ -635,7 +713,9 @@ public sealed class EmailContactConversionTests {
     [Theory]
     [InlineData("tel:+48-22-555-0101", "+48-22-555-0101")]
     [InlineData("tel:+48-22-555-0101;ext=12", "+48-22-555-0101 ext. 12")]
-    public void ATelephoneUriBecomesAPlainNumber(string uri, string number) {
+    [InlineData("tel:5550101;phone-context=+48", "tel:5550101;phone-context=+48")]
+    [InlineData("tel:+48-22-555-0101;ext=12;isub=7", "tel:+48-22-555-0101;ext=12;isub=7")]
+    public void ATelephoneUriBecomesAPlainNumberWhenTheNumberSaysItAll(string uri, string number) {
         Assert.Equal(number, ReadCard("TEL;VALUE=uri;TYPE=home:" + uri).Contact!.Phones.Home);
     }
 

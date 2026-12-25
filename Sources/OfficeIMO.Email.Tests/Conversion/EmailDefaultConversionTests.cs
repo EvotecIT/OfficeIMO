@@ -91,6 +91,40 @@ public sealed class EmailDefaultConversionTests {
     }
 
     [Theory]
+    [InlineData(0x0004800D, "1,0", false)]
+    [InlineData(0x0004800D, "3,0", true)]
+    [InlineData(0x00030006, "234,7,12,0,24,0,9,0,30,0,0,0,4,0", false)]
+    [InlineData(0x00030006, "234,7,12,0,24,0,10,0,30,0,0,0,4,0", true)]
+    [InlineData(0x00060001, "Ada|SMTP:ada@example.test", false)]
+    [InlineData(0x00060001, "Ada|SMTP:other@example.test", true)]
+    [InlineData(0x00060001, "Ada|EX:/o=Org/cn=ada", false)]
+    [InlineData(0x00060000, "Ben|SMTP:ada@example.test", true)]
+    [InlineData(0x00008000, "Ada|SMTP:ada@example.test", false)]
+    [InlineData(0x00008000, "Ada|SMTP:other@example.test", true)]
+    public void A_tnef_attribute_is_covered_only_by_the_same_value(int tag, string value, bool lost) {
+        EmailDocument source = Message();
+        source.MessageMetadata.Importance = EmailMessageImportance.High;
+        source.AddMapiProperty(new MapiProperty(0x0060, MapiPropertyType.Time, new DateTimeOffset(2026, 12, 24, 9, 30, 0, 250, TimeSpan.Zero)));
+        string[] identity = value.Split('|');
+        byte[] data;
+        if (identity.Length == 1) {
+            data = value.Split(',').Select(byte.Parse).ToArray();
+        } else {
+            byte[] name = Encoding.ASCII.GetBytes(identity[0] + "\0"), address = Encoding.ASCII.GetBytes(identity[1] + "\0");
+            byte[] nameLength = { (byte)name.Length, 0 }, addressLength = { (byte)address.Length, 0 };
+            data = tag == 0x00008000
+                ? new byte[] { 4, 0, 0, 0 }.Concat(nameLength).Concat(addressLength).Concat(name).Concat(address).ToArray()
+                : nameLength.Concat(name).Concat(addressLength).Concat(address).ToArray();
+        }
+        source.AddTnefAttribute(new TnefAttribute(TnefAttributeLevel.Message, (uint)tag, data));
+        EmailDocument tnef = EmailDocument.Load(source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Tnef }));
+
+        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(tnef, EmailFileFormat.OutlookMsg);
+
+        Assert.Equal(lost, report.NativeDiagnostics.Any(item => item.Code == "EMAIL_TNEF_ATTRIBUTES_NOT_REPRESENTED_IN_MSG"));
+    }
+
+    [Theory]
     [InlineData(EmailFileFormat.OutlookMsg)]
     [InlineData(EmailFileFormat.Tnef)]
     public void Transport_signatures_do_not_stop_a_conversion_to_an_Outlook_format(EmailFileFormat format) {
@@ -160,6 +194,38 @@ public sealed class EmailDefaultConversionTests {
 
         Assert.Contains(blocked.Report.Diagnostics, item => item.Message.Contains("0x8214"));
     }
+
+    [Fact]
+    public void An_organizer_without_an_address_blocks_the_calendar_part_unless_it_is_the_placeholder_of_Outlook() {
+        EmailDocument source = Appointment();
+        source.From = new EmailAddress("Unknown", "Unknown") { AddressType = "UNKNOWN" };
+        Assert.NotEmpty(EmailPortableContentExport.ToCalendar(source).ToBytes());
+
+        source.From = new EmailAddress("Alice", "Alice") { AddressType = "UNKNOWN" };
+
+        Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(source));
+    }
+
+    [Fact]
+    public void Analysis_leaves_a_mailbox_that_is_both_a_To_and_a_Cc_recipient_alone() {
+        EmailDocument source = Appointment();
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("ben@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("ben@example.test", "Ben")));
+        // A property without a place in EML makes the analysis read the calendar part back.
+        source.AddMapiProperty(new MapiProperty(0x7A03, MapiPropertyType.Unicode, "value"));
+
+        source.AnalyzeConversion();
+        EmailDocument written = EmailDocument.Load(source.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Equal(new[] { EmailRecipientKind.To, EmailRecipientKind.Cc }, source.Recipients.Select(recipient => recipient.Kind));
+        Assert.Null(source.Recipients[0].Address.DisplayName);
+        Assert.Equal(new[] { EmailRecipientKind.To, EmailRecipientKind.Cc }, written.Recipients.Select(recipient => recipient.Kind));
+    }
+
+    private static EmailDocument Appointment() => EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment)
+        .Subject("Plans").Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 24, 9, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero)
+        });
 
     [Fact]
     public void Saving_to_a_stream_keeps_a_large_message_whole() {

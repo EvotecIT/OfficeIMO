@@ -125,17 +125,17 @@ internal static partial class MimeWriter {
             document.OutlookItemKind == OutlookItemKind.Task
             ? calendarIsAttachment
                 ? null
-                : retainedCalendarContent ?? IcsCalendarCodec.Create(document)
+                : retainedCalendarContent ?? IcsCalendarCodec.Create(document, state.Options.MaxOutputBytes)
             : null;
         EmailAttachment? vcardAttachment = VCardCodec.FindSemanticAttachment(document);
         var regularAttachmentList = document.Attachments.Where(attachment =>
             !ReferenceEquals(attachment, calendarAttachment) && !ReferenceEquals(attachment, vcardAttachment)).ToList();
-        // The vCard holds the contact picture.
-        if (VCardCodec.FindPhoto(document) is { } contactPhoto) regularAttachmentList.Remove(contactPhoto);
+        // The vCard holds the contact picture. The HTML body can only show a picture that is a part of its own.
+        if (VCardCodec.FindPhoto(document) is { } contactPhoto && !IsRelatedResource(document, contactPhoto)) regularAttachmentList.Remove(contactPhoto);
         if (calendarIsAttachment && calendarAttachment != null) {
             regularAttachmentList.Add(calendarSourceReused
                 ? calendarAttachment
-                : IcsCalendarCodec.CreateRegeneratedAttachment(document, calendarAttachment));
+                : IcsCalendarCodec.CreateRegeneratedAttachment(document, calendarAttachment, state.Options.MaxOutputBytes));
         }
         EmailAttachment? contactBodyPart = null;
         if (document.OutlookItemKind == OutlookItemKind.Contact && document.Contact != null) {

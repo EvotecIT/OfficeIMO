@@ -72,7 +72,10 @@ internal static partial class VCardCodec {
         ApplyAddresses(properties, contact);
         ApplyUrls(properties, contact);
         ApplyExtensions(properties, contact);
-        if (!ApplyPhoto(properties, document)) details.AddLost("PHOTO");
+        if (!ApplyPhoto(properties, document)) {
+            if (IsPhotoAddress(GetValue(properties, "PHOTO"))) details.HasPhotoAddress = true;
+            else details.AddLost("PHOTO");
+        }
         HashSet<string>? categories = null;
         foreach (VCardProperty property in properties.Where(property => property.Name == "CATEGORIES")) {
             categories ??= new HashSet<string>(document.MessageMetadata.Categories, StringComparer.OrdinalIgnoreCase);
@@ -132,7 +135,11 @@ internal static partial class VCardCodec {
         string.Equals(contentType, "text/directory", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(profile, "vcard", StringComparison.OrdinalIgnoreCase);
 
-    private static byte[] Create(EmailDocument document, long maxOutputBytes, CancellationToken cancellationToken) {
+    /// <summary>Writes the card without reading the picture.</summary>
+    internal static byte[] CreateWithoutPhoto(EmailDocument document, long maxOutputBytes) =>
+        Create(document, maxOutputBytes, CancellationToken.None, includePhoto: false);
+
+    private static byte[] Create(EmailDocument document, long maxOutputBytes, CancellationToken cancellationToken, bool includePhoto = true) {
         OutlookContact contact = document.Contact ?? new OutlookContact();
         var output = new EmailContentLineOutput(maxOutputBytes, cancellationToken);
         AppendLine(output, "BEGIN:VCARD");
@@ -190,7 +197,7 @@ internal static partial class VCardCodec {
             string.Join(",", document.MessageMetadata.Categories.Where(category => !string.IsNullOrWhiteSpace(category))
                 .Select(Escape))));
         AppendText(output, "NOTE", document.Body.Text);
-        WritePhoto(output, document, maxOutputBytes, cancellationToken);
+        if (includePhoto) WritePhoto(output, document, maxOutputBytes, cancellationToken);
         AppendLine(output, "END:VCARD");
         return Encoding.UTF8.GetBytes(output.ToString());
     }
@@ -313,7 +320,10 @@ internal static partial class VCardCodec {
                 ContainsType(types, "WORK") ? contact.BusinessAddress : contact.OtherAddress;
             target.Formatted = Unescape(property.Value);
         }
-        if (mailing != null) contact.BusinessAddress.CopyLocationFrom(mailing);
+        if (mailing != null) {
+            contact.BusinessAddress.CopyLocationFrom(mailing);
+            if (GetValue(properties, MailingLabelProperty) is { } label) contact.BusinessAddress.Formatted = Unescape(label);
+        }
         contact.BusinessAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-BUSINESS-COUNTRY-CODE") ?? contact.BusinessAddress.CountryCode);
         contact.HomeAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-HOME-COUNTRY-CODE") ?? contact.HomeAddress.CountryCode);
         contact.OtherAddress.CountryCode = Unescape(GetValue(properties, "X-OFFICEIMO-OTHER-COUNTRY-CODE") ?? contact.OtherAddress.CountryCode);
@@ -536,7 +546,8 @@ internal static partial class VCardCodec {
             }
             char escaped = value[++index];
             if (escaped == 'n' || escaped == 'N') result.Append('\n');
-            else if (escaped == ',' || escaped == ';' || escaped == '\\') result.Append(escaped);
+            // Google and older Apple cards also escape the colon, mostly in web addresses.
+            else if (escaped is ',' or ';' or ':' or '\\') result.Append(escaped);
             else result.Append('\\').Append(escaped);
         }
         return result.ToString();

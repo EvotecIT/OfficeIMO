@@ -50,6 +50,8 @@ public sealed class EmailAddress {
         return key != null;
     }
 
+    internal EmailAddress Clone() => (EmailAddress)MemberwiseClone();
+
     /// <inheritdoc />
     public override string ToString() {
         if (!string.IsNullOrWhiteSpace(DisplayName) && !string.IsNullOrWhiteSpace(Address)) {
@@ -91,6 +93,15 @@ public sealed class EmailRecipient {
     public IList<MapiProperty> MapiProperties => _mapiProperties;
 
     internal List<MapiProperty> MapiPropertyList => _mapiProperties;
+
+    /// <summary>Copies the recipient with its own address. The MAPI property values are shared.</summary>
+    internal EmailRecipient Clone() {
+        var copy = new EmailRecipient(Kind, Address.Clone()) {
+            MapiRowId = MapiRowId, MapiObjectType = MapiObjectType, MapiDisplayType = MapiDisplayType, MapiDisplayTypeEx = MapiDisplayTypeEx
+        };
+        copy._mapiProperties.AddRange(_mapiProperties);
+        return copy;
+    }
 
     /// <summary>Typed MAPI access backed by the exact <see cref="MapiProperties"/> collection.</summary>
     public MapiPropertyBag Mapi => _mapi ?? (_mapi = new MapiPropertyBag(_mapiProperties));

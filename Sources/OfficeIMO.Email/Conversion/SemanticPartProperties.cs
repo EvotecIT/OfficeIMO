@@ -10,17 +10,18 @@ internal sealed class SemanticPartProperties {
 
     private SemanticPartProperties(IReadOnlyList<MapiProperty> properties) => _properties = properties;
 
-    internal static SemanticPartProperties Create(EmailDocument document) {
-        var copy = new EmailDocument { Subject = document.Subject, From = document.From, Sender = document.Sender };
-        foreach (EmailRecipient recipient in document.Recipients) copy.AddRecipient(recipient);
+    internal static SemanticPartProperties Create(EmailDocument document, long maxOutputBytes) {
+        // Reading the part back changes the addresses and recipients, so the copy has its own.
+        var copy = new EmailDocument { Subject = document.Subject, From = document.From?.Clone(), Sender = document.Sender?.Clone() };
+        foreach (EmailRecipient recipient in document.Recipients) copy.AddRecipient(recipient.Clone());
         var diagnostics = new List<EmailDiagnostic>();
         bool projected;
         try {
             projected = document.OutlookItemKind switch {
                 OutlookItemKind.Appointment or OutlookItemKind.Task => IcsCalendarCodec.TryProject(
-                    Encoding.UTF8.GetString(IcsCalendarCodec.Create(document)), copy, diagnostics, "calendar"),
+                    Encoding.UTF8.GetString(IcsCalendarCodec.Create(document, maxOutputBytes)), copy, diagnostics, "calendar"),
                 OutlookItemKind.Contact when document.Contact != null => VCardCodec.TryProject(
-                    Encoding.UTF8.GetString(VCardCodec.CreateAttachment(document).Content!), copy, diagnostics, "contact"),
+                    Encoding.UTF8.GetString(VCardCodec.CreateWithoutPhoto(document, maxOutputBytes)), copy, diagnostics, "contact"),
                 _ => false
             };
         } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or NotSupportedException) {

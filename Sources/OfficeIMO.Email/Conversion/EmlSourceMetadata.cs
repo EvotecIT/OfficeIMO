@@ -13,7 +13,7 @@ internal static class EmlSourceMetadata {
     private static readonly HashSet<ushort> MessageContent = new HashSet<ushort> {
         0x0017, 0x0023, 0x0026, 0x0029, 0x0036, 0x0037, 0x0039, 0x003D, 0x0042, 0x0050, 0x0064, 0x0065, 0x0070, 0x0071,
         0x007D, 0x0C1A, 0x0C1E, 0x0C1F, 0x0E03, 0x0E04, 0x0E1B, 0x0E1D, 0x0E1F, 0x1000, 0x1009, 0x1013, 0x1016, 0x1035,
-        0x1039, 0x1042, 0x5D01, 0x5D02
+        0x1039, 0x1042, 0x3014, 0x5D01, 0x5D02
     };
 
     // Identity, access, size, encoding, timestamps and delivery bookkeeping of the stored copy. The icon (0x1080) is
@@ -130,20 +130,21 @@ internal static class EmlSourceMetadata {
         SemanticPartProperties? carried = null;
         foreach (MapiProperty property in document.MapiProperties) {
             if (IsMessagePropertyKept(document, property, options)) continue;
-            carried ??= SemanticPartProperties.Create(document);
+            carried ??= SemanticPartProperties.Create(document, options.MaxOutputBytes);
             if (!carried.Holds(property)) lost.Add(Describe(property));
         }
         EmailAttachment? contactPhoto = VCardCodec.FindPhoto(document);
         foreach (EmailAttachment attachment in document.Attachments) {
-            // The vCard holds the contact picture.
-            if (ReferenceEquals(attachment, contactPhoto)) continue;
+            // The vCard holds the contact picture, which says that the attachment is one and why Outlook hides it.
+            bool isContactPhoto = ReferenceEquals(attachment, contactPhoto);
             foreach (MapiProperty property in attachment.MapiProperties) {
-                if (!IsAttachmentPropertyKept(property)) lost.Add(Describe(property));
+                if (!IsAttachmentPropertyKept(property) &&
+                    !(isContactPhoto && MapiKnownProperties.PidTag.AttachmentContactPhoto.Matches(property))) lost.Add(Describe(property));
             }
             // Hiding is implied for inline content. Any other hidden attachment becomes an ordinary visible one.
-            if (attachment.IsHidden && !attachment.IsInline) lost.Add(MapiKnownProperties.PidTag.AttachmentHidden.CanonicalName);
+            if (attachment.IsHidden && !attachment.IsInline && !isContactPhoto) lost.Add(MapiKnownProperties.PidTag.AttachmentHidden.CanonicalName);
             // The place of an attachment inside a rich-text body has no counterpart in a MIME part.
-            if (attachment.RenderingPosition >= 0 && document.Body.Rtf != null && document.Body.Html == null) {
+            if (attachment.RenderingPosition >= 0 && !isContactPhoto && document.Body.Rtf != null && document.Body.Html == null) {
                 lost.Add(MapiKnownProperties.PidTag.RenderingPosition.CanonicalName);
             }
             if (attachment.StructuredStorageStreams.Count > 0) lost.Add("structured attachment storage");

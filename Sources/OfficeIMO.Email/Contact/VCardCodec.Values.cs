@@ -5,6 +5,7 @@ internal static partial class VCardCodec {
     private const string OmitYearParameter = "X-APPLE-OMIT-YEAR";
     private const int UnknownYear = 1604;
     private const string MailingAddressProperty = "X-OFFICEIMO-MAILING-ADDRESS";
+    private const string MailingLabelProperty = "X-OFFICEIMO-MAILING-LABEL";
 
     private static void WriteDate(EmailContentLineOutput output, string name, DateTimeOffset? value) {
         if (value is not { } date) return;
@@ -31,19 +32,19 @@ internal static partial class VCardCodec {
         property.Parameters.TryGetValue(OmitYearParameter, out string? year) &&
         year.Trim().Equals(date.Year.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
-    /// <summary>Returns the number of a TEL value. RFC 3966 URIs carry an extension as a parameter.</summary>
+    /// <summary>
+    /// Returns the number of a TEL value. RFC 3966 URIs carry an extension as a parameter. A URI with other parameters is
+    /// kept as it is, because a local number means nothing without its phone-context.
+    /// </summary>
     private static string ReadPhone(string value) {
         string text = Unescape(value).Trim();
         if (!text.StartsWith("tel:", StringComparison.OrdinalIgnoreCase)) return text;
         string[] parts = text.Substring(4).Split(';');
-        string? extension = parts.Skip(1).FirstOrDefault(part => part.StartsWith("ext=", StringComparison.OrdinalIgnoreCase));
+        if (parts.Length > 2 || parts.Skip(1).Any(part => part.Length > 0 && !part.StartsWith("ext=", StringComparison.OrdinalIgnoreCase))) return text;
+        string? extension = parts.Skip(1).FirstOrDefault(part => part.Length > 0);
         string number = Uri.UnescapeDataString(parts[0]);
         return extension is { Length: > 4 } ? string.Concat(number, " ext. ", Uri.UnescapeDataString(extension.Substring(4))) : number;
     }
-
-    private static bool HasUnreadPhoneParameters(string value) =>
-        value.TrimStart().StartsWith("tel:", StringComparison.OrdinalIgnoreCase) && Unescape(value).Split(';').Skip(1)
-            .Any(part => part.Trim().Length > 0 && !part.TrimStart().StartsWith("ext=", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Writes each address once. Outlook stores the mailing address, which is the business address of the model, as a copy of
@@ -55,7 +56,12 @@ internal static partial class VCardCodec {
         WriteAddress(output, contact.HomeAddress, "HOME");
         WriteAddress(output, contact.OtherAddress, "OTHER");
         WriteAddress(output, contact.WorkAddress, "WORK");
-        if (mailing != null) AppendLine(output, string.Concat(MailingAddressProperty, ":", mailing));
+        if (mailing == null) return;
+        AppendLine(output, string.Concat(MailingAddressProperty, ":", mailing));
+        string? label = (mailing == "WORK" ? contact.WorkAddress : mailing == "HOME" ? contact.HomeAddress : contact.OtherAddress).Formatted;
+        if (!string.Equals(contact.BusinessAddress.Formatted, label, StringComparison.Ordinal)) {
+            AppendText(output, MailingLabelProperty, contact.BusinessAddress.Formatted);
+        }
     }
 
     private static string? FindRepeatedAddress(OutlookContact contact) {

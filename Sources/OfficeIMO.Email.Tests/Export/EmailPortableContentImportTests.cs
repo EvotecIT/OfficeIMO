@@ -51,11 +51,12 @@ public sealed class EmailPortableContentImportTests {
         OutlookContact contact = SaveAsMsg(Import("VERSION:3.0\r\nFN:Ada Lovelace\r\nN:Lovelace;Ada;;;\r\nNICKNAME:Countess\r\n" +
             "EMAIL;TYPE=INTERNET;TYPE=WORK:ada@example.com\r\nTEL;TYPE=CELL:+48 1\r\nitem1.TEL:+48 2\r\nitem1.X-ABLabel:Lab\r\n" +
             "ADR;TYPE=WORK:;;1 Main St;London;;N1;UK\r\nitem2.ORG:Engines\r\nitem2.TITLE:Analyst\r\nitem3.URL:https\\://example.com\r\n" +
-            "item3.X-ABLabel:_$!<HomePage>!$_\r\nBDAY:--0506\r\nNOTE:First\\, second\r\nCATEGORIES:myContacts\r\n"));
+            "item3.X-ABLabel:_$!<HomePage>!$_\r\nBDAY:--0506\r\nNOTE:First\\, second\r\nCATEGORIES:myContacts\r\nPHOTO:https\\://pictures.example/ada.jpg\r\n"));
 
         Assert.Equal("ada@example.com", contact.Email1.Address);
         Assert.Equal(new[] { "+48 1", "+48 2" }, new[] { contact.Phones.Mobile, contact.Phones.Primary });
         Assert.Equal(new[] { "Engines", "Analyst", "London" }, new[] { contact.CompanyName, contact.JobTitle, contact.BusinessAddress.City });
+        Assert.Equal("https://example.com", contact.BusinessHomePage);
         Assert.Equal(new DateTime(1604, 5, 6), contact.Birthday!.Value.Date);
     }
 

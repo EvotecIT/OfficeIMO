@@ -553,7 +553,8 @@ Each contact keeps its source card, so EML and vCard output repeat it in full. `
 that a contact has no field for, such as `X-SOCIALPROFILE`, and saving such a contact in an Outlook format needs
 `OfficeLossPolicy.Report`. Labels and identifiers of the program that wrote the card, such as `X-ABLabel` and `UID`, are
 listed as information and don't block a save. An anniversary, a spouse, a manager, an assistant or a child that Apple
-Contacts marks with a label goes to its own contact field.
+Contacts marks with a label goes to its own contact field. A `PHOTO` that is only a web address, as in many Google
+exports, is never downloaded. The contact saves without a picture, and the report has a warning.
 
 An embedded contact photo is an attachment with `IsContactPhoto` set on the message and `PHOTO` in the vCard. The year
 1604 in `Birthday` or `WeddingAnniversary` means that the year isn't known, as in Apple's cards. It is read from `--MMDD`

@@ -79,12 +79,13 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         AddValue(prefix + "/body/text", document.Body.Text);
         AddValue(prefix + "/body/html", document.Body.Html);
         AddValue(prefix + "/body/rtf", document.Body.Rtf);
+        // Relative references in the HTML start from this address.
+        AddValue(prefix + "/body/html-content-location", document.Body.HtmlContentLocation);
         // Only MIME says how a body was encoded and placed, so the same message in another format has none of this.
         if (!IsDeduplication) {
             AddValue(prefix + "/body/text-charset", document.Body.TextCharset);
             AddValue(prefix + "/body/html-charset", document.Body.HtmlCharset);
             AddValue(prefix + "/body/html-content-id", document.Body.HtmlContentId);
-            AddValue(prefix + "/body/html-content-location", document.Body.HtmlContentLocation);
             AddValue(prefix + "/body/html-related-root", document.Body.IsHtmlRelatedRoot);
         }
         AddValue(prefix + "/protection/kind", document.Protection.Kind);

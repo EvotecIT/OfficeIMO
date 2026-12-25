@@ -13,8 +13,8 @@ internal static partial class IcsCalendarCodec {
 
     internal static bool ShouldWriteAsAttachment(EmailAttachment attachment) => !attachment.IsMimeBodyPart;
 
-    internal static EmailAttachment CreateRegeneratedAttachment(EmailDocument document, EmailAttachment source) {
-        byte[] content = Create(document);
+    internal static EmailAttachment CreateRegeneratedAttachment(EmailDocument document, EmailAttachment source, long maxOutputBytes) {
+        byte[] content = Create(document, maxOutputBytes);
         var attachment = new EmailAttachment {
             FileName = source.FileName,
             ContentType = "text/calendar",
@@ -427,8 +427,10 @@ internal static partial class IcsCalendarCodec {
                 }
             }
             property.Parameters.TryGetValue("CN", out string? name);
-            EmailRecipient? existing = document.Recipients.FirstOrDefault(recipient =>
-                string.Equals(recipient.Address.Address, address, StringComparison.OrdinalIgnoreCase));
+            // One mailbox can be both a To and a Cc recipient.
+            EmailRecipient[] sameAddress = document.Recipients.Where(recipient =>
+                string.Equals(recipient.Address.Address, address, StringComparison.OrdinalIgnoreCase)).ToArray();
+            EmailRecipient? existing = sameAddress.FirstOrDefault(recipient => recipient.Kind == kind) ?? sameAddress.FirstOrDefault();
             if (existing == null) {
                 document.RecipientList.Add(new EmailRecipient(kind, new EmailAddress(address!, name)));
             } else {

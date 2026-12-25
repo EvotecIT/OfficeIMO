@@ -11,6 +11,9 @@ internal sealed class VCardProjectionDetails {
     /// <summary>Labels, identifiers and display hints that say something about data the contact keeps.</summary>
     internal IReadOnlyList<string> Adjusted => _adjusted;
 
+    /// <summary>Whether the picture is only a web address. It is not downloaded, and a contact has no field for the address.</summary>
+    internal bool HasPhotoAddress { get; set; }
+
     internal void AddLost(string name) {
         if (!_lost.Contains(name)) _lost.Add(name);
     }
@@ -53,6 +56,14 @@ internal static partial class VCardCodec {
                 string.Join(", ", details.Adjusted) + ".", OfficeDiagnosticSeverity.Information, location)
             : null;
 
+    /// <summary>Reports a picture that is only a web address. The contact is complete enough to be saved without it.</summary>
+    internal static EmailDiagnostic? CreatePhotoAddressDiagnostic(EmailDocument document, string location) =>
+        document.VCardProjection?.HasPhotoAddress == true
+            ? new EmailDiagnostic("EMAIL_VCARD_PHOTO_ADDRESS_NOT_PROJECTED",
+                "The PHOTO of the vCard is a web address. It is not downloaded, and an Outlook contact has no place for the address, so the contact has no picture.",
+                OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission)
+            : null;
+
     private static void AssessProperties(IReadOnlyList<VCardProperty> properties, VCardProjectionDetails details) {
         if (properties.Count(property => property.Name == "BEGIN") > 1) details.AddLost("the second and later cards");
         foreach (VCardProperty property in properties) {
@@ -90,7 +101,6 @@ internal static partial class VCardCodec {
                 details.AddLost(name);
             }
         }
-        if (property.Name == "TEL" && HasUnreadPhoneParameters(property.Value)) details.AddLost("TEL (phone number parameters)");
     }
 
     /// <summary>Notes a type that the contact field does not express, such as the kind of an email address.</summary>

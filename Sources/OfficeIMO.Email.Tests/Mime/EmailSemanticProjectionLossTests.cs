@@ -163,7 +163,8 @@ public sealed class EmailSemanticProjectionLossTests {
     [InlineData("MAILER:OfficeIMO.Email", "MAILER")]
     [InlineData("X-SOCIALPROFILE;TYPE=example:https://social.example/ada", "X-SOCIALPROFILE")]
     [InlineData("item1.X-ABDATE:2001-02-03\r\nitem1.X-ABLABEL:Graduation", "X-ABDATE")]
-    [InlineData("PHOTO;VALUE=uri:https://pictures.example/ada.jpg", "PHOTO")]
+    [InlineData("PHOTO;VALUE=uri:cid:ada@example.com", "PHOTO")]
+    [InlineData("NAME:Alternate name", "NAME")]
     [InlineData("NOTE;X-SCOPE=team:Notes", "NOTE;X-SCOPE")]
     [InlineData("TEL:1\r\nTEL:2\r\nTEL;TYPE=OTHER:3", "TEL")]
     public void BlocksVcardDataWithoutAnOutlookFieldAndNamesIt(string property, string name) {

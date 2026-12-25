@@ -56,9 +56,10 @@ internal static class EmailConversionAnalyzer {
                 AnalyzePortableEnvelope(item.Document, options, semanticDiagnostics);
             } else if (item.Document.OutlookItemKind != OutlookItemKind.Contact || item.Document.VCardProjection == null) {
                 AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
-            } else if (VCardCodec.CreateAdjustedDiagnostic(item.Document, "semantic-content") is { } adjusted) {
+            } else {
                 // Outlook formats are written from the contact, so an edit does not add to what the card already lost.
-                semanticDiagnostics.Add(adjusted);
+                if (VCardCodec.CreateAdjustedDiagnostic(item.Document, "semantic-content") is { } adjusted) semanticDiagnostics.Add(adjusted);
+                if (VCardCodec.CreatePhotoAddressDiagnostic(item.Document, "semantic-content") is { } photo) semanticDiagnostics.Add(photo);
             }
             foreach (EmailDiagnostic diagnostic in semanticDiagnostics) Add(diagnostic);
             if (targetFormat != EmailFileFormat.Eml && item.Document.MimeSemanticProjectionIsIncomplete) {
@@ -483,7 +484,8 @@ internal static class EmailConversionAnalyzer {
         EmailAddress? from = document.From;
         string? fromAddress = from?.Address;
         // Outlook writes this placeholder when it does not know the sender. A task owner without an address is written as a name.
-        if (string.Equals(from?.AddressType, "UNKNOWN", StringComparison.OrdinalIgnoreCase) && fromAddress?.IndexOf('@') < 0) return false;
+        if (string.Equals(from?.AddressType, "UNKNOWN", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(fromAddress, "Unknown", StringComparison.OrdinalIgnoreCase)) return false;
         if (string.IsNullOrWhiteSpace(fromAddress) ||
             document.OutlookItemKind == OutlookItemKind.Task && fromAddress!.IndexOf('@') < 0 ||
             document.OutlookItemKind == OutlookItemKind.Task &&

@@ -10,7 +10,7 @@ internal static partial class VCardCodec {
         StringComparer.OrdinalIgnoreCase) {
             "X-MS-ASSISTANT", "X-MS-CHILD", "X-MS-FILE-AS", "X-MS-HTML", "X-MS-INITIALS",
             "X-MS-LOCATION", "X-MS-MANAGER", "X-MS-OFFICE", "X-MS-SPOUSE",
-            "X-OFFICEIMO-HAS-PICTURE", MailingAddressProperty,
+            "X-OFFICEIMO-HAS-PICTURE", MailingAddressProperty, MailingLabelProperty,
             "X-OFFICEIMO-EMAIL1-DISPLAY-NAME", "X-OFFICEIMO-EMAIL1-ORIGINAL-DISPLAY-NAME",
             "X-OFFICEIMO-EMAIL2-DISPLAY-NAME", "X-OFFICEIMO-EMAIL2-ORIGINAL-DISPLAY-NAME",
             "X-OFFICEIMO-EMAIL3-DISPLAY-NAME", "X-OFFICEIMO-EMAIL3-ORIGINAL-DISPLAY-NAME",

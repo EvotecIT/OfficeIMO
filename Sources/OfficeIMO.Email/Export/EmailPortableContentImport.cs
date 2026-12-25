@@ -44,6 +44,7 @@ public static class EmailPortableContentImport {
                     OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission));
             }
             if (VCardCodec.CreateAdjustedDiagnostic(contact, location) is { } adjusted) diagnostics.Add(adjusted);
+            if (VCardCodec.CreatePhotoAddressDiagnostic(contact, location) is { } photo) diagnostics.Add(photo);
             contacts.Add(contact);
         }
         return new OfficeConversionResult<IReadOnlyList<EmailDocument>>(contacts.AsReadOnly(), new OfficeConversionReport("vCard", "Email",
