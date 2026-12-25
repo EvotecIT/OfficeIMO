@@ -607,7 +607,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void OdpBasicShapeTextIsExplicitLoss() {
+    public void OdpBasicShapesKeepTheirText() {
         OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
         slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
@@ -626,9 +626,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-text" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 3);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 3);
+        Assert.Equal(new[] { "Rectangle label", "Ellipse label", "Line label" }, target.Slides.Single().TextBoxes.Select(box => box.Text));
     }
 
     [Fact]

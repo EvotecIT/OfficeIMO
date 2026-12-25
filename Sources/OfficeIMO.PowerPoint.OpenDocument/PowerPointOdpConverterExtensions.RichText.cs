@@ -129,7 +129,8 @@ public static partial class PowerPointOdpConverterExtensions {
         ref int approximatedParagraphAlignments,
         ref int unsupportedMeasurements,
         ref int approximatedFontFamilyLists,
-        ref int unsupportedFontFamilies) {
+        ref int unsupportedFontFamilies,
+        Func<string?, string?>? readField = null) {
         OdpInlineLeaf[][] sourceInlineNodes = sourceParagraphs
             .Select(paragraph => FlattenOdpInlineNodes(paragraph.InlineNodes).ToArray())
             .ToArray();
@@ -239,7 +240,14 @@ public static partial class PowerPointOdpConverterExtensions {
             } else {
                 foreach (OdpInlineLeaf leaf in inlineNodes) {
                     OdpInlineNode node = leaf.Node;
-                    IReadOnlyList<PowerPointTextRun> targetRuns = AddInlineRuns(node.Text);
+                    string text = readField?.Invoke(node.QualifiedName) ?? node.Text;
+                    IReadOnlyList<PowerPointTextRun> targetRuns;
+                    if (readField != null && node.QualifiedName == OdpPageNumberField.ToString()) {
+                        targetRuns = new[] { targetParagraph.AddField("slidenum", text) };
+                        useExistingRun = false;
+                    } else {
+                        targetRuns = AddInlineRuns(text);
+                    }
                     OfficeTextCase? effectiveTransform = leaf.Run?.TextCase
                         ?? leaf.StyleLink?.TextCase ?? sourceParagraph.TextCase;
                     if (leaf.Run != null) {

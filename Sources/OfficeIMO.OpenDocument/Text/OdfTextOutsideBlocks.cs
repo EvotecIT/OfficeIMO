@@ -212,7 +212,7 @@ internal static class OdfTextOutsideBlocks {
         return state.With(Region.Outside, state.Label ?? (cell == null ? null : "Cell " + cell), state.Kind);
     }
 
-    private static string? ReadFormField(XElement field) {
+    internal static string? ReadFormField(XElement field) {
         XNamespace form = OdfNamespaces.Form;
         string? Attribute(string name) => (string?)field.Attribute(form + name);
         switch (field.Name.LocalName) {
