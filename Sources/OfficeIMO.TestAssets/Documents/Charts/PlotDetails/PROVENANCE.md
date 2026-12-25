@@ -32,8 +32,15 @@ Microsoft PowerPoint 16.118.1 (16.118.26121929) on macOS 27.2.1 exported
   outline and cover the lines. Equal first and last values draw a flat down bar.
 - Automatic drop, series, high-low and connector lines are black and 1 point wide. Automatic
   series lines are 3 points wide, as in the `AutomaticColors` exports of Word and Excel.
+- A linear gradient runs from corner to corner. With `scaled="0"` the stored angle is the angle
+  on the page. With `scaled="1"` it follows the proportions of the shape: 45 degrees on a
+  column 0.695 times as wide as high are drawn at 34.8 degrees.
 - Inverted negative bars without a stored fill are white with a 0.75 point black outline.
 - A radar with a highest value of 9 has rings from 0 to 9 by 1, without headroom.
+
+`gradient-angles.pptx` holds columns and bars with gradients of 30, 45 and 120 degrees, each
+with `scaled="0"` and `scaled="1"`, and `microsoft-powerpoint-16.118-gradient-angles.pdf` is
+its PowerPoint export.
 
 Only PowerPoint and chart style 2 are covered. Word and Excel exports, other styles and inverted
 patterns or gradients are not.

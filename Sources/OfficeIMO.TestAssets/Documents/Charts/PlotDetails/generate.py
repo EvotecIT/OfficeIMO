@@ -141,3 +141,11 @@ add('Data table', bars([SMOOTH_A, SMOOTH_B]), after_axes='<c:dTable><c:showHorzB
 g.build_presentation(HERE / 'plot-details.pptx')
 g.build_document(HERE / 'plot-details.docx')
 g.build_workbook(HERE / 'plot-details.xlsx')
+
+g.SLIDES = []
+for angle in (45, 30, 120):
+    for scaled in (0, 1):
+        fill = paint(GRADIENT % (angle * 60000, scaled))
+        add('Col %d %d' % (angle, scaled), bars([SMOOTH_A], extra=fill))
+        add('Bar %d %d' % (angle, scaled), bars([SMOOTH_A], direction='bar', extra=fill), g.axes('l', 'b'))
+g.build_presentation(HERE / 'gradient-angles.pptx')

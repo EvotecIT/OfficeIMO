@@ -2003,7 +2003,7 @@ public static partial class OfficeChartDrawingRenderer {
                     // Office fills a radar chart read from a file with the series colour as it is stored.
                     layout.FillRadarSeries && layout.PlotDetails == null ? 0.18D : null,
                     dashStyle, series[s].SeriesStyle?.OutlineJoin,
-                    layout.FillRadarSeries ? series[s].SeriesStyle?.FillGradient : null);
+                    layout.FillRadarSeries ? series[s].SeriesStyle : null);
             } else if (series[s].ConnectLine && series[s].SeriesStyle?.ShowOutline != false &&
                 series[s].SeriesStyle?.OutlineJoin is OfficeStrokeLineJoin radarJoin) {
                 AddJoinedSeriesOutline(drawing, points, series[s].SeriesStyle!.OutlineColor ?? color,
@@ -2084,7 +2084,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddPolygonShape(OfficeDrawing drawing, IReadOnlyList<OfficePoint> points, OfficeColor? fill, OfficeColor? stroke, double strokeWidth, double? fillOpacity = null, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid, OfficeStrokeLineJoin? strokeLineJoin = null,
-        OfficeLinearGradient? fillGradient = null) {
+        OfficeChartPointStyle? fillStyle = null) {
         if (points.Count < 3) {
             return;
         }
@@ -2125,7 +2125,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         OfficeShape shape = OfficeShape.Polygon(points);
         shape.FillOpacity = fillOpacity;
-        shape.FillGradient = fillGradient;
+        shape.FillGradient = fillStyle?.GetFillGradient(shape.Width, shape.Height);
         shape.StrokeLineJoin = strokeLineJoin;
         AddShape(drawing, shape, minX, minY, fill, stroke, strokeWidth, dashStyle);
     }

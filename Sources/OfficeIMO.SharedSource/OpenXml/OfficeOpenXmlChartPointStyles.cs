@@ -81,6 +81,7 @@ internal static class OfficeOpenXmlChartPointStyles {
                     if (lineName == "solidFill" && !OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(lineChild) &&
                         OfficeOpenXmlThemeColorResolver.ResolveColor(lineChild, scheme).HasValue) continue;
                     if (lineName is "round" or "bevel") continue;
+                    if (lineName == "prstDash" && lineChild.Val() == "solid") continue;
                     if (lineName == "miter" && !lineChild.HasAttributes && !lineChild.HasChildElements()) continue;
                     return false;
                 }

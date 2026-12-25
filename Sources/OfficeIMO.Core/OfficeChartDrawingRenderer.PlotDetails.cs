@@ -85,6 +85,8 @@ public static partial class OfficeChartDrawingRenderer {
         for (int category = 0; category < count; category++) {
             double first = values.First[category], last = values.Last[category];
             if (double.IsNaN(first) || double.IsNaN(last)) continue;
+            // A bar beyond the axis limits is not visible.
+            if (Math.Max(first, last) < range.Min || Math.Min(first, last) > range.Max) continue;
             double x = GetCartesianCategoryPointX(snapshot, plotLeft, plotWidth, category, count, layout);
             double y1 = ToPlotY(ClampValueToRange(first, range.Min, range.Max), range.Min, range.Max, plotTop, plotHeight);
             double y2 = ToPlotY(ClampValueToRange(last, range.Min, range.Max), range.Min, range.Max, plotTop, plotHeight);
@@ -134,7 +136,7 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>Draws a pie whose last slice is detailed in a smaller pie or stacked bar on its right.</summary>
     private static void AddPieWithSecondPlot(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartSecondPlot second,
         IReadOnlyList<int> moved, OfficeSeries values, double total, double scale, double centerX, double centerY, double availableRadius,
-        double visualWidth, OfficeChartStyle style, OfficeChartLayout layout) {
+        double visualWidth, OfficeColor zeroLabelColor, OfficeChartStyle style, OfficeChartLayout layout) {
         const double otherAngle = 0D;
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         double size = second.SizePercent / 100D;
@@ -171,10 +173,15 @@ public static partial class OfficeChartDrawingRenderer {
                     new OfficePoint(mainX + fromX, centerY + side * fromY), new OfficePoint(mainX + targetX, centerY + side * targetY));
         }
 
+        int zeroLabels = 0;
         double start = otherAngle + otherSweep / 2D;
         for (int index = 0; index < categories.Count; index++) {
-            double ratio = moved.Contains(index) ? 0D : Ratio(index);
-            if (ratio <= 0D) continue;
+            if (moved.Contains(index)) continue;
+            double ratio = Ratio(index);
+            if (ratio <= 0D) {
+                AddZeroLabel(index, mainX, radius);
+                continue;
+            }
             double sweep = ratio * Math.PI * 2D;
             AddPieSlice(drawing, mainX, centerY, radius, start, sweep, GetPointColor(style, values, index), GetPointStyle(values, index), separated: false);
             AddLabel(index, categories[index], values.Values[index], ratio, mainX, centerY, radius * PieInsideLabelRadiusRatio, start + sweep / 2D);
@@ -192,7 +199,10 @@ public static partial class OfficeChartDrawingRenderer {
         double angle = otherAngle + otherSweep / 2D, top = centerY - secondRadius;
         foreach (int index in moved) {
             double ratio = Ratio(index);
-            if (ratio <= 0D) continue;
+            if (ratio <= 0D) {
+                AddZeroLabel(index, secondLeft + (second.Bars ? secondRadius / 2D : secondRadius), secondRadius);
+                continue;
+            }
             double share = ratio / other;
             OfficeColor color = GetPointColor(style, values, index);
             if (second.Bars) {
@@ -207,6 +217,13 @@ public static partial class OfficeChartDrawingRenderer {
                     secondRadius * PieInsideLabelRadiusRatio, angle + sweep / 2D);
                 angle += sweep;
             }
+        }
+
+        // A category of zero has no slice but keeps its label, as in a pie without a second plot.
+        void AddZeroLabel(int index, double x, double plotRadius) {
+            if (TryGetSeriesValue(values, index, out _) && ShouldShowDataLabel(layout, 0, index))
+                AddPieDataLabel(drawing, layout, style, zeroLabelColor, categories[index], values, 0D, total, x, centerY, plotRadius * 0.9D, otherAngle,
+                    zeroLabels++, percentageRatio: 0D);
         }
 
         void AddLabel(int index, string category, double value, double ratio, double x, double y, double distance, double direction) {

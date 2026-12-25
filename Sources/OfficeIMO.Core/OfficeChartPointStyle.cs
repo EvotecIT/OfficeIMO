@@ -103,6 +103,22 @@ public sealed class OfficeChartPointStyle {
             FillGradientScaled = scaled
         };
 
+    /// <summary>The gradient for a shape of the given size. As in Office, it runs from corner to corner, and an angle
+    /// that is not scaled stays the same whatever the shape's proportions.</summary>
+    internal OfficeLinearGradient? GetFillGradient(double width, double height) {
+        if (FillGradient == null || !(width > 0D) || !(height > 0D)) return FillGradient;
+        double radians = FillGradientAngle * Math.PI / 180D;
+        double x = Math.Cos(radians) * (FillGradientScaled ? 1D : width), y = Math.Sin(radians) * (FillGradientScaled ? 1D : height);
+        double length = Math.Sqrt(x * x + y * y);
+        x /= length;
+        y /= length;
+        double half = (Math.Abs(x) + Math.Abs(y)) / 2D;
+        return OfficeLinearGradient.CreateImported(Round(0.5D - x * half), Round(0.5D - y * half), Round(0.5D + x * half), Round(0.5D + y * half),
+            FillGradient.Stops);
+
+        static double Round(double value) => Math.Round(value, 12);
+    }
+
     /// <summary>Returns the fill of this style without its outline.</summary>
     internal OfficeChartPointStyle FillOnly() =>
         new(FillColor, NoFill, Hatch, HatchColor, showOutline: false) {

@@ -88,6 +88,11 @@ internal static class OfficeOpenXmlChartPlotDetails {
         return bars.Exists && ReadChartStyle(group) != 2 && (!HasFill(bars.Child(NsC, "upBars")) || !HasFill(bars.Child(NsC, "downBars")));
     }
 
+    /// <summary>Whether up or down bars have formatting that is not drawn.</summary>
+    internal static bool HasUnsupportedUpDownBars(OfficeXmlNode group, OfficeXmlNode scheme) =>
+        new[] { "upBars", "downBars" }.Select(name => group.Child(NsC, "upDownBars").Child(NsC, name).Child(NsC, "spPr"))
+            .Any(properties => properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme));
+
     /// <summary>Whether drop, series or connector lines have formatting that is not drawn.</summary>
     internal static bool HasUnsupportedLines(OfficeXmlNode group, OfficeXmlNode scheme) =>
         new[] { "dropLines", "serLines" }.Any(name => HasUnsupportedLineFormatting(group.Child(NsC, name).Child(NsC, "spPr"), scheme));
@@ -205,8 +210,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
         return null;
     }
 
-    // A date axis places points by date. That looks the same as evenly spaced categories when the dates
-    // rise by whole days, months or years at a constant step.
+    // A date axis has one slot per day, month or year and places points in the slot of their date. That looks the same
+    // as evenly spaced categories when the slots rise by a constant step.
     internal static bool HasEvenDates(OfficeXmlNode plot) {
         foreach (OfficeXmlNode group in plot.Children()) {
             if (!group.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
@@ -218,17 +223,26 @@ internal static class OfficeOpenXmlChartPlotDetails {
                         day < 0D || day > 2958465D) return true;
                     days.Add(Math.Floor(day));
                 }
-                return days.Count < 3 || IsEven(days) || IsEven(days.ConvertAll(ToMonth));
+                string unit = ReadBaseUnit(plot, days);
+                return days.Count < 3 || IsEven(days.ConvertAll(day => ToSlot(day, unit)));
             }
         }
         return true;
     }
 
-    private static double ToMonth(double day) {
+    // Without a stored unit the smallest distance between two dates decides.
+    private static string ReadBaseUnit(OfficeXmlNode plot, List<double> days) {
+        if (plot.Child(NsC, "dateAx").ChildVal(NsC, "baseTimeUnit") is "days" or "months" or "years")
+            return plot.Child(NsC, "dateAx").ChildVal(NsC, "baseTimeUnit")!;
+        double least = double.PositiveInfinity;
+        for (int index = 1; index < days.Count; index++) least = Math.Min(least, Math.Abs(days[index] - days[index - 1]));
+        return least < 28D ? "days" : least < 365D ? "months" : "years";
+    }
+
+    private static double ToSlot(double day, string unit) {
+        if (unit == "days") return day;
         DateTime date = DateTime.FromOADate(day);
-        // The end of a month counts as a full month whatever its length.
-        double part = date.Day == DateTime.DaysInMonth(date.Year, date.Month) && date.Day > 1 ? 31D : date.Day;
-        return date.Year * 12D + date.Month + part / 100D;
+        return unit == "years" ? date.Year : date.Year * 12D + date.Month;
     }
 
     private static bool IsEven(List<double> positions) {

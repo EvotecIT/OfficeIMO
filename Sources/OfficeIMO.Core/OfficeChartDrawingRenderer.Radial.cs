@@ -121,7 +121,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor zeroLabelColor = GetPointDataLabelColor(style, values,
             Enumerable.Range(0, categories.Count).First(index => TryGetSeriesValue(values, index, out double firstValue) && firstValue > 0));
         if (secondPlot != null)
-            AddPieWithSecondPlot(drawing, snapshot, secondPlot, movedPoints, values, total, scale, centerX, centerY, radius, visualWidth, style, layout);
+            AddPieWithSecondPlot(drawing, snapshot, secondPlot, movedPoints, values, total, scale, centerX, centerY, radius, visualWidth, zeroLabelColor, style, layout);
         for (int i = 0; i < categories.Count && secondPlot == null; i++) {
             if (!TryGetSeriesValue(values, i, out double seriesValue)) {
                 continue;

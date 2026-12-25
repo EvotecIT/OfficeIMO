@@ -97,6 +97,43 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
+    public void UpAndDownBarsBeyondTheAxisLimitsAreNotDrawn() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line,
+            new OfficeChartData(new[] { "C1", "C2" }, new[] { new OfficeSeries("Open", new[] { 10D, 1D }), new OfficeSeries("Close", new[] { 20D, 4D }) })) {
+            Name = "Limits",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout {
+                VerticalAxisMinimum = 0D, VerticalAxisMaximum = 5D,
+                PlotDetails = new OfficeChartPlotDetails { UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down)) }
+            }
+        });
+
+        // A plot with stored limits is a clipped group.
+        Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => Shapes(group.Drawing)), shape => shape.Shape.FillColor == Up);
+    }
+
+    // The directions PowerPoint draws on the first column of its gradient export, 455995 wide and 655908 high.
+    [Theory]
+    [InlineData(45D, false, 45D, 786242D)]
+    [InlineData(45D, true, 34.8D, 748823D)]
+    [InlineData(30D, false, 30D, 722866D)]
+    [InlineData(30D, true, 21.9D, 667513D)]
+    [InlineData(120D, false, 120D, 796037D)]
+    [InlineData(120D, true, 129.7D, 795928D)]
+    public void GradientsHaveTheDirectionAndLengthOfTheOfficeExport(double angle, bool scaled, double expectedAngle, double expectedLength) {
+        const double width = 455995D, height = 655908D;
+        var stops = new[] { new OfficeGradientStop(0D, Up), new OfficeGradientStop(1D, Down) };
+        OfficeLinearGradient gradient = OfficeChartPointStyle.CreateGradient(stops, angle, null, null, null, null, scaled).GetFillGradient(width, height)!;
+
+        // Equal colours lie on lines of equal x * dx + y * dy in unit coordinates, so the direction across them on the page is (dx / width, dy / height).
+        double dx = gradient.EndX - gradient.StartX, dy = gradient.EndY - gradient.StartY;
+        double pageX = dx / width, pageY = dy / height;
+        Assert.Equal(expectedAngle, Math.Atan2(pageY, pageX) * 180D / Math.PI, 1);
+        Assert.InRange((dx * dx + dy * dy) / Math.Sqrt(pageX * pageX + pageY * pageY), expectedLength * 0.999D, expectedLength * 1.001D);
+    }
+
+    [Fact]
     public void RisingValuesKeepTheUpBarOnAReversedAxis() {
         var details = new OfficeChartPlotDetails {
             UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))

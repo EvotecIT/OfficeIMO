@@ -36,7 +36,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool scatter = IsScatterChart(snapshot.ChartType);
         if (!scatter && !IsBarChart(snapshot.ChartType)) return layout;
         // Labels of a horizontal value axis also need room beside each other.
-        for (int limit = layout.PlotDetails!.MaximumHorizontalIntervals!.Value; limit > 2; limit--) {
+        for (int limit = layout.PlotDetails!.MaximumHorizontalIntervals!.Value; limit >= 2; limit--) {
             layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals = limit } };
             ValueRange range = scatter
                 ? ApplyValueAxisScale(GetScatterPointRanges(GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList(),

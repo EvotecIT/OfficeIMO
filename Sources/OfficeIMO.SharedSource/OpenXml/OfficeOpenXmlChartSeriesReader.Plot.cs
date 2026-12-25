@@ -112,6 +112,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeOpenXmlChartFidelityScope.Record("High-low lines are only drawn on line and stock charts.");
             }
             if (!approximate && (OfficeOpenXmlChartPlotDetails.HasStyledUpDownBars(layer) ||
+                OfficeOpenXmlChartPlotDetails.HasUnsupportedUpDownBars(layer, scheme) ||
                 OfficeOpenXmlChartPlotDetails.HasUnsupportedLines(layer, scheme))) return true;
             // Inverted patterns and gradients keep the series fill, which the series reader reports.
             if (!approximate && layer.IsChart("barChart") && layer.Children().ToList().Where(element => element.LocalName == "ser")
