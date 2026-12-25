@@ -59,10 +59,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (aligned) break;
         }
         if (first is not { } item) return null;
-        double? baseline = item.Item.Element is { } element && IsFormControlElement(element.LocalName)
-            ? ResolveFormControlBaseline(element, item.Item.Style, item.Block)
-            : ResolveFirstBaseline(item.Block);
-        return item.Offset + (baseline ?? Math.Max(0D, item.Block.Height - item.Item.Style.MarginBottom));
+        return item.Offset + ResolveItemBaseline(item.Item, item.Block);
+    }
+
+    private double ResolveItemBaseline(FlexItem item, HtmlRenderFlowBlock block) {
+        double? baseline = item.Element is { } element && IsFormControlElement(element.LocalName)
+            ? ResolveFormControlBaseline(element, item.Style, block)
+            : ResolveFirstBaseline(block);
+        return baseline ?? Math.Max(0D, block.Height - item.Style.MarginBottom);
     }
 
     private static double? ResolveTextBaseline(HtmlRenderFlowBlock block, bool last) {
