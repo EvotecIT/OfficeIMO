@@ -74,6 +74,17 @@ public sealed class RtfTextOutsideParagraphsTests {
     }
 
     [Fact]
+    public void ACommentInsideAFootnoteReachesMarkdown() {
+        RtfDocument document = RtfDocument.Create();
+        var comment = new RtfNote(RtfNoteKind.Annotation);
+        comment.AddParagraph("Remark");
+        document.AddNote(RtfNoteKind.Footnote).AddParagraph().AddText("Footnote").Note = comment;
+
+        string markdown = document.ToMarkdown().ToMarkdown();
+        foreach (string word in new[] { "[^fn1]:", "Footnote", "[^comment1]:", "Remark" }) Assert.Contains(word, markdown);
+    }
+
+    [Fact]
     public void MarkdownKeepsShapesAndCommentsAndHtmlReportsHeaders() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\header Headerword\par}Before" + Shape + @"after {\deleted gone} noted{\*\atnid A}{\*\atnauthor <b>Ann}\chatn{\*\annotation Remark\par}\par}");
         Assert.Equal("<b>Ann", Assert.Single(document.Notes).Author);
