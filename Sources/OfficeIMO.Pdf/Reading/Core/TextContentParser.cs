@@ -243,6 +243,7 @@ internal static partial class TextContentParser {
             internal bool _hasDrawingPaint;
             internal bool _hasDrawingAnchor;
             internal bool HasVisibleDrawingText;
+            internal bool _hasRightToLeftDrawingText;
             internal double DrawingAnchorX;
             internal double DrawingAnchorY;
         }
@@ -1608,7 +1609,7 @@ internal static partial class TextContentParser {
             OfficeColor visibleColor = ApplyTextOpacity(paintColor, useStrokePaint);
             PdfPageClipPath? spanClipPath = clipPath;
             if (onCompletedDrawingScope != null && !isHidden)
-                GetActiveDrawingActualTextState()?.ObserveDrawingText(isVisibleText,
+                GetActiveDrawingActualTextState()?.ObserveDrawingText(isVisibleText, paintedRun,
                     textRenderingMode == 3 && string.IsNullOrWhiteSpace(paintedRun), dx, pageHeight - dy);
             if (isHidden) {
                 // Hidden optional-content still advances text state but should not emit visible/logical spans.

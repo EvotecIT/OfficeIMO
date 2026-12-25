@@ -29,6 +29,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
             .WithPinner(_textPins), run);
     }
 
+    /// <summary>Shows glyphs whose advances already include this font's tracking.</summary>
+    internal PdfTextShowCommand ToPlacedTextShowCommand(PdfGlyphRun run) => run.ToTextShowCommand().WithPinner(_textPins);
+
     private static bool[] GetTrackingBoundaries(string text, PdfGlyphRun run) {
         var indexes = new int[run.Glyphs.Count];
         for (int index = 0; index < indexes.Length; index++) indexes[index] = run.Glyphs[index].TextIndex;

@@ -370,7 +370,17 @@ Library-selected default fonts account for visible flow and referenced page-marg
 
 Page-margin font declarations retain authored order and `!important`, including `font` shorthand resets and supported container-unit lengths in `font-size` and `line-height`. In the horizontal margin context, `cqw`, `cqh`, `cqi`, `cqb`, `cqmin` and `cqmax` use the configured print paper as their viewport fallback. This reference is the caller’s `PageSize` before an authored `@page size` changes the output page; body query containers do not supply margin-box dimensions. Calculated font lengths enter the cascade before their nonnegative range is applied in the actual layout context; a zero margin font size does not paint text. Quoted margin content uses the shared CSS escape decoder, including Unicode escapes and `\A` line breaks. Use the same print-paper setting when comparing browser output. This fallback follows the qualified browser behaviour; it does not establish complete paged-media or vertical-writing conformance.
 
-The first-party font engine loads policy-approved TrueType-glyf OpenType, WOFF 1, CFF/CFF2, and TrueType or CFF2 variable fonts. Single-face WOFF 2 decoding is built in on .NET 8 and newer; extract and register individual faces from WOFF 2 font collections. Static faces remain eligible for PDF embedding, including supported OpenType features. Color glyphs and feature-bearing color fonts retain palette-aware outlines. Variable instances and text that requires vector paint use outlines plus logical `ActualText`, preserving extraction and accessibility. Covered, resolved bidi replacement groups keep their selected glyph paint as contours together, so PDF replay can retain the complete logical label when exporting SVG.
+The first-party font engine loads policy-approved TrueType-glyf OpenType, WOFF 1, CFF/CFF2, and TrueType or CFF2 variable fonts. Single-face WOFF 2 decoding is built in on .NET 8 and newer; extract and register individual faces from WOFF 2 font collections. PDF text uses embedded, subsetted fonts, so it can be searched, selected and copied. This covers OpenType features, small caps, synthetic bold and italic, right-to-left and other shaped scripts, text placed by a configured shaping provider, and TrueType variable fonts, whose selected instance is embedded as a static font.
+
+Text is painted as vector outlines with its logical `ActualText`, and reported as `HtmlPdfFontProgramOutlined`, when an embedded font can't show it:
+
+- color and bitmap glyphs, such as emoji from a color font;
+- CFF2 variable fonts, and font programs from a custom provider that don't expose a static font file;
+- shaped or variable text in a font whose license flags forbid embedding, or forbid the subsetting a variable instance needs. Unshaped text in a static font that forbids embedding stops the conversion instead;
+- glyphs the selected font doesn't have, and vertical or leftward glyph advances;
+- fonts beyond the 64 named families one PDF can register.
+
+Outlined text can still be extracted and read by assistive technology, but a viewer can't select individual characters in it. In SVG export, a line with right-to-left text keeps one complete logical label.
 
 Font resources may use a recognized font MIME type or the generic `application/octet-stream` and `binary/octet-stream` types. The font decoder still validates their bytes; a generic type does not make an invalid font usable. These routes share resource-count, source-byte, decoded-byte, operation and cancellation limits.
 
@@ -438,9 +448,9 @@ The default managed provider and configured providers can retain an ordinary hor
 
 Paragraph bidi also supplies the direction for neutral punctuation. With zero letter and word spacing, eligible horizontal RTL slices retain the provider result requested with that resolved direction, so later output does not infer a new direction from punctuation alone. Font, provider, color-glyph or cluster-retention failures in an otherwise eligible context report `HtmlRenderComplexTextShapingUnsupported`.
 
-HTML PDF output paints admitted glyphs as vector outlines with logical `ActualText` for extraction and accessibility, alongside supported decoration paint. An admitted run with no visible outline still keeps its logical text and eligible link bounds. Absence of ink alone does not trigger fresh shaping. Provider acceptance and a clean report do not establish native appearance for every font or script.
+HTML PDF output writes admitted glyphs as text from the embedded font, at the positions the provider returned, alongside supported decoration paint. Text whose glyph order or mapping differs from the source carries logical `ActualText`. The [outline cases](#fonts-and-text-shaping) apply to provider results too. An admitted run with no visible outline still keeps its logical text and eligible link bounds. Absence of ink alone does not trigger fresh shaping. Provider acceptance and a clean report do not establish native appearance for every font or script.
 
-Retained PDF outlines accept finite nonnegative total pen advances. A zero advance keeps natural glyph placement and logical text without inventing pen width or scaling the glyphs to a minimum paint frame. Negative or nonfinite totals retain diagnosed fallback.
+Retained PDF text accepts finite nonnegative total pen advances. A zero advance keeps natural glyph placement and logical text without inventing pen width or scaling the glyphs to a minimum paint frame. Negative or nonfinite totals retain diagnosed fallback.
 
 `HtmlRenderPage.CreateDrawing()` also carries admitted glyphs into Drawing output. Generic PDF export through `PdfPageCanvas.Drawing(...)` accepts retained text as unwrapped positioned monochrome slices; attached text decorations, padding, indentation, outline strokes and specialized metric geometry are outside that route and fail explicitly. Separate decoration shapes already present in the Drawing use normal shape output.
 

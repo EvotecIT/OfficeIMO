@@ -70,9 +70,11 @@ internal static partial class TextContentParser {
                 owner.L._hasDrawingPaint = true;
         }
 
-        internal void ObserveDrawingText(bool visible, bool semanticAnchor, double x, double y) {
+        internal void ObserveDrawingText(bool visible, string paintedText, bool semanticAnchor, double x, double y) {
+            bool rightToLeft = visible && PdfExternalTextShaper.ContainsRightToLeftCharacter(paintedText);
             for (MarkedContentState? owner = this; owner != null; owner = owner.L._drawingParent) {
                 owner.L.HasVisibleDrawingText |= visible;
+                owner.L._hasRightToLeftDrawingText |= rightToLeft;
                 if (semanticAnchor && !owner.L._hasDrawingAnchor) {
                     owner.L._hasDrawingAnchor = true;
                     owner.L.DrawingAnchorX = x; owner.L.DrawingAnchorY = y;
@@ -83,8 +85,10 @@ internal static partial class TextContentParser {
         internal void CompleteDrawingScope(PdfContentOrderKey? end, TextOutputBudget budget,
             Action<DrawingScope>? completed) {
             if (_layout is null) return;
-            if (completed == null || !HasActualText || L._drawingHidden || !L._hasDrawingPaint ||
-                HasVisibleDrawingText || L._drawingStart == null || end == null) return;
+            if (completed == null || !HasActualText || L._drawingHidden || !(L._hasDrawingPaint || HasVisibleDrawingText) ||
+                L._drawingStart == null || end == null) return;
+            // Painted text describes itself unless its glyphs are not in reading order.
+            if (HasVisibleDrawingText && !L._hasRightToLeftDrawingText) return;
             string text = ReadAndChargeActualText(budget);
             // Every retained scope consumes at least one character of the operation's existing budget.
             if (text.Length > 0) completed(new DrawingActualTextScope(this, text, L._drawingStart, end));

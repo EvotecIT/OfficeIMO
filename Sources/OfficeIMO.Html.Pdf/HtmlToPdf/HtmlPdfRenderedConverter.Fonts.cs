@@ -658,7 +658,7 @@ internal static partial class HtmlPdfRenderedConverter {
         return families.ToArray();
     }
 
-    private sealed class RegisteredWebFonts {
+    private sealed partial class RegisteredWebFonts {
         internal RegisteredWebFonts(
             IReadOnlyDictionary<string, PdfCore.PdfStandardFont> slots,
             OfficeFontFaceCollection faces,

@@ -255,7 +255,7 @@ internal static partial class PdfExternalTextShaper {
             || OfficeTextElements.ContainsShapingRequiredScript(text));
 
     // Right-to-left letters and marks, not invisible directional controls such as U+200F.
-    private static bool ContainsRightToLeftCharacter(string text) {
+    internal static bool ContainsRightToLeftCharacter(string text) {
         for (int index = 0; index < text.Length; index++) {
             int scalar = char.IsSurrogatePair(text, index) ? char.ConvertToUtf32(text[index], text[++index]) : text[index];
             if (OfficeUnicodeTextData.GetBidiClass(scalar) is OfficeBidiClass.R or OfficeBidiClass.AL &&

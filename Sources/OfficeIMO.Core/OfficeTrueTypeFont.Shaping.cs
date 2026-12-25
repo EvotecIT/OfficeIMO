@@ -222,7 +222,7 @@ public sealed partial class OfficeTrueTypeFont {
         return new ShapedTextRun(this, glyphs, result.Direction);
     }
 
-    internal sealed class ShapedTextRun {
+    internal sealed partial class ShapedTextRun {
         private readonly OfficeTrueTypeFont _font;
         internal readonly PositionedGlyph[] _glyphs;
         private readonly long _advanceWidth;

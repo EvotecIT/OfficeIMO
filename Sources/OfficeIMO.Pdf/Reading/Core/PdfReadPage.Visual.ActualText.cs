@@ -11,7 +11,7 @@ public sealed partial class PdfReadPage {
         internal OfficeDrawing Drawing { get; }
     }
 
-    /// <summary>Replays paint in its original order, inside its closed path-only replacement scopes and its text clips.</summary>
+    /// <summary>Replays paint in its original order, inside its closed replacement scopes and its text clips.</summary>
     private void ReplayDrawingElements(OfficeDrawing drawing, double pageHeight, List<PdfPageDrawingElement> elements,
         List<TextContentParser.DrawingScope> drawingScopes, PageContentBudget pageContentBudget,
         Action<OfficeDrawing, PdfPageDrawingElement> paint, CancellationToken cancellationToken) {
@@ -42,7 +42,7 @@ public sealed partial class PdfReadPage {
             while (stack.Count > 0 && stack.Peek().Scope.End.CompareTo(key) <= 0) CloseScope();
             while (nextScope < scopes.Count && scopes[nextScope].Start.CompareTo(key) < 0) {
                 TextContentParser.DrawingActualTextScope scope = scopes[nextScope++];
-                if (scope.End.CompareTo(key) <= 0 || scope.Owner.HasVisibleDrawingText) continue;
+                if (scope.End.CompareTo(key) <= 0) continue;
                 // Locally balanced scopes are nested or disjoint. Never relabel crossing/unowned paint.
                 if (stack.Count > 0 && scope.End.CompareTo(stack.Peek().Scope.End) > 0) continue;
                 if (stack.Count >= _limits.MaxContentNestingDepth)
@@ -65,7 +65,7 @@ public sealed partial class PdfReadPage {
             ActualTextReplayFrame frame = stack.Pop();
             OfficeDrawing parent = stack.Count > 0 ? stack.Peek().Drawing : drawing;
             if (frame.Drawing.Elements.Count == 0) return;
-            if (!frame.Scope.Owner.HasVisibleDrawingText && IsPathOnlyActualTextDrawing(frame.Drawing, cancellationToken)) {
+            if (CanReplaceActualTextDrawing(frame.Drawing, frame.Scope.Owner.HasVisibleDrawingText, cancellationToken)) {
                 parent.AddActualTextDrawing(frame.Scope.Text, frame.Drawing,
                     frame.Scope.Owner.DrawingAnchorX, frame.Scope.Owner.DrawingAnchorY);
             } else {
@@ -74,20 +74,25 @@ public sealed partial class PdfReadPage {
         }
     }
 
-    private static bool IsPathOnlyActualTextDrawing(OfficeDrawing drawing, CancellationToken cancellationToken) {
+    // One text element already carries its own logical text, so text is replaced only when a line has several.
+    private static bool CanReplaceActualTextDrawing(OfficeDrawing drawing, bool hasText, CancellationToken cancellationToken) =>
+        (!hasText || drawing.Elements.Count > 1) && IsActualTextPaint(drawing, hasText, cancellationToken);
+
+    private static bool IsActualTextPaint(OfficeDrawing drawing, bool allowText, CancellationToken cancellationToken) {
         bool hasPaint = false;
         foreach (OfficeDrawingElement element in drawing.Elements) {
             cancellationToken.ThrowIfCancellationRequested();
             switch (element) {
                 case OfficeDrawingShape:
+                case OfficeDrawingText when allowText:
                     hasPaint = true;
                     break;
                 case OfficeDrawingGroup group:
-                    if (!IsPathOnlyActualTextDrawing(group.InnerDrawing, cancellationToken)) return false;
+                    if (!IsActualTextPaint(group.InnerDrawing, allowText, cancellationToken)) return false;
                     hasPaint = true;
                     break;
                 case OfficeDrawingEffectGroup effect:
-                    if (!IsPathOnlyActualTextDrawing(effect.InnerDrawing, cancellationToken)) return false;
+                    if (!IsActualTextPaint(effect.InnerDrawing, allowText, cancellationToken)) return false;
                     hasPaint = true;
                     break;
                 default:

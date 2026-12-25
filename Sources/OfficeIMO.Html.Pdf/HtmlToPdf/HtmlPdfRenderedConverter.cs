@@ -404,6 +404,7 @@ internal static partial class HtmlPdfRenderedConverter {
             double pageWidth = renderedPage.Width * PointsPerCssPixel * printLayoutScale;
             double pageHeight = renderedPage.Height * PointsPerCssPixel * printLayoutScale;
             pdf.Page(page => {
+                webFonts.PageOptions = pdf.CompositionOptions;
                 page.Size(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight))
                     .Margin(global::OfficeIMO.OfficeLength.Points(0D));
                 if (renderedPage.PrintProduction != null) {

@@ -6,6 +6,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private const int MaxUnicodeCMapMappings = 131_072;
 
     private readonly byte[] _data;
+    // Supplies the outlines of a variable font instance, whose data has only metrics and character mappings.
+    private OfficeTrueTypeFont? _instanceSource;
     private readonly PdfFontUnitLayoutMetrics _fontUnitLayoutMetrics;
     // Immutable PDF-unit widths are shared by document forks.
     private readonly int[] _advanceWidths1000;
@@ -64,6 +66,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
     private PdfTrueTypeFontProgram(PdfTrueTypeFontProgram source) {
         _data = source._data;
+        _instanceSource = source._instanceSource;
         _fontUnitLayoutMetrics = source._fontUnitLayoutMetrics;
         LineMetrics = source.LineMetrics;
         DecorationMetrics = source.DecorationMetrics;
@@ -507,6 +510,10 @@ internal sealed partial class PdfTrueTypeFontProgram {
         }
 
         var tables = ReadTableDirectory(data);
+        OfficeTrueTypeFont? instanceSource = null;
+        if (tables.ContainsKey(OfficeTrueTypeFont.InstanceIdentityTable) && !OfficeTrueTypeFont.TryGetInstanceSource(data, out instanceSource)) {
+            throw new NotSupportedException("This copy of a variable font instance does not contain its glyph outlines.");
+        }
         var head = GetTable(tables, "head");
         var hhea = GetTable(tables, "hhea");
         var hmtx = GetTable(tables, "hmtx");
@@ -566,7 +573,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
         int stemV = Math.Max(50, Math.Min(220, 80 + ((weightClass - 400) / 10)));
 
         return new PdfTrueTypeFontProgram(data, tables, fontName, unitsPerEm, xMin, yMin, xMax, yMax, ascent, descent, capHeight, italicAngle, flags, stemV, widths, charMap) {
-            SubsettingForbidden = permissions.NoSubsetting
+            SubsettingForbidden = permissions.NoSubsetting,
+            _instanceSource = instanceSource
         };
     }
 

@@ -36,22 +36,61 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
     }
 
     [Theory]
-    [InlineData("font-weight:bold")]
-    [InlineData("font-style:italic")]
-    [InlineData("font-weight:bold;font-style:italic")]
-    public void SyntheticStylesWithFeaturesKeepTheirBoundedOutlineRoute(string style) {
-        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i');
-        string html = "<style>@font-face{font-family:FeatureFont;src:url('data:font/ttf;base64,"
-            + Convert.ToBase64String(font) + "')}p{margin:0;font:32px FeatureFont;"
-            + "font-feature-settings:'liga' 1;" + style + "}</style><p>fi</p>";
-        var options = new HtmlPdfExportOptions { MaxOutlinedTextPathCommands = 1 };
+    [InlineData("variable", "<p>Variable <a href='https://example.com/'>office</a> AVATAR <sup>12</sup></p>", "Variable office AVATAR\n12")]
+    [InlineData("variable", "<p style='font-weight:900;font-style:italic;letter-spacing:2px;color:rgba(200,0,0,.5)'>Styled office</p>", "Styled office")]
+    [InlineData("variable", "<svg width='300' height='50'><text x='5' y='35' font-family='Embedded' font-size='28'>Drawing office</text></svg>", "Drawing office")]
+    [InlineData("static", "<svg width='300' height='50'><text x='5' y='35' font-family='Embedded' font-size='28' font-style='italic' font-weight='bold'>Drawing office</text></svg>", "Drawing office")]
+    [InlineData("static", "<p style=\"font-weight:bold;font-style:italic;font-feature-settings:'liga' 1\">office</p>", "office")]
+    [InlineData("bidi", "<p style='word-spacing:2px'>Left \u05E9\u05DC\u05D5\u05DD 42</p>", "Left \u05E9\u05DC\u05D5\u05DD 42")]
+    [InlineData("collection", "<p>OfficeIMO 0123456789</p>", "OfficeIMO 0123456789")]
+    public void ShapedTextIsEmbeddedAndLooksLikeItsOutlines(string font, string body, string text) {
+        byte[] data = font switch {
+            "variable" => ReadFont("RobotoFlex.ttf"),
+            "static" => ReadFont("Carlito-Regular.ttf"),
+            "collection" => ManagedTextShapingTestAssets.CreateFontCollection("OfficeIMO 0123456789".Select(character => (int)character).ToArray()),
+            _ => ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true,
+                "Left \u05E9\u05DC\u05D5\u05DD 42".Distinct().Select(character => (int)character).ToArray())
+        };
+        HtmlConversionDocument Source(byte[] program) => HtmlConversionDocument.Parse(
+            "<html lang='en'><style>@font-face{font-family:Embedded;src:url('data:font/ttf;base64," + Convert.ToBase64String(program)
+            + "')}@page{size:320px 120px;margin:8px}body{margin:0}p{margin:0;font:28px Embedded}</style>" + body + "</html>");
+        // The command limit makes any remaining outline a reported loss.
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false, MaxOutlinedTextPathCommands = 16 };
+        if (font == "variable") options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 725F };
 
-        PdfCore.PdfDocumentConversionResult limited = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
-        Assert.Equal("fi", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(limited.ToBytes())).ExtractText().Trim());
-        Assert.Contains(limited.Report.Warnings, warning =>
-            warning.Code == HtmlPdfDiagnosticCodes.FontOutlineBudgetApproximated
-            && warning.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.True(limited.HasLoss);
+        PdfCore.PdfDocumentConversionResult result = Source(data).ConvertToPdfWithEvidence(options);
+        byte[] pdf = result.ToBytes();
+
+        Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined
+            || warning.Code == HtmlPdfDiagnosticCodes.FontOutlineBudgetApproximated);
+        Assert.Contains("/FontFile2 ", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
+        Assert.Equal(text, PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
+
+        // The generated fonts are compared with the page itself, the others with the same font when it must not be embedded.
+        OfficeRasterImage actual = Rasterize(PdfCore.PdfDocument.Load(pdf).Render.Drawing(1), 4D), expected;
+        if (font is "variable" or "static") {
+            options.MaxOutlinedTextPathCommands = 100_000;
+            PdfCore.PdfDocumentConversionResult outlined = Source(ManagedTextShapingTestAssets.ForbidEmbedding(data)).ConvertToPdfWithEvidence(options);
+            expected = Rasterize(PdfCore.PdfDocument.Load(outlined.ToBytes()).Render.Drawing(1), 4D);
+            Assert.Contains(outlined.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
+        } else {
+            expected = Rasterize(HtmlRenderEngine.Render(Source(data), options).Pages[0].CreateDrawing(), 3D);
+        }
+        int ink = 0;
+        long difference = 0;
+        for (int y = 0; y < expected.Height; y++) {
+            for (int x = 0; x < expected.Width; x++) {
+                ink += 255 - expected.GetPixel(x, y).G;
+                difference += Math.Abs(expected.GetPixel(x, y).G - actual.GetPixel(x, y).G);
+            }
+        }
+        Assert.True(ink > 0);
+        // Only edge pixels may differ, a little more where a stroke makes the synthetic bold.
+        Assert.InRange(difference / (double)ink, 0D, body.IndexOf("bold", StringComparison.Ordinal) >= 0 ? 0.18D : 0.12D);
+
+        static OfficeRasterImage Rasterize(OfficeDrawing drawing, double scale) =>
+            OfficeDrawingRasterRenderer.Render(drawing, scale, OfficeColor.White);
+        static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
     }
 
     [Theory]

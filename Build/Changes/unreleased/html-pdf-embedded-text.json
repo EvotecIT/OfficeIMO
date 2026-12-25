@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Pdf"],
+  "description": "HTML to PDF writes right-to-left and other shaped scripts, text placed by a shaping provider, TrueType variable fonts, and synthetic bold and italic text in drawings with embedded fonts instead of glyph outlines. The text looks the same, can be selected, and usually makes the file smaller. Color glyphs and fonts that can't be embedded are still painted as outlines with extractable text. SVG export of a PDF page keeps the full logical text of a line with right-to-left text as one label."
+}

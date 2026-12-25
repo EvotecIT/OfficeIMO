@@ -89,6 +89,15 @@ internal sealed class OfficePreparedTextShaping {
         return _trueTypeRun?.Measure(size) ?? Program.MeasureShapedText(Text, Result, size);
     }
 
+    /// <summary>Places the glyphs that <see cref="GetContours"/> paints; false when the program cannot show them from a font file.</summary>
+    internal bool TryPlaceGlyphs(double size, CancellationToken cancellationToken, out OfficePlacedGlyph[] glyphs) {
+        ValidateSize(size);
+        if (_trueTypeRun != null) return _trueTypeRun.TryPlaceGlyphs(Result, size, out glyphs);
+        glyphs = Array.Empty<OfficePlacedGlyph>();
+        return Program is IOfficeGlyphRunFontProgram program
+            && program.TryPlaceGlyphs(Text, Result, size, cancellationToken, out glyphs);
+    }
+
     internal List<List<OfficePoint>> GetContours(double x, double y, double size, int maximumPointCount,
         CancellationToken cancellationToken, OfficeCffOperationBudget? cffBudget = null) {
         ValidateSize(size);

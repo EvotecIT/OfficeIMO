@@ -81,8 +81,6 @@ internal static partial class HtmlPdfRenderedConverter {
         if (!requiresOutlines) return false;
 
         webFonts.OutlineBudget.ValidateTextLength(visual.Text.Length);
-        if (webFonts.OutlineBudget.IsPathLimitReached)
-            throw OutlinedTextBudget.PathLimitExceeded();
         if (resolvedRuns.Any(run => run.Program is not IOfficeBoundedFontProgram)) {
             throw new InvalidOperationException(
                 "Provider-owned HTML-to-PDF text outlines require IOfficeBoundedFontProgram so cancellation and output limits remain enforceable.");
@@ -116,7 +114,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         return TryPaintOutlinedText(canvas, visual, webFonts, conversionReport, frameWidth,
             asSpan, logicalTextOwned, cancellationToken, baselineFontSize, suppressLink,
-            preservePositionedFrame, logicalClip, runs);
+            preservePositionedFrame, logicalClip, runs, out _);
     }
 
     // Both freshly shaped and retained runs use the existing bounded contour,
@@ -134,7 +132,9 @@ internal static partial class HtmlPdfRenderedConverter {
         bool suppressLink,
         bool preservePositionedFrame,
         ClipBounds? logicalClip,
-        IReadOnlyList<OutlinedFontRun> runs) {
+        IReadOnlyList<OutlinedFontRun> runs,
+        out bool outlined) {
+        outlined = false;
         double measuredAdvance = runs.Sum(run => run.Advance);
         if (double.IsNaN(measuredAdvance) || double.IsInfinity(measuredAdvance) || measuredAdvance < 0D) return false;
         double? paintWidth = visual.TextPaintWidth ?? visual.TextAdvanceWidth;
@@ -160,6 +160,11 @@ internal static partial class HtmlPdfRenderedConverter {
         var lineMetrics = new OutlinedLineMetrics(
             glyphMetrics.TextTop + baselineFontSize - glyphMetrics.Baseline,
             baselineFontSize, glyphMetrics.LineHeight);
+        if (TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
+                resolvedAdvance, asSpan, logicalTextOwned, suppressLink, preservePositionedFrame, logicalClip, cancellationToken)) return true;
+        outlined = true;
+        if (webFonts.OutlineBudget.IsPathLimitReached)
+            throw OutlinedTextBudget.PathLimitExceeded();
         var allContours = new List<List<OfficePoint>>();
         var paintGroups = new List<OutlinedPaintContours>();
         int retainedPointCount = 0;
@@ -335,30 +340,12 @@ internal static partial class HtmlPdfRenderedConverter {
             maximumY);
         double outlineOffsetX = frame.OffsetX;
         double outlineOffsetY = frame.OffsetY;
-        double decorationThickness = Math.Max(0.5D, visual.Font.Size / 16D);
-        var decorationCommands = new List<OfficePathCommand>();
-        if (visual.Font.IsUnderline) {
-            AppendRectangle(
-                decorationCommands,
-                textX + outlineOffsetX,
-                lineMetrics.TextTop + (lineMetrics.LineHeight * 0.86D) + outlineOffsetY,
-                resolvedAdvance,
-                decorationThickness,
-                webFonts.OutlineBudget);
-        }
-        if (visual.Font.IsStrikethrough) {
-            AppendRectangle(
-                decorationCommands,
-                textX + outlineOffsetX,
-                lineMetrics.TextTop + (lineMetrics.LineHeight * 0.52D) + outlineOffsetY,
-                resolvedAdvance,
-                decorationThickness,
-                webFonts.OutlineBudget);
-        }
-        if (paintGroups.Count == 0 && decorationCommands.Count == 0 && !retainedEmptyRun) return false;
-
         double drawingWidth = frame.Width;
         double drawingHeight = frame.Height;
+        OfficeDrawing? decoration = CreateTextDecoration(visual, lineMetrics, webFonts.OutlineBudget,
+            drawingWidth, drawingHeight, textX + outlineOffsetX, outlineOffsetY, resolvedAdvance);
+        if (paintGroups.Count == 0 && decoration == null && !retainedEmptyRun) return false;
+
         var drawing = new OfficeDrawing(drawingWidth, drawingHeight);
         foreach (OutlinedPaintContours group in paintGroups) {
             if (group.Bitmap != null) {
@@ -378,13 +365,7 @@ internal static partial class HtmlPdfRenderedConverter {
             path.StrokeColor = null;
             drawing.AddShape(path, 0D, 0D);
         }
-        if (decorationCommands.Count > 0) {
-            var decoration = OfficeShape.Path(drawingWidth, drawingHeight, decorationCommands);
-            decoration.FillColor = visual.DecorationColor;
-            decoration.FillRule = OfficeFillRule.NonZero;
-            decoration.StrokeColor = null;
-            drawing.AddShape(decoration, 0D, 0D);
-        }
+        if (decoration != null) drawing.AddDrawing(decoration, 0D, 0D);
         string? link = suppressLink || string.IsNullOrWhiteSpace(visual.Text) || IsFragmentLink(visual.LinkUri) ? null : visual.LinkUri;
         string? linkDestination = !suppressLink && IsFragmentLink(visual.LinkUri)
             ? MapNamedDestination(visual.LinkUri!.Substring(1))
