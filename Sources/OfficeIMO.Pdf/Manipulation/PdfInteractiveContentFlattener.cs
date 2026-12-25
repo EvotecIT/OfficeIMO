@@ -16,7 +16,7 @@ public sealed class PdfInteractiveContentFlattenResult : IPdfEditOutput {
         _bytes = bytes.ToArray();
         FlattenedFormFieldCount = flattenedFormFieldCount;
         FlattenedAnnotationCount = flattenedAnnotationCount;
-        TextDiagnostics = textDiagnostics;
+        TextEncodingDiagnostics = textDiagnostics;
         ReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, _bytes.LongLength);
     }
 
@@ -27,7 +27,7 @@ public sealed class PdfInteractiveContentFlattenResult : IPdfEditOutput {
     /// <summary>Number of supported visual annotations removed by flattening.</summary>
     public int FlattenedAnnotationCount { get; }
     /// <summary>Characters left out of generated free text appearances because no installed font can show them.</summary>
-    public IReadOnlyList<PdfTextEncodingDiagnostic> TextDiagnostics { get; }
+    public IReadOnlyList<PdfTextEncodingDiagnostic> TextEncodingDiagnostics { get; }
     /// <summary>Whether any interactive object was flattened.</summary>
     public bool Applied => FlattenedFormFieldCount > 0 || FlattenedAnnotationCount > 0;
     byte[] IPdfEditOutput.PdfBytes => PdfBytes;
@@ -55,7 +55,7 @@ internal static class PdfInteractiveContentFlattener {
             output = annotationResult.Bytes;
             flattenedAnnotations = annotationResult.AffectedAnnotationCount;
             currentReadOptions = annotationResult.OutputReadOptions;
-            textDiagnostics = annotationResult.TextDiagnostics;
+            textDiagnostics = annotationResult.TextEncodingDiagnostics;
         }
         return new PdfInteractiveContentFlattenResult(output, flattenedFormFields, flattenedAnnotations, currentReadOptions, textDiagnostics);
     }
