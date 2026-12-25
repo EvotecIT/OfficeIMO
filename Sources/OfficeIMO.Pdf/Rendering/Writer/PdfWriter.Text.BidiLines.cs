@@ -321,7 +321,7 @@ internal static partial class PdfWriter {
             Array.Copy(levels, start, slice, 0, slice.Length);
             if (!authoredDirection && MatchesStandaloneBidiLevels(segment.Text, slice)) continue;
             commands ??= new PdfTextShowCommand?[segments.Count];
-            commands[index] = EncodeRichSegmentText(segment, options, slice, line.Level);
+            commands[index] = EncodeRichSegmentText(segment, options, slice, line.Level).WithJustificationAdvancesOf(segment.KerningCommand);
         }
         if (!reordered && commands == null) return null;
 

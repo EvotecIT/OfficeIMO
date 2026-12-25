@@ -60,6 +60,13 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal("-2 -109", Adjustments(content => content.ShowText(Glyphs(" ", 500), 12D).TextMatrix(72D + 6D + 1.3D, 400D).ShowText(Glyphs("0", 500), 12D)));
         }
 
+        // The glyph that goes backwards is not on the grid, so the text after it moves by the exact distance and not by the space's whole steps.
+        [Fact]
+        public void TextBehindTheGridDoesNotMoveByTheWholeStepsOfAnEarlierSpace() {
+            Assert.Equal("-2 -110.33333", Adjustments(content => content.ShowText(Glyphs(" ", 500), 12D).ShowText(Glyphs("1", -100), 12D)
+                .TextMatrix(72D + 4.8D + 1.3D, 400D).ShowText(Glyphs("0", 500), 12D)));
+        }
+
         // A letter page is written one step larger than it is, in steps of 1/3000 inch.
         [Fact]
         public void WrittenPositionsStretchAcrossThePage() {

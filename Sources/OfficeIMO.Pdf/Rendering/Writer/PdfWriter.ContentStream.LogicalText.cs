@@ -29,6 +29,7 @@ internal sealed partial class ContentStreamBuilder {
     private void AdvanceTrackedText(double advance) {
         T._textE += T._textA * advance * T._textScale;
         T._textF += T._textB * advance * T._textScale;
+        T._gridAfterSpace = false;
     }
 
     private void InvalidateTextStateCache() {
