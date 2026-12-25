@@ -48,7 +48,8 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<!DOCTYPE html><body style='margin:0'><h3>Head</h3><ul><li>One</li><li>Two</li></ul><blockquote>Quote</blockquote>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         using var stream = new MemoryStream(System.Text.Encoding.ASCII.GetBytes(
-            "MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html));
+            "MIME-Version: 1.0\r\nContent-Type: multipart/related; type=\"text/html\"; boundary=\"B\"\r\n\r\n"
+            + "--B\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html + "\r\n--B--\r\n"));
         MhtmlDocument archive = MhtmlDocument.Load(stream);
 
         Assert.Equal(document.ToSvg(DocumentSpacing()), document.ToSvg(new HtmlPdfExportOptions()));
