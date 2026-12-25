@@ -498,16 +498,17 @@ public static partial class PdfLogicalMarkdownExtensions {
         var builder = new StringBuilder(text.Length);
         int position = 0;
         int emphasisIndex = 0;
+        bool hasTildePair = HasTildePair(text);
         if (ranges is not null) {
             foreach ((int start, int end, string target) in ranges) {
-                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex);
+                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex, hasTildePair);
                 builder.Append('[');
-                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex);
+                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex, hasTildePair);
                 builder.Append("](").Append(EscapeLinkTarget(target)).Append(')');
                 position = end;
             }
         }
-        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex);
+        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex, hasTildePair);
 
         string value = builder.ToString().Trim();
         if (!escapeLinePrefix || value.Length == 0) return value;
@@ -516,9 +517,9 @@ public static partial class PdfLogicalMarkdownExtensions {
         return prefixed.ToString();
     }
 
-    private static void AppendEscaped(StringBuilder builder, string text, int start, int end) {
-        int tilde = text.IndexOf('~', start, end - start);
-        bool hasTildePair = tilde >= 0 && text.IndexOf('~') != text.LastIndexOf('~');
+    private static bool HasTildePair(string text) => text.IndexOf('~') != text.LastIndexOf('~');
+
+    private static void AppendEscaped(StringBuilder builder, string text, int start, int end, bool hasTildePair) {
         for (int i = start; i < end; i++) {
             char ch = text[i];
             if (ch is '\r' or '\n') {
@@ -610,7 +611,7 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         var builder = new StringBuilder(value.Length + 8);
-        bool hasTildePair = value.IndexOf('~') != value.LastIndexOf('~');
+        bool hasTildePair = HasTildePair(value);
         for (int i = 0; i < value.Length; i++) {
             if (IsMarkup(value, i, hasTildePair)) builder.Append('\\');
             builder.Append(value[i]);

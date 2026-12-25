@@ -103,17 +103,18 @@ internal static partial class MarkdownEscaper {
 
         StringBuilder? sb = null;
         int wordEnd = 0;
-        int addressStart = -1;
+        int addressStart = 0;
+        int addressEnd = 0;
         keepAddresses = keepAddresses && escapeParenthesesOnlyWhenSyntax && !IsInLinkLabel
             && MarkdownRenderContext.WriteContext?.Document.ReadWithoutBareAddresses != true;
         for (int index = first; index < text.Length; index++) {
             char c = text[index];
             if (c == '_' && keepAddresses && index >= wordEnd) {
-                addressStart = FindAddress(text, wordEnd, index, out wordEnd);
+                FindAddress(text, index, ref wordEnd, out addressStart, out addressEnd);
             }
             bool escape = Array.IndexOf(reserved, c) >= 0
                 // An underscore inside a word cannot start or end emphasis, and a backslash would change an address.
-                && !(c == '_' && escapeParenthesesOnlyWhenSyntax && (IsInsideWord(text, index) || (addressStart >= 0 && index > addressStart)))
+                && !(c == '_' && escapeParenthesesOnlyWhenSyntax && (IsInsideWord(text, index) || (index > addressStart && index < addressEnd)))
                 && (!escapeParenthesesOnlyWhenSyntax || c is not ('(' or ')') || ParenthesisIsSyntax(text, index, c));
             if (escape) {
                 sb ??= new StringBuilder(text.Length + 4).Append(text, 0, index);
@@ -131,15 +132,21 @@ internal static partial class MarkdownEscaper {
     private static bool IsInsideWord(string text, int index) =>
         index > 0 && index + 1 < text.Length && char.IsLetterOrDigit(text[index - 1]) && char.IsLetterOrDigit(text[index + 1]);
 
-    // Where the address in the white-space delimited word around index starts, or -1.
-    private static int FindAddress(string text, int from, int index, out int end) {
+    // The address in the white-space delimited word around index, which starts after the previous word.
+    private static void FindAddress(string text, int index, ref int wordEnd, out int addressStart, out int addressEnd) {
         int start = index;
-        while (start > from && !char.IsWhiteSpace(text[start - 1])) start--;
-        end = index;
-        while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
-        if (string.CompareOrdinal(text, start, "www.", 0, 4) == 0) return start;
-        int separator = text.IndexOf("://", start, end - start, StringComparison.Ordinal);
-        return separator > start ? separator : -1;
+        while (start > wordEnd && !char.IsWhiteSpace(text[start - 1])) start--;
+        wordEnd = index;
+        while (wordEnd < text.Length && !char.IsWhiteSpace(text[wordEnd])) wordEnd++;
+        if (!MarkdownReader.TryFindBareAddress(text.Substring(start, wordEnd - start), out addressStart, out addressEnd)) {
+            addressStart = addressEnd = 0;
+            return;
+        }
+
+        addressStart += start;
+        addressEnd += start;
+        // Punctuation at the end is not part of the address, but a backslash before it would be.
+        while (addressEnd < wordEnd && (text[addressEnd] == '_' || char.IsPunctuation(text[addressEnd]))) addressEnd++;
     }
 
     // Brackets are always escaped, so a parenthesis inside literal text cannot open a link destination.

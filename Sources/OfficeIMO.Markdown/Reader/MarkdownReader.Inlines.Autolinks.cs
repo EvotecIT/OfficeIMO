@@ -127,6 +127,21 @@ internal static partial class MarkdownReader {
         return true;
     }
 
+    private static readonly MarkdownLoadOptions s_bareAddressOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
+
+    /// <summary>Finds the first address in a word that reading makes a link without any markup.</summary>
+    internal static bool TryFindBareAddress(string word, out int start, out int end) {
+        end = 0;
+        start = word.IndexOf("www.", StringComparison.OrdinalIgnoreCase);
+        int scheme = word.IndexOf("://", StringComparison.Ordinal);
+        while (scheme > 0 && char.IsLetter(word[scheme - 1])) scheme--;
+        if (scheme >= 0 && (start < 0 || scheme < start)) start = scheme;
+        return start >= 0
+            && (StartsWithHttp(word, start, s_bareAddressOptions, out end)
+                || StartsWithWww(word, start, s_bareAddressOptions, out end)
+                || TryConsumeBareSchemeAutolink(word, start, s_bareAddressOptions, out end, out _, out _));
+    }
+
     private static bool StartsWithHttp(string text, int start, MarkdownLoadOptions options, out int end) {
         end = start;
         if (start + 7 > text.Length) return false;
