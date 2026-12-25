@@ -18,7 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double? ResolveFormControlBaseline(IElement element, HtmlRenderBoxStyle authoredStyle, HtmlRenderFlowBlock control) {
         string tag = element.LocalName;
         if (tag is "progress" or "meter") return Math.Max(0D, control.Height - authoredStyle.Font.Size * GaugeBaselineRatio);
-        if (tag == "button") return ResolveFirstBaseline(control);
+        if (tag == "button") return ResolveFirstBaseline(control, authoredStyle);
         if (tag == "select") {
             if (element.HasAttribute("multiple") || HtmlFormControlSemantics.GetSelectDisplaySize(element) > 1) return null;
         } else if (tag != "input" || NormalizeInputType(element) is "checkbox" or "radio" or "range" or "color" or "image") {
@@ -40,12 +40,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Boxes without lines and vertical margins are placed by the empty inline-block rules instead.
         if (inlineBlock && atomic.KnownNoInFlowLineBoxes)
             return style.MarginTop == 0D && style.MarginBottom == 0D ? null : atomic.Height;
-        return inlineBlock ? ResolveTextBaseline(atomic, last: true) : ResolveFirstBaseline(atomic);
+        return inlineBlock ? ResolveTextBaseline(atomic, last: true) : ResolveFirstBaseline(atomic, style);
     }
 
-    private static double? ResolveFirstBaseline(HtmlRenderFlowBlock block) => block.FirstItemBaseline is { } baseline
-        ? Math.Min(block.Height, Math.Max(0D, baseline))
-        : ResolveTextBaseline(block, last: false);
+    // Text that overflows a box with a small height keeps its own baseline, unless the box clips it.
+    private static double? ResolveFirstBaseline(HtmlRenderFlowBlock block, HtmlRenderBoxStyle style) {
+        double? baseline = block.FirstItemBaseline is { } first ? Math.Max(0D, first) : ResolveTextBaseline(block, last: false);
+        return baseline > block.Height && (style.OverflowX != "visible" || style.OverflowY != "visible") ? block.Height : baseline;
+    }
 
     /// <summary>
     /// Baseline that a flex or grid container takes from its first item, in the order the items appear on
@@ -63,16 +65,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private double ResolveItemBaseline(FlexItem item, HtmlRenderFlowBlock block) {
-        double? baseline = item.Element is { } element && IsFormControlElement(element.LocalName)
+        // An item with vertical text stands on the baseline with its bottom border edge.
+        double? baseline = IsVerticalWritingMode(item.Style.WritingMode) ? null
+            : item.Element is { } element && IsFormControlElement(element.LocalName)
             ? ResolveFormControlBaseline(element, item.Style, block)
-            : ResolveFirstBaseline(block);
+            : ResolveFirstBaseline(block, item.Style);
         return baseline ?? Math.Max(0D, block.Height - item.Style.MarginBottom);
     }
 
     private static double? ResolveTextBaseline(HtmlRenderFlowBlock block, bool last) {
         double? baseline = null;
         foreach (HtmlRenderVisual visual in block.Visuals) Collect(visual);
-        return baseline.HasValue ? Math.Min(block.Height, Math.Max(0D, baseline.Value)) : null;
+        return baseline.HasValue ? Math.Max(0D, baseline.Value) : null;
 
         void Collect(HtmlRenderVisual visual) {
             // A float has no line in the box, so its text doesn't move the baseline.

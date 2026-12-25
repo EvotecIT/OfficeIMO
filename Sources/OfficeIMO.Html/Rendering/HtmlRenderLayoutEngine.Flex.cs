@@ -489,7 +489,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static bool AlignsToBaseline(FlexItem item, HtmlRenderBoxStyle containerStyle) =>
-        !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto && !IsVerticalWritingMode(item.Style.WritingMode)
+        !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
         && ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems) == "baseline";
 
     private static bool StretchesRowFlexItem(FlexItem item, HtmlRenderBoxStyle containerStyle) =>

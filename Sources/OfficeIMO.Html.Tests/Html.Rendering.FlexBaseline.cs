@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using System;
 using System.Linq;
@@ -15,6 +16,7 @@ public partial class HtmlRenderingTests {
     [InlineData("align-items:baseline", "", "padding-top:25px", true, 0)]
     [InlineData("align-items:baseline;height:100px", "", "", true, 60)]
     [InlineData("align-items:baseline;flex-wrap:wrap-reverse;height:100px", "", "", true, 0)]
+    [InlineData("align-items:baseline", "height:10px", "", true, 0)]
     [InlineData("align-items:flex-start", "", "align-self:baseline", false, 0)]
     [InlineData("align-items:baseline", "", "margin-bottom:auto", false, 0)]
     [InlineData("align-items:baseline;flex-direction:column", "", "", false, 0)]
@@ -31,5 +33,19 @@ public partial class HtmlRenderingTests {
         double smallBottom = Text("small").LayoutY + 20D + (small.StartsWith("padding-bottom", StringComparison.Ordinal) ? 30D : 0D);
         Assert.Equal(Math.Max(Text("big").LayoutY + 40D, smallBottom) + spaceBelow, Text("end").LayoutY, 3);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.FlexValueUnsupported);
+    }
+
+    [Theory]
+    [InlineData("<main style='display:flex;align-items:baseline;flex-wrap:wrap-reverse;height:100px'><b>big</b><i style='writing-mode:vertical-rl;height:50px'></i></main>")]
+    [InlineData("<p>x<b style='display:inline-block;height:10px'>big</b><i style='display:inline-block;height:50px'></i></p>")]
+    public void HtmlBaselines_BoxesWithoutTextStandOnTheBaselineOfOverflowingOrReversedText(string content) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<!DOCTYPE html><style>@page{size:300px 400px;margin:0}body,p{margin:0;font:10px/20px Arial}b{font:30px/40px Arial}i{width:20px;background:#ff0000}</style>" + content,
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).ToArray();
+        HtmlRenderText big = visuals.OfType<HtmlRenderText>().Single(text => text.Text == "big");
+        HtmlRenderVisual box = visuals.OfType<HtmlRenderShape>().Single(shape => shape.Shape.FillColor == OfficeColor.Red);
+
+        Assert.Equal(big.Y + big.Font.Size, box.Y + box.Height, 3);
     }
 }
