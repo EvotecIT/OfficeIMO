@@ -210,7 +210,8 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
-                runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text)));
+                runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text)),
+                () => marker is { Marker.Length: > 0 } ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap));
             if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
             List<WordShape> blockShapes = runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)).SelectMany(run => run.EnumerateShapes())
@@ -642,7 +643,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Inline charts and shapes in a cell flow with its text, as pictures do.
                 if (supportsInlineImages)
                     foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in CreateNativeInlineObjects(paragraph,
-                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true))
+                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines))
                         inlineImages[inlineObject.Key] = inlineObject.Value;
 
                 if (paragraphElement.IsNone) {

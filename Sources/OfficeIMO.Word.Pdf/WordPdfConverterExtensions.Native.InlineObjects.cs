@@ -9,7 +9,8 @@ namespace OfficeIMO.Word.Pdf {
         /// drawing or VML node, so they flow with the text in source order the way Word lays them out.
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
-            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported) {
+            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported,
+            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
             foreach (WordParagraph run in runs) {
@@ -29,7 +30,8 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
                     var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene);
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene,
+                            measureLines()?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
@@ -55,10 +57,10 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing) =>
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, NativeInlineObjectLine line = default) =>
             PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
-                null, default));
+                null, default) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height), LeadingBelow = line.Leading });
 
         /// <summary>
         /// The node that identifies a shape placed in line with text: the <c>w:drawing</c> of an inline DrawingML

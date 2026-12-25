@@ -46,24 +46,24 @@ public static partial class WordPdfConverterExtensions {
     private readonly record struct NativeInlineObjectLine(double Height, double Leading);
 
     /// <summary>
-    /// Measures the line of an inline object under a line-spacing multiple. Word multiplies the line of the font of the
-    /// object's own run, not the object, and leaves the added part below the line. Empty when no multiple adds any.
+    /// Measures the line that the font of an inline object's own run takes. Word applies a line-spacing multiple to that
+    /// line, not to the object, and leaves the added part below it. Empty under other line spacing.
     /// </summary>
     private static NativeInlineObjectLine MeasureNativeInlineObjectLine(WordParagraph run, WordParagraph paragraph, NativeDocumentDefaults defaults,
         NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
         table ??= NativeTableStyleDefaults.Empty;
         NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
         NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, defaults, table);
-        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto") || !(spacing.Value > 240D)) return default;
+        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto") || spacing.Value < 240D) return default;
         double size = ResolveNativeTextRunStyle(run, paragraph, table.RunStyle, defaults).FontSize ?? defaults.FontSize;
         double height = size * (UsesNativeWordPerfectLineHeight(paragraph._document)
             ? ResolveNativeParagraphSingleLineHeight(paragraph, defaults, styleDefaults, table.RunStyle, fontMap)
             : ResolveNativeRunSingleLineHeight(run, defaults, styleDefaults, table.RunStyle, fontMap));
-        return double.IsNaN(height) || double.IsInfinity(height) ? default : new(height, (spacing.Value.Value / 240D - 1D) * height);
+        return double.IsNaN(height) || double.IsInfinity(height) ? default : new(height, ((spacing.Value ?? 240D) / 240D - 1D) * height);
     }
 
     /// <summary>
-    /// The lines whose leading the pictures and inline text boxes of a paragraph stand on, by source node. The text of a line carries
+    /// The lines that the pictures, shape groups and inline text boxes of a paragraph stand on, by source node. The text of a line carries
     /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
     /// to carry it. Before Word 2013 the paragraph mark stands on that line as well, so its text line already makes room
     /// for a picture that is lower.
@@ -78,6 +78,7 @@ public static partial class WordPdfConverterExtensions {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             int count = pictures.Count;
             pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
+            pictures.AddRange(EnumerateNativeInlineGroups(run));
             List<WordTextBox> boxes = run.GetTextBoxes().ToList();
             pictures.AddRange(boxes.Select(box => box.DrawingNode())
                 .Where(drawing => drawing.Child(WordXml.Wp, "inline").Exists));

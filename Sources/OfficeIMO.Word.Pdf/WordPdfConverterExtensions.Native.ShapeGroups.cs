@@ -488,6 +488,8 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        private const double MaximumNativeGroupOverhang = 0.5D;
+
         private static bool TryAddNativeGroupChildren(OfficeDrawing scene, OfficeXmlNode group,
             double left, double top, double width, double height, WordParagraph run, OfficeXmlNode drawing,
             IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, List<WordShape> shapes, int depth, ref int imageCount,
@@ -518,8 +520,9 @@ namespace OfficeIMO.Word.Pdf {
                 double x = left + ((offset.Int64Attr("x") ?? 0L) - cx) * width / cw;
                 double y = top + ((offset.Int64Attr("y") ?? 0L) - cy) * height / ch;
                 double w = Math.Max(0.01D, ew * width / cw), h = Math.Max(0.01D, eh * height / ch);
-                if (x < -0.05D || y < -0.05D || x + w > scene.Width + 0.05D || y + h > scene.Height + 0.05D) return false;
-                // Rounded child coordinates can pass the frame by a fraction of a point.
+                // Rounded child coordinates, or a hairline drawn a little thicker than its group, can pass the frame by a fraction of a point.
+                if (x < -MaximumNativeGroupOverhang || y < -MaximumNativeGroupOverhang ||
+                    x + w > scene.Width + MaximumNativeGroupOverhang || y + h > scene.Height + MaximumNativeGroupOverhang) return false;
                 x = Math.Max(0D, Math.Min(x, scene.Width - w));
                 y = Math.Max(0D, Math.Min(y, scene.Height - h));
                 w = Math.Min(w, scene.Width - x);
