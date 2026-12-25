@@ -42,6 +42,10 @@ public sealed partial class PdfCreateOptions {
             allowSystemFontEmbedding: ResourcePolicy.AllowSystemFontEmbedding,
             keepDocumentFamily: keepDocumentFamily);
         _reapplyAfterFontFamily = !keepDocumentFamily;
+        if ((features & PdfTextFallbackFeatures.MultilingualFonts) != 0 && ResourcePolicy.AllowSystemFontEmbedding) {
+            _pendingScriptRuns = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            _pendingScriptBase = null;
+        }
         return this;
     }
 
@@ -51,8 +55,30 @@ public sealed partial class PdfCreateOptions {
     private HashSet<PdfStandardFont>? _presetFontFamilies;
     private bool _reapplyAfterFontFamily;
 
+    // A document built by hand selects the preset before it has text. Its script fonts are chosen when the text is analyzed
+    // for output, from the scripts seen so far, in front of the fonts that the preset chose without them.
+    private Dictionary<string, HashSet<string>>? _pendingScriptRuns;
+    private IReadOnlyList<PdfEmbeddedFontFallbackCandidate>? _pendingScriptBase;
+
+    /// <summary>Reports whether text has a script that the preset hasn't looked for a font for yet.</summary>
+    internal bool HasUnresolvedScriptText(string? text) =>
+        _pendingScriptRuns != null && _presetRunFonts != null && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
+        && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
+
+    /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
+    internal void ResolveScriptFallbacks(IEnumerable<string> text) {
+        if (_pendingScriptRuns == null || _presetRunFonts == null) return;
+        _pendingScriptBase ??= _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
+        CollectScriptRuns(text, _pendingScriptRuns);
+        PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        AddShapedScriptFallbacks(_pendingScriptRuns, _pendingScriptBase, HasEmbeddedStandardFontFamily(documentSlot)
+            ? new[] { PdfStandardFont.TimesRoman, documentSlot } : new[] { PdfStandardFont.TimesRoman });
+    }
+
     private void ClearPresetFonts() {
         _reapplyAfterFontFamily = false;
+        _pendingScriptRuns = null;
+        _pendingScriptBase = null;
         if (_presetRunFonts != null && _embeddedFontFallbacks != null) {
             // Profile overlays can combine private and automatic candidates in one named set.
             var retained = _embeddedFontFallbacks.Candidates
@@ -163,11 +189,14 @@ public sealed partial class PdfCreateOptions {
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
         if (existing.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true)) return;
-
-        // One family can serve several scripts. A few runs are enough to choose it.
-        const int maximumRunsPerScript = 8;
-        const int maximumFontBytes = 64 * 1024 * 1024;
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        CollectScriptRuns(text, runs);
+        AddShapedScriptFallbacks(runs, existing, reservedFontSlots);
+    }
+
+    private static void CollectScriptRuns(IEnumerable<string?> text, Dictionary<string, HashSet<string>> runs) {
+        // A few runs are enough to choose a font.
+        const int maximumRunsPerScript = 8;
         foreach (string? value in text) {
             if (string.IsNullOrEmpty(value)) continue;
             foreach ((string script, string run) in OfficeShapedScriptFonts.EnumerateRuns(value!)) {
@@ -175,6 +204,12 @@ public sealed partial class PdfCreateOptions {
                 if (samples.Count < maximumRunsPerScript) samples.Add(run);
             }
         }
+    }
+
+    private void AddShapedScriptFallbacks(Dictionary<string, HashSet<string>> runs,
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing, IEnumerable<PdfStandardFont> reservedFontSlots) {
+        // One family can serve several scripts.
+        const int maximumFontBytes = 64 * 1024 * 1024;
         var families = new List<(PdfEmbeddedFontFamily Family, List<OfficeFontUnicodeRange> Ranges)>();
         foreach (KeyValuePair<string, HashSet<string>> script in runs) {
             foreach (string name in OfficeShapedScriptFonts.InstalledFamiliesFor(script.Key)) {

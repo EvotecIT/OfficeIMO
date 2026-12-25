@@ -60,6 +60,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (!OfficeOpenTypeMarkPositioning.TryGetAttachments(request.FontDataForShaping, tokens,
                 request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments,
                 positionIndicInLookupOrder: combinedPositioning, cached.Reader, cached.GlyphFilter)) return null;
+            bool enclosed = HasUnattachedEnclosingMark(tokens, attachments);
+            if (enclosed && variable) return null;
             if (variable) {
                 List<int> nominalVisual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out int[] nominalClusters);
                 return CompleteNominalTypography(request, font, tokens, attachments, nominalClusters, nominalVisual,
@@ -89,6 +91,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 if (!TryPositionTypography(font, tokens, request, out positions, options)) return null;
                 visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
             }
+            if (enclosed && !TryCenterEnclosingMarks(reader, tokens, attachments, positions, request.CancellationToken)) return null;
             OfficeTextShapingResult result = CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
                 (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, indic || mainlandSyllables);
             if (cacheProfile && result.Glyphs.Count <= 256) cached.RememberProfileRun(profileKey, result);

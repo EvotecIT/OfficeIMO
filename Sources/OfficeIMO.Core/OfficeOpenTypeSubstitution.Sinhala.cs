@@ -53,6 +53,13 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             bool repaya = syllable.Count < beforeRepaya;
             Apply(syllable, forms);
             if (repaya) {
+                // Some fonts join repaya to the letter that follows it in the text, so try that before moving it.
+                int beforeJoining = syllable.Count;
+                foreach (ArabicFeatureLookup lookup in presentation)
+                    ApplyIndependentlyFilteredLookup(syllable, lookup, context, sourceIndex: syllable[0].TextIndex);
+                repaya = syllable.Count == beforeJoining;
+            }
+            if (repaya) {
                 // Repaya sits over the consonants, before the vowel signs that follow them.
                 int target = 0;
                 while (target + 1 < syllable.Count && !IsSinhalaSign(syllable[target + 1])) { context.Charge(); target++; }

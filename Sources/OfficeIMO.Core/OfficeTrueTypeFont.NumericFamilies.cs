@@ -113,4 +113,14 @@ public sealed partial class OfficeTrueTypeFont {
         }
         return new OfficeFontFaceDescriptor(weight, stretch, slant);
     }
+
+    // Some system collections, such as Myanmar Sangam MN and Sinhala Sangam MN on macOS, give their bold
+    // face the regular weight and flags, so only its subfamily name tells the two faces apart.
+    private OfficeFontFaceDescriptor WithNamedBold(OfficeFontFaceDescriptor declared) =>
+        declared.Weight == 400 && !_variationModel.IsVariable
+            && FirstName(2) is string subfamily
+            && (subfamily.Equals("Bold", StringComparison.OrdinalIgnoreCase)
+                || subfamily.Equals("Bold Italic", StringComparison.OrdinalIgnoreCase))
+            ? new OfficeFontFaceDescriptor(700, declared.StretchPercent, declared.Slant)
+            : declared;
 }

@@ -80,7 +80,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             OfficeFontInfo fontInfo = GetEffectiveTextFont(style);
             if (!_fonts.TryResolveFaceForText(text, fontInfo.FamilyName, out OfficeFontFace? face, style.FontDescriptor, fontInfo.Size)
                 || face == null || face.Program is not IOfficeBoundedFontProgram
-                || face.Style != (fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic))) {
+                || (face.Style & ~fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic)) != 0) {
                 Report(pieces[0].Run, "cross-inline-font-context-not-retained");
                 continue;
             }
@@ -115,7 +115,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 RetainFallback();
                 continue;
             }
-            var context = new OfficePreparedTextShaping(font, text, shaped, _cancellationToken);
+            var context = new OfficePreparedTextShaping(font, text, shaped, _cancellationToken)
+                .WithSynthesizedStyle(fontInfo.Style, face.Style);
             var slices = new List<PreparedInlineSlice>(pieces.Length);
             int start = 0;
             foreach (InlineWordSlice piece in pieces) {
@@ -198,7 +199,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeFontInfo fontInfo = GetEffectiveTextFont(style);
         if (!_fonts.TryResolveFaceForText(logical, fontInfo.FamilyName,
                 out OfficeFontFace? face, style.FontDescriptor, fontInfo.Size) || face?.Program is not IOfficeBoundedFontProgram
-            || face.Style != (fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic))) return false;
+            || (face.Style & ~fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic)) != 0) return false;
         ChargeLayoutOperations(1L + (logical.Length + 31L) / 32L, "directional glyph retention");
         OfficeTextShapingResult? shaped = ShapeConfiguredText(logical, face.Program, fontInfo, style,
             direction, _options.TextShapingProvider ?? OfficeManagedTextShapingProvider.Instance,
@@ -206,7 +207,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (shaped == null || face.Program is IOfficeColorFontProgram color
             && shaped.Glyphs.Any(glyph => color.HasColorGlyph(glyph.GlyphId))) return false;
         ChargeLayoutOperations(1L + (shaped.Glyphs.Count + 31L) / 32L, "directional glyph retention");
-        var candidate = new OfficePreparedTextShaping(face.Program, logical, shaped, _cancellationToken);
+        var candidate = new OfficePreparedTextShaping(face.Program, logical, shaped, _cancellationToken)
+            .WithSynthesizedStyle(fontInfo.Style, face.Style);
         double measuredAdvance = candidate.Measure(fontInfo.Size);
         // The layout width and retained font pens must describe the same run.
         // A new directional result must not be stretched to conceal a different

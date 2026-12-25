@@ -40,6 +40,44 @@ public sealed partial class PdfDocument {
             return Array.Empty<PdfTextEncodingDiagnostic>();
         }
 
+        lock (_scriptFallbackGate) {
+            var unresolved = new Dictionary<PdfCreateOptions, List<string>>();
+            Dictionary<PdfCreateOptions, List<string>>? previous = t_unresolvedScriptText;
+            t_unresolvedScriptText = unresolved;
+            IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics;
+            try {
+                diagnostics = AnalyzeGeneratedContent(cancellationToken);
+            } finally {
+                t_unresolvedScriptText = previous;
+            }
+            if (unresolved.Count == 0) return diagnostics;
+
+            // The analysis skipped text whose fallback fonts can only be chosen now that it is known.
+            foreach (KeyValuePair<PdfCreateOptions, List<string>> text in unresolved) text.Key.ResolveScriptFallbacks(text.Value);
+            return AnalyzeGeneratedContent(cancellationToken);
+        }
+    }
+
+    private readonly object _scriptFallbackGate = new();
+
+    [ThreadStatic]
+    private static Dictionary<PdfCreateOptions, List<string>>? t_unresolvedScriptText;
+
+    private static bool AwaitsScriptFallbacks(PdfCreateOptions options, string? text) {
+        if (t_unresolvedScriptText == null || !options.HasUnresolvedScriptText(text)) return false;
+        if (!t_unresolvedScriptText.TryGetValue(options, out List<string>? texts)) t_unresolvedScriptText.Add(options, texts = new List<string>());
+        texts.Add(text!);
+        return true;
+    }
+
+    private static bool AwaitsScriptFallbacks(PdfCreateOptions options, IEnumerable<PdfTextRun> runs) {
+        if (t_unresolvedScriptText == null) return false;
+        bool awaits = false;
+        foreach (PdfTextRun run in runs) awaits |= AwaitsScriptFallbacks(options, run?.Text);
+        return awaits;
+    }
+
+    private System.Collections.ObjectModel.ReadOnlyCollection<PdfTextEncodingDiagnostic> AnalyzeGeneratedContent(System.Threading.CancellationToken cancellationToken) {
         var diagnostics = new List<PdfTextEncodingDiagnostic>();
         ValidateFootnoteDocument();
         AnalyzeOptionsText(_options, diagnostics, string.Empty, cancellationToken);
@@ -252,6 +290,7 @@ public sealed partial class PdfDocument {
     // Most cells encode cleanly, so a cell's location path is built only when its text reports a finding.
     private static void AddCellRuns(List<PdfTextEncodingDiagnostic> diagnostics, IEnumerable<PdfTextRun> runs, PdfCreateOptions options,
         PdfStandardFont defaultFont, string source, string locationPrefix, int rowIndex, int cellIndex) {
+        if (AwaitsScriptFallbacks(options, runs)) return;
         if (options.HasDiagnosticsReport) {
             AddRunTextShapingDiagnostics(runs, options, defaultFont, source);
         }
@@ -557,7 +596,7 @@ public sealed partial class PdfDocument {
     }
 
     private static void AddText(List<PdfTextEncodingDiagnostic> diagnostics, string? text, PdfCreateOptions options, PdfStandardFont font, string source, string location, int? pageNumber = null, int? tableRowIndex = null, int? tableColumnIndex = null, string? fieldName = null) {
-        if (string.IsNullOrEmpty(text)) {
+        if (string.IsNullOrEmpty(text) || AwaitsScriptFallbacks(options, text)) {
             return;
         }
 
@@ -575,7 +614,7 @@ public sealed partial class PdfDocument {
     }
 
     private static void AddFormWidgetText(List<PdfTextEncodingDiagnostic> diagnostics, string? text, PdfCreateOptions options, string source, string location, int? tableRowIndex = null, int? tableColumnIndex = null, string? fieldName = null) {
-        if (string.IsNullOrEmpty(text)) {
+        if (string.IsNullOrEmpty(text) || AwaitsScriptFallbacks(options, text)) {
             return;
         }
 
@@ -616,7 +655,7 @@ public sealed partial class PdfDocument {
     }
 
     private static void AddPageText(List<PdfTextEncodingDiagnostic> diagnostics, HashSet<string> seenPageText, string? text, PdfCreateOptions options, PdfStandardFont font, string? fontFamily, string source, string location, int pageNumber) {
-        if (string.IsNullOrEmpty(text)) {
+        if (string.IsNullOrEmpty(text) || AwaitsScriptFallbacks(options, text)) {
             return;
         }
 
@@ -643,6 +682,7 @@ public sealed partial class PdfDocument {
     }
 
     private static void AddRuns(List<PdfTextEncodingDiagnostic> diagnostics, IEnumerable<PdfTextRun> runs, PdfCreateOptions options, PdfStandardFont defaultFont, string source, CanvasLocation location) {
+        if (AwaitsScriptFallbacks(options, runs)) return;
         if (options.HasDiagnosticsReport) {
             AddRunTextShapingDiagnostics(runs, options, defaultFont, source);
         }
@@ -673,6 +713,7 @@ public sealed partial class PdfDocument {
     }
 
     private static void AddRuns(List<PdfTextEncodingDiagnostic> diagnostics, IEnumerable<PdfTextRun> runs, PdfCreateOptions options, PdfStandardFont defaultFont, string source, string location, int? tableRowIndex = null, int? tableColumnIndex = null, int? pageNumber = null) {
+        if (AwaitsScriptFallbacks(options, runs)) return;
         if (options.HasDiagnosticsReport) {
             AddRunTextShapingDiagnostics(runs, options, defaultFont, source);
         }

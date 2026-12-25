@@ -81,7 +81,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         _loca = tables["loca"];
         _maxp = tables["maxp"];
         _name = tables.TryGetValue("name", out var name) ? name : -1;
-        _faceDescriptor = ReadFaceDescriptor(data, tables, tableLengths, FaceStyle);
+        _faceDescriptor = WithNamedBold(ReadFaceDescriptor(data, tables, tableLengths, FaceStyle));
         _validFormat4Subtables = OfficeOpenTypeCmap.CollectValidFormat4Subtables(
             _data,
             _cmap,

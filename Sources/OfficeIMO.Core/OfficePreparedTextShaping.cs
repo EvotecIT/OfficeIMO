@@ -81,6 +81,14 @@ internal sealed class OfficePreparedTextShaping {
     internal string Text { get; }
     internal OfficeTextShapingResult Result { get; }
 
+    /// <summary>Gets the bold and italic styles that painting adds because the selected face doesn't have them.</summary>
+    internal OfficeFontStyle SynthesizedStyle { get; private set; }
+
+    internal OfficePreparedTextShaping WithSynthesizedStyle(OfficeFontStyle requested, OfficeFontStyle face) {
+        SynthesizedStyle = requested & ~face & (OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+        return this;
+    }
+
     internal OfficeTrueTypeFont.ShapedTextRun? WithMetricFont(OfficeTrueTypeFont font) =>
         _trueTypeRun?.WithMetricFont(font);
 
@@ -110,6 +118,26 @@ internal sealed class OfficePreparedTextShaping {
                 cffBudget ?? _cffOperationBudget?.CreateExecutionScope() ?? new OfficeCffOperationBudget()))
             : OfficeFontContours.Mutable(((IOfficeBoundedFontProgram)Program).GetShapedTextContoursBounded(Text, Result, x, y, size,
                 maximumPointCount, cancellationToken));
+    }
+
+    /// <summary>Gets the glyph outlines on a baseline at zero, with any synthesized style applied.</summary>
+    internal List<List<OfficePoint>> GetStyledContours(double baselineOffset, double size, int maximumPointCount,
+        CancellationToken cancellationToken, OfficeCffOperationBudget? cffBudget = null) {
+        bool bold = (SynthesizedStyle & OfficeFontStyle.Bold) != 0;
+        List<List<OfficePoint>> contours = GetContours(0D, -baselineOffset, size,
+            bold ? Math.Max(1, maximumPointCount / 2) : maximumPointCount, cancellationToken, cffBudget);
+        if (SynthesizedStyle == OfficeFontStyle.Regular) return contours;
+        bool italic = (SynthesizedStyle & OfficeFontStyle.Italic) != 0;
+        var styled = new List<List<OfficePoint>>(bold ? contours.Count * 2 : contours.Count);
+        for (int copy = 0; copy < (bold ? 2 : 1); copy++) {
+            double offset = copy * OfficeSyntheticTextStyle.BoldOffset(size);
+            foreach (List<OfficePoint> contour in contours) {
+                cancellationToken.ThrowIfCancellationRequested();
+                styled.Add(contour.ConvertAll(point => new OfficePoint(
+                    point.X + offset + (italic ? OfficeSyntheticTextStyle.ItalicOffset(0D, point.Y) : 0D), point.Y)));
+            }
+        }
+        return styled;
     }
 
     /// <summary>Slices whole logical clusters without reshaping or dropping continuation glyphs.</summary>
@@ -152,6 +180,7 @@ internal sealed class OfficePreparedTextShaping {
             _cancellationToken, _cffOperationBudget);
         // A sign change switches before/after-glyph pen movement, which cannot be repaired by translation.
         if (candidate._negativeAdvance != _negativeAdvance) return false;
+        candidate.SynthesizedStyle = SynthesizedStyle;
         slice = candidate;
         return true;
     }
