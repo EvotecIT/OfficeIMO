@@ -296,6 +296,11 @@ EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
         Format = EmailStoreNativeDirectoryFormat.Emlx,
         Selection = { MaxItems = 50_000 }
     });
+
+Console.WriteLine($"MSG: {files.SucceededCount} written, {files.FailedCount} failed");
+Console.WriteLine($"mbox: {mailbox.SucceededCount} written, {mailbox.FailedCount} failed");
+Console.WriteLine($"Maildir: {maildir.SucceededCount} written, {maildir.FailedCount} failed");
+Console.WriteLine($"Apple Mail: {appleMail.SucceededCount} written, {appleMail.FailedCount} failed");
 ```
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
@@ -330,6 +335,7 @@ writer.AddItem(inbox, EmailDocument.Create()
     .MessageClass("IPM.Note"));
 
 EmailStorePstWriteReport report = writer.Complete();
+Console.WriteLine($"{report.ItemCount} items written, loss reported: {report.HasLoss}");
 ```
 
 The writer owns Unicode NDB allocation and indexes, Heap-on-Node property and table contexts, folders, ordinary
@@ -478,6 +484,7 @@ EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
         CheckpointIntervalItems = 1_000,
         PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState
     });
+Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped, loss reported: {report.HasLoss}");
 ```
 
 The same API accepts every format supported by `EmailStoreSession`. Search-folder results can be copied as static
@@ -559,6 +566,7 @@ using OfficeIMO.Email.Store;
 var resume = new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = true };
 EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", resume);
 EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration("ImportedMail");
+Console.WriteLine($"Published: {migration.IsCommitted}, verified: {verification.IsSuccessful}");
 ```
 
 Resume checks the entire persisted PST fingerprint and the committed output before trimming any uncommitted tail.
@@ -595,6 +603,7 @@ EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
         Deduplicate = true,
         MaxRetries = 2
     });
+Console.WriteLine($"{report.WrittenItems} written, {report.DuplicateItems} duplicates, {report.SkippedItems} skipped, loss reported: {report.HasLoss}");
 ```
 
 Folder modes preserve isolated source roots, merge equal folder paths, or flatten items. Deduplication uses a
@@ -652,6 +661,7 @@ using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
 EmailStorePstCompactionPlan compact = session.PlanPstCompaction("archive.compact.pst");
 if (compact.IsExecutable) {
     EmailStorePstCompactionReport report = session.CompactToPst("archive.compact.pst");
+    Console.WriteLine($"Verified: {report.IsVerified}, {report.ReductionBytes} bytes smaller");
 }
 
 EmailStorePstSplitPlan split = session.PlanPstSplit(
@@ -659,6 +669,7 @@ EmailStorePstSplitPlan split = session.PlanPstSplit(
     new EmailStorePstSplitOptions { MaxEstimatedBytesPerPart = 10L * 1024 * 1024 * 1024 });
 if (split.IsExecutable) {
     EmailStorePstSplitReport report = session.ExecutePstSplit(split);
+    Console.WriteLine($"{report.Parts.Count} parts, successful: {report.IsSuccessful}");
 }
 ```
 

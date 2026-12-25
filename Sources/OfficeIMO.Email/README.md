@@ -166,7 +166,7 @@ EmailStoreExportReport export = mailbox.SaveAsMessages("exported-mail");
 Console.WriteLine($"{export.SucceededCount} exported, {export.FailedCount} failed");
 
 EmailStorePstConversionReport converted = mailbox.SaveAsPst("converted.pst");
-Console.WriteLine($"{converted.ConvertedItems} messages in converted.pst");
+Console.WriteLine($"{converted.ConvertedItems} items converted, {converted.SkippedItems} skipped");
 ```
 
 ### Create a message
@@ -297,8 +297,10 @@ The result is a hash and provenance manifest. Each entry keeps its original file
 indexes, committed path, byte count, and diagnostics. By default, file names start with an index and a hash, so they are the
 same on every run and an existing file makes that entry fail. `UseOriginalNames` keeps the names from the message: characters
 that Windows, macOS or Linux does not allow become an underscore, and a name that is taken gets a number, as in
-`report (2).pdf`. Existing files are never overwritten either way. Embedded messages are exported as EML through
-the regular writer, so their conversion and signature policies still apply. Linked attachment paths are
+`report (2).pdf`. Names that differ only in case count as the same name on every system, so the folder can be copied to
+Windows or macOS. Existing files are never overwritten either way. An attached message
+is saved as EML with its original bytes, so its signatures stay valid. One that was edited, has a Bcc field or comes from an
+Outlook file goes through the regular writer, with its conversion and signature policies. Linked attachment paths are
 never opened, hidden attachments are excluded by default, and inline attachments can be excluded explicitly.
 The defaults visit at most 1,000 entries, allow 64 MiB per file and 256 MiB per operation, and permit four
 levels of nested attachment traversal when enabled. A rejected streaming payload may consume one sentinel
@@ -335,6 +337,7 @@ MAPI metadata, and the original Message-ID are not inherited, and a reply has no
   `EMAIL_COMPOSITION_ATTACHMENT_OMITTED` diagnostic. The signature of a signed message is left out too, because it doesn't
   apply to the forward.
 - The content is shared with the original, so save the forward before you dispose the original.
+- An attached message keeps its original bytes, so its signatures stay valid.
 - Appointment, contact and task fields of an Outlook item are not copied. Export them with `EmailPortableContentExport`.
 
 These builders quote the plain-text alternative, with a 256 KiB character limit and Unicode-safe truncation.
@@ -707,16 +710,25 @@ For a large mailbox, enumerate or write one entry at a time:
 ```csharp
 using OfficeIMO.Email;
 
-var reader = new EmailMailboxReader();
-
 // Copies the messages with attachments. Each one is read, written and released before the next.
+// Keeping the raw source copies them byte for byte, so signatures stay valid.
+var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
+    MessageOptions = new EmailLoadOptions { PreserveRawSource = true }
+});
+var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
+    MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
+});
 IEnumerable<EmailMailboxEntry> selected = reader.ReadEntries("archive.mbox")
     .Select(item => item.Entry)
     .Where(entry => entry.Document.Attachments.Count > 0);
 
 using Stream destination = File.Create("export.mbox");
-new EmailMailboxWriter().WriteEntries(selected, destination);
+EmailSaveReport report = writer.WriteEntries(selected, destination);
+report.ThrowIfLoss();
 ```
+
+`WriteEntries` doesn't throw when a message cannot be written without loss: it stops, leaves the file empty and says why in its
+report. `ThrowIfLoss` turns that into an exception.
 
 `ReadEntries` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
 `WriteEntries` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
@@ -1376,6 +1388,7 @@ using OfficeIMO.Email.Store;
 
 EmailStoreMailboxConversionReport zimbra = EmailStoreConverter.ConvertMailbox(
     "archive.pst", "mailbox.tgz", EmailStoreMailboxFormat.ZimbraTgz);
+Console.WriteLine($"{zimbra.SucceededCount} written, {zimbra.FailedCount} failed, loss reported: {zimbra.HasLoss}");
 ```
 
 It holds messages as EML, contacts as vCard, and appointments and tasks as iCalendar files in folder paths, without `.meta`
@@ -1541,6 +1554,7 @@ foreach (EmailStoreSalvageEntry entry in report.Entries) {
 }
 
 EmailStoreSalvageReport archive = reader.SaveRecoverableItemsAsDirectory("Outlook.olm", "Recovered OLM");
+Console.WriteLine($"{archive.RecoveredCount} recovered, {archive.PartialCount} in part, {archive.NotRecoveredCount} not");
 ```
 
 DBX recovery scans for message records and fragments instead of trusting the active index, so it still finds
