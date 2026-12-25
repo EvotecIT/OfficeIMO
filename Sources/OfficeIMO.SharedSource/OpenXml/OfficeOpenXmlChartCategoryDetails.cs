@@ -6,7 +6,8 @@ namespace OfficeIMO.OpenXml.Internal;
 
 /// <summary>Reads date axes, nested categories and data tables of charts.</summary>
 internal static class OfficeOpenXmlChartCategoryDetails {
-    private const int MaximumDates = 10000;
+    // The largest budget of the chart readers, which refuse longer caches on their own.
+    private const int MaximumDates = 1_000_000;
 
     internal static OfficeChartPlotDetails WithCategories(OfficeChartPlotDetails details, OfficeXmlNode plot, OfficeXmlNode scheme) {
         OfficeXmlNode axis = PrimaryCategoryAxis(plot);
@@ -103,10 +104,11 @@ internal static class OfficeOpenXmlChartCategoryDetails {
         if (OfficeOpenXmlChartPlotDetails.HasUnsupportedLineFormatting(properties, scheme))
             OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the fill, line or effect that cannot be reproduced.");
         OfficeChartPointStyle? line = OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme);
+        OfficeOpenXmlChartTextReader.NativeText text = default;
         try {
-            OfficeOpenXmlChartTextReader.QualifyTextLayout(table.Child(NsC, "txPr"), ignoreListStyle: true);
+            text = OfficeOpenXmlChartTextReader.ReadTableText(table, scheme);
         } catch (NotSupportedException) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
-            OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the text layout that cannot be reproduced.");
+            OfficeOpenXmlChartFidelityScope.Record("The data table is drawn without the text formatting that cannot be reproduced.");
         }
         // Office takes the font from the paragraph and ignores a list style.
         OfficeXmlNode run = table.Child(NsC, "txPr").Child(NsA, "p").Child(NsA, "pPr").Child(NsA, "defRPr");
@@ -120,7 +122,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
             TextColor = OfficeOpenXmlThemeColorResolver.ResolveColor(run.Child(NsA, "solidFill"), scheme),
             FontSize = run.IntAttr("sz") is int size && size >= 100 && size <= 400000 ? size / 100D : null,
             FontFamily = family == null || family.StartsWith("+", StringComparison.Ordinal) ? null : family,
-            FontStyle = run.Attribute("b") == null && run.Attribute("i") == null ? null : style
+            FontStyle = text.Style ?? (run.Attribute("b") == null && run.Attribute("i") == null ? null : style)
         };
 
         bool IsOn(string name) => table.Child(NsC, name) is { IsNone: false } option && option.BoolVal() != false;

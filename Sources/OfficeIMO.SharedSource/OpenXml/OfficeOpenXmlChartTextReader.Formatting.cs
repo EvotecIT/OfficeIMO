@@ -129,8 +129,17 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         return selected ?? default;
     }
 
-    internal static void QualifyTextLayout(OfficeXmlNode text, bool allowMultiline = false, bool ignoreListStyle = false) {
-        if (text.IsNone) return;
+    /// <summary>Reads the text of a data table, for which Office uses the first paragraph and ignores the list style.</summary>
+    internal static NativeText ReadTableText(OfficeXmlNode table, OfficeXmlNode scheme) {
+        OfficeXmlNode text = table.Child(NsC, "txPr");
+        if (text.IsNone) return default;
+        QualifyTextLayout(text, ignoreListStyle: true);
+        IOfficeChartPart? chartPart = ChartPartOf(table.Parent.Parent);
+        return ApplyNativeText(default, text.Child(NsA, "p").Child(NsA, "pPr").Child(NsA, "defRPr"), scheme,
+            chartPart != null ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart) : default);
+    }
+
+    private static void QualifyTextLayout(OfficeXmlNode text, bool allowMultiline = false, bool ignoreListStyle = false) {
         if (!allowMultiline && text.Is(NsC, "rich") && (text.Children(NsA, "p").Count > 1 || !text.FirstDescendant(NsA, "br").IsNone))
             throw new NotSupportedException("Multiline native chart text cannot be projected.");
         OfficeXmlNode body = text.Child(NsA, "bodyPr");

@@ -2,6 +2,7 @@ using System.Text;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
@@ -69,6 +70,33 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.Contains(expected, svg, StringComparison.Ordinal);
         if (unexpected != null) Assert.DoesNotContain(unexpected, svg, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    // Days in a row agree with the ordinary axis beside the date axis, however many there are.
+    [Fact]
+    public void LongDateAxesBesideAnOrdinaryAxisAreDrawn() {
+        const int count = 10_001;
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "CategoryAxes", "axis-limits.pptx"));
+        PowerPointChart chart = document.Slides[52].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.PlotArea plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            foreach (C.NumberingCache cache in plot.Descendants<C.NumberingCache>()) {
+                bool dates = cache.Ancestors<C.CategoryAxisData>().Any();
+                cache.RemoveAllChildren<C.NumericPoint>();
+                cache.PointCount!.Val = count;
+                cache.Append(Enumerable.Range(0, count).Select(index => new C.NumericPoint(new C.NumericValue((dates ? 30000 + index : index % 9 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))) { Index = (uint)index }));
+            }
+            C.DateAxis axis = plot.GetFirstChild<C.DateAxis>()!;
+            plot.InsertAfter(new C.CategoryAxis(new C.AxisId { Val = 6001 }, new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }), new C.Delete { Val = true },
+                new C.AxisPosition { Val = C.AxisPositionValues.Bottom }, new C.CrossingAxis { Val = 5002 }), axis);
+        });
+
+        OfficeImageExportResult image = chart.ToImage(new OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
+            ChartRendering = new OfficeChartRenderOptions { Fidelity = OfficeChartFidelity.BestEffort }
+        });
+
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Message.Contains("secondary one places them differently"));
     }
 
     private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,

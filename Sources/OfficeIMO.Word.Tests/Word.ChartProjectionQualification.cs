@@ -406,6 +406,7 @@ public sealed class WordChartProjectionQualificationTests {
     [InlineData("titleBreak")]
     [InlineData("dataTableEffect")]
     [InlineData("dataTableRotation")]
+    [InlineData("dataTableSuperscript")]
     [InlineData("radialHierarchy")]
     [InlineData("secondaryCategory")]
     [InlineData("labelOffset")]
@@ -461,6 +462,8 @@ public sealed class WordChartProjectionQualificationTests {
             else if (feature == "titleBreak") native.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!.Descendants<A.Paragraph>().Single().Append(new A.Break(), new A.Run(new A.Text("2026")));
             else if (feature == "dataTableEffect") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.ChartShapeProperties(new A.EffectList(new A.Glow(new A.RgbColorModelHex { Val = "FF0000" }) { Radius = 63500L }))), true);
             else if (feature == "dataTableRotation") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.TextProperties(new A.BodyProperties { Rotation = -5400000 }, new A.ListStyle(), new A.Paragraph())), true);
+            else if (feature == "dataTableSuperscript") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { Baseline = 30000 })))), true);
             else if (feature == "radialHierarchy") series.GetFirstChild<C.CategoryAxisData>()!.InnerXml = "<c:multiLvlStrRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:multiLvlStrCache><c:ptCount val=\"2\"/>" +
                 "<c:lvl><c:pt idx=\"0\"><c:v>A</c:v></c:pt><c:pt idx=\"1\"><c:v>B</c:v></c:pt></c:lvl><c:lvl><c:pt idx=\"0\"><c:v>Both</c:v></c:pt></c:lvl></c:multiLvlStrCache></c:multiLvlStrRef>";
             else if (feature == "secondaryCategory") plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).GetFirstChild<C.Delete>()!.Val = false;
