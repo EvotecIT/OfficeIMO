@@ -233,5 +233,11 @@ public sealed class BrowserHistoryTests {
         using (var engine = new SqliteEngine(path)) engine.Run("DELETE FROM moz_bookmarks WHERE id=7");
         Assert.Contains("Plan it again", Assert.ThrowsAny<Exception>(() => late.Apply()).Message);
         Assert.False(File.Exists(folder.At("late.html")));
+
+        // Without a readable database and backup everything is in the file, and the plan says what that means.
+        File.WriteAllText(path, new string('x', 5000));
+        BrowserRestorePlan blind = profile.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("blind.html") });
+        Assert.Contains(blind.Diagnostics, diagnostic => diagnostic.Message.Contains("can end up twice"));
+        Assert.Equal(2, BrowserBookmarks.Load(blind.Apply().OutputPath!).GetBookmarks().Count);
     }
 }

@@ -73,8 +73,8 @@ internal abstract class BookmarkStore {
         BrowserBookmarks additions = BrowserBookmarks.Create();
         additions.Chromium = source.Chromium;
         BrowserBookmarkChanges changes = known is { IsCurrent: true } ? additions.Merge(source, known.Bookmarks.GetBookmarks()) : additions.ReplaceWith(source);
-        if (known is { IsCurrent: false }) {
-            var older = new HashSet<string>(known.Bookmarks.GetBookmarks().Select(static bookmark => BookmarkText.ComparisonKey(bookmark.Url)), StringComparer.Ordinal);
+        if (options.Mode == BrowserRestoreMode.Merge && known is not { IsCurrent: true }) {
+            var older = new HashSet<string>((known?.Bookmarks.GetBookmarks() ?? Array.Empty<BrowserBookmark>()).Select(static bookmark => BookmarkText.ComparisonKey(bookmark.Url)), StringComparer.Ordinal);
             int both = source.GetBookmarks().Count(bookmark => older.Contains(BookmarkText.ComparisonKey(bookmark.Url)));
             diagnostics.Add(BookmarkFindings.Diagnostic("What the browser has now can't be read, so the file holds all bookmarks and those it already has can end up twice."
                 + (both == 0 ? string.Empty : $" An older copy in the profile has {both.ToString(CultureInfo.InvariantCulture)} of them."), OfficeConversionLossKind.None));
