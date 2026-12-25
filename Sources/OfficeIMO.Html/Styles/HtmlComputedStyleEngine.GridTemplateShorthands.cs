@@ -104,21 +104,21 @@ public static partial class HtmlComputedStyleEngine {
     private static string[]? ReadGridAutoFlow(string value) {
         IReadOnlyList<string> parts = HtmlRenderCssValues.SplitTopLevel(value, '/');
         if (parts.Count != 2) return null;
-        if (TryReadAutoFlow(parts[0], "grid-auto-rows", out string rowSizes, out string dense)) {
+        if (TryReadAutoFlow(parts[0], out string rowSizes, out string dense)) {
             string columns = parts[1].Trim();
             return IsGridTemplateSyntax("grid-template-columns", columns)
                 ? new[] { "none", columns, "none", rowSizes, "auto", "row" + dense } : null;
         }
         string rows = parts[0].Trim();
-        return TryReadAutoFlow(parts[1], "grid-auto-columns", out string columnSizes, out dense) && IsGridTemplateSyntax("grid-template-rows", rows)
+        return TryReadAutoFlow(parts[1], out string columnSizes, out dense) && IsGridTemplateSyntax("grid-template-rows", rows)
             ? new[] { rows, "none", "none", "auto", columnSizes, "column" + dense } : null;
 
-        static bool TryReadAutoFlow(string part, string property, out string sizes, out string dense) {
+        static bool TryReadAutoFlow(string part, out string sizes, out string dense) {
             List<string> tokens = HtmlRenderCssValues.SplitWhitespace(part).ToList();
             bool flows = Remove("auto-flow");
             dense = Remove("dense") ? " dense" : string.Empty;
             sizes = tokens.Count == 0 ? "auto" : string.Join(" ", tokens);
-            return flows && (tokens.Count == 0 || IsSupportedDeclarationValue(property, sizes));
+            return flows && (tokens.Count == 0 || IsGridAutoTrackSyntax(sizes));
 
             // The two keywords come first, in any order.
             bool Remove(string keyword) {
@@ -132,6 +132,19 @@ public static partial class HtmlComputedStyleEngine {
 
     private static bool IsInsetSyntax(string value) {
         IReadOnlyList<string> sides = HtmlRenderCssValues.SplitWhitespace(value);
-        return sides.Count is >= 1 and <= 4 && sides.All(side => IsSupportedDeclarationValue("top", side) && !IsCssWideKeyword(side));
+        return sides.Count is >= 1 and <= 4 && sides.All(IsInsetSideSyntax);
     }
+
+    private static bool IsInsetSideSyntax(string value) {
+        string trimmed = value.Trim();
+        return string.Equals(trimmed, "auto", StringComparison.OrdinalIgnoreCase)
+            || HtmlRenderCssValues.HasExplicitLengthSyntax(trimmed, allowPercentage: true, allowUnitlessZero: true)
+            && TryValidateCssLength(trimmed, out _);
+    }
+
+    // Automatic tracks take the sizes of a template, but no line names, repetition or keywords for the whole list.
+    private static bool IsGridAutoTrackSyntax(string value) =>
+        value.IndexOf('[') < 0 && value.IndexOf("repeat(", StringComparison.OrdinalIgnoreCase) < 0
+        && !IsKnownKeyword(value.Trim().ToLowerInvariant(), "none") && !value.TrimStart().StartsWith("subgrid", StringComparison.OrdinalIgnoreCase)
+        && IsGridTemplateSyntax("grid-template-rows", value);
 }

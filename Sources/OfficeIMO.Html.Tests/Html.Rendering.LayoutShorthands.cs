@@ -18,6 +18,8 @@ public partial class HtmlRenderingTests {
     [InlineData("grid-template:20px / 1fr 1fr;grid-template-columns:100px 200px", "0,0 100,0 0,20 100,20")]
     [InlineData("grid-auto-rows:50px;grid-auto-flow:column;grid:20px / 1fr 1fr", "0,0 200,0 0,20 200,20")]
     [InlineData("grid-template-columns:1fr 1fr;grid-template:40px 20px", "0,0 200,0 0,10 200,10")]
+    [InlineData("grid-template-columns:100px 200px;grid:auto-flow bogus / 1fr", "0,0 100,0 0,10 100,10")]
+    [InlineData("grid-template-columns:100px 200px;grid-auto-rows:minmax(30px,auto) calc(10px + 10px);grid-auto-rows:none", "0,0 100,0 0,30 100,30")]
     [InlineData("grid-template-columns:100px 100px;gap:5px;grid-gap:10px 20px;grid-column-gap:30px", "0,0 130,0 0,20 130,20")]
     public void HtmlGrid_ReadsTemplateAndGapShorthands(string style, string expected) =>
         Assert.Equal(expected, LayoutShorthandPositions("<main style='display:grid;width:400px;" + style + "'><p>A</p><p>B</p><p>C</p><p>D</p></main>"));
@@ -32,6 +34,8 @@ public partial class HtmlRenderingTests {
     [InlineData("--i:12px;inset:var(--i) auto auto var(--i)", "12,12")]
     [InlineData("top:5px;inset:20px auto auto 0;left:50px", "50,20")]
     [InlineData("inset:auto auto 0 30px", "30,90")]
+    [InlineData("left:20px;left:bogus;top:calc(10% + 5px);top:5;inset:1px 2px bogus", "20,15")]
+    [InlineData("left:-3px;top:-0.5em;left:20", "-3,-5")]
     public void HtmlPositioning_ReadsInsetWithAutomaticSides(string style, string expected) =>
         Assert.Equal(expected, LayoutShorthandPositions("<main style='position:relative;height:100px'><p style='position:absolute;" + style + "'>A</p></main>"));
 
