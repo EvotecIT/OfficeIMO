@@ -130,6 +130,25 @@ public sealed class HtmlVariableFontWeightTests {
         Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor.Weight == 600);
     }
 
+    [Fact]
+    public void FartherRuleSuppliesACharacterTheNearestRuleLacks() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(new[] { "font-weight:400 600", "font-weight:700 900" },
+            "<p style='font-weight:620'>N</p>", "AdobeVFPrototype-Subset.otf", "RobotoFlex.ttf"));
+        Assert.True(rendered.Fonts.TryResolveFaceForText("N", "Variable", out OfficeFontFace? face, new OfficeFontFaceDescriptor(620)));
+        Assert.Equal(700, face!.Descriptor.Weight);
+    }
+
+    [Fact]
+    public void CallerFontWinsOverAWeightPreparedForAContainerQuery() {
+        var options = new HtmlRenderOptions();
+        options.Fonts.Add("Variable", ReadFont("SourceSansPro-Regular.otf"));
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(new[] { "font-weight:400", "font-weight:100 900;unicode-range:U+0041" },
+            "<style>p{font-weight:300}.row{display:flex}.box{flex:0 0 200px;container-type:inline-size}"
+            + "@container (max-width:250px){p{font-weight:400}}</style><div class='row'><div class='box'><p>A</p></div></div>"), options);
+        Assert.True(rendered.Fonts.TryResolveFaceForText("A", "Variable", out OfficeFontFace? face));
+        Assert.Equal(ReadFont("SourceSansPro-Regular.otf"), face!.Bytes);
+    }
+
     [Theory]
     [InlineData(256, false)]
     [InlineData(257, true)]

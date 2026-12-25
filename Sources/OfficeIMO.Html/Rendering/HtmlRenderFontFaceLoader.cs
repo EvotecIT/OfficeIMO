@@ -99,7 +99,7 @@ internal sealed class HtmlRenderFontFaceLoader {
     // earlier one, and a caller-supplied face, which has no rule, wins over both.
     private void Merge(OfficeFontFace face, int order) {
         int position = 0;
-        bool replace = false;
+        bool replace = false, beforeCaller = true;
         for (int index = 0; index < _fonts!.Faces.Count; index++) {
             OfficeFontFace existing = _fonts.Faces[index];
             bool hasRule = _usage!.TryGetDefinitionOrder(existing, out int existingOrder);
@@ -111,7 +111,9 @@ internal sealed class HtmlRenderFontFaceLoader {
                 replace = true;
                 break;
             }
-            if (hasRule && existingOrder <= order) position = index + 1;
+            // A caller-supplied face can take the place of an earlier rule's face, so it can sit between the rules.
+            if (!hasRule && string.Equals(existing.FamilyName, face.FamilyName, StringComparison.OrdinalIgnoreCase)) beforeCaller = false;
+            if (hasRule && beforeCaller && existingOrder <= order) position = index + 1;
         }
         _fonts.InsertFace(position, face, replace);
         _usage!.RegisterAvailable(_fonts, face.FamilyName, face.Descriptor, face.UnicodeRanges, order, Array.Empty<int>());
