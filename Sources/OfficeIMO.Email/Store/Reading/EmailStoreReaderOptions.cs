@@ -57,7 +57,11 @@ public sealed class EmailStoreReaderOptions {
     public int MaxCachedBTreePages { get; set; } = 512;
     /// <summary>Maximum folders materialized.</summary>
     public int MaxFolderCount { get; set; } = 100_000;
-    /// <summary>Maximum items materialized.</summary>
+    /// <summary>
+    /// Maximum items kept in memory together. Every format but PST and OST lists its items when it opens, so a store with
+    /// more does not open. A PST or OST has an index of its own and is read item by item, so the limit applies to
+    /// <see cref="EmailStoreSession.ReadAll"/> only, and one with more items can still be searched and exported.
+    /// </summary>
     public int MaxItemCount { get; set; } = 1_000_000;
     /// <summary>Maximum MAPI properties decoded per item.</summary>
     public int MaxPropertiesPerItem { get; set; } = 16_384;

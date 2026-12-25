@@ -389,7 +389,7 @@ public sealed partial class DbxStoreReaderTests {
         Assert.DoesNotContain(chunks, chunk => chunk.Text.Contains("Archived receipt", StringComparison.Ordinal));
     }
 
-    private static byte[] CreateDatabase() {
+    internal static byte[] CreateDatabase() {
         var bytes = new byte[0x4000];
         byte[] headerSignature = {
             0xcf, 0xad, 0x12, 0xfe, 0xc5, 0xfd, 0x74, 0x6f, 0x66, 0xe3, 0xd1, 0x11,

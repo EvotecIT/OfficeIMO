@@ -12,7 +12,7 @@ public sealed partial class EmailStoreSession {
         VerifyStagedPst(writeReport, mappings,
             options.VerificationOptions ?? CreatePrivateVerificationOptions(options.MaxNestedMessageDepth),
             options.MaxVerificationIssues, diagnostics, cancellationToken,
-            (mapping, readOptions, token) => ReadItem(mapping.Source, readOptions, token), manifestStagingPath,
+            (mapping, readOptions, token) => ReadStreamedItem(mapping.Source, readOptions, token), manifestStagingPath,
             expectedFolderRoles, new[] { _options });
 
     /// <summary>
