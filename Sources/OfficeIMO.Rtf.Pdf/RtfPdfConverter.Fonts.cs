@@ -177,8 +177,11 @@ internal static partial class RtfPdfConverter {
         }
 
         if (document.Sections.Count > 0) {
+            RtfSection pageSection = document.Sections[0];
             foreach (RtfSection section in document.Sections) {
-                CollectReferencedFontIds(document, section.Blocks, options, fontIds, text, numbering, referencedNotes);
+                if (StartsNewPdfPage(section.BreakKind)) pageSection = section;
+                CollectReferencedFontIds(document, section.Blocks, options, fontIds, text, numbering, referencedNotes,
+                    inColumns: IsLaidOutInColumns(section, pageSection));
             }
         } else {
             CollectReferencedFontIds(document, document.Blocks, options, fontIds, text, numbering, referencedNotes);
@@ -245,11 +248,20 @@ internal static partial class RtfPdfConverter {
 
         requiredText = string.Join("\n", text);
         return fontIds;
+
+        // A continuous section keeps the page of the section before it.
+        bool IsLaidOutInColumns(RtfSection section, RtfSection pageSection) {
+            if (GetColumnCount(section) <= 1) return false;
+            PdfCore.PdfCreateOptions page = pdfOptions.Clone();
+            ApplyPageSetup(document, document.PageSetup, page);
+            ApplyPageSetup(document, document.GetPageSetup(pageSection), page);
+            return CreateColumns(document, section, GetColumnCount(section), page) != null;
+        }
     }
 
     private static void CollectReferencedFontIds(RtfDocument document, IEnumerable<IRtfBlock> blocks,
         RtfPdfExportOptions options, HashSet<int> fontIds, List<string> text,
-        RtfListNumbering numbering, ISet<RtfNote>? referencedNotes = null, bool inTableCell = false) {
+        RtfListNumbering numbering, ISet<RtfNote>? referencedNotes = null, bool inTableCell = false, bool inColumns = false) {
         foreach (IRtfBlock block in blocks) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (block is RtfParagraph paragraph) {
@@ -261,14 +273,14 @@ internal static partial class RtfPdfConverter {
                     CollectFlattenedTableText(table, text);
                 }
                 RtfTableGrid grid = RtfTableGrid.Create(table);
-                bool[] blockRows = FindBlockRows(document, table, grid, inColumns: false, options);
+                bool[] blockRows = FindBlockRows(document, table, grid, inColumns, options);
                 for (int row = 0; row < grid.Rows.Count; row++) {
                     foreach (RtfTableGridCell cell in grid.Rows[row]) {
                         if (cell.IsCovered) continue;
                         // A nested table that becomes text uses none of its own fonts.
                         foreach (RtfTable nested in cell.Source.Blocks.OfType<RtfTable>().Where(_ => !blockRows[row])) CollectFlattenedTableText(nested, text);
                         CollectReferencedFontIds(document, blockRows[row] ? cell.Source.Blocks : cell.Source.Paragraphs, options, fontIds, text, numbering, referencedNotes,
-                            inTableCell: true);
+                            inTableCell: true, inColumns: inColumns);
                     }
                 }
             } else if (!inTableCell && block is RtfObject rtfObject) {

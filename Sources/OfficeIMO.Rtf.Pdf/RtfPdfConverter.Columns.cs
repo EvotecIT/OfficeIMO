@@ -47,32 +47,18 @@ internal static partial class RtfPdfConverter {
         IEnumerable<IRtfBlock> blocks = section.Blocks.Count == 0
             ? new[] { state.CreateImplicitBodyParagraph(document) }
             : section.Blocks;
-        int count = section.ColumnCount ?? Math.Max(1, section.Columns.Count);
+        int count = GetColumnCount(section);
         if (count <= 1) {
             RenderBlocks(document, blocks, pdf, options, state, GetBlockAcrossContinuousBreak(document, sectionIndex, -1, state),
                 GetBlockAcrossContinuousBreak(document, sectionIndex, 1, state));
             return;
         }
-        IReadOnlyList<PdfCore.PdfFlowColumn>? definitions = GetColumnDefinitions(section, count);
-        // Columns wider than the page area cannot be laid out side by side.
-        double pageWidth = pageOptions.PageSetup.Size.Width.ToPoints() - pageOptions.PageSetup.Margins.Left.ToPoints() - pageOptions.PageSetup.Margins.Right.ToPoints();
-        double usedWidth = definitions == null ? RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720) * (count - 1)
-            : section.Columns.Take(count).Select((column, index) => column.WidthTwips!.Value + (index + 1 < count ? column.SpaceAfterTwips ?? 0 : 0)).Sum(RtfPdfMapping.TwipsToPoints);
-        bool fits = definitions == null ? usedWidth < pageWidth - 1D : usedWidth <= pageWidth + 0.001D;
-        if (section.Columns.Count > 0 && definitions == null || !fits || count > 12 || section.ColumnSpaceTwips < 0) {
+        if (CreateColumns(document, section, count, pageOptions) is not { } columns) {
             AddConversionWarning(options, "SectionColumnsFlattened", "Section/Columns",
                 "RTF section columns without usable widths or wider than the page were flattened to ordinary flow.", RtfConversionAction.Flattened);
             RenderBlocks(document, blocks, pdf, options, state);
             return;
         }
-        var columns = new PdfCore.PdfMultiColumnOptions {
-            ColumnCount = count,
-            Gap = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720)),
-            RightToLeft = (section.Direction ?? document.Settings.Direction) == RtfTextDirection.RightToLeft,
-            SeparatorColor = section.ColumnSeparator ? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0, 0, 0) : null,
-            SeparatorWidth = global::OfficeIMO.OfficeLength.Points(section.ColumnSeparator ? 0.5 : 0)
-        };
-        if (definitions != null) columns.ColumnDefinitions = definitions;
         pdf.Columns(_ => {
             state.InColumns = true;
             try {
@@ -83,12 +69,35 @@ internal static partial class RtfPdfConverter {
         }, columns);
     }
 
+    private static int GetColumnCount(RtfSection section) => section.ColumnCount ?? Math.Max(1, section.Columns.Count);
+
+    /// <summary>The columns a section is laid out in, or null when it has one or its columns have no usable widths or exceed the page.</summary>
+    private static PdfCore.PdfMultiColumnOptions? CreateColumns(RtfDocument document, RtfSection section, int count, PdfCore.PdfCreateOptions pageOptions) {
+        if (count <= 1) return null;
+        IReadOnlyList<PdfCore.PdfFlowColumn>? definitions = GetColumnDefinitions(section, count);
+        // Columns wider than the page area cannot be laid out side by side.
+        double pageWidth = pageOptions.PageSetup.Size.Width.ToPoints() - pageOptions.PageSetup.Margins.Left.ToPoints() - pageOptions.PageSetup.Margins.Right.ToPoints();
+        double usedWidth = definitions == null ? RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720) * (count - 1)
+            : section.Columns.Take(count).Select((column, index) => column.WidthTwips!.Value + (index + 1 < count ? column.SpaceAfterTwips ?? 0 : 0)).Sum(RtfPdfMapping.TwipsToPoints);
+        bool fits = definitions == null ? usedWidth < pageWidth - 1D : usedWidth <= pageWidth + 0.001D;
+        if (section.Columns.Count > 0 && definitions == null || !fits || count > 12 || section.ColumnSpaceTwips < 0) return null;
+        var columns = new PdfCore.PdfMultiColumnOptions {
+            ColumnCount = count,
+            Gap = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(section.ColumnSpaceTwips ?? 720)),
+            RightToLeft = (section.Direction ?? document.Settings.Direction) == RtfTextDirection.RightToLeft,
+            SeparatorColor = section.ColumnSeparator ? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0, 0, 0) : null,
+            SeparatorWidth = global::OfficeIMO.OfficeLength.Points(section.ColumnSeparator ? 0.5 : 0)
+        };
+        if (definitions != null) columns.ColumnDefinitions = definitions;
+        return columns;
+    }
+
     /// <summary>The neighbouring block in the section before or after, when both sections share one flow.</summary>
     private static IRtfBlock? GetBlockAcrossContinuousBreak(RtfDocument document, int sectionIndex, int step, PdfRenderState state) {
         int other = sectionIndex + step;
         if (other < 0 || other >= document.Sections.Count || StartsNewPdfPage(document.Sections[Math.Max(sectionIndex, other)].BreakKind)) return null;
         RtfSection section = document.Sections[other];
-        if ((section.ColumnCount ?? Math.Max(1, section.Columns.Count)) > 1) return null;
+        if (GetColumnCount(section) > 1) return null;
         // An empty section shows the empty paragraph that ends it, formatted like the paragraph before it.
         if (section.Blocks.Count == 0) return step < 0 ? state.PreviousBodyParagraph
             : state.CreateImplicitBodyParagraph(document, document.Sections[sectionIndex].Blocks.OfType<RtfParagraph>().LastOrDefault());

@@ -235,6 +235,22 @@ public sealed class RtfPdfFontAdmissionTests {
         Assert.Equal(before, document.ToBytes());
     }
 
+    [Theory]
+    [InlineData(@"\cols2", false)]
+    [InlineData(@"\cols1", true)]
+    [InlineData(@"\cols2\colsx20000", true)]
+    public void ANestedTableAdmitsItsFontOnlyWhereItIsLaidOut(string columns, bool admitted) {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\deff0{\fonttbl{\f0 Helvetica;}{\f1 " + ExcludedFamily + @";}}\sectd\sbknone One\par\sect\sectd\sbknone" + columns +
+            @"\trowd\cellx3000\pard\intbl\itap2\f1 Inner\nestcell{\*\nesttableprops\trowd\cellx2000\nestrow}\pard\intbl\itap1\f0\cell\row\pard\par}");
+
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
+
+        Assert.Contains("Inner", PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Equal(!admitted, result.Warnings.Any(warning => warning.Code == "NestedTableFlattened"));
+        Assert.Equal(admitted, result.Warnings.Any(warning => warning.Code == "FontFamilySubstituted"
+            && warning.Details.TryGetValue("fontFamily", out string? family) && family == ExcludedFamily));
+    }
+
     private static RtfPdfExportOptions Options() => new RtfPdfExportOptions {
         PdfOptions = new PdfCore.PdfCreateOptions { DefaultFont = PdfCore.PdfStandardFont.Helvetica, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None },
         MaxSystemFontFamilies = 0
