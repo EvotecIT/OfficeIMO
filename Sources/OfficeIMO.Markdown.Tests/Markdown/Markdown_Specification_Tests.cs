@@ -216,7 +216,7 @@ public sealed class Markdown_Specification_Tests {
         { "image block text", new ImageBlock("/i.png", "&copy; <b>"), "<p><img src=\"/i.png\" alt=\"&amp;copy; &lt;b&gt;\" /></p>" },
         { "address in a label", new ParagraphBlock(new InlineSequence().Link("https://example.com/_name_", "/u")), "<p><a href=\"/u\">https://example.com/_name_</a></p>" },
         { "address in text", new ParagraphBlock(new InlineSequence().Text("https://example.com/__init__.py")), "<p><a href=\"https://example.com/__init__.py\">https://example.com/__init__.py</a></p>" },
-        { "text that is no address", new ParagraphBlock(new InlineSequence().Text("s3://bucket/_name_/file https://_a_/b (www.example.com/_name_)")), "<p>s3://bucket/_name_/file https://_a_/b (<a href=\"http://www.example.com/_name\">www.example.com/_name</a>_)</p>" },
+        { "text that is no address", new ParagraphBlock(new InlineSequence().Text("s3://bucket/_name_/file https://_a_/b")), "<p>s3://bucket/_name_/file https://_a_/b</p>" },
         { "line ends in an item", new UnorderedListBlock([ListItem.Text("a\r# b\r\n# c")]), "<ul><li>a # b # c</li></ul>" },
         { "raw tag before text with a tag", new UnorderedListBlock([new ListItem(new InlineSequence { AutoSpacing = false }.AddRaw(new HtmlRawInline("<a id=\"x\">")).Text("a <tag").AddRaw(new HtmlRawInline("</a>")))]), "<ul><li><a id=\"x\">a &lt;tag</a></li></ul>" },
         { "heading in a tight item", CreateItemWithHeading(), "<ul><li>a<h2>b</h2></li></ul>" },
@@ -233,6 +233,25 @@ public sealed class Markdown_Specification_Tests {
         string markdown = document.ToMarkdown();
 
         Assert.True(MarkdownSpecHtml.Normalize(html) == RenderGitHub(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile())), name + ": " + markdown);
+    }
+
+    // The writer does not know which profile reads the text, so an address is kept only when both make it a link.
+    [Theory]
+    [InlineData("https://example.com/a~_")]
+    [InlineData("https://example.com/_name_/file")]
+    [InlineData("www.example.com/_name_/file_.")]
+    [InlineData("ftp://example.com/_name_/file", true)]
+    [InlineData("(https://example.com/_name_/file)", true)]
+    [InlineData("s3://bucket/_name_/file")]
+    public void An_Address_In_Text_Reads_Back_As_The_Same_Text(string text, bool onlyDefault = false) {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().Text(text)));
+        string markdown = document.ToMarkdown();
+
+        foreach (var options in new[] { MarkdownLoadOptions.CreateOfficeIMOProfile(), MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile() }.Take(onlyDefault ? 1 : 2)) {
+            var paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(MarkdownDocument.Parse(markdown, options).Blocks));
+            Assert.Equal(text, InlinePlainText.Extract(paragraph.Inlines));
+        }
     }
 
     // What the reader accepted is written so that the same reader reads it again.

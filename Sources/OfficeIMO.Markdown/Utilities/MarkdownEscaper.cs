@@ -146,7 +146,7 @@ internal static partial class MarkdownEscaper {
         addressStart += start;
         addressEnd += start;
         // Punctuation at the end is not part of the address, but a backslash before it would be.
-        while (addressEnd < wordEnd && (text[addressEnd] == '_' || char.IsPunctuation(text[addressEnd]))) addressEnd++;
+        while (addressEnd < wordEnd && (text[addressEnd] == '~' || char.IsPunctuation(text[addressEnd]))) addressEnd++;
     }
 
     // Brackets are always escaped, so a parenthesis inside literal text cannot open a link destination.

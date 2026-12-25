@@ -127,20 +127,25 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static readonly MarkdownLoadOptions s_bareAddressOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
+    private static readonly MarkdownLoadOptions s_defaultAddressOptions = MarkdownLoadOptions.CreateOfficeIMOProfile();
+    private static readonly MarkdownLoadOptions s_gitHubAddressOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
 
-    /// <summary>Finds the first address in a word that reading makes a link without any markup.</summary>
+    /// <summary>Finds the first address in a word, when both the default and the GitHub profile make it a link without any markup.</summary>
     internal static bool TryFindBareAddress(string word, out int start, out int end) {
         end = 0;
         start = word.IndexOf("www.", StringComparison.OrdinalIgnoreCase);
         int scheme = word.IndexOf("://", StringComparison.Ordinal);
         while (scheme > 0 && char.IsLetter(word[scheme - 1])) scheme--;
         if (scheme >= 0 && (start < 0 || scheme < start)) start = scheme;
-        return start >= 0
-            && (StartsWithHttp(word, start, s_bareAddressOptions, out end)
-                || StartsWithWww(word, start, s_bareAddressOptions, out end)
-                || TryConsumeBareSchemeAutolink(word, start, s_bareAddressOptions, out end, out _, out _));
+        if (start < 0
+            || !StartsWithAddress(word, start, s_defaultAddressOptions, out int defaultEnd)
+            || !StartsWithAddress(word, start, s_gitHubAddressOptions, out int gitHubEnd)) return false;
+        end = Math.Min(defaultEnd, gitHubEnd);
+        return true;
     }
+
+    private static bool StartsWithAddress(string text, int start, MarkdownLoadOptions options, out int end) =>
+        StartsWithHttp(text, start, options, out end) || StartsWithWww(text, start, options, out end);
 
     private static bool StartsWithHttp(string text, int start, MarkdownLoadOptions options, out int end) {
         end = start;
