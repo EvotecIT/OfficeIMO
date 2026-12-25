@@ -79,7 +79,7 @@ internal static partial class OfficePngWriter {
     private static uint RgbaKey(byte[] pixels, int i) =>
         (uint)pixels[i] << 24 | (uint)pixels[i + 1] << 16 | (uint)pixels[i + 2] << 8 | pixels[i + 3];
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+    [System.Runtime.CompilerServices.MethodImpl(OfficeHotLoop.Optimized)]
     private static void EncodeAdaptiveRgba(int width, int height, byte[] rgba, Stream output,
         double? dpiX, double? dpiY, CancellationToken token,
         Action<OfficeRasterEncodingCheckpoint>? observer, bool requireRgbColorSpace, bool requireGrayColorSpace, OfficePngCompression compression, OfficeImageEncodingEffort effort) {

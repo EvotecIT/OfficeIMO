@@ -562,7 +562,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             return point;
         }
 
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+        [System.Runtime.CompilerServices.MethodImpl(OfficeHotLoop.Optimized)]
         private void FlattenCubic(OfficePoint start, OfficePoint control1, OfficePoint control2, OfficePoint end, int depth) {
             double chordX = end.X - start.X, chordY = end.Y - start.Y;
             double chord = Math.Sqrt((chordX * chordX) + (chordY * chordY));
