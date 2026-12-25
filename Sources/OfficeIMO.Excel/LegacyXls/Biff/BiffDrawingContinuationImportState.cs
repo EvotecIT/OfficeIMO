@@ -87,11 +87,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsPreservedFeatureRecord> preservedFeatureRecords,
             List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
-            byte[] assembledPayload = _pendingDrawing!.GetAssembledPayload();
+            bool complete = _pendingDrawing!.Complete;
+            byte[] assembledPayload = _pendingDrawing.GetAssembledPayload();
             var completedRecord = new BiffRecord(_pendingDrawing.RecordType, _pendingDrawing.RecordOffset, assembledPayload);
             if (BiffDrawingMetadataReader.TryRead(completedRecord, _sheetName, out LegacyXlsDrawingRecord? drawingRecord, _decodedImageBudget)) {
                 _drawingRecords[_pendingDrawing.DrawingRecordIndex] = drawingRecord!;
-                if (!drawingRecord!.HasSupportedDrawingMetadata) {
+                // Without its anchor the first shape was cut off, not only the drawing around it.
+                if (!drawingRecord!.HasSupportedDrawingMetadata || !complete && drawingRecord.AnchorEntries.Count == 0) {
                     AddUnsupportedFeature(
                         unsupportedFeatures,
                         preservedFeatureRecords,

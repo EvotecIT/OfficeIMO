@@ -3,6 +3,7 @@ using OfficeIMO.Excel;
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -101,6 +102,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void HiddenPicturesStayHidden() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.AddImage(1, 1, CreateImage(20, 10), new ExcelImageOptions { Name = "Secret" });
+            sheet.AddImage(9, 1, CreateImage(10, 20), new ExcelImageOptions { Name = "Shown" });
+            using ExcelDocument source = EditDrawing(document, "name=\"Secret\"", "name=\"Secret\" hidden=\"1\"");
+
+            using ExcelDocument saved = SaveAsXls(source);
+            using var archive = new ZipArchive(new MemoryStream(saved.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
+            using Stream drawing = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
+            Assert.Equal(new[] { ("Secret", true), ("Shown", false) }, XDocument.Load(drawing).Descendants()
+                .Where(element => element.Name.LocalName == "cNvPr")
+                .Select(element => ((string)element.Attribute("name")!, (string?)element.Attribute("hidden") is "1" or "true")));
+        }
+
+        [Fact]
         public void ALongAlternativeTextKeepsTheFirstPictureAndTheShapesAfterIt() {
             string text = string.Concat(Enumerable.Range(0, 1000).Select(number => $"Word {number} "));
             using ExcelDocument document = ExcelDocument.Create();
@@ -122,13 +139,17 @@ namespace OfficeIMO.Tests {
         [InlineData("tile")]
         [InlineData("stretch")]
         [InlineData("too wide")]
+        [InlineData("before the first cell")]
         public void PictureDetailsXlsLacksAreReported(string detail) {
             using ExcelDocument document = ExcelDocument.Create();
-            ExcelImage picture = document.AddSheet("Data").AddImage(1, 1, CreateImage(20, 10),
-                detail == "too wide" ? new ExcelImageOptions { Width = OfficeLength.Pixels(100000) } : null);
+            ExcelImage picture = document.AddSheet("Data").AddImage(1, 1, CreateImage(20, 10), detail switch {
+                "too wide" => new ExcelImageOptions { Width = OfficeLength.Pixels(100000) },
+                "before the first cell" => new ExcelImageOptions { OffsetX = OfficeLength.Pixels(-10) },
+                _ => null
+            });
             if (detail == "title") picture.AltTextTitle = "Map";
             if (detail == "decorative") picture.Decorative = true;
-            using ExcelDocument? edited = detail is "tile" or "stretch" ? WithFill(document, detail == "tile" ? "<a:tile xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'/>"
+            using ExcelDocument? edited = detail is "tile" or "stretch" ? EditDrawing(document, @"<a:stretch(\s[^>]*)?(/>|>.*?</a:stretch>)", detail == "tile" ? "<a:tile xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'/>"
                     : "<a:stretch xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'><a:fillRect l=\"10000\"/></a:stretch>") : null;
 
             OfficeConversionReport? report = null;
@@ -178,7 +199,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image/png", Assert.Single(saved.Sheets[0].Images).ContentType);
         }
 
-        private static ExcelDocument WithFill(ExcelDocument document, string fill) {
+        private static ExcelDocument EditDrawing(ExcelDocument document, string pattern, string replacement) {
             var package = new MemoryStream();
             byte[] bytes = document.ToBytes();
             package.Write(bytes, 0, bytes.Length);
@@ -186,7 +207,7 @@ namespace OfficeIMO.Tests {
                 ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
                 string xml;
                 using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-                string changed = Regex.Replace(xml, @"<a:stretch(\s[^>]*)?(/>|>.*?</a:stretch>)", fill, RegexOptions.Singleline);
+                string changed = Regex.Replace(xml, pattern, replacement, RegexOptions.Singleline);
                 Assert.NotEqual(xml, changed);
                 using var writer = new StreamWriter(entry.Open());
                 writer.BaseStream.SetLength(0);

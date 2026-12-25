@@ -175,6 +175,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 },
                 LockAspectRatio = PictureValue(drawing, 0x007f) is not uint protection || (protection & 0x00800080U) != 0x00800000U
             });
+            if ((PictureValue(drawing, 0x03bf) & 0x00020002U) == 0x00020002U) {
+                picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
+            }
             // The anchor names the cell the picture ends in and how far it reaches into that cell.
             picture.SetNativeTwoCellEndingMarker(endRow, endColumn, Column(endColumn, anchor.EndDx), Row(endRow, anchor.EndDy));
             long width = Column(endColumn, anchor.EndDx).ToEmus() - Column(startColumn, anchor.StartDx).ToEmus();

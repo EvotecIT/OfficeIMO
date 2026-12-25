@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
                 ReportLostFormatting(sheet, picture);
-                if (cut) Approximate(sheet, "cells beyond row 65,536 or column IV, so pictures that reach further end there");
+                if (cut) Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so pictures that reach further end there");
                 ushort objectId = checked((ushort)(records.Count + 1));
                 records.Add(new PictureRecordSet(BuildShape(picture, anchor, image, shapeIdBase + objectId), BuildObjectPayload(picture, objectId)));
             }
@@ -125,6 +125,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
                 (long x, long y, long width, long height) = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(cellAnchor,
                     ExcelDrawingAnchorGeometry.TransformOf(element), picture.DrawingHandle.Part, geometry);
+                // A picture can't start before the first cell.
+                cut = x < 0 || y < 0;
                 (startColumn, startX) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, x, horizontal: true);
                 (startRow, startY) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, y, horizontal: false);
                 (endColumn, endX) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, x + width, horizontal: true);
@@ -132,7 +134,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             if (startColumn is < 0 or > LastColumn || startRow is < 0 or > LastRow) return false;
             // A picture that runs past the grid ends at its last cell.
-            cut = endColumn > LastColumn + 1 || endColumn == LastColumn + 1 && endX > 0 || endRow > LastRow + 1 || endRow == LastRow + 1 && endY > 0;
+            cut |= endColumn > LastColumn + 1 || endColumn == LastColumn + 1 && endX > 0 || endRow > LastRow + 1 || endRow == LastRow + 1 && endY > 0;
             if (endColumn > LastColumn) (endColumn, endX) = (LastColumn, long.MaxValue);
             if (endRow > LastRow) (endRow, endY) = (LastRow, long.MaxValue);
             anchor = new Anchor(flags,
@@ -189,6 +191,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Add(0x01ff, 0x00080000);
             AddText(0x0380, picture.Name);
             AddText(0x0381, picture.AltText.Length != 0 ? picture.AltText : picture.AltTextTitle);
+            if (ExcelWorksheetDrawingObjectResolver.IsHiddenDrawing(picture.DrawingHandle.Element)) Add(0x03bf, 0x00020002);
             return (Combine(table.ToArray(), texts.ToArray()), count);
         }
 
