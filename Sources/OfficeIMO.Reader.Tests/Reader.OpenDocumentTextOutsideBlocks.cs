@@ -1,0 +1,34 @@
+using Xunit;
+using System.Text;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.OpenDocument;
+
+namespace OfficeIMO.Tests;
+
+public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
+    private const string Box = "svg:x=\"2cm\" svg:y=\"3cm\" svg:width=\"8cm\" svg:height=\"2cm\"";
+
+    [Fact]
+    public void Reader_ShowsEachCommentFormulaIndexAndTextBoxOnce() {
+        byte[] file = Text("<style:header><text:p>Headerword</text:p></style:header>",
+            "<text:p>Body<office:annotation><dc:creator>Ann</dc:creator><text:p>Commentword</text:p></office:annotation></text:p>" +
+            "<text:table-of-content><text:index-body><text:p>Entryword</text:p></text:index-body></text:table-of-content>" +
+            "<draw:frame text:anchor-type=\"page\" " + Box + "><draw:text-box><text:p>Boxword</text:p></draw:text-box></draw:frame>" +
+            "<text:p><draw:frame " + Box + "><draw:object><math:math><math:mi>mathword</math:mi></math:math></draw:object></draw:frame></text:p>");
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build().ReadDocument(file, "sample.fodt");
+
+        string text = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
+        foreach (string word in new[] { "Body", "Commentword", "Entryword", "Boxword", "mathword", "Headerword" })
+            Assert.Equal(2, text.Split(new[] { word }, StringSplitOptions.None).Length);
+    }
+
+    private static byte[] Text(string headers, string body) {
+        return Encoding.UTF8.GetBytes("<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
+            "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +
+            "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
+            "xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
+            "office:mimetype=\"application/vnd.oasis.opendocument.text\"><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"21cm\" fo:page-height=\"29.7cm\"/></style:page-layout></office:automatic-styles>" +
+            "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\">" + headers + "</style:master-page></office:master-styles>" +
+            "<office:body><office:text>" + body + "</office:text></office:body></office:document>");
+    }
+}

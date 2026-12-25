@@ -52,7 +52,7 @@ internal static partial class RtfSemanticReader {
                 textState.SkipCharacters = 0;
                 string name = child.Destination ?? string.Empty;
                 // Properties and the picture for programs without equations hold no text of the equation.
-                if (name.EndsWith("Pr", StringComparison.Ordinal) || name == "mmathPict" || name[..Math.Min(1, name.Length)] != "m" && RtfDestinationRegistry.IsIgnorableDestinationGroup(child)) continue;
+                if (name.EndsWith("Pr", StringComparison.Ordinal) || name == "mmathPict" || !name.StartsWith("m", StringComparison.Ordinal) && RtfDestinationRegistry.IsIgnorableDestinationGroup(child)) continue;
                 string text = ReadMath(child, state, depth + 1);
                 if (name == "moMath" && text.Length > 0 && builder.Length > 0) builder.Append(' ');
                 builder.Append(text);

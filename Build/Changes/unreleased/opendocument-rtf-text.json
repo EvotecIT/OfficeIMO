@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Rtf.Markdown",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Html.Rtf"
+  ],
+  "description": "OpenDocument and RTF files keep words that conversions used to drop. The reader returns comments, indexes, text boxes, formulas, form fields, headers and footers of OpenDocument files; ODS shapes, headers, footers and text formats reach Excel; and drawings show the text of tables, formulas and linked shapes. RTF equations, grouped and older text boxes, WordArt, EQ fields and the chosen entry of a dropdown are read, `\\shppict` pictures replace their metafile copies and keep their description, and comments keep their author. Markdown from RTF includes shapes and comments, tracked deletions are struck through in Markdown and PDF, and HTML reports omitted headers and footers."
+}
