@@ -77,10 +77,21 @@ public sealed class ExcelOdsTextFormatTests {
         sheet.AddShape(8, 2, new ExcelShapeOptions { ShapeType = OfficePresetShapeType.Ellipse, Text = "Round", StrokeColor = OfficeColor.Green });
         sheet.AddShape(14, 2, new ExcelShapeOptions { TextBox = true, TextRuns = new[] { new ExcelRichTextRun("White") { Color = OfficeColor.White } } });
 
+        sheet.AddShape(20, 2, new ExcelShapeOptions { Text = "Paragraph", Fill = OfficeColor.Black });
+        sheet.AddShape(26, 2, new ExcelShapeOptions { Text = "List", Fill = OfficeColor.Black });
+
         using ExcelDocument loaded = ExcelDocument.Load(EditDrawing(source, shapes => {
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             shapes[0].Descendants(a + "prstGeom").Single().ReplaceWith(new XElement(a + "custGeom", new XElement(a + "pathLst")));
             shapes[1].Descendants(a + "ln").Single().Element(a + "solidFill")!.ReplaceWith(new XElement(a + "gradFill"));
+            foreach (XElement shape in shapes.Skip(3)) shape.Descendants(a + "rPr").Remove();
+            XElement Defaults(string color) => new(a + "defRPr", new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", color))));
+            XElement paragraph = shapes[3].Descendants(a + "p").Single();
+            paragraph.Elements(a + "pPr").Remove();
+            paragraph.AddFirst(new XElement(a + "pPr", Defaults("FFFF00")));
+            XElement body = shapes[4].Descendants(a + "bodyPr").Single();
+            body.Parent!.Elements(a + "lstStyle").Remove();
+            body.AddAfterSelf(new XElement(a + "lstStyle", new XElement(a + "lvl1pPr", Defaults("00FFFF"))));
         }));
         OdsDocument target = loaded.ToOds();
         string style = Assert.Single(target.Styles.Automatic, item => item.Family == OdfStyleFamily.Graphic && item.Element.ToString().Contains("20%")).Element.ToString();
@@ -88,6 +99,8 @@ public sealed class ExcelOdsTextFormatTests {
         Assert.Contains("stroke-opacity=\"40%\"", style);
         Assert.Equal("Round", Assert.Single(target.Sheets[0].Element.Descendants(OdfNamespaces.Draw + "ellipse")).Value);
         Assert.Contains(target.Styles.Automatic, item => item.Family == OdfStyleFamily.Paragraph && item.Color == OfficeColor.White);
+        Assert.Contains(target.Styles.Automatic, item => item.Family == OdfStyleFamily.Paragraph && item.Color == OfficeColor.FromRgb(255, 255, 0));
+        Assert.Contains(target.Styles.Automatic, item => item.Family == OdfStyleFamily.Paragraph && item.Color == OfficeColor.FromRgb(0, 255, 255));
     }
 
     private static MemoryStream EditDrawing(ExcelDocument source, Action<XElement[]> edit) {
