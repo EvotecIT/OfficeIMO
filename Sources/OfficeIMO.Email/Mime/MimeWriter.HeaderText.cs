@@ -16,7 +16,8 @@ internal static partial class MimeWriter {
             // An address list is already folded between its mailboxes.
             return text.IndexOf('\n') >= 0 ? string.Concat(name, ": ", text) : FoldHeaderField(name, text, out _);
         }
-        if (ascii && !forceEncoding) {
+        // A value that looks like an encoded word would be decoded by the reader.
+        if (ascii && !forceEncoding && !MimeTextCodec.ContainsEncodedWord(text)) {
             if (text.Length <= 72 || name.Length + 2 + text.Length <= PreferredLineLength) return string.Concat(name, ": ", text);
             // Readers drop white space at both ends of a value and can drop more than one space where a line is folded.
             bool keepsSpaces = !IsBlank(text[0]) && !IsBlank(text[text.Length - 1]);
@@ -48,12 +49,25 @@ internal static partial class MimeWriter {
         return result.ToString();
     }
 
+    /// <summary>
+    /// Whether a header field that the caller added is written with a line that is longer than mail allows, because its
+    /// value has a defined syntax and no space to fold at. Values that were read from a message are not checked again.
+    /// </summary>
+    internal static bool HasOverlongLine(EmailHeader header) {
+        string name = MimeHeaderSafety.SanitizeName(header.Name);
+        if (header.RawValue != null || name.Length + header.Value.Length < MaximumLineLength - 2 || ManagedHeaders.Contains(name)) return false;
+        return FormatHeaderField(name, header.Value).Split('\n').Any(line =>
+            Encoding.UTF8.GetByteCount(line.TrimEnd('\r')) > MaximumLineLength);
+    }
+
     private static bool IsBlank(char character) => character == ' ' || character == '\t';
 
     private static string FormatAddressList(string name, string value) {
         var diagnostics = new List<EmailDiagnostic>();
-        string[] addresses = MimeAddressParser.ParseMany(value, diagnostics, name).Select(FormatAddress).ToArray();
-        return addresses.Length == 0 || diagnostics.Count > 0 ? value : string.Join(",\r\n ", addresses);
+        EmailAddress[] addresses = MimeAddressParser.ParseMany(value, diagnostics, name).ToArray();
+        // Only a name can be encoded. An address with other text stays UTF-8 (RFC 6532), so the list is not rebuilt for it.
+        bool hasNameToEncode = addresses.Any(address => address.DisplayName?.Any(character => character > 126) == true);
+        return !hasNameToEncode || diagnostics.Count > 0 ? value : string.Join(",\r\n ", addresses.Select(FormatAddress));
     }
 
     // "Phrase <identifier>", as in List-Id. RFC 6532 allows other text in these fields as UTF-8.
@@ -71,7 +85,8 @@ internal static partial class MimeWriter {
     private static string FormatContentLocation(string value) {
         const string name = "Content-Location: ";
         string text = MimeHeaderSafety.SanitizeValue(value).Trim();
-        return name.Length + text.Length <= MaximumLineLength && text.All(character => character > 32 && character <= 126)
+        return name.Length + text.Length <= MaximumLineLength && text.All(character => character > 32 && character <= 126) &&
+            !MimeTextCodec.ContainsEncodedWord(text)
             ? name + text
             : name + EncodeHeaderText(text, forceEncoding: true);
     }

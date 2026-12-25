@@ -6,6 +6,8 @@ namespace OfficeIMO.Email;
 /// <see cref="Recovered"/> tells that one of them was found.
 /// </summary>
 internal sealed class MimeValueReader {
+    // The characters of an unquoted name that end or change it for a strict reader.
+    private static readonly char[] NeedsQuotes = { ' ', '\t', '(', ')', ',', '"' };
     private readonly string _input;
     private int _position;
     private bool _hasOpenComment;
@@ -87,7 +89,9 @@ internal sealed class MimeValueReader {
     private string ReadToSemicolon() {
         int start = _position;
         _position = FindSemicolon(_position);
-        return _input.Substring(start, _position - start).Trim();
+        string value = _input.Substring(start, _position - start).Trim();
+        Recovered |= value.IndexOfAny(NeedsQuotes) >= 0;
+        return value;
     }
 
     private string ReadUnquoted() {
@@ -107,6 +111,7 @@ internal sealed class MimeValueReader {
                 _position = next;
                 break;
             }
+            Recovered = true;
             _position = Math.Max(next, _position + 1);
         }
         return _input.Substring(start, (end < 0 ? _position : end) - start).Trim();
@@ -133,6 +138,7 @@ internal sealed class MimeValueReader {
                 }
             }
             string value = Unescape(_input.Substring(open + 1, index - open - 1));
+            Recovered |= index != firstClose;
             _position = index + 1;
             EndField();
             return value;
@@ -198,10 +204,13 @@ internal sealed class MimeValueReader {
     }
 
     // A comment can follow without a space, and some mailers use single quotes. Neither is part of a charset name.
-    private static string TrimCharset(string value) {
+    private string TrimCharset(string value) {
         int comment = value.IndexOf('(');
         if (comment >= 0) value = value.Substring(0, comment);
-        return value.Trim().Trim('\'', '"').Trim();
+        value = value.Trim();
+        string name = value.Trim('\'', '"').Trim();
+        Recovered |= name.Length != value.Length;
+        return name;
     }
 
     private static string Unescape(string value) => value.IndexOf('\\') < 0

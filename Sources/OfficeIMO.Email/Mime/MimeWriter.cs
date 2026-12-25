@@ -860,7 +860,7 @@ internal static partial class MimeWriter {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
         string sanitized = MimeHeaderSafety.RemoveControls(value!);
         if (sanitized.Length <= 60 && sanitized.All(character => character >= 32 && character <= 126) &&
-            sanitized.IndexOf('"') < 0) {
+            sanitized.IndexOf('"') < 0 && !MimeTextCodec.ContainsEncodedWord(sanitized)) {
             return string.Concat("; ", name, "=\"", sanitized.Replace("\\", "\\\\"), "\"");
         }
         byte[] bytes = Encoding.UTF8.GetBytes(sanitized);

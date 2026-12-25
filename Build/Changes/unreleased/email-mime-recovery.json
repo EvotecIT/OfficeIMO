@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4826,
   "packages": ["OfficeIMO.Email", "PSWriteOffice"],
   "description": "Mail that breaks small MIME rules is read in full, for example a body with a file name, mixed line endings, comments or errors in MIME fields, raw 8-bit headers and stray characters in Base64, and mbox dates are read. Written mail folds long headers such as `List-Unsubscribe` instead of encoding them, never Base64-encodes an attached `.eml`, keeps file dates, adds plain text to RTF-only messages, separates mbox messages with a blank line, and never turns one address value into several recipients."
 }

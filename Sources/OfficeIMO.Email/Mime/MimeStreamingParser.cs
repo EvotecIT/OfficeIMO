@@ -225,6 +225,7 @@ internal sealed class MimeStreamingParser {
             _cancellationToken.ThrowIfCancellationRequested();
             ExternalPart part = _externalParts[index];
             string? path = _options.IncludeAttachmentContent ? _workspace!.CreateContentPath() : null;
+            int diagnosticStart = _diagnostics.Count;
             try {
                 long decodedLength;
                 if (path != null) {
@@ -238,6 +239,7 @@ internal sealed class MimeStreamingParser {
                 EnsureAttachmentLimits(decodedLength);
                 _budget.CountAttachmentBytes(decodedLength);
                 part.Length = decodedLength;
+                part.WasAmbiguous = _diagnostics.Skip(diagnosticStart).Any(MimeParser.IsAmbiguousMimeDecodingDiagnostic);
                 if (path != null) {
                     part.Source = _workspace!.RegisterContent(
                         string.Concat("mime/", index.ToString("D8", CultureInfo.InvariantCulture)),
@@ -544,6 +546,7 @@ internal sealed class MimeStreamingParser {
             attachment.Content = null;
             attachment.ContentSource = part.Source;
             attachment.Length = part.Length;
+            attachment.MimeDecodingWasAmbiguous |= part.WasAmbiguous;
             if (part.IsUndecoded) attachment.MarkContentUndecoded();
             searchStart = match + 1;
         }
@@ -661,6 +664,7 @@ internal sealed class MimeStreamingParser {
         internal string? TransferEncoding { get; }
         internal string Location { get; }
         internal long Length { get; set; }
+        internal bool WasAmbiguous { get; set; }
         internal bool IsUndecoded { get; set; }
         internal IEmailContentSource? Source { get; set; }
     }

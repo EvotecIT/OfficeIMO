@@ -20,9 +20,17 @@ internal static class MimeTextCodec {
     /// <summary>The transfer encoding was recognized although its name is misspelled or has other text around it.</summary>
     internal const string TransferEncodingRecoveredDiagnosticCode = "EMAIL_MIME_TRANSFER_ENCODING_RECOVERED";
 
-    private static readonly Regex MetaCharsetPattern = new Regex(
-        @"<meta\s[^>]*?\bcharset\s*=\s*[""']?\s*([a-z0-9][a-z0-9_.:+-]*)",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // Comments, elements that hold only text, and whole tags, so a meta element is found only where it is one.
+    private static readonly Regex HtmlTokenPattern = new Regex(
+        @"<!--.*?(?:-->|\z)|<(script|style|title|textarea)\b.*?(?:</\1|\z)|<[a-z](?:""[^""]*""|'[^']*'|[^'"">])*>",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
+    private static readonly Regex HtmlAttributePattern = new Regex(
+        @"([^\s""'>/=;]+)(?:\s*=\s*(?:""([^""]*)""|'([^']*)'|([^\s""'>;]+)))?",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex CharsetParameterPattern = new Regex(
+        @"\bcharset\s*=\s*[""']?\s*([^\s""';]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     internal static bool ContainsEncodedWord(string value) =>
         !string.IsNullOrEmpty(value) && value.IndexOf("=?", StringComparison.Ordinal) >= 0 && EncodedWordPattern.IsMatch(value);
@@ -128,12 +136,40 @@ internal static class MimeTextCodec {
 
     private static string? FindMetaCharset(byte[] bytes) {
         const int searchedBytes = 4096;
-        Match match = MetaCharsetPattern.Match(DecodeLatin1(bytes, Math.Min(bytes.Length, searchedBytes)));
-        if (!match.Success) return null;
-        string charset = NormalizeCharset(match.Groups[1].Value);
+        string html = DecodeLatin1(bytes, Math.Min(bytes.Length, searchedBytes));
+        string? declared = null;
+        for (Match tag = HtmlTokenPattern.Match(html); tag.Success && declared == null; tag = tag.NextMatch()) {
+            if (tag.Value.StartsWith("<meta", StringComparison.OrdinalIgnoreCase) && tag.Length > 5 && !char.IsLetterOrDigit(tag.Value[5])) {
+                declared = ReadMetaCharset(tag.Value.Substring(5));
+            }
+        }
+        if (string.IsNullOrWhiteSpace(declared)) return null;
+        string charset = NormalizeCharset(declared!);
         // The element was read as ASCII, so a UTF-16 label cannot be true, and UTF-7 is unsafe to honour.
         return charset is "utf-8" or "utf-7" or "unicode" || charset.StartsWith("utf-16", StringComparison.Ordinal) ||
             charset.StartsWith("utf-32", StringComparison.Ordinal) ? null : charset;
+    }
+
+    private static string? ReadMetaCharset(string attributes) {
+        string? content = null;
+        bool isContentType = false;
+        foreach (Match attribute in HtmlAttributePattern.Matches(attributes)) {
+            string value = attribute.Groups[2].Value + attribute.Groups[3].Value + attribute.Groups[4].Value;
+            switch (attribute.Groups[1].Value.ToLowerInvariant()) {
+                case "charset":
+                    return value;
+                case "http-equiv":
+                    isContentType = value.Trim().Equals("Content-Type", StringComparison.OrdinalIgnoreCase);
+                    break;
+                case "content":
+                    content = value;
+                    break;
+            }
+        }
+        // Other meta elements can mention a charset in their text.
+        if (content == null || !isContentType && !content.TrimStart().StartsWith("text/html", StringComparison.OrdinalIgnoreCase)) return null;
+        Match charset = CharsetParameterPattern.Match(content);
+        return charset.Success ? charset.Groups[1].Value : null;
     }
 
     private static bool HasUtf16Mark(byte[] bytes) => bytes.Length >= 2 && bytes.Length % 2 == 0 &&

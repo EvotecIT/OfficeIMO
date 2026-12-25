@@ -289,6 +289,15 @@ internal static partial class MimeParser {
                     MimeTextCodec.NormalizeTransferEncoding(transferEncoding), "."),
                 OfficeDiagnosticSeverity.Warning, location));
         }
+        // The lines are repaired before decoding, so carriage returns that the encoding itself holds are kept.
+        if (isBody && state.Message.HasDoubledCarriageReturns && MimeTextCodec.NormalizeTransferEncoding(transferEncoding) != "base64") {
+            data = RepairDoubledCarriageReturns(data, offset, count);
+            offset = 0;
+            count = payloadCount = data.Length;
+            state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_LINE_ENDINGS_REPAIRED",
+                "The lines of the message end with two carriage returns and a line feed; the body was read with one.",
+                OfficeDiagnosticSeverity.Information, location));
+        }
         long decodedLength = MimeTextCodec.GetPayloadDecodedLength(data, offset, ref payloadCount, transferEncoding,
             out var base64Analysis, state.Diagnostics, location, reportInvalid: skipAttachmentDecoding);
         if (!isBody) {
@@ -323,13 +332,6 @@ internal static partial class MimeParser {
             string text = string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase)
                 ? MimeTextCodec.DecodeHtml(decoded, charset, state.Diagnostics, location)
                 : MimeTextCodec.DecodeText(decoded, charset, state.Diagnostics, location);
-            if (state.Message.HasDoubledCarriageReturns && MimeTextCodec.NormalizeTransferEncoding(transferEncoding) != "base64") {
-                text = text.Replace("\r\r\n", "\r\n");
-                if (text.EndsWith("\r", StringComparison.Ordinal)) text = text.Substring(0, text.Length - 1);
-                state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_LINE_ENDINGS_REPAIRED",
-                    "The lines of the message end with two carriage returns and a line feed; the body was read with one.",
-                    OfficeDiagnosticSeverity.Information, location));
-            }
             if (string.Equals(contentType.Value, "text/plain", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(contentType.GetParameter("format"), "flowed", StringComparison.OrdinalIgnoreCase)) {
                 bool deleteSpace = string.Equals(contentType.GetParameter("delsp"), "yes",
@@ -432,10 +434,23 @@ internal static partial class MimeParser {
         document.AttachmentList.Add(attachment);
     }
 
+    private static byte[] RepairDoubledCarriageReturns(byte[] data, int offset, int count) {
+        int end = offset + count;
+        // The line ending before a boundary was cut off without its first carriage return.
+        if (count > 0 && data[end - 1] == '\r') end--;
+        var result = new byte[end - offset];
+        int written = 0;
+        for (int index = offset; index < end; index++) {
+            if (data[index] != '\r' || MimeHeaderParser.GetLineEndingLength(data, index, end) != 3) result[written++] = data[index];
+        }
+        Array.Resize(ref result, written);
+        return result;
+    }
+
     private static bool IsUndecodedPayloadDiagnostic(EmailDiagnostic diagnostic) =>
         diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN" || diagnostic.Code == "EMAIL_MIME_BASE64_INVALID";
 
-    private static bool IsAmbiguousMimeDecodingDiagnostic(EmailDiagnostic diagnostic) =>
+    internal static bool IsAmbiguousMimeDecodingDiagnostic(EmailDiagnostic diagnostic) =>
         diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN"
         || diagnostic.Code == "EMAIL_MIME_BASE64_INVALID"
         || diagnostic.Code == "EMAIL_MIME_BASE64_PADDING_RECOVERED"

@@ -41,12 +41,12 @@ internal static class MimeHeaderSafety {
         !name.Equals("Content-Description", StringComparison.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> AddressLists = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        "Resent-From", "Resent-Sender", "Resent-To", "Resent-Cc", "Resent-Bcc", "Resent-Reply-To", "Return-Path",
+        "Resent-From", "Resent-Sender", "Resent-To", "Resent-Cc", "Resent-Bcc", "Resent-Reply-To",
         "Errors-To", "Delivered-To", "Envelope-To", "X-Original-To", "Mail-Followup-To", "Mail-Reply-To", "Apparently-To"
     };
 
     private static readonly HashSet<string> Structured = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        "Received", "Resent-Date", "Resent-Message-ID", "Date", "Message-ID", "References", "In-Reply-To", "MIME-Version",
+        "Received", "Return-Path", "Resent-Date", "Resent-Message-ID", "Date", "Message-ID", "References", "In-Reply-To", "MIME-Version",
         "DKIM-Signature", "DomainKey-Signature", "Authentication-Results", "Received-SPF", "Auto-Submitted", "Autocrypt",
         "Accept-Language", "X-Accept-Language", "Thread-Index", "Original-Message-ID", "Supersedes", "Expires"
     };

@@ -247,6 +247,8 @@ public sealed class EmailMimeWriterTests {
     [InlineData("Comments", "A long remark that  keeps two spaces, and is folded at a single one when the line becomes too long")]
     [InlineData("Resent-To", "Zo\u00eb <zoe@example.test>, Bob <bob@example.test>")]
     [InlineData("List-Id", "Zo\u00eb <news.example.test>")]
+    [InlineData("Return-Path", "<jos\u00e9@example.test>")]
+    [InlineData("Resent-Sender", "<jos\u00e9@example.test>")]
     public void AddedHeadersKeepTheirSyntax(string name, string value) {
         var document = EmailDocument.Create().Subject("s");
         document.AddHeader(name, value);
@@ -255,9 +257,53 @@ public sealed class EmailMimeWriterTests {
         string field = Regex.Match(Encoding.UTF8.GetString(bytes), "^" + name + ": [^\r]*(\r\n [^\r]*)*", RegexOptions.Multiline).Value;
 
         // Encoded words are allowed for the names in an address list, but not for its structure or in an identifier.
-        Assert.Equal(value.Any(character => character > 126), field.Contains("=?", StringComparison.Ordinal));
+        Assert.Equal(Regex.Replace(value, "<[^>]*>", "").Any(character => character > 126), field.Contains("=?", StringComparison.Ordinal));
         foreach (Match special in Regex.Matches(value, "<[^>]*>")) Assert.Contains(special.Value, field, StringComparison.Ordinal);
         Assert.Equal(value, EmailDocument.Load(bytes).Headers.Single(header => header.Name == name).Value);
+    }
+
+    [Theory]
+    [InlineData("=?utf-8?B?SGVsbG8=?=")]
+    [InlineData("0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 =?utf-8?B?SGVsbG8=?=")]
+    public void TextThatLooksLikeAnEncodedWordIsNotDecoded(string text) {
+        var document = EmailDocument.Create().Subject(text);
+        document.AddHeader("Comments", text);
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("a@example.test", text)));
+        document.AddAttachment(new EmailAttachment { FileName = text, Content = new byte[] { 1 }, Length = 1 });
+
+        using EmailDocument reloaded = EmailDocument.Load(document.ToBytes());
+
+        Assert.Equal(new[] { text, text, text, text }, new[] { reloaded.Subject, reloaded.Recipients[0].Address.DisplayName,
+            reloaded.Attachments[0].FileName, reloaded.Headers.Single(header => header.Name == "Comments").Value });
+    }
+
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(1000, true)]
+    public void AValueThatCannotBeFoldedIsReported(int length, bool reported) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddHeader("List-Unsubscribe", "<https://example.test/" + new string('a', length) + ">, <mailto:" + new string('b', 500) + "@example.test>");
+
+        new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport report);
+
+        Assert.Equal(reported, report.NativeDiagnostics.Any(item => item.Code == "EMAIL_HEADER_LINE_TOO_LONG"));
+    }
+
+    [Theory]
+    [InlineData(EmailRecipientKind.To, false, "a@example.test, b@example.test", true)]
+    [InlineData(EmailRecipientKind.Bcc, true, "a@example.test, b@example.test", true)]
+    [InlineData(EmailRecipientKind.Bcc, false, "a@example.test, b@example.test", false)]
+    [InlineData(EmailRecipientKind.To, false, "undisclosed-recipients:;", false)]
+    public void OnlyWrittenAddressesAreReported(EmailRecipientKind kind, bool includeBcc, string raw, bool reported) {
+        var document = EmailDocument.Create().Subject("s");
+        document.AddRecipient(new EmailRecipient(kind, new EmailAddress(null, null, raw)));
+
+        byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions { IncludeBccHeader = includeBcc }).ToBytes(document,
+            EmailFileFormat.Eml, out EmailSaveReport report);
+
+        Assert.Equal(reported, Encoding.ASCII.GetString(bytes).Contains(": \"" + raw + "\"\r\n", StringComparison.Ordinal));
+        Assert.Equal(reported ? OfficeDiagnosticSeverity.Warning : (OfficeDiagnosticSeverity?)null,
+            report.NativeDiagnostics.SingleOrDefault(item => item.Code == "EMAIL_ADDRESS_SYNTAX_INVALID")?.Severity);
     }
 
     [Theory]

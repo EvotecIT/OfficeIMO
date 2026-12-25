@@ -157,10 +157,17 @@ public sealed class EmailMailboxTests {
         Assert.Equal(output.Length, result.BytesWritten);
     }
 
-    [Fact]
-    public void SingleDocumentReaderDirectsMboxToAggregateApi() {
-        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\nA\n\n" +
-            "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\nB\n");
+    [Theory]
+    [InlineData("\nFrom b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\nB\n")]
+    // Not every program writes the blank line, the date or a header field.
+    [InlineData("From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\nB\n")]
+    [InlineData("From b@example.com Fri Jul 10 13:00:00 2026\n\nB\n")]
+    [InlineData("From root Fri Jul 10 13:00:00 2026 remote from host\r\r\nSubject: B\n\nB\n")]
+    [InlineData("\nFrom vendor@example.test Vendor-Date-Token\nDate: Fri, 10 Jul 2026 13:00:00 +0000\n\nB\n")]
+    [InlineData("\nFrom {long}@example.com Fri Jul 10 13:00:00 2026\n\nB\n")]
+    public void SingleDocumentReaderDirectsMboxToAggregateApi(string second) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\nA\n" +
+            second.Replace("{long}", new string('b', 242)));
 
         foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
             using EmailReadResult result = new EmailDocumentReader().ReadDocument(new MemoryStream(source), storage, "mail.eml");

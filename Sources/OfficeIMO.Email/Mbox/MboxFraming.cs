@@ -86,40 +86,63 @@ internal static class MboxFraming {
     }
 
     /// <summary>
-    /// Whether a stream that starts with a separator holds a second message. Only a separator with a date after a blank
-    /// line counts, so a sentence that starts with "From " does not turn one message into a mailbox.
+    /// Whether a stream that starts with a separator holds a second message. Many mailboxes have no blank line before a
+    /// separator, and some have separators without a date, so the line itself or the header field after it must show what
+    /// it is. A sentence that starts with "From " does not turn one message into a mailbox.
     /// </summary>
     internal static bool HasSecondMessage(Stream input, CancellationToken cancellationToken) {
-        const int inspectedLineLength = 256;
+        // Longer than any separator, whose sender can take more than 254 characters before the date.
+        const int inspectedLineLength = 1024;
         var buffer = new byte[81920];
         var line = new byte[inspectedLineLength];
         int length = 0;
         bool firstLine = true;
-        bool afterBlankLine = false;
+        bool maySeparate = false;
         byte previous = 0;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             int read = input.Read(buffer, 0, buffer.Length);
-            if (read == 0) return IsSeparator();
+            if (read == 0) return EndLine();
             for (int index = 0; index < read; index++) {
                 byte value = buffer[index];
-                if (value == '\n' && previous == '\r') {
-                    previous = value;
-                    continue;
-                }
+                // CR LF and CR CR LF end one line.
+                bool continuesLineEnding = previous == '\r' && (value == '\r' || value == '\n');
                 previous = value;
-                if (value == '\r' || value == '\n') {
-                    if (IsSeparator()) return true;
-                    afterBlankLine = length == 0;
-                    firstLine = false;
-                    length = 0;
+                if (continuesLineEnding) continue;
+                if (value is (byte)'\r' or (byte)'\n') {
+                    if (EndLine()) return true;
                 } else if (length < line.Length) {
                     line[length++] = value;
                 }
             }
         }
 
-        bool IsSeparator() => !firstLine && afterBlankLine && IsFromLine(line, 0, length) && IsDatedSeparator(line, 0, length);
+        bool EndLine() {
+            bool isSecondMessage = maySeparate && IsHeaderField(line, length);
+            maySeparate = false;
+            if (!firstLine && !isSecondMessage && IsFromLine(line, 0, length)) {
+                bool dated = IsDatedSeparator(line, 0, length);
+                EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(line, 0, length), out string? sender, out DateTimeOffset? date);
+                isSecondMessage = dated && date.HasValue;
+                maySeparate = dated || IsEnvelopeSender(sender);
+            }
+            firstLine = false;
+            length = 0;
+            return isSecondMessage;
+        }
+    }
+
+    // "From anna@example.com:" introduces a quotation.
+    private static bool IsEnvelopeSender(string? sender) => sender is "MAILER-DAEMON" or "-" ||
+        sender?.IndexOf('@') > 0 && char.IsLetterOrDigit(sender[sender.Length - 1]);
+
+    private static bool IsHeaderField(byte[] line, int length) {
+        int position = 0;
+        while (position < length && line[position] > 32 && line[position] < 127 && line[position] != ':') position++;
+        if (position == 0 || !char.IsLetter((char)line[0])) return false;
+        while (position < length && IsBlank(line[position])) position++;
+        // The colon of a web address is followed by a slash.
+        return position < length && line[position] == ':' && !(position + 1 < length && line[position + 1] == '/');
     }
 
     /// <summary>Whether a line that starts with "From " begins the next message.</summary>

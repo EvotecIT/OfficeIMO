@@ -85,6 +85,7 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Subject: Mixed\n\r\nT", "subject=Mixed|text=T")]
     [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\n\r\nSGVsbG8=\r\n--x--\r\n", "a.pdf=Hello")]
     [InlineData("Subject: Doubled\r\r\n folded\r\r\n\r\r\none\r\r\ntwo\r\r\n", "subject=Doubled folded|text=one\r\ntwo\r\n")]
+    [InlineData("Subject: Q\r\r\nContent-Transfer-Encoding: quoted-printable\r\r\n\r\r\na=0D=0D=0Ab=\r\r\nc\r\r\nd=0D", "subject=Q|text=a\r\r\nbc\r\nd\r")]
     // Comments are allowed between tokens. Missing separators, quoted types and unclosed quotes are not, but their meaning is clear.
     [InlineData("Content-Type: (a) text / html (b); charset=(c) iso-8859-2\r\n\r\n\u00b1", "html=\u0105")]
     [InlineData("Content-Type: \"text/html\" charset='iso-8859-2'\r\n\r\n\u00b1", "html=\u0105")]
@@ -99,6 +100,7 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Content-Transfer-Encoding: base64\r\n\r\nSGVs!bG8gd29ybGQ=", "text=Hello world")]
     [InlineData("Content-Transfer-Encoding: base64\r\n\r\nSGVsbG8=\r\nd29ybGQ=", "text=Helloworld")]
     [InlineData("Content-Transfer-Encoding: base64\r\n\r\nSGVsbA=", "text=Hell")]
+    [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVs!bG8gd29ybGQ=\r\n--x--\r\n", "a.pdf=Hello world")]
     // Text that names no usable charset, or names it in another place.
     [InlineData("Content-Type: text/html\r\n\r\n<meta http-equiv=Content-Type content='text/html; charset=windows-1251'>\u00cf", "html=<meta http-equiv=Content-Type content='text/html; charset=windows-1251'>\u041f")]
     [InlineData("Content-Type: text/html\r\n\r\n<meta charset=windows-1251>\u00c4\u0085", "html=<meta charset=windows-1251>\u0105")]
@@ -107,6 +109,8 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Content-Type: text/plain; charset=x-nonexistent\r\n\r\ncaf\u00e9", "text=caf\u00e9")]
     [InlineData("Content-Type: text/plain; charset=unknown-8bit\r\n\r\n\u00c4\u0085", "text=\u0105")]
     [InlineData("Content-Type: text/plain; charset=utf-16\r\nContent-Transfer-Encoding: base64\r\n\r\n/v8AQQEF", "text=A\u0105")]
+    [InlineData("Content-Type: text/html\r\n\r\n<!-- <meta charset=koi8-r> --><p title='<meta charset=koi8-r>'><meta name=note content='charset=koi8-r'>caf\u00e9",
+        "html=<!-- <meta charset=koi8-r> --><p title='<meta charset=koi8-r>'><meta name=note content='charset=koi8-r'>caf\u00e9")]
     // Raw 8-bit text is decoded for each field, so one field does not damage another.
     [InlineData("Subject: Zo\u00c3\u00ab\r\nComments: caf\u00e9\r\n\r\nT", "subject=Zo\u00eb|comments=caf\u00e9|text=T")]
     [InlineData("Subject: caf\u00e9\r\n\r\nT", "subject=caf\u00e9|text=T")]
@@ -114,9 +118,12 @@ public sealed class EmailLenientReadingTests {
         "--x\r\nContent-Type: application/pdf; name=\"\u00b1.pdf\"\r\n" + AttachmentTail, "text=T|\u0105.pdf=Hello")]
     // One message saved with its mailbox separator, and the space that RFC 822 allowed before a colon.
     [InlineData("From a@example.test Mon Mar  2 10:00:00 2026\r\nSubject: One\r\n\r\nT\r\n\r\nFrom here on", "subject=One|text=T\r\n\r\nFrom here on")]
+    [InlineData("From a@example.test Mon Mar  2 10:00:00 2026\r\nSubject: One\r\n\r\nT\r\n\r\nFrom 10:00 on 3 March 2026 we are closed.\r\n" +
+        "From b@example.test:\r\nNote: moved\r\n", "subject=One|text=T\r\n\r\nFrom 10:00 on 3 March 2026 we are closed.\r\nFrom b@example.test:\r\nNote: moved\r\n")]
     [InlineData("From : a@example.test\r\nSubject : One\r\n\r\nT", "subject=One|text=T")]
     public void SlightlyWrongMessagesAreReadInFull(string eml, string expected) {
         byte[] source = eml.Select(character => (byte)character).ToArray();
+        var ambiguous = new List<string>();
         foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
             using EmailDocument document = EmailDocument.Load(new MemoryStream(source), new EmailLoadOptions { ContentStorage = storage });
             var content = new List<string>();
@@ -127,10 +134,25 @@ public sealed class EmailLenientReadingTests {
             content.AddRange(document.Attachments.Select(item => item.FileName + "=" + Encoding.ASCII.GetString(Read(item))));
 
             Assert.Equal(expected, string.Join("|", content));
+            ambiguous.Add(string.Join("|", document.Attachments.Select(item => item.MimeDecodingWasAmbiguous)));
         }
+        Assert.Equal(ambiguous[0], ambiguous[1]);
     }
 
     [Theory]
+    [InlineData("text/plain; name=\"a \\\"b\\\" c.txt\"; charset=\"utf-8\" (note)", false)]
+    [InlineData("text/plain; name=\"a \"b\" c.txt\"", true)]
+    [InlineData("text/plain; name=a b.txt", true)]
+    [InlineData("text/plain; charset='utf-8'", true)]
+    [InlineData("text/plain; charset=utf-8, format=flowed", true)]
+    public void ARepairedFieldIsReported(string contentType, bool reported) {
+        using EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes("Content-Type: " + contentType + "\r\n\r\nT"));
+
+        Assert.Equal(reported, result.Diagnostics.Any(item => item.Code == MimeValueParser.SyntaxRecoveredDiagnosticCode));
+    }
+
+    [Theory]
+    [Trait("Category", "Performance")]
     [InlineData("(", "\"", "")]
     [InlineData("a", "\"(", ")")]
     [InlineData("a", "\",(", ")")]

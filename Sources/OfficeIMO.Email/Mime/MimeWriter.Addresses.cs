@@ -7,7 +7,7 @@ internal static partial class MimeWriter {
             // A name without an address is an empty group. "Name <>" is not valid and is refused by some servers.
             if (display != null) return string.Concat(FormatDisplayName(display), ":;");
             string raw = MimeHeaderSafety.RemoveControls(address.RawValue ?? string.Empty).Trim();
-            return MimeAddressParser.ParseMany(raw).Skip(1).Any() ? Quote(raw) : raw;
+            return IsOneRawAddress(raw) ? raw : Quote(raw);
         }
         string value = MimeHeaderSafety.RemoveControls(address.Address!).Trim();
         if (display != null) value = value.Trim('<', '>');
@@ -22,18 +22,27 @@ internal static partial class MimeWriter {
         return display == null ? value : string.Concat(FormatDisplayName(display), " <", value, ">");
     }
 
-    /// <summary>
-    /// Whether an address has to be changed to be written: it would name several recipients, or it has only a name.
-    /// </summary>
-    internal static bool HasInvalidAddress(EmailAddress address) {
-        if (string.IsNullOrWhiteSpace(address.Address)) return !string.IsNullOrWhiteSpace(address.DisplayName);
+    /// <summary>Whether an address has a name and nothing else, which is written as an empty group.</summary>
+    internal static bool IsNameOnly(EmailAddress address) =>
+        string.IsNullOrWhiteSpace(address.Address) && !string.IsNullOrWhiteSpace(address.DisplayName);
+
+    /// <summary>Whether an address has to be quoted, because it would name several recipients or hide the next ones.</summary>
+    internal static bool NeedsQuoting(EmailAddress address) {
+        if (IsNameOnly(address)) return false;
+        if (string.IsNullOrWhiteSpace(address.Address)) {
+            return !IsOneRawAddress(MimeHeaderSafety.RemoveControls(address.RawValue ?? string.Empty).Trim());
+        }
         string value = MimeHeaderSafety.RemoveControls(address.Address!).Trim();
         if (!string.IsNullOrWhiteSpace(address.DisplayName)) value = value.Trim('<', '>');
         return !IsOneAddress(value) && FindMailbox(value) == null;
     }
 
+    // The original text can be an empty group, such as "undisclosed-recipients:;".
+    private static bool IsOneRawAddress(string value) =>
+        IsOneAddress(value, allowSeparators: true) && !MimeAddressParser.ParseMany(value).Skip(1).Any();
+
     // Outside a quoted local part these characters end the address, start another one or hide the rest of the header.
-    private static bool IsOneAddress(string value) {
+    private static bool IsOneAddress(string value, bool allowSeparators = false) {
         bool quoted = false;
         int comment = 0;
         for (int index = 0; index < value.Length; index++) {
@@ -47,7 +56,7 @@ internal static partial class MimeWriter {
                 comment++;
             } else if (character == ')') {
                 if (--comment < 0) return false;
-            } else if (character is ',' or ';' or '<' or '>') {
+            } else if (!allowSeparators && (character is ',' or ';' or '<' or '>')) {
                 return false;
             }
         }
@@ -73,7 +82,9 @@ internal static partial class MimeWriter {
 
     private static string FormatDisplayName(string value) {
         string sanitized = MimeHeaderSafety.SanitizeValue(value);
-        if (sanitized.Length > 72 || sanitized.Any(character => character < 32 || character > 126)) return EncodeHeaderText(sanitized);
+        if (sanitized.Length > 72 || sanitized.Any(character => character < 32 || character > 126) || MimeTextCodec.ContainsEncodedWord(sanitized)) {
+            return EncodeHeaderText(sanitized, forceEncoding: true);
+        }
         return sanitized.All(IsAddressPhraseCharacter) ? sanitized : Quote(sanitized);
     }
 
