@@ -94,9 +94,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool HasGeneratedText(HtmlPseudoElementKind kind) => _generatedContent.TryGet(element, kind, out string generated)
             && _styleResolver.TryResolvePseudo(element, kind, width, style, out HtmlRenderBoxStyle generatedStyle)
             && IsInFlowInline(generatedStyle) && HasZeroSizeText(generated, generatedStyle);
-        // A non-breaking space isn't collapsed, so it makes a line as well.
-        static bool HasZeroSizeText(string text, HtmlRenderBoxStyle textStyle) =>
-            textStyle.Font.Size <= 0D && text.Trim(' ', '\t', '\r', '\n', '\f').Length > 0;
+        // Non-breaking and preserved spaces aren't collapsed, so they make a line as well.
+        static bool HasZeroSizeText(string text, HtmlRenderBoxStyle textStyle) => textStyle.Font.Size <= 0D
+            && (textStyle.PreserveWhitespace ? text : text.Trim(' ', '\t', '\r', '\n', '\f')).Length > 0;
         static bool IsInFlowInline(HtmlRenderBoxStyle inline) => inline.Display == "inline" && inline.FloatSide == "none"
             && inline.Position is not ("absolute" or "fixed");
     }

@@ -20,6 +20,7 @@ public partial class HtmlRenderingTests {
     [InlineData("<p style='font-size:0'>hidden</p>", 34)]
     [InlineData("<p style='font-size:0'><a href='#x'><b>hidden</b></a></p>", 34)]
     [InlineData("<p style='font-size:0'>&nbsp;</p>", 34)]
+    [InlineData("<p style='font-size:0;white-space:pre-wrap'> </p>", 34)]
     [InlineData("<style>i::before{content:'x';font-size:0;vertical-align:top}</style><p><i></i></p>", 34)]
     [InlineData("<p><span style='font-size:0;vertical-align:top'>hidden</span></p>", 34)]
     [InlineData("<p style='font-size:0'> <span style='display:none'>x</span><span style='position:absolute'>x</span> </p>", 17)]
