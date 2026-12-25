@@ -42,7 +42,7 @@ internal static partial class ZipEncryption {
     internal const ushort Ppmd = 98;
     internal const ushort AesMethod = 99;
     private const ushort AesExtraId = 0x9901;
-    private const int ZipCryptoHeaderLength = 12;
+    internal const int ZipCryptoHeaderLength = 12;
     private const int AesVerifierLength = 2;
     private const int AesMacLength = 10;
     private const int AesIterations = 1000;
@@ -264,13 +264,32 @@ internal static partial class ZipEncryption {
     }
 
     /// <summary>The three 32-bit keys of traditional PKWARE encryption.</summary>
-    private struct ZipCryptoKeys {
+    internal struct ZipCryptoKeys {
         private uint _key0, _key1, _key2;
 
         internal static ZipCryptoKeys Create(byte[] password) {
             var keys = new ZipCryptoKeys { _key0 = 0x12345678, _key1 = 0x23456789, _key2 = 0x34567890 };
             foreach (byte value in password) keys.Update(value);
             return keys;
+        }
+
+        internal static ZipCryptoKeys CreateRandom() {
+            var secret = new byte[32];
+            using (var random = RandomNumberGenerator.Create()) random.GetBytes(secret);
+            return Create(secret);
+        }
+
+        internal void Encrypt(byte[] buffer, int offset, int count) {
+            uint key0 = _key0, key1 = _key1, key2 = _key2;
+            for (int index = offset, end = offset + count; index < end; index++) {
+                uint temp = (key2 | 2) & 0xFFFF;
+                byte plain = buffer[index];
+                buffer[index] = (byte)(plain ^ (byte)((temp * (temp ^ 1)) >> 8));
+                key0 = OfficeCrc32.AppendByte(key0, plain);
+                key1 = (key1 + (key0 & 0xFF)) * 134775813 + 1;
+                key2 = OfficeCrc32.AppendByte(key2, (byte)(key1 >> 24));
+            }
+            _key0 = key0; _key1 = key1; _key2 = key2;
         }
 
         internal void Decrypt(byte[] buffer, int offset, int count) {

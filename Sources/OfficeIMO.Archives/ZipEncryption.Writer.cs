@@ -7,6 +7,75 @@ internal static partial class ZipEncryption {
     internal static void WriteAesExtra(LittleEndianWriter header, ushort method) =>
         header.UInt16(AesExtraId).UInt16(7).UInt16(2).UInt16(0x4541).Bytes(new byte[] { 3 }).UInt16(method);
 
+    /// <summary>The cipher the options ask for, after checking that the password can be used with it.</summary>
+    internal static ZipCipher WriterCipher(ZipArchiveWriterOptions options, string argument) {
+        switch (options.Encryption) {
+            case ZipEncryptionMethod.Aes256:
+                return options.Password == null ? ZipCipher.None : ZipCipher.WinZipAes;
+            case ZipEncryptionMethod.WeakZipCrypto:
+                if (string.IsNullOrEmpty(options.Password))
+                    throw new ArgumentException("WeakZipCrypto encryption requires a Password.", argument);
+                foreach (char value in options.Password!) {
+                    if (value > 127) throw new ArgumentException("A WeakZipCrypto password can only use ASCII characters, because programs "
+                        + "encode others differently. Choose an ASCII password or Aes256 encryption.", argument);
+                }
+                return ZipCipher.ZipCrypto;
+            default:
+                throw new ArgumentOutOfRangeException(argument, "Unsupported ZIP encryption method.");
+        }
+    }
+
+    /// <summary>Copies staged content that <paramref name="keys"/> encrypted.</summary>
+    internal static void CopyDecrypted(Stream staged, ZipCryptoKeys keys, Stream destination) {
+        staged.Position = 0;
+        var buffer = new byte[65536];
+        int read;
+        while ((read = staged.Read(buffer, 0, buffer.Length)) > 0) {
+            keys.Decrypt(buffer, 0, read);
+            destination.Write(buffer, 0, read);
+        }
+    }
+
+    /// <summary>Encrypts what it is given with traditional PKWARE encryption.</summary>
+    internal sealed class ZipCryptoOutput : Stream {
+        private readonly Stream _inner;
+        private readonly byte[] _buffer = new byte[65536];
+        private ZipCryptoKeys _keys;
+
+        /// <summary>Continues from the given keys and writes no header.</summary>
+        internal ZipCryptoOutput(Stream destination, ZipCryptoKeys keys) { _inner = destination; _keys = keys; }
+
+        /// <summary>Starts a member with its encryption header: 11 random bytes and the check byte.</summary>
+        internal ZipCryptoOutput(Stream destination, string password, byte check)
+            : this(destination, ZipCryptoKeys.Create(Encoding.ASCII.GetBytes(password))) {
+            var header = new byte[ZipCryptoHeaderLength];
+            using (var random = RandomNumberGenerator.Create()) random.GetBytes(header);
+            header[ZipCryptoHeaderLength - 1] = check;
+            Write(header, 0, header.Length);
+        }
+
+        public override void Write(byte[] buffer, int offset, int count) {
+            while (count > 0) {
+                int chunk = Math.Min(count, _buffer.Length);
+                Buffer.BlockCopy(buffer, offset, _buffer, 0, chunk);
+                _keys.Encrypt(_buffer, 0, chunk);
+                _inner.Write(_buffer, 0, chunk);
+                offset += chunk;
+                count -= chunk;
+            }
+        }
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => _inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
     /// <summary>Writes one AE-2 member as a random salt, password verifier, ciphertext and truncated HMAC.</summary>
     internal sealed class WinZipAesOutput : Stream {
         private const int KeyLength = 32;

@@ -647,10 +647,15 @@ OfficeIMO.Archives.ZipArchiveWriterOptions.Compression.get -> OfficeIMO.Archives
 OfficeIMO.Archives.ZipArchiveWriterOptions.Compression.set -> void
 OfficeIMO.Archives.ZipArchiveWriterOptions.DataDescriptors.get -> bool
 OfficeIMO.Archives.ZipArchiveWriterOptions.DataDescriptors.set -> void
+OfficeIMO.Archives.ZipArchiveWriterOptions.Encryption.get -> OfficeIMO.Archives.ZipEncryptionMethod
+OfficeIMO.Archives.ZipArchiveWriterOptions.Encryption.set -> void
 OfficeIMO.Archives.ZipArchiveWriterOptions.Password.get -> string?
 OfficeIMO.Archives.ZipArchiveWriterOptions.Password.set -> void
 OfficeIMO.Archives.ZipArchiveWriterOptions.ZipArchiveWriterOptions() -> void
 OfficeIMO.Archives.ZipArchiveWriterOptionsFluent
+OfficeIMO.Archives.ZipEncryptionMethod
+OfficeIMO.Archives.ZipEncryptionMethod.Aes256 = 0 -> OfficeIMO.Archives.ZipEncryptionMethod
+OfficeIMO.Archives.ZipEncryptionMethod.WeakZipCrypto = 1 -> OfficeIMO.Archives.ZipEncryptionMethod
 OfficeIMO.Archives.ZstandardDictionary
 OfficeIMO.Archives.ZstandardDictionary.ContentLength.get -> int
 OfficeIMO.Archives.ZstandardDictionary.HasEntropyTables.get -> bool
@@ -843,6 +848,7 @@ static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.SolidBlockSize(this
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Compression(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.Archives.ArchiveCompression value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Configure(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, System.Action<OfficeIMO.Archives.ZipArchiveWriterOptions!>! configure) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.DataDescriptors(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Encryption(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.Archives.ZipEncryptionMethod value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.FileConflict(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.LossPolicy(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, long value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!

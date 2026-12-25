@@ -225,7 +225,20 @@ ArchiveEditor.Update("bundle.zip", edits => {
 
 For ZIP, the callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries use supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression. Stored and Deflate entries may use ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
 
-Set `ZipArchiveWriterOptions.Password` to create AES-256 AE-2 Stored or Deflate files or to encrypt those files when added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `Password` on the reader or extraction options for decryption.
+Set `ZipArchiveWriterOptions.Password` to create AES-256 AE-2 Stored or Deflate files or to encrypt those files when added or replaced during an update. Directory records, file names and sizes remain clear. Fresh random bytes per file make encrypted output vary between runs. Set `Password` on the reader or extraction options for decryption. An update leaves retained files as they are, so a file keeps the encryption and password it already has, and files added without `Password` are not encrypted.
+
+### Password-protected ZIPs for programs without AES support
+
+Windows Explorer lists the files of an AES-256 ZIP but cannot extract them (checked on Windows 11 26H2), and neither can some older programs. `tar.exe` in Windows, 7-Zip and WinZip can. For a recipient whose program cannot open AES ZIPs, choose traditional ZIP encryption (ZipCrypto):
+
+```csharp
+ArchiveWriter.CreateFromDirectory("reports", "reports.zip", options: new ZipArchiveWriterOptions {
+    Password = password,
+    Encryption = ZipEncryptionMethod.WeakZipCrypto
+});
+```
+
+ZipCrypto is weak. Someone who knows about a dozen bytes of one file's data, such as the fixed start of a common file format, can decrypt the archive without the password, however long the password is. Use it only for compatibility, and keep the default for anything confidential. The password must be ASCII and not empty: programs encode other characters differently, so the writer refuses them with an `ArgumentException`.
 
 ## Read and extract cabinet sets
 
