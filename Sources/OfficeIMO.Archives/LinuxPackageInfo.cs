@@ -3,8 +3,8 @@ using System.Text;
 namespace OfficeIMO.Archives;
 
 /// <summary>Passive metadata of an RPM or Debian binary package. Nothing in the package is executed or installed.</summary>
-public sealed class LinuxPackageMetadata {
-    internal LinuxPackageMetadata(ArchiveFormat format, string name, string version) {
+public sealed class LinuxPackageInfo {
+    internal LinuxPackageInfo(ArchiveFormat format, string name, string version) {
         Format = format; Name = name; Version = version;
     }
 

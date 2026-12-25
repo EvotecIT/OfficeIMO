@@ -71,12 +71,7 @@ foreach (ReaderChunk chunk in reader.Enumerate("Offer-Northwind.pdf")) {
 #endregion
 
 #region Archives
-using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip)) {
-    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site")) {
-        writer.Add(entry);
-    }
-    writer.Complete();
-}
+ArchiveWriter.CreateFromDirectory("site", "site.zip");
 
 using (ArchiveReader archive = ArchiveReader.Open("site.zip")) {
     foreach (ArchiveEntry entry in archive.Entries) {

@@ -10,19 +10,19 @@ public sealed partial class ArchiveReader {
     /// <exception cref="OfficeLimitExceededException">A configured limit is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The package is malformed or its header does not match its digest.</exception>
     /// <exception cref="NotSupportedException">The input is not an RPM or Debian binary package, or uses an unsupported version.</exception>
-    public static LinuxPackageMetadata ReadLinuxPackageMetadata(string path, ArchiveReaderOptions? options = null,
+    public static LinuxPackageInfo ReadLinuxPackageInfo(string path, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return ReadLinuxPackageMetadata(source, options, cancellationToken);
+        return ReadLinuxPackageInfo(source, options, cancellationToken);
     }
 
     /// <summary>Reads the metadata of an RPM or Debian binary package from a stream. Seekable inputs are read from their
     /// beginning and restored to their original position. Nonseekable inputs are snapshotted from their current position.</summary>
     /// <remarks>The stream remains open. Keep seekable input bytes unchanged for the duration of this call.</remarks>
-    /// <inheritdoc cref="ReadLinuxPackageMetadata(string, ArchiveReaderOptions?, CancellationToken)" path="/exception"/>
-    public static LinuxPackageMetadata ReadLinuxPackageMetadata(Stream stream, ArchiveReaderOptions? options = null,
+    /// <inheritdoc cref="ReadLinuxPackageInfo(string, ArchiveReaderOptions?, CancellationToken)" path="/exception"/>
+    public static LinuxPackageInfo ReadLinuxPackageInfo(Stream stream, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         try {
             ArgumentNullException.ThrowIfNull(stream);
@@ -40,7 +40,7 @@ public sealed partial class ArchiveReader {
             try { return Read(stream); }
             finally { stream.Position = position; }
 
-            LinuxPackageMetadata Read(Stream input) {
+            LinuxPackageInfo Read(Stream input) {
                 input.Position = 0;
                 if (ArchiveExtractor.DetectLeadingMagic(input, cancellationToken) == ArchiveFormatKind.Rpm)
                     return new RpmPackage(input, limits, cancellationToken).ReadMetadata(cancellationToken);

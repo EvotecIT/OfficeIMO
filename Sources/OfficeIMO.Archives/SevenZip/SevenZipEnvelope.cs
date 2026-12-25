@@ -4,13 +4,14 @@ namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Locates a CRC-valid start header within an explicitly bounded prefix.</summary>
 internal static class SevenZipEnvelope {
+    // Every byte of the prefix is compared, so the search stays bounded even when the caller allows more for ZIP.
     internal const int MaximumPrefix = 8 * 1024 * 1024;
     private const int HeaderSize = 32;
     private const int ReadSize = 65536;
 
     internal static bool TryFind(Stream source, int maximumPrefix, CancellationToken token, out long start) {
         start = 0;
-        long lastCandidate = Math.Min(source.Length - HeaderSize, maximumPrefix);
+        long lastCandidate = Math.Min(source.Length - HeaderSize, Math.Min(maximumPrefix, MaximumPrefix));
         if (lastCandidate < 0) return false;
         long restore = source.Position;
         try {

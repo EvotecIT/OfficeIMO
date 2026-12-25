@@ -10,7 +10,6 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
 internal static partial class ArchiveExtractor {
-    private const int StagingCopyBufferSize = 81920;
     /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, RPM, XAR, ar,
     /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
@@ -75,14 +74,14 @@ internal static partial class ArchiveExtractor {
             cancellationToken.ThrowIfCancellationRequested();
             var output = ResolveDestination(destinationDirectory, limits);
             using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            ArchiveFormatKind? format = DetectSignature(source, cancellationToken, limits.SevenZipPrefix, limits.ZipPrefix);
+            ArchiveFormatKind? format = DetectSignature(source, cancellationToken, limits.Prefix);
             return Extract(source, output, limits, Path.GetFileName(path), cancellationToken, formatHint: format);
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Detects a seekable source from its content, or returns null when no supported signature is present.</summary>
-    internal static ArchiveFormatKind? DetectSignature(Stream source, CancellationToken token, int sevenZipPrefix, int zipPrefix) {
-        try { return Detect(source, token, null, sevenZipPrefix, zipPrefix); }
+    internal static ArchiveFormatKind? DetectSignature(Stream source, CancellationToken token, int prefix) {
+        try { return Detect(source, token, null, prefix); }
         catch (NotSupportedException) { return null; }
     }
 
@@ -92,7 +91,7 @@ internal static partial class ArchiveExtractor {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         var work = new ArchiveBlockBudget(limits);
         ArchiveFormatKind format = formatHint ?? StreamCodecs.FormatFromSourceName(sourceName)
-            ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix);
+            ?? Detect(source, cancellationToken, work, limits.Prefix);
         if (format == ArchiveFormatKind.Ar && limits.OpenPackagesAsInstalledFiles && DebPackage.HasSignature(source, cancellationToken))
             format = ArchiveFormatKind.Deb;
         PackageArchiveIndex? xar = null;
@@ -273,10 +272,9 @@ internal static partial class ArchiveExtractor {
     /// Without a work budget, shared LZ4 and Zstandard skippable magic is only a wrapper hint.
     /// <see cref="TarSource.OpenContent"/> resolves that hint under the caller's limits before decoding.</summary>
     internal static ArchiveFormatKind Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work = null) =>
-        Detect(source, token, work, sevenZipPrefix: 0);
+        Detect(source, token, work, prefix: 0);
 
-    internal static ArchiveFormatKind Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int sevenZipPrefix,
-        int zipPrefix = 0) {
+    internal static ArchiveFormatKind Detect(Stream source, CancellationToken token, ArchiveBlockBudget? work, int prefix) {
         long originalPosition = source.Position;
         try {
             source.Position = 0;
@@ -300,8 +298,11 @@ internal static partial class ArchiveExtractor {
                 if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
                 if (OfficeTarFormat.IsHeader(header, headerLength)) return ArchiveFormatKind.Tar;
             }
-            if (sevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, sevenZipPrefix, token, out _)) return ArchiveFormatKind.SevenZip;
-            if (zipPrefix > 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token)) return ArchiveFormatKind.Zip;
+            if (prefix > 0) {
+                // The end record of a ZIP closes the file. A 7z signature can also belong to a 7z file stored inside that ZIP, so it counts second.
+                if (OfficeArchiveSafety.HasTerminalZipEndRecord(source, token)) return ArchiveFormatKind.Zip;
+                if (SevenZipEnvelope.TryFind(source, prefix, token, out _)) return ArchiveFormatKind.SevenZip;
+            }
             if (source.Length >= Iso9660Wire.FirstDescriptor + 6) {
                 source.Position = Iso9660Wire.FirstDescriptor + 1;
                 var identifier = new byte[5];
@@ -380,11 +381,11 @@ internal static partial class ArchiveExtractor {
         WriteStream(staging, path, memory, bytes.LongLength, limits, files, ref total, token);
     }
     private static void WriteStream(string staging, string path, Stream payload, long length, ArchiveLimits limits,
-        List<ExtractedArchiveFile> files, ref long total, CancellationToken token, byte[]? stagingCopyBuffer = null) {
+        List<ExtractedArchiveFile> files, ref long total, CancellationToken token, DateTimeOffset? lastWriteTime = null, int? unixMode = null) {
         limits.CheckEntry(length);
         ArchiveLimits.Add(ref total, length, limits.Expanded, "MaxExpandedBytes");
-        using FileStream output = OpenStagedArchiveFile(staging, path);
-        byte[] buffer = stagingCopyBuffer ?? new byte[StagingCopyBufferSize];
+        using FileStream output = OpenStagedArchiveFile(staging, path, limits);
+        byte[] buffer = limits.StagingBuffer;
         long written = 0;
         while (written < length) {
             token.ThrowIfCancellationRequested();
@@ -395,13 +396,38 @@ internal static partial class ArchiveExtractor {
         }
         token.ThrowIfCancellationRequested();
         if (payload.ReadByte() != -1) throw ArchiveCorruption.Create("Archive member exceeds its declared length.");
+        ApplyFileMetadata(output, staging, path, lastWriteTime, unixMode, limits);
         Record(files, new ExtractedArchiveFile(path, length), limits);
     }
 
-    private static FileStream OpenStagedArchiveFile(string staging, string path) {
-        string target = StagingPath(staging, path);
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+    private static FileStream OpenStagedArchiveFile(string staging, string path, ArchiveLimits limits, Action<FileStream>? closing = null) {
+        string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));
+        string folder = Path.GetDirectoryName(target)!;
+        // A folder is only created below checked ones. The complete path is checked again for every file, right before it is opened.
+        if (!limits.StagedFolders.Contains(folder)) {
+            ArchivePaths.RejectLinks(target, staging);
+            Directory.CreateDirectory(folder);
+            limits.StagedFolders.Add(folder);
+        }
         ArchivePaths.RejectLinks(target, staging);
-        return new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        return closing == null ? new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None) : new StagedFile(target, closing);
+    }
+
+    /// <summary>A new staged file that can still be changed right before it closes.</summary>
+    private sealed class StagedFile : FileStream {
+        private Action<FileStream>? _closing;
+
+        internal StagedFile(string path, Action<FileStream> closing) : base(path, FileMode.CreateNew, FileAccess.Write, FileShare.None) =>
+            _closing = closing;
+
+        protected override void Dispose(bool disposing) {
+            Action<FileStream>? closing = _closing;
+            _closing = null;
+            try {
+                if (disposing) closing?.Invoke(this);
+            } finally {
+                base.Dispose(disposing);
+            }
+        }
     }
 }

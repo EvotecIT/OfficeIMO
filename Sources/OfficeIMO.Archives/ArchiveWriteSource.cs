@@ -2,8 +2,12 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Enumerates a source folder into archive entries in ordinal path order.</summary>
 internal static class ArchiveWriteSource {
+    private static readonly StringComparison PathComparison =
+        Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
     internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes,
-        bool preserveUnixPermissions, string? archiveDirectory, bool storeSymbolicLinks, CancellationToken token) {
+        bool preserveUnixPermissions, string? archiveDirectory, bool storeSymbolicLinks, CancellationToken token,
+        string? excludedFile = null) {
 #if !NET6_0_OR_GREATER
         if (storeSymbolicLinks) throw new PlatformNotSupportedException("Storing symbolic links needs .NET 6 or later.");
 #endif
@@ -27,6 +31,7 @@ internal static class ArchiveWriteSource {
             string directory = pending.Pop();
             foreach (string child in Directory.EnumerateFileSystemEntries(directory)) {
                 token.ThrowIfCancellationRequested();
+                if (excludedFile != null && string.Equals(child, excludedFile, PathComparison)) continue;
                 var info = new FileInfo(child);
                 string relative = prefix + child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');

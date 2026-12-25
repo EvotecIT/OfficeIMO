@@ -48,12 +48,12 @@ For an ordered set, give the first volume as the input path and add each later v
 ```shell
 officeimo archive verify backup.z01 --volume backup.z02 --volume backup.zip --ordinal 0
 officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --output-directory ./unpacked
-officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
+officeimo archive list wrapped.zip --max-prefix-bytes 262144
 ```
 
 `archive extract --unsupported-members rename` extracts repeated names, and names your platform does not allow, under changed names. `skip` leaves them out. The JSON result lists them in `adjustedMembers`.
 
-`--max-zip-prefix-bytes` opts into supported single-disk ZIP and ZIP64 layouts after up to that many prepended bytes. The archive engine treats the prefix as opaque data.
+`--max-prefix-bytes` opts into supported single-disk ZIP and ZIP64 layouts after up to that many prepended bytes. The archive engine treats the prefix as opaque data.
 
 For supported encrypted ZIP, 7z, RAR5 and legacy RAR archives, set the password in an environment variable and pass its name with `--password-env` to `list`, `verify` or `extract`. This also works with ordered volumes. A variable set to an empty value supplies an empty password where the format supports it.
 

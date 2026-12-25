@@ -88,10 +88,10 @@ internal static partial class ZipArchiveContent {
         IReadOnlyList<long>? volumeStarts = null) {
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         source.Position = 0;
-        if (volumeStarts == null && limits.ZipPrefix > 0) volumeStarts = ZipVolumeSnapshots.SingleVolume;
+        if (volumeStarts == null && limits.Prefix > 0) volumeStarts = ZipVolumeSnapshots.SingleVolume;
         scan = volumeStarts == null
             ? OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes)
-            : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.ZipPrefix, limits.Entries, records, token,
+            : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.Prefix, limits.Entries, records, token,
                 Math.Min(maximumMetadataBytes, limits.Metadata));
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) {
@@ -121,10 +121,10 @@ internal static partial class ZipArchiveContent {
         record.CompressionMethod == ZipEncryption.Lzma && (record.Flags & 1) == 0
         || (record.CompressionMethod is ZipEncryption.Deflate64 or ZipEncryption.Xz) && (record.Flags & 9) == 8;
 
-    internal static ArchiveInspectionDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
-        ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
+    internal static ArchiveDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
+        ArchiveDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
         if (problem == null && scheme.Encrypted && password == null)
-            return new ArchiveInspectionDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply Password to read it.");
+            return new ArchiveDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply Password to read it.");
         return problem;
     }
 

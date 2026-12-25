@@ -1,12 +1,19 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>
-public sealed class ArchiveInspectionDiagnostic {
-    internal ArchiveInspectionDiagnostic(string code, string message) { Code = code; Message = message; }
-    /// <summary>Stable diagnostic identifier.</summary>
+/// <summary>Why a member cannot be read, was skipped, or why a traversal stopped.</summary>
+public sealed class ArchiveDiagnostic : IOfficeDiagnostic {
+    internal ArchiveDiagnostic(string code, string message, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning, string? entryPath = null) {
+        Code = code; Message = message; Severity = severity; EntryPath = entryPath;
+    }
+    /// <inheritdoc />
     public string Code { get; }
-    /// <summary>The unsupported feature or consistency issue.</summary>
+    /// <summary><see cref="OfficeDiagnosticSeverity.Error"/> when the archive is damaged at this member, otherwise
+    /// <see cref="OfficeDiagnosticSeverity.Warning"/>.</summary>
+    public OfficeDiagnosticSeverity Severity { get; }
+    /// <inheritdoc />
     public string Message { get; }
+    /// <summary><see cref="ArchiveEntry.Path"/> of the member concerned, or null when the diagnostic is about the whole archive.</summary>
+    public string? EntryPath { get; internal set; }
 }
 
 /// <summary>One authored archive member, MSI File row or compressed-stream payload. Names and aliases are never coalesced.</summary>
@@ -19,7 +26,7 @@ public sealed class ArchiveEntry {
         long length, string? cabinetName, int? cabinetOrdinal, int? sequence,
         ArchiveCompression compression, ushort? rawCompression, int? folderOrdinal,
         long? folderCompressedBytes, long? folderExpandedBytes, int? folderFrameCount, int? folderChecksumFrameCount,
-        ArchiveInspectionDiagnostic? diagnostic, bool isDirectory = false, long? compressedLength = null, DateTimeOffset? lastWriteTime = null,
+        ArchiveDiagnostic? diagnostic, bool isDirectory = false, long? compressedLength = null, DateTimeOffset? lastWriteTime = null,
         ArchiveEntryKind kind = ArchiveEntryKind.File, string? linkTarget = null, int? unixMode = null, int? rar5SolidGroupOrdinal = null) {
         Kind = isDirectory ? ArchiveEntryKind.Directory : kind;
         LinkTarget = linkTarget; UnixMode = unixMode;
@@ -37,9 +44,11 @@ public sealed class ArchiveEntry {
             };
         }
         Path = OfficeIMO.Core.Internal.OfficeArchiveSafety.NormalizeEntryName(authoredPath ?? rawName);
+        if (diagnostic != null) diagnostic.EntryPath = Path;
     }
     /// <summary>Member path with forward slashes and without leading "./" segments, taken from the authored path or raw name.
-    /// Directory paths keep their trailing slash. The path is not validated: extraction and traversal reject unsafe paths.</summary>
+    /// In some formats, such as ZIP, a folder's path ends in a slash; <see cref="IsDirectory"/> tells folders apart in all of them.
+    /// The path is not validated: extraction and traversal reject unsafe paths.</summary>
     public string Path { get; }
     /// <summary>Kind of the authored member.</summary>
     public ArchiveEntryKind Kind { get; }
@@ -148,7 +157,7 @@ public sealed class ArchiveEntry {
     /// <summary>True when the declared source and codec can be read. Checksums and decoded integrity are verified by OpenRead.</summary>
     public bool CanRead => Diagnostic == null;
     /// <summary>The reason the member cannot be read through this managed inspection profile.</summary>
-    public ArchiveInspectionDiagnostic? Diagnostic { get; }
+    public ArchiveDiagnostic? Diagnostic { get; }
 
     private sealed class FolderMetadata {
         internal string? CabinetName;

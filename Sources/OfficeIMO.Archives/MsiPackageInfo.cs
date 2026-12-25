@@ -1,8 +1,8 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Passive metadata from an ordinary Windows Installer database.</summary>
-public sealed class MsiPackageMetadata {
-    internal MsiPackageMetadata(IReadOnlyDictionary<string, string> properties, MsiPackageSummary? summary,
+public sealed class MsiPackageInfo {
+    internal MsiPackageInfo(IReadOnlyDictionary<string, string> properties, MsiPackageSummary? summary,
         IReadOnlyList<MsiCustomActionEntry> customActions) {
         Properties = properties; Summary = summary; CustomActions = customActions;
     }
@@ -32,9 +32,9 @@ public sealed class MsiPackageMetadata {
 /// <summary>Selected authored fields from the MSI SummaryInformation property set.</summary>
 public sealed class MsiPackageSummary {
     internal MsiPackageSummary(string? author, string? comments, string? revision, string? template,
-        DateTime? createdUtc, DateTime? lastSavedUtc) {
+        DateTimeOffset? created, DateTimeOffset? lastSaved) {
         Author = author; Comments = comments; RevisionNumber = revision; Template = template;
-        CreatedUtc = createdUtc; LastSavedUtc = lastSavedUtc;
+        Created = created; LastSaved = lastSaved;
     }
 
     /// <summary>Author string.</summary>
@@ -45,10 +45,10 @@ public sealed class MsiPackageSummary {
     public string? RevisionNumber { get; }
     /// <summary>Authored platform and language template string.</summary>
     public string? Template { get; }
-    /// <summary>Creation time in UTC.</summary>
-    public DateTime? CreatedUtc { get; }
-    /// <summary>Last save time in UTC.</summary>
-    public DateTime? LastSavedUtc { get; }
+    /// <summary>Creation time.</summary>
+    public DateTimeOffset? Created { get; }
+    /// <summary>Last save time.</summary>
+    public DateTimeOffset? LastSaved { get; }
 }
 
 /// <summary>One inert CustomAction table row. Source and target are authored data.</summary>

@@ -421,12 +421,13 @@ public sealed class ArchiveUnsupportedMemberTests {
             case "7z":
                 using (var output = new MemoryStream()) {
                     TestArchives.Write(new ArchiveFormat(ArchiveContainer.SevenZip, ArchiveCompression.Stored), output,
-                        new[] { ArchiveWriteEntry.File("aa.txt", one), ArchiveWriteEntry.File("ab.txt", two) });
+                        new[] { ArchiveWriteEntry.File("aa.txt", one), ArchiveWriteEntry.File("ab.txt", two) },
+                        new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
                     byte[] bytes = output.ToArray(), name = Encoding.Unicode.GetBytes("ab.txt");
                     SevenZipArchiveTests.RewriteNextHeader(bytes, (data, start) => {
-                        int at = start;
-                        while (!data.Skip(at).Take(name.Length).SequenceEqual(name)) at++;
-                        data[at + 2] = (byte)'a';
+                        int at = data.AsSpan(start).IndexOf(name);
+                        Assert.True(at >= 0, "The 7z header doesn't hold the name as plain text.");
+                        data[start + at + 2] = (byte)'a';
                     });
                     return bytes;
                 }

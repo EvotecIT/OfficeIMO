@@ -67,7 +67,7 @@ public sealed partial class ArchiveReader {
             if (mappings.TryGetValue(file.Id, out OfficeCabinetMemberInfo? member))
                 result.Add(Entry(member, index, file.RawFileName, file.Path, file.RawCabinet, file.Sequence));
             else {
-                var diagnostic = new ArchiveInspectionDiagnostic(file.LooseSource ? "MSI_LOOSE_SOURCE" : "MSI_EXTERNAL_CABINET",
+                var diagnostic = new ArchiveDiagnostic(file.LooseSource ? "MSI_LOOSE_SOURCE" : "MSI_EXTERNAL_CABINET",
                     file.LooseSource ? "Loose MSI source files are inventoried without accessing their source paths."
                         : "External MSI cabinets are inventoried without accessing their paths or URLs.");
                 result.Add(new ArchiveEntry(index, file.Id, file.RawFileName, file.Path, file.Length,

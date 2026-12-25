@@ -89,7 +89,7 @@ public sealed class ArchiveVolumePathTests {
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(sevenZip));
         using (var output = new ArchiveFixtures()) {
             ArchiveReader.Extract(sevenZip, output.Destination,
-                new ArchiveExtractionOptions { MaxSevenZipPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" });
+                new ArchiveExtractionOptions { MaxPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" });
             Assert.True(File.Exists(Path.Combine(output.Destination, "a-data.bin")));
         }
 
@@ -97,12 +97,12 @@ public sealed class ArchiveVolumePathTests {
         TestArchives.Write(ArchiveFormat.Zip, zip, new[] { ArchiveWriteEntry.File("note.txt", Encoding.ASCII.GetBytes("prefixed")) });
         byte[] prefixed = Encoding.ASCII.GetBytes("MZ launcher stub").Concat(zip.ToArray()).ToArray();
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new[] { new MemoryStream(prefixed) }));
-        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 64 };
+        var options = new ArchiveReaderOptions { MaxPrefixBytes = 64 };
         using (ArchiveReader inspection = ArchiveReader.Open(new Stream[] { new PackageContainerWriterTests.NonSeekablePayload(prefixed) }, options))
             Assert.Equal("note.txt", Assert.Single(inspection.Entries).RawName);
         using (var output = new ArchiveFixtures()) {
             ArchiveReader.Extract(new[] { new MemoryStream(prefixed) }, output.Destination,
-                new ArchiveExtractionOptions { MaxZipPrefixBytes = 64 });
+                new ArchiveExtractionOptions { MaxPrefixBytes = 64 });
             Assert.Equal("prefixed", File.ReadAllText(Path.Combine(output.Destination, "note.txt")));
         }
     }
@@ -122,7 +122,7 @@ public sealed class ArchiveVolumePathTests {
     [Fact]
     public void PrefixScanOfANonseekableVolumeStopsAtTheInputLimit() {
         var input = new PackageContainerWriterTests.NonSeekablePayload(new byte[64 * 1024]);
-        var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 1024 * 1024 * 1024, MaxInputBytes = 4096 };
+        var options = new ArchiveReaderOptions { MaxPrefixBytes = 1024 * 1024 * 1024, MaxInputBytes = 4096 };
         var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new Stream[] { input }, options));
         Assert.Equal("MaxInputBytes", error.LimitName);
     }

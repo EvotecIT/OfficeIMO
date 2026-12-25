@@ -62,8 +62,9 @@ internal static partial class OfficeDeflateStreamValidator {
             // Once the output can outgrow the window, plain Deflate keeps twice the window. Everything just ahead of the
             // write position is then older than any distance can reach, so a match may be copied in whole vectors past
             // its end. A smaller entry fits its history whole and never wraps, so nothing ahead was written yet.
-            _history = new byte[deflate64 || expectedLength <= historySize ? historySize : historySize * 2];
-            _windowMask = _history.Length - 1;
+            int windowSize = deflate64 || expectedLength <= historySize ? historySize : historySize * 2;
+            _windowMask = windowSize - 1;
+            _history = RentBytes(windowSize);
         }
 
         public override bool CanRead => !_disposed;
@@ -82,7 +83,7 @@ internal static partial class OfficeDeflateStreamValidator {
             while (written < count && !_finished) {
                 long before = _produced;
                 int start = (int)before & _windowMask;
-                FillHistory(start, start + Math.Min(count - written, _history.Length - start));
+                FillHistory(start, start + Math.Min(count - written, _windowMask + 1 - start));
                 int available = (int)(_produced - before);
                 Buffer.BlockCopy(_history, start, buffer, offset + written, available);
                 written += available;
@@ -260,7 +261,7 @@ internal static partial class OfficeDeflateStreamValidator {
             }
             // The first period comes from produced history. A wrapped prefix lies entirely before the destination.
             int copied = Math.Min(length, _distance);
-            int first = Math.Min(copied, _history.Length - source);
+            int first = Math.Min(copied, _windowMask + 1 - source);
             Buffer.BlockCopy(_history, source, _history, head, first);
             if (first < copied) Buffer.BlockCopy(_history, 0, _history, head + first, copied - first);
             // An overlapping match repeats that period using the contiguous bytes just produced.
@@ -297,6 +298,8 @@ internal static partial class OfficeDeflateStreamValidator {
 #if NET8_0_OR_GREATER
                 _fast?.Dispose();
 #endif
+                _reader.ReturnBuffer();
+                ReturnBytes(_history);
                 _source.Dispose();
             }
             base.Dispose(disposing);

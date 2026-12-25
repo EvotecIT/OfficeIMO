@@ -35,7 +35,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <param name="stream">A writable stream. The archive is written from its current position.</param>
     /// <param name="format">The archive format, for example <see cref="ArchiveFormat.Zip"/> or <see cref="ArchiveFormat.TarGZip"/>.</param>
     /// <param name="options">Shared settings, or the format's own options class (<see cref="ZipArchiveWriterOptions"/>,
-    /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
+    /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CabArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
     /// <exception cref="ArgumentException">The format is not an archive container, or the options belong to another format.</exception>
     /// <remarks><see cref="ArchiveWriterOptions.LeaveOpen"/> keeps the stream open after the writer is disposed.</remarks>
     public static ArchiveWriter Create(Stream stream, ArchiveFormat format, ArchiveWriterOptions? options = null) {
@@ -123,6 +123,44 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             if (File.Exists(staged)) File.Delete(staged);
         };
         return writer;
+    }
+
+    /// <summary>Writes the files and subfolders of a folder to a new archive, at its top level. An existing archive at
+    /// <paramref name="path"/> is replaced unless <see cref="OfficeOutputOptions.FileConflict"/> says otherwise, and never becomes part of
+    /// the new one.</summary>
+    /// <remarks>The archive holds what <see cref="ArchiveWriteEntry.FromDirectory"/> lists by default: file times and Unix permissions
+    /// are left out, so the same content gives the same bytes, and symbolic links are refused. CAB and ar archives have no
+    /// place for empty folders. To choose those or to combine folders,
+    /// add its entries to a writer from <see cref="Create(string, ArchiveFormat, ArchiveWriterOptions?)"/>.</remarks>
+    /// <param name="sourceDirectory">The folder to archive.</param>
+    /// <param name="path">The archive to write.</param>
+    /// <param name="format">The archive format. Null takes it from the file name, for example ZIP for <c>.zip</c> and TAR with
+    /// gzip for <c>.tar.gz</c>.</param>
+    /// <param name="options">Shared settings, or the format's own options class.</param>
+    /// <param name="cancellationToken">Cancels the work. No archive is left behind and an existing one stays.</param>
+    /// <returns>The format written, the number of entries and the published files.</returns>
+    /// <exception cref="ArgumentException">The format is null and the file name doesn't tell it, or it can't hold several files.</exception>
+    public static OfficeConversionReport CreateFromDirectory(string sourceDirectory, string path, ArchiveFormat? format = null,
+        ArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArchiveFormat target = format ?? ArchiveFormat.FromFileName(path)
+            ?? throw new ArgumentException("The file name doesn't tell the archive format. Pass the format or use an extension such as .zip.", nameof(path));
+        IReadOnlyList<ArchiveWriteEntry> entries = ArchiveWriteSource.FromDirectory(sourceDirectory, false, false, null, false,
+            cancellationToken, excludedFile: Path.GetFullPath(path));
+        using ArchiveWriter writer = Create(path, target, options);
+        try {
+            foreach (ArchiveWriteEntry entry in entries) {
+                cancellationToken.ThrowIfCancellationRequested();
+                // CAB and ar have no folder records. The file paths carry the folders.
+                if (entry.IsDirectory && target.Container is (ArchiveContainer.Cab or ArchiveContainer.Ar)) continue;
+                writer.Add(entry, cancellationToken);
+            }
+            return writer.Complete(cancellationToken);
+        } catch {
+            writer.Abandon();
+            throw;
+        }
     }
 
     /// <summary>The files a writer created by <see cref="Create(string, ArchiveFormat, ArchiveWriterOptions?)"/> published once
@@ -294,8 +332,6 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     internal static T Specific<T>(ArchiveWriterOptions options, ArchiveFormat format, Action<T>? adjust = null)
         where T : ArchiveWriterOptions, new() {
-        if (options.CabCompression.HasValue && format.Container != ArchiveContainer.Cab)
-            throw new ArgumentException("CabCompression applies only to CAB archives.", nameof(options));
         T specific;
         if (options is T own) {
             specific = (T)own.Clone();

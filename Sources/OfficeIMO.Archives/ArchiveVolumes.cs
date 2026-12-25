@@ -11,9 +11,9 @@ internal static class ArchiveVolumes {
     private const int SignatureLength = 8;
     private const int ChunkBytes = 64 * 1024;
 
-    internal static ArchiveFormatKind? Detect(IReadOnlyList<string> volumePaths, int sevenZipPrefix, int zipPrefix,
+    internal static ArchiveFormatKind? Detect(IReadOnlyList<string> volumePaths, int prefix,
         CancellationToken token) {
-        var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
+        var scan = new SignatureScan(prefix);
         var chunk = new byte[scan.ChunkLength];
         foreach (string path in volumePaths) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -83,9 +83,9 @@ internal static class ArchiveVolumes {
     /// beginning. Nonseekable volumes that are read are replaced in the returned list by wrappers that return the
     /// peeked bytes first. The peeked bytes count toward <paramref name="maxInputBytes"/>, so a large prefix allowance
     /// cannot make detection buffer more input than the operation may read.</summary>
-    internal static ArchiveFormatKind? Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
+    internal static ArchiveFormatKind? Detect(ref IReadOnlyList<Stream> volumes, int prefix,
         long maxInputBytes, CancellationToken token) {
-        var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
+        var scan = new SignatureScan(prefix);
         var chunk = new byte[scan.ChunkLength];
         Stream[]? replaced = null;
         long peekedTotal = 0;
@@ -164,9 +164,9 @@ internal static class ArchiveVolumes {
         private ArchiveFormatKind? _leading, _prefixed;
         private bool _headClassified;
 
-        internal SignatureScan(int sevenZipPrefix, int zipPrefix) {
-            _sevenZipPrefix = Math.Min(Math.Max(sevenZipPrefix, 0), SevenZipEnvelope.MaximumPrefix);
-            _zipPrefix = Math.Max(zipPrefix, 0);
+        internal SignatureScan(int prefix) {
+            _zipPrefix = Math.Max(prefix, 0);
+            _sevenZipPrefix = Math.Min(_zipPrefix, SevenZipEnvelope.MaximumPrefix);
             _limit = Math.Max(SignatureLength, Math.Max(_sevenZipPrefix > 0 ? _sevenZipPrefix + 6L : 0, _zipPrefix > 0 ? _zipPrefix + 4L : 0));
         }
 

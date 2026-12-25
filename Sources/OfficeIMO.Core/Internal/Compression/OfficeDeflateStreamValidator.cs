@@ -414,8 +414,13 @@ namespace OfficeIMO.Core.Internal {
             internal DeflateBitReader(Stream source, long count) {
                 _stream = source;
                 _streamStart = source.Position;
-                _bytes = new byte[(int)Math.Max(1, Math.Min(81920, count))];
+                _bytes = RentBytes((int)Math.Max(1, Math.Min(81920, count)));
                 _end = count;
+            }
+
+            /// <summary>Gives a stream reader's input buffer back. The reader can't be used afterwards.</summary>
+            internal void ReturnBuffer() {
+                if (_stream != null) ReturnBytes(_bytes);
             }
 
             internal long ConsumedBytes => _byteOffset - _start + (_bitOffset == 0 ? 0 : 1);
