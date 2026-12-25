@@ -511,6 +511,9 @@ internal static partial class RtfSemanticReader {
                 case "brdrw":
                     ApplyCurrentBorderWidth(state, control.Parameter);
                     return;
+                case "brsp" when !state.CurrentPageBorderSide.HasValue && state.GetCurrentParagraphBorder() is { } spacedBorder:
+                    spacedBorder.SpaceTwips = control.Parameter;
+                    return;
                 case "brdrcf":
                     ApplyCurrentBorderColor(state, control.Parameter);
                     return;

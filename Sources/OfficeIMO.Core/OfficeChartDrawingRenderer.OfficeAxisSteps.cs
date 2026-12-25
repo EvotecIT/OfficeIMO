@@ -1,0 +1,75 @@
+namespace OfficeIMO.Drawing;
+
+public static partial class OfficeChartDrawingRenderer {
+    // Office divides an automatic value axis into at most this many intervals.
+    private const int MaximumOfficeAxisIntervals = 10;
+
+    // Office exports draw ten intervals of 16 points with 10-point labels; no export shows where Office stops.
+    // Shorter plots get fewer intervals, so their labels stay apart.
+    private const double AxisIntervalFontHeights = 1.35D;
+
+    private static readonly double[] OfficeStepMantissas = { 1D, 2D, 5D };
+
+    /// <summary>Limits the automatic value-axis intervals of a chart read from a file to what fits its plot.</summary>
+    private static OfficeChartLayout WithOfficeAxisSteps(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double width, double height,
+        double contentTop, double topLegendHeight, double bottomLegendHeight, double legendWidth, bool percentDefaults) {
+        if (layout.PlotDetails is not { OfficeAxisSteps: true } details) return layout;
+        double titleBand = GetAxisTitleBandHeight(layout);
+        double plotWidth = Math.Max(1D, width - legendWidth - 20D - MinimumValueAxisLabelWidth -
+            (HasVerticalAxisTitle(snapshot.ChartType, layout) ? titleBand : 0D));
+        // The margins above and below the plot, as RenderCore sets them.
+        double margins = 18D + (bottomLegendHeight > 0D ? 28D : 40D);
+        double plotHeight = Math.Max(1D, height - contentTop - topLegendHeight - bottomLegendHeight - margins -
+            (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? titleBand : 0D));
+        if (layout.PlotAreaLayout is OfficeChartManualLayout placed) {
+            plotWidth = Math.Max(1D, placed.Resolve(horizontal: true, width, 0D, plotWidth).Item2);
+            plotHeight = Math.Max(1D, placed.Resolve(horizontal: false, height, 0D, plotHeight).Item2);
+        }
+        double interval = layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights;
+        layout = layout with {
+            PlotDetails = details with {
+                MaximumHorizontalIntervals = FitIntervals(plotWidth / interval),
+                MaximumVerticalIntervals = FitIntervals(plotHeight / interval)
+            }
+        };
+
+        bool scatter = IsScatterChart(snapshot.ChartType);
+        if (!scatter && !IsBarChart(snapshot.ChartType)) return layout;
+        // Labels of a horizontal value axis also need room beside each other.
+        for (int limit = layout.PlotDetails!.MaximumHorizontalIntervals!.Value; limit >= 2; limit--) {
+            layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals = limit } };
+            ValueRange range = scatter
+                ? ApplyValueAxisScale(GetScatterPointRanges(GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList(),
+                    GetScatterXValues(snapshot.Data.Categories)).XRange, layout, horizontal: true)
+                : GetPrimaryValueAxisRange(snapshot, layout, barChart: true, snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary));
+            IReadOnlyList<double> ticks = GetValueAxisMajorTicks(range, layout.HorizontalAxisMajorUnit);
+            if ((ticks.Count - 1) * GetHorizontalValueAxisLabelWidth(range, ticks, layout, percentDefaults && !scatter, minimumWidth: 0D) <= plotWidth) break;
+        }
+        return layout;
+    }
+
+    // A radar axis has no headroom: a highest value of 9 ends the web at 9.
+    private static ValueRange? GetOfficeRadarScale(ValueRange range, double radius, OfficeChartLayout layout) => !(range.Max > range.Min) ? null :
+        ResolveOfficeScale(range.Min, range.Max, range.Min, range.Max, automaticMin: true, automaticMax: true,
+            FitIntervals(radius / (layout.AxisLabelFontSize.ToPoints() * AxisIntervalFontHeights)), range.IsFixed);
+
+    private static int FitIntervals(double count) => (int)Math.Max(2D, Math.Min(MaximumOfficeAxisIntervals, Math.Floor(count)));
+
+    // The smallest step of 1, 2 or 5 times a power of ten that needs no more than the given number of intervals.
+    private static ValueRange? ResolveOfficeScale(double min, double max, double paddedMin, double paddedMax,
+        bool automaticMin, bool automaticMax, int maximumIntervals, bool isFixed) {
+        int firstExponent = (int)Math.Floor(Math.Log10((paddedMax - paddedMin) / maximumIntervals)) - 1;
+        for (int exponent = firstExponent; exponent <= firstExponent + 3; exponent++) {
+            double magnitude = Math.Pow(10D, exponent);
+            foreach (double mantissa in OfficeStepMantissas) {
+                double step = mantissa * magnitude;
+                if (!(step > 0D) || double.IsInfinity(step)) continue;
+                double lower = automaticMin ? FloorToStep(paddedMin, step) : min;
+                double upper = automaticMax ? CeilingToStep(paddedMax, step) : max;
+                if (upper > lower && Math.Ceiling((upper - lower) / step - 1E-6) <= maximumIntervals)
+                    return new ValueRange(lower, upper, step, isFixed, isResolved: true);
+            }
+        }
+        return null;
+    }
+}

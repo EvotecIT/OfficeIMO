@@ -118,7 +118,7 @@ internal static class PdfButtonFieldValueResolver {
         return value;
     }
 
-    private static bool IsOffValue(string value) =>
+    internal static bool IsOffValue(string value) =>
         string.IsNullOrWhiteSpace(value)
         || string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, "off", StringComparison.OrdinalIgnoreCase)

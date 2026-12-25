@@ -70,7 +70,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         }
         foreach (OfficeXmlNode layer in chart.Child(NsC, "plotArea").Children()) {
             if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
-            bool radial = layer.Is(NsC, "pieChart") || layer.Is(NsC, "doughnutChart");
+            bool radial = IsPieSeriesGroup(layer);
             OfficeXmlNode groupLabels = layer.Child(NsC, "dLbls");
             LabelLayout group = ReadLabelSet(chart, groupLabels, null, radial, scheme);
             List<OfficeXmlNode> groupPoints = groupLabels.Children(NsC, "dLbl").ToList();

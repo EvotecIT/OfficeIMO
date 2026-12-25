@@ -130,8 +130,8 @@ public partial class WordRtfConverterTests {
         RtfRun roundTripRun = Assert.Single(roundTripParagraph.Runs);
         RtfStyle mappedCharacterStyle = Assert.Single(roundTrip.Styles, style => style.Id == roundTripRun.StyleId && style.Kind == RtfStyleKind.Character);
 
-        Assert.Equal("RtfP7", mappedParagraphStyle.Name);
-        Assert.Equal("RtfC8", mappedCharacterStyle.Name);
+        Assert.Equal("Clinical", mappedParagraphStyle.Name);
+        Assert.Equal("Emphasis", mappedCharacterStyle.Name);
         Assert.Equal(120, mappedParagraphStyle.SpaceAfterTwips);
         Assert.Null(mappedParagraphStyle.SpaceBeforeTwips);
         Assert.Null(mappedParagraphStyle.LineSpacingTwips);

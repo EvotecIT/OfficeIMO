@@ -35,9 +35,13 @@ public sealed partial class RtfDocument {
     /// <summary>Gives every colour reference in the document an owner and a table index.</summary>
     internal void BindColors() {
         foreach (IRtfColorElement style in _styles) style.BindColors(this);
+        foreach (RtfListLevel level in ListLevels()) ((IRtfColorElement)level.MarkerFormat).BindColors(this);
         foreach (IRtfColorElement border in PageBorderElements()) border.BindColors(this);
         foreach (IRtfColorElement element in Writing.RtfDocumentWriter.EnumerateColorElements(this)) element.BindColors(this);
     }
+
+    private IEnumerable<RtfListLevel> ListLevels() => _listDefinitions.SelectMany(definition => definition.Levels)
+        .Concat(_listOverrides.SelectMany(item => item.LevelOverrides).Where(item => item.Formatting != null).Select(item => item.Formatting!));
 
     private IEnumerable<IRtfColorElement> PageBorderElements() {
         foreach (RtfPageSetup setup in new[] { PageSetup }.Concat(_sections.Select(section => section.PageSetup))) {

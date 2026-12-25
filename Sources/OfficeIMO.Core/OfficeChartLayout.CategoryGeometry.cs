@@ -7,6 +7,9 @@ public sealed partial record OfficeChartLayout {
     private int _barOverlapPercent;
     private OfficeLength? _highLowLineWidth;
 
+    /// <summary>Native plot details without a public setting; null for charts that were not read from a file.</summary>
+    internal OfficeChartPlotDetails? PlotDetails { get; init; }
+
     /// <summary>The gap between bar clusters as a percentage of one bar's width, from 0 to 500. New charts use the shared theme; imported Office charts without a value use 150.</summary>
     public int BarGapWidthPercent {
         get => _barGapWidthPercent;

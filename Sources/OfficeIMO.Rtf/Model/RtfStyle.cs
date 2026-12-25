@@ -20,6 +20,9 @@ public sealed partial class RtfStyle : IRtfColorElement {
     /// <summary>Human-readable style name.</summary>
     public string Name { get; set; }
 
+    /// <summary>The identifier the style had in the format it was converted from. RTF files do not store it.</summary>
+    internal string? SourceId { get; set; }
+
     /// <summary>Style kind.</summary>
     public RtfStyleKind Kind {
         get => _kind;

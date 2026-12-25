@@ -59,23 +59,29 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode tableWidthNode = source.PropertiesNode().ModelChild("tblW");
         RtfTableWidthUnit? tableWidthUnit = ToRtfTableWidthUnit(tableWidthNode);
         int? tableWidth = ToRtfPreferredWidthValue(tableWidthNode);
+        int[] grid = source.Node().ModelChild("tblGrid").ModelChildren("gridCol").Select(column => Math.Max(0, WordXml.ParseInt32(column.WAttr("w")) ?? 0)).ToArray();
         foreach (WordTableRow wordRow in source.Rows) {
             RtfTableRow row = destination.AddRow();
             row.RepeatHeader = wordRow.RepeatHeaderRow;
             row.KeepTogether = !wordRow.AllowRowBreakAcrossPages;
             row.HeightTwips = checked((int?)(wordRow.Height?.ToTwips()));
             row.CellGapTwips = cellGap;
-            row.LeftIndentTwips = tableLeftIndent;
             row.PaddingLeftTwips = tableLeftPadding;
             row.PaddingRightTwips = tableRightPadding;
             row.Alignment = tableAlignment;
             row.PreferredWidthUnit = tableWidthUnit;
             row.PreferredWidthValue = tableWidth;
-            int rightBoundary = 0;
+            int gridColumn = WordTableXml.GridBefore(wordRow.Node());
+            // RTF measures cell edges from the same origin as the row's left edge.
+            int skipped = grid.Take(gridColumn).Sum();
+            int rightBoundary = (tableLeftIndent ?? 0) + skipped;
+            row.LeftIndentTwips = skipped > 0 ? rightBoundary : tableLeftIndent;
             foreach (WordTableCell wordCell in wordRow.GetCells(readOnly: true)) {
+                int span = WordTableXml.GridSpan(wordCell.Node());
                 int width = wordCell.Width?.LengthValue is { } physicalWidth
                     ? Math.Max(1, checked((int)physicalWidth.ToTwips()))
-                    : 2400;
+                    : gridColumn + span <= grid.Length && grid.Skip(gridColumn).Take(span).Sum() is > 0 and var gridWidth ? gridWidth : 2400 * span;
+                gridColumn += span;
                 rightBoundary += width;
                 RtfTableCell cell = row.AddCell(RtfNativeUnits.FromTwips(rightBoundary));
                 CopyCellProperties(wordCell, cell, document);
@@ -95,19 +101,21 @@ public static partial class WordRtfConverterExtensions {
         destination.NoWrap = !source.WrapText;
         destination.FitText = source.FitText;
 
-        string shading = source.ShadingFillValue;
-        if (!string.IsNullOrWhiteSpace(shading) && TryParseHexColor(shading, out byte red, out byte green, out byte blue)) {
+        // The cell's own shading and borders, or those its table and table style give a cell in this place.
+        OfficeXmlNode shadingNode = WordRunFormatting.ResolveTableCellShading(source);
+        string? shading = WordRunFormatting.ResolveShadingBackgroundColorHex(shadingNode, source.Document) ?? source.ShadingFillValue;
+        if (!string.IsNullOrWhiteSpace(shading) && TryParseHexColor(shading!, out byte red, out byte green, out byte blue)) {
             destination.BackgroundColorIndex = GetOrAddColor(document, red, green, blue);
         }
 
-        string? foreground = WordConverterNodes.ResolveShadingForegroundColorHex(cellProperties.ModelChild("shd"), source.Document);
+        string? foreground = WordConverterNodes.ResolveShadingForegroundColorHex(shadingNode, source.Document);
         if (!string.IsNullOrWhiteSpace(foreground) &&
             !string.Equals(foreground, "auto", StringComparison.OrdinalIgnoreCase) &&
             TryParseHexColor(foreground!, out red, out green, out blue)) {
             destination.ShadingForegroundColorIndex = GetOrAddColor(document, red, green, blue);
         }
 
-        CopyCellShadingPattern(source.ShadingPattern, destination);
+        CopyCellShadingPattern(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(shadingNode.WVal(), out WordShadingPattern pattern) ? pattern : null, destination);
         CopyCellPadding(source, destination);
         CopyCellBorders(source, destination, document);
     }
@@ -133,31 +141,24 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void CopyCellBorders(WordTableCell source, RtfTableCell destination, RtfDocument document) {
-        CopyCellBorder(source.Borders.TopStyle, WordBorderLengths.ToSize(source.Borders.TopSize), source.Borders.TopColorValue, destination.TopBorder, document);
-        CopyCellBorder(source.Borders.LeftStyle, WordBorderLengths.ToSize(source.Borders.LeftSize), source.Borders.LeftColorValue, destination.LeftBorder, document);
-        CopyCellBorder(source.Borders.BottomStyle, WordBorderLengths.ToSize(source.Borders.BottomSize), source.Borders.BottomColorValue, destination.BottomBorder, document);
-        CopyCellBorder(source.Borders.RightStyle, WordBorderLengths.ToSize(source.Borders.RightSize), source.Borders.RightColorValue, destination.RightBorder, document);
-        CopyCellBorder(source.Borders.TopLeftToBottomRightStyle, WordBorderLengths.ToSize(source.Borders.TopLeftToBottomRightSize), source.Borders.TopLeftToBottomRightColorValue, destination.TopLeftToBottomRightBorder, document);
-        CopyCellBorder(source.Borders.TopRightToBottomLeftStyle, WordBorderLengths.ToSize(source.Borders.TopRightToBottomLeftSize), source.Borders.TopRightToBottomLeftColorValue, destination.TopRightToBottomLeftBorder, document);
+        CopyCellBorder(WordRunFormatting.ResolveTableCellBorder(source, WordTableBorderSide.Top), destination.TopBorder);
+        CopyCellBorder(WordRunFormatting.ResolveTableCellBorder(source, WordTableBorderSide.Left), destination.LeftBorder);
+        CopyCellBorder(WordRunFormatting.ResolveTableCellBorder(source, WordTableBorderSide.Bottom), destination.BottomBorder);
+        CopyCellBorder(WordRunFormatting.ResolveTableCellBorder(source, WordTableBorderSide.Right), destination.RightBorder);
+        CopyCellBorder(WordRunFormatting.ResolveTableCellDiagonalBorder(source, descending: true), destination.TopLeftToBottomRightBorder);
+        CopyCellBorder(WordRunFormatting.ResolveTableCellDiagonalBorder(source, descending: false), destination.TopRightToBottomLeftBorder);
+
+        void CopyCellBorder(OfficeXmlNode border, RtfTableCellBorder target) {
+            target.Style = ToRtfBorderStyle(border.WVal());
+            target.WidthTwips = ReadBorderWidth(border);
+            target.ColorIndex = ReadBorderColor(border, source.Document, document);
+        }
     }
 
     // RTF states border widths in twips and Word in eighths of a point.
     private static int ToRtfBorderWidth(uint wordSize) => checked((int)Math.Round(wordSize * 2.5D, MidpointRounding.AwayFromZero));
 
     private static uint ToWordBorderSize(int rtfWidth) => checked((uint)Math.Round(rtfWidth / 2.5D, MidpointRounding.AwayFromZero));
-
-    private static void CopyCellBorder(WordBorderStyle? style, uint? width, string? colorHex, RtfTableCellBorder destination, RtfDocument document) {
-        destination.Style = ToRtfBorderStyle(style);
-        if (width.HasValue) {
-            destination.WidthTwips = ToRtfBorderWidth(width.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(colorHex) &&
-            !string.Equals(colorHex, "auto", StringComparison.OrdinalIgnoreCase) &&
-            TryParseHexColor(colorHex!, out byte red, out byte green, out byte blue)) {
-            destination.ColorIndex = GetOrAddColor(document, red, green, blue);
-        }
-    }
 
     private static void CopyCellParagraphs(WordTableCell source, RtfTableCell destination, RtfDocument document, Dictionary<string, int> revisionAuthorIndexes, int tableDepth) {
         foreach (OfficeXmlNode child in WordInlineCollections.FlattenBlocks(source.Node().Elements(), expandControls: true)) {
@@ -204,13 +205,14 @@ public static partial class WordRtfConverterExtensions {
         ApplyUniformTableLeftIndent(source, destination, cellGap);
         ApplyUniformTableAlignment(source, destination);
         ApplyUniformTablePreferredWidth(source, destination);
+        RtfTableGrid grid = RtfTableGrid.Create(source);
         for (int rowIndex = 0; rowIndex < source.Rows.Count; rowIndex++) {
             RtfTableRow sourceRow = source.Rows[rowIndex];
             WordTableRow destinationRow = destination.Rows[rowIndex];
             destinationRow.RepeatHeaderRow = sourceRow.RepeatHeader;
             destinationRow.AllowRowBreakAcrossPages = !sourceRow.KeepTogether;
             destinationRow.Height= ((sourceRow.HeightTwips) is { } wordLength11622 ? global::OfficeIMO.OfficeLength.Points((wordLength11622) / 20D) : (global::OfficeIMO.OfficeLength?)null);
-            int previousBoundary = 0;
+            int previousBoundary = sourceRow.LeftIndentTwips ?? 0;
             for (int cellIndex = 0; cellIndex < sourceRow.Cells.Count && cellIndex < destinationRow.Cells.Count; cellIndex++) {
                 RtfTableCell sourceCell = sourceRow.Cells[cellIndex];
                 WordTableCell destinationCell = destinationRow.Cells[cellIndex];
@@ -218,7 +220,41 @@ public static partial class WordRtfConverterExtensions {
                 ApplyCellProperties(sourceCell, sourceRow, destinationCell, rtfDocument);
                 ApplyCellParagraphs(sourceCell, destinationCell, rtfDocument, numbering);
             }
+            if (grid.Edges != null && sourceRow.Cells.Count > 0) ApplyRowGrid(destinationRow, grid.Edges, grid.Rows[rowIndex]);
         }
+        if (grid.Edges != null) {
+            destination.GridColumnWidths = grid.Edges.Skip(1).Select((edge, column) => RtfNativeUnits.FromTwips(edge - grid.Edges[column])).ToArray();
+        }
+    }
+
+    /// <summary>Gives cells that cross other rows' edges a column span and drops the cells the row does not have.</summary>
+    private static void ApplyRowGrid(WordTableRow row, IReadOnlyList<int> edges, IReadOnlyList<RtfTableGridCell> cells) {
+        List<WordTableCell> destination = row.Cells.ToList();
+        for (int index = destination.Count - 1; index >= cells.Count; index--) destination[index].Remove();
+        for (int index = 0; index < cells.Count; index++) {
+            if (cells[index].OwnColumnSpan < 2) continue;
+            destination[index].AddTableCellProperties();
+            WordXmlEdits.ReplaceChild(destination[index].PropertiesNode(), "gridSpan", WordXml.TableCellPropertiesOrder)
+                .SetAttribute(WordXml.W, "val", cells[index].OwnColumnSpan.ToString(CultureInfo.InvariantCulture));
+        }
+        int before = cells[0].Column;
+        if (before == 0) return;
+        OfficeXmlNode node = row.Node();
+        OfficeXmlNode properties = node.WChild("trPr");
+        if (properties.IsNone) {
+            properties = node.CreateElement(WordXml.W, "trPr");
+            OfficeXmlNode exception = node.WChild("tblPrEx");
+            if (exception.Exists) exception.InsertAfterSelf(properties);
+            else node.InsertBefore(properties, node.FirstChild);
+        }
+        OfficeXmlNode reference = properties.FirstChild;
+        OfficeXmlNode columns = properties.CreateElement(WordXml.W, "gridBefore");
+        columns.SetAttribute(WordXml.W, "val", before.ToString(CultureInfo.InvariantCulture));
+        properties.InsertBefore(columns, reference);
+        OfficeXmlNode width = properties.CreateElement(WordXml.W, "wBefore");
+        width.SetAttribute(WordXml.W, "w", (edges[before] - edges[0]).ToString(CultureInfo.InvariantCulture));
+        width.SetAttribute(WordXml.W, "type", "dxa");
+        properties.InsertBefore(width, reference);
     }
 
     private static int? GetWordTableLeftIndent(WordTable table) {
@@ -255,12 +291,19 @@ public static partial class WordRtfConverterExtensions {
 
     private static int? GetWordTableLeftPadding(WordTable table) {
         OfficeXmlNode margin = table.PropertiesNode().ModelChild("tblCellMar").ModelChild("left");
-        return margin.WAttr("type") == "dxa" ? WordXml.ParseInt16(margin.WAttr("w")) : null;
+        return margin.IsNone ? GetInheritedTablePadding(table, "left") : margin.WAttr("type") == "dxa" ? WordXml.ParseInt16(margin.WAttr("w")) : null;
     }
 
     private static int? GetWordTableRightPadding(WordTable table) {
         OfficeXmlNode margin = table.PropertiesNode().ModelChild("tblCellMar").ModelChild("right");
-        return margin.WAttr("type") == "dxa" ? WordXml.ParseInt16(margin.WAttr("w")) : null;
+        return margin.IsNone ? GetInheritedTablePadding(table, "right") : margin.WAttr("type") == "dxa" ? WordXml.ParseInt16(margin.WAttr("w")) : null;
+    }
+
+    /// <summary>The margin of the table's cells from its table style, or Word's own default.</summary>
+    private static int? GetInheritedTablePadding(WordTable table, string side) {
+        WordTableCell? cell = table.Rows.SelectMany(row => row.GetCells(readOnly: true))
+            .FirstOrDefault(candidate => candidate.PropertiesNode().ModelChild("tcMar").IsNone);
+        return cell == null ? null : WordRunFormatting.ResolveTableCellMarginTwips(cell, table, side);
     }
 
     /// <summary>Only an explicit uniform nonnegative gap can become a shared Word table margin.</summary>
@@ -294,8 +337,9 @@ public static partial class WordRtfConverterExtensions {
         if (source.Rows.Count == 0) {
             return;
         }
-        int? sourceIndent = source.Rows[0].LeftIndentTwips;
-        if (source.Rows.Any(row => row.LeftIndentTwips != sourceIndent) ||
+        // Rows that start further right skip grid columns instead.
+        int? sourceIndent = source.Rows.Min(row => row.LeftIndentTwips);
+        if (source.Rows.Any(row => row.LeftIndentTwips.HasValue != sourceIndent.HasValue) ||
             (!sourceIndent.HasValue && !gap.HasValue)) {
             return;
         }
@@ -587,15 +631,6 @@ public static partial class WordRtfConverterExtensions {
         if (value == RtfTableWidthUnit.Twips) return "dxa";
         if (value == RtfTableWidthUnit.Percent) return "pct";
         return null;
-    }
-
-    private static RtfBorderStyle ToRtfBorderStyle(WordBorderStyle? value) {
-        if (value == WordBorderStyle.Double) return RtfBorderStyle.Double;
-        if (value == WordBorderStyle.Dotted) return RtfBorderStyle.Dotted;
-        if (value == WordBorderStyle.Dashed) return RtfBorderStyle.Dashed;
-        if (value == WordBorderStyle.Nil || value == WordBorderStyle.None) return RtfBorderStyle.None;
-        if (value == WordBorderStyle.Single) return RtfBorderStyle.Single;
-        return RtfBorderStyle.None;
     }
 
     private static WordBorderStyle? ToWordBorderStyle(RtfBorderStyle value) {
