@@ -22,4 +22,20 @@ public sealed class PdfKhmerMyanmarShapingTests {
         Assert.Equal(text, PdfDocument.Load(bytes).ExtractText().Trim());
         Assert.False(report.HasLoss);
     }
+
+    [Fact]
+    public void TextFallbacksChooseScriptFontsFromTheTextOfAHandBuiltDocument() {
+        const string khmer = "ព្រះរាជាណាចក្រកម្ពុជា";
+        // Not every system has a font for the script.
+        if (!new[] { "Leelawadee UI", "Khmer Sangam MN", "Khmer UI", "Noto Sans Khmer" }
+                .Any(family => PdfEmbeddedFontFamily.TryFromSystem(family, out _))) return;
+        var report = new PdfConversionReport();
+        var document = PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report, "OfficeIMO.Pdf.Tests").TextFallbacks());
+        document.AddParagraph().AddText("Name ");
+        document.AddParagraph().AddText(khmer);
+
+        byte[] first = document.ToBytes();
+        Assert.Contains(khmer, PdfDocument.Load(first).ExtractText());
+        Assert.False(report.HasLoss);
+    }
 }
