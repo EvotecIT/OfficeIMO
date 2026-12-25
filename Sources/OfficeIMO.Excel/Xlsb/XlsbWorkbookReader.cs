@@ -156,6 +156,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     $"Projected table '{table.DisplayName}' while keeping records outside the supported table subset in its native part.", table.PartName));
             }
 
+            ReadDynamicArrayMetadata(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
             foreach (XlsbSheet worksheet in workbook.Sheets) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string sheetPartName = worksheet.PartName!;
@@ -179,10 +180,13 @@ namespace OfficeIMO.Excel.Xlsb {
                     ref totalHyperlinks);
                 ReadComments(parts, sheetPartName, worksheet, resolved, workbook, recordBudget);
                 ReadWorksheetDrawingGraph(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadPrinterSettings(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadHeaderPictures(parts, sheetPartName, worksheet, resolved, workbook);
             }
 
             ReadVbaProjectGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadThemeGraph(parts, workbookPartName!, relationships, resolved, workbook);
+            ReadCustomXmlGraphs(parts, workbookPartName!, relationships, resolved, workbook);
             ReadDocumentPropertyParts(parts, resolved, workbook);
             workbook.SharedStringCount = sharedStrings.Count;
             if (workbook.PreservedRecords.Count > 0) {
@@ -251,6 +255,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     case BrtBookView:
                         // BrtBookView: five 32-bit window fields, then itabFirst and itabCur. Only the first view is read.
                         if (record.Data.Length >= 29 && !workbook.ActiveTab.HasValue) {
+                            workbook.Window = new XlsbWorkbookWindow(record.Data);
                             workbook.FirstSheet = BitConverter.ToUInt32(record.Data, 20);
                             workbook.ActiveTab = BitConverter.ToUInt32(record.Data, 24);
                         }
@@ -275,9 +280,10 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
 
                         var propertiesCursor = new XlsbBinaryCursor(record.Data);
-                        workbook.Uses1904DateSystem = (propertiesCursor.ReadUInt32() & 0x01U) != 0;
+                        workbook.PropertyFlags = propertiesCursor.ReadUInt32();
+                        workbook.Uses1904DateSystem = (workbook.PropertyFlags & 0x01U) != 0;
                         if (propertiesCursor.Remaining >= 4) {
-                            propertiesCursor.ReadUInt32(); // default theme version
+                            workbook.DefaultThemeVersion = propertiesCursor.ReadUInt32();
                             if (propertiesCursor.Remaining > 0) workbook.CodeName = propertiesCursor.ReadWideString(options);
                         }
                         PreserveRecord(options, workbook, partName, record);
@@ -287,6 +293,10 @@ namespace OfficeIMO.Excel.Xlsb {
                             throw new InvalidDataException($"The XLSB workbook contains more than one BrtCalcProp record; duplicate found at offset {record.Offset}.");
                         }
                         workbook.CalculationProperties = ParseCalculationProperties(record);
+                        break;
+                    case XlsbCompatibilityVersionCodec.BrtWorkbookCompatibilityVersion:
+                        workbook.CompatibilityVersion ??= XlsbCompatibilityVersionCodec.Read(record);
+                        PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtBookProtection:
                         if (workbook.WorkbookProtection != null) {
@@ -569,6 +579,7 @@ namespace OfficeIMO.Excel.Xlsb {
             int previousCellColumn = -1;
             int previousColumnEnd = -1;
             XlsbSheetView? primaryView = null;
+            uint cellMetadata = 0;
             bool inSheetData = false;
             bool inColumnInfos = false;
             bool inMergeCells = false;
@@ -581,7 +592,7 @@ namespace OfficeIMO.Excel.Xlsb {
             bool inHeaderFooter = false;
             uint declaredMergeCount = 0;
             int actualMergeCount = 0;
-            var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName);
+            var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName, options);
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (currentAutoFilter != null && !IsSupportedAutoFilterRecord(record.Type)) {
@@ -683,7 +694,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         if (!inSheetData) {
                             throw new InvalidDataException($"The XLSB row record at offset {record.Offset} appears outside BrtBeginSheetData/BrtEndSheetData.");
                         }
-                        currentRow = ParseRowInfo(record, workbook);
+                        currentRow = ParseRowInfo(record, workbook, worksheet.FormatInfo?.DefaultRowHeight ?? 15D);
                         if (currentRow.Row - 1 <= previousRow) {
                             throw new InvalidDataException($"The XLSB row record at offset {record.Offset} is duplicated or out of order.");
                         }
@@ -777,6 +788,13 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         inFilterValues = false;
                         break;
+                    case XlsbAutoFilterCriteria.BrtAFilterDateGroupItem:
+                        if (currentFilterColumn == null || !inFilterValues) {
+                            throw new InvalidDataException($"The BrtAFilterDateGroupItem record at offset {record.Offset} appears outside a filter-value collection.");
+                        }
+                        XlsbWorksheetAutoFilterReader.ReadDateGroup(record, currentFilterColumn);
+                        break;
+                    case XlsbAutoFilterCriteria.BrtColorFilter:
                     case XlsbAutoFilterCriteria.BrtIconFilter:
                     case XlsbAutoFilterCriteria.BrtTop10Filter:
                     case XlsbAutoFilterCriteria.BrtDynamicFilter:
@@ -842,6 +860,11 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         inHeaderFooter = false;
                         break;
+                    case XlsbDynamicArrayMetadata.BrtCellMeta when inSheetData:
+                        // BrtCellMeta describes the cell record that follows it.
+                        cellMetadata = new XlsbBinaryCursor(record.Data).ReadUInt32();
+                        if (!workbook.DynamicArrayBlocks.Contains(cellMetadata)) PreserveRecord(options, workbook, partName, record);
+                        break;
                     case BrtCellBlank:
                     case BrtCellRk:
                     case BrtCellError:
@@ -872,6 +895,8 @@ namespace OfficeIMO.Excel.Xlsb {
                                 $"The XLSB cell record at offset {record.Offset} is duplicated or out of order within its row.");
                         }
                         previousCellColumn = cell.Column - 1;
+                        cell.IsDynamicArray = cellMetadata != 0U && workbook.DynamicArrayBlocks.Contains(cellMetadata);
+                        cellMetadata = 0U;
                         worksheet.AddCell(cell);
                         break;
                     default:
@@ -889,7 +914,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-autofilter-partial",
                     OfficeDiagnosticSeverity.Warning,
-                    $"Projected the AutoFilter range on worksheet '{worksheet.Name}' while preserving criteria outside the supported equality-list, custom, top 10, dynamic and icon subset.",
+                    $"Projected the AutoFilter range on worksheet '{worksheet.Name}' while preserving criteria it cannot represent.",
                     partName));
             }
 
@@ -916,10 +941,8 @@ namespace OfficeIMO.Excel.Xlsb {
             }
         }
 
-        // BrtColorFilter refers to differential formats, which the reader does not project.
         private static bool IsSupportedAutoFilterRecord(int recordType) =>
-            recordType >= BrtBeginAFilter && recordType <= XlsbAutoFilterCriteria.BrtCustomFilter
-            && recordType != XlsbAutoFilterCriteria.BrtColorFilter;
+            recordType >= BrtBeginAFilter && recordType <= XlsbAutoFilterCriteria.BrtAFilterDateGroupItem;
 
         private static XlsbCellRange ParseCellRange(XlsbRecord record, string recordName) {
             if (record.Data.Length != 16) {
@@ -987,7 +1010,7 @@ namespace OfficeIMO.Excel.Xlsb {
             ushort fallbackColumnWidth = cursor.ReadUInt16();
             ushort rowHeightTwips = cursor.ReadUInt16();
             uint flags = cursor.ReadUInt32();
-            if ((flags & 0x0000FFFCU) != 0) {
+            if ((flags & 0x0000FFF0U) != 0) {
                 throw new InvalidDataException($"The BrtWsFmtInfo record at offset {record.Offset} sets reserved flags.");
             }
 
@@ -1010,7 +1033,9 @@ namespace OfficeIMO.Excel.Xlsb {
                 (flags & 0x01U) != 0,
                 (flags & 0x02U) != 0,
                 maximumRowOutlineLevel,
-                maximumColumnOutlineLevel);
+                maximumColumnOutlineLevel,
+                thickTop: (flags & 0x04U) != 0,
+                thickBottom: (flags & 0x08U) != 0);
         }
 
         private static XlsbPaneInfo ParsePane(XlsbRecord record) {
@@ -1070,7 +1095,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 (flags & 0x1000) != 0);
         }
 
-        private static XlsbRowInfo ParseRowInfo(XlsbRecord record, XlsbWorkbook workbook) {
+        private static XlsbRowInfo ParseRowInfo(XlsbRecord record, XlsbWorkbook workbook, double defaultHeight) {
             if (record.Data.Length < 17) {
                 throw new InvalidDataException($"The BrtRowHdr record at offset {record.Offset} is truncated.");
             }
@@ -1100,7 +1125,10 @@ namespace OfficeIMO.Excel.Xlsb {
                 (flags & 0x10) != 0,
                 (flags & 0x20) != 0,
                 (flags & 0x40) != 0,
-                (phoneticFlags & 0x01) != 0);
+                (phoneticFlags & 0x01) != 0,
+                thickTop: (extraFlags & 0x01) != 0,
+                thickBottom: (extraFlags & 0x02) != 0,
+                storesHeight: (flags & 0x20) != 0 || heightTwips != 0 && heightTwips != Math.Round(defaultHeight * 20D));
             int previousLast = -1;
             for (uint index = 0; index < spanCount; index++) {
                 uint firstColumn = cursor.ReadUInt32();

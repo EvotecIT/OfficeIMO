@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -15,7 +16,20 @@ namespace OfficeIMO.Excel {
 
         private uint EnsureDynamicArrayMetadata() {
             ExcelPartRef part = _excelDocument.GetOrCreateCellMetadataPart();
-            OfficeXmlNode metadata = part.Root;
+            uint index = EnsureDynamicArrayMetadata(part.Root);
+            part.SaveRoot();
+            return index;
+        }
+
+        /// <summary>A cell metadata part whose first block marks a dynamic array.</summary>
+        internal static byte[] CreateDynamicArrayMetadata() {
+            var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "metadata", 32);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            EnsureDynamicArrayMetadata(root);
+            return root.OuterXmlPreservingMarkup();
+        }
+
+        private static uint EnsureDynamicArrayMetadata(OfficeXmlNode metadata) {
             uint type = EnsureMetadataType(metadata, DynamicArrayMetadataName, forCell: true);
             OfficeXmlNode future = EnsureFutureMetadata(metadata, DynamicArrayMetadataName);
             List<OfficeXmlNode> futureBlocks = future.Children(WorksheetMarkup, "bk").ToList();
@@ -44,7 +58,6 @@ namespace OfficeIMO.Excel {
                 record.SetUInt32Attribute("v", (uint)futureIndex);
                 cells.SetUInt32Attribute("count", (uint)blockIndex + 1);
             }
-            part.SaveRoot();
             return (uint)blockIndex + 1;
         }
 

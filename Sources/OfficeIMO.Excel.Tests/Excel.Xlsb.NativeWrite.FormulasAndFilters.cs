@@ -249,13 +249,13 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     }
 
     [Fact]
-    public void Color_filters_are_refused_because_native_xlsb_styles_have_no_differential_formats() {
+    public void Color_filters_that_name_a_missing_format_are_refused() {
         byte[] xlsx = CreateFilteredXlsx("color");
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
         OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
             () => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("differential formats", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("differential format 0 is missing", exception.Message, StringComparison.Ordinal);
     }
 
     private static ExcelSheet AddNumbers(ExcelDocument document) {

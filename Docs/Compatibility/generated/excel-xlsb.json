@@ -61,7 +61,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "note":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"Excel.Xlsb.Formatting.Styles",
@@ -76,7 +76,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "note":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"Excel.Xlsb.Formatting.Conditional",
@@ -128,7 +128,7 @@
       "formatId":"Excel.Xlsb",
       "family":"Excel",
       "category":"Data",
-      "description":"Worksheet AutoFilter ranges with equality-list, custom, top-10, dynamic, and icon criteria.",
+      "description":"Worksheet AutoFilter ranges, their criteria, and sort orders.",
       "representability":"Native",
       "legacyImport":"Native",
       "newLegacyWrite":"Approximated",
@@ -136,7 +136,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "note":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"Excel.Xlsb.Data.Validation",
@@ -166,7 +166,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "note":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"Excel.Xlsb.Review.Comments",
@@ -188,7 +188,7 @@
       "formatId":"Excel.Xlsb",
       "family":"Excel",
       "category":"Print",
-      "description":"Print options, margins, page setup, and text headers and footers.",
+      "description":"Print options, margins, page setup, printer settings, and headers and footers with their pictures.",
       "representability":"Native",
       "legacyImport":"Native",
       "newLegacyWrite":"Native",
@@ -341,12 +341,12 @@
       "description":"VBA project and related macro carrier parts.",
       "representability":"Opaque",
       "legacyImport":"PreservedOpaque",
-      "newLegacyWrite":"Blocked",
+      "newLegacyWrite":"PreservedOpaque",
       "legacyRoundTrip":"PreservedOpaque",
-      "modernToLegacy":"Blocked",
-      "legacyToModern":"Dropped",
+      "modernToLegacy":"PreservedOpaque",
+      "legacyToModern":"PreservedOpaque",
       "affectedFidelity":"Behavioral, Carrier, Security",
-      "note":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "note":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"Excel.Xlsb.Embedded.OleActiveX",

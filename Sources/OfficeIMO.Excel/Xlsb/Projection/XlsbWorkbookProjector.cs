@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -16,6 +17,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (workbook.Uses1904DateSystem) {
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                 }
+                XlsbWorkbookProperties.Apply(XlsbWorkbookMarkup.Root(document), workbook);
+                XlsbCompatibilityVersionCodec.Apply(XlsbWorkbookMarkup.Root(document), workbook);
                 if (workbook.Stylesheet != null) {
                     XlsbStylesheetProjector.Install(document, workbook.Stylesheet);
                 }
@@ -41,7 +44,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     foreach (var group in arrays) {
                         sourceCells.TryGetValue((group.AnchorRow, group.AnchorColumn), out var anchor);
                         if (string.IsNullOrWhiteSpace(anchor?.FormulaText)) continue;
-                        targetSheet.SetLegacyArrayFormula(group.Range.ToA1Reference(), anchor!.FormulaText!, cancellationToken);
+                        targetSheet.SetLegacyArrayFormula(group.Range.ToA1Reference(), anchor!.FormulaText!, cancellationToken, dynamic: anchor.IsDynamicArray);
                     }
                     XlsbWorksheetPropertiesProjector.Apply(targetSheet, sourceSheet.Properties);
                     XlsbWorksheetGeometryProjector.Apply(targetSheet, sourceSheet);
@@ -58,6 +61,14 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     XlsbWorksheetCommentProjector.Apply(targetSheet, sourceSheet, workbook.Stylesheet, relatedParts);
                     XlsbWorksheetTableProjector.Apply(targetSheet, sourceSheet);
                     relatedParts.ProjectWorksheetDrawing(targetSheet, sourceSheet);
+                    if (sourceSheet.PrinterSettingsPartName != null) {
+                        relatedParts.ProjectWorksheetPart(OpenXml.ExcelPartRef.Worksheet(targetSheet), sourceSheet.PrinterSettingsPartName,
+                            Write.XlsbWorksheetPrinterSettings.RelationshipType, sourceSheet.PageSetup!.PrinterSettingsRelationshipId!);
+                    }
+                    if (sourceSheet.HeaderPicturesPartName != null) {
+                        relatedParts.ProjectWorksheetPart(OpenXml.ExcelPartRef.Worksheet(targetSheet), sourceSheet.HeaderPicturesPartName,
+                            Read.XlsbCommentRelationships.VmlDrawing, sourceSheet.HeaderPicturesRelationshipId!);
+                    }
                     targetSheet.EnsureWorksheetElementOrder();
                     if (targetSheet.WorksheetMetadataRoot.Exists) targetSheet.SaveWorksheetMetadata();
 
@@ -67,10 +78,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 }
 
                 // Carry the source workbook view's active and first tab, then move it off a hidden sheet if needed.
-                document.ApplyImportedActiveTab(workbook.ActiveTab, workbook.FirstSheet, workbook.Sheets.Count);
+                document.ApplyImportedActiveTab(workbook.ActiveTab, workbook.FirstSheet, workbook.Sheets.Count,
+                    workbook.Window?.HasSettings == true ? workbook.Window.Apply : null);
                 document.EnsureActiveTabVisible();
                 relatedParts.ProjectTheme();
                 relatedParts.ProjectVba();
+                relatedParts.ProjectCustomXml();
                 XlsbDefinedNameProjector.Apply(XlsbWorkbookMarkup.Root(document), workbook.DefinedNames);
 
                 if (workbook.CalculationProperties != null) {

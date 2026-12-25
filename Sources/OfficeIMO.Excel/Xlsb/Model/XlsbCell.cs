@@ -23,6 +23,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Formatting runs of rich cell text, or null for plain text.</summary>
         internal XlsbTextRun[]? TextRuns { get; set; }
 
+        /// <summary>Whether BrtCellMeta marks this cell as the anchor of a dynamic array.</summary>
+        internal bool IsDynamicArray { get; set; }
+
         internal byte[]? FormulaBytes { get; set; }
 
         /// <summary>Gets the complete formula payload following the cached result, including flags and extra data.</summary>

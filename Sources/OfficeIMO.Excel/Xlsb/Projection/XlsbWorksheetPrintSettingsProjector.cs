@@ -73,6 +73,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 XlsbPrintErrorMode.NotAvailable => "NA",
                 _ => "displayed"
             });
+            if (source.PrinterSettingsRelationshipId != null)
+                result.SetAttribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id", source.PrinterSettingsRelationshipId);
             if (source.PaperSize != 0U) result.SetUInt32Attribute("paperSize", source.PaperSize);
             if (source.Scale != 0U) result.SetUInt32Attribute("scale", source.Scale);
             if (source.HorizontalDpi != 0U) result.SetUInt32Attribute("horizontalDpi", source.HorizontalDpi);

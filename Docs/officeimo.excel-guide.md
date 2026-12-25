@@ -829,6 +829,13 @@ color and font schemes. Themes with related payloads are rejected rather than
 discarded. Imported theme graphs are retained during supported native edits;
 changing those graphs requires Open XML output.
 
+A workbook loaded from XLSX and saved as XLSB also keeps its VBA project, custom
+XML parts, printer settings, header and footer pictures, dynamic arrays, custom
+table styles, sort orders and window position. Pivot tables, links to other
+workbooks, sparklines, threaded comments, chart sheets and embedded objects
+cannot be written yet: the save is refused with a list of them, or leaves them
+out and reports each one with `LossPolicy = OfficeLossPolicy.Report`.
+
 New XLSB workbooks use inline text cells by default. To deduplicate repeated
 text across worksheets, save with `new ExcelSaveOptions { XlsbUseSharedStrings = true }`.
 Set the option to `false` to select inline strings explicitly. Shared-string

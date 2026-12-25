@@ -5278,7 +5278,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:modern-to-legacy",
@@ -5292,7 +5292,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:modern-to-legacy",
@@ -5357,12 +5357,12 @@
       "targetFormatId":"Excel.Xlsb",
       "capabilityId":"Excel.Xlsb.Embedded.Vba",
       "operation":"Convert",
-      "state":"Rejected",
+      "state":"Preserved",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:modern-to-legacy",
@@ -5390,7 +5390,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:modern-to-legacy",
@@ -5404,7 +5404,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:modern-to-legacy",
@@ -7742,7 +7742,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:new-legacy-write",
@@ -7756,7 +7756,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:new-legacy-write",
@@ -7821,12 +7821,12 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Embedded.Vba",
       "operation":"Create",
-      "state":"Rejected",
+      "state":"Preserved",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:new-legacy-write",
@@ -7854,7 +7854,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:new-legacy-write",
@@ -7868,7 +7868,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:new-legacy-write",
@@ -8120,7 +8120,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-import",
@@ -8134,7 +8134,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-import",
@@ -8204,7 +8204,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-import",
@@ -8232,7 +8232,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-import",
@@ -8246,7 +8246,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-import",
@@ -8498,7 +8498,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-edit",
@@ -8512,7 +8512,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-edit",
@@ -8582,7 +8582,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-round-trip-edit",
@@ -8610,7 +8610,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-round-trip-edit",
@@ -8624,7 +8624,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-edit",
@@ -8876,7 +8876,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-preserve",
@@ -8890,7 +8890,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-preserve",
@@ -8960,7 +8960,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-round-trip-preserve",
@@ -8988,7 +8988,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-round-trip-preserve",
@@ -9002,7 +9002,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-preserve",
@@ -9254,7 +9254,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-to-modern",
@@ -9268,7 +9268,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-to-modern",
@@ -9333,12 +9333,12 @@
       "targetFormatId":"Excel",
       "capabilityId":"Excel.Xlsb.Embedded.Vba",
       "operation":"Convert",
-      "state":"Partial",
+      "state":"Preserved",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-to-modern",
@@ -9366,7 +9366,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-to-modern",
@@ -9380,7 +9380,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-to-modern",

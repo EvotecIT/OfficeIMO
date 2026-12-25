@@ -191,13 +191,16 @@ public sealed class ExcelXlsbCommentTests {
 
     [Fact]
     public void A_rich_note_keeps_its_fonts_when_the_stylesheet_is_left_out() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).Value("Gradient").GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Styled");
         sheet.AddComment(1, 1, new[] {
             new ExcelRichTextRun("Bold") { Bold = true, FontFamily = "Courier New" },
             new ExcelRichTextRun(" plain")
         });
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+            package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!.Append(new DocumentFormat.OpenXml.Spreadsheet.Border(
+                new DocumentFormat.OpenXml.Spreadsheet.VerticalBorder { Style = DocumentFormat.OpenXml.Spreadsheet.BorderStyleValues.Thin })));
 
         using var written = new MemoryStream();
         OfficeConversionReport report = document.Save(written, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });

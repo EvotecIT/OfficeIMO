@@ -1,6 +1,8 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Xlsb.Package;
 using OfficeIMO.Excel.Xlsb.Projection;
 using System.IO.Compression;
 
@@ -41,11 +43,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var partNames = new XlsbPartNameAllocator(Enumerable.Range(0, sheets.Length).Select(WorksheetPartName)
                 .Concat(new[] { "xl/workbook.bin", "xl/styles.bin", "xl/sharedStrings.bin", "xl/theme/theme1.xml" }));
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
-            var formulas = new XlsbNewWorkbookFormulaContext(document, sheets, markup.DefinedNames,
-                LeftOutTableSheets(document, sheets, markup.DefinedNames));
+            XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
+            bool hasDynamicArrays = false;
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], formulas, richText);
+                hasDynamicArrays |= cells.Any(static cell => cell.CellMetadataIndex != 0U);
                 ExcelSheet sheet = sheets[index];
                 if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Hyperlink, sheet, () => hyperlinkPlans[index] = XlsbWorksheetHyperlinkPlan.Create(sheet))) {
                     hyperlinkPlans[index] = XlsbWorksheetHyperlinkPlan.Empty;
@@ -80,9 +83,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 remainingBytes -= stylesPart.Length;
             }
             ArraySegment<byte>? sharedStringsPart = sharedStrings?.CreatePart(cancellationToken, Math.Max(1, remainingBytes));
+            // CreateWorkbookRelationships numbers its own ids from rId1: worksheets, styles, shared strings and theme.
+            var workbookParts = new XlsbWorksheetPackageParts("xl/workbook.bin", partNames,
+                Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
+            if (hasDynamicArrays) XlsbWorkbookRelatedPartWriter.AppendDynamicArrayMetadata(workbookParts);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
-            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, sharedStringsPart, formulas, markup);
+            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup);
         }
 
         private static OfficeXmlNode DefaultStylesheet() =>
@@ -92,14 +100,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly struct WorkbookMarkup {
             internal WorkbookMarkup(ExcelDocument document) {
                 OfficeXmlNode root = XlsbWorkbookMarkup.Root(document);
+                // Settings the record can't hold are reported one by one; the others are still written.
+                Properties = XlsbWorkbookMarkup.Child(root, XlsbWorkbookProperties.ElementName);
                 Views = Kept(root, XlsbWorkbookViewWriter.ElementName, XlsbWriteLoss.Codes.WorkbookView);
                 Protection = Kept(root, XlsbWorkbookProtectionProjector.ElementName, XlsbWriteLoss.Codes.WorkbookProtection);
-                DefinedNames = Kept(root, XlsbDefinedNameProjector.CollectionName, XlsbWriteLoss.Codes.DefinedName);
+                DefinedNames = XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.DefinedName) ? OfficeXmlNode.None : root;
                 Calculation = Kept(root, XlsbCalculationPropertiesProjector.ElementName, XlsbWriteLoss.Codes.Calculation);
             }
 
+            internal OfficeXmlNode Properties { get; }
             internal OfficeXmlNode Views { get; }
             internal OfficeXmlNode Protection { get; }
+            /// <summary>The workbook element whose names are written, or none when the collection is left out.</summary>
             internal OfficeXmlNode DefinedNames { get; }
             internal OfficeXmlNode Calculation { get; }
 
@@ -281,6 +293,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyList<byte[]> worksheetParts,
             IReadOnlyList<XlsbWorksheetHyperlinkPlan> hyperlinkPlans,
             IReadOnlyList<XlsbWorksheetPackageParts> packageParts,
+            XlsbWorksheetPackageParts workbookParts,
             ArraySegment<byte>? sharedStringsPart,
             XlsbNewWorkbookFormulaContext formulas,
             WorkbookMarkup markup) {
@@ -292,18 +305,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Stream packageDestination = positionReportingDestination ?? destination;
             using (var archive = new ZipArchive(packageDestination, ZipArchiveMode.Create, leaveOpen: true)) {
                 WriteEntry(archive, "[Content_Types].xml", CreateContentTypes(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists, documentProperties,
-                    packageParts.SelectMany(parts => parts.Parts)));
+                    packageParts.SelectMany(parts => parts.Parts).Concat(workbookParts.Parts)));
                 WriteEntry(archive, "_rels/.rels", documentProperties.CreateRootRelationships("xl/workbook.bin"));
                 documentProperties.WriteEntries((name, content) => WriteEntry(archive, name, content));
                 WriteEntry(archive, "xl/workbook.bin", XlsbWorkbookPartWriter.Create(
                     sheets,
                     document.DateSystem == ExcelDateSystem.NineteenFour,
+                    markup.Properties,
                     markup.Views,
                     markup.Protection,
-                    markup.DefinedNames,
                     markup.Calculation,
+                    XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)),
                     formulas));
-                WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists));
+                WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists,
+                    workbookParts.Relationships));
+                WriteGeneratedParts(archive, workbookParts.Parts);
                 WriteTheme(archive, theme, CompressionLevel.Optimal);
                 for (int index = 0; index < worksheetParts.Count; index++) {
                     WriteEntry(archive, WorksheetPartName(index), worksheetParts[index]);
@@ -313,16 +329,20 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                             XlsbWorksheetPackageParts.RelationshipPartName(WorksheetPartName(index)),
                             hyperlinkPlans[index].CreateRelationshipPart(packageParts[index].RelationshipsById()));
                     }
-                    foreach (XlsbGeneratedPart part in packageParts[index].Parts) {
-                        WriteEntry(archive, part.PartName, part.Content);
-                        if (part.Relationships.Count != 0) {
-                            WriteEntry(archive, XlsbWorksheetPackageParts.RelationshipPartName(part.PartName),
-                                XlsbWorksheetPackageParts.CreateRelationshipPart(part.Relationships));
-                        }
-                    }
+                    WriteGeneratedParts(archive, packageParts[index].Parts);
                 }
                 if (stylesPart != null) WriteEntry(archive, "xl/styles.bin", stylesPart);
                 if (sharedStringsPart.HasValue) WriteEntry(archive, "xl/sharedStrings.bin", sharedStringsPart.Value);
+            }
+        }
+
+        private static void WriteGeneratedParts(ZipArchive archive, IReadOnlyList<XlsbGeneratedPart> parts) {
+            foreach (XlsbGeneratedPart part in parts) {
+                WriteEntry(archive, part.PartName, part.Content);
+                if (part.Relationships.Count != 0) {
+                    WriteEntry(archive, XlsbWorksheetPackageParts.RelationshipPartName(part.PartName),
+                        XlsbWorksheetPackageParts.CreateRelationshipPart(part.Relationships));
+                }
             }
         }
 
@@ -359,6 +379,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (ExcelDocument.HasMiscellaneousPartChildren(workbook))
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, "Native XLSB generation does not support miscellaneous workbook markup.");
             foreach (OfficeXmlNode child in workbook.Children()) {
+                if (XlsbEditorMarkup.IsIgnorableWorkbookChild(child)) continue;
                 if (child.NamespaceId != Spreadsheet || !WorkbookElements.Any(element => element.Name == child.LocalName))
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, $"Native XLSB generation does not yet support workbook metadata '{child.LocalName}'.");
             }
@@ -368,23 +389,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null,
                 () => XlsbWorkbookProtectionWriter.Validate(workbook.Child(Spreadsheet, XlsbWorkbookProtectionProjector.ElementName)));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
-                () => XlsbDefinedNameWriter.Validate(document, workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName), sheets));
+                () => XlsbDefinedNameWriter.ValidateCollection(workbook.Child(Spreadsheet, XlsbDefinedNameProjector.CollectionName)));
             XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Calculation, null,
                 () => XlsbCalculationPropertiesWriter.Validate(workbook.Child(Spreadsheet, XlsbCalculationPropertiesProjector.ElementName)));
 
-            OfficeXmlNode properties = workbook.Child(Spreadsheet, "workbookPr");
-            foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
-                if (attribute.NamespaceUri.Length == 0 && attribute.LocalName == "date1904" || IsDefaultWorkbookProperty(attribute)) continue;
-                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null,
-                    $"Native XLSB generation does not yet support workbook property '{attribute.LocalName}' with value '{attribute.Value}'.");
-            }
-            if (properties.FirstChild.Exists)
-                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB generation does not yet support workbook property extensions.");
+            foreach (string message in XlsbWorkbookProperties.FindUnsupported(workbook.Child(Spreadsheet, XlsbWorkbookProperties.ElementName)))
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, message);
 
-            ValidateWorkbookParts(part, describeThreadedComments: true);
+            ValidateWorkbookParts(part, carriesRelatedParts: true);
         }
 
-        private static void ValidateWorkbookParts(ExcelPartRef workbook, bool describeThreadedComments) {
+        private static void ValidateWorkbookParts(ExcelPartRef workbook, bool carriesRelatedParts) {
             if (workbook.HasExternalRelationships) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ExternalLink, null, "Native XLSB generation does not yet support external workbook relationships.");
             }
@@ -397,10 +412,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             foreach (var relationship in workbook.Parts) {
                 ExcelPartRef part = relationship.Part;
+                string? type = part.NormalizedRelationshipType;
                 if (part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Theme
-                    || part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings"
-                    || part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles") continue;
-                if (describeThreadedComments && part.RelationshipType == "http://schemas.microsoft.com/office/2017/10/relationships/person") {
+                    || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings"
+                    || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles"
+                    || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "calcChain"
+                    || carriesRelatedParts && XlsbWorkbookRelatedPartWriter.Carries(part)) continue;
+                if (carriesRelatedParts && part.RelationshipType == "http://schemas.microsoft.com/office/2017/10/relationships/person") {
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ThreadedComment, null, "Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
                     continue;
                 }
@@ -408,20 +426,35 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
-        // The generated BrtWbProp carries date1904. Other attributes are accepted only at the
-        // values its zeroed flags already mean, which is how XLS imports state them.
+        /// <summary>
+        /// Settles which defined names and tables the save keeps, before the first formula refers to one of them by position.
+        /// A name the format can't hold is left out alone, together with the names that depend on it.
+        /// </summary>
+        private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
+            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
+            while (true) {
+                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, all.Except(names));
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
+                var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
+                    () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
+                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
+                names = kept;
+            }
+        }
+
         /// <summary>
         /// Worksheets whose tables a collecting save will leave out. Formulas are encoded before the table writer runs, so
         /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
         /// </summary>
-        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode definedNames) {
+        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
+            IEnumerable<XlsbDefinedNameSource> leftOutNames) {
             var leftOut = new HashSet<string>(StringComparer.Ordinal);
             if (!XlsbWriteLoss.Collecting) return leftOut;
             // A calculated column can name a table on another worksheet, so repeat until no more tables drop out.
             bool changed = true;
             while (changed) {
                 changed = false;
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, definedNames, leftOut);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOut, leftOutNames);
                 for (int index = 0; index < sheets.Count; index++) {
                     ExcelSheet sheet = sheets[index];
                     if (leftOut.Contains(sheet.Name)) continue;
@@ -434,28 +467,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
             }
             return leftOut;
-        }
-
-        private static bool IsDefaultWorkbookProperty(OfficeXmlAttribute attribute) {
-            if (!string.IsNullOrEmpty(attribute.NamespaceUri)) return false;
-            switch (attribute.LocalName) {
-                case "showObjects":
-                    return attribute.Value == "all";
-                case "showBorderUnselectedTables":
-                case "saveExternalLinkValues":
-                    return attribute.Value is "1" or "true";
-                case "backupFile":
-                case "refreshAllConnections":
-                case "filterPrivacy":
-                case "hidePivotFieldList":
-                case "publishItems":
-                case "showInkAnnotation":
-                case "promptedSolutions":
-                case "checkCompatibility":
-                    return attribute.Value is "0" or "false";
-                default:
-                    return false;
-            }
         }
 
         private static void ValidateDirectTabularWorkbook(
@@ -475,7 +486,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || child.Is(Spreadsheet, "workbookPr") && ExcelDocument.HasOnlyDateSystemWorkbookProperties(child)) continue;
                 throw new NotSupportedException("Native XLSB direct tabular generation requires default workbook metadata.");
             }
-            ValidateWorkbookParts(part, describeThreadedComments: false);
+            ValidateWorkbookParts(part, carriesRelatedParts: false);
         }
 
         private static string CreateContentTypes(int worksheetCount, bool hasStyles, bool hasSharedStrings, bool hasTheme,
@@ -509,7 +520,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return builder.ToString();
         }
 
-        private static string CreateWorkbookRelationships(int worksheetCount, bool hasStyles, bool hasSharedStrings, bool hasTheme) {
+        private static string CreateWorkbookRelationships(int worksheetCount, bool hasStyles, bool hasSharedStrings, bool hasTheme,
+            IReadOnlyList<XlsbPackageRelationship>? related = null) {
             var builder = new StringBuilder(256 + worksheetCount * 180);
             builder.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
             builder.Append("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
@@ -535,6 +547,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 builder.Append("<Relationship Id=\"rId");
                 builder.Append((worksheetCount + (hasStyles ? 1 : 0) + (hasSharedStrings ? 1 : 0) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
                 builder.Append("\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme\" Target=\"theme/theme1.xml\"/>");
+            }
+            foreach (XlsbPackageRelationship relationship in related ?? Array.Empty<XlsbPackageRelationship>()) {
+                builder.Append("<Relationship Id=\"").Append(System.Security.SecurityElement.Escape(relationship.Id))
+                    .Append("\" Type=\"").Append(System.Security.SecurityElement.Escape(relationship.Type))
+                    .Append("\" Target=\"").Append(System.Security.SecurityElement.Escape(relationship.Target)).Append("\"/>");
             }
             builder.Append("</Relationships>");
             return builder.ToString();

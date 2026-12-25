@@ -18,7 +18,10 @@ internal static partial class ExcelSanitizer {
 #endif
 
     // XML attribute normalization replaces even XML-legal whitespace controls with spaces.
-    internal static string EncodeTableColumnName(string value) =>
+    internal static string EncodeTableColumnName(string value) => EncodeAttributeXString(value);
+
+    /// <summary>Encodes an ST_Xstring that an XML attribute holds.</summary>
+    internal static string EncodeAttributeXString(string value) =>
         EncodeXStringCore(value, attribute: true);
 
     /// <summary>Encodes semantic text as SpreadsheetML, preserving literal tokens and XML-illegal UTF-16 units.</summary>

@@ -15,7 +15,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             "oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"
         };
 
-        internal static void Write(Stream output, OfficeXmlNode worksheet, string sheetName) {
+        private static readonly string[] PageSetupAttributes = {
+            "paperSize", "scale", "firstPageNumber", "fitToWidth", "fitToHeight", "pageOrder", "orientation", "usePrinterDefaults",
+            "blackAndWhite", "draft", "cellComments", "useFirstPageNumber", "errors", "horizontalDpi", "verticalDpi", "copies"
+        };
+
+        internal static void Write(Stream output, OfficeXmlNode worksheet, string sheetName, string? printerSettingsId = null) {
             ArgumentNullException.ThrowIfNull(output);
             OfficeXmlNode options = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Options);
             OfficeXmlNode margins = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Margins);
@@ -23,7 +28,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode headerFooter = XlsbWorksheetMarkup.Child(worksheet, XlsbWorksheetPrintSettingsProjector.Headers);
             if (options.Exists) XlsbRecordWriter.Write(output, BrtPrintOptions, CreatePrintOptionsPayload(options, sheetName));
             if (margins.Exists) XlsbRecordWriter.Write(output, BrtMargins, CreateMarginsPayload(margins, sheetName));
-            if (pageSetup.Exists) XlsbRecordWriter.Write(output, BrtPageSetup, CreatePageSetupPayload(pageSetup, sheetName));
+            if (pageSetup.Exists) XlsbRecordWriter.Write(output, BrtPageSetup, CreatePageSetupPayload(pageSetup, sheetName, printerSettingsId));
             if (headerFooter.Exists) {
                 XlsbRecordWriter.Write(output, BrtBeginHeaderFooter, CreateHeaderFooterPayload(headerFooter, sheetName));
                 XlsbRecordWriter.Write(output, BrtEndHeaderFooter);
@@ -62,39 +67,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static byte[] CreatePageSetupPayload(OfficeXmlNode pageSetup, string sheetName) {
+        private static byte[] CreatePageSetupPayload(OfficeXmlNode pageSetup, string sheetName, string? printerSettingsId) {
             if (pageSetup.FirstChild.Exists) {
                 throw new NotSupportedException($"Native XLSB generation does not support child content in page setup on worksheet '{sheetName}'.");
             }
-            if (!string.IsNullOrEmpty(pageSetup.Attribute(OfficeXmlNamespaces.Relationships, "id"))) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support printer-settings relationships on worksheet '{sheetName}'.");
+            string? unsupported = null;
+            foreach (OfficeXmlAttribute attribute in pageSetup.Attributes()) {
+                // XlsbWorksheetPrinterSettings settles what the relationship id refers to.
+                if (XlsbEditorMarkup.IsIgnorable(attribute) || attribute.LocalName == "id" && pageSetup.HasAttribute(OfficeXmlNamespaces.Relationships, "id")) continue;
+                if (attribute.NamespaceUri.Length != 0 || Array.IndexOf(PageSetupAttributes, attribute.LocalName) < 0) unsupported ??= attribute.LocalName;
             }
-            EnsureOnlyAttributes(
-                pageSetup,
-                sheetName,
-                "paperSize",
-                "scale",
-                "firstPageNumber",
-                "fitToWidth",
-                "fitToHeight",
-                "pageOrder",
-                "orientation",
-                "usePrinterDefaults",
-                "blackAndWhite",
-                "draft",
-                "cellComments",
-                "useFirstPageNumber",
-                "errors",
-                "horizontalDpi",
-                "verticalDpi",
-                "copies");
-
-            uint scale = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "scale") ?? 0U;
-            uint copies = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "copies") ?? 0U;
-            uint firstPageNumber = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "firstPageNumber") ?? 0U;
-            uint fitToWidth = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToWidth") ?? 0U;
-            uint fitToHeight = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToHeight") ?? 0U;
-            uint paperSize = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "paperSize") ?? 0U;
+            if (unsupported != null) throw UnsupportedAttribute(unsupported, sheetName);
+            // The record has no way to leave a value out, and 0 means something else, such as an automatic number of pages.
+            uint scale = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "scale") ?? 100U;
+            uint copies = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "copies") ?? 1U;
+            uint firstPageNumber = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "firstPageNumber") ?? 1U;
+            uint fitToWidth = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToWidth") ?? 1U;
+            uint fitToHeight = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToHeight") ?? 1U;
+            uint paperSize = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "paperSize") ?? 1U;
             if (paperSize >= int.MaxValue
                 || (paperSize >= 119U && paperSize <= 256U)
                 || (scale != 0U && (scale < 10U || scale > 400U))
@@ -121,7 +111,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "blackAndWhite") == true) flags |= 0x0008;
             if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "draft") == true) flags |= 0x0010;
             if (comments != "none") flags |= 0x0020;
-            if (orientation == "default" || XlsbWorkbookMarkup.ReadBoolean(pageSetup, "usePrinterDefaults") == true) flags |= 0x0040;
+            if (orientation == "default") flags |= 0x0040;
             if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "useFirstPageNumber") == true) flags |= 0x0080;
             if (comments == "atEnd") flags |= 0x0100;
             if (errors == "blank") flags |= 0x0200;
@@ -131,14 +121,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var output = new MemoryStream(38);
             XlsbPayloadWriter.WriteUInt32(output, paperSize);
             XlsbPayloadWriter.WriteUInt32(output, scale);
-            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "horizontalDpi") ?? 0U);
-            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "verticalDpi") ?? 0U);
+            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "horizontalDpi") ?? 600U);
+            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "verticalDpi") ?? 600U);
             XlsbPayloadWriter.WriteUInt32(output, copies);
             XlsbPayloadWriter.WriteUInt32(output, firstPageNumber);
             XlsbPayloadWriter.WriteUInt32(output, fitToWidth);
             XlsbPayloadWriter.WriteUInt32(output, fitToHeight);
             XlsbPayloadWriter.WriteUInt16(output, flags);
-            XlsbPayloadWriter.WriteUInt32(output, uint.MaxValue);
+            XlsbPayloadWriter.WriteNullableWideString(output, printerSettingsId);
             return output.ToArray();
         }
 
@@ -196,8 +186,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void EnsureOnlyAttributes(OfficeXmlNode element, string sheetName, params string[] allowedNames) {
             string? unsupported = XlsbWorkbookMarkup.UnsupportedAttribute(element, allowedNames);
             if (unsupported != null) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support print-setting attribute '{unsupported}' on worksheet '{sheetName}'.");
+                throw UnsupportedAttribute(unsupported, sheetName);
             }
         }
+
+        private static NotSupportedException UnsupportedAttribute(string name, string sheetName) =>
+            new($"Native XLSB generation does not yet support print-setting attribute '{name}' on worksheet '{sheetName}'.");
     }
 }

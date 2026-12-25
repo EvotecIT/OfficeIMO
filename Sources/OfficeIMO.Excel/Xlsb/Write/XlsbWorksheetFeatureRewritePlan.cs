@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
 
@@ -25,6 +26,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     }
                     return new[] { new XlsbRecordBlockEdit(XlsbWorksheetConditionalFormattingWriter.BrtBeginConditionalFormatting,
                         XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting, XlsbWorksheetConditionalFormattingWriter.Create(context)) };
+                });
+            }
+            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbPhoneticSettingsCodec.ElementName)) {
+                Edit(XlsbWriteLoss.Codes.Layout, () => new[] { new XlsbRecordBlockEdit(XlsbPhoneticSettingsCodec.BrtPhoneticInfo,
+                    XlsbPhoneticSettingsCodec.BrtPhoneticInfo, XlsbPhoneticSettingsCodec.CreateRecords(worksheet, context.Sheet.Name)) });
+            }
+            OfficeXmlNode sort = XlsbSortStateCodec.Find(worksheet);
+            OfficeXmlNode sourceSort = source.AutoFilter?.SortState is { Exists: true } filtered ? filtered
+                : source.FeatureElements.FirstOrDefault(static element => element.Is(Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, XlsbSortStateCodec.ElementName));
+            if (sort.Exists != sourceSort.Exists || sort.Exists && !XlsbProjectionXmlComparer.SameContent(sort, sourceSort)) {
+                Edit(XlsbWriteLoss.Codes.SortState, () => {
+                    if (source.HasUnprojectedSortState) {
+                        throw new NotSupportedException($"Native XLSB rewriting cannot change the sort order of worksheet '{context.Sheet.Name}' because it holds a condition that is kept as a native record.");
+                    }
+                    return new[] { new XlsbRecordBlockEdit(XlsbSortStateCodec.BrtBeginSortState, XlsbSortStateCodec.BrtEndSortState,
+                        XlsbSortStateCodec.CreateRecords(sort, context.Sheet)) };
                 });
             }
             if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, "rowBreaks")

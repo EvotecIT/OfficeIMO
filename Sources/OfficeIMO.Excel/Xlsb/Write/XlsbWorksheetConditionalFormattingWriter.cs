@@ -94,10 +94,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode[] collections = context.WorksheetMarkup.Children(OfficeXmlNamespaces.SpreadsheetML, "conditionalFormatting").ToList().ToArray();
             if (collections.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
             string sheetName = context.Sheet.Name;
-            OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(context.Document));
-            // When the save left the workbook's formatting out, the default stylesheet it wrote has no differential formats.
-            uint differentialFormatCount = XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)
-                ? 0u : (uint)XlsbStylesheetPartWriter.DifferentialFormats(styles).Count();
+            uint differentialFormatCount = XlsbDifferentialFormats.Count(context.Document);
             var priorities = new HashSet<int>();
             var result = new List<XlsbGeneratedRecord>();
             foreach (OfficeXmlNode collection in collections) {
