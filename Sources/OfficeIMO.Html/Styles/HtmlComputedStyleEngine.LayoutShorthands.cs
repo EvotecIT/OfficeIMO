@@ -4,7 +4,8 @@ public static partial class HtmlComputedStyleEngine {
     private const string LayoutDeclarationSentinelPrefix = "-officeimo-internal-layout-declaration-";
     private static readonly HashSet<string> LayoutDeclarationNames = new(StringComparer.Ordinal) {
         "grid-column", "grid-row", "grid-area", "grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end",
-        "grid-template-columns", "grid-template-rows", "grid-template-areas", "gap", "row-gap", "column-gap",
+        "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-template", "grid",
+        "grid-auto-rows", "grid-auto-columns", "grid-auto-flow", "gap", "row-gap", "column-gap", "grid-gap", "grid-row-gap", "grid-column-gap",
         "place-items", "place-self", "place-content", "align-items", "justify-items", "align-self", "justify-self", "align-content", "justify-content",
         "text-decoration", "text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness", "text-underline-offset", "text-underline-position", "text-decoration-skip-ink",
         // Retain the whole family in source order; the provider grammar predates anywhere.
@@ -12,6 +13,8 @@ public static partial class HtmlComputedStyleEngine {
         // The provider grammar rejects container units in these shorthands.
         "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
         "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+        // The provider rejects automatic sides in inset.
+        "inset", "top", "right", "bottom", "left",
         "shape-outside"
     };
     private static readonly string[] GapLonghands = { "row-gap", "column-gap" };
@@ -28,7 +31,12 @@ public static partial class HtmlComputedStyleEngine {
         "border-right" => new[] { "border-right-width", "border-right-style", "border-right-color" },
         "border-bottom" => new[] { "border-bottom-width", "border-bottom-style", "border-bottom-color" },
         "border-left" => new[] { "border-left-width", "border-left-style", "border-left-color" },
-        "gap" => GapLonghands,
+        "inset" => InsetLonghands,
+        "gap" or "grid-gap" => GapLonghands,
+        "grid-row-gap" => new[] { "row-gap" },
+        "grid-column-gap" => new[] { "column-gap" },
+        "grid-template" => GridTemplateLonghands,
+        "grid" => GridLonghands,
         "grid-column" => GridColumnLonghands,
         "grid-row" => GridRowLonghands,
         "grid-area" => GridAreaLonghands,

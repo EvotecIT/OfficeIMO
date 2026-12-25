@@ -10,12 +10,37 @@ public sealed partial class PdfDocumentReadResult {
         CancellationToken cancellationToken,
         bool preserveDocumentWideObjects = false, bool includeImages = true, bool includeFormWidgets = true,
         bool recoverDecodableText = false) {
+        bool useDocumentWideObjects = preserveDocumentWideObjects || PdfPageRangeObjectFilter.ShouldUseDocumentWideObjects(document.Pages.Count, pageNumbers);
+        IReadOnlyList<PdfLogicalPage> pages = BuildPages(document, options, pageNumbers, analyses, profile, useDocumentWideObjects,
+            out IReadOnlyList<PdfFormField> formFields, includeImages, includeFormWidgets, recoverDecodableText, headerStylesOnly: false, cancellationToken);
+        return new PdfDocumentReadResult(
+            document.Metadata,
+            pages,
+            PdfReadCatalogScope.From(document, pageNumbers, useDocumentWideObjects, cancellationToken),
+            new PdfDocumentSourceFidelityFacts(document, pageNumbers),
+            document.Pages.Count,
+            profile, includeImages, includeFormWidgets);
+    }
+
+    /// <summary>Builds the logical pages. <paramref name="headerStylesOnly"/> reads cell styling only where it can still decide a table's header.</summary>
+    internal static IReadOnlyList<PdfLogicalPage> BuildPages(
+        PdfReadDocument document,
+        PdfTextLayoutOptions? options,
+        int[] pageNumbers,
+        IReadOnlyList<PdfUnderstandingPageResult> analyses,
+        PdfReadProfile profile,
+        bool useDocumentWideObjects,
+        out IReadOnlyList<PdfFormField> formFields,
+        bool includeImages,
+        bool includeFormWidgets,
+        bool recoverDecodableText,
+        bool headerStylesOnly,
+        CancellationToken cancellationToken) {
         document.DemandContentExtraction("logical object");
         if (analyses.Count != pageNumbers.Length) {
             throw new ArgumentException("Semantic analysis count must match the selected page count.", nameof(analyses));
         }
-        bool useDocumentWideObjects = preserveDocumentWideObjects || PdfPageRangeObjectFilter.ShouldUseDocumentWideObjects(document.Pages.Count, pageNumbers);
-        IReadOnlyList<PdfFormField> formFields = useDocumentWideObjects
+        formFields = useDocumentWideObjects
             ? document.FormFields
             : PdfPageRangeObjectFilter.FilterFormFieldsByPageNumbers(document.FormFields, pageNumbers, preservePageDuplicates: false);
         IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>> formWidgetsByPageNumber =
@@ -37,7 +62,7 @@ public sealed partial class PdfDocumentReadResult {
                 options,
                 pageFormWidgets,
                 analyses[i],
-                includeImages, includeFormWidgets, recoverDecodableText, indexedSoftMaskMemo, cancellationToken));
+                includeImages, includeFormWidgets, recoverDecodableText, indexedSoftMaskMemo, headerStylesOnly, cancellationToken));
         }
         if (profile == PdfReadProfile.Structured) {
             ApplyDocumentHeadingFontTiers(
@@ -46,14 +71,7 @@ public sealed partial class PdfDocumentReadResult {
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-
-        return new PdfDocumentReadResult(
-            document.Metadata,
-            pages.AsReadOnly(),
-            PdfReadCatalogScope.From(document, pageNumbers, useDocumentWideObjects, cancellationToken),
-            new PdfDocumentSourceFidelityFacts(document, pageNumbers),
-            document.Pages.Count,
-            profile, includeImages, includeFormWidgets);
+        return pages.AsReadOnly();
     }
 
 }

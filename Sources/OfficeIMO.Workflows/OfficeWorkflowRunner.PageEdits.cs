@@ -14,8 +14,8 @@ public sealed partial class OfficeWorkflowRunner {
             throw new ArgumentException("AddWatermark requires watermark settings; other operations cannot accept them.", nameof(request));
         if ((request.Operation == OfficeWorkflowOperation.CropPages) != (request.PageCrop is not null))
             throw new ArgumentException("CropPages requires crop margins; other operations cannot accept them.", nameof(request));
-        if (request.PageSelector is not null && request.Operation is (OfficeWorkflowOperation.AddWatermark or OfficeWorkflowOperation.CropPages))
-            throw new ArgumentException("Choose the pages in the watermark or crop settings.", nameof(request));
+        if (request.PageSelector is not null && IsPageEdit(request.Operation))
+            throw new ArgumentException("Choose the pages in the page number, watermark or crop settings.", nameof(request));
         if (request.PageCrop is { } crop) {
             if (crop.Operation != PdfPageAttributeEdit.Kind.CropMargins)
                 throw new ArgumentException("Create the crop with PdfPageAttributeEdit.CropMargins.", nameof(request));
@@ -42,8 +42,8 @@ public sealed partial class OfficeWorkflowRunner {
         string summary;
         switch (request.Operation) {
             case OfficeWorkflowOperation.AddPageNumbers:
-                double size = PdfPageText.AddPageNumbers(document, request.PageNumbers!, request.PageSelector, token);
-                summary = "Page numbers added." + (size < request.PageNumbers!.FontSize
+                double size = PdfPageText.AddPageNumbers(document, request.PageNumbers!, token);
+                summary = "Page numbers added." + (size < request.PageNumbers!.FontSize.ToPoints()
                     ? $" The text is {size.ToString("0.#", CultureInfo.InvariantCulture)} points high, so that it fits on one line." : string.Empty);
                 break;
             case OfficeWorkflowOperation.AddWatermark:

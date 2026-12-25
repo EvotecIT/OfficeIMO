@@ -16,12 +16,19 @@ internal static class EmailLinkWrappers {
     /// Returns the destination of a wrapped link and the service's host, or the link itself with a null host when it is not
     /// wrapped or the destination cannot be read.
     /// </summary>
-    internal static EmailLinkTarget Unwrap(string value, EmailLinkTarget link, out string? wrapper) {
+    internal static EmailLinkTarget Unwrap(string value, EmailLinkTarget link, out string? wrapper) => Unwrap(value, link, out wrapper, out _);
+
+    /// <summary>Also says whether the link still wraps a destination that was not read.</summary>
+    internal static EmailLinkTarget Unwrap(string value, EmailLinkTarget link, out string? wrapper, out bool unread) {
         wrapper = null;
-        for (int layer = 0; layer < MaxLayers; layer++) {
-            string? inner = ReadDestination(value, link);
-            EmailLinkTarget? target = inner == null ? null : EmailLinkTarget.Parse(inner);
-            if (target == null) break;
+        unread = false;
+        for (int layer = 0; ; layer++) {
+            string? inner = ReadDestination(value, link, out bool wraps);
+            EmailLinkTarget? target = inner == null || layer == MaxLayers ? null : EmailLinkTarget.Parse(inner);
+            if (target == null) {
+                unread = wraps;
+                break;
+            }
             wrapper ??= link.Host;
             value = inner!;
             link = target;
@@ -29,7 +36,9 @@ internal static class EmailLinkWrappers {
         return link;
     }
 
-    private static string? ReadDestination(string value, EmailLinkTarget link) {
+    // "wraps" is true for a link of a service that rewrites links, as opposed to another page of its host.
+    private static string? ReadDestination(string value, EmailLinkTarget link, out bool wraps) {
+        wraps = false;
         // Only the service's own host names count, so another host cannot pose as a wrapper and hide where it leads.
         if (link.Scheme is not ("http" or "https") || link.UserName != null) return null;
         bool safeLinks = SafeLinksDomains.Any(domain => link.Host.EndsWith(domain, StringComparison.Ordinal));
@@ -41,6 +50,8 @@ internal static class EmailLinkWrappers {
         while (start < value.Length && value[start] is '/' or '\\') start++;
         while (start < value.Length && value[start] is not ('/' or '\\' or '?' or '#')) start++;
         string rest = value.Substring(start);
+        wraps = safeLinks ? ReadRawParameter(rest, "url") != null
+            : rest.Length > 3 && rest[0] == '/' && rest[1] == 'v' && char.IsDigit(rest[2]) && rest[3] == '/';
         if (safeLinks) return ReadParameter(rest, "url");
 
         if (rest.StartsWith("/v3/__", StringComparison.Ordinal)) {

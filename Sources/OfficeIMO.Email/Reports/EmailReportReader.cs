@@ -28,13 +28,12 @@ internal static class EmailReportReader {
                 original = index;
             }
         }
-        if (reportPart == null) return ReadFailedRecipients(document, isReportContainer, cancellationToken);
+        if (reportPart == null) return ReadFailedRecipients(document, cancellationToken);
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
             Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
-            OriginalMessageAttachmentIndex = original,
-            IsReportContainer = isReportContainer
+            OriginalMessageAttachmentIndex = original
         };
         if (moreParts) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_MORE_PARTS", "The message has more than one report part. Only the first was read.",
@@ -61,7 +60,7 @@ internal static class EmailReportReader {
     }
 
     // Exim bounces that predate delivery status notifications name the failed addresses in this field only.
-    private static EmailReport? ReadFailedRecipients(EmailDocument document, bool isReportContainer, CancellationToken cancellationToken) {
+    private static EmailReport? ReadFailedRecipients(EmailDocument document, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         string[] values = MimeHeaderParser.GetValues(document.Headers, "X-Failed-Recipients").ToArray();
         if (values.Length == 0 || !IsAutomaticBounce(document)) return null;
@@ -87,14 +86,14 @@ internal static class EmailReportReader {
         EmailReportField[] fields = ToFields(document.Headers.Where(header => header.Name.Equals("X-Failed-Recipients", StringComparison.OrdinalIgnoreCase)));
         return new EmailReport(EmailReportKind.DeliveryStatus, diagnostics) {
             Source = EmailReportSource.Header,
-            IsReportContainer = isReportContainer,
             Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
             DeliveryStatus = new EmailDeliveryStatusReport {
                 Recipients = addresses.Select(address => new EmailDeliveryStatusRecipient {
                     FinalRecipient = new EmailReportTypedValue("rfc822", address),
-                    Action = EmailDeliveryAction.Failed,
-                    Fields = fields
-                }).ToArray()
+                    Action = EmailDeliveryAction.Failed
+                }).ToArray(),
+                // The header names every recipient, so it is kept once: a copy for each would grow with their square.
+                Fields = fields
             }
         };
     }

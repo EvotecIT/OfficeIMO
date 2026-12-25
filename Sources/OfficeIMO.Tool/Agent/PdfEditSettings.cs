@@ -10,8 +10,9 @@ internal sealed class PdfPageNumberSettings {
     internal string Position { get; init; } = "bottom-center";
     internal double FontSize { get; init; } = 10;
 
-    internal PdfPageNumberOptions ToOptions() {
+    internal PdfPageNumberOptions ToOptions(OfficePageSelector? pages) {
         if (Text.Length > PdfEditText.MaximumLength) throw new AgentUsageException("The wording of page numbers can have at most 200 characters.");
+        if (!double.IsFinite(FontSize) || FontSize is < 6 or > 36) throw new AgentUsageException("The page number size must be from 6 through 36 points.");
         (bool top, OfficeAlignment alignment) = Position.ToLowerInvariant() switch {
             "top-left" => (true, OfficeAlignment.Left),
             "top-center" => (true, OfficeAlignment.Center),
@@ -22,7 +23,7 @@ internal sealed class PdfPageNumberSettings {
             _ => throw new AgentUsageException("position must be top-left, top-center, top-right, bottom-left, bottom-center or bottom-right.")
         };
         return new PdfPageNumberOptions {
-            Text = Text, StartNumber = Start, AtTop = top, Alignment = alignment, FontSize = FontSize
+            Text = Text, StartNumber = Start, TargetPages = pages, AtTop = top, Alignment = alignment, FontSize = OfficeLength.Points(FontSize)
         };
     }
 }

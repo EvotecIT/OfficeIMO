@@ -12,8 +12,6 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
     private const int MaxHiddenTextFindings = 10000;
     private const int MaxLinkTextCharacters = 2000;
     private const int MaxLinkTextNodes = 1000;
-    // Room for the padding that follows preview text, so that such text is usually shown in full.
-    private const int MaxPreviewCharacters = 4096;
     private const string TooComplex = "The HTML body is too complex or damaged to be checked completely.";
 
     /// <inheritdoc />
@@ -52,7 +50,6 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             report = HtmlContentSafety.Inspect(document, new OfficeContentSafetyOptions {
                 MaxCharacters = Math.Max(1, characters),
                 MaxFindings = MaxHiddenTextFindings,
-                MaxPreviewCharacters = MaxPreviewCharacters,
                 IncludeNonPrimaryContent = false
             }, limits, hiddenNodes, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(OfficeContentSafetyOptions.MaxFindings)) {
@@ -65,10 +62,14 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
         foreach (OfficeContentSafetyFinding finding in report.Findings) {
             cancellationToken.ThrowIfCancellationRequested();
             if (finding.Kind == OfficeContentConcealmentKind.NonPrimaryContent) continue;
-            // A preview that nearly fills its limit can be cut short.
-            bool complete = finding.TextPreview.Length < MaxPreviewCharacters - 16;
-            hiddenText.Add(new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength,
-                TrimDocument(finding.Location), finding.IsInstructionLike, complete ? finding.InstructionSignals : null));
+            var hidden = new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength,
+                TrimDocument(finding.Location), finding.IsInstructionLike);
+            // Signals can also come from a wider context than this text. Then it alone does not explain them.
+            if (finding.IsInstructionLike && finding.InspectedText is { } text &&
+                new HashSet<string>(OfficeContentInstructionDetector.Detect(text), StringComparer.Ordinal).SetEquals(finding.InstructionSignals)) {
+                hidden.FullText = text;
+            }
+            hiddenText.Add(hidden);
         }
         return report.Diagnostics.Contains("CONTENT_INSTRUCTION_SCAN_INCOMPLETE")
             ? "Not all hidden text was checked for instructions to a program or an assistant." : null;

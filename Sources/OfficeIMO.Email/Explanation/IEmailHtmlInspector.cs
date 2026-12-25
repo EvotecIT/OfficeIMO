@@ -10,7 +10,7 @@ public interface IEmailHtmlInspector {
     /// inspect through <see cref="EmailHtmlInspection.LinksIncompleteReason"/> and
     /// <see cref="EmailHtmlInspection.HiddenTextIncompleteReason"/>.
     /// </summary>
-    /// <param name="html">HTML body, already limited to <see cref="EmailExplanationOptions.MaxBodyCharacters"/>.</param>
+    /// <param name="html">HTML body, already limited to <see cref="EmailExplanationOptions.MaxBodyChars"/>.</param>
     /// <param name="maxLinks">Number of links after which to stop. The caller reports that there are more.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
     EmailHtmlInspection Inspect(string html, int maxLinks, CancellationToken cancellationToken);
@@ -73,12 +73,7 @@ public sealed class EmailHtmlHiddenText {
     /// <param name="length">Length of the hidden text.</param>
     /// <param name="location">Element that holds the text.</param>
     /// <param name="isInstructionLike">True when the text reads like instructions to a program or an assistant.</param>
-    /// <param name="instructionSignals">
-    /// Why, as the signal identifiers of <see cref="OfficeIMO.ContentSafety.OfficeContentInstructionDetector"/> for the whole
-    /// hidden text. Leave it null when <paramref name="text"/> does not hold the whole text.
-    /// </param>
-    public EmailHtmlHiddenText(string mechanism, string text, int length, string? location, bool isInstructionLike,
-        IReadOnlyList<string>? instructionSignals = null) {
+    public EmailHtmlHiddenText(string mechanism, string text, int length, string? location, bool isInstructionLike) {
         ArgumentException.ThrowIfNullOrWhiteSpace(mechanism);
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegative(length);
@@ -87,7 +82,6 @@ public sealed class EmailHtmlHiddenText {
         Length = length;
         Location = location;
         IsInstructionLike = isInstructionLike;
-        InstructionSignals = instructionSignals ?? Array.Empty<string>();
     }
 
     /// <summary>How the text is hidden.</summary>
@@ -105,6 +99,7 @@ public sealed class EmailHtmlHiddenText {
     /// <summary>True when the text reads like instructions to a program or an assistant.</summary>
     public bool IsInstructionLike { get; }
 
-    /// <summary>Detector signals of the whole hidden text; empty when they or the whole text are not known.</summary>
-    public IReadOnlyList<string> InstructionSignals { get; }
+    // The whole hidden text, set by OfficeIMO.Email.Html when the detector's answer can be repeated on it. Text is a
+    // preview for display, which cannot be read back without doubt.
+    internal string? FullText { get; set; }
 }

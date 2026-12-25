@@ -38,7 +38,7 @@ internal static class EmailLinkAnalyzer {
             if (html.Links.Count > options.MaxLinks) findings.Gap(Area, "The HTML body has more links than the configured limit.");
         }
         string? text = document.Body.Text;
-        if (text != null && text.Length > options.MaxBodyCharacters) {
+        if (text != null && text.Length > options.MaxBodyChars) {
             findings.Gap(Area, "The plain-text body is longer than the configured limit and was not checked.");
         } else if (document.Body.UndecodedText != null) {
             findings.Gap(Area, "The plain-text body could not be decoded and was not checked.");
@@ -97,7 +97,8 @@ internal static class EmailLinkAnalyzer {
         }
         EmailLinkTarget? link = EmailLinkTarget.Parse(target);
         if (link == null) return;
-        link = EmailLinkWrappers.Unwrap(target, link, out string? wrapper);
+        link = EmailLinkWrappers.Unwrap(target, link, out string? wrapper, out bool unread);
+        if (unread) findings.Gap(Area, "Some links rewritten by a mail gateway could not be decoded, so where they lead was not checked.");
         string? shown = text.Length == 0 ? null : FindOtherHost(text, link.Host, wrapper);
         if (shown != null) {
             Observe("EMAIL_LINK_TEXT_HOST_DIFFERS", shown + "\n" + link.Host,

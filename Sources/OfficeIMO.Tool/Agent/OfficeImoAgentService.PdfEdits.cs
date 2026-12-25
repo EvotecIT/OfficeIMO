@@ -6,10 +6,8 @@ namespace OfficeIMO.Tool.Agent;
 internal sealed partial class OfficeImoAgentService {
     internal Task<AgentPdfWorkflowResult> AddPdfPageNumbersAsync(string path, string outputPath, PdfPageNumberSettings numbers,
         PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) =>
-        EditPdfAsync("page-numbers", OfficeWorkflowOperation.AddPageNumbers, path, outputPath, settings, maxOutputCharacters, request => {
-            request.PageNumbers = numbers.ToOptions();
-            request.PageSelector = settings.Selector();
-        }, cancellationToken);
+        EditPdfAsync("page-numbers", OfficeWorkflowOperation.AddPageNumbers, path, outputPath, settings, maxOutputCharacters,
+            request => request.PageNumbers = numbers.ToOptions(settings.Selector()), cancellationToken);
 
     internal Task<AgentPdfWorkflowResult> AddPdfWatermarkAsync(string path, string outputPath, PdfWatermarkSettings watermark,
         PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) =>

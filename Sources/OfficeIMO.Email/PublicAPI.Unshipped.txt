@@ -651,7 +651,7 @@ OfficeIMO.Email.EmailAuthenticationClaim.AuthenticationServer.get -> string?
 OfficeIMO.Email.EmailAuthenticationClaim.HeaderIndex.get -> int
 OfficeIMO.Email.EmailAuthenticationClaim.HeaderName.get -> string!
 OfficeIMO.Email.EmailAuthenticationClaim.IsMalformed.get -> bool
-OfficeIMO.Email.EmailAuthenticationClaim.IsTruncated.get -> bool
+OfficeIMO.Email.EmailAuthenticationClaim.Truncated.get -> bool
 OfficeIMO.Email.EmailAuthenticationClaim.Results.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaimResult!>!
 OfficeIMO.Email.EmailAuthenticationClaimProperty
 OfficeIMO.Email.EmailAuthenticationClaimProperty.Name.get -> string!
@@ -781,7 +781,7 @@ OfficeIMO.Email.EmailDeliveryHop.By.get -> string?
 OfficeIMO.Email.EmailDeliveryHop.Date.get -> System.DateTimeOffset?
 OfficeIMO.Email.EmailDeliveryHop.DateText.get -> string?
 OfficeIMO.Email.EmailDeliveryHop.Delay.get -> System.TimeSpan?
-OfficeIMO.Email.EmailDeliveryHop.DelaySinceHop.get -> int?
+OfficeIMO.Email.EmailDeliveryHop.DelayFromHopIndex.get -> int?
 OfficeIMO.Email.EmailDeliveryHop.For.get -> string?
 OfficeIMO.Email.EmailDeliveryHop.From.get -> string?
 OfficeIMO.Email.EmailDeliveryHop.FromDetails.get -> string?
@@ -792,7 +792,7 @@ OfficeIMO.Email.EmailDeliveryHop.Index.get -> int
 OfficeIMO.Email.EmailDeliveryHop.Protocol.get -> string?
 OfficeIMO.Email.EmailDeliveryPath
 OfficeIMO.Email.EmailDeliveryPath.Hops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDeliveryHop!>!
-OfficeIMO.Email.EmailDeliveryPath.IsTruncated.get -> bool
+OfficeIMO.Email.EmailDeliveryPath.Truncated.get -> bool
 OfficeIMO.Email.EmailDeliveryPath.SubmissionDelay.get -> System.TimeSpan?
 OfficeIMO.Email.EmailDeliveryPath.TotalDuration.get -> System.TimeSpan?
 OfficeIMO.Email.EmailDeliveryStatusClass
@@ -1069,8 +1069,8 @@ OfficeIMO.Email.EmailExplanationOptions.MaxAttachments.get -> int
 OfficeIMO.Email.EmailExplanationOptions.MaxAttachments.set -> void
 OfficeIMO.Email.EmailExplanationOptions.MaxAuthenticationHeaders.get -> int
 OfficeIMO.Email.EmailExplanationOptions.MaxAuthenticationHeaders.set -> void
-OfficeIMO.Email.EmailExplanationOptions.MaxBodyCharacters.get -> int
-OfficeIMO.Email.EmailExplanationOptions.MaxBodyCharacters.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxBodyChars.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxBodyChars.set -> void
 OfficeIMO.Email.EmailExplanationOptions.MaxDeliveryHops.get -> int
 OfficeIMO.Email.EmailExplanationOptions.MaxDeliveryHops.set -> void
 OfficeIMO.Email.EmailExplanationOptions.MaxFindingsPerArea.get -> int
@@ -1140,8 +1140,7 @@ OfficeIMO.Email.EmailHeader.Value.get -> string!
 OfficeIMO.Email.EmailHeader.Value.set -> void
 OfficeIMO.Email.EmailHeaderFluent
 OfficeIMO.Email.EmailHtmlHiddenText
-OfficeIMO.Email.EmailHtmlHiddenText.EmailHtmlHiddenText(string! mechanism, string! text, int length, string? location, bool isInstructionLike, System.Collections.Generic.IReadOnlyList<string!>? instructionSignals = null) -> void
-OfficeIMO.Email.EmailHtmlHiddenText.InstructionSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailHtmlHiddenText.EmailHtmlHiddenText(string! mechanism, string! text, int length, string? location, bool isInstructionLike) -> void
 OfficeIMO.Email.EmailHtmlHiddenText.IsInstructionLike.get -> bool
 OfficeIMO.Email.EmailHtmlHiddenText.Length.get -> int
 OfficeIMO.Email.EmailHtmlHiddenText.Location.get -> string?
@@ -1525,7 +1524,6 @@ OfficeIMO.Email.EmailReport.Diagnostics.get -> System.Collections.Generic.IReadO
 OfficeIMO.Email.EmailReport.Disposition.get -> OfficeIMO.Email.EmailDispositionReport?
 OfficeIMO.Email.EmailReport.Explanation.get -> string?
 OfficeIMO.Email.EmailReport.Feedback.get -> OfficeIMO.Email.EmailFeedbackReport?
-OfficeIMO.Email.EmailReport.IsReportContainer.get -> bool
 OfficeIMO.Email.EmailReport.Kind.get -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReport.OriginalHeaders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
 OfficeIMO.Email.EmailReport.OriginalMessageAttachmentIndex.get -> int?
@@ -4860,7 +4858,7 @@ static OfficeIMO.Email.EmailExplanationOptionsFluent.KeyResolver(this OfficeIMO.
 static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxAttachmentBytes(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, long value) -> OfficeIMO.Email.EmailExplanationOptions!
 static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxAttachments(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
 static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxAuthenticationHeaders(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
-static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxBodyCharacters(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxBodyChars(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
 static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxDeliveryHops(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
 static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxFindingsPerArea(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
 static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxLinks(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!

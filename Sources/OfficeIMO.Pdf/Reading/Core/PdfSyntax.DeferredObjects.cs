@@ -249,6 +249,9 @@ internal static partial class PdfSyntax {
         // Attachment discovery looks for /AF and /FS keys in every object; /AF is already a probe marker.
         private static readonly string[] Names = PdfInspector.GetDeferredMarkerNames().Concat(new[] { "FS" }).Distinct(StringComparer.Ordinal).ToArray();
         private static readonly int[][] IndexesByLength = CreateIndexesByLength();
+        // One bit per first letter, by its low five bits, turns most other names away before any comparison.
+        private static readonly uint[] FirstLettersByLength = IndexesByLength
+            .Select(static indexes => indexes.Aggregate(0U, static (letters, bit) => letters | 1U << (Names[bit][0] & 31))).ToArray();
         internal static readonly ulong AttachmentKeys = Bit("AF") | Bit("FS");
 
         internal static string GetName(int bit) => Names[bit];
@@ -266,7 +269,8 @@ internal static partial class PdfSyntax {
         /// <summary>Returns the bit of a plain name token (with its leading slash), or zero when it is not tracked.</summary>
         internal static ulong Find<TText>(PdfToken name, TText source) where TText : struct, IPdfContentText {
             int length = name.Length - 1;
-            if ((uint)length >= (uint)IndexesByLength.Length) return 0;
+            if (length <= 0 || length >= FirstLettersByLength.Length ||
+                (FirstLettersByLength[length] >> (name.GetCharacter(source, 1) & 31) & 1) == 0) return 0;
             int[] candidates = IndexesByLength[length];
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++) {
                 int bit = candidates[candidateIndex];

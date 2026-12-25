@@ -17,7 +17,8 @@ public sealed partial class PdfDocument {
 
     /// <summary>Extracts Markdown text from the bounded logical reading model.</summary>
     public string ExtractMarkdown(PdfLogicalMarkdownOptions? options = null, CancellationToken cancellationToken = default) =>
-        Read(cancellationToken: cancellationToken).ExtractMarkdown(options);
+        PdfLogicalMarkdownExtensions.RenderPages(
+            PdfDocumentReadEngine.ReadMarkdownPages(this, PdfLoadOptions.Resolve(ReadOptions), cancellationToken), options);
 
     /// <summary>Extracts structured pages with paragraphs, lists, headings and tables.</summary>
     public IReadOnlyList<PdfStructuredPage> ExtractStructuredPages(PdfTextLayoutOptions? options = null) =>

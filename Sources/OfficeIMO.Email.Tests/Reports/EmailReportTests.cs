@@ -33,7 +33,6 @@ public sealed class EmailReportTests {
 
         Assert.True(EmailReport.TryRead(document, out EmailReport? report));
         Assert.Equal(EmailReportKind.DeliveryStatus, report!.Kind);
-        Assert.True(report.IsReportContainer);
         Assert.Contains("report about your message", report.Explanation);
         Assert.Empty(report.Diagnostics);
         EmailDeliveryStatusReport delivery = report.DeliveryStatus!;
@@ -241,10 +240,9 @@ public sealed class EmailReportTests {
         Assert.Throws<OperationCanceledException>(() => EmailReport.TryRead(bounce, out _, new CancellationToken(canceled: true)));
 
         // Local parts can differ by case alone, and only the domain is compared without it.
-        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nContent-Type: multipart/report; boundary=b\n" +
-            "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\n--b\n\nx\n--b--\n")), out EmailReport? cased));
+        Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\n" +
+            "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\nx\n")), out EmailReport? cased));
         Assert.Equal(new[] { "Ann@example.net", "ann@example.net" }, cased!.DeliveryStatus!.Recipients.Select(item => item.FinalRecipient!.Value));
-        Assert.True(cased.IsReportContainer);
 
         // Neither an empty field nor "no" says that a mail system sent the message.
         foreach (string automatic in new[] { "", "(by hand) no", "No; x=1" }) {
@@ -257,6 +255,8 @@ public sealed class EmailReportTests {
         Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nX-Failed-Recipients: " + many + "\n" + body)), out EmailReport? cut));
         Assert.Equal(10000, cut!.DeliveryStatus!.Recipients.Count);
         Assert.Equal("EMAIL_REPORT_TRUNCATED", Assert.Single(cut.Diagnostics).Code);
+        // The header is kept once, so the result grows with the number of recipients and not with its square.
+        Assert.True(System.Text.Json.JsonSerializer.Serialize(cut).Length < 10 * many.Length * 4);
 
         // The field on a message a person sent is not a bounce.
         Assert.False(EmailReport.TryRead(EmailDocument.Load(Ascii("From: olga@example.com\nX-Failed-Recipients: nobody@example.net\n" + body)), out _));
