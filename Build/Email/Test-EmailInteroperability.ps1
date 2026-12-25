@@ -52,6 +52,9 @@ $lanes = [ordered] @{
     Nsf = @(
         $tests + 'NsfCorpusTests.MatchesTheContentThatTheSendersSigned'
         $tests + 'NsfCorpusTests.ReadsEveryMessageCompletely'
+        $tests + 'NsfCorpusTests.ListsTheMessagesInTheirFolders'
+        $tests + 'NsfCorpusTests.FindsTheDocumentInAFolderOfAnApplication'
+        $tests + 'NsfCorpusTests.ReadsMailWithAnLz1AttachmentFromOds52'
         $tests + 'NsfCorpusTests.ReadsTheRichTextOfAnOds52Database'
     )
     NativeKeychain = @($tests + 'NativeMacKeychainTests.CallerSelectedNonExtractableIdentitySignsDecryptsAndHonorsKeychainAuthorization')

@@ -1091,7 +1091,7 @@ export reports an omitted arrival time or loss of sub-second EMLX precision.
 
 ### HCL Notes and Domino NSF
 
-Read the mail of a local Notes or Domino database without Notes installed. All messages are in one folder, and the
+Read the mail of a local Notes or Domino database without Notes installed. The Notes folders are store folders, and the
 usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
 
 ```csharp
@@ -1111,12 +1111,19 @@ Internet mail is rebuilt from its stored header fields and MIME parts. Notes ric
 HTML with character styles, lists, tables, web links and pictures. Attachments are returned with their original
 bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
 
+A Notes message can be in several folders. It is listed once, so that an export has it once: in the trash or junk
+folder, otherwise in the first folder of the user by name, otherwise in the inbox. `Document.Properties["Nsf:Folders"]`
+has the paths of all its folders as a `string[]`. Notes keeps no list for sent mail and drafts, so those are recognised by
+their fields, as the Notes views do. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
+
 The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
-14.5. Other versions and encrypted databases are refused with an error that says why. Folders, the read state,
-calendar entries and contacts are not read. Encrypted messages, attachments with LZ1 compression and attachments kept
-outside the database are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows
-that it is incomplete. See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md)
-for what has been verified.
+14.5. Other versions and encrypted databases are refused with an error that says why. The read state, calendar entries
+and contacts are not read. Encrypted messages and attachments kept outside the database are reported in `Diagnostics`
+as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows that it is incomplete. See the [support
+matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for what has been
+verified. The inbox and one LZ1 attachment were checked on databases made by Notes and Domino. Messages in several
+folders, in folders of the user and in the sent, draft, junk and trash folders were checked only on generated
+databases.
 
 ### Recovering damaged DBX and OLM files
 

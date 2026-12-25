@@ -6,10 +6,11 @@ The container layout has no vendor specification. HCL documents the values store
 
 ## Sources
 
-Each source is a reference for behaviour only. Its code is not copied, ported or adapted.
+The sources are references for behaviour only, and their code is not copied, ported or adapted. The one exception is the character data of ICU, which the third-party notices of `OfficeIMO.Core` list.
 
 | Source | Covers | Licence | Weight |
 | --- | --- | --- | --- |
+| [ICU mapping files](https://github.com/unicode-org/icu/tree/main/icu4c/source/data/mappings) | Character groups of LMBCS text (`lmb-excp.ucm`) and code page 851 (`ibm-851_P100-1995.ucm`) | Unicode-3.0 | Published tables. The package includes data from them. IBM's registered table for code page 851 has the same characters |
 | [HCL C API reference](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-docs) | Item types, `FILEOBJECT`, `OBJECT_DESCRIPTOR`, `MIME_PART`, rich-text records, flags | Apache-2.0 | Vendor documentation. Does not describe the file layout, and says a `TIMEDATE` should not be parsed directly |
 | [HCL on-disk structure pages](https://help.hcl-software.com/domino/14.5.0/admin/inst_dominoondiskstructure_t.html) | Default file version per release | Proprietary help | Vendor documentation |
 | [libnsfdb format document](https://github.com/libyal/libnsfdb) | Headers, superblock, bucket descriptor block, RRV buckets, notes | GFDL-1.3 (document), LGPL-3.0 (library) | Oldest analysis. Marks many fields as unknown; non-summary values, LZ1 and the identifier index are unfinished |
@@ -25,10 +26,10 @@ The on-disk structure (ODS) number is a 32-bit value directly after the 6-byte f
 
 | ODS | Position | Evidence |
 | --- | --- | --- |
-| 43 | Read | Two mail databases with 47 messages |
-| 52 | Read | One documentation database with 2,629 documents. It has no mail, so mail in this version is checked with generated files only |
-| 48, 51, 53, 55 | Refused with an error | No sample. NSF-Lens describes 55 |
-| 20 and 41 | Refused with an error | ODS 20 uses a different layout |
+| 43 | Read | Three mail databases with 49 messages |
+| 52 | Read | One mail database with a single rich-text message, a documentation database with 2,629 documents and a small application database |
+| 48, 51, 53, 55 | Refused with an error that names the version | NSF-Lens describes 55, and HCL publishes application databases in 53 and 55. A mail database with known contents is missing |
+| 20 and 41 | Refused with an error that names the version | ODS 20 uses a different layout |
 
 ## What is known
 
@@ -39,7 +40,7 @@ The on-disk structure (ODS) number is a 32-bit value directly after the 6-byte f
 | File and database header | Confirmed | Signature `1A 00`, ODS, positions counted in 256-byte pages |
 | Superblock | Confirmed | Up to four copies; the highest write count wins. The body is CX-compressed and can contain several segments |
 | Bucket descriptor block | Confirmed | Two copies; lists the RRV buckets and the field names with their types |
-| RRV buckets | Confirmed | Map a note ID to a file page, or to a bucket and slot |
+| RRV buckets | Confirmed | Map a note ID to a file page, or to a bucket and slot. A bucket can begin before the end of the previous one, which then leaves its last entries unused. 38 of 80 public databases have this |
 | Object header | Confirmed | Holds the class of the owning note and the kind of object, but not the object's identifier, so only the size and checksum can show that an index entry leads to the wrong file |
 | Current RRV bucket | Confirmed | The copy in the superblock body is authoritative; the one in the file can be stale. Ignoring this loses the newest documents |
 | Buckets and sector nibbles | Confirmed | One nibble in each 512-byte block is replaced by a marker and has to be restored before anything in the bucket is read |
@@ -49,16 +50,16 @@ The on-disk structure (ODS) number is a 32-bit value directly after the 6-byte f
 | CX compression | Confirmed | Used for the superblock and the bucket descriptor block |
 | Compressed items | Described | Flag `0x8000`, original size, CX stream |
 | Huffman attachments | Confirmed | A stored byte sum and the declared size verify each result |
-| LZ1 attachments | Described | NSF-Lens only; reported as unavailable |
+| LZ1 attachments | Confirmed in part | Chunks of literal bytes and references to earlier bytes, as NSF-Lens describes. The one sample is a file of zero bytes, which uses only some of the codes. The declared size and, where there is one, the checksum have to match |
 | `$FILE` item | Vendor, confirmed | The public `FILEOBJECT` structure matches the stored offsets |
-| Attachment object | Confirmed with the 22-byte header | The size counts the header. The 115-byte header of ODS 52 is described and stores a SHA-1 of the stored bytes, which has to match |
+| Attachment object | Confirmed with the 22-byte header | The size counts the header. The 115-byte header of ODS 52 stores a SHA-1 of the stored bytes, which has to match. One attachment confirms it. Folder contents have the same header without a checksum |
 | `MIME_PART` fields and part types | Vendor, confirmed | Notes changes the order of part header fields and decodes attachments, so the original transfer encoding is rebuilt |
 | Shared MIME objects and "retrieve information" parts | Open | Reported as unavailable content |
 | Rich-text records | Vendor, confirmed | Text, styles, lists, tables, sections, links and pictures |
-| LMBCS text | Confirmed for code page 850 and typographic characters | Other code pages follow the ICU description of the groups. Code page 851 (Greek) is not available from .NET and is reported |
+| LMBCS text | Confirmed for code page 850 and typographic characters | The other groups follow the ICU tables. A code that its group does not assign is replaced and reported |
 | `TIMEDATE` | Confirmed | Hundredths of a second since midnight UTC, and a Julian day number with zone bits |
 | Deleted notes and trash | Described | The reader uses the flags in the note and reports when the superblock counts more trashed notes |
-| Folder membership | Open | The stored folder objects are not described. Folder rows can be read from the view index (single source, one index version) |
+| Folder membership | Confirmed | The design note of a folder names an object with the sorted note IDs in it, stored as runs of up to 256. In five databases of both versions the list equals the rows of the separately stored view index. It keeps the IDs of deleted documents |
 | Encrypted databases | Open | Detected and refused |
 | Encrypted messages | Open | Items are marked. Reading them needs the user's Notes ID file |
 | Attachments kept outside the database (DAOS) | Open | The contents are not in the `.nsf` file |
@@ -84,7 +85,18 @@ Many addresses are Notes names such as `CN=Jane Doe/O=Example`. Without the Domi
 - `NsfStoreSessionBackend` implements the internal `IEmailStoreSessionBackend`. Query, export, conversion to PST or mbox, and `OfficeIMO.Reader.Email` work through `EmailStoreSession` without entry points of their own.
 - Detection uses the file signature, a plausible header size and the ODS number, not the file extension.
 - MIME messages are rebuilt and passed to the RFC 5322 reader of the package. Rich text becomes text and HTML, and the simplification is reported.
-- All messages are in one folder, with a diagnostic that folder membership is not read.
+- The read state of messages is not available, and a diagnostic says so.
+
+### Folders
+
+A Notes message can be in several folders, or in none. The store lists it once, so that an export or a conversion has it once.
+
+- A design note with the `F` flag is a folder. Its title holds the name and the aliases, separated by `|`, and `\` separates the levels of a hierarchy. An upper level that is not a folder of its own is added as an empty one.
+- `($Inbox)`, `($JunkMail)` and `($Trash)` become the inbox, junk and trash folders of the store, also when the name is an alias of a translated title. Folders with other names in parentheses are hidden in Notes. They appear only when a message has no other place.
+- A message in several folders is listed in the trash or junk folder first, then in the first folder of the user by name, then in the inbox. The document property `Nsf:Folders` always has all folders of the message, and `EMAIL_STORE_NSF_SEVERAL_FOLDERS` counts such messages.
+- Sent mail and drafts have no stored list: `($Sent)` and `($Drafts)` are views. When a database has them, a message that is in no folder is placed by the conditions of these views in the Notes mail template, which use `PostedDate`, `DeliveredDate`, `$MessageType` and `ExcludeFromView`.
+- Messages without any place are listed in a folder with the name of the database.
+- A folder whose list is missing or damaged stays visible, `EMAIL_STORE_NSF_FOLDER_UNREADABLE` names it, and its messages are listed elsewhere. A list is used only when its runs are sorted and their sum equals the stored count.
 
 ### Limits on untrusted input
 
@@ -99,22 +111,28 @@ Many addresses are Notes names such as `CN=Jane Doe/O=Example`. Without the Domi
 | Check | Result |
 | --- | --- |
 | Senders' signatures | The text, HTML and attachments of three messages, one with a rebuilt Base64 attachment and one with two, have the body hash in their DKIM signatures |
-| Completeness | Every note and object of the three databases is found, and all item sizes add up. All 47 messages have a sender, a date and a body |
-| Attachments | Huffman results match the stored sum and size |
-| Pictures | The declared size of all 1,592 pictures in the three databases matches their stored segments. Older bitmap and metafile formats are not read and are reported |
+| Completeness | Every note and object of `SampleNSF.nsf`, `sample.nsf` and `apiref.nsf` is found, and all item sizes add up. Their 47 messages have a sender, a date and a body |
+| Attachments | Huffman results match the stored sum and size. The LZ1 attachment has its declared size and stored checksum |
+| Folders | The contents of the inbox in four mail databases and of one application folder equal the rows of their view indexes. 48 stored folder lists were read without a contradiction |
+| ODS 52 mail | One rich-text message with its folder, text and LZ1 attachment |
+| Other databases | 66 more public databases of HCL in ODS 43 and 52 open without a warning, and those in ODS 53 and 55 are refused with their version |
+| Pictures | The declared size of all 1,592 pictures in the same three databases matches their stored segments. Older bitmap and metafile formats are not read and are reported |
 | Rich text | The words of 60 pages match the Markdown that HCL publishes for the same documents, in both directions, apart from headings the Notes form adds and typed list numbers |
 | Damage | Truncated and altered copies end with an error or a diagnostic within the limits |
 
-Not yet checked against a real database: Notes rich-text mail, ODS 52 mail and attachments, encrypted messages, trash, shared non-summary buckets, large bucket maps, compressed items, and text outside Western Europe. Generated files cover the first four, and the text conversions follow the public descriptions.
+Not yet checked against a real database: messages in a folder of the user, in several folders, in the sent, draft, junk or trash folder, rich-text mail with formatting, LZ1 data other than zero bytes, encrypted messages, shared non-summary buckets, large bucket maps, compressed items, folders with more than 65,535 documents, and text outside Western Europe. Generated files cover the folders, formatting, LZ1 and encrypted messages, and the text conversions follow the published tables.
 
 ### Sample databases
 
-A repository licence does not prove that the messages inside a file may be redistributed, so the samples stay outside this repository. Put the three files in one folder and set `OFFICEIMO_EMAIL_NSF_CORPUS` to it to run `NsfCorpusTests`, which check the SHA-256 of each file first.
+A repository licence does not prove that the messages inside a file may be redistributed, so the samples stay outside this repository. Put the six files in one folder and set `OFFICEIMO_EMAIL_NSF_CORPUS` to it to run `NsfCorpusTests`, which check the SHA-256 of each file first.
 
 | File | Size in bytes | Repository licence | Contents |
 | --- | ---: | --- | --- |
 | [Aspose.Email `SampleNSF.nsf`](https://github.com/aspose-email/Aspose.Email-for-.NET/blob/2b2ae2b49f49/Examples/Data/Email/SampleNSF.nsf) | 47,448,064 | MIT | ODS 43, 45 messages, mostly newsletters |
 | [GroupDocs.Viewer `sample.nsf`](https://github.com/groupdocs-viewer/GroupDocs.Viewer-for-Java/blob/1f88b20be1e2/Examples/Resources/SampleFiles/viewer/sample.nsf) | 28,049,408 | MIT | ODS 43, two test messages with attachments |
 | [HCL `apiref.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-docs/blob/ff969e451bbf/apiref.nsf) | 37,486,592 | Apache-2.0 | ODS 52, C API reference with rich text, tables, links and pictures |
+| [HCL `admin.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/notedata/admin.nsf) | 15,466,496 | Apache-2.0 | ODS 52, one rich-text test message in the inbox with an LZ1 attachment |
+| [HCL `SignedMail.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-c-api-samples/blob/4229a9798abb08b9a46f034e73f2e2af5db5f5de/notedata/SignedMail.nsf) | 17,563,648 | Apache-2.0 | ODS 43, two test messages in the inbox and two empty folders of the user |
+| [HCL `sample.nsf`](https://github.com/HCL-TECH-SOFTWARE/domino-jnx/blob/ca4b418607e073ad7a1d2d46976ceab5041ebedb/test/it-domino-jnx/src/test/resources/nsf/sample.nsf), saved as `jnx-sample.nsf` | 1,290,240 | Apache-2.0 | ODS 52, an application with 18 documents, one of them in a folder |
 
-The most useful addition would be a small ODS 52 or 55 mail database made in a Notes client, with rich-text messages, folders and each attachment compression, together with the same messages exported by Notes.
+The most useful addition would be a small ODS 52 or 55 mail database made in a Notes client, with formatted rich-text messages, folders that share messages and each attachment compression, together with the same messages exported by Notes.

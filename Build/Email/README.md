@@ -24,7 +24,7 @@ when Windows and Linux validate the same mounted source checkout.
 | --- | --- | --- |
 | Managed | Ordinary email artifact, store, address-book, Reader and HTML regression tests, including generated independent-producer fixtures; excludes `Category=Performance` | None |
 | ApplePartial | Pinned independent partial EMLX and decoded sibling payload, MIME-part recovery and EML export byte verification | `OFFICEIMO_EMAIL_APPLE_PARTIAL_CORPUS` containing the catalog's `Messages` and `Attachments` paths |
-| Nsf | Two public mail databases and one documentation database made by Notes and Domino, checked against the senders' DKIM body hashes and the expected contents | `OFFICEIMO_EMAIL_NSF_CORPUS` containing the three files listed in the [NSF design page](../../Docs/officeimo.email-nsf-design.md#sample-databases) |
+| Nsf | Four public mail databases, one documentation database and one application made by Notes and Domino, checked against the senders' DKIM body hashes, the expected folders and the expected contents | `OFFICEIMO_EMAIL_NSF_CORPUS` containing the six files listed in the [NSF design page](../../Docs/officeimo.email-nsf-design.md#sample-databases) |
 | NativeKeychain | Caller-selected non-extractable native RSA identity, AES-CBC envelopes, signing, S/MIME processing, reopen and lock/unlock authorization | macOS and .NET 8 or later; `OFFICEIMO_EMAIL_NATIVE_KEYCHAIN=1` and `OFFICEIMO_EMAIL_KEYCHAIN_SCRATCH` naming an existing task scratch directory |
 | MsgReader | MSGReader sample corpus with per-artifact semantic comparison | `OFFICEIMO_EMAIL_CORPUS_ROOT` or `EVOTEC_GITHUB_ROOT` containing `MSGReader` |
 | MimeKit | MIME, TNEF and mbox sample corpus, adversarial scenarios and duplicate-header order | The same corpus root containing `MimeKit` |
