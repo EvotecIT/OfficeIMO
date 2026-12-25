@@ -65,7 +65,7 @@ internal sealed class VisioNativeTextStyleResolver {
         ? (string?)style.Descendants().FirstOrDefault(cell => cell.Name.LocalName == "Cell" && (string?)cell.Attribute("N") == "Font")?.Attribute("V") : null;
 
     /// <summary>A connector without its own text style takes the text formatting of the master it was loaded with.</summary>
-    internal static bool InheritsMasterText(VisioConnector connector) => string.IsNullOrEmpty(connector.NativeStyleReferences?.TextStyle) &&
+    internal static bool InheritsMasterText(VisioConnector connector) => connector.InheritsLoadedPaint && string.IsNullOrEmpty(connector.NativeStyleReferences?.TextStyle) &&
         !string.IsNullOrEmpty(connector.LoadedPaintMaster?.Shape.NativeStyleReferences?.TextStyle);
 
     private XElement? ResolveShape(VisioShape shape, bool character, bool replacement, HashSet<VisioShape> seen, int depth, bool nativeFonts = false) {

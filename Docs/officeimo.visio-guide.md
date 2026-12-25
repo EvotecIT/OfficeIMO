@@ -75,7 +75,8 @@ OfficeConversionReport pdfReport = document.SaveAsPdf("floorplan.pdf");
 Cached paint styles and transparency feed the shared model. Fill, line, arrow
 and text values that a shape leaves to its theme come from the theme and quick
 style of the page: scheme colors, variant colors, and the fill, line and font
-style lists. They stay themed when the file is saved. A theme's gradient fill
+style lists. Values inherited that way stay themed when the file is saved; a
+shape's own cell that names the theme is saved with the color it stands for. A theme's gradient fill
 uses its first color, and theme effects such as shadows are not drawn. All
 outlines of a shape share one fill, so overlapping outlines leave a hole. Geometryless native
 master children remain text-only in previews. Non-solid fill patterns use a

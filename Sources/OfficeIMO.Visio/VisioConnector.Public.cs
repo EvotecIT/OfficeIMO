@@ -44,10 +44,10 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        /// <summary>Arrowhead at the start, or null to keep Visio's default (no arrowhead).</summary>
+        /// <summary>Arrowhead at the start. Null leaves it to the connector's master, style and theme; <see cref="OfficeLineMarkerKind.None"/> draws none.</summary>
         public OfficeLineMarkerKind? StartArrow { get => VisioStroke.ToMarkerKind(BeginArrowCode ?? InheritedBeginArrowCode); set => BeginArrowCode = VisioStroke.FromMarkerKind(value, BeginArrowCode); }
 
-        /// <summary>Arrowhead at the end, or null to keep Visio's default (no arrowhead).</summary>
+        /// <summary>Arrowhead at the end. Null leaves it to the connector's master, style and theme; <see cref="OfficeLineMarkerKind.None"/> draws none.</summary>
         public OfficeLineMarkerKind? EndArrow { get => VisioStroke.ToMarkerKind(EndArrowCode ?? InheritedEndArrowCode); set => EndArrowCode = VisioStroke.FromMarkerKind(value, EndArrowCode); }
 
         /// <summary>Line color.</summary>

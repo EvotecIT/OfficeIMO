@@ -113,6 +113,10 @@ internal sealed class VisioConnectorNativeGeometry {
         var sections = new List<XElement>();
         foreach (XElement inherited in master.PreservedGeometrySections) {
             XElement? local = own.FirstOrDefault(section => Key(section, "0") == Key(inherited, "0"));
+            if ((string?)local?.Attribute("Del") == "1") {
+                sections.Add(new XElement(local!));
+                continue;
+            }
             var complete = new XElement(ns + "Section", (local ?? inherited).Attributes());
             AddCells(complete, local, inherited);
             foreach (XElement row in inherited.Elements(ns + "Row")) {
@@ -125,7 +129,13 @@ internal sealed class VisioConnectorNativeGeometry {
                 complete.Add(copy);
             }
             foreach (XElement row in local?.Elements(ns + "Row") ?? Enumerable.Empty<XElement>())
-                if (!inherited.Elements(ns + "Row").Any(candidate => Key(candidate, "") == Key(row, ""))) complete.Add(new XElement(row));
+                if (!inherited.Elements(ns + "Row").Any(candidate => Key(candidate, "") == Key(row, ""))) {
+                    // Rows draw in the order of their numbers.
+                    XElement? next = int.TryParse(Key(row, ""), out int number)
+                        ? complete.Elements(ns + "Row").FirstOrDefault(candidate => int.TryParse(Key(candidate, ""), out int other) && other > number) : null;
+                    if (next != null) next.AddBeforeSelf(new XElement(row));
+                    else complete.Add(new XElement(row));
+                }
             sections.Add(complete);
         }
         sections.AddRange(own.Where(section => !master.PreservedGeometrySections.Any(candidate => Key(candidate, "0") == Key(section, "0")))

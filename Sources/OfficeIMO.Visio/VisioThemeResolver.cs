@@ -278,6 +278,7 @@ internal sealed class VisioThemeResolver {
             if (cell.Name.LocalName != "Cell" || !string.Equals((string?)cell.Attribute("V"), Themed, StringComparison.OrdinalIgnoreCase)) continue;
             string? value = (string?)cell.Attribute("N") switch {
                 "Color" => look.TextColor.ToVisioHex(),
+                "ColorTrans" => (1D - look.TextColor.A / 255D).ToString(CultureInfo.InvariantCulture),
                 "Style" => look.TextStyle.ToString(CultureInfo.InvariantCulture),
                 "Font" => font,
                 _ => null
