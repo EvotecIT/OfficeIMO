@@ -41,13 +41,13 @@ public class PdfTextSearchSourceTests {
         byte[] pdf = PdfEncoding.Latin1GetBytes($"""
             %PDF-1.7
             1 0 obj
-            <</Type/Catalog/Pages 2 0 R>>
+            <</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[6 0 R 7 0 R]>>>>
             endobj
             2 0 obj
             <</Type/Pages/Kids[3 0 R]/Count 1>>
             endobj
             3 0 obj
-            <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Annots[4 0 R]>>
+            <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Annots[4 0 R 6 0 R 7 0 R]>>
             endobj
             4 0 obj
             <</Type/Annot/Subtype/Text/Rect[10 10 30 30]/RC 5 0 R>>
@@ -58,21 +58,29 @@ public class PdfTextSearchSourceTests {
             {rich}
             endstream
             endobj
+            6 0 obj
+            <</Type/Annot/Subtype/Widget/FT/Tx/T(Rich)/V()/RV 5 0 R/Rect[10 50 90 70]>>
+            endobj
+            7 0 obj
+            <</Type/Annot/Subtype/Widget/FT/Tx/T(Long)/V 5 0 R/Rect[10 80 90 100]>>
+            endobj
             trailer
-            <</Root 1 0 R/Size 6>>
+            <</Root 1 0 R/Size 8>>
             %%EOF
             """);
         var options = new PdfRedactionVerificationOptions { CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false, CheckManagedRendering = false };
         options.RemovedTextMarkers.Add("Secret");
 
-        Assert.Equal("RemovedAnnotationMarker", Assert.Single(PdfRedactionVerification.Verify(pdf, options).Issues).Feature);
+        Assert.Equal(new[] { "RemovedAnnotationMarker", "RemovedFormFieldMarker" }, PdfRedactionVerification.Verify(pdf, options).Issues.Select(static issue => issue.Feature));
         var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 10 } };
         Assert.Equal("UninspectedText", Assert.Single(PdfRedactionVerification.Verify(pdf, options, limited).Issues).Feature);
         options.CheckDecodedPdfStreams = true;
         Assert.Contains(PdfRedactionVerification.Verify(pdf, options, limited).Issues, static issue => issue.Feature == "UninspectedText");
 
         using PdfDocument document = PdfDocument.Load(pdf);
-        Assert.Equal(PdfTextSearchSources.AnnotationText, Assert.Single(document.TextEditor.Find("Secret", new PdfTextSearchOptions { Sources = PdfTextSearchSources.AnnotationText })).Source);
+        IReadOnlyList<PdfTextMatch> matches = document.TextEditor.Find("Secret", new PdfTextSearchOptions { Sources = All });
+        Assert.Equal(PdfTextSearchSources.AnnotationText, matches[0].Source);
+        Assert.Equal(new[] { "Rich", "Long" }, matches.Skip(1).Select(static match => match.FormField!.Name));
     }
 
     [Fact]

@@ -80,12 +80,13 @@ internal static class PdfDocumentDataText {
     /// </summary>
     internal static IReadOnlyCollection<string> GetStoredAnnotationTexts(PdfReadDocument document, ICollection<PdfStream> oversized, CancellationToken cancellationToken) {
         var texts = new HashSet<string>(StringComparer.Ordinal);
+        var read = new HashSet<PdfStream>();
         foreach (PdfReadPage page in document.Pages) {
             foreach (string text in page.GetAnnotationsForContentSafety(cancellationToken).SelectMany(GetAnnotationTexts)) texts.Add(text);
             if (ResolveEntry(document, page.PageDictionary, "Annots") is not PdfArray annotations) continue;
             foreach (PdfObject item in annotations.Items) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (PdfObjectLookup.Resolve(document.Objects, item) is not PdfDictionary annotation || ResolveEntry(document, annotation, "RC") is not PdfStream rich) continue;
+                if (PdfObjectLookup.Resolve(document.Objects, item) is not PdfDictionary annotation || ResolveEntry(document, annotation, "RC") is not PdfStream rich || !read.Add(rich)) continue;
                 string? text = PdfFreeTextStyleParser.ExtractPlainText(ReadText(document.Objects, document.ReadOptions.Limits, rich, oversized, cancellationToken), cancellationToken);
                 if (!string.IsNullOrEmpty(text)) texts.Add(text!);
             }

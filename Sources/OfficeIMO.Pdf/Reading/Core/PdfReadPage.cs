@@ -619,6 +619,7 @@ public sealed partial class PdfReadPage {
         EnsureAnnotationBudget(annotations);
 
         var result = new List<PdfAnnotation>();
+        var textStreams = new PdfTextStreamReader(_objects, _limits);
         foreach (var item in annotations.Items) {
             cancellationToken.ThrowIfCancellationRequested();
             int? objectNumber = item is PdfReference reference ? reference.ObjectNumber : null;
@@ -653,6 +654,7 @@ public sealed partial class PdfReadPage {
             ReadAnnotationAppearanceMetadata(
                 annotation,
                 subtype!,
+                textStreams,
                 out string? defaultAppearance,
                 out string? defaultStyle,
                 out string? richContents,
@@ -2384,6 +2386,7 @@ public sealed partial class PdfReadPage {
     private void ReadAnnotationAppearanceMetadata(
         PdfDictionary annotation,
         string subtype,
+        PdfTextStreamReader textStreams,
         out string? defaultAppearance,
         out string? defaultStyle,
         out string? richContents,
@@ -2401,9 +2404,13 @@ public sealed partial class PdfReadPage {
         effectiveTextColor = null;
         effectiveTextAlign = null;
         PdfObject? richContentsObject = annotation.Items.TryGetValue("RC", out PdfObject? richContentsEntry) ? ResolveObject(richContentsEntry) : null;
-        if (richContentsObject is PdfStream) richContents = PdfDocumentDataText.ReadText(_objects, _limits, richContentsObject, oversized: null, cancellationToken);
-        else TryGetString(richContentsObject, out richContents);
-        richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
+        if (richContentsObject is PdfStream richContentsStream) {
+            richContents = textStreams.Read(richContentsStream, cancellationToken);
+            richContentsPlainText = textStreams.ReadPlainText(richContentsStream, cancellationToken);
+        } else {
+            TryGetString(richContentsObject, out richContents);
+            richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
+        }
         if (!string.Equals(subtype, "FreeText", StringComparison.Ordinal)) {
             return;
         }
