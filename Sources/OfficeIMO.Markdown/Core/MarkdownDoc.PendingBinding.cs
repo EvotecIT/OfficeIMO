@@ -25,15 +25,15 @@ public partial class MarkdownDocument {
 
     // HTML reads the blocks and inlines but not their place in the tree. While one thread renders without
     // it, others wait for the tree, so the cells that tables realize are created once.
-    private string RenderHtmlUnreported(MarkdownHtmlExportOptions options) {
+    private StringBuilder RenderHtmlUnreported(MarkdownHtmlExportOptions options) {
         MarkdownPendingBinding? pending = _pendingBinding;
         if (pending == null || options.HasCallerRenderHooks || options.ExternalTextResolver != null || !pending.TryBeginRender()) {
             CompletePendingBinding();
-            return HtmlRenderer.Render(this, options);
+            return HtmlRenderer.RenderOutput(this, options);
         }
 
         try {
-            return HtmlRenderer.Render(this, options);
+            return HtmlRenderer.RenderOutput(this, options);
         } finally {
             pending.EndRender();
         }
