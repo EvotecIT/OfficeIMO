@@ -36,14 +36,51 @@ public sealed class OdtWordLostTextTests {
     }
 
     [Fact]
+    public void NumberedParagraphsInAHeaderUseTheListStyleOfTheHeader() {
+        OdtDocument source = Read("<text:p>Body</text:p>");
+        foreach ((string part, string format) in new[] { ("content.xml", "1"), ("styles.xml", "I") }) {
+            XElement root = source.Package.GetXml(part).Root!;
+            XElement? styles = root.Element(OdfNamespaces.Office + "automatic-styles");
+            if (styles == null) root.AddFirst(styles = new XElement(OdfNamespaces.Office + "automatic-styles"));
+            styles.Add(new XElement(OdfNamespaces.Text + "list-style", new XAttribute(OdfNamespaces.Style + "name", "L1"),
+                new XElement(OdfNamespaces.Text + "list-level-style-number", new XAttribute(OdfNamespaces.Text + "level", "1"),
+                    new XAttribute(OdfNamespaces.Style + "num-format", format))));
+        }
+        Add(source.PageLayout.Header.Element, "<text:numbered-paragraph text:style-name=\"L1\"><text:p>Item</text:p></text:numbered-paragraph>");
+
+        using WordDocument word = source.ToWord();
+
+        WordParagraph item = Assert.Single(word.Sections[0].PageSetup.Header.Paragraphs, paragraph => paragraph.IsListItem);
+        Assert.StartsWith("I", WordDocumentTraversal.BuildListMarkers(word)[item].Marker);
+    }
+
+    [Fact]
     public void FootnotesKeepListsAndTables() {
         using WordDocument word = Read("<text:p>Body<text:note text:note-class=\"footnote\"><text:note-citation>1</text:note-citation><text:note-body>" +
-            "<text:p>Intro</text:p><text:list><text:list-item><text:p>Item</text:p></text:list-item></text:list>" +
-            "<table:table><table:table-row><table:table-cell><text:p>Left</text:p></table:table-cell><table:table-cell><text:p>Right</text:p></table:table-cell></table:table-row></table:table>" +
+            "<text:p>Intro</text:p><text:list><text:list-item text:start-value=\"5\"><text:p>Item</text:p></text:list-item></text:list>" +
+            "<text:section text:name=\"s\" text:display=\"none\"><text:p>secret</text:p></text:section>" +
+            "<table:table><table:table-row><table:table-cell table:number-columns-repeated=\"2\"><text:p>Left</text:p></table:table-cell><table:covered-table-cell/><table:table-cell><text:p>Right</text:p></table:table-cell></table:table-row></table:table>" +
             "</text:note-body></text:note></text:p>").ToWord();
 
         string note = string.Concat(Assert.Single(word.Footnotes).Paragraphs!.Select(paragraph => paragraph.Text));
-        foreach (string text in new[] { "Intro", "Item", "Left", "Right" }) Assert.Contains(text, note);
+        foreach (string text in new[] { "Intro", "Item", "Left\tLeft\t\tRight" }) Assert.Contains(text, note);
+        Assert.DoesNotContain("secret", note);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TablesInNotesAndInCopiedHeadersCountAgainstTheTableLimits(bool inNote) {
+        const string table = "<table:table><table:table-row table:number-rows-repeated=\"2\"><table:table-cell><text:p>Cell</text:p></table:table-cell></table:table-row></table:table>";
+        OdtDocument source = Read(inNote ? "<text:p>Body<text:note text:note-class=\"footnote\"><text:note-citation>1</text:note-citation><text:note-body>" +
+            table + "</text:note-body></text:note></text:p>" : "<text:p>Body</text:p>");
+        if (!inNote) {
+            Add(source.PageLayout.Header.Element, table);
+            _ = source.PageLayout.EnsureFirstFooter();
+        }
+
+        Assert.Throws<OfficeLimitExceededException>(() => source.ToWord(new OdtWordExportOptions { MaxTableCells = inNote ? 1 : 3 }));
+        source.ToWord(new OdtWordExportOptions { MaxTableCells = inNote ? 2 : 4 }).Dispose();
     }
 
     [Fact]
@@ -79,10 +116,11 @@ public sealed class OdtWordLostTextTests {
     }
 
     [Fact]
-    public void PdfConversionWritesRubyTextAfterItsBase() {
-        using WordDocument word = Read("<text:p><text:ruby><text:ruby-base>Base</text:ruby-base><text:ruby-text>reading</text:ruby-text></text:ruby></text:p>")
-            .ConvertToWordWithEvidence(null, rubyAsText: true).Value;
+    public void PdfConversionWritesRubyTextAfterItsBaseAndLeavesOutHiddenFormulas() {
+        using WordDocument word = Read("<text:p><text:hidden-paragraph text:is-hidden=\"true\"/><draw:frame><draw:object><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>x</mi></math></draw:object></draw:frame></text:p><text:p><text:ruby><text:ruby-base>Base</text:ruby-base><text:ruby-text>reading</text:ruby-text></text:ruby></text:p>")
+            .ConvertToWordWithEvidence(null, forRendering: true).Value;
 
+        Assert.Empty(word.Equations);
         Assert.Equal("Base (reading)", string.Concat(word.Paragraphs.Select(paragraph => paragraph.Text)));
     }
 

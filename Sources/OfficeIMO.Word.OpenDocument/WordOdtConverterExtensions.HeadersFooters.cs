@@ -30,7 +30,7 @@ public static partial class WordOdtConverterExtensions {
     private static int CopyOdtHeaderFooterFallback(OdtHeaderFooter source, WordHeaderFooter target, OdtImportContext context) {
         // The fallback renders the same source story in another page slot; it is not another source item.
         var duplicate = new OdtImportContext(context.Document, context.Options, context.TextCaseCulture,
-            new OdfConversionReport("ODT", "DOCX"), new NoteMappingStats { Images = context.Notes.Images });
+            new OdfConversionReport("ODT", "DOCX"), new NoteMappingStats { Images = context.Notes.Images }) { ForRendering = context.ForRendering };
         CopyBlocks(source.Element, OdtWordTarget.For(target), duplicate);
         context.HandledFieldElements.UnionWith(duplicate.HandledFieldElements);
         return context.Options.IncludeImages && context.Notes.Images.Exhausted

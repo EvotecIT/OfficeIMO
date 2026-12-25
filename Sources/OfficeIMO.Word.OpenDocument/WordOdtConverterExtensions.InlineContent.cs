@@ -16,7 +16,7 @@ public static partial class WordOdtConverterExtensions {
         if (IsAnnotation(element) || element.Name == OdfNamespaces.Office + "annotation-end" ||
             element.Name == OdfNamespaces.Text + "hidden-paragraph") return true;
         if (element.Name == OdfNamespaces.Text + "script") {
-            context.Scripts++;
+            context.Scripts.Add(OdtDocument.SourceOf(element));
             return true;
         }
         return CopyOdtEquation(element, target, context);
@@ -67,6 +67,7 @@ public static partial class WordOdtConverterExtensions {
         try {
             target.AddEquation(OfficeMathMarkup.FromMathMl(math.ToString(SaveOptions.DisableFormatting)));
             context.Equations++;
+            context.EquationObjects.Add(OdtDocument.SourceOf(holder));
         } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or NotSupportedException
             or InvalidDataException or System.Xml.XmlException) {
             string text = string.Join(" ", math.Descendants().Where(part => !part.HasElements && part.Name.LocalName is not ("annotation" or "annotation-xml"))
@@ -139,9 +140,15 @@ public static partial class WordOdtConverterExtensions {
     }
 
     /// <summary>Reads the paragraphs inside a shape, comment or note, one per line, without scripts and hidden text.</summary>
-    private static string ReadShownText(XElement container, OdtImportContext context) => OdfTextCodec.ReadJoined(container.Descendants()
-        .Where(element => OdfTextTraversal.IsParagraph(element) && !HasNestedOwner(element, container) && !HasHiddenParagraphField(element))
-        .Select(element => WithoutHiddenText(element, context)));
+    private static string ReadShownText(XElement container, OdtImportContext context) {
+        int remaining = OdfTextCodec.MaximumDecodedCharacters;
+        return ReadShownText(container, context, ref remaining);
+    }
+
+    private static string ReadShownText(XElement container, OdtImportContext context, ref int remaining) => OdfTextCodec.ReadJoined(container.Descendants()
+        .Where(element => OdfTextTraversal.IsParagraph(element) && !HasNestedOwner(element, container) && !HasHiddenParagraphField(element) &&
+            !IsInHiddenSection(element, container))
+        .Select(element => WithoutHiddenText(element, context)), ref remaining);
 
     // Text of a shape inside a paragraph is read with that paragraph; a comment or note there is a story of its own.
     private static bool HasNestedOwner(XElement paragraph, XElement container) => paragraph.Ancestors().TakeWhile(ancestor => ancestor != container)
@@ -152,6 +159,7 @@ public static partial class WordOdtConverterExtensions {
             element.Name == OdfNamespaces.Text + "span" && OdfInlineStyleResolver.Resolve(context.Document.Styles, element,
                 context.Document.GetPartPath(OdtDocument.SourceOf(element)), style => style.HidesText) == true;
         if (!paragraph.Descendants().Any(IsLeftOut)) return paragraph;
+        context.Scripts.UnionWith(paragraph.Descendants(OdfNamespaces.Text + "script").Select(OdtDocument.SourceOf));
         var copy = new XElement(paragraph);
         copy.Descendants().Where(IsLeftOut).ToList().ForEach(element => element.Remove());
         return copy;
@@ -161,24 +169,40 @@ public static partial class WordOdtConverterExtensions {
     private static string ReadNoteText(XElement body, OdtImportContext context) {
         var counters = new Dictionary<XElement, int>();
         var lines = new List<string>();
+        // All lines share one budget, so a small file cannot expand into more text than a note may hold.
+        int remaining = OdfTextCodec.MaximumDecodedCharacters;
         foreach (OdtContentBlock block in context.Document.EnumerateStoryBlocks(body)) {
+            if (IsInHiddenSection(block.Table?.Element ?? block.Paragraph!.Element, body)) continue;
             if (block.Table != null) {
-                foreach (XElement row in OdfTableRowElements.Enumerate(block.Table.Element))
-                    lines.Add(string.Join("\t", row.Elements(OdfNamespaces.Table + "table-cell")
-                        .Select(cell => ReadShownText(cell, context).Replace('\n', ' '))));
+                foreach (OdtTableRow row in block.Table.Rows) {
+                    var cells = new List<string>();
+                    foreach (OdtTableCell cell in row.Cells) {
+                        Charge(1);
+                        cells.Add(cell.IsCovered ? string.Empty : ReadShownText(cell.Element, context, ref remaining).Replace('\n', ' '));
+                    }
+                    lines.Add(string.Join("\t", cells));
+                }
                 continue;
             }
             XElement paragraph = block.Paragraph!.Element;
             string marker = string.Empty;
-            if (block.IsListItem && paragraph.Parent?.Name == OdfNamespaces.Text + "list-item" && !paragraph.ElementsBeforeSelf().Any()) {
+            if (block.IsListItem && paragraph.Parent is { } item && item.Name == OdfNamespaces.Text + "list-item" && !paragraph.ElementsBeforeSelf().Any()) {
                 XElement list = paragraph.Ancestors(OdfNamespaces.Text + "list").First();
                 counters.TryGetValue(list, out int count);
-                counters[list] = ++count;
+                counters[list] = count = int.TryParse((string?)item.Attribute(OdfNamespaces.Text + "start-value"), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out int start) ? start : count + 1;
                 marker = new string(' ', 2 * block.ListLevel) + (block.IsOrderedList == true ? count.ToString(CultureInfo.InvariantCulture) + ". " : "\u2022 ");
             }
-            if (!HasHiddenParagraphField(paragraph)) lines.Add(marker + OdfTextCodec.Read(WithoutHiddenText(paragraph, context)));
+            if (HasHiddenParagraphField(paragraph)) continue;
+            Charge(marker.Length + 1);
+            lines.Add(marker + OdfTextCodec.ReadJoined([WithoutHiddenText(paragraph, context)], ref remaining));
         }
         return OdfTextCodec.JoinBounded(lines);
+
+        void Charge(int characters) {
+            if (characters > remaining) throw OdfTextCodec.Limit(nameof(OdfTextCodec.MaximumDecodedCharacters), OdfTextCodec.MaximumDecodedCharacters);
+            remaining -= characters;
+        }
     }
 
     private static string ReadRubyText(XElement ruby) => ruby.Element(OdfNamespaces.Text + "ruby-text")?.Value.Trim() ?? string.Empty;

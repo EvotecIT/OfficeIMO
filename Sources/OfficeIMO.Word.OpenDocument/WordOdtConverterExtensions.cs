@@ -157,10 +157,10 @@ public static partial class WordOdtConverterExtensions {
     }
 
     internal static OdfConversionResult<WordDocument> ConvertToWordWithEvidence(this OdtDocument source,
-        OdtWordExportOptions? options = null, bool rubyAsText = false) =>
-        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToWordWithEvidenceCore(source, options, rubyAsText));
+        OdtWordExportOptions? options = null, bool forRendering = false) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToWordWithEvidenceCore(source, options, forRendering));
 
-    private static OdfConversionResult<WordDocument> ConvertToWordWithEvidenceCore(OdtDocument source, OdtWordExportOptions? options, bool rubyAsText) {
+    private static OdfConversionResult<WordDocument> ConvertToWordWithEvidenceCore(OdtDocument source, OdtWordExportOptions? options, bool forRendering) {
         ArgumentNullException.ThrowIfNull(source);
         OdtWordExportOptions effective = OdtWordExportOptions.CreateEffective(options);
         ValidateOdtTableExpansion(source, effective);
@@ -173,7 +173,7 @@ public static partial class WordOdtConverterExtensions {
             HasOdtDefaultNoteBodyFormatting = HasOdtDefaultNoteBodyFormatting(source),
             HasOdtDefaultNoteReferenceFormatting = HasOdtDefaultNoteReferenceFormatting(source)
         };
-        var context = new OdtImportContext(source, effective, OdfTextCultureResolver.Resolve(source.Properties.Language), report, notes) { RubyAsText = rubyAsText };
+        var context = new OdtImportContext(source, effective, OdfTextCultureResolver.Resolve(source.Properties.Language), report, notes) { ForRendering = forRendering };
         int approximatedTextDecorations = CountNonSolidTextDecorations(source);
         int unsupportedWritingModes = CountUnsupportedWritingModes(source);
         OdtPageLayout sourcePageLayout = source.PageLayout;
@@ -321,7 +321,7 @@ public static partial class WordOdtConverterExtensions {
                     WordParagraph? output = null;
                     OdtHyperlink? link = leaf.TargetLink;
                     XElement? ruby = node.Element?.Name == OdfNamespaces.Text + "ruby" ? node.Element : null;
-                    if (ruby != null && (link != null || context.RubyAsText)) {
+                    if (ruby != null && (link != null || context.ForRendering)) {
                         string reading = ReadRubyText(ruby);
                         if (reading.Length > 0) displayText += " (" + reading + ")";
                         ruby = null;
@@ -450,7 +450,7 @@ public static partial class WordOdtConverterExtensions {
                     break;
             }
             if (hiddenLeaf) {
-                HideContentAfter(target.Node(), previous);
+                HideContentAfter(target.Node(), previous, context.ForRendering);
                 hiddenContent = true;
             }
         }
@@ -760,7 +760,7 @@ public static partial class WordOdtConverterExtensions {
         }
         var remainingByFeature = new Dictionary<string, int>(StringComparer.Ordinal) {
             ["external-links"] = context.ExternalHyperlinks, ["text-bookmarks"] = context.Bookmarks, ["master-pages"] = pageLayouts,
-            ["text-notes"] = context.Notes.SeenOdtNotes, ["annotations"] = context.Comments, ["embedded-objects"] = context.Equations,
+            ["text-notes"] = context.Notes.SeenOdtNotes, ["annotations"] = context.Comments, ["embedded-objects"] = context.EquationObjects.Count,
             ["text-tables-of-content"] = context.TablesOfContents
         };
         foreach (OdfFeatureFinding finding in features.Findings) {

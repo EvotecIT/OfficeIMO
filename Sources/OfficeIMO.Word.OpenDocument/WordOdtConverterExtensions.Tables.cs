@@ -88,10 +88,18 @@ public static partial class WordOdtConverterExtensions {
     private static void ValidateOdtTableExpansion(OdtDocument source, OdtWordExportOptions options) {
         long remaining = options.MaxTableCells;
         long remainingCharacters = options.MaxTableTextCharacters;
-        IEnumerable<XElement> stories = EnumerateOdtHeaderFooters(source.PageLayout).Where(part => part.IsDisplayed).Select(part => part.Element);
+        OdtPageLayout layout = source.PageLayout;
+        // A default header or footer that also fills a first-page or even-page slot is written once for each slot.
+        IEnumerable<XElement> stories = EnumerateOdtHeaderFooterVariants(layout)
+            .Select(variant => variant.Story ?? (options.IncludeHeadersAndFooters ? ResolveOdtHeaderFooterFallback(layout, variant.Kind, variant.IsHeader) : null))
+            .Where(part => part?.IsDisplayed == true).Select(part => part!.Element);
         foreach (XElement story in stories.Prepend(source.TextBody)) foreach (OdtContentBlock block in source.EnumerateStoryBlocks(story)) {
             if (block.Table != null) Inspect(block.Table.Element, 1, 1);
         }
+        // Notes stand inside paragraphs. One in a table cell is inspected with that table.
+        foreach (XElement table in source.TextBody.Descendants(OdfNamespaces.Text + "note-body").Descendants(OdfNamespaces.Table + "table")
+            .Where(table => !table.Ancestors(OdfNamespaces.Table + "table").Any() && !table.Ancestors(OdfNamespaces.Text + "tracked-changes").Any()))
+            Inspect(table, 1, 1);
 
         void Inspect(XElement table, long copies, int depth) {
             if (depth > options.MaxTableDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableDepth", options.MaxTableDepth, message: "ODT table nesting exceeds MaxTableDepth.");

@@ -9,8 +9,9 @@ namespace OfficeIMO.Word.OpenDocument;
 
 /// <summary>Text that an ODT hides stays in the Word document as hidden text.</summary>
 public static partial class WordOdtConverterExtensions {
-    private static bool IsInHiddenSection(XElement element) => OdtDocument.SourceOf(element).Ancestors(OdfNamespaces.Text + "section")
-        .Any(section => (string?)section.Attribute(OdfNamespaces.Text + "display") switch {
+    private static bool IsInHiddenSection(XElement element, XElement? within = null) => OdtDocument.SourceOf(element).Ancestors()
+        .TakeWhile(ancestor => within == null || ancestor != OdtDocument.SourceOf(within))
+        .Any(section => section.Name == OdfNamespaces.Text + "section" && (string?)section.Attribute(OdfNamespaces.Text + "display") switch {
             "none" => true,
             "condition" => IsHiddenNow(section, unstated: false),
             _ => false
@@ -25,9 +26,15 @@ public static partial class WordOdtConverterExtensions {
     private static bool IsHiddenNow(XElement element, bool unstated) =>
         OdfBoolean.ReadCompatible((string?)element.Attribute(OdfNamespaces.Text + "is-hidden"), unstated);
 
-    private static void HideContentAfter(OfficeXmlNode paragraph, OfficeXmlNode previous) {
+    private static void HideContentAfter(OfficeXmlNode paragraph, OfficeXmlNode previous, bool forRendering) {
+        var added = new List<OfficeXmlNode>();
         for (OfficeXmlNode node = previous.Exists ? previous.NextSibling : paragraph.Children().First(); node.Exists; node = node.NextSibling)
-            HideContent(node);
+            added.Add(node);
+        foreach (OfficeXmlNode node in added) {
+            // Page output draws an equation without looking at its hidden mark.
+            if (forRendering && (node.Is(WordXml.M, "oMath") || node.Is(WordXml.M, "oMathPara"))) node.Remove();
+            else HideContent(node);
+        }
     }
 
     private static void HideContent(OfficeXmlNode node) {

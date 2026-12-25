@@ -12,6 +12,10 @@ public sealed partial class OdtDocument {
     /// <summary>The element of this document that a copy from <see cref="EnumerateStoryBlocks(XElement)"/> stands for.</summary>
     internal static XElement SourceOf(XElement element) => element.Annotation<CopiedFrom>()?.Element ?? element;
 
+    /// <summary>The document an element belongs to, or for a copy the document it was made from.</summary>
+    internal static XDocument? DocumentOf(XElement element) => element.Document ??
+        element.AncestorsAndSelf().Select(ancestor => ancestor.Annotation<CopiedFrom>()).FirstOrDefault(copied => copied != null)?.Element.Document;
+
     internal static bool IsIndex(XElement element) => element.Name.Namespace == OdfNamespaces.Text &&
         element.Name.LocalName is "table-of-content" or "alphabetical-index" or "bibliography" or "illustration-index" or
             "table-index" or "object-index" or "user-index";
@@ -57,7 +61,9 @@ public sealed partial class OdtDocument {
             } else if (name == OdfNamespaces.Text + "numbered-paragraph") {
                 XElement list = ReadNumberedParagraphs(element, numberedLists, out XElement last);
                 if (last != element) handled = last;
-                foreach (OdtContentBlock block in EnumerateStoryBlocks(new XElement(OdfNamespaces.Text + "section", list), partPath, null, 0, null, numberedLists))
+                var holder = new XElement(OdfNamespaces.Text + "section", list);
+                holder.AddAnnotation(new CopiedFrom(element));
+                foreach (OdtContentBlock block in EnumerateStoryBlocks(holder, partPath, null, 0, null, numberedLists))
                     yield return block;
             } else if (name == OdfNamespaces.Text + "section" || name == OdfNamespaces.Text + "list-item" || name == OdfNamespaces.Text + "list-header" ||
                        name == OdfNamespaces.Text + "index-body" || name == OdfNamespaces.Text + "index-title" || name == OdfNamespaces.Draw + "text-box" ||

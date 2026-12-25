@@ -17,14 +17,17 @@ public static partial class WordOdtConverterExtensions {
         internal CultureInfo TextCaseCulture { get; } = textCaseCulture;
         internal OdfConversionReport Report { get; } = report;
         internal NoteMappingStats Notes { get; } = notes;
-        /// <summary>Whether ruby text follows its base in parentheses, for output that cannot show it above.</summary>
-        internal bool RubyAsText { get; init; }
+        /// <summary>Whether pages are drawn from the result: ruby text then follows its base in parentheses, and hidden equations are left out.</summary>
+        internal bool ForRendering { get; init; }
         internal HashSet<XElement> HandledFieldElements { get; } = new();
         internal int Paragraphs, Headings, Lists, Tables, ApproximatedHeadingLevels;
         internal int Hyperlinks, ExternalHyperlinks, Images, Bookmarks, MappedFields, UnsupportedFields;
         internal int ApproximatedRuns, ApproximatedBookmarkRanges, ApproximatedFontFamilyLists;
         internal int UnsupportedMeasurements, UnsupportedFontFamilies;
-        internal int Comments, Equations, FormControls, Scripts, TablesOfContents;
+        internal int Comments, Equations, FormControls, TablesOfContents;
+        internal HashSet<XElement> Scripts { get; } = new();
+        /// <summary>The stored objects behind the equations. A repeated table cell writes one object several times.</summary>
+        internal HashSet<XElement> EquationObjects { get; } = new();
         /// <summary>Frames whose picture only previews an equation that Word now holds itself.</summary>
         internal int ReplacedImages;
 
@@ -143,7 +146,7 @@ public static partial class WordOdtConverterExtensions {
         AddCount(report, "equations", context.Equations);
         if (context.FormControls > 0) report.Add("form-controls", OdfConversionMappingStatus.Approximated, context.FormControls,
             "Form controls are written as text that shows their current value or label.");
-        if (context.Scripts > 0) report.Add("inline-scripts", OdfConversionMappingStatus.Skipped, context.Scripts,
+        if (context.Scripts.Count > 0) report.Add("inline-scripts", OdfConversionMappingStatus.Skipped, context.Scripts.Count,
             "Scripts inside paragraphs are not visible text and were left out.");
     }
 }
