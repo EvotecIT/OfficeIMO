@@ -75,7 +75,7 @@ public sealed class Markdown_Specification_Tests {
         Assert.NotEmpty(section);
         SpecificationExample example = GitHubExamples.Value[number];
         string expected = MarkdownSpecHtml.Normalize(example.Html);
-        string actual = RenderGitHub(MarkdownDocument.Parse(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
+        string actual = RenderGitHub(MarkdownReader.ParseWithSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()).Document);
         string withoutSyntaxTree = RenderGitHub(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
 
         Assert.Equal(actual, withoutSyntaxTree);
@@ -109,6 +109,12 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("> a\n    b\nc\n", "<blockquote><p>a b c</p></blockquote>")]
     [InlineData("- > a\n      b\n  c\n", "<ul><li><blockquote><p>a b c</p></blockquote></li></ul>")]
     [InlineData("- a\n\n  > b\n  > <span>\n  c\n", "<ul><li><p>a</p><blockquote><p>b <span> c</p></blockquote></li></ul>")]
+    [InlineData("> > a\n> > <span>\nb\n", "<blockquote><blockquote><p>a <span> b</p></blockquote></blockquote>")]
+    [InlineData("> > a\n> > <span>\n> b\n", "<blockquote><blockquote><p>a <span> b</p></blockquote></blockquote>")]
+    [InlineData("> > <span>\nb\n", "<blockquote><blockquote><span></blockquote></blockquote><p>b</p>")]
+    [InlineData("-     a\n      *b*\n", "<ul><li><pre><code>a\n*b*\n</code></pre></li></ul>")]
+    [InlineData("-     a\n\n      - b\n", "<ul><li><pre><code>a\n\n- b\n</code></pre></li></ul>")]
+    [InlineData("[a]: /u\\ \"t)\"\n\n[a]\n", "<p><a href=\"/u%5C\" title=\"t)\">a</a></p>")]
     [InlineData("- a\n\n  > <span>\n  c\n", "<ul><li><p>a</p><blockquote><span></blockquote><p>c</p></li></ul>")]
     [InlineData("- [a]: /u\n  \"t\"\n\n[a]\n", "<ul><li></li></ul><p><a href=\"/u\" title=\"t\">a</a></p>")]
     [InlineData("#\n-\n", "<h1></h1><ul><li></li></ul>")]

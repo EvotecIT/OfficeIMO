@@ -906,7 +906,9 @@ internal static partial class MarkdownReader {
 
         int depth = 0;
         for (int i = 0; i < destination.Length && !IsLinkWhitespace(destination[i]); i++) {
-            if (destination[i] == '\\') i++;
+            if (destination[i] == '\\') {
+                if (i + 1 < destination.Length && !IsLinkWhitespace(destination[i + 1])) i++;
+            }
             else if (destination[i] == '(') depth++;
             else if (destination[i] == ')' && --depth < 0) return false;
         }

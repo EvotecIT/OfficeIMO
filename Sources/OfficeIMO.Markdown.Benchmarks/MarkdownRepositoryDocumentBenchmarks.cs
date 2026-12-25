@@ -26,6 +26,9 @@ public class MarkdownRepositoryDocumentBenchmarks {
         _htmlOptions = new MarkdownHtmlExportOptions {
             Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            // As Markdig writes it.
+            AutoHeadingIdentifiers = false,
+            EscapeNonAsciiText = false,
             ArticleClass = null
         };
         // The same extensions the GitHub profile turns on.
@@ -41,7 +44,15 @@ public class MarkdownRepositoryDocumentBenchmarks {
         if (html.Length < _markdown.Length / 2 || html.IndexOf("<h1", StringComparison.Ordinal) < 0) {
             throw new InvalidOperationException($"Rendering {Document} produced unexpected HTML ({html.Length} characters).");
         }
+
+        MarkdownBenchmarkValidation.ValidateMeasuredLanes(Document, "GitHub profile", Normalize(html), ("Markdig", Normalize(Markdig_ParseAndToHtml())));
     }
+
+    // Differences in how the same HTML is written: quotes in text, column alignment and white space between tags.
+    private static string Normalize(string html) =>
+        System.Text.RegularExpressions.Regex.Replace(html
+            .Replace("&#39;", "'")
+            .Replace("text-align: right;", "text-align:right").Replace("text-align: center;", "text-align:center").Replace("text-align: left;", "text-align:left"), ">\\s+<", "><");
 
     [Benchmark(Baseline = true)]
     public string Gfm_ParseAndToHtml() => MarkdownDocument.Parse(_markdown, _gfmOptions).ToHtml(_htmlOptions);

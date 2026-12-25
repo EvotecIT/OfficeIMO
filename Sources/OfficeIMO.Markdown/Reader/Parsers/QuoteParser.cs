@@ -53,7 +53,7 @@ internal static partial class MarkdownReader {
                         contentStartColumn += leadingColumns - CountLeadingIndentColumns(stripped);
                     }
                     if (inner.Count > 0 &&
-                        TryNormalizeQuotedNestedQuoteContinuation(inner[inner.Count - 1], stripped, options, out var normalizedNestedQuoteLine)) {
+                        TryNormalizeQuotedNestedQuoteContinuation(inner, stripped, options, out var normalizedNestedQuoteLine)) {
                         stripped = normalizedNestedQuoteLine;
                     } else if (inner.Count > 0 &&
                         TryNormalizeQuotedListContinuationLine(inner[inner.Count - 1], stripped, options, out var normalizedQuotedLine)) {
@@ -118,7 +118,7 @@ internal static partial class MarkdownReader {
                             continue;
                         }
 
-                        if (TryNormalizeQuotedNestedQuoteContinuation(inner[inner.Count - 1], ln, options, out var normalizedNestedLazyLine)) {
+                        if (TryNormalizeQuotedNestedQuoteContinuation(inner, ln, options, out var normalizedNestedLazyLine)) {
                             inner.Add(normalizedNestedLazyLine);
                             innerSourceLines.Add(new MarkdownSourceLineSlice(
                                 normalizedNestedLazyLine,
@@ -296,16 +296,17 @@ internal static partial class MarkdownReader {
         return LooksLikeTableRow(line.TrimStart());
     }
 
-    private static bool TryNormalizeQuotedNestedQuoteContinuation(string? previousLine, string? currentLine, MarkdownLoadOptions options, out string normalized) {
+    private static bool TryNormalizeQuotedNestedQuoteContinuation(IReadOnlyList<string> previousLines, string? currentLine, MarkdownLoadOptions options, out string normalized) {
         normalized = currentLine ?? string.Empty;
+        string previousLine = previousLines[previousLines.Count - 1];
         if (string.IsNullOrWhiteSpace(previousLine) || string.IsNullOrWhiteSpace(currentLine)) return false;
 
-        int previousQuoteDepth = GetLeadingQuoteMarkerDepth(previousLine!);
+        int previousQuoteDepth = GetLeadingQuoteMarkerDepth(previousLine);
         if (previousQuoteDepth == 0) return false;
 
         int currentQuoteDepth = GetLeadingQuoteMarkerDepth(currentLine);
         if (currentQuoteDepth >= previousQuoteDepth) return false;
-        if (!EndsWithOpenParagraph(previousLine!, options)) return false;
+        if (!NestedQuoteEndsWithOpenParagraph(previousLines, options)) return false;
 
         var contentCandidate = StripLeadingQuoteMarkers(currentLine!, currentQuoteDepth);
         if (!TryNormalizeQuoteLazyContinuationLine(new[] { contentCandidate }, 0, options, out var normalizedCurrent)) return false;
@@ -459,15 +460,40 @@ internal static partial class MarkdownReader {
         return true;
     }
 
+    // Lines considered when a quoted paragraph ends with tags on lines of their own.
+    private const int MaxQuotedTagLines = 32;
+
+    // A tag that cannot interrupt a paragraph goes on with the one before it in the same quote.
+    private static bool NestedQuoteEndsWithOpenParagraph(IReadOnlyList<string> lines, MarkdownLoadOptions options) {
+        for (int index = lines.Count - 1; index >= 0 && index >= lines.Count - MaxQuotedTagLines; index--) {
+            string line = lines[index] ?? string.Empty;
+            if (EndsWithOpenParagraph(line, options)) return true;
+
+            int depth = GetLeadingQuoteMarkerDepth(line);
+            if (depth == 0 || index == 0 || GetLeadingQuoteMarkerDepth(lines[index - 1]) < depth) return false;
+            string content = StripLeadingQuoteMarkers(line, depth);
+            if (!HtmlBlockParser.IsHtmlBlockStart(content, options) || HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(content, options)) return false;
+        }
+
+        return false;
+    }
+
     // Only a paragraph takes a lazy continuation line. Looks through the quote and list markers of the
     // line for the block its containers end with.
     private static bool EndsWithOpenParagraph(string line, MarkdownLoadOptions options) {
-        ReadOnlySpan<char> rest = line.AsSpan();
+        ReadOnlySpan<char> rest = line.AsSpan().TrimEnd();
+        // Only this much of the line's end can be a thematic break, so the check runs at most once.
+        int breakLength = 0;
+        if (!rest.IsEmpty && rest[rest.Length - 1] is '-' or '*' or '_') {
+            char marker = rest[rest.Length - 1];
+            while (breakLength < rest.Length && (rest[rest.Length - 1 - breakLength] == marker || rest[rest.Length - 1 - breakLength] is ' ' or '\t')) breakLength++;
+        }
+
         bool startsContainer = false;
         while (true) {
             rest = rest.TrimStart();
             if (rest.IsEmpty) return false;
-            if (LooksLikeHr(rest.ToString())) return false;
+            if (rest.Length <= breakLength && LooksLikeHr(rest.ToString())) return false;
             if (rest[0] == '>') {
                 rest = rest.Slice(1);
                 startsContainer = true;

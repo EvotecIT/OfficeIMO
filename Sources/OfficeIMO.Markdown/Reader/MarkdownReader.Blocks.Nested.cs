@@ -63,8 +63,24 @@ internal static partial class MarkdownReader {
         }
 
         int k = nextIndex;
+        // The item starts with indented code, and only code has followed.
+        bool holdsCode = options.StrictListIndentation && options.IndentedCodeBlocks && CountLeadingIndentColumns(collected[0]) >= 4;
 
         while (k < lines.Length) {
+            if (holdsCode) {
+                int codeLine = k;
+                while (codeLine < lines.Length && lines.IsBlank(codeLine)) codeLine++;
+                if (codeLine < lines.Length && lines.GetIndentColumns(codeLine) >= continuationIndent + 4) {
+                    for (; k <= codeLine; k++) {
+                        string code = StripLeadingIndentColumns(lines[k] ?? string.Empty, continuationIndent);
+                        collected.Add(code);
+                        sourceLines?.Add(new MarkdownSourceLineSlice(code, absoluteLineOffset + k + 1, continuationIndent + 1));
+                    }
+
+                    continue;
+                }
+            }
+
             // Only lines the item keeps become strings; the checks read the source in place.
             bool mayStartListItem = lines.MayStartListItem(k);
             bool collectingLeadFencedCode = TryGetOpenLeadFencedCode(collected, out _, out _, out _);
@@ -105,7 +121,7 @@ internal static partial class MarkdownReader {
 
             // Stop before the next list item (including nested items).
             if (!underIndentedMarkerContinuation && mayStartListItem &&
-                !(IsSingleDashUnderline(lines, k, continuationIndent, options) && EndsWithOpenParagraph(collected[collected.Count - 1], options)) &&
+                !(IsSingleDashUnderline(lines, k, continuationIndent, options) && EndsWithOpenParagraph(collected[collected.Count - 1], options) && !holdsCode) &&
                 ((options.StrictListIndentation && lineIndentColumns >= continuationIndent && !string.IsNullOrWhiteSpace(collected[collected.Count - 1])
                     ? IsParagraphInterruptingUnorderedListLine(listLine)
                     : IsUnorderedListLine(listLine)) ||
@@ -146,7 +162,7 @@ internal static partial class MarkdownReader {
                 // Indented code block inside list item: continuationIndent + 4 spaces.
                 if (options.IndentedCodeBlocks) {
                     if (lineIndentColumns >= continuationIndent + 4 &&
-                        !(options.StrictListIndentation && EndsWithOpenParagraph(collected[collected.Count - 1], options)) &&
+                        !(options.StrictListIndentation && EndsWithOpenParagraph(collected[collected.Count - 1], options) && !holdsCode) &&
                         !LastCollectedLinePreservesIndentedContinuation(collected, options)) break;
                 }
 
@@ -221,6 +237,7 @@ internal static partial class MarkdownReader {
             startColumn += CountLeadingIndentColumns(cont);
             cont = cont.TrimStart();
             collected.Add(cont);
+            holdsCode = false;
             sourceLines?.Add(new MarkdownSourceLineSlice(cont, absoluteLineOffset + k + 1, startColumn));
             k++;
         }
