@@ -30,6 +30,12 @@ public class PdfMarkupAnnotationTextTests {
         Assert.Equal("Bravo Charlie", page.GetMarkupText(page.Annotations[1]));
         Assert.Equal("Charlie", page.GetMarkupText(page.Annotations[2]));
         Assert.Null(page.GetMarkupText(page.Annotations[3]));
+
+        // Search uses the same covered text, and a match in the contents is reported once.
+        var search = new PdfTextSearchOptions { Sources = PdfTextSearchSource.AnnotationText };
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf, writable: false));
+        Assert.Equal(new[] { "Highlight", "Squiggly" }, document.TextEditor.Find("bravo", search).Select(static match => match.Annotation!.Subtype));
+        Assert.Equal("Highlight", Assert.Single(document.TextEditor.Find("check this", search)).Annotation!.Subtype);
         // An annotation read from another document is not this page's annotation, even on the same page number.
         Assert.Null(page.GetMarkupText(otherRead.Annotations[0]));
     }

@@ -1660,6 +1660,8 @@ document.Save("contract-edited.pdf");
 
 `PdfReadPage.GetTextSpans()` exposes `PdfTextSpan.TryGetGlyphs(out glyphs)` for immutable encoded character codes, UTF-16 text ranges, baseline origins and advances. One glyph can map to several characters. The method returns false with an empty list when evidence is unavailable or ambiguous, including ActualText replacements. Baseline origins are not exact outlines or clipping bounds.
 
+Set `PdfTextSearchOptions.Sources` to search annotation contents and form field values as well as page text. Each match then says where it was found in `Source`, with the `Annotation` or `FormField` itself, and its bounds are those of the annotation or field. Highlights, underlines and strikeouts also match on the page text they cover. Only page text can be replaced through `TextEditor`.
+
 Use `TextEditor.ReplaceSelected(find, replacement, matchIndexes, searchOptions, editOptions)` to apply a reviewed subset of the zero-based occurrences returned by `TextEditor.Find` with the same query and search options. The document and search contract must remain unchanged between discovery and mutation. `PdfTextMatch.SourceFont`, `FontSize`, and `SuggestedFont` expose the detected style for a review interface.
 
 Invisible OCR text stored with PDF text rendering mode 3 is opt-in for both discovery and mutation. Use `IncludeTextRenderingMode3` to find it, then `AllowTextRenderingMode3` to authorize an edit that preserves the invisible rendering mode:
@@ -1818,6 +1820,34 @@ form.Save("application-form-filled.pdf");
 ```
 
 `Forms.Fill` keeps the fields editable; set `PdfFormFillerOptions.Flatten` to make the values part of the page instead. Both change the loaded document. Pass a cancellation token as the third argument to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
+
+### Form data files and filling from many records
+
+`Forms.ExportFdf` and `Forms.ImportFdf` exchange values as FDF, and `Forms.ExportXfdf` and `Forms.ImportXfdf` as XFDF. A value for a field the form does not have is rejected. Set `PdfFormFillerOptions.SkipUnknownFields` to leave it out instead, and `ReadOnlyFields` to skip or reject values for read-only fields, which are filled by default. `ReportDiagnosticsTo` lists every skipped field.
+
+`Forms.FillRecords` fills one copy of the form for each record, and `Forms.MergeRecords` combines the copies into one document:
+
+```csharp
+using OfficeIMO.Pdf;
+
+using PdfDocument template = PdfDocument.Load("badge.pdf");
+var records = new[] {
+    new PdfFormDataSet(new Dictionary<string, string> { ["Name"] = "Adele Vance", ["Team"] = "Design" }),
+    new PdfFormDataSet(new Dictionary<string, string> { ["Name"] = "Alex Wilber", ["Team"] = "Sales" })
+};
+var options = new PdfFormFillerOptions { Flatten = true };
+
+foreach (PdfFormRecordResult result in template.Forms.FillRecords(records, options)) {
+    using PdfDocument? badge = result.Document;
+    if (badge is null) Console.WriteLine($"Record {result.RecordIndex}: {result.Error!.Message}");
+    else badge.Save($"badge-{result.RecordIndex}.pdf");
+}
+
+using PdfDocument all = template.Forms.MergeRecords(records, options);
+all.Save("badges.pdf");
+```
+
+`FillRecords` makes each copy when the loop asks for it, so memory use does not grow with the number of records. A record that cannot be used is reported in its result, and `Diagnostics` names skipped values and required fields that stay empty. `MergeRecords` holds the filled copies until they are combined, up to `PdfLoadOptions.MaxInputBytes`, and stops at the first failed record unless you pass a callback for the results. Without flattening, fields in the second and later copies get new names, because one document cannot hold two values for the same field.
 
 ### Fill and flatten a PDF form
 

@@ -17,7 +17,8 @@ internal static partial class PdfRedactionVerification {
         options.CancellationToken.ThrowIfCancellationRequested();
 
         PdfLoadOptions effectiveReadOptions = PdfLoadOptions.WithArtifactText(readOptions);
-        string extractedText = PdfReadDocument.Open(redactedPdf, effectiveReadOptions, options.CancellationToken).ExtractText(cancellationToken: cancellationToken);
+        PdfReadDocument readDocument = PdfReadDocument.Open(redactedPdf, effectiveReadOptions, options.CancellationToken);
+        string extractedText = readDocument.ExtractText(cancellationToken: cancellationToken);
         options.CancellationToken.ThrowIfCancellationRequested();
         string rawPdf = options.CheckRawPdfBytes ? PdfEncoding.Latin1GetString(redactedPdf) : string.Empty;
         var issues = new List<PdfRedactionVerificationIssue>();
@@ -31,6 +32,13 @@ internal static partial class PdfRedactionVerification {
             issues.AddRange(FindUndecodableStreamIssues(redactedPdf, effectiveReadOptions, options.CancellationToken));
         }
 
+        string[] annotationTexts = Array.Empty<string>(), fieldTexts = Array.Empty<string>();
+        if (options.RemovedTextMarkers.Count > 0) {
+            annotationTexts = readDocument.Pages.SelectMany(static page => page.GetAnnotationsForContentSafety())
+                .SelectMany(PdfDocumentDataText.GetAnnotationTexts).ToArray();
+            fieldTexts = readDocument.UncheckedFormFields.SelectMany(PdfDocumentDataText.GetStoredTexts).ToArray();
+        }
+        StringComparison markerComparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         for (int i = 0; i < options.RemovedTextMarkers.Count; i++) {
             options.CancellationToken.ThrowIfCancellationRequested();
             string marker = options.RemovedTextMarkers[i];
@@ -39,6 +47,20 @@ internal static partial class PdfRedactionVerification {
                     "RemovedTextMarker",
                     marker,
                     "Removed text marker remains extractable after redaction: " + marker));
+            }
+
+            if (!string.IsNullOrEmpty(marker) && annotationTexts.Any(text => PdfTextSearchNormalization.Contains(text, marker, markerComparison))) {
+                issues.Add(new PdfRedactionVerificationIssue(
+                    "RemovedAnnotationMarker",
+                    marker,
+                    "Removed text marker remains in the contents of an annotation after redaction: " + marker));
+            }
+
+            if (!string.IsNullOrEmpty(marker) && fieldTexts.Any(text => PdfTextSearchNormalization.Contains(text, marker, markerComparison))) {
+                issues.Add(new PdfRedactionVerificationIssue(
+                    "RemovedFormFieldMarker",
+                    marker,
+                    "Removed text marker remains in the value of a form field after redaction: " + marker));
             }
 
             if (options.CheckRawPdfBytes && ContainsMarker(rawPdf, marker, options.MatchCase)) {

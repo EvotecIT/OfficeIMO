@@ -5,10 +5,16 @@ internal static class PdfFormData {
     /// <summary>Exports readable named fields, including multi-value choice fields.</summary>
     public static PdfFormDataSet Export(byte[] pdf, PdfLoadOptions? options = null) {
         Guard.NotNull(pdf, nameof(pdf)); PdfReadDocument document = PdfReadDocument.Open(pdf, options); var fields = new List<PdfFormDataField>();
+        var exported = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (PdfFormField field in document.FormFields) {
             if (field.IsNoExport || string.IsNullOrEmpty(field.Name)) continue;
             IReadOnlyList<string> values = ResolveExportValues(field);
-            fields.Add(new PdfFormDataField(field.Name!, values));
+            // An export value from the field's options is text; only the state itself is a name.
+            bool isButtonState = field.IsButtonField && string.Equals(values[0], field.Value, StringComparison.Ordinal);
+            // Fields that share a name are one field with one value; a file where they differ is still rejected below.
+            if (exported.TryGetValue(field.Name!, out IReadOnlyList<string>? earlier) && earlier.SequenceEqual(values, StringComparer.Ordinal)) continue;
+            exported[field.Name!] = values;
+            fields.Add(new PdfFormDataField(field.Name!, values, isButtonState));
         }
         return new PdfFormDataSet(fields);
     }

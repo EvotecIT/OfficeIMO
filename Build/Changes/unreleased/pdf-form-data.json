@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF forms can exchange values as FDF through `Forms.ExportFdf` and `Forms.ImportFdf`, and one form template can be filled from many records with `Forms.FillRecords` (one document each) or `Forms.MergeRecords` (one combined document). `PdfFormFillerOptions` can skip and report unknown fields, and skip or reject values for read-only fields. `PdfTextSearchOptions.Sources` extends text search to annotations and form field values, and redaction verification now also reports removed text that remains there."
+}

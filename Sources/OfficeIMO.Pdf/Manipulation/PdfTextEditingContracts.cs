@@ -179,14 +179,23 @@ public sealed class PdfTextSearchOptions : global::OfficeIMO.OfficeTextSearchOpt
     public bool IncludeTextRenderingMode3 { get; set; }
     /// <summary>Pages to search; null searches every page. A page selected more than once is searched once.</summary>
     public OfficePageSelector? PageSelector { get; set; }
+    /// <summary>
+    /// Which parts of the document to search. The default is the page text only. Replacing text works on page text, so it rejects other sources.
+    /// </summary>
+    public PdfTextSearchSource Sources {
+        get => _sources;
+        set => _sources = value != 0 && (value & ~(PdfTextSearchSource.PageText | PdfTextSearchSource.AnnotationText | PdfTextSearchSource.FormFieldValues)) == 0
+            ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "Choose at least one known text source.");
+    }
+    private PdfTextSearchSource _sources = PdfTextSearchSource.PageText;
 
     internal PdfTextSearchOptions Snapshot() => global::OfficeIMO.OfficeTextSearch.IsRegularExpression(this)
         ? throw new NotSupportedException("PDF text search matches literal text only; OfficeTextMatchMode.RegularExpression is not supported here.")
-        : new PdfTextSearchOptions { MatchCase = MatchCase, WholeWords = WholeWords, IncludeTextRenderingMode3 = IncludeTextRenderingMode3, PageSelector = PageSelector };
+        : new PdfTextSearchOptions { MatchCase = MatchCase, WholeWords = WholeWords, IncludeTextRenderingMode3 = IncludeTextRenderingMode3, PageSelector = PageSelector, Sources = Sources };
 }
 
 /// <summary>One located text occurrence in PDF user space.</summary>
-/// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
+/// <remarks>The bounds of a match in an annotation or form field are those of the whole annotation or field. Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
 public sealed class PdfTextMatch {
     internal PdfTextMatch(int pageNumber, string text, double x, double y, double width, double height, double fontSize, PdfStandardFont suggestedFont, string? sourceFont, global::OfficeIMO.OfficeColor color, double rotationDegrees, PdfSelectionQuad visualBounds, bool usesTextRenderingMode3 = false, IReadOnlyList<PdfSelectionQuad>? visualLineBounds = null) {
         PageNumber = pageNumber; Text = text; X = x; Y = y; Width = width; Height = height; FontSize = fontSize; SuggestedFont = suggestedFont; SourceFont = sourceFont; Color = color; RotationDegrees = rotationDegrees;
@@ -195,7 +204,38 @@ public sealed class PdfTextMatch {
         VisualLineBounds = new ReadOnlyCollection<PdfSelectionQuad>(visualLineBounds is { Count: > 0 } ? visualLineBounds.ToArray() : new[] { visualBounds });
     }
 
-    /// <summary>One-based page number.</summary>
+    internal PdfTextMatch(PdfReadPage page, int pageNumber, string text, PdfAnnotation annotation)
+        : this(page, pageNumber, text, annotation.X1, annotation.Y1, annotation.X2, annotation.Y2,
+            annotation.EffectiveFontSize ?? 0D, annotation.EffectiveTextColor ?? global::OfficeIMO.OfficeColor.Black) {
+        Source = PdfTextSearchSource.AnnotationText;
+        Annotation = annotation;
+    }
+
+    internal PdfTextMatch(PdfReadPage? page, int pageNumber, string text, PdfFormField field, PdfFormWidget? widget)
+        : this(page, pageNumber, text, widget?.X1 ?? 0D, widget?.Y1 ?? 0D, widget?.X2 ?? 0D, widget?.Y2 ?? 0D, 0D, global::OfficeIMO.OfficeColor.Black) {
+        Source = PdfTextSearchSource.FormFieldValues;
+        FormField = field;
+    }
+
+    private PdfTextMatch(PdfReadPage? page, int pageNumber, string text, double x1, double y1, double x2, double y2, double fontSize, global::OfficeIMO.OfficeColor color)
+        : this(pageNumber, text, x1 - (page?.GetPageBoundaryOrigin().X ?? 0D), y1 - (page?.GetPageBoundaryOrigin().Y ?? 0D), x2 - x1, y2 - y1,
+            fontSize, PdfStandardFont.Helvetica, null, color, 0D, ToVisualBounds(page, x1, y1, x2, y2)) {
+    }
+
+    private static PdfSelectionQuad ToVisualBounds(PdfReadPage? page, double x1, double y1, double x2, double y2) {
+        PdfVisualBounds visual = page?.TransformBoundsToVisual(x1, y1, x2, y2) ?? default;
+        return new PdfSelectionQuad(
+            new PdfSelectionPoint(visual.Left, visual.Top), new PdfSelectionPoint(visual.Right, visual.Top),
+            new PdfSelectionPoint(visual.Right, visual.Bottom), new PdfSelectionPoint(visual.Left, visual.Bottom));
+    }
+
+    /// <summary>The part of the document that holds the text.</summary>
+    public PdfTextSearchSource Source { get; } = PdfTextSearchSource.PageText;
+    /// <summary>The annotation that holds the text, or null for other sources.</summary>
+    public PdfAnnotation? Annotation { get; }
+    /// <summary>The form field that holds the text, or null for other sources.</summary>
+    public PdfFormField? FormField { get; }
+    /// <summary>One-based page number, or 0 for a form field that no page shows.</summary>
     public int PageNumber { get; }
     /// <summary>Matched text as searched: whitespace runs and line breaks read as single spaces, and a word hyphenated at a line end reads either joined or with its hyphen.</summary>
     public string Text { get; }
@@ -207,7 +247,7 @@ public sealed class PdfTextMatch {
     public double Width { get; }
     /// <summary>Height in page user-space units.</summary>
     public double Height { get; }
-    /// <summary>Source font size.</summary>
+    /// <summary>Source font size, or 0 when an annotation or form field does not give one.</summary>
     public double FontSize { get; }
     /// <summary>Closest standard PDF font for replacement text.</summary>
     public PdfStandardFont SuggestedFont { get; }

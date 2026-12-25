@@ -252,6 +252,9 @@ public sealed class PdfDocumentForms {
     /// <summary>Exports readable field values as XFDF.</summary>
     public string ExportXfdf() => ExportData().ToXfdf();
 
+    /// <summary>Exports readable field values as an FDF file.</summary>
+    public byte[] ExportFdf() => ExportData().ToFdf();
+
     /// <summary>Imports form values from a data set exported by <see cref="ExportData"/>.</summary>
     public void ImportData(PdfFormDataSet data, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
@@ -270,6 +273,46 @@ public sealed class PdfDocumentForms {
         byte[] input = _document.GetBytesForOperation(token);
         byte[] output = PdfFormData.ImportXfdf(input, xfdf, options, _document.ReadOptions, out PdfLoadOptions outputReadOptions);
         _document.Adopt(AdoptFormMutation(input, output, outputReadOptions, nameof(ImportXfdf), token));
+    }
+
+    /// <summary>Imports form values from an FDF file.</summary>
+    /// <remarks>The XFDF limits of the options also apply to FDF.</remarks>
+    public void ImportFdf(byte[] fdf, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken) ?? new PdfFormFillerOptions();
+        ImportData(PdfFormDataSet.ParseFdf(fdf, options), options, cancellationToken);
+    }
+
+    /// <summary>Fills a new copy of this form for each record, leaving this document unchanged.</summary>
+    /// <remarks>
+    /// Each copy is made when the result is asked for, so only one is in memory at a time when every document is saved and
+    /// disposed before the next. A record that cannot be used has an <see cref="PdfFormRecordResult.Error"/> and does not stop the others.
+    /// </remarks>
+    /// <param name="records">Field values, one data set for each copy.</param>
+    /// <param name="options">Settings for every copy, including flattening and how unknown and read-only fields are handled.</param>
+    /// <param name="cancellationToken">Stops between records and within one.</param>
+    public IEnumerable<PdfFormRecordResult> FillRecords(IEnumerable<PdfFormDataSet> records, PdfFormFillerOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(records, nameof(records));
+        // The copy keeps later changes to the caller's options out of a sequence that is still being read.
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken)?.Clone() ?? new PdfFormFillerOptions();
+        return PdfFormRecordFiller.Fill(_document.GetBytesForOperation(options.CancellationToken), _document.ReadOptions, records, options, options.CancellationToken);
+    }
+
+    /// <summary>Fills a copy of this form for each record and combines the copies into one new document, leaving this one unchanged.</summary>
+    /// <remarks>
+    /// Fields that stay interactive get a new name in the second and later copies, because one document cannot hold different
+    /// values under the same name. The filled copies together may not exceed the <see cref="PdfLoadOptions.MaxInputBytes"/> of this document.
+    /// </remarks>
+    /// <param name="records">Field values, one data set for each copy.</param>
+    /// <param name="options">Settings for every copy, including flattening and how unknown and read-only fields are handled.</param>
+    /// <param name="onRecord">
+    /// Receives the result of each record, whose document is disposed afterwards. With it, records that cannot be used are left out;
+    /// without it, the first one stops the merge.
+    /// </param>
+    /// <param name="cancellationToken">Stops between records, within one and while combining.</param>
+    public PdfDocument MergeRecords(IEnumerable<PdfFormDataSet> records, PdfFormFillerOptions? options = null, Action<PdfFormRecordResult>? onRecord = null, System.Threading.CancellationToken cancellationToken = default) {
+        IEnumerable<PdfFormRecordResult> results = FillRecords(records, options, cancellationToken);
+        if (!cancellationToken.CanBeCanceled) cancellationToken = options?.CancellationToken ?? default;
+        return PdfFormRecordFiller.Merge(results, _document.ReadOptions.MaxInputBytes, onRecord, cancellationToken);
     }
 
     /// <summary>Adds, renames, removes or changes form fields and widgets in one edit.</summary>
