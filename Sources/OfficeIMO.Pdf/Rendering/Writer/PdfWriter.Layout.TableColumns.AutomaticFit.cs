@@ -19,6 +19,8 @@ internal static partial class PdfWriter {
         internal bool HasAuthoredWidth { get; set; }
         /// <summary>The largest width that the caller's table style allows.</summary>
         internal double Maximum { get; set; } = double.PositiveInfinity;
+        /// <summary>Whether the caller's table style sets the column's width.</summary>
+        internal bool HasSetWidth { get; set; }
         internal double Width { get; set; }
     }
 
@@ -41,7 +43,11 @@ internal static partial class PdfWriter {
             width = Math.Min(available, ResolveAutomaticFitContentWidth(columns));
         }
 
-        if (fit.MaximumWidth.HasValue) width = available = Math.Min(width, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);
+        if (fit.MaximumWidth.HasValue) {
+            // The limit caps the table's growth to its content but does not make an authored width one.
+            available = Math.Min(available, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);
+            width = Math.Min(width, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);
+        }
 
         double minimum = columns.Sum(column => column.Minimum);
         // Content can push the table past its authored width, but not past the page.
@@ -76,6 +82,10 @@ internal static partial class PdfWriter {
         double minimum = columns.Sum(column => column.Minimum) / AutomaticFitUnitsPerPoint;
         double preferred = Math.Min(MaximumImportedLineWidth, ResolveAutomaticFitContentWidth(columns) / AutomaticFitUnitsPerPoint);
         if (fit.TableWidth.HasValue) minimum = preferred = Math.Max(minimum, fit.TableWidth.Value);
+        if (fit.MaximumWidth.HasValue) {
+            minimum = Math.Min(minimum, fit.MaximumWidth.Value);
+            preferred = Math.Min(preferred, fit.MaximumWidth.Value);
+        }
         outside += Math.Max(0D, -fit.AvailableWidthAdjustment);
         return (minimum + outside, Math.Max(minimum, preferred) + outside);
     }
@@ -131,7 +141,13 @@ internal static partial class PdfWriter {
             if (smallest > columns[column].Maximum) throw new ArgumentException("Table minimum column widths cannot be greater than maximum column widths.");
             columns[column].Minimum = Math.Max(columns[column].Minimum, smallest);
             columns[column].Preferred = Math.Max(columns[column].Preferred, smallest);
+            if (GetAutomaticFitBound(fit.ColumnWidths, column) is not { } set) continue;
+            if (set < smallest || set > columns[column].Maximum)
+                throw new ArgumentException("Table fixed column widths must lie between the configured minimum and maximum widths.");
+            columns[column].Maximum = set;
+            columns[column].HasSetWidth = true;
         }
+        ShareAutomaticFitPreferences(columns, fit.ColumnWidthWeights);
 
         AssignMergedAuthoredWidths(columns, merged);
         foreach (AutomaticFitCell cell in merged) {
@@ -142,6 +158,11 @@ internal static partial class PdfWriter {
         foreach (AutomaticFitColumn column in columns) {
             column.Minimum = Math.Min(column.Minimum, column.Maximum);
             column.Preferred = Math.Min(column.Preferred, column.Maximum);
+            if (column.HasSetWidth) {
+                column.Minimum = column.Preferred = column.Maximum;
+                column.HasAuthoredWidth = true;
+                column.Fraction = null;
+            }
             if (!column.Fraction.HasValue) continue;
             // Percentages past the whole table have nothing left to share, but still count for the table's width.
             column.RequestedFraction = column.Fraction.Value;
@@ -149,6 +170,18 @@ internal static partial class PdfWriter {
             remaining = Math.Max(0D, remaining - column.Fraction.Value);
         }
         return columns;
+    }
+
+    /// <summary>Divides what the columns without a width ask for by the weights that the caller's table style gives them.</summary>
+    private static void ShareAutomaticFitPreferences(AutomaticFitColumn[] columns, System.Collections.Generic.IReadOnlyList<double>? weights) {
+        if (weights == null) return;
+        double Weight(int column) => column < weights.Count ? weights[column] : 1D;
+        int[] open = Enumerable.Range(0, columns.Length).Where(column =>
+            !columns[column].HasAuthoredWidth && !columns[column].HasSetWidth && !columns[column].Fraction.HasValue).ToArray();
+        if (open.Length == 0) return;
+        // Wide enough for every column to hold its longest word at its share.
+        double unit = Math.Max(open.Sum(column => columns[column].Preferred) / open.Sum(Weight), open.Max(column => columns[column].Minimum / Weight(column)));
+        foreach (int column in open) columns[column].Preferred = unit * Weight(column);
     }
 
     private static double? GetAutomaticFitBound(System.Collections.Generic.IReadOnlyList<OfficeLength?>? widths, int column) =>

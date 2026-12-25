@@ -238,7 +238,9 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
             ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
-                hasExplicitDefaultTableStyle ? options!.PdfOptions!.DefaultTableStyle : null, containedTable: tableNestingDepth > 0);
+                // A table with a style of its own in the document takes nothing from the caller's.
+                hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null
+                    ? options!.PdfOptions!.DefaultTableStyle : null, containedTable: tableNestingDepth > 0);
             style = CreateNativeNoteTableStyle(table, style, nativeDefaults);
 
             if (horizontalAlignments != null) {

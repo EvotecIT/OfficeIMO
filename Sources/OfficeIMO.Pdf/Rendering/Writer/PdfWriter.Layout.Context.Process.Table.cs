@@ -830,7 +830,8 @@ internal static partial class PdfWriter {
                 if (!IsTableRowKeptWithNext(style, rowIndex) || IsTableRowKeptWithNext(style, rowIndex - 1)) return false;
                 double kept = 0D;
                 int next = rowIndex;
-                for (; next < tb.Rows.Count - 1 && IsTableRowKeptWithNext(style, next); next++)
+                // A row that starts a new page ends the group: keeping the rows before it with that one is impossible.
+                for (; next < tb.Rows.Count - 1 && IsTableRowKeptWithNext(style, next) && !GetTableRowPageBreakBefore(style, next + 1); next++)
                     kept += rowHeights[next] + GetTableRowGapAfter(next, tb.Rows.Count, rowGapPx);
                 double room = y - TableBottom() - kept;
                 bool startFits = rowHeights[next] <= room + .001D || room > 0D && GetTableRowAllowBreakAcrossPages(style, next) &&

@@ -67,6 +67,38 @@ public partial class Word {
         Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text);
     }
 
+    // The run of the character after a dash decides whether that character may start a line.
+    [Theory]
+    [InlineData("aaaa ab-|)cdefg", "zh-CN", "en-US", "aaaa ab-")]
+    [InlineData("aaaa ab-|)cdefg", "en-US", "zh-CN", "aaaa")]
+    [InlineData("aaaa ab-|\u2013cdefg", "en-US", "zh-TW", "aaaa ab-\u2013")]
+    [InlineData("aaaa ab|-)cdefg", "en-US", "zh-CN", "aaaa")]
+    [InlineData("abcdefg-|)hijklmnop", "zh-CN", "en-US", "abcdefg-")]
+    [InlineData("abcdefg-|)hijklmnop", "en-US", "zh-CN", "abcdefg-)h")]
+    [InlineData("ab-cdefg-|)hijklmnop", "en-US", "zh-CN", "ab-")]
+    public void SaveAsPdf_DashBeforeAnotherRunFollowsTheLanguageOfThatRun(string text, string first, string second, string line) {
+        string[] runs = text.Split('|');
+        string Run(string part, string language) => $"<w:r><w:rPr><w:lang w:eastAsia=\"{language}\"/></w:rPr><w:t>{part}</w:t></w:r>";
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:ind w:right=\"{9026 - 64 * 20}\"/></w:pPr>{Run(runs[0], first)}{Run(runs[1], second)}</w:p>", MonospacedDefaults);
+        Assert.Equal(line, string.Join(" ", FirstLineWords(pdf).Select(word => word.Text)));
+    }
+
+    // Spaces after a no-break space (~) don't end a line, wherever the runs begin. A line has room for six letters.
+    [Theory]
+    [InlineData("X AB CDE", "X AB/CDE")]
+    [InlineData("X AB~ CDE", "X/AB CD/E")]
+    [InlineData("X AB~| CDE", "X/AB CD/E")]
+    [InlineData("X AB~ |CDE", "X/AB CD/E")]
+    [InlineData("X AB|~ CDE", "X/AB CD/E")]
+    [InlineData("X AB~| |CDE", "X/AB CD/E")]
+    [InlineData("X A|B~ CDE", "X/AB CD/E")]
+    [InlineData("X ABC~  ", "X ABC")]
+    public void SaveAsPdf_SpacesAfterANoBreakSpaceKeepAWordOfSeveralRunsTogether(string text, string expected) {
+        using PdfPigDocument pdf = RenderTextFlow(JustifiedParagraph(text.Replace('~', '\u00A0'), 9026 - 37 * 20).Replace("both", "left"), MonospacedDefaults);
+        Assert.Equal(expected, string.Join("/", pdf.GetPage(1).GetWords().GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => string.Join(" ", line.OrderBy(word => word.BoundingBox.Left).Select(word => word.Text.Trim('\u00A0', ' ')).Where(word => word.Length > 0)))));
+    }
+
     // A mark that needs two UTF-16 units; few systems have a font to draw it with.
     [Fact]
     public void DashKeepsACombiningMarkOutsideTheBasicPlane() {

@@ -52,6 +52,49 @@ public partial class Word {
         Assert.Equal(expected, FitColumn(pdf, "i", "j"), 2D);
     }
 
+    // The caller's own column widths hold whatever the document and the content ask for. A column left open takes what it needs.
+    [Theory]
+    [InlineData(0, "", 100D, 40D)]
+    [InlineData(8000, "", 100D, 40D)]
+    [InlineData(0, "<w:tcW w:w=\"4000\" w:type=\"dxa\"/>", 100D, 40D)]
+    [InlineData(0, "<w:tcW w:w=\"2500\" w:type=\"pct\"/>", 100D, 40D)]
+    [InlineData(0, "", 60D, null)]
+    public void SaveAsPdf_AutomaticColumnsTakeTheWidthsOfTheCallersTableStyle(int tableWidth, string cell, double first, double? second) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(tableWidth, new[] { 4000, 4000, 1000 }, "<w:tr>" + FitCell("i", cell) + FitCell("j", cell) + FitCell("k", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(first), second.HasValue ? OfficeLength.Points(second.Value) : null } });
+        double content = pdf.GetPage(1).Letters.First(letter => letter.Value == "j").Width + FitCellMargins;
+        Assert.Equal(first, FitColumn(pdf, "i", "j"), .1D);
+        Assert.InRange(FitColumn(pdf, "j", "k") - (second ?? content), -.2D, .2D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AutomaticColumnsShareTheTableByTheWeightsOfTheCallersTableStyle() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidthWeights = new List<double> { 3D, 1D } });
+        Assert.InRange(FitColumn(pdf, "i", "j"), 290D, 310D);
+    }
+
+    // The caller's style is the default for tables without a style of their own.
+    [Fact]
+    public void SaveAsPdf_AutomaticTableWithAStyleOfTheDocumentTakesNoWidthsFromTheCallersTableStyle() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("i", "").Replace(">i<", ">j<") + "</w:tr>")
+            .Replace("<w:tblPr>", "<w:tblPr><w:tblStyle w:val=\"Own\"/>"), "<w:style w:type=\"table\" w:styleId=\"Own\"><w:name w:val=\"Own\"/></w:style>",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) } });
+        Assert.Equal(200D, FitColumn(pdf, "i", "j"), 2D);
+    }
+
+    // An authored width of 50 points grows until the longest words fit, up to the caller's limit.
+    [Theory]
+    [InlineData(400D, true)]
+    [InlineData(100D, false)]
+    public void SaveAsPdf_AutomaticTableGrowsToItsWordsWithinTheWidthLimitOfTheCaller(double limit, bool fits) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(1000, new[] { 500, 500 }, "<w:tr>" + FitCell("iwwwwwwwwww", "") + FitCell("jwwwwwwwwww", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, MaxWidth = OfficeLength.Points(limit) });
+        var letters = pdf.GetPage(1).Letters;
+        double word = letters.First(letter => letter.Value == "i").Width + 10D * letters.First(letter => letter.Value == "w").Width + FitCellMargins;
+        Assert.InRange(FitColumn(pdf, "i", "j") - (fits ? word : limit / 2D), -2D, 2D);
+    }
+
     // Neither word fits on the page, the second being about twice as long. The words shrink alike; the cell margins stay.
     [Fact]
     public void SaveAsPdf_AutomaticColumnsThatCannotHoldTheirWordsShrinkWithoutTheirMargins() {
@@ -180,6 +223,22 @@ public partial class Word {
             "<w:style w:type=\"table\" w:default=\"1\" w:styleId=\"TableNormal\"><w:name w:val=\"Normal Table\"/><w:tblPr><w:tblInd w:w=\"0\" w:type=\"dxa\"/>" +
             "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style>", compatibilityMode: 14);
         Assert.Equal(TextFlowWord(pdf, "Margin").X, TextFlowWord(pdf, "Cell").X, 1);
+    }
+
+    // A floating table keeps its distance from the margin in a section with several columns, where it stays in the flow.
+    [Theory]
+    [InlineData("<w:tblCellSpacing w:w=\"100\" w:type=\"dxa\"/>", 1)]
+    [InlineData("<w:tblCellSpacing w:w=\"100\" w:type=\"dxa\"/>", 2)]
+    [InlineData("", 1)]
+    [InlineData("", 2)]
+    public void SaveAsPdf_FloatingTableOfAnOlderLayoutPlacesItsTextAtItsCoordinate(string spacing, int columns) {
+        const string borders = "<w:tblBorders><w:top w:val=\"single\" w:sz=\"8\"/><w:left w:val=\"single\" w:sz=\"8\"/><w:bottom w:val=\"single\" w:sz=\"8\"/><w:right w:val=\"single\" w:sz=\"8\"/></w:tblBorders>";
+        using PdfPigDocument pdf = RenderTextFlow(GeometryLine("Margin") + GeometryTable("<w:tblpPr w:horzAnchor=\"text\" w:vertAnchor=\"text\" w:tblpX=\"1000\" w:tblpY=\"1\"/>" + spacing + borders, new[] { 2000 },
+            "<w:tr>" + GeometryCell(2000, "", GeometryLine("Cell")) + "</w:tr>") + GeometryLine("After") +
+            (columns == 1 ? "" : "<w:p><w:pPr><w:sectPr><w:type w:val=\"continuous\"/><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/><w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr></w:pPr></w:p>"),
+            "<w:style w:type=\"table\" w:default=\"1\" w:styleId=\"TableNormal\"><w:name w:val=\"Normal Table\"/><w:tblPr><w:tblInd w:w=\"0\" w:type=\"dxa\"/>" +
+            "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style>", compatibilityMode: 14);
+        Assert.InRange(TextFlowWord(pdf, "Cell").X - TextFlowWord(pdf, "Margin").X, 49.4D, 50.6D);
     }
 
     // The second row leaves out the first column. The width it names for that column counts beside the one that another row

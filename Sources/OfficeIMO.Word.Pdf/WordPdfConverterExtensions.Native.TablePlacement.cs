@@ -9,12 +9,12 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeInlineTablePlacement(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable = false) {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0) return;
-        if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) {
-            ApplyNativeLegacySpacedTableHang(table, layout, style, defaults, containedTable);
-            return;
-        }
         if (IsNativeFloatingTablePosition(table.PropertiesNode().WChild("tblpPr"))) {
             ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
+            return;
+        }
+        if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) {
+            ApplyNativeLegacySpacedTableHang(table, layout, style, defaults, containedTable);
             return;
         }
 
@@ -73,14 +73,16 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static void ApplyNativeLegacyFloatingTableHang(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, bool containedTable) {
-        if (containedTable || style.Position == null || UsesModernNativeWordLayout(table.Document) ||
+        if (containedTable || UsesModernNativeWordLayout(table.Document) ||
             MapNativeTableAlignment(ResolveNativeTablePositionAlignment(table.PropertiesNode().WChild("tblpPr"))) !=
                 global::OfficeIMO.OfficeAlignment.Left) return;
         int firstColumn = GetNativeTableRowStartColumn(layout, 0);
         double border = GetNativeTableCellBorderInset(style, 0, firstColumn, right: false);
-        // The floating placement itself moves the grid clear of the outer border.
-        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(
-            Math.Max(GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false), border) + border);
+        double hang = Math.Max(GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false), border);
+        // The floating placement itself moves the grid clear of the outer border. In a section with several columns,
+        // where the table stays in the flow, nothing does.
+        if (style.Position != null) hang += border;
+        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(hang);
     }
 
     /// <summary>

@@ -162,12 +162,14 @@ internal static partial class PdfWriter {
     }
 
     // Positions in the token. The rules decide after which dashes imported text breaks; the text before the token in the same
-    // word matters between ideographs.
+    // word matters between ideographs. A word of several runs can follow different rules at each character.
     private static SortedDictionary<int, bool> GetLineEndBreakPositions(string token, string precedingText, bool dashBreaksOnly,
-        bool ideographicBreaks, PdfTextLineBreakRules rules, System.Threading.CancellationToken cancellationToken) {
+        bool ideographicBreaks, PdfTextLineBreakRules rules, System.Threading.CancellationToken cancellationToken,
+        Func<int, PdfTextLineBreakRules>? rulesAt = null) {
         var candidates = new SortedDictionary<int, bool>();
         if (dashBreaksOnly && precedingText.Length > 0) {
-            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, rules, cancellationToken).Keys)
+            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, rules, cancellationToken,
+                         rulesAt == null ? null : index => rulesAt(Math.Max(0, index - precedingText.Length))).Keys)
                 if (position > precedingText.Length) candidates[position - precedingText.Length] = false;
             return candidates;
         }
@@ -181,7 +183,7 @@ internal static partial class PdfWriter {
                         // The Unicode rules keep 2023-2024 together; joiners and combining marks after the hyphen are not digits.
                         ? index > 1 && IsHyphenCharacter(token[index - 1]) && token[index - 1] != '\u2011' &&
                             char.IsLetterOrDigit(token[index - 2]) && char.IsDigit(token[index])
-                        : rules.BreaksBetween(token[index - 1], token, index)) candidates[index] = false;
+                        : (rulesAt?.Invoke(index - 1) ?? rules).BreaksBetween(token[index - 1], token, index, rulesAt?.Invoke(index) ?? rules)) candidates[index] = false;
         }
         return candidates;
     }
@@ -196,10 +198,11 @@ internal static partial class PdfWriter {
         value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
         value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
 
-    // Text in scripts that write words without spaces between them, which break by their own rules.
+    // Text in scripts that write words without spaces between them, which break by their own rules. A word only holds ordinary
+    // spaces after a no-break space, and neither of them ends a line.
     private static bool HasUnspacedScript(string text) => text.Any(character => IsEastAsianText(character) ||
         character >= '\u0E00' && character <= '\u0EFF' || character >= '\u1000' && character <= '\u109F' || character >= '\u1780' && character <= '\u17FF' ||
-        char.IsWhiteSpace(character));
+        char.IsWhiteSpace(character) && character is not (' ' or '\u00A0'));
 
     // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
     // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
@@ -210,10 +213,19 @@ internal static partial class PdfWriter {
         string word = token + string.Concat(parts.Select(part => part.Text));
         // A word this long has no line of its own; its pieces are placed one by one.
         if (word.Length > 4096) return (0, 0D);
+        rules ??= GetDefaultLineBreakRules(options);
+        PdfTextLineBreakRules[]? wordRules = null;
+        if (parts.Any(part => (part.LineBreakRules ?? GetDefaultLineBreakRules(options)) != rules)) {
+            wordRules = new PdfTextLineBreakRules[word.Length];
+            int offset = 0;
+            while (offset < token.Length) wordRules[offset++] = rules;
+            foreach (RichSeg part in parts)
+                for (int index = 0; index < part.Text.Length; index++) wordRules[offset++] = part.LineBreakRules ?? GetDefaultLineBreakRules(options);
+        }
         int found = 0;
         double foundWidth = 0D;
         foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true,
-                     rules ?? parts.Select(part => part.LineBreakRules).FirstOrDefault(part => part != null) ?? GetDefaultLineBreakRules(options), cancellationToken).Keys) {
+                     rules, cancellationToken, wordRules == null ? null : index => wordRules[index]).Keys) {
             if (position <= 0 || position >= word.Length) continue;
             double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
             int start = token.Length;
@@ -234,16 +246,17 @@ internal static partial class PdfWriter {
     // Whether a line can end after a space of the token that does not separate words here, such as an en space.
     private static bool BreaksAfterInnerSpace(string token, System.Threading.CancellationToken cancellationToken) =>
         OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: false, cancellationToken)
-            .Any(position => position > 0 && position < token.Length && (char.IsWhiteSpace(token[position - 1]) || token[position - 1] == '\u200B'));
+            .Any(position => position > 0 && position < token.Length && token[position - 1] is not (' ' or '\u00A0') && (char.IsWhiteSpace(token[position - 1]) || token[position - 1] == '\u200B'));
 
-    // Whether a word that earlier runs began can end a line right before the token.
-    private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, PdfTextLineBreakRules? rules, System.Threading.CancellationToken cancellationToken) {
+    // Whether a word that earlier runs began can end a line right before the token, whose own rules may differ.
+    private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, PdfTextLineBreakRules? rules,
+        PdfTextLineBreakRules? tokenRules, System.Threading.CancellationToken cancellationToken) {
         if (precedingText.Length == 0 || token.Length == 0) return false;
         bool ideographicBreaks = options?.BreaksBetweenIdeographs == true;
         char last = precedingText[precedingText.Length - 1];
         // Only the text around the boundary decides, so a long run is not scanned again.
         rules ??= GetDefaultLineBreakRules(options);
-        if (!rules.UsesContext && rules.BreaksBetween(last, token, 0)) return true;
+        if (!rules.UsesContext && rules.BreaksBetween(last, token, 0, tokenRules ?? GetDefaultLineBreakRules(options))) return true;
         if (!rules.UsesContext && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
         string following = token.Length > 64 ? token.Substring(0, 64) : token;
         return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, rules, cancellationToken).ContainsKey(precedingText.Length);

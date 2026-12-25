@@ -46,15 +46,16 @@ internal static partial class PdfWriter {
         bool preformattedWhitespace = whitespaceMode == PdfTextWhitespaceMode.Preformatted;
         System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = runsNormalized
             ? (System.Collections.Generic.IReadOnlyList<PdfTextRun>)runs : NormalizeFallbackRuns(runs, baseFont, options);
-        (int Start, int End) finalWordRuns = compressFinalWordOnly ? FindFinalWordRuns(effectiveRuns) : (-1, -1);
+        // Where a word wider than the line starts and breaks follows Word only for text laid out as Word lays it out.
+        bool followsWordLines = preserveWhitespace && options?.UseFontUnitTextLayout == true;
+        var runNeighbors = followsWordLines ? FindNoBreakSpaceNeighbors(effectiveRuns) : null;
+        (int Start, int End) finalWordRuns = compressFinalWordOnly ? FindFinalWordRuns(effectiveRuns, runNeighbors) : (-1, -1);
         bool atFinalWord = false;
         var runKerning = new RichRunKerning(options);
         PdfTextRun? currentTextRun = null;
-        var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options);
+        var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options, runNeighbors);
         PdfTabStop[]? explicitTabStops = NormalizeExplicitTabStops(tabStops, maxWidthPts);
         PdfTabStop[]? barTabStops = SnapshotBarTabStops(tabStops, maxWidthPts);
-        // Where a word wider than the line starts and breaks follows Word only for text laid out as Word lays it out.
-        bool followsWordLines = preserveWhitespace && options?.UseFontUnitTextLayout == true;
         // Without East Asian line breaking an imported line treats ideographs as the letters of a word.
         bool breaksIdeographsAsLetters = options is { UseFontUnitTextLayout: true, BreaksBetweenIdeographs: false };
         double? defaultTabOrigin = tabStops?.FirstOrDefault(stop => stop.IsDefaultStopOrigin)?.Position.ToPoints();
@@ -1038,8 +1039,7 @@ internal static partial class PdfWriter {
                 int tokenStart = idx;
                 string wordStart = resumedWordStart;
                 resumedWordStart = string.Empty;
-                int nextWs = text.IndexOfAny(TokenSplitChars, idx);
-                if (followsWordLines) nextWs = SkipSpacesAfterNoBreakSpace(text, nextWs);
+                int nextWs = FindWordSeparator(text, idx, runNeighbors?[runIndex]);
                 bool hadNewline = false;
                 string token;
                 if (nextWs == -1) { token = text.Substring(idx); idx = text.Length; } else {
@@ -1054,7 +1054,7 @@ internal static partial class PdfWriter {
                 // Text of a later run after a place where a word wider than the line can break, such as a hyphen or an
                 // ideograph, is weighed as a word of its own.
                 bool startsWordPart = followsWordLines && oversizedWordContinuation && !pendingLeadingSeparator && token.Length > 0 &&
-                    StartsAtLineEndBreak(GetUnfinishedWord(lines[lines.Count - 1]), token, options, PrecedingBreakRules(), cancellationToken);
+                    StartsAtLineEndBreak(GetUnfinishedWord(lines[lines.Count - 1]), token, options, PrecedingBreakRules(), currentRunBreakRules, cancellationToken);
                 if (startsWordPart) oversizedWordContinuation = false;
                 startsWordPart |= pendingLeadingSeparator;
                 RichSeg? tokenProbe = compressWordSpaces || continuation.HasKerning ||
@@ -1394,7 +1394,8 @@ internal static partial class PdfWriter {
                         PdfTextLineBreakRules rules = currentRunBreakRules ?? GetDefaultLineBreakRules(options);
                         int end = start + length;
                         if (end == token.Length) {
-                            if (continuation.Parts == null || rules.BreaksBetween(token[end - 1], continuation.Parts[0].Text, 0)) return 0;
+                            if (continuation.Parts == null || rules.BreaksBetween(token[end - 1], continuation.Parts[0].Text, 0,
+                                continuation.Parts[0].LineBreakRules ?? GetDefaultLineBreakRules(options))) return 0;
                             double room = CurrentMaxWidth() + RichTextWidthTolerance - lineWidth - chunkWidthOf(start, length);
                             if (FindDashBreakAcrossRuns(string.Empty, 0D, continuation.Parts, room, string.Empty, _ => 0D, options, null, cancellationToken).Consumed > 0 ||
                                 continuation.Width <= room) return 0;
@@ -1434,7 +1435,7 @@ internal static partial class PdfWriter {
                     ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
                 // The line can also end at a hyphen or dash in a later run of the word: the text up to it stays on this line.
                 string unfinishedWord = preserveWhitespace && !pendingLeadingSeparator ? GetUnfinishedWord(lastLine) : string.Empty;
-                bool continuesWord = unfinishedWord.Length > 0 && !StartsAtLineEndBreak(unfinishedWord, token, options, PrecedingBreakRules(), cancellationToken);
+                bool continuesWord = unfinishedWord.Length > 0 && !StartsAtLineEndBreak(unfinishedWord, token, options, PrecedingBreakRules(), currentRunBreakRules, cancellationToken);
                 double partAvailable = currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
                     (pendingLeadingSeparator ? pendingLeadingAdvance : 0D);
                 double MeasurePart(string part) => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
