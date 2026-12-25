@@ -8,7 +8,6 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     private const uint ArchiveNid = 0x622;
     private const uint InboxMessageNid = 0x604;
     private const uint ArchiveMessageNid = 0x624;
-    private const string ReadFailed = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
     private const string Duplicate = "EMAIL_STORE_MAILBOX_MIGRATION_DUPLICATE_ITEM";
 
     [Fact]
@@ -31,12 +30,25 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
 
         AssertPublished(result);
         Assert.True(result.HasLoss);
-        Assert.Equal(3, result.InspectedItems);
+        Assert.Equal(2, result.InspectedItems);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT");
+    }
+
+    [Fact]
+    public void WarnSkipsAnUnreadableMessageAndRecordsItInTheManifest() {
+        using var fixture = new Fixture(unreadableInboxMessage: true);
+
+        EmailStoreMailboxMigrationReport result = Migrate(fixture);
+
+        Assert.True(result.IsCommitted);
+        Assert.True(result.HasLoss);
+        Assert.Equal(2, result.InspectedItems);
+        Assert.Equal(1, result.WrittenItems);
         Assert.Equal(1, result.SkippedItems);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == ReadFailed);
-        string manifest = Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv");
-        Assert.Contains(File.ReadLines(manifest),
-            row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(ReadFailed, StringComparison.Ordinal));
+        const string code = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
+        Assert.Single(File.ReadLines(Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv")),
+            row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(code, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -193,7 +205,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
 
         internal Fixture(bool negativeInboxCount = false, bool wrongFolderReference = false,
             bool duplicateInboxReference = false, bool withoutMessageProperties = false,
-            bool overflowingDiagnostics = false) {
+            bool overflowingDiagnostics = false, bool unreadableInboxMessage = false) {
             Directory.CreateDirectory(_root);
             try {
                 using var pst = new PstWriterFile(Source);
@@ -209,6 +221,11 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
                         ? MalformedContents(pst, ArchiveNid, new[] { ArchiveMessageNid }, invalidFinalIndex: true)
                         : Contents(pst, ArchiveNid, new[] { ArchiveMessageNid })
                 };
+                if (unreadableInboxMessage) {
+                    // Recipients and attachments are listed in a block of another kind. The message reads its own properties here.
+                    int message = Array.FindIndex(nodes, node => node.Nid == InboxMessageNid);
+                    nodes[message] = new PstWriterNode(InboxMessageNid, InboxNid, nodes[message].DataBid, nodes[message].DataBid);
+                }
                 PstWriterTreeRoot nbt = pst.WriteNodeTree(nodes);
                 PstWriterTreeRoot bbt = pst.WriteBlockTree();
                 pst.FinalizeFile(nbt, bbt, nodes);

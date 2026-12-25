@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Email.Store;
 
-internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreBulkReadBackend {
     private readonly string _root;
     private readonly string _unixOpenRoot;
     private readonly string _windowsOpenRoot;
@@ -49,6 +49,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             try { IndexDbxCatalog(dbxCatalogPath, cancellationToken); }
             catch { _resources.Dispose(); throw; }
         }
+        _resources.SourceBytes = _sourceLength;
     }
 
     public EmailStoreFormat Format => _dbxCatalogPath == null
@@ -100,6 +101,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         cancellationToken.ThrowIfCancellationRequested();
         if (TryGetAggregate(reference, out AggregateItem aggregate)) {
             ValidateDbxCatalog(cancellationToken);
+            JoinBulkRead(aggregate.Backend, cancellationToken);
             EmailStoreItem item = aggregate.Backend.ReadItem(aggregate.Reference, options, cancellationToken);
             ValidateDbxCatalog(cancellationToken);
             ApplyDirectoryProperties(item.Document, reference.Id.Value, reference.FolderId.Value, aggregate.RelativePath);
@@ -140,6 +142,10 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             }
             ApplyDirectoryProperties(document, file.Id, file.FolderId, file.RelativePath);
             ApplyMaildirFlags(document, file.MaildirFlags);
+            // The manifest has the exact time of a message that is still as it was exported. A file time can come from a
+            // copy that did not keep it, so the time the last server recorded in the message goes first.
+            if (file.ReceivedTime.IsExact) document.ReceivedDate = file.ReceivedTime.Value;
+            else document.ReceivedDate ??= file.ReceivedTime.Value;
             EmailStoreItemReadParts loadedParts = EmailStoreItemReadParts.All;
             if (!includeAttachmentContent) loadedParts &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbeddedMessages) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
@@ -394,5 +400,6 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         internal string RelativePath { get; }
         internal bool IsEmlx { get; }
         internal string? MaildirFlags { get; }
+        internal MaildirReceivedTime ReceivedTime { get; set; }
     }
 }

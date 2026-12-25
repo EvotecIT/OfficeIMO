@@ -188,6 +188,48 @@ public sealed class NsfStoreReaderTests {
     }
 
     [Theory]
+    [InlineData("maildir")]
+    [InlineData("mbox")]
+    [InlineData("tgz")]
+    [InlineData("messages")]
+    [InlineData("emlx")]
+    public void ExportsWriteEachMessageOnceWhenFoldersShareAMessageOrAName(string format) {
+        var builder = new NsfTestDatabase();
+        uint first = builder.AddNote(Received("First"));
+        uint second = builder.AddNote(Received("Second"));
+        uint third = builder.AddNote(Received("Third"));
+        builder.AddFolder("($Inbox)", new[] { first, second, third });
+        // The user has a folder with the name of a system folder, and two folders that differ only in their parent.
+        builder.AddFolder("Inbox", new[] { first });
+        builder.AddFolder("Work\\Notes: 2026", new[] { first, second });
+        string longName = new string('n', 40_000);
+        builder.AddFolder("Work\\" + longName, new[] { third });
+        builder.AddFolder("Home\\Notes: 2026", Array.Empty<uint>());
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-nsf-names-" + Guid.NewGuid().ToString("N"));
+        string destination = Path.Combine(root, "out" + (format == "tgz" ? ".tgz" : string.Empty));
+        Directory.CreateDirectory(root);
+        try {
+            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+            if (format == "messages") Assert.Equal(3, session.SaveAsMessages(destination).SucceededCount);
+            else if (format == "emlx") Assert.Equal(3, session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+                Format = EmailStoreNativeDirectoryFormat.Emlx }).SucceededCount);
+            else session.ConvertMailbox(destination, format == "maildir" ? EmailStoreMailboxFormat.Maildir
+                : format == "mbox" ? EmailStoreMailboxFormat.Mbox : EmailStoreMailboxFormat.ZimbraTgz);
+
+            using EmailStoreSession exported = EmailStoreSession.Open(destination);
+            Assert.Equal(new[] { "First: /I", "Second: Work/N", "Third: Work/n" }, exported.EnumerateItems().Select(reference => {
+                EmailStoreFolderInfo folder = exported.Folders.Single(item => item.Id == reference.FolderId);
+                return exported.ReadSummary(reference).Subject + ": " +
+                    exported.Folders.SingleOrDefault(item => item.Id == folder.ParentId)?.Name + "/" + folder.Name[0];
+            }).OrderBy(place => place, StringComparer.Ordinal));
+            // A directory cannot have this name, and only an mbox tree and an archive have no place for the original.
+            Assert.Equal(format is not ("mbox" or "tgz"), exported.Folders.Any(folder => folder.Name == longName));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData("signature")]
     [InlineData("count")]
     [InlineData("order")]

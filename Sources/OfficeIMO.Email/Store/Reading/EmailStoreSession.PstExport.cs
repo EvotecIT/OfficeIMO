@@ -38,6 +38,7 @@ public sealed partial class EmailStoreSession {
         bool completionStarted = false;
         bool wasResumed = false;
         bool destinationMutationUncertain = false;
+        using IDisposable itemStream = BeginItemStream(cancellationToken);
         try {
             if (resumeRequested) {
                 writer = EmailStorePstWriter.Resume(effective.CheckpointPath!,
@@ -182,6 +183,7 @@ public sealed partial class EmailStoreSession {
 
             cancellationToken.ThrowIfCancellationRequested();
             IncludeMigrationSourceDiagnostics(diagnostics);
+            if (!effective.VerifyAfterWrite) itemStream.Dispose();
             if (!effective.VerifyAfterWrite) EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
             if (effective.LossPolicy == OfficeLossPolicy.Fail && diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) {
                 throw new InvalidOperationException(
@@ -202,6 +204,7 @@ public sealed partial class EmailStoreSession {
                     manifestStagingPath, cancellationToken, expectedFolderRoles)
                 : null;
             if (effective.VerifyAfterWrite) {
+                itemStream.Dispose();
                 IncludeMigrationSourceDiagnostics(diagnostics);
                 EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
             }
@@ -403,7 +406,7 @@ public sealed partial class EmailStoreSession {
                 string? parent;
                 if (folder.ParentId is not { } parentId) parent = writer.RootFolderId.Value;
                 else if (!map.TryGetValue(parentId.Value, out parent)) continue;
-                map[folder.Id.Value] = writer.AddFolder(folder.Name, new EmailStoreFolderId(parent), folder.ContainerClass).Value;
+                map[folder.Id.Value] = writer.CopyFolder(folder.Name, parent, folder.ContainerClass);
                 if (folder.IsSearchFolder) {
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_PST_CONVERT_SEARCH_FOLDER_STATIC",
@@ -416,7 +419,7 @@ public sealed partial class EmailStoreSession {
         } while (progress && pending.Count > 0);
 
         foreach (EmailStoreFolderInfo folder in pending) {
-            map[folder.Id.Value] = writer.AddFolder(folder.Name, writer.RootFolderId, folder.ContainerClass).Value;
+            map[folder.Id.Value] = writer.CopyFolder(folder.Name, writer.RootFolderId.Value, folder.ContainerClass);
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_CONVERT_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to the destination root.",

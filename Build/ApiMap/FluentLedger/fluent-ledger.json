@@ -47,6 +47,7 @@
     "OfficeIMO.AsciiDoc.Markdown",
     "OfficeIMO.AsciiDoc.Pdf",
     "OfficeIMO.Bibliography",
+    "OfficeIMO.Browser",
     "OfficeIMO.ChartForgeX",
     "OfficeIMO.Word.ChartForgeX",
     "OfficeIMO.Excel.ChartForgeX",

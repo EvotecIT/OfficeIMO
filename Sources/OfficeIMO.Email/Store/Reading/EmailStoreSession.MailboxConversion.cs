@@ -54,7 +54,7 @@ public sealed partial class EmailStoreSession {
             if (!writesFile) Directory.CreateDirectory(staging);
             // One source validation at each end of the scan instead of one per message. Disposing the scope
             // validates the source again, so a source that changed during conversion is never published.
-            using (BeginBulkRead(cancellationToken)) {
+            using (BeginItemStream(cancellationToken)) {
                 truncated = format switch {
                     EmailStoreMailboxFormat.Mbox => ConvertToMboxTree(staging, destination, effective, budget, folders, cancellationToken),
                     EmailStoreMailboxFormat.ZimbraTgz => ConvertToZimbraArchive(staging, destination, effective, budget, folders, cancellationToken),
@@ -132,6 +132,10 @@ public sealed partial class EmailStoreSession {
             string folderDirectory = GetMboxFolderDirectory(folder, staging, byId, directories, usedNames);
             string stagedFile = Path.Combine(folderDirectory, MboxFolderFileName);
             string finalFile = string.Concat(destination, stagedFile.Substring(staging.Length));
+            string folderName = Path.GetFileName(folderDirectory);
+            EmailStoreDiagnostic? rename = EmailStoreExportPathBuilder.DescribeRenamedFolder(folder.Name,
+                folderName.Substring(0, folderName.Length - MboxFolderSuffix.Length), Path.GetDirectoryName(finalFile)!);
+            EmailStoreDiagnostic[] renamed = rename == null ? Array.Empty<EmailStoreDiagnostic>() : new[] { rename };
             if (remaining == 0) {
                 // The item bound, or a failure with ContinueOnError off, stopped conversion. Later folders keep
                 // their place in the tree and their messages count as not attempted.
@@ -139,17 +143,18 @@ public sealed partial class EmailStoreSession {
                 Directory.CreateDirectory(folderDirectory);
                 File.WriteAllBytes(stagedFile, Array.Empty<byte>());
                 results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
-                    finalFile, 0, 0, 0, Array.Empty<EmailStoreDiagnostic>()));
+                    finalFile, 0, 0, 0, renamed));
                 continue;
             }
             folderOptions.Selection.FolderId = folder.Id;
             folderOptions.Selection.MaxItems = remaining;
             // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
-            EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, throwOnFailure: false, cancellationToken);
+            int attemptedBefore = attempted;
+            EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, throwOnFailure: false, cancellationToken,
+                count => budget.ReportItem(options, attemptedBefore + count, destination));
             remaining -= report.Entries.Count;
             if (budget.Exceeded) remaining = 0;
             attempted += report.Entries.Count;
-            budget.ReportItem(options, attempted, destination);
             truncated |= report.WasTruncated;
             // A folder whose mbox file was not published wrote nothing, whatever its entries say.
             bool published = report.DestinationPath != null;
@@ -161,7 +166,7 @@ public sealed partial class EmailStoreSession {
                 published ? report.SucceededCount : 0,
                 published ? report.FailedCount : report.Entries.Count,
                 published ? report.BytesWritten : 0,
-                CollectFolderDiagnostics(report.NativeDiagnostics,
+                CollectFolderDiagnostics(renamed.Concat(report.NativeDiagnostics),
                     report.Entries.SelectMany(static entry => entry.Diagnostics), staging, destination)));
             if (!options.ContinueOnError && (!published || report.FailedCount > 0)) {
                 truncated |= folder.ItemCount == null || report.Entries.Count < folder.ItemCount.Value;
@@ -194,33 +199,16 @@ public sealed partial class EmailStoreSession {
             }
             int nameBytes = EmailStoreExportPathBuilder.MaximumPortableComponentBytes -
                 EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes - 16;
-            string name = EscapeDeviceName(
-                EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(item.Name, 80, nameBytes, "folder"));
+            string name = EmailStoreExportPathBuilder.GetFolderSegment(item.Name, nameBytes);
             string candidate = name;
-            for (int suffix = 2; !names.Add(candidate); suffix++) {
+            // Composed and decomposed forms of one name are the same directory on macOS.
+            for (int suffix = 2; !names.Add(candidate.Normalize(NormalizationForm.FormC)); suffix++) {
                 candidate = string.Concat(name, "-", suffix.ToString(CultureInfo.InvariantCulture));
             }
             basePath = Path.Combine(basePath, candidate + MboxFolderSuffix);
             directories[item.Id.Value] = basePath;
         }
         return basePath;
-    }
-
-    /// <summary>
-    /// Windows reserves device names such as CON, AUX, NUL, COM1 and LPT1 whatever extension follows, so
-    /// <c>Aux.mbox</c> cannot be created there. Such names get a leading underscore on every platform, keeping the
-    /// tree portable.
-    /// </summary>
-    internal static string EscapeDeviceName(string name) {
-        int dot = name.IndexOf('.');
-        string stem = (dot < 0 ? name : name.Substring(0, dot)).TrimEnd(' ');
-        bool reserved = stem.Length == 3
-            ? stem.Equals("CON", StringComparison.OrdinalIgnoreCase) || stem.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
-              stem.Equals("AUX", StringComparison.OrdinalIgnoreCase) || stem.Equals("NUL", StringComparison.OrdinalIgnoreCase)
-            : stem.Length == 4 &&
-              (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) &&
-              stem[3] >= '0' && stem[3] <= '9';
-        return reserved ? "_" + name : name;
     }
 
     private bool ConvertToMaildirTree(string staging, string destination,

@@ -17,6 +17,7 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Mhtml;
 using OfficeIMO.OneNote;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.Browser;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -76,6 +77,7 @@ public sealed class SaveReopenContractTests {
         ["Ods"] = saved => Use(OdsDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), workbook => new[] { workbook.Sheets[0].Cell(0, 0).Value.ToString() }),
         ["Odt"] = saved => Use(OdtDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
         ["Opml"] = saved => OpmlDocument.Load(saved).Outlines.Select(outline => outline.Text),
+        ["BrowserBookmarks"] = saved => BrowserBookmarks.Load(saved).GetBookmarks().Select(bookmark => bookmark.Title),
         ["Pdf"] = saved => new[] { PdfText(saved.ToArray()) },
         ["PowerPoint"] = saved => Use(PowerPointDocument.Load(saved, new PowerPointLoadOptions { Password = saved.Password }), deck => deck.Slides[0].TextBoxes.Select(box => box.Text)),
         ["Project"] = saved => ProjectDocument.Load(saved).AllTasks.Select(task => task.Name),

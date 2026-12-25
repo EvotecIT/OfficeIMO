@@ -34,6 +34,39 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     }
 
     [Fact]
+    public void FingerprintsTellAnExactReceivedTimeFromAFileTime() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-mailbox-received-" + Guid.NewGuid().ToString("N"));
+        try {
+            foreach (string directory in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(root, "Inbox", directory));
+            string message = Path.Combine(root, "Inbox", "new", "1.officeimo");
+            // The exact time goes before this header, and a file time after it, so the message reads differently.
+            File.WriteAllText(message, "Received: by example.com; Thu, 1 Jan 2026 10:00:00 +0000\r\nSubject: Message\r\n\r\nBody");
+            var written = new DateTime(2026, 1, 5, 9, 30, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(message, written);
+            string manifest = Path.Combine(root, "officeimo-email-store-export.tsv");
+
+            File.WriteAllText(manifest, "RelativePath\tMaildirFlags\nInbox/new/1.officeimo\t\n");
+            var fileTime = Read();
+            File.WriteAllText(manifest, "RelativePath\tMaildirFlags\tReceivedAtUtc\nInbox/new/1.officeimo\t\t" +
+                new DateTimeOffset(written).ToString("O", CultureInfo.InvariantCulture) + "\n");
+            var exact = Read();
+
+            Assert.NotEqual(fileTime.Received, exact.Received);
+            Assert.NotEqual(fileTime.Catalog, exact.Catalog);
+            Assert.NotEqual(fileTime.Content, exact.Content);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+
+        (DateTimeOffset? Received, string Catalog, string Content) Read() {
+            using var backend = new MailboxDirectoryStoreSessionBackend(root, new EmailStoreReaderOptions(), CancellationToken.None);
+            EmailStoreItemReference item = Assert.Single(backend.EnumerateItems(new EmailStoreEnumerationOptions(), CancellationToken.None));
+            return (backend.ReadItem(item, EmailStoreItemReadOptions.Defaults, CancellationToken.None).Document.ReceivedDate,
+                backend.GetCatalogFingerprint(CancellationToken.None), backend.GetContentFingerprint(CancellationToken.None));
+        }
+    }
+
+    [Fact]
     public void TrailingSeparatorNormalizationPreservesFilesystemRoots() {
         string root = Path.GetPathRoot(Path.GetFullPath(Path.GetTempPath()))!;
         string nested = Path.Combine(root, "mailbox") + Path.DirectorySeparatorChar;

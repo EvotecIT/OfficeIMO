@@ -388,6 +388,7 @@
         "../Sources/OfficeIMO.Printing/OfficeIMO.Printing.csproj",
         "../Sources/OfficeIMO.Project/OfficeIMO.Project.csproj",
         "../Sources/OfficeIMO.Opml/OfficeIMO.Opml.csproj",
+        "../Sources/OfficeIMO.Browser/OfficeIMO.Browser.csproj",
         "../Sources/OfficeIMO.Json/OfficeIMO.Json.csproj",
         "../Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj",
         "../Sources/OfficeIMO.Provenance.C2pa/OfficeIMO.Provenance.C2pa.csproj",
@@ -2231,6 +2232,17 @@
           "packageId": "OfficeIMO.Opml"
         },
         {
+          "id": "browser",
+          "xml": "../Sources/OfficeIMO.Browser/bin/Release/net10.0/OfficeIMO.Browser.xml",
+          "assembly": "../Sources/OfficeIMO.Browser/bin/Release/net10.0/OfficeIMO.Browser.dll",
+          "out": "./_site/api/browser",
+          "title": "OfficeIMO.Browser API Reference",
+          "baseUrl": "/api/browser",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Browser"
+        },
+        {
           "id": "json",
           "xml": "../Sources/OfficeIMO.Json/bin/Release/net10.0/OfficeIMO.Json.xml",
           "assembly": "../Sources/OfficeIMO.Json/bin/Release/net10.0/OfficeIMO.Json.dll",
@@ -3620,6 +3632,7 @@
         "./_site/api/one-note-pdf/xrefmap.json",
         "./_site/api/project/xrefmap.json",
         "./_site/api/opml/xrefmap.json",
+        "./_site/api/browser/xrefmap.json",
         "./_site/api/json/xrefmap.json",
         "./_site/api/yaml/xrefmap.json",
         "./_site/api/provenance-c2pa/xrefmap.json",
@@ -3980,6 +3993,7 @@
         "./_site/api/project/index.json",
         "./_site/api/project-pdf/index.json",
         "./_site/api/opml/index.json",
+        "./_site/api/browser/index.json",
         "./_site/api/json/index.json",
         "./_site/api/yaml/index.json",
         "./_site/api/provenance-c2pa/index.json",

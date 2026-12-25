@@ -457,6 +457,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             ApplyDefaultMargins(tag, fontSize, style);
             // A list inside another list continues it, so it adds no space of its own.
             if (tag is "ul" or "ol" && IsNestedList(element)) style.MarginBottom = 0D;
+            if (_options.UsesBrowserBlockSpacing) ApplyBrowserBlockSpacing(element, tag, fontSize, style);
             ApplyQuirksMargins(element, tag, fontSize, style);
         }
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
@@ -1265,17 +1266,60 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
     }
 
+    /// <summary>Spacing of headings, lists, quotes and figures in the HTML Standard's default style sheet.</summary>
+    private static void ApplyBrowserBlockSpacing(IElement element, string tag, double fontSize, HtmlRenderBoxStyle style) {
+        const double Indent = 40D;
+        double? block = tag switch {
+            "h1" => 0.67D,
+            "h2" => 0.83D,
+            "h3" => 1D,
+            "h4" => 1.33D,
+            "h5" => 1.67D,
+            "h6" => 2.33D,
+            "ul" or "ol" or "dl" => IsInsideList(element) ? 0D : 1D,
+            "blockquote" or "figure" => 1D,
+            "dd" or "li" => 0D,
+            _ => null
+        };
+        if (!block.HasValue) return;
+
+        ResolveLogicalSides(style.WritingMode, style.Direction, out string inlineStart, out string inlineEnd,
+            out string blockStart, out string blockEnd);
+        double quoted = tag is "blockquote" or "figure" ? Indent : 0D;
+        SetMargin(blockStart, fontSize * block.Value);
+        SetMargin(blockEnd, fontSize * block.Value);
+        SetMargin(inlineStart, tag == "dd" ? Indent : quoted);
+        SetMargin(inlineEnd, quoted);
+        if (tag is "ul" or "ol") {
+            style.PaddingTop = inlineStart == "top" ? Indent : 0D;
+            style.PaddingRight = inlineStart == "right" ? Indent : 0D;
+            style.PaddingBottom = inlineStart == "bottom" ? Indent : 0D;
+            style.PaddingLeft = inlineStart == "left" ? Indent : 0D;
+        }
+
+        void SetMargin(string side, double value) {
+            if (side == "top") style.MarginTop = value;
+            else if (side == "right") style.MarginRight = value;
+            else if (side == "bottom") style.MarginBottom = value;
+            else style.MarginLeft = value;
+        }
+    }
+
     private void ApplyBoxValues(HtmlComputedStyle computed, double reference, double fontSize, HtmlRenderBoxStyle style) {
         ApplyAutoMargins(computed, style);
-        ResetUserAgentMargin(computed, "margin-top", ref style.MarginTop);
-        ResetUserAgentMargin(computed, "margin-right", ref style.MarginRight);
-        ResetUserAgentMargin(computed, "margin-bottom", ref style.MarginBottom);
-        ResetUserAgentMargin(computed, "margin-left", ref style.MarginLeft);
+        ResetUserAgentSpace(computed, "margin-top", ref style.MarginTop);
+        ResetUserAgentSpace(computed, "margin-right", ref style.MarginRight);
+        ResetUserAgentSpace(computed, "margin-bottom", ref style.MarginBottom);
+        ResetUserAgentSpace(computed, "margin-left", ref style.MarginLeft);
         ApplyMarginLength(computed.GetValue("margin-top"), reference, fontSize, ref style.MarginTop);
         ApplyMarginLength(computed.GetValue("margin-right"), reference, fontSize, ref style.MarginRight);
         ApplyMarginLength(computed.GetValue("margin-bottom"), reference, fontSize, ref style.MarginBottom);
         ApplyMarginLength(computed.GetValue("margin-left"), reference, fontSize, ref style.MarginLeft);
 
+        ResetUserAgentSpace(computed, "padding-top", ref style.PaddingTop);
+        ResetUserAgentSpace(computed, "padding-right", ref style.PaddingRight);
+        ResetUserAgentSpace(computed, "padding-bottom", ref style.PaddingBottom);
+        ResetUserAgentSpace(computed, "padding-left", ref style.PaddingLeft);
         ApplyLength(computed.GetValue("padding-top"), reference, fontSize, ref style.PaddingTop);
         ApplyLength(computed.GetValue("padding-right"), reference, fontSize, ref style.PaddingRight);
         ApplyLength(computed.GetValue("padding-bottom"), reference, fontSize, ref style.PaddingBottom);
@@ -1284,7 +1328,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyBorderAndOutlinePaint(computed, reference, fontSize, style);
     }
 
-    private static void ResetUserAgentMargin(HtmlComputedStyle computed, string property, ref double target) {
+    private static void ResetUserAgentSpace(HtmlComputedStyle computed, string property, ref double target) {
         if (computed.IsResetValue(property) && !computed.IsOriginRevertedValue(property)) target = 0D;
     }
 

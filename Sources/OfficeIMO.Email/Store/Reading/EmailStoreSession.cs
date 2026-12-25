@@ -13,6 +13,9 @@ public sealed partial class EmailStoreSession : IDisposable {
     private readonly EmailStoreReaderOptions _options;
     private readonly IEmailStoreSessionBackend _backend;
     private readonly EmailStoreFolderCatalog _folderCatalog;
+    // A PST, OST or NSF is read in place and never hashed, so only these can tell that it changed.
+    private readonly long _openedLength;
+    private readonly DateTime? _openedWriteTime;
     private bool _disposed;
 
     private EmailStoreSession(Stream stream, bool leaveOpen, long originalPosition,
@@ -22,6 +25,10 @@ public sealed partial class EmailStoreSession : IDisposable {
         _originalPosition = originalPosition;
         _options = options;
         _backend = backend;
+        if (IsReadInPlace) {
+            _openedLength = stream.Length;
+            _openedWriteTime = EmailStoreSourceGuard.GetWriteTime(stream);
+        }
         _folderCatalog = new EmailStoreFolderCatalog(backend.Folders);
     }
 
@@ -146,6 +153,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
         options.Validated();
+        (_backend as IEmailStoreBulkReadBackend)?.Resources.ReleasePreviousItem();
         try {
             return _backend.ReadItem(reference, options, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (
@@ -223,12 +231,45 @@ public sealed partial class EmailStoreSession : IDisposable {
     // Eager consumers validate the complete source before their result can escape.
     internal IDisposable? BeginBulkRead(CancellationToken cancellationToken) {
         ThrowIfDisposed();
-        return _backend switch {
-            MboxStoreSessionBackend mbox => mbox.BeginBulkRead(cancellationToken),
-            DbxStoreSessionBackend dbx => dbx.BeginBulkRead(cancellationToken),
-            MailboxDirectoryStoreSessionBackend directory => directory.BeginDbxBulkRead(cancellationToken),
-            _ => null
-        };
+        return (_backend as IEmailStoreBulkReadBackend)?.BeginBulkRead(cancellationToken);
+    }
+
+    private bool IsReadInPlace => _backend is PstStoreSessionBackend || _backend is NsfStoreSessionBackend;
+
+    /// <summary>Compares the length and the last write time of a source that no bulk read compares.</summary>
+    private void ValidateSourceReadInPlace() {
+        if (IsReadInPlace && (_stream.Length != _openedLength || EmailStoreSourceGuard.GetWriteTime(_stream) != _openedWriteTime)) {
+            throw new InvalidDataException("The length or the last write time of the source is not the one it was opened with.");
+        }
+    }
+
+    /// <summary>
+    /// Starts a bulk read for an operation that reads summaries only. DBX reads each of them from the source; the other
+    /// formats keep them, so a scope would only add its own checks.
+    /// </summary>
+    private IDisposable? BeginBulkSummaryRead(CancellationToken cancellationToken) =>
+        Format == EmailStoreFormat.Dbx ? BeginBulkRead(cancellationToken) : null;
+
+    /// <summary>
+    /// Starts a bulk read for an operation that finishes with each item before it reads the next one. Temporary attachment
+    /// files of an item are deleted then, so an export needs room for one item and not for the whole store.
+    /// </summary>
+    internal IDisposable BeginItemStream(CancellationToken cancellationToken) =>
+        new ItemStreamScope(BeginBulkRead(cancellationToken), (_backend as IEmailStoreBulkReadBackend)?.Resources.BeginItemRelease());
+
+    private sealed class ItemStreamScope : IDisposable {
+        private readonly IDisposable? _bulkRead;
+        private readonly IDisposable? _release;
+
+        internal ItemStreamScope(IDisposable? bulkRead, IDisposable? release) {
+            _bulkRead = bulkRead;
+            _release = release;
+        }
+
+        public void Dispose() {
+            try { _release?.Dispose(); }
+            finally { _bulkRead?.Dispose(); }
+        }
     }
 
     /// <summary>Closes owned sources or restores the position of a caller-owned stream.</summary>

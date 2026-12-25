@@ -365,6 +365,25 @@ public sealed class ZimbraStoreReaderTests {
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == code);
     }
 
+    [Theory]
+    [InlineData("Contacts/bad.vcf", "BEGIN:VCARD\r\nVERSION:3.0\r\nthis line has no colon\r\nEND:VCARD\r\n")]
+    [InlineData("Contacts/bad.vcf", "")]
+    [InlineData("Calendar/bad.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nthis line has no colon\r\nEND:VCALENDAR\r\n")]
+    [InlineData("Calendar/bad.ics", "")]
+    public void AnUnreadableCardOrCalendarKeepsTheOtherItemsReadable(string path, string content) {
+        byte[] bytes = new ZimbraExportBuilder()
+            .Member("Inbox/one.eml", Message("One", "body"))
+            .Member(path, Encoding.ASCII.GetBytes(content))
+            .Member("Inbox/two.eml", Message("Two", "body")).ToTgz();
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+
+        Assert.Equal(new[] { "One", "Two" }, session.Search(new EmailStoreQuery(itemKind: OutlookItemKind.Message))
+            .Results.Select(match => match.Summary.Subject));
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_CONTENT_INVALID" &&
+            diagnostic.Location == path);
+    }
+
     [Fact]
     public void UnsafeMembersAreSkippedAndReported() {
         byte[] bytes = new ZimbraExportBuilder()

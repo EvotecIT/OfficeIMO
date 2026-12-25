@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(detail.IndentStart);
             Assert.Equal("HtmlDefinitionTerm", document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").StyleId);
             string html = document.ToHtml();
-            Assert.Contains("<dt>Term</dt>", html, StringComparison.Ordinal);
+            Assert.Matches("<dt[^>]*>Term</dt>", html);
             Assert.Contains("<dd>Detail</dd>", html, StringComparison.Ordinal);
             Assert.Equal(720, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Plain detail").IndentStart?.ToTwips()));
         }

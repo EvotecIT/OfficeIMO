@@ -40,6 +40,8 @@ public sealed partial class EmailStoreSession {
         int orphaned = 0;
         bool truncated = false;
         var validationDiagnostics = new List<EmailStoreDiagnostic>();
+        using IDisposable? bulkRead = effective.Mode == EmailStoreValidationMode.FullItems
+            ? BeginBulkRead(cancellationToken) : BeginBulkSummaryRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (examined >= effective.MaxItems) {

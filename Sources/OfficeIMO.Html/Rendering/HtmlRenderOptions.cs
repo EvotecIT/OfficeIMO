@@ -119,6 +119,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     // HTML-to-PDF output is read against a browser's print output, so its Document mode keeps the
     // body's eight-pixel inset. Scene, image and editable projections keep the uninset body.
     internal bool UsesBrowserBodyMargin { get; set; }
+    // PDF output also takes the browser's spacing of headings, lists, quotes and figures and centers table
+    // cells vertically. Image requests made with PDF options switch this off and keep the document spacing.
+    internal bool UsesBrowserBlockSpacing { get; set; }
 
     // Used content widths of query containers from a first layout, so their queries see real sizes.
     internal IReadOnlyDictionary<AngleSharp.Dom.IElement, double>? ContainerInlineSizes { get; set; }
@@ -339,6 +342,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target._hasExplicitDefaultLineHeight = _hasExplicitDefaultLineHeight;
         target.UserAgentStyles = UserAgentStyles;
         target.UsesBrowserBodyMargin = UsesBrowserBodyMargin;
+        target.UsesBrowserBlockSpacing = UsesBrowserBlockSpacing;
         target.ContainerInlineSizes = ContainerInlineSizes;
         target.TextHyphenationCallback = TextHyphenationCallback;
         target.MediaFeatures = MediaFeatures.Clone();

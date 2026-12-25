@@ -65,7 +65,6 @@ internal sealed partial class OlmStoreReader {
         _cancellationToken = cancellationToken;
         _readOptions = options;
         _workspace = workspace;
-        _totalAttachmentBytes = 0;
         _decodedArchiveBudget = new OlmDecodedArchiveBudget(_options.MaxArchiveDecodedBytes);
         try {
             if (_selectedEntryPath != entryPath || _selectedXml == null) {
@@ -236,15 +235,12 @@ internal sealed partial class OlmStoreReader {
             string id = string.Concat("olm:item:", NormalizeSlashes(entry.FullName), "#", index.ToString(CultureInfo.InvariantCulture));
             string location = string.Concat(entry.FullName, "#", index.ToString(CultureInfo.InvariantCulture));
             EmailStoreItem projected;
-            long attachmentBytes = _totalAttachmentBytes;
             try {
                 projected = CreateItem(item, kind, id, folder.Id.Value, entry.FullName, location);
             } catch (Exception exception) when (_isolateItemFailures && (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                                                          exception is InvalidDataException ||
                                                                          exception is FormatException ||
                                                                          exception is XmlException)) {
-                // A rejected record leaves the archive's attachment allowance as it found it.
-                _totalAttachmentBytes = attachmentBytes;
                 AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_ITEM_UNREADABLE", exception.Message,
                     OfficeDiagnosticSeverity.Error, location));
                 index++;
@@ -257,6 +253,7 @@ internal sealed partial class OlmStoreReader {
     }
 
     private EmailStoreItem CreateItem(XElement item, OutlookItemKind kind, string id, string folderId, string entryPath, string location) {
+        _totalAttachmentBytes = 0;
         long decodedPropertyBytes = CountItemPropertyBytes(item);
         EmailDocument document = ProjectItem(item, kind, id, folderId, entryPath, location);
         long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,

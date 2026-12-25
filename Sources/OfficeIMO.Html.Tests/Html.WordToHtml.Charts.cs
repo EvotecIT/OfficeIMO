@@ -177,8 +177,8 @@ public sealed class HtmlWordChartTests {
                 new W.Break(),
                 new W.Break { Type = W.BreakValues.Page }));
         var html = new HtmlParser().ParseDocument(edited.ToHtml());
-        Assert.Equal(2, html.QuerySelectorAll("br:not([style])").Length);
-        Assert.Single(html.QuerySelectorAll("br[style*='page']"));
+        Assert.Equal(2, html.QuerySelectorAll("br").Length);
+        Assert.Single(html.QuerySelectorAll("span[style*='break-after:page']"));
     }
     [Theory]
     [InlineData(true)]

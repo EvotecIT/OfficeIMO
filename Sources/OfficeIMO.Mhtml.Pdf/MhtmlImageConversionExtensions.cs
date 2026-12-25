@@ -61,6 +61,7 @@ public static class MhtmlImageConversionExtensions {
         source.Validate();
         PdfImageExportOptions image = source.ToPdfImageOptions();
         HtmlPdfExportOptions conversion = source.LayoutOptions.Clone();
+        conversion.UsesBrowserBlockSpacing = false;
         conversion.RenderingProfile(new OfficeRenderingProfile("mhtml-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec), OfficeRenderingProfileApplyMode.Overlay);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,

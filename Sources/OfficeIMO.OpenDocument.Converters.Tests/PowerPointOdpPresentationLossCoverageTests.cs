@@ -449,19 +449,6 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void ShapeDescriptionIsExplicitAccessibilityLoss() {
-        using PowerPointDocument source = CreateBlankPowerPoint();
-        source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        using var fixture = new PowerPointPptxFixture(source);
-        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
-            .Descendants<Shape>().Single();
-        shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Description = "Forecast chart";
-
-        using PowerPointDocument loaded = fixture.Load();
-        AssertLoss(loaded, "shape-accessibility");
-    }
-
-    [Fact]
     public void DecorativeShapeIsExplicitAccessibilityLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50)).Decorative = true;

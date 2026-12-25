@@ -29,6 +29,7 @@ public sealed partial class EmailStoreSession {
         int scanned = 0, projected = 0, failed = 0, partial = 0, otherFolders = 0, otherMonths = 0,
             unknownDates = 0, largeCount = 0, unknownSizes = 0, diagnosticCount = 0;
         bool scanLimit = false;
+        using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(new EmailStoreEnumerationOptions { MaxItems = policy.MaxItems + 1 }, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (scanned == policy.MaxItems) { scanLimit = true; break; }
@@ -68,7 +69,7 @@ public sealed partial class EmailStoreSession {
                 long declared = Math.Max(0, document.MessageMetadata.DeclaredSize ?? 0);
                 candidate.DeclaredTotal = checked(candidate.DeclaredTotal + declared);
                 candidate.LargestDeclared = Math.Max(candidate.LargestDeclared, declared);
-            } catch (Exception exception) when (exception is IOException || exception is NotSupportedException || exception is KeyNotFoundException) {
+            } catch (Exception exception) when (exception is IOException || exception is InvalidDataException || exception is NotSupportedException || exception is KeyNotFoundException) {
                 failed++;
                 // A date may already have been counted when semantic matching failed.
                 if (!dateCounted) unknownDates++;
