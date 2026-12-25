@@ -60,10 +60,14 @@ internal sealed class PdfCanvasGlyphRun {
 
     /// <summary>
     /// Readers that reorder right-to-left text themselves recover the source from the glyphs alone only when the
-    /// whole run reads from right to left. Any other bidirectional run needs its source text next to it.
+    /// whole run reads from right to left. Any other run whose glyphs are not in reading order needs its source text next to it.
     /// </summary>
     internal static bool NeedsReplacementText(string text, IReadOnlyList<OfficePlacedGlyph> glyphs) {
-        if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(text)) return false;
+        if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(text)) {
+            for (int index = 1; index < glyphs.Count; index++)
+                if (glyphs[index].ClusterStart < glyphs[index - 1].ClusterStart) return true;
+            return false;
+        }
         var infos = new PdfGlyphInfo[glyphs.Count];
         for (int index = 0; index < infos.Length; index++)
             infos[index] = new PdfGlyphInfo(glyphs[index].GlyphId, glyphs[index].Text, glyphs[index].TextIndex, 0);

@@ -54,7 +54,7 @@ internal static partial class HtmlPdfRenderedConverter {
             target.GlyphRuns(new PdfCore.PdfCanvasGlyphRunsItem(visual.X * PointsPerCssPixel, visual.Y * PointsPerCssPixel,
                 (visual.Y + lineMetrics.Baseline) * PointsPerCssPixel, pointSize, scaleX, visual.Color, role,
                 visual.SemanticSourceOrder, pdfRuns));
-            AddGlyphRunDecorationsAndLink(target, visual, webFonts, lineMetrics, frameWidth, textX, resolvedAdvance, suppressLink);
+            AddGlyphRunDecorationsAndLink(target, visual, lineMetrics, frameWidth, textX, resolvedAdvance, suppressLink);
         }
 
         bool interactive = !suppressLink && !string.IsNullOrEmpty(visual.LinkUri);
@@ -81,7 +81,8 @@ internal static partial class HtmlPdfRenderedConverter {
         foreach (OfficePlacedGlyph glyph in glyphs) {
             if (glyph.GlyphId == 0
                 || run.Program is IOfficeColorFontProgram color && color.HasColorGlyph(glyph.GlyphId)
-                || run.Program is OfficeTrueTypeFont trueType && trueType.IsBitmapColorGlyph(glyph.GlyphId)) return false;
+                || run.Program is OfficeTrueTypeFont trueType
+                    && (trueType.IsBitmapColorGlyph(glyph.GlyphId) || !trueType.CanEmbedGlyph(glyph.GlyphId))) return false;
         }
         return true;
     }
@@ -93,12 +94,12 @@ internal static partial class HtmlPdfRenderedConverter {
         return carrier.X != visual.X + textX || carrier.Y != visual.Y || carrier.Width != advance || carrier.Height != height;
     }
 
-    private static void AddGlyphRunDecorationsAndLink(PdfCore.PdfPageCanvas canvas, HtmlRenderText visual, RegisteredWebFonts webFonts,
+    private static void AddGlyphRunDecorationsAndLink(PdfCore.PdfPageCanvas canvas, HtmlRenderText visual,
         OutlinedLineMetrics lineMetrics, double frameWidth, double textX, double resolvedAdvance, bool suppressLink) {
         double x = visual.X * PointsPerCssPixel, y = visual.Y * PointsPerCssPixel;
         double width = Math.Max(0.01D, Math.Max(frameWidth, textX + resolvedAdvance));
         double height = Math.Max(0.01D, Math.Max(visual.Height, lineMetrics.TextTop + lineMetrics.LineHeight));
-        OfficeDrawing? decoration = CreateTextDecoration(visual, lineMetrics, webFonts.OutlineBudget, width, height, textX, 0D, resolvedAdvance);
+        OfficeDrawing? decoration = CreateTextDecoration(visual, lineMetrics, budget: null, width, height, textX, 0D, resolvedAdvance);
         if (decoration != null) {
             canvas.Drawing(decoration, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y),
                 global::OfficeIMO.OfficeLength.Points(width * PointsPerCssPixel), global::OfficeIMO.OfficeLength.Points(height * PointsPerCssPixel),
@@ -119,7 +120,8 @@ internal static partial class HtmlPdfRenderedConverter {
             style: new PdfCore.PdfDrawingStyle { Decorative = true }, linkUri: visual.LinkUri, linkContents: visual.Text);
     }
 
-    private static OfficeDrawing? CreateTextDecoration(HtmlRenderText visual, OutlinedLineMetrics lineMetrics, OutlinedTextBudget budget,
+    // Lines under embedded text are not outlines, so they have no budget.
+    private static OfficeDrawing? CreateTextDecoration(HtmlRenderText visual, OutlinedLineMetrics lineMetrics, OutlinedTextBudget? budget,
         double drawingWidth, double drawingHeight, double x, double offsetY, double advance) {
         double thickness = Math.Max(0.5D, visual.Font.Size / 16D);
         var commands = new List<OfficePathCommand>();

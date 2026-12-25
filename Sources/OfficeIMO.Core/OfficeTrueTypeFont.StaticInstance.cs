@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,6 +18,7 @@ public sealed partial class OfficeTrueTypeFont {
     private const int MaximumInstanceGlyphPoints = 65_535;
     private static readonly ConditionalWeakTable<byte[], OfficeTrueTypeFont> InstanceSources = new();
     private readonly object _staticDataSync = new();
+    private readonly ConcurrentDictionary<int, InstanceGlyph?> _instanceGlyphs = new();
     private byte[]? _staticData;
     private bool _staticDataUnavailable;
 
@@ -30,8 +32,7 @@ public sealed partial class OfficeTrueTypeFont {
                 try {
                     _staticData = _variationModel.IsVariable ? BuildInstance(glyphIds: null) : CopyCollectionFace();
                     if (_variationModel.IsVariable) InstanceSources.Add(_staticData, this);
-                } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException
-                    or IndexOutOfRangeException or OfficeLimitExceededException) {
+                } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
                     _staticDataUnavailable = true;
                 }
             }
@@ -43,6 +44,23 @@ public sealed partial class OfficeTrueTypeFont {
     /// <summary>Finds the font that wrote this array as the file of a variable instance.</summary>
     internal static bool TryGetInstanceSource(byte[] staticData, out OfficeTrueTypeFont? source) =>
         InstanceSources.TryGetValue(staticData, out source);
+
+    /// <summary>
+    /// Tells whether <see cref="BuildInstanceWithGlyphs"/> can write this glyph. Expanded composites of a valid font can
+    /// exceed the coordinates of a simple glyph.
+    /// </summary>
+    internal bool CanEmbedGlyph(int glyph) => !_variationModel.IsVariable || GetInstanceGlyph(0) != null && GetInstanceGlyph(glyph) != null;
+
+    private InstanceGlyph? GetInstanceGlyph(int glyph) => _instanceGlyphs.GetOrAdd(glyph, id => {
+        try {
+            return EncodeInstanceGlyph((ushort)id);
+        } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
+            return null;
+        }
+    });
+
+    private static bool IsUnsupportedOutline(Exception exception) => exception is InvalidDataException or OverflowException
+        or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException;
 
     /// <summary>Writes the same file with the outlines of the requested glyphs.</summary>
     internal byte[] BuildInstanceWithGlyphs(IEnumerable<int> glyphIds) => BuildInstance(new SortedSet<int>(glyphIds) { 0 });
@@ -72,14 +90,14 @@ public sealed partial class OfficeTrueTypeFont {
         for (int glyph = 0; glyph < _numGlyphs; glyph++) {
             PutInt32(locations, glyph * 4, checked((int)outlines.Length));
             if (glyphIds?.Contains(glyph) != true) continue;
-            byte[] outline = EncodeInstanceGlyph((ushort)glyph, out int xMin, out int points, out int contours);
-            if (outline.Length == 0) continue;
+            InstanceGlyph outline = GetInstanceGlyph(glyph) ?? throw new InvalidDataException("A glyph of the variable font cannot be written as a simple glyph.");
+            if (outline.Data.Length == 0) continue;
             // Renderers place an outline by its side bearing, so it must match the varied left edge.
-            PutUInt16(metrics, glyph * 4 + 2, xMin);
-            outlines.Write(outline, 0, outline.Length);
+            PutUInt16(metrics, glyph * 4 + 2, outline.XMin);
+            outlines.Write(outline.Data, 0, outline.Data.Length);
             while (outlines.Length % 4 != 0) outlines.WriteByte(0);
-            maximumPoints = Math.Max(maximumPoints, points);
-            maximumContours = Math.Max(maximumContours, contours);
+            maximumPoints = Math.Max(maximumPoints, outline.PointCount);
+            maximumContours = Math.Max(maximumContours, outline.ContourCount);
         }
         PutInt32(locations, _numGlyphs * 4, checked((int)outlines.Length));
         tables["glyf"] = outlines.ToArray();
@@ -115,7 +133,21 @@ public sealed partial class OfficeTrueTypeFont {
         return hash.Hash!;
     }
 
-    private byte[] EncodeInstanceGlyph(ushort glyph, out int xMin, out int pointCount, out int contourCount) {
+    private sealed class InstanceGlyph {
+        internal InstanceGlyph(byte[] data, int xMin, int pointCount, int contourCount) {
+            Data = data;
+            XMin = xMin;
+            PointCount = pointCount;
+            ContourCount = contourCount;
+        }
+
+        internal byte[] Data { get; }
+        internal int XMin { get; }
+        internal int PointCount { get; }
+        internal int ContourCount { get; }
+    }
+
+    private InstanceGlyph EncodeInstanceGlyph(ushort glyph) {
         var contours = new List<List<OfficePoint>>();
         int expanded = 0, visits = 0;
         ReadGlyphContoursCore(contours, glyph, new FontTransform(1D, 0D, 0D, 1D, 0D, 0D), 0, _variations?.CreateWorkBudget(),
@@ -129,10 +161,9 @@ public sealed partial class OfficeTrueTypeFont {
             AppendContourPoints(contour, xs, ys, onCurve);
             if (xs.Count > (ends.Count == 0 ? 0 : ends[ends.Count - 1] + 1)) ends.Add(xs.Count - 1);
         }
-        pointCount = xs.Count;
-        contourCount = ends.Count;
-        xMin = pointCount == 0 ? 0 : xs.Min();
-        if (pointCount == 0) return Array.Empty<byte>();
+        int pointCount = xs.Count, contourCount = ends.Count;
+        if (pointCount == 0) return new InstanceGlyph(Array.Empty<byte>(), 0, 0, 0);
+        int xMin = xs.Min();
 
         using var output = new MemoryStream();
         void Write16(int value) {
@@ -171,7 +202,7 @@ public sealed partial class OfficeTrueTypeFont {
                 else Write16(checked((short)delta));
             }
         }
-        return output.ToArray();
+        return new InstanceGlyph(output.ToArray(), xMin, pointCount, contourCount);
     }
 
     private static int Delta(List<int> values, int index) => index == 0 ? values[0] : values[index] - values[index - 1];
@@ -229,23 +260,46 @@ public sealed partial class OfficeTrueTypeFont {
         return copy;
     }
 
-    // The checksums stay zero: the subset writer computes them for the file that a document stores.
     private static byte[] WriteFontFile(SortedDictionary<string, byte[]> tables) {
         int offset = 12 + tables.Count * 16;
         int length = offset + tables.Values.Sum(table => (table.Length + 3) & ~3);
         var file = new byte[length];
         PutInt32(file, 0, 0x00010000);
         PutUInt16(file, 4, tables.Count);
+        int powerOfTwo = 1, selector = 0;
+        while (powerOfTwo * 2 <= tables.Count) {
+            powerOfTwo *= 2;
+            selector++;
+        }
+        PutUInt16(file, 6, powerOfTwo * 16);
+        PutUInt16(file, 8, selector);
+        PutUInt16(file, 10, (tables.Count - powerOfTwo) * 16);
+        int adjustment = -1;
         int record = 12;
         foreach (KeyValuePair<string, byte[]> table in tables) {
             for (int index = 0; index < 4; index++) file[record + index] = (byte)table.Key[index];
             PutInt32(file, record + 8, offset);
             PutInt32(file, record + 12, table.Value.Length);
             Buffer.BlockCopy(table.Value, 0, file, offset, table.Value.Length);
-            offset += (table.Value.Length + 3) & ~3;
+            int paddedLength = (table.Value.Length + 3) & ~3;
+            if (table.Key == "head" && table.Value.Length >= 12) {
+                adjustment = offset + 8;
+                PutInt32(file, adjustment, 0);
+            }
+            PutInt32(file, record + 4, unchecked((int)Checksum(file, offset, paddedLength)));
+            offset += paddedLength;
             record += 16;
         }
+        if (adjustment >= 0) PutInt32(file, adjustment, unchecked((int)(0xB1B0AFBAU - Checksum(file, 0, file.Length))));
         return file;
+    }
+
+    // Both the offset and the length are multiples of four.
+    private static uint Checksum(byte[] data, int offset, int length) {
+        uint sum = 0U;
+        for (int end = offset + length; offset < end; offset += 4)
+            sum = unchecked(sum + ((uint)data[offset] << 24 | (uint)data[offset + 1] << 16 | (uint)data[offset + 2] << 8 | data[offset + 3]));
+        return sum;
     }
 
     private static void PutUInt16(byte[] data, int offset, int value) {

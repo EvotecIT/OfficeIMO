@@ -682,17 +682,17 @@ internal static partial class HtmlPdfRenderedConverter {
         double y,
         double width,
         double height,
-        OutlinedTextBudget budget) {
+        OutlinedTextBudget? budget) {
         if (width <= 0D || height <= 0D) return;
-        budget.ConsumePathCommand();
+        budget?.ConsumePathCommand();
         commands.Add(OfficePathCommand.MoveTo(x, y));
-        budget.ConsumePathCommand();
+        budget?.ConsumePathCommand();
         commands.Add(OfficePathCommand.LineTo(x + width, y));
-        budget.ConsumePathCommand();
+        budget?.ConsumePathCommand();
         commands.Add(OfficePathCommand.LineTo(x + width, y + height));
-        budget.ConsumePathCommand();
+        budget?.ConsumePathCommand();
         commands.Add(OfficePathCommand.LineTo(x, y + height));
-        budget.ConsumePathCommand();
+        budget?.ConsumePathCommand();
         commands.Add(OfficePathCommand.Close());
     }
 

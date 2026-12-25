@@ -55,7 +55,7 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
             "<html lang='en'><style>@font-face{font-family:Embedded;src:url('data:font/ttf;base64," + Convert.ToBase64String(program)
             + "')}@page{size:320px 120px;margin:8px}body{margin:0}p{margin:0;font:28px Embedded}</style>" + body + "</html>");
         // The command limit makes any remaining outline a reported loss.
-        var options = new HtmlPdfExportOptions { SystemFontFallback = false, MaxOutlinedTextPathCommands = 16 };
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false, MaxOutlinedTextPathCommands = 1 };
         if (font == "variable") options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 725F };
 
         PdfCore.PdfDocumentConversionResult result = Source(data).ConvertToPdfWithEvidence(options);
@@ -91,6 +91,69 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         static OfficeRasterImage Rasterize(OfficeDrawing drawing, double scale) =>
             OfficeDrawingRasterRenderer.Render(drawing, scale, OfficeColor.White);
         static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
+    }
+
+    [Fact]
+    public void ReorderedLeftToRightGlyphsKeepTheirSourceText() {
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false, TextShapingProvider = new SwappingProvider() };
+        options.Fonts.Add("Swapped", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, 'A', 'B'));
+        byte[] pdf = HtmlConversionDocument.Parse("<p style='margin:0;font:32px Swapped'>AB</p>").ConvertToPdfWithEvidence(options).ToBytes();
+
+        Assert.Contains("/FontFile2 ", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
+        Assert.Equal("AB", PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void CollectionFaceIsAValidStandaloneFont() {
+        Assert.True(OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFontCollection('A', 'B'), out OfficeTrueTypeFont? face, 1));
+        Assert.True(((IOfficeGlyphRunFontProgram)face!).TryGetStaticFontData(out byte[] data));
+
+        uint sum = 0;
+        for (int index = 0; index < data.Length; index += 4)
+            sum = unchecked(sum + (uint)(data[index] << 24 | data[index + 1] << 16 | data[index + 2] << 8 | data[index + 3]));
+        Assert.Equal(0xB1B0AFBAU, sum);
+        Assert.True(OfficeTrueTypeFont.TryLoad(data, out _));
+    }
+
+    [Fact]
+    public void VariableGlyphThatCannotBeASimpleGlyphKeepsItsOutlines() {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "RobotoFlex.ttf"));
+        SpreadComposite(font, '\u0388');
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false };
+        options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 725F };
+        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(
+            "<style>@font-face{font-family:Embedded;src:url('data:font/ttf;base64," + Convert.ToBase64String(font)
+            + "')}p{font:32px Embedded}</style><p>\u0388</p>").ConvertToPdfWithEvidence(options);
+
+        Assert.Contains(result.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
+        Assert.Equal("\u0388", PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText().Trim());
+    }
+
+    // Moves the first two components apart by more than a simple glyph can store between two points.
+    private static void SpreadComposite(byte[] font, char character) {
+        Assert.True(OfficeTrueTypeFont.TryLoad(font, out OfficeTrueTypeFont? program));
+        Assert.True(((IOfficeFontProgram)program!).TryGetGlyphMetrics(character, out int glyph, out _));
+        int U16(int offset) => font[offset] << 8 | font[offset + 1];
+        int U32(int offset) => U16(offset) << 16 | U16(offset + 2);
+        int Table(string tag) {
+            for (int record = 12; ; record += 16)
+                if (Encoding.ASCII.GetString(font, record, 4) == tag) return U32(record + 8);
+        }
+        void Put(int offset, short value) {
+            font[offset] = unchecked((byte)(value >> 8));
+            font[offset + 1] = unchecked((byte)value);
+        }
+        int location = Table("loca"), component = Table("glyf") + 10
+            + (U16(Table("head") + 50) == 0 ? U16(location + glyph * 2) * 2 : U32(location + glyph * 4));
+        Assert.Equal(0x0023, U16(component) & 0x00EB);
+        Put(component + 4, -20_000);
+        Assert.Equal(0x0003, U16(component + 8) & 0x00CB);
+        Put(component + 12, 20_000);
+    }
+
+    private sealed class SwappingProvider : IOfficeTextShapingProvider {
+        public OfficeTextShapingResult? ShapeText(OfficeTextShapingRequest request) => request.Text != "AB" ? null
+            : new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(2, "B", 1, 600), new OfficeShapedGlyph(1, "A", 0, 600) });
     }
 
     [Theory]
