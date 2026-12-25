@@ -256,6 +256,7 @@ internal static class EmlSourceMetadata {
     }
 
     private static bool IsNamedPropertyKept(EmailDocument document, MapiNamedProperty name, object? value) {
+        if (document.OutlookItemKind == OutlookItemKind.Appointment && IcsCalendarCodec.IsOnlineMeetingLink(document, name, value)) return true;
         if (name.Name is string text) {
             // The language is written as a header. Others are lost only when the retained headers no longer have them.
             if (name.PropertySet == MapiPropertySets.InternetHeaders) {

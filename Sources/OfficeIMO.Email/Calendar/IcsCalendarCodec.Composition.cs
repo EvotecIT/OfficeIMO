@@ -1,6 +1,3 @@
-using System.Net;
-using OfficeIMO.Email.Store;
-
 namespace OfficeIMO.Email;
 
 /// <summary>What messages about a meeting that are made in code take from the calendar side.</summary>
@@ -37,6 +34,12 @@ internal static partial class IcsCalendarCodec {
     internal static CalendarItem? ReadMeeting(EmailDocument document) =>
         FindSemanticAttachment(document) is { } attachment && ReadCalendar(attachment) is { } calendar ? CalendarItem.Find(calendar) : null;
 
+    /// <summary>Tells whether the calendar of a request names an attendee. The mail can also have gone to other people.</summary>
+    internal static bool IsInvited(EmailDocument request, EmailAddress attendee) {
+        EmailAddress?[]? attendees = ReadMeeting(request)?.Properties.Where(property => property.Name == "ATTENDEE").Select(ToAddress).ToArray();
+        return (attendees is { Length: > 0 } ? attendees : request.Recipients.Select(recipient => (EmailAddress?)recipient.Address)).Any(address => IsSameMailbox(address, attendee));
+    }
+
     private static IcsDocument? ReadCalendar(EmailAttachment attachment) {
         if (EmailAttachmentContent.ReadOrNull(attachment, long.MaxValue) is not { } content) return null;
         attachment.ContentTypeParameters.TryGetValue("charset", out string? charset);
@@ -56,32 +59,8 @@ internal static partial class IcsCalendarCodec {
         string? description = UnescapeOrNull(GetValue(item.Properties, "DESCRIPTION"));
         if (description != null && string.Equals(CollapseWhitespace(description), CollapseWhitespace(message.Body.Text ?? string.Empty), StringComparison.Ordinal)) return false;
         target.Html = GetHtmlDescription(item.Properties);
-        target.Text = description ?? (target.Html == null ? null : EmailStoreSearchText.HtmlToText(target.Html, int.MaxValue));
+        target.Text = description ?? (target.Html == null ? null : GetPlainText(target.Html));
         return true;
-    }
-
-    /// <summary>
-    /// Adds the links a calendar has outside of its description, like the one to join an online meeting. An appointment has no other
-    /// place for them.
-    /// </summary>
-    /// <returns>The names of the properties that are links only, so the text has all of them.</returns>
-    internal static HashSet<string> KeepCalendarLinks(CalendarItem item, EmailDocument target) {
-        var kept = new HashSet<string>(StringComparer.Ordinal);
-        var others = new HashSet<string>(StringComparer.Ordinal);
-        foreach (IcsProperty property in item.Properties) {
-            string[] links = CalendarComparison.FindLinks(property).ToArray();
-            (links.Length > 0 ? kept : others).Add(property.Name);
-            foreach (string link in links) {
-                if (!CalendarComparison.IsLinkIn(target.Body.Text + "\n" + target.Appointment!.Location, link))
-                    target.Body.Text = string.IsNullOrWhiteSpace(target.Body.Text) ? link : target.Body.Text!.TrimEnd() + "\r\n\r\n" + link;
-                if (target.Body.Html is not { } html || CalendarComparison.IsLinkIn(WebUtility.HtmlDecode(html) + "\n" + target.Appointment!.Location, link)) continue;
-                string encoded = WebUtility.HtmlEncode(link);
-                int end = html.LastIndexOf("</body", StringComparison.OrdinalIgnoreCase);
-                target.Body.Html = html.Insert(end < 0 ? html.Length : end, string.Concat("<p><a href=\"", encoded, "\">", encoded, "</a></p>"));
-            }
-        }
-        kept.ExceptWith(others);
-        return kept;
     }
 
     /// <summary>Tells whether an attachment is the calendar of this meeting, or a copy of it, and not a calendar of something else.</summary>

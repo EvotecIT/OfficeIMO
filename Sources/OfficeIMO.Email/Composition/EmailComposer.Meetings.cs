@@ -107,7 +107,7 @@ public static partial class EmailComposer {
         EmailAddress? organizer = IcsCalendarCodec.GetOrganizer(request);
         if (Smtp(organizer) is string mailbox) draft.RecipientList.Add(new EmailRecipient(EmailRecipientKind.To, CopyAddress(organizer!, mailbox)));
         else diagnostics.Add(CreateOrganizerDiagnostic());
-        if (!request.Recipients.Any(recipient => string.Equals(Smtp(recipient.Address), address, StringComparison.OrdinalIgnoreCase))) {
+        if (!IcsCalendarCodec.IsInvited(request, draft.From)) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_ATTENDEE_NOT_INVITED",
                 "The request does not name this attendee, so the organizer may not recognize the answer."));
         }
@@ -199,23 +199,25 @@ public static partial class EmailComposer {
         else if (!IcsCalendarCodec.TryUseCalendarDescription(request, calendar, draft.Body)) {
             request.Body.CopyTo(draft.Body);
             keepsBody = true;
+            // A calendar has no other description than the text.
+            draft.Body.Text = IcsCalendarCodec.GetPlainText(draft.Body);
         }
         // Nobody joins a meeting that is cancelled, so only an update needs the rest of the calendar.
         if (isUpdate) {
-            HashSet<string>? kept = calendar == null ? null : IcsCalendarCodec.KeepCalendarLinks(calendar, draft);
-            string[] omitted = request.MimeSemanticProjectionLosses?.Where(name => kept?.Contains(name.Split(';')[0]) != true).ToArray() ?? Array.Empty<string>();
-            if (omitted.Length > 0) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED",
-                "An appointment has no field for this data of the calendar, so the update does not have it: " + string.Join(", ", omitted) + ".",
+            IReadOnlyList<string> omitted = IcsCalendarCodec.KeepMeetingLinks(request, calendar, text, draft);
+            if (omitted.Count > 0) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED",
+                "The update does not have this data of the request, for which an appointment has no field or which was in the replaced text: " + string.Join(", ", omitted) + ".",
                 OfficeDiagnosticSeverity.Warning, "calendar"));
         }
         for (int index = 0; index < request.Attachments.Count; index++) {
             EmailAttachment attachment = request.Attachments[index];
             // A picture belongs to the text that shows it.
             bool isPicture = (attachment.IsInline || attachment.IsMimeRelated) && attachment.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
-            if (isPicture ? !keepsBody : !isUpdate) continue;
+            bool isShown = isPicture && keepsBody || IsShownIn(draft.Body.Html, attachment);
+            if (!isShown && (isPicture || !isUpdate)) continue;
             // The calendar is written again. Its copy as a file, which Google adds, would still have the old times.
             if (IcsCalendarCodec.IsCalendarOfMeeting(request, attachment)) continue;
-            if (attachment.IsDetachedSignature || attachment.IsHidden && !isPicture) {
+            if (attachment.IsDetachedSignature || attachment.IsHidden && !isShown) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_ATTACHMENT_OMITTED",
                     "A signature or an attachment that Outlook hides belongs to the original message and was not copied.",
                     OfficeDiagnosticSeverity.Information, "attachments/" + index.ToString(CultureInfo.InvariantCulture)));
@@ -225,6 +227,10 @@ public static partial class EmailComposer {
         }
         ApplyThreading(request, draft, GetMaxReferences(options), diagnostics);
     }
+
+    private static bool IsShownIn(string? html, EmailAttachment attachment) => html != null &&
+        (attachment.ContentId != null && MimeRelatedResourceReference.ContainsContentId(html, attachment.ContentId) ||
+            attachment.ContentLocation != null && MimeRelatedResourceReference.ContainsContentLocation(html, attachment.ContentLocation));
 
     private static EmailDiagnostic CreateOrganizerDiagnostic() => new EmailDiagnostic("EMAIL_COMPOSITION_UNRESOLVED_ADDRESS",
         "The organizer is missing or requires external address resolution.");

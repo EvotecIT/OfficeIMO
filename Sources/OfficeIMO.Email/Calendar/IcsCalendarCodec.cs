@@ -147,6 +147,7 @@ internal static partial class IcsCalendarCodec {
                 AppendTemporal(output, "EXDATE", excluded);
         }
         AppendText(output, "LOCATION", appointment.Location);
+        WriteOnlineMeetingLink(output, document);
         if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
             appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
         if (appointment.BusyStatus.HasValue) {

@@ -100,6 +100,7 @@ internal static partial class IcsCalendarCodec {
             ApplyResponder(properties, document);
             return;
         }
+        document.OnlineMeetingLink = FindOnlineMeetingLink(properties);
         string[] required = GetAttendees(properties, optional: false).ToArray();
         string[] optional = GetAttendees(properties, optional: true).ToArray();
         appointment.RequiredAttendees = required.Length == 0 ? null : string.Join("; ", required);

@@ -256,6 +256,7 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.ReplyRecipientNames, JoinRecipients(document, EmailRecipientKind.ReplyTo));
         properties.Set(MapiKnownProperties.PidName.Keywords,
             metadata.Categories.Count == 0 ? null : metadata.Categories.Cast<object>().ToArray());
+        IcsCalendarCodec.SetOnlineMeetingLink(properties, document);
         string? headers = MimeWriter.CreateTransportHeaders(document, options ?? new EmailSaveOptions());
         properties.Set(MapiKnownProperties.PidTag.TransportMessageHeaders, headers);
         AddTypedProperties(properties, document);

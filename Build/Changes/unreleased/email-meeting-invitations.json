@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "`EmailComposer` creates meeting requests, updates, cancellations and responses with a calendar part for Outlook, Google and other calendars, saved as EML, MSG or ICS. `OutlookAppointment.Uid` gives the identifier all messages about a meeting share. Converting calendars also keeps whole days that were written with times across a clock change, compares meeting links exactly, and reports an organizer without a mail address on a meeting without attendees. A forwarded draft reports an attached message whose content was replaced also when it is forwarded again."
+  "description": "`EmailComposer` creates meeting requests, updates, cancellations and responses with a calendar part for Outlook, Google and other calendars, saved as EML, MSG or ICS. `OutlookAppointment.Uid` gives the identifier all messages about a meeting share. An update keeps the link to join an online meeting, also when it gets a new text. Converting calendars also keeps whole days that were written with times across a clock change, compares meeting links exactly, and reports an organizer without a mail address on a meeting without attendees. A forwarded draft reports an attached message whose content was replaced also when it is forwarded again."
 }

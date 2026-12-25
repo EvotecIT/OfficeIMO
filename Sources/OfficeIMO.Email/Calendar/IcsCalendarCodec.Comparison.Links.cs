@@ -24,19 +24,22 @@ internal static partial class IcsCalendarCodec {
 
         private bool IsLinkHeld(string link) => IsLinkIn(HeldText, link);
 
-        /// <summary>Tells whether a text has the whole link, and not only a longer one that begins with it.</summary>
+        /// <summary>Tells whether a text has the whole link, and not only a longer one that begins with it or has it as a value.</summary>
         internal static bool IsLinkIn(string text, string link) {
             link = link.Trim();
+            int length = link.Length;
             foreach (string scheme in new[] { "mailto:", "tel:" }) {
                 if (link.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)) link = link.Substring(scheme.Length);
             }
             if (link.Length == 0) return true;
+            bool hasScheme = link.Length == length;
             // Only the address of a whole site is the same with and without the slash at its end.
             int host = link.IndexOf("://", StringComparison.Ordinal) + 3;
             int path = host > 2 && host < link.Length ? link.IndexOfAny(new[] { '/', '?', '#' }, host) : 0;
             bool isSite = path < 0 || path > host && path == link.Length - 1 && link[path] == '/';
             if (isSite) link = link.TrimEnd('/');
             for (int found = text.IndexOf(link, StringComparison.Ordinal); found >= 0; found = text.IndexOf(link, found + 1, StringComparison.Ordinal)) {
+                if (IsInsideLink(text, found, hasScheme)) continue;
                 int next = found + link.Length;
                 if (isSite && next < text.Length && text[next] == '/') next++;
                 // Punctuation belongs to a link when more of it follows, and to the sentence otherwise.
@@ -44,6 +47,16 @@ internal static partial class IcsCalendarCodec {
                 if (next == text.Length || !char.IsLetterOrDigit(text[next]) && "/&=#+$@-%".IndexOf(text[next]) < 0) return true;
             }
             return false;
+        }
+
+        private static bool IsInsideLink(string text, int start, bool hasScheme) {
+            if (start == 0) return false;
+            // The name in front of a mail address belongs to it.
+            if (!hasScheme && (char.IsLetterOrDigit(text[start - 1]) || ".-_".IndexOf(text[start - 1]) >= 0)) return true;
+            if ("=/?&#".IndexOf(text[start - 1]) < 0) return false;
+            int word = start;
+            while (word > 0 && !char.IsWhiteSpace(text[word - 1]) && "\"'<>".IndexOf(text[word - 1]) < 0) word--;
+            return text.IndexOf("://", word, start - word, StringComparison.Ordinal) >= 0;
         }
 
         private bool AreMarkupLinksHeld(string html) => MarkupLink.Matches(html).Cast<Match>()
