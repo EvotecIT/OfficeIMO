@@ -2,5 +2,5 @@
   "kind": "performance",
   "pr": 4834,
   "packages": ["OfficeIMO.Excel", "OfficeIMO.Word", "OfficeIMO.PowerPoint", "OfficeIMO.Visio"],
-  "description": "Saved workbooks are about 30% smaller. On .NET 10 the XML that Word, PowerPoint and Visio documents save also takes about 15 to 20% less space. The compression used for saving relied on the format's built-in codes; it now fits the codes to the content of each part, which adds about half a millisecond to saving 2,500 rows. The content of the files is unchanged."
+  "description": "Saved workbooks are about 30% smaller, and on .NET 10 the XML inside Word, PowerPoint and Visio files takes about 15 to 20% less space. The content of the files is unchanged; saving 2,500 rows takes about half a millisecond longer."
 }
