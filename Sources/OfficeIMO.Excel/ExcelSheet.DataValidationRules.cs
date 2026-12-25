@@ -88,10 +88,10 @@ namespace OfficeIMO.Excel {
             ShowErrorMessage = ReadLayoutBoolean(rule, "showErrorMessage"),
             Formula1 = ReadDataValidationFormula(rule, extended, "formula1"),
             Formula2 = ReadDataValidationFormula(rule, extended, "formula2"),
-            PromptTitle = rule.Attribute("promptTitle"),
-            Prompt = rule.Attribute("prompt"),
-            ErrorTitle = rule.Attribute("errorTitle"),
-            Error = rule.Attribute("error")
+            PromptTitle = ReadDataValidationText(rule, "promptTitle"),
+            Prompt = ReadDataValidationText(rule, "prompt"),
+            ErrorTitle = ReadDataValidationText(rule, "errorTitle"),
+            Error = ReadDataValidationText(rule, "error")
         };
 
         /// <summary>
@@ -212,6 +212,13 @@ namespace OfficeIMO.Excel {
             return validation;
         }
 
+        // The messages are ST_Xstring attributes, so a line break or a literal _x0041_ is stored escaped.
+        internal static string? ReadDataValidationText(OfficeXmlNode rule, string name) =>
+            rule.Attribute(name) is string value ? Utilities.ExcelSanitizer.DecodeXString(value) : null;
+
+        internal static string? WriteDataValidationText(string? value) =>
+            value == null ? null : Utilities.ExcelSanitizer.EncodeAttributeXString(value);
+
         private static void WriteDataValidationAttributes(OfficeXmlNode validation, ExcelDataValidation rule) {
             validation.SetAttribute("type", rule.Type == ExcelDataValidationType.None ? null : rule.Type.ToOpenXmlToken());
             validation.SetAttribute("errorStyle", rule.ErrorStyle?.ToOpenXmlToken());
@@ -220,10 +227,10 @@ namespace OfficeIMO.Excel {
             validation.SetBooleanAttribute("showDropDown", rule.SuppressDropDown ? true : null);
             validation.SetBooleanAttribute("showInputMessage", rule.ShowInputMessage ? true : null);
             validation.SetBooleanAttribute("showErrorMessage", rule.ShowErrorMessage ? true : null);
-            validation.SetAttribute("errorTitle", rule.ErrorTitle);
-            validation.SetAttribute("error", rule.Error);
-            validation.SetAttribute("promptTitle", rule.PromptTitle);
-            validation.SetAttribute("prompt", rule.Prompt);
+            validation.SetAttribute("errorTitle", WriteDataValidationText(rule.ErrorTitle));
+            validation.SetAttribute("error", WriteDataValidationText(rule.Error));
+            validation.SetAttribute("promptTitle", WriteDataValidationText(rule.PromptTitle));
+            validation.SetAttribute("prompt", WriteDataValidationText(rule.Prompt));
         }
 
         private static void WriteDataValidationFormula(OfficeXmlNode validation, bool extended, string name, string? formula) {

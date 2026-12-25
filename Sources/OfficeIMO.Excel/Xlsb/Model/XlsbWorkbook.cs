@@ -40,6 +40,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal uint DefaultThemeVersion { get; set; }
 
+        /// <summary>The compatibility version the workbook calculates with, when it states one.</summary>
+        internal (uint WarnBelow, uint Set)? CompatibilityVersion { get; set; }
+
         internal Dictionary<string, XlsbProjectedPart> RelatedParts { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         internal Dictionary<string, string> ProjectionPartUris { get; } = new(StringComparer.OrdinalIgnoreCase);

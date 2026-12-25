@@ -73,8 +73,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             uint flags = 0;
-            if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "autoPageBreaks") == true) flags |= 0x000001U;
-            if (XlsbWorkbookMarkup.ReadBoolean(properties, "published") == true) flags |= 0x000008U;
+            if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "autoPageBreaks") != false) flags |= 0x000001U;
+            if (XlsbWorkbookMarkup.ReadBoolean(properties, "published") != false) flags |= 0x000008U;
             if (XlsbWorkbookMarkup.ReadBoolean(outline, "applyStyles") == true) flags |= 0x000020U;
             if (XlsbWorkbookMarkup.ReadBoolean(outline, "summaryBelow") != false) flags |= 0x000040U;
             if (XlsbWorkbookMarkup.ReadBoolean(outline, "summaryRight") != false) flags |= 0x000080U;

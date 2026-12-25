@@ -55,7 +55,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             // An empty code under a built-in id says nothing: the built-in format applies.
             List<OfficeXmlNode> numberFormats = Children(Child(stylesheet, "numFmts"), "numFmt")
-                .Where(format => !string.IsNullOrEmpty(format.Attribute("formatCode")) || !(XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") < FirstCustomNumberFormat)).ToList();
+                .Where(format => !string.IsNullOrEmpty(format.Attribute("formatCode")) || !(XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") < FirstCustomNumberFormat))
+                .Where(HasNativeNumberFormatId).ToList();
             List<OfficeXmlNode> fonts = Children(Child(stylesheet, "fonts"), "font");
             if (additionalFonts != null) fonts.AddRange(additionalFonts);
             RequireItems(fonts, "fonts", MaximumFonts);
@@ -194,8 +195,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>A format that can't be encoded shows its cells as General and is reported; the other formats stay.</summary>
         private static void WriteNumberFormatOrGeneral(Stream output, OfficeXmlNode format) {
             if (XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.NumberFormat, null, () => WriteNumberFormat(output, format))) return;
-            uint id = XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") ?? uint.MaxValue;
-            WriteNumberFormat(output, id > ushort.MaxValue ? 0U : id, "General");
+            WriteNumberFormat(output, XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId")!.Value, "General");
+        }
+
+        private static bool HasNativeNumberFormatId(OfficeXmlNode format) {
+            if (XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") <= ushort.MaxValue) return true;
+            XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.NumberFormat, null, "Native XLSB generation found an invalid custom number format.");
+            return false;
         }
 
         private static void WriteNumberFormat(Stream output, OfficeXmlNode format) {
@@ -383,15 +389,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (XlsbWorkbookMarkup.ReadBoolean(format, "quotePrefix") == true) protectionFlags |= 0x80;
             payload.WriteByte(protectionFlags);
 
+            // In a cell format a set bit means the format has its own property; in a style format it means the style leaves that property out.
             ushort applyFlags = 0;
-            if (XlsbWorkbookMarkup.ReadBoolean(format, "applyNumberFormat") ?? numberFormatId != 0) applyFlags |= 1 << 0;
-            if (XlsbWorkbookMarkup.ReadBoolean(format, "applyFont") ?? fontId != 0) applyFlags |= 1 << 1;
-            if (XlsbWorkbookMarkup.ReadBoolean(format, "applyAlignment") ?? alignment.Exists) applyFlags |= 1 << 2;
-            if (XlsbWorkbookMarkup.ReadBoolean(format, "applyBorder") ?? borderId != 0) applyFlags |= 1 << 3;
-            if (XlsbWorkbookMarkup.ReadBoolean(format, "applyFill") ?? fillId != 0) applyFlags |= 1 << 4;
-            if (XlsbWorkbookMarkup.ReadBoolean(format, "applyProtection") ?? protection.Exists) applyFlags |= 1 << 5;
+            SetApplyFlag(0, "applyNumberFormat", numberFormatId != 0);
+            SetApplyFlag(1, "applyFont", fontId != 0);
+            SetApplyFlag(2, "applyAlignment", alignment.Exists);
+            SetApplyFlag(3, "applyBorder", borderId != 0);
+            SetApplyFlag(4, "applyFill", fillId != 0);
+            SetApplyFlag(5, "applyProtection", protection.Exists);
             WriteUInt16(payload, applyFlags);
             return new XlsbGeneratedRecord(BrtXf, payload.ToArray());
+
+            void SetApplyFlag(int bit, string attribute, bool cellDefault) {
+                bool? applies = XlsbWorkbookMarkup.ReadBoolean(format, attribute);
+                if (isStyleFormat ? applies == false : applies ?? cellDefault) applyFlags |= (ushort)(1 << bit);
+            }
         }
 
         private static double? ReadDouble(OfficeXmlNode node, string attribute) =>

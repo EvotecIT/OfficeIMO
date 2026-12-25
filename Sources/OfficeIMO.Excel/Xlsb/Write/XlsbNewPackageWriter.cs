@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
@@ -314,6 +315,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     markup.Views,
                     markup.Protection,
                     markup.Calculation,
+                    XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)),
                     formulas));
                 WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists,
                     workbookParts.Relationships));
@@ -429,13 +431,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// A name the format can't hold is left out alone, together with the names that depend on it.
         /// </summary>
         private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
-            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets);
+            IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
             while (true) {
                 HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names);
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
                 var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                     () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
-                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables);
+                if (kept.Length == names.Count) return new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
                 names = kept;
             }
         }

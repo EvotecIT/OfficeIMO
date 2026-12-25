@@ -18,18 +18,24 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
     private readonly IReadOnlyCollection<string>? _leftOutTableSheets;
+    private readonly IEnumerable<XlsbDefinedNameSource> _leftOutNames;
 
     /// <param name="document">The workbook being written.</param>
     /// <param name="sheets">Its worksheets, in output order.</param>
     /// <param name="names">The defined names the save keeps, in the order of their records.</param>
     /// <param name="leftOutTableSheets">Names of worksheets whose tables the save leaves out; formulas can't name those tables.</param>
+    /// <param name="leftOutNames">Defined names the save leaves out; a formula that means one of them is left out too.</param>
     internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
-        IReadOnlyCollection<string>? leftOutTableSheets = null) {
+        IReadOnlyCollection<string>? leftOutTableSheets = null, IEnumerable<XlsbDefinedNameSource>? leftOutNames = null) {
         _document = document;
         _sheets = sheets;
         Names = names;
         _leftOutTableSheets = leftOutTableSheets;
+        _leftOutNames = leftOutNames ?? Array.Empty<XlsbDefinedNameSource>();
     }
+
+    /// <summary>The index of a worksheet's own name that the save leaves out, so formulas don't pick up a workbook name with the same spelling.</summary>
+    internal const uint LeftOutName = 0U;
 
     internal IReadOnlyList<XlsbDefinedNameSource> Names { get; }
 
@@ -96,6 +102,9 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
             id++;
             if (name.Scope != uint.MaxValue) local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = id;
             else global[name.Name] = id;
+        }
+        foreach (XlsbDefinedNameSource name in _leftOutNames) {
+            if (name.Scope != uint.MaxValue) local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = LeftOutName;
         }
         return new LegacyXlsFormulaNameIndex(global, local, _links!);
     }

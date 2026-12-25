@@ -485,7 +485,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (nextCell < rowCells.Count && rowCells[nextCell].Column == sourceColumn) {
                     XlsbWriteCell cell = rowCells[nextCell++];
                     // Metadata describes the source cell, so it goes when that cell was removed or replaced.
-                    if (cell.SourceRecordData != null) foreach (XlsbRecord record in metadata) WriteRecord(output, record);
+                    // WriteCell writes the dynamic array marker of a cell it encodes again itself.
+                    bool marked = cell.SourceRecordData == null && cell.CellMetadataIndex != 0U;
+                    if (cell.KeepsSourceMetadata) {
+                        foreach (XlsbRecord record in metadata)
+                            if (!marked || record.Type != XlsbDynamicArrayMetadata.BrtCellMeta) WriteRecord(output, record);
+                    }
                     WriteCell(output, cell);
                 }
                 metadata.Clear();

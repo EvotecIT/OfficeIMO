@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -17,6 +18,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                 }
                 XlsbWorkbookProperties.Apply(XlsbWorkbookMarkup.Root(document), workbook);
+                XlsbCompatibilityVersionCodec.Apply(XlsbWorkbookMarkup.Root(document), workbook);
                 if (workbook.Stylesheet != null) {
                     XlsbStylesheetProjector.Install(document, workbook.Stylesheet);
                 }

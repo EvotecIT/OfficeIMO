@@ -78,12 +78,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (attribute.NamespaceUri.Length != 0 || Array.IndexOf(PageSetupAttributes, attribute.LocalName) < 0) unsupported ??= attribute.LocalName;
             }
             if (unsupported != null) throw UnsupportedAttribute(unsupported, sheetName);
-            uint scale = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "scale") ?? 0U;
-            uint copies = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "copies") ?? 0U;
-            uint firstPageNumber = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "firstPageNumber") ?? 0U;
-            uint fitToWidth = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToWidth") ?? 0U;
-            uint fitToHeight = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToHeight") ?? 0U;
-            uint paperSize = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "paperSize") ?? 0U;
+            // The record has no way to leave a value out, and 0 means something else, such as an automatic number of pages.
+            uint scale = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "scale") ?? 100U;
+            uint copies = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "copies") ?? 1U;
+            uint firstPageNumber = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "firstPageNumber") ?? 1U;
+            uint fitToWidth = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToWidth") ?? 1U;
+            uint fitToHeight = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "fitToHeight") ?? 1U;
+            uint paperSize = XlsbWorkbookMarkup.ReadUInt32(pageSetup, "paperSize") ?? 1U;
             if (paperSize >= int.MaxValue
                 || (paperSize >= 119U && paperSize <= 256U)
                 || (scale != 0U && (scale < 10U || scale > 400U))
@@ -110,7 +111,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "blackAndWhite") == true) flags |= 0x0008;
             if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "draft") == true) flags |= 0x0010;
             if (comments != "none") flags |= 0x0020;
-            if (orientation == "default" || XlsbWorkbookMarkup.ReadBoolean(pageSetup, "usePrinterDefaults") == true) flags |= 0x0040;
+            if (orientation == "default") flags |= 0x0040;
             if (XlsbWorkbookMarkup.ReadBoolean(pageSetup, "useFirstPageNumber") == true) flags |= 0x0080;
             if (comments == "atEnd") flags |= 0x0100;
             if (errors == "blank") flags |= 0x0200;
@@ -120,8 +121,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var output = new MemoryStream(38);
             XlsbPayloadWriter.WriteUInt32(output, paperSize);
             XlsbPayloadWriter.WriteUInt32(output, scale);
-            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "horizontalDpi") ?? 0U);
-            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "verticalDpi") ?? 0U);
+            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "horizontalDpi") ?? 600U);
+            XlsbPayloadWriter.WriteUInt32(output, XlsbWorkbookMarkup.ReadUInt32(pageSetup, "verticalDpi") ?? 600U);
             XlsbPayloadWriter.WriteUInt32(output, copies);
             XlsbPayloadWriter.WriteUInt32(output, firstPageNumber);
             XlsbPayloadWriter.WriteUInt32(output, fitToWidth);

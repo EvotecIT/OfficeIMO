@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             if (conditions.Length > MaximumConditions) throw Refuse($"it has more than {MaximumConditions} conditions");
             foreach (OfficeXmlNode condition in conditions) {
                 int target = Array.IndexOf(SortTargets, condition.Attribute("sortBy") ?? "value");
-                string? list = condition.Attribute("customList");
+                string? list = condition.Attribute("customList") is string text ? Utilities.ExcelSanitizer.DecodeXString(text) : null;
                 if (!condition.Is(Spreadsheet, "sortCondition") || condition.FirstChild.Exists || target < 0 || list?.Length > MaximumListLength
                     || XlsbWorkbookMarkup.UnsupportedAttribute(condition, new[] { "ref", "descending", "sortBy", "customList", "dxfId", "iconSet", "iconId" }) != null) {
                     throw Refuse("it has a condition outside the supported subset");
@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     if ((flags & 0x01) != 0) condition.SetBooleanAttribute("descending", true);
                     if (target != 0) condition.SetAttribute("sortBy", SortTargets[target]);
                     condition.SetAttribute("ref", range.ToA1Reference());
-                    if (!string.IsNullOrEmpty(list)) condition.SetAttribute("customList", list);
+                    if (!string.IsNullOrEmpty(list)) condition.SetAttribute("customList", Utilities.ExcelSanitizer.EncodeAttributeXString(list!));
                     if (target is 1 or 2) condition.SetUInt32Attribute("dxfId", first);
                     if (target == 3) {
                         condition.SetAttribute("iconSet", iconSet);

@@ -149,8 +149,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             node.SetUInt32Attribute("fontId", source.FontId);
             node.SetUInt32Attribute("fillId", source.FillId);
             node.SetUInt32Attribute("borderId", source.BorderId);
+            // A set bit means "applied" in a cell format, but "left out of the style" in a style format.
             for (int bit = 0; bit < ApplyAttributes.Length; bit++) {
-                if ((source.ApplyFlags & (1 << bit)) != 0) node.SetBooleanAttribute(ApplyAttributes[bit], true);
+                if ((source.ApplyFlags & (1 << bit)) != 0) node.SetBooleanAttribute(ApplyAttributes[bit], !styleFormat);
             }
             if (source.PivotButton) node.SetBooleanAttribute("pivotButton", true);
             if (source.QuotePrefix) node.SetBooleanAttribute("quotePrefix", true);
@@ -159,7 +160,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             const byte bottomAlignment = 2;
             if (source.HorizontalAlignment != 0 || source.VerticalAlignment != bottomAlignment || source.TextRotation != 0
                 || source.Indent != 0 || source.WrapText || source.JustifyLastLine || source.ShrinkToFit || source.Merged
-                || source.ReadingOrder != 0 || (source.ApplyFlags & 4) != 0) {
+                || source.ReadingOrder != 0 || !styleFormat && (source.ApplyFlags & 4) != 0) {
                 OfficeXmlNode alignment = Add(node, "alignment");
                 if (source.HorizontalAlignment < HorizontalAlignments.Length && HorizontalAlignments[source.HorizontalAlignment] is string horizontal)
                     alignment.SetAttribute("horizontal", horizontal);
@@ -174,7 +175,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (source.ReadingOrder != 0) alignment.SetUInt32Attribute("readingOrder", source.ReadingOrder);
             }
 
-            if (source.Locked || source.Hidden || (source.ApplyFlags & 32) != 0) {
+            if (source.Locked || source.Hidden || !styleFormat && (source.ApplyFlags & 32) != 0) {
                 OfficeXmlNode protection = Add(node, "protection");
                 protection.SetBooleanAttribute("locked", source.Locked);
                 if (source.Hidden) protection.SetBooleanAttribute("hidden", true);

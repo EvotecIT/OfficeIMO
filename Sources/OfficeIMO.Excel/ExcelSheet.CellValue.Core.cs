@@ -562,7 +562,10 @@ namespace OfficeIMO.Excel {
                 }
                 var topLeft = GetCell(r1, c1);
                 bool retainsCachedValue = topLeft.ValueText != null;
-                if (dynamic) topLeft.CellMetadataIndex = EnsureDynamicArrayMetadata();
+                if (dynamic) {
+                    topLeft.CellMetadataIndex = EnsureDynamicArrayMetadata();
+                    InvalidateDynamicArrayWriteIndex();
+                }
                 topLeft.CellFormula = new ExcelGridFormula(safeFormula) {
                     FormulaType = ExcelFormulaKind.Array,
                     Reference = a1Range

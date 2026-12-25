@@ -221,6 +221,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (OfficeXmlNode element in workbook.Children()) {
                 if (element.NamespaceId == Spreadsheet &&
                     (element.LocalName is "sheets" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr"
+                    || element.LocalName == "extLst" && XlsbEditorMarkup.IsIgnorableWorkbookChild(element)
                     || element.LocalName == "bookViews"
                     && (ExcelDocument.IsNeutralWorkbookViews(element) || HasOnlyActiveTabChanges(element, sourceWorkbook.Window)))) continue;
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookElement, null, $"Native XLSB rewriting currently accepts cell-value edits only. Workbook metadata '{element.LocalName}' was modified; save as .xlsx.");
@@ -241,7 +242,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode properties = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), "workbookPr");
             // The date system is always written (RewriteDateSystem): the cell serials already follow it, so leaving it out
             // would move every date.
-            if (!XlsbWorkbookProperties.Matches(properties, sourceWorkbook)) {
+            if (!XlsbWorkbookProperties.Matches(properties, sourceWorkbook)
+                || XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)) != sourceWorkbook.CompatibilityVersion) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProperty, null, "Native XLSB rewriting currently cannot change workbook properties. Save the workbook as .xlsx.");
             }
         }

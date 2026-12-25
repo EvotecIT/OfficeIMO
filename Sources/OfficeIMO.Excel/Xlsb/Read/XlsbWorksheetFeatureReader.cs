@@ -16,15 +16,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private readonly XlsbWorksheetDataValidationReader _dataValidations;
         private readonly XlsbWorksheetTableReader _tables;
         private readonly XlsbWorksheetDrawingReader _drawing;
+        private readonly XlsbImportOptions _options;
         private OfficeXmlNode _featureMarkup;
         private OfficeXmlNode _sortState;
         private bool _sawSortState;
 
-        internal XlsbWorksheetFeatureReader(XlsbSheet sheet, XlsbWorkbook workbook, int sheetIndex, string partName) {
+        internal XlsbWorksheetFeatureReader(XlsbSheet sheet, XlsbWorkbook workbook, int sheetIndex, string partName, XlsbImportOptions options) {
             Sheet = sheet;
             Workbook = workbook;
             SheetIndex = sheetIndex;
             PartName = partName;
+            _options = options;
             _pageBreaks = new XlsbWorksheetPageBreakReader(this);
             _ignoredErrors = new XlsbWorksheetIgnoredErrorReader(this);
             _conditionalFormatting = new XlsbWorksheetConditionalFormattingReader(this);
@@ -66,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private bool TryReadSortState(XlsbRecord record) {
             if (record.Type is < XlsbSortStateCodec.BrtBeginSortState or > XlsbSortStateCodec.BrtEndSortCond) return false;
             if (record.Type == XlsbSortStateCodec.BrtBeginSortState && _sawSortState) throw new InvalidDataException($"The worksheet part '{PartName}' contains more than one sort order.");
-            if (!XlsbSortStateCodec.TryRead(record, ref _sortState, PartName)) {
+            if (!XlsbSortStateCodec.TryRead(record, ref _sortState, PartName, _options)) {
                 Sheet.HasUnprojectedSortState = true;
                 Workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-sort-state-partial", OfficeDiagnosticSeverity.Warning,
                     $"Kept a sort condition of worksheet '{Sheet.Name}' as a native record because it uses an unknown sort target.", PartName));

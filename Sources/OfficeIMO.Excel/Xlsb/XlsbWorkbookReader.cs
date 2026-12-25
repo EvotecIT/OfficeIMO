@@ -294,6 +294,10 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         workbook.CalculationProperties = ParseCalculationProperties(record);
                         break;
+                    case XlsbCompatibilityVersionCodec.BrtWorkbookCompatibilityVersion:
+                        workbook.CompatibilityVersion ??= XlsbCompatibilityVersionCodec.Read(record);
+                        PreserveRecord(options, workbook, partName, record);
+                        break;
                     case BrtBookProtection:
                         if (workbook.WorkbookProtection != null) {
                             throw new InvalidDataException($"The XLSB workbook contains more than one BrtBookProtection record; duplicate found at offset {record.Offset}.");
@@ -588,7 +592,7 @@ namespace OfficeIMO.Excel.Xlsb {
             bool inHeaderFooter = false;
             uint declaredMergeCount = 0;
             int actualMergeCount = 0;
-            var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName);
+            var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName, options);
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (currentAutoFilter != null && !IsSupportedAutoFilterRecord(record.Type)) {

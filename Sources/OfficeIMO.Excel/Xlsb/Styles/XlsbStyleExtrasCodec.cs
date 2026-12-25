@@ -92,8 +92,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 throw new NotSupportedException("Native XLSB generation found unsupported content in the workbook colors.");
             }
             OfficeXmlNode[] indexed = ExcelStylesheet.StyleChildren(children.FirstOrDefault(child => child.LocalName == "indexedColors"), "rgbColor").ToArray();
-            OfficeXmlNode[] recent = ExcelStylesheet.StyleChildren(children.FirstOrDefault(child => child.LocalName == "mruColors"), "color")
-                .Where(static color => color.HasAttribute("rgb")).Take(MaximumRecentColors).ToArray();
+            OfficeXmlNode[] recent = ExcelStylesheet.StyleChildren(children.FirstOrDefault(child => child.LocalName == "mruColors"), "color").Take(MaximumRecentColors).ToArray();
             if (indexed.Length > PaletteSize) {
                 throw new NotSupportedException($"Native XLSB generation supports at most {PaletteSize} indexed colors.");
             }
@@ -113,9 +112,9 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             if (recent.Length != 0) {
                 XlsbRecordWriter.Write(output, BrtBeginMruColors);
                 foreach (OfficeXmlNode item in recent) {
-                    uint color = ParseColor(item.Attribute("rgb"));
-                    XlsbRecordWriter.Write(output, BrtMruColor,
-                        new byte[] { 0x05, 0xFF, 0, 0, (byte)(color >> 16), (byte)(color >> 8), (byte)color, 0xFF });
+                    using var color = new MemoryStream(8);
+                    XlsbStylesheetPartWriter.WriteColor(color, item);
+                    XlsbRecordWriter.Write(output, BrtMruColor, color.ToArray());
                 }
                 XlsbRecordWriter.Write(output, BrtEndMruColors);
             }

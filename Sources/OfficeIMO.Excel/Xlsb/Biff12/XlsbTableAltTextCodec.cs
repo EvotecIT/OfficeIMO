@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             foreach (OfficeXmlNode list in table.Children(Spreadsheet, "extLst")) {
                 foreach (OfficeXmlNode extension in list.Children()) {
                     OfficeXmlNode text = extension.FirstChild;
-                    string? altText = text.Attribute("altText"), summary = text.Attribute("altTextSummary");
+                    string? altText = Decode(text, "altText"), summary = Decode(text, "altTextSummary");
                     if (records.Count != 0 || extension.Attribute("uri")?.Equals(ExtensionUri, StringComparison.OrdinalIgnoreCase) != true
                         || text.LocalName != "table" || text.NamespaceUri != Excel2010 || text.NextSibling.Exists || text.FirstChild.Exists
                         || altText?.Length > MaximumTextLength || summary?.Length > MaximumSummaryLength) {
@@ -29,8 +29,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     }
                     using var payload = new MemoryStream();
                     XlsbPayloadWriter.WriteUInt32(payload, 0U); // FRTBlank
-                    XlsbPayloadWriter.WriteNullableWideString(payload, altText == null ? null : Utilities.ExcelSanitizer.DecodeXString(altText));
-                    XlsbPayloadWriter.WriteNullableWideString(payload, summary == null ? null : Utilities.ExcelSanitizer.DecodeXString(summary));
+                    XlsbPayloadWriter.WriteNullableWideString(payload, altText);
+                    XlsbPayloadWriter.WriteNullableWideString(payload, summary);
                     records.Add(new XlsbGeneratedRecord(BrtFRTBegin, Excel2010Version));
                     records.Add(new XlsbGeneratedRecord(BrtList14, payload.ToArray()));
                     records.Add(new XlsbGeneratedRecord(BrtFRTEnd, Array.Empty<byte>()));
@@ -38,6 +38,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             }
             return records;
         }
+
+        private static string? Decode(OfficeXmlNode text, string name) =>
+            text.Attribute(name) is string value ? Utilities.ExcelSanitizer.DecodeXString(value) : null;
 
         internal static void Append(OfficeXmlNode table, string? altText, string? summary) {
             OfficeXmlNode extension = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(table, "extLst"), "ext");

@@ -35,10 +35,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Whether a stylesheet extension only names the built-in default slicer or timeline style.</summary>
         internal static bool IsIgnorableStyleExtension(OfficeXmlNode extension) =>
-            HasOnly(extension, static item => item.LocalName is "slicerStyles" or "timelineStyles" && item.FirstChild.IsNone);
+            HasOnly(extension, static item => item.FirstChild.IsNone && item.LocalName switch {
+                "slicerStyles" => item.Attribute("defaultSlicerStyle") is null or "SlicerStyleLight1",
+                "timelineStyles" => item.Attribute("defaultTimelineStyle") is null or "TimeSlicerStyleLight1",
+                _ => false
+            });
 
         // calcFeatures lists what the calculation engine knew about, version the compatibility version it calculated with, and
         // the 2013 workbookPr only holds chartTrackingRefBase. The 2010 one is empty unless a workbook default was changed.
+        // XlsbCompatibilityVersionCodec keeps the compatibility version.
         private static bool IsEngineStamp(OfficeXmlNode item) => item.LocalName switch {
             "calcFeatures" => true,
             "version" => item.FirstChild.IsNone,

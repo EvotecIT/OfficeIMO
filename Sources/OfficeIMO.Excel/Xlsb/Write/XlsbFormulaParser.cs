@@ -201,7 +201,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 case '#':
                     return TryParseError();
             }
-            if (ExcelFormulaSyntaxTree.TryReadFunctionName(_text, _position, out int length)) return TryParseCall(length);
+            if (ExcelFormulaSyntaxTree.TryReadFunctionName(_text, _position, out int length) && !IsIntersectedCell(length)) return TryParseCall(length);
             if (TryReadDeletedReference(out length)) {
                 _position += length;
                 AddError(0x17);
@@ -215,6 +215,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 return TryAddStructuredReference(length, table, selector);
             return TryAddName();
         }
+
+        /// <summary>Whether a name in front of a spaced parenthesis is a cell, as in A1 (A1:B2), and not a function, as in LOG10 (5).</summary>
+        private bool IsIntersectedCell(int length) =>
+            _text[_position + length] != '('
+            && ExcelA1.TryParseCellReferenceFast(_text.Substring(_position, length), out int row, out int column)
+            && row is > 0 and <= ExcelA1.MaxRows && column is > 0 and <= ExcelA1.MaxColumns
+            && !ExcelFormulaCapabilities.IsBuiltInFunction(_text.Substring(_position, length));
 
         private bool TryReadString(out string value) {
             var builder = new StringBuilder();
@@ -507,8 +514,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 : _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex);
             if (!plain) return Fail(local ? $"Native XLSB formulas can't yet store '{text}', a name of another worksheet." : $"The formula refers to '{text}', which this workbook does not define.");
             _position += length;
-            AddName(nameIndex);
-            return true;
+            return TryAddName(nameIndex, name);
         }
 
         private bool TryAddName() {
@@ -520,7 +526,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 _tokens.Add(0x1D);
                 _tokens.Add(name.Length == 4 ? (byte)1 : (byte)0);
             } else if (_names.TryGetNameIndex(name, _sheetIndex, out uint nameIndex)) {
-                AddName(nameIndex);
+                if (!TryAddName(nameIndex, name)) return false;
             } else if (_tables != null && _tables.TryGet(name, out var table)) {
                 // A bare table name stands for the data rows of every column.
                 if (!XlsbStructuredReferences.TryEncode(null, table, _names, _mapExternal, out byte[] token, out string? problem)) return Fail(problem!);
@@ -534,9 +540,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private void AddName(uint nameIndex) {
+        private bool TryAddName(uint nameIndex, string name) {
+            if (nameIndex == XlsbNewWorkbookFormulaContext.LeftOutName) return Fail($"The formula refers to '{name}', which the save leaves out.");
             _tokens.Add(0x23);
             AddUInt32(_tokens, nameIndex);
+            return true;
         }
 
         private void MarkComputedReference(int start, int calls) {
@@ -548,8 +556,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Puts PtgMemFunc in front of each reference that has to be worked out every time, because a function gives a part of it.</summary>
         private void InsertComputedReferences() {
-            foreach (var item in _computedReferences.OrderByDescending(item => item.Start)) {
-                int inner = _computedReferences.Count(other => other.Start > item.Start && other.End <= item.End);
+            // References that start together are nested: the shorter one is inside, so its header goes in first.
+            foreach (var item in _computedReferences.OrderByDescending(item => item.Start).ThenBy(item => item.End)) {
+                int inner = _computedReferences.Count(other => other != item && other.Start >= item.Start && other.End <= item.End);
                 int length = item.End - item.Start + inner * 3;
                 _tokens.InsertRange(item.Start, new byte[] { 0x29, (byte)length, (byte)(length >> 8) });
             }

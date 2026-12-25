@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Xlsb.Biff12;
 using System.IO.Compression;
 using System.Text;
 using Xunit;
@@ -20,6 +21,7 @@ public sealed class ExcelXlsbWorkbookContentTests {
     [InlineData("_xlfn.XLOOKUP(A1,A1:A3,A1:A3)", "_xlfn.XLOOKUP(A1,A1:A3,A1:A3)")]
     [InlineData("NETWORKDAYS(A1,A2)", "NETWORKDAYS(A1,A2)")]
     [InlineData("SUM(#REF!,A1)", "SUM(#REF!,A1)")]
+    [InlineData("SUM(A1 (A1:B2))", "SUM(A1 (A1:B2))")]
     public void Formulas_keep_their_text_through_xlsb(string formula, string expected) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -29,6 +31,62 @@ public sealed class ExcelXlsbWorkbookContentTests {
         using ExcelDocument reloaded = Load(ToXlsb(document));
 
         Assert.Equal(expected, reloaded["Data"].GetFormulaText(1, 5));
+    }
+
+    [Fact]
+    public void A_computed_reference_inside_another_is_counted_in_its_length() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Data").Cell(1, 5).Formula("SUM(OFFSET(A1:INDEX(A:A,3),0,0):B3)");
+
+        using var package = new ZipArchive(new MemoryStream(ToXlsb(document)), ZipArchiveMode.Read);
+        using Stream part = package.GetEntry("xl/worksheets/sheet1.bin")!.Open();
+        byte[] tokens = XlsbRecordReader.ReadAll(part).Single(record => record.Type is >= 8 and <= 11).Data;
+        int outer = Array.IndexOf(tokens, (byte)0x29); // PtgMemFunc, followed by the length of the expression it covers
+
+        Assert.Equal(0x29, tokens[outer + 3]);
+        int end = outer + 3 + BitConverter.ToUInt16(tokens, outer + 1);
+        Assert.Equal(0x11, tokens[end - 1]); // PtgRange closes the outer reference
+        Assert.Equal(0x42, tokens[end]);     // the call of SUM follows it
+    }
+
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsx)]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    [InlineData(ExcelFileFormat.Xls)]
+    public void Validation_messages_keep_line_breaks_and_text_that_looks_escaped(ExcelFileFormat format) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Range("A1").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
+        sheet.SetDataValidationMessages("A1", new ExcelDataValidationMessageOptions {
+            PromptTitle = "Use _x0041_", Prompt = "First\nSecond", Error = "Not _x0041_"
+        });
+
+        using ExcelDocument reloaded = Load(document.ToBytes(new ExcelSaveOptions { Format = format }));
+
+        ExcelDataValidation rule = Assert.Single(reloaded["Data"].GetDataValidations());
+        Assert.Equal("Use _x0041_", rule.PromptTitle);
+        Assert.Equal("First\nSecond", rule.Prompt);
+        Assert.Equal("Not _x0041_", rule.Error);
+    }
+
+    [Fact]
+    public void The_way_text_functions_count_an_emoji_survives_xlsb_and_an_edit() {
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
+        sheet.Cell(1, 1).Value("\U0001F600");
+        sheet.Cell(1, 2).Formula("LEN(A1)");
+        byte[] xlsx = SdkPackageSnapshot.Edit(created, package => {
+            var version = new OpenXmlUnknownElement("v", "version", "http://schemas.microsoft.com/office/spreadsheetml/2024/workbookCompatibilityVersion");
+            version.SetAttribute(new OpenXmlAttribute("setVersion", string.Empty, "2"));
+            package.WorkbookPart!.Workbook!.Append(new WorkbookExtensionList(new WorkbookExtension(version) { Uri = "{D14903EA-33C4-47F7-8F05-3474C54BE107}" }));
+        });
+
+        using ExcelDocument edited = Load(ToXlsb(Load(xlsx)));
+        Assert.True(edited.ReadUnicodeFormulaTextPositionMode());
+        edited["Data"].Cell(2, 1).Value("Edited");
+        using ExcelDocument reloaded = Load(ToXlsb(edited));
+
+        Assert.True(reloaded.ReadUnicodeFormulaTextPositionMode());
     }
 
     [Fact]
@@ -161,6 +219,36 @@ public sealed class ExcelXlsbWorkbookContentTests {
     }
 
     [Fact]
+    public void Page_settings_the_workbook_leaves_out_keep_their_default_meaning_in_xlsb() {
+        byte[] xlsx;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            created.AddSheet("Data").Cell(1, 1).Value("Fit");
+            xlsx = SdkPackageSnapshot.Edit(created, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                worksheet.RemoveAllChildren<SheetProperties>();
+                worksheet.InsertAt(new SheetProperties(new PageSetupProperties { FitToPage = true }), 0);
+                worksheet.RemoveAllChildren<PageSetup>();
+                worksheet.InsertAfter(new PageSetup {
+                    Orientation = OrientationValues.Landscape, FitToHeight = 0U, UsePrinterDefaults = true
+                }, worksheet.Descendants<PageMargins>().LastOrDefault() ?? (OpenXmlElement)worksheet.GetFirstChild<SheetData>()!);
+            });
+        }
+
+        using ExcelDocument reloaded = Load(ToXlsb(Load(xlsx)));
+
+        using SpreadsheetDocument result = reloaded.SdkSnapshot();
+        Worksheet saved = result.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+        PageSetupProperties properties = saved.SheetProperties!.PageSetupProperties!;
+        Assert.True(properties.FitToPage?.Value);
+        Assert.NotEqual(false, properties.AutoPageBreaks?.Value);
+        PageSetup setup = saved.GetFirstChild<PageSetup>()!;
+        Assert.Equal(1U, setup.FitToWidth?.Value); // zero would mean any number of pages
+        Assert.Equal(0U, setup.FitToHeight?.Value);
+        Assert.Equal(100U, setup.Scale?.Value);
+        Assert.Equal(OrientationValues.Landscape, setup.Orientation?.Value);
+    }
+
+    [Fact]
     public void Color_filter_sort_order_gradient_and_table_style_survive_xlsb() {
         byte[] xlsx;
         using (ExcelDocument created = ExcelDocument.Create()) {
@@ -172,11 +260,13 @@ public sealed class ExcelXlsbWorkbookContentTests {
                 Worksheet worksheet = workbook.WorksheetParts.Single().Worksheet!;
                 worksheet.InsertAfter(new AutoFilter(new FilterColumn(new ColorFilter { FormatId = 0U, CellColor = false }) { ColumnId = 0U }) { Reference = "A1:A3" },
                     worksheet.GetFirstChild<SheetData>());
-                worksheet.InsertAfter(new SortState(new SortCondition { Reference = "A2:A3", Descending = true }) { Reference = "A2:A3" }, worksheet.GetFirstChild<AutoFilter>());
+                worksheet.InsertAfter(new SortState(new SortCondition { Reference = "A2:A3", Descending = true, CustomList = "low,_x005F_x0042_,high" }) { Reference = "A2:A3" }, worksheet.GetFirstChild<AutoFilter>());
                 Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
                 styles.DifferentialFormats?.Remove();
                 styles.TableStyles?.Remove();
                 var after = (OpenXmlElement?)styles.CellStyles ?? styles.CellFormats!;
+                styles.GetFirstChild<Colors>()?.Remove();
+                after.InsertAfterSelf(new Colors(new MruColors(new Color { Theme = 4U })));
                 after.InsertAfterSelf(new TableStyles(new TableStyle(new TableStyleElement { Type = TableStyleValues.HeaderRow, FormatId = 0U }) {
                     Name = "Company", Pivot = false, Count = 1U
                 }) { Count = 1U, DefaultTableStyle = "Company" });
@@ -193,10 +283,12 @@ public sealed class ExcelXlsbWorkbookContentTests {
         SortCondition condition = Assert.Single(package.WorkbookPart.WorksheetParts.Single().Worksheet!.Descendants<SortCondition>());
         Assert.Equal("A2:A3", condition.Reference?.Value);
         Assert.True(condition.Descending?.Value);
+        Assert.Equal("low,_x005F_x0042_,high", condition.CustomList?.Value);
         Stylesheet written = package.WorkbookPart.WorkbookStylesPart!.Stylesheet!;
         Assert.Equal(2, Assert.Single(written.Fills!.Descendants<GradientFill>()).Elements<GradientStop>().Count());
         TableStyle style = Assert.Single(written.TableStyles!.Elements<TableStyle>());
         Assert.Equal("Company", style.Name?.Value);
+        Assert.Equal(4U, Assert.Single(written.Colors!.MruColors!.Elements<Color>()).Theme?.Value);
         Assert.Equal(0U, Assert.Single(style.Elements<TableStyleElement>()).FormatId?.Value);
     }
 
@@ -208,10 +300,13 @@ public sealed class ExcelXlsbWorkbookContentTests {
             sheet.Cell(1, 1).Value(5).Bold();
             sheet.Range("B1:B3").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
             sheet.Range("C1:C3").Validation().CustomFormula("[Book2.xlsx]Sheet1!A1>0");
+            sheet.Cell(1, 4).Formula("Rate*2");
             created.SetNamedRange("Kept", "'Data'!$A$1", save: false);
             xlsx = SdkPackageSnapshot.Edit(created, package => {
                 WorkbookPart workbook = package.WorkbookPart!;
-                workbook.Workbook!.DefinedNames!.Append(new DefinedName("[1]Sheet1!$A$1") { Name = "Elsewhere" });
+                workbook.Workbook!.DefinedNames!.Append(new DefinedName("[1]Sheet1!$A$1") { Name = "Elsewhere" },
+                    new DefinedName("'Data'!$A$1") { Name = "Rate" },
+                    new DefinedName("[1]Sheet1!$A$1") { Name = "Rate", LocalSheetId = 0U });
                 Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
                 styles.NumberingFormats ??= new NumberingFormats();
                 styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 200U, FormatCode = new string('0', 300) });
@@ -227,11 +322,13 @@ public sealed class ExcelXlsbWorkbookContentTests {
         Assert.Contains(findings, finding => finding.Code == "xlsb-write-number-format");
         Assert.Contains(findings, finding => finding.Message.Contains("C1:C3"));
         Assert.Contains(findings, finding => finding.Message.Contains("Elsewhere"));
+        // The sheet's own Rate was left out, so its formula must not pick up the workbook's Rate.
+        Assert.Contains(findings, finding => finding.Message.Contains("Data!D1"));
         Assert.All(findings, finding => Assert.StartsWith("xlsb-", finding.Code, StringComparison.Ordinal));
         using ExcelDocument reloaded = Load(saved);
         Assert.True(reloaded["Data"].Cell(1, 1).GetStyle().Bold);
         Assert.Equal("B1:B3", Assert.Single(reloaded["Data"].GetDataValidations()).Range);
-        Assert.Equal("Kept", Assert.Single(reloaded.GetNamedRanges()).Name);
+        Assert.Equal(new[] { "Kept", "Rate" }, reloaded.GetNamedRanges().Select(name => name.Name).OrderBy(name => name, StringComparer.Ordinal));
     }
 
     private static ExcelDocument Load(byte[] bytes) => ExcelDocument.Load(new MemoryStream(bytes));

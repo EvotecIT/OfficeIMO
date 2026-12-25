@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -32,6 +33,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (native.HasMultilineText && !TryRetainAutomaticWrapFormat(package)) return null;
 
             XlsbWorkbookProperties.Apply(workbook, native);
+            XlsbCompatibilityVersionCodec.Apply(workbook, native);
             if (native.WorkbookProtection != null) XlsbWorkbookProtectionProjector.Apply(workbook, native.WorkbookProtection);
 
             int originalActive = (int)Math.Min(native.ActiveTab ?? 0U, (uint)(native.Sheets.Count - 1));
