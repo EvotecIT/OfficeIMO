@@ -399,8 +399,8 @@ internal static class MsgProjection {
         contact.WorkAddress.Country = properties.GetValueOrDefault(MapiKnownProperties.PidLid.WorkAddressCountry);
         contact.WorkAddress.PostOfficeBox = properties.GetValueOrDefault(MapiKnownProperties.PidLid.WorkAddressPostOfficeBox);
         contact.WorkAddress.CountryCode = properties.GetValueOrDefault(MapiKnownProperties.PidLid.WorkAddressCountryCode);
-        contact.BusinessAddress.Formatted = contact.WorkAddress.Formatted ??
-            properties.GetValueOrDefault(MapiKnownProperties.PidTag.PostalAddress);
+        contact.BusinessAddress.Formatted = properties.GetValueOrDefault(MapiKnownProperties.PidTag.PostalAddress) ??
+            contact.WorkAddress.Formatted;
 
         contact.Phones.Business = properties.GetValueOrDefault(MapiKnownProperties.PidTag.BusinessTelephoneNumber);
         contact.Phones.Business2 = properties.GetValueOrDefault(MapiKnownProperties.PidTag.Business2TelephoneNumber);

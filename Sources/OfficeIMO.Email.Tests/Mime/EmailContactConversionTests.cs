@@ -25,7 +25,6 @@ public sealed class EmailContactConversionTests {
         contact.BusinessAddress.City = "London";
         contact.BusinessAddress.Formatted = "1 Engine Way, London";
         contact.BusinessAddress.CountryCode = "GB";
-        contact.HasPicture = true;
         var source = EmailDocument.Create()
             .Format(EmailFileFormat.OutlookMsg)
             .OutlookItemKind(OutlookItemKind.Contact)
@@ -33,6 +32,8 @@ public sealed class EmailContactConversionTests {
             .Subject("Ada Lovelace")
             .Contact(contact);
         source.Body.Text = "Contact notes";
+        byte[] picture = { 0xFF, 0xD8, 0xFF, 1, 2, 3 };
+        source.AddAttachment(new EmailAttachment { FileName = "ContactPicture.jpg", ContentType = "image/jpeg", Content = picture, IsContactPhoto = true });
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
         EmailDocument result = new EmailDocumentReader().ReadDocument(eml).Document;
@@ -57,6 +58,7 @@ public sealed class EmailContactConversionTests {
         Assert.Equal("1 Engine Way, London", result.Contact.BusinessAddress.Formatted);
         Assert.Equal("GB", result.Contact.BusinessAddress.CountryCode);
         Assert.True(result.Contact.HasPicture);
+        Assert.Equal(picture, Assert.Single(result.Attachments, attachment => attachment.IsContactPhoto).Content);
         Assert.Equal("Contact notes", result.Body.Text);
     }
 
@@ -669,6 +671,82 @@ public sealed class EmailContactConversionTests {
         Assert.Contains("CLASS:CONFIDENTIAL", Encoding.UTF8.GetString(content.ToArray()),
             StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("PHOTO;ENCODING=b;TYPE=PNG:iVBORwECAw==")]
+    [InlineData("PHOTO;PNG;ENCODING=BASE64:iVBORwECAw==")]
+    [InlineData("PHOTO:data:image/png;base64\\,iVBORwECAw==")]
+    public void AnEmbeddedVcardPhotoBecomesThePictureOfTheOutlookContact(string photo) {
+        EmailDocument document = ReadCard(photo);
+
+        EmailDocument msg = EmailDocument.Load(document.ToBytes(new EmailSaveOptions {
+            Format = EmailFileFormat.OutlookMsg, LossPolicy = OfficeLossPolicy.Report
+        }));
+
+        Assert.True(msg.Contact!.HasPicture);
+        EmailAttachment picture = Assert.Single(msg.Attachments);
+        Assert.True(picture.IsContactPhoto);
+        Assert.Equal("ContactPicture.png", picture.FileName);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3 }, picture.Content);
+    }
+
+    [Fact]
+    public void AContactWithoutPictureBytesDoesNotClaimAPictureInItsVcard() {
+        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact)
+            .Contact(new OutlookContact { DisplayName = "Ada Lovelace", HasPicture = true });
+
+        EmailPortableContentExportResult<VCardDocument> card = EmailPortableContentExport.ToVCard(source);
+
+        Assert.NotEqual(true, EmailPortableContentCollection.FromVCards(card.Document).Value[0].Contact!.HasPicture);
+        Assert.Contains(card.Diagnostics, diagnostic => diagnostic.Location == "contact/photo");
+    }
+
+    [Theory]
+    [InlineData("WORK")]
+    [InlineData("HOME")]
+    [InlineData("OTHER")]
+    public void AMailingAddressThatRepeatsAnotherAddressIsWrittenOnce(string kind) {
+        var contact = new OutlookContact { DisplayName = "Ada Lovelace" };
+        OutlookPostalAddress repeated = kind == "WORK" ? contact.WorkAddress : kind == "HOME" ? contact.HomeAddress : contact.OtherAddress;
+        contact.BusinessAddress.Street = repeated.Street = "1 Engine Way";
+        contact.BusinessAddress.City = repeated.City = "London";
+        EmailDocument msg = EmailDocument.Load(EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact)
+            .ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
+
+        VCardDocument card = EmailPortableContentExport.ToVCard(msg).Document;
+
+        ContentLineProperty address = Assert.Single(card.Cards[0].GetProperties("ADR"));
+        Assert.Equal(kind, address.GetParameter("TYPE")!.Values[0]);
+        OutlookContact read = EmailPortableContentCollection.FromVCards(card).Value[0].Contact!;
+        Assert.Equal("1 Engine Way", read.BusinessAddress.Street);
+        Assert.Equal("1 Engine Way", (kind == "WORK" ? read.WorkAddress : kind == "HOME" ? read.HomeAddress : read.OtherAddress).Street);
+        Assert.Equal(kind == "HOME" ? "1 Engine Way" : null, read.HomeAddress.Street);
+    }
+
+    [Theory]
+    [InlineData("BDAY:--0506")]
+    [InlineData("BDAY:--05-06")]
+    [InlineData("BDAY;X-APPLE-OMIT-YEAR=1604:1604-05-06")]
+    public void ABirthdayWithoutAYearSurvivesAnOutlookFormat(string birthday) {
+        EmailDocument document = ReadCard(birthday);
+        Assert.Equal(new DateTimeOffset(1604, 5, 6, 0, 0, 0, TimeSpan.Zero), document.Contact!.Birthday);
+
+        EmailDocument msg = EmailDocument.Load(document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
+        ContentLineProperty written = EmailPortableContentExport.ToVCard(msg).Document.Cards[0].GetFirstProperty("BDAY")!;
+
+        Assert.Equal("1604-05-06", written.Value);
+        Assert.Equal("1604", written.GetParameter("X-APPLE-OMIT-YEAR")!.Values[0]);
+    }
+
+    [Theory]
+    [InlineData("tel:+48-22-555-0101", "+48-22-555-0101")]
+    [InlineData("tel:+48-22-555-0101;ext=12", "+48-22-555-0101 ext. 12")]
+    public void ATelephoneUriBecomesAPlainNumber(string uri, string number) {
+        Assert.Equal(number, ReadCard("TEL;VALUE=uri;TYPE=home:" + uri).Contact!.Phones.Home);
+    }
+
+    private static EmailDocument ReadCard(string property) => new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(
+        "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\n" + property + "\r\nEND:VCARD\r\n")).Document;
 
     private static bool VCardContentType(string? contentType) =>
         string.Equals(contentType, "text/vcard", StringComparison.OrdinalIgnoreCase) ||

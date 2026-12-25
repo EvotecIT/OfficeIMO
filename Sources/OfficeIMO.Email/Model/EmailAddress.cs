@@ -21,6 +21,28 @@ public sealed class EmailAddress {
     /// <summary>Source address type such as SMTP, EX, X400, or FAX.</summary>
     public string? AddressType { get; set; }
 
+    /// <summary>
+    /// Reads one address in the form used by mail headers, such as <c>Ada Lovelace &lt;ada@example.com&gt;</c>, <c>"Lovelace, Ada" &lt;ada@example.com&gt;</c>
+    /// or <c>ada@example.com</c>. Encoded words in the name are decoded.
+    /// </summary>
+    /// <param name="value">One address.</param>
+    /// <returns>The address and its display name.</returns>
+    /// <exception cref="FormatException">The text holds no address, or more than one.</exception>
+    public static EmailAddress Parse(string value) {
+        ArgumentNullException.ThrowIfNull(value);
+        return TryParse(value, out EmailAddress? address) ? address! : throw new FormatException("The text is not one email address.");
+    }
+
+    /// <summary>Reads one address like <see cref="Parse"/>, without throwing when the text holds no address or more than one.</summary>
+    /// <param name="value">One address, or null.</param>
+    /// <param name="address">The address, or null when there is none.</param>
+    /// <returns>True when the text holds exactly one address.</returns>
+    public static bool TryParse(string? value, out EmailAddress? address) {
+        EmailAddress[] addresses = MimeAddressParser.ParseMany(value, new List<EmailDiagnostic>(), "address").Take(2).ToArray();
+        address = addresses.Length == 1 && addresses[0].Address?.IndexOf('@') > 0 ? addresses[0] : null;
+        return address != null;
+    }
+
     /// <summary>Checks an SMTP mailbox and returns its ordinal comparison key, preserving local-part case and mapping the domain to IDNA ASCII.</summary>
     /// <remarks>Non-SMTP address types require resolution first. A valid key does not establish deliverability.</remarks>
     public bool TryGetSmtpComparisonKey(out string? key) {

@@ -130,6 +130,8 @@ internal static partial class MimeWriter {
         EmailAttachment? vcardAttachment = VCardCodec.FindSemanticAttachment(document);
         var regularAttachmentList = document.Attachments.Where(attachment =>
             !ReferenceEquals(attachment, calendarAttachment) && !ReferenceEquals(attachment, vcardAttachment)).ToList();
+        // The vCard holds the contact picture.
+        if (VCardCodec.FindPhoto(document) is { } contactPhoto) regularAttachmentList.Remove(contactPhoto);
         if (calendarIsAttachment && calendarAttachment != null) {
             regularAttachmentList.Add(calendarSourceReused
                 ? calendarAttachment
@@ -138,7 +140,7 @@ internal static partial class MimeWriter {
         EmailAttachment? contactBodyPart = null;
         if (document.OutlookItemKind == OutlookItemKind.Contact && document.Contact != null) {
             EmailAttachment contactPart = VCardCodec.CreateAttachment(document,
-                semanticSourceUnchanged ? vcardAttachment : null);
+                semanticSourceUnchanged ? vcardAttachment : null, state.Options.MaxOutputBytes);
             if (!document.MimeHasMessageBody && document.Body.Html == null && document.Body.Rtf == null &&
                 calendarContent == null) {
                 contactBodyPart = contactPart;

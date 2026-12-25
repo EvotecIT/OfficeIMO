@@ -10,13 +10,24 @@ internal static partial class VCardCodec {
         StringComparer.OrdinalIgnoreCase) {
             "X-MS-ASSISTANT", "X-MS-CHILD", "X-MS-FILE-AS", "X-MS-HTML", "X-MS-INITIALS",
             "X-MS-LOCATION", "X-MS-MANAGER", "X-MS-OFFICE", "X-MS-SPOUSE",
-            "X-OFFICEIMO-HAS-PICTURE",
+            "X-OFFICEIMO-HAS-PICTURE", MailingAddressProperty,
             "X-OFFICEIMO-EMAIL1-DISPLAY-NAME", "X-OFFICEIMO-EMAIL1-ORIGINAL-DISPLAY-NAME",
             "X-OFFICEIMO-EMAIL2-DISPLAY-NAME", "X-OFFICEIMO-EMAIL2-ORIGINAL-DISPLAY-NAME",
             "X-OFFICEIMO-EMAIL3-DISPLAY-NAME", "X-OFFICEIMO-EMAIL3-ORIGINAL-DISPLAY-NAME",
             "X-OFFICEIMO-BUSINESS-COUNTRY-CODE", "X-OFFICEIMO-HOME-COUNTRY-CODE",
             "X-OFFICEIMO-OTHER-COUNTRY-CODE", "X-OFFICEIMO-WORK-COUNTRY-CODE"
         };
+
+    private static readonly HashSet<string> ProjectedVCardProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "ADR", "ANNIVERSARY", "BDAY", "CATEGORIES", "CLASS", "EMAIL", "FN", "IMPP", "KIND", "LABEL", "LANG", "N", "NICKNAME",
+        "NOTE", "ORG", "PHOTO", "ROLE", "TEL", "TITLE", "URL", "VERSION"
+    };
+
+    /// <summary>Names the properties of a card that have no field on a contact.</summary>
+    internal static string[] FindUnprojectedProperties(ContentLineComponent card) => card.Properties
+        .Select(property => property.Name.ToUpperInvariant())
+        .Where(name => !ProjectedVCardProperties.Contains(name) && !ProjectedVCardExtensions.Contains(name))
+        .Distinct(StringComparer.Ordinal).ToArray();
 
     private static bool HasUnprojectedExtension(IEnumerable<VCardProperty> properties) =>
         properties.Any(property => IsExtensionPropertyName(property.Name) &&
@@ -34,7 +45,9 @@ internal static partial class VCardCodec {
     private static bool HasUnpreservedPropertyParameters(IEnumerable<VCardProperty> properties) =>
         properties.Any(property => {
             if (property.Parameters.Count == 0 || property.Name == "EMAIL" || property.Name == "TEL" ||
-                property.Name == "ADR" || property.Name == "LABEL" || property.Name == "URL") return false;
+                property.Name == "ADR" || property.Name == "LABEL" || property.Name == "URL" ||
+                HasOnlyDateParameters(property)) return false;
+            if (property.Name == "PHOTO") return HasUnsupportedPhotoParameters(property);
             bool decodedQuotedPrintable = property.Parameters.TryGetValue("ENCODING", out string? encoding) &&
                 (encoding.Equals("QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase) ||
                  encoding.Equals("QP", StringComparison.OrdinalIgnoreCase));
