@@ -88,6 +88,14 @@ internal static class OfficeOpenXmlChartPlotDetails {
         return bars.Exists && ReadChartStyle(group) != 2 && (!HasFill(bars.Child(NsC, "upBars")) || !HasFill(bars.Child(NsC, "downBars")));
     }
 
+    /// <summary>Whether drop, series or connector lines have formatting that is not drawn.</summary>
+    internal static bool HasUnsupportedLines(OfficeXmlNode group, OfficeXmlNode scheme) =>
+        new[] { "dropLines", "serLines" }.Any(name => HasUnsupportedLineFormatting(group.Child(NsC, name).Child(NsC, "spPr"), scheme));
+
+    private static bool HasUnsupportedLineFormatting(OfficeXmlNode properties, OfficeXmlNode scheme) =>
+        properties.Child(NsA, "ln").Child(NsA, "prstDash").Val() is string dash && dash != "solid" ||
+        properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme);
+
     private static bool HasFill(OfficeXmlNode bars) => bars.IsNone ||
         bars.Child(NsC, "spPr").Children().ToList().Any(child => child.NamespaceId == NsA && child.LocalName.EndsWith("Fill", StringComparison.Ordinal));
 

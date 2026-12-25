@@ -15,10 +15,12 @@ internal sealed record OfficeChartSecondPlot(bool Bars, OfficeChartSecondPlotSpl
     /// <summary>The value positions drawn in the second plot, in source order.</summary>
     internal IReadOnlyList<int> SelectPoints(IReadOnlyList<double> values) {
         int count = values.Count;
-        double total = values.Where(IsSlice).Sum();
+        // Scaled by the largest slice, so the sum of very large values stays finite.
+        double largest = values.Where(IsSlice).DefaultIfEmpty(1D).Max();
+        double total = values.Where(IsSlice).Sum(value => value / largest);
         IEnumerable<int> points = Enumerable.Range(0, count);
         switch (Split) {
-            case OfficeChartSecondPlotSplit.Percent: points = points.Where(index => IsSlice(values[index]) && values[index] / total * 100D < SplitAt); break;
+            case OfficeChartSecondPlotSplit.Percent: points = points.Where(index => IsSlice(values[index]) && values[index] / largest / total * 100D < SplitAt); break;
             case OfficeChartSecondPlotSplit.Value: points = points.Where(index => IsSlice(values[index]) && values[index] < SplitAt); break;
             case OfficeChartSecondPlotSplit.Custom: points = points.Where(CustomPoints.Contains); break;
             default:

@@ -113,6 +113,13 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
+    public void PercentSplitOfVeryLargeValuesMovesTheSmallSlice() {
+        var plot = new OfficeChartSecondPlot(false, OfficeChartSecondPlotSplit.Percent, 10D, Array.Empty<int>(), 100, 75, true, null);
+
+        Assert.Equal(new[] { 2 }, plot.SelectPoints(new[] { 1E308D, 1E308D, 1E306D }));
+    }
+
+    [Fact]
     public void DropLinesFollowTheSeriesOfTheirOwnAxes() {
         var details = new OfficeChartPlotDetails {
             Secondary = new OfficeChartPlotDetails { LineDropLines = new OfficeChartPointStyle(outlineColor: LineColor) }

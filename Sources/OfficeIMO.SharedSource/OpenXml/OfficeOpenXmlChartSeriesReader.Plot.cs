@@ -46,7 +46,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     OfficeChartType.AreaStacked or OfficeChartType.AreaStacked100) {
                     if (!stackedLayers.Add((layerKind, axisGroups.Read(layer)))) return null;
                 }
-                if (HasUnsupportedLayerPresentation(layer)) return null;
+                if (HasUnsupportedLayerPresentation(layer, scheme)) return null;
                 if (HasIncompleteNumericProjectionCaches(layer, maximumPoints)) return null;
                 if (index == 0) kind = layerKind;
                 Result? data;
@@ -103,7 +103,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return result;
         }
 
-        private static bool HasUnsupportedLayerPresentation(OfficeXmlNode layer) {
+        private static bool HasUnsupportedLayerPresentation(OfficeXmlNode layer, OfficeXmlNode scheme) {
             // Series trendlines and error bars are read with their series.
             bool lineLayer = layer.IsChart("lineChart") || layer.IsChart("stockChart");
             bool approximate = OfficeOpenXmlChartFidelityScope.AllowsApproximation;
@@ -111,7 +111,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (!approximate) return true;
                 OfficeOpenXmlChartFidelityScope.Record("High-low lines are only drawn on line and stock charts.");
             }
-            if (!approximate && OfficeOpenXmlChartPlotDetails.HasStyledUpDownBars(layer)) return true;
+            if (!approximate && (OfficeOpenXmlChartPlotDetails.HasStyledUpDownBars(layer) ||
+                OfficeOpenXmlChartPlotDetails.HasUnsupportedLines(layer, scheme))) return true;
             // Inverted patterns and gradients keep the series fill, which the series reader reports.
             if (!approximate && layer.IsChart("barChart") && layer.Children().ToList().Where(element => element.LocalName == "ser")
                 .Any(series => OfficeOpenXmlChartPlotDetails.HasUnsupportedInversion(series) &&
