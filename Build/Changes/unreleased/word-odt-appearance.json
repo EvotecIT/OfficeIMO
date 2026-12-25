@@ -3,7 +3,8 @@
   "pr": 4846,
   "packages": [
     "OfficeIMO.Word.OpenDocument",
-    "OfficeIMO.OpenDocument"
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument"
   ],
-  "description": "Word documents and ODT files keep their styles, table layout, borders, list indents, tab stops and picture positions when converted in either direction. Charts and comments are no longer lost on the way to ODT, numbered ODT headings keep their numbers, and large tables convert faster."
+  "description": "Word documents and ODT files keep their styles, table layout, borders, list indents, tab stops and picture positions when converted in either direction. Charts and comments are no longer lost on the way to ODT, numbered ODT headings keep their numbers, and large tables convert faster. Light theme-colored text on a PowerPoint slide with a dark master keeps its color in ODP."
 }
