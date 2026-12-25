@@ -6,11 +6,15 @@ internal static partial class OpenDocumentReaderAdapter {
     private static void ProjectDrawingRich(OdgDocument document, string path, OpenDocumentRichResources resources,
         OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, CancellationToken token) {
         var pages = document.Pages;
+        var read = new HashSet<XElement>();
         var outputPages = result.Pages.ToLookup(page => page.Location.PageNumber);
         for (int index = 0; index < pages.Count; index++) {
             token.ThrowIfCancellationRequested();
             OdgPage source = pages[index];
             ProjectShapes(source.Shapes, index + 1, null);
+            foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, source.Element, read, token))
+                blocks.Add(item.Label == null ? item.Text : item.Label + ": " + item.Text, "paragraph",
+                    new ReaderLocation { Path = path, PageNumber = index + 1, SourceBlockKind = "shape-text" });
             OfficeDocumentPage? page = outputPages[index + 1].FirstOrDefault();
             if (page != null) {
                 try { page.Width = source.Width.ToPoints(); page.Height = source.Height.ToPoints(); }
@@ -38,6 +42,7 @@ internal static partial class OpenDocumentReaderAdapter {
                 }
                 if (item.InGroup || !string.IsNullOrWhiteSpace(shape.NativeTransform))
                     resources.AddDiagnostic("ODF_GEOMETRY_TRANSFORM_NOT_APPLIED", "Shape geometry belongs to a group or authored transform; no computed absolute region was assigned.", location);
+                read.UnionWith(OdfTextTraversal.Paragraphs(shape.TextRoot));
                 if (!string.IsNullOrEmpty(shape.Text)) blocks.Add(shape.Text, "paragraph", location, region);
                 foreach (OfficeDocumentModelLink link in shape.InspectHyperlinks())
                     resources.AddLink(link.Uri ?? string.Empty, link.Text ?? string.Empty, location);

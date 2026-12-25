@@ -6,10 +6,14 @@ internal static partial class OpenDocumentReaderAdapter {
     private static void ProjectPresentationRich(OdpDocument document, string path, ReaderOptions options,
         ReaderOpenDocumentOptions formatOptions, OpenDocumentRichResources resources, OpenDocumentRichBlocks blocks,
         OfficeDocumentReadResult result, CancellationToken token) {
+        var read = new HashSet<XElement>();
         for (int index = 0; index < document.Slides.Count; index++) {
             token.ThrowIfCancellationRequested();
             OdpSlide slide = document.Slides[index];
             ProjectShapes(slide.Shapes, index + 1, null);
+            foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, slide.Element, read, token))
+                blocks.Add(item.Label == null ? item.Text : item.Label + ": " + item.Text, "paragraph",
+                    new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "shape-text" });
             if (formatOptions.IncludeSpeakerNotes && slide.SpeakerNotes != null)
                 foreach (OdpParagraph paragraph in slide.SpeakerNotes.Paragraphs)
                     ProjectParagraph(paragraph, new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "speaker-notes" }, null);
@@ -35,9 +39,10 @@ internal static partial class OpenDocumentReaderAdapter {
                 }
                 if (item.InGroup || !string.IsNullOrWhiteSpace(shape.NativeTransform))
                     resources.AddDiagnostic("ODF_GEOMETRY_TRANSFORM_NOT_APPLIED", "Shape geometry belongs to a group or authored transform; no computed absolute region was assigned.", location);
-                foreach (OdpParagraph paragraph in shape.TextParagraphs) ProjectParagraph(paragraph, location, region);
+                foreach (OdpParagraph paragraph in shape.TextParagraphs) { read.Add(paragraph.Element); ProjectParagraph(paragraph, location, region); }
                 if (shape is OdpImage image) resources.AddImage(image.Path, location, region);
                 if (shape is OdpTable table) {
+                    read.Add(table.Element.Element(OdfNamespaces.Table + "table")!);
                     int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
                     foreach (OdpTableRow row in table.Rows.Take(maximumRows))
                         foreach (OdpTableCell cell in row.Cells.Take(MaxTableColumns))

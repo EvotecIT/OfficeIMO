@@ -1,0 +1,263 @@
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.OpenDocument;
+
+/// <summary>Text that the typed paragraph, cell and table views do not return.</summary>
+internal readonly struct OdfOutsideText {
+    internal OdfOutsideText(string? label, string text, OdfOutsideTextKind kind, long row, long column) {
+        Label = label;
+        Text = text;
+        Kind = kind;
+        Row = row;
+        Column = column;
+    }
+
+    /// <summary>What the text belongs to, or null for the ordinary text of a drawing shape.</summary>
+    internal string? Label { get; }
+    internal string Text { get; }
+    internal OdfOutsideTextKind Kind { get; }
+    /// <summary>The zero-based spreadsheet cell that holds the text, or -1.</summary>
+    internal long Row { get; }
+    internal long Column { get; }
+}
+
+internal enum OdfOutsideTextKind { Other, Note, Shape }
+
+/// <summary>
+/// Reads the words a document shows outside its typed blocks: comments, notes, indexes, shapes, formulas, charts,
+/// form fields, ruby text and alternative text. One pass over the XML, in document order and without recursion.
+/// </summary>
+internal static class OdfTextOutsideBlocks {
+    private enum Region { Blocks, Inline, Outside }
+
+    private readonly struct State {
+        internal State(Region region, string? label, OdfOutsideTextKind kind = OdfOutsideTextKind.Other, long row = -1, long column = -1) {
+            Region = region;
+            Label = label;
+            Kind = kind;
+            Row = row;
+            Column = column;
+        }
+        internal Region Region { get; }
+        internal string? Label { get; }
+        internal OdfOutsideTextKind Kind { get; }
+        internal long Row { get; }
+        internal long Column { get; }
+        internal string? Cell => Row < 0 || Column < 0 ? null : CellName(Row, Column);
+        internal State With(Region region, string? label, OdfOutsideTextKind kind) => new(region, label, kind, Row, Column);
+        internal State InCell(long row, long column) => new(Region, Label, Kind, row, column);
+    }
+
+    /// <summary>Reads what <see cref="OdtDocument.EnumerateContentBlocks"/> leaves out of a body, header or footer.</summary>
+    internal static IEnumerable<OdfOutsideText> ReadTextStory(OdfDocument document, XElement story, CancellationToken token) =>
+        Read(document, story, new State(Region.Blocks, null), IsTextContainer, null, token);
+
+    /// <summary>Reads what the cell values of a sheet leave out.</summary>
+    internal static IEnumerable<OdfOutsideText> ReadSheet(OdsDocument document, XElement sheet, CancellationToken token) =>
+        Read(document, sheet, new State(Region.Blocks, null), IsTablePart, null, token);
+
+    /// <summary>Reads all text of a slide, page or master in drawing order, except the paragraphs and table cells in <paramref name="read"/>.</summary>
+    internal static IEnumerable<OdfOutsideText> ReadDrawingPage(OdfDocument document, XElement page,
+        ICollection<XElement> read, CancellationToken token) =>
+        Read(document, page, new State(Region.Outside, null, OdfOutsideTextKind.Shape), IsTablePart, read, token);
+
+    /// <summary>Reads a header, footer or note without assuming that any of it was read before.</summary>
+    internal static IEnumerable<OdfOutsideText> ReadAll(OdfDocument document, XElement story, string label, CancellationToken token) =>
+        Read(document, story, new State(Region.Outside, label), IsTablePart, null, token);
+
+    /// <summary>Finds the master page a page or sheet names, or the first one when it names none.</summary>
+    internal static XElement? FindMasterPage(OdfDocument document, string? name) {
+        List<XElement> masters = document.GetExistingXml("styles.xml")?.Root?.Element(OdfNamespaces.Office + "master-styles")?
+            .Elements(OdfNamespaces.Style + "master-page").ToList() ?? new List<XElement>();
+        return masters.FirstOrDefault(master => (string?)master.Attribute(OdfNamespaces.Style + "name") == name) ?? masters.FirstOrDefault();
+    }
+
+    /// <summary>Finds the master page that holds the header and footer of a sheet.</summary>
+    internal static XElement? FindMasterPage(OdsDocument document, XElement sheet) {
+        string? styleName = (string?)sheet.Attribute(OdfNamespaces.Table + "style-name");
+        XElement? style = styleName == null ? null : document.GetExistingXml("content.xml")?.Root?
+            .Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "style")
+            .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == styleName &&
+                (string?)element.Attribute(OdfNamespaces.Style + "family") == "table");
+        return FindMasterPage(document, (string?)style?.Attribute(OdfNamespaces.Style + "master-page-name"));
+    }
+
+    internal static bool IsTextContainer(XElement element) => IsTablePart(element) ||
+        element.Name == OdfNamespaces.Table + "table" || element.Name == OdfNamespaces.Text + "list" ||
+        element.Name == OdfNamespaces.Text + "section" || element.Name == OdfNamespaces.Text + "list-item" ||
+        element.Name == OdfNamespaces.Text + "list-header";
+
+    private static bool IsTablePart(XElement element) => element.Name.Namespace == OdfNamespaces.Table &&
+        element.Name.LocalName is "table-header-rows" or "table-row-group" or "table-rows" or "table-row" or "table-cell" or "covered-table-cell";
+
+    private static IEnumerable<OdfOutsideText> Read(OdfDocument document, XElement root, State start,
+        Func<XElement, bool> isContainer, ICollection<XElement>? read, CancellationToken token) {
+        bool spreadsheet = document is OdsDocument;
+        bool drawing = document is OdpDocument || document is OdgDocument;
+        bool master = root.Name == OdfNamespaces.Style + "master-page";
+        long row = -1, nextRow = 0, nextColumn = 0;
+        var pending = new Stack<(IEnumerator<XElement> Children, State State)>();
+        pending.Push((root.Elements().GetEnumerator(), start));
+        try {
+            while (pending.Count > 0) {
+                (IEnumerator<XElement> children, State state) = pending.Peek();
+                if (!children.MoveNext()) {
+                    pending.Pop().Children.Dispose();
+                    continue;
+                }
+                token.ThrowIfCancellationRequested();
+                XElement element = children.Current;
+                if (IsIgnored(element)) continue;
+                // The placeholders of a master hold prompts such as "Click to add a title".
+                if (master && element.Attribute(OdfNamespaces.Presentation + "class") != null) continue;
+                State next = state;
+                string? text = null;
+
+                if (state.Region == Region.Blocks && isContainer(element)) {
+                    if (spreadsheet && element.Name == OdfNamespaces.Table + "table-row") {
+                        row = nextRow;
+                        nextRow += OdsRepeatModel.Read(element, OdfNamespaces.Table + "number-rows-repeated");
+                        nextColumn = 0;
+                    } else if (spreadsheet && element.Name.LocalName is "table-cell" or "covered-table-cell") {
+                        next = state.InCell(row, nextColumn);
+                        nextColumn += OdsRepeatModel.Read(element, OdfNamespaces.Table + "number-columns-repeated");
+                    }
+                } else if (OdfTextTraversal.IsParagraph(element)) {
+                    if (state.Region == Region.Outside && read?.Contains(element) != true) text = OdfTextCodec.Read(element);
+                    next = state.With(Region.Inline, state.Label, state.Kind);
+                } else if (state.Region == Region.Inline && !OdfTextCodec.IsNonVisibleTextElement(element)) {
+                    // Paragraph text already includes its spans, fields and text boxes.
+                } else if (read?.Contains(element) == true) {
+                    next = state.With(Region.Blocks, "Table cell", OdfOutsideTextKind.Shape);
+                } else {
+                    next = Enter(element, state, drawing);
+                    if (element.Name == OdfNamespaces.Draw + "object") {
+                        if (ReadObject(document, element) is (string label, string content) && content.Length > 0)
+                            yield return new OdfOutsideText(label, content, OdfOutsideTextKind.Shape, next.Row, next.Column);
+                        continue;
+                    }
+                    if (element.Name == OdfNamespaces.Text + "ruby-text" || element.Name == OdfNamespaces.Svg + "title" ||
+                        element.Name == OdfNamespaces.Svg + "desc") text = element.Value;
+                    else if (element.Name.Namespace == OdfNamespaces.Form) text = ReadFormField(element);
+                }
+
+                if (!string.IsNullOrWhiteSpace(text)) yield return new OdfOutsideText(next.Label, text!.Trim(), next.Kind, next.Row, next.Column);
+                if (element.HasElements) pending.Push((element.Elements().GetEnumerator(), next));
+            }
+        } finally {
+            while (pending.Count > 0) pending.Pop().Children.Dispose();
+        }
+    }
+
+    /// <summary>Content that is no visible text of its own: deleted text, index templates, scripts and notes read elsewhere.</summary>
+    private static bool IsIgnored(XElement element) =>
+        element.Name.Namespace == OdfNamespaces.Text && (element.Name.LocalName is "tracked-changes" or "note-citation" ||
+            element.Name.LocalName.EndsWith("-source", StringComparison.Ordinal) || element.Name.LocalName.EndsWith("-decls", StringComparison.Ordinal)) ||
+        element.Name.Namespace == OdfNamespaces.Table && element.Name.LocalName is "tracked-changes" or "content-validations" ||
+        element.Name == OdfNamespaces.Office + "scripts" || element.Name == OdfNamespaces.Office + "event-listeners" ||
+        element.Name == OdfNamespaces.Office + "binary-data" || element.Name == OdfNamespaces.Presentation + "notes";
+
+    private static State Enter(XElement element, State state, bool drawing) {
+        string? cell = state.Cell;
+        if (element.Name == OdfNamespaces.Office + "annotation") {
+            string? author = ((string?)element.Element(OdfNamespaces.Dc + "creator"))?.Trim();
+            string label = cell == null ? "Comment" : "Note " + cell;
+            return state.With(Region.Outside, string.IsNullOrEmpty(author) ? label : label + " (" + author + ")", OdfOutsideTextKind.Other);
+        }
+        if (element.Name == OdfNamespaces.Text + "note") {
+            string label = (string?)element.Attribute(OdfNamespaces.Text + "note-class") == "endnote" ? "Endnote" : "Footnote";
+            XElement? mark = element.Element(OdfNamespaces.Text + "note-citation");
+            string citation = ((string?)mark?.Attribute(OdfNamespaces.Text + "label") ?? mark?.Value ?? string.Empty).Trim();
+            return state.With(Region.Outside, citation.Length == 0 ? label : label + " " + citation, OdfOutsideTextKind.Note);
+        }
+        if (element.Name.Namespace == OdfNamespaces.Text) {
+            string? label = element.Name.LocalName switch {
+                "table-of-content" => "Table of contents",
+                "bibliography" => "Bibliography",
+                "alphabetical-index" or "user-index" or "object-index" => "Index",
+                "illustration-index" => "List of figures",
+                "table-index" => "List of tables",
+                "ruby-text" => "Ruby text",
+                _ => null
+            };
+            if (label != null) return state.With(Region.Outside, label, OdfOutsideTextKind.Other);
+        }
+        if (element.Name == OdfNamespaces.Svg + "title" || element.Name == OdfNamespaces.Svg + "desc")
+            return state.With(Region.Outside, "Alternative text", OdfOutsideTextKind.Shape);
+        if (element.Name.Namespace == OdfNamespaces.Form || element.Name == OdfNamespaces.Office + "forms")
+            return state.With(Region.Outside, "Form field", OdfOutsideTextKind.Other);
+        // On a slide or page the shapes are the content, so only text outside them needs a label.
+        if (element.Name.Namespace == OdfNamespaces.Draw && !drawing)
+            return state.With(Region.Outside, "Shape", OdfOutsideTextKind.Shape);
+        return state.With(Region.Outside, state.Label ?? (cell == null ? null : "Cell " + cell), state.Kind);
+    }
+
+    private static string? ReadFormField(XElement field) {
+        XNamespace form = OdfNamespaces.Form;
+        string? Attribute(string name) => (string?)field.Attribute(form + name);
+        switch (field.Name.LocalName) {
+            case "text":
+            case "formatted-text":
+            case "number":
+            case "date":
+            case "time":
+            case "combobox":
+            case "file":
+                return Attribute("current-value") ?? Attribute("value");
+            case "button":
+            case "fixed-text":
+            case "checkbox":
+            case "radio":
+            case "frame":
+                return Attribute("label");
+            case "option":
+                return OdfBoolean.ReadCompatible(Attribute("current-selected") ?? Attribute("selected"), false) ? Attribute("label") ?? Attribute("value") : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>Reads an embedded formula or the titles and labels of an embedded chart.</summary>
+    private static (string Label, string Text)? ReadObject(OdfDocument document, XElement element) {
+        XElement? content = element.Elements().FirstOrDefault();
+        string? href = (string?)element.Attribute(OdfNamespaces.XLink + "href");
+        if (content == null && !string.IsNullOrWhiteSpace(href) && !href!.Contains(":") && !href.Contains("..") &&
+            !href.StartsWith("/", StringComparison.Ordinal))
+            content = document.GetExistingXml(OdfPackagePath.NormalizeHref(href).TrimEnd('/') + "/content.xml")?.Root;
+        if (content == null) return null;
+        if (content.Name.LocalName == "math") return ("Formula", ReadFormula(content));
+        XElement? chart = content.DescendantsAndSelf(OdfNamespaces.Chart + "chart").FirstOrDefault();
+        if (chart == null) return null;
+        var words = new List<string>();
+        foreach (XElement paragraph in chart.Descendants().Where(OdfTextTraversal.IsParagraph)) {
+            XElement? cell = paragraph.Ancestors(OdfNamespaces.Table + "table-cell").FirstOrDefault();
+            // A spreadsheet already shows the data; elsewhere the chart holds the only series and category names.
+            if (cell != null && (document is OdsDocument || (string?)cell.Attribute(OdfNamespaces.Office + "value-type") != "string")) continue;
+            string word = OdfTextCodec.Read(paragraph).Trim();
+            if (word.Length > 0) words.Add(word);
+        }
+        return ("Chart", string.Join("; ", words.Distinct(StringComparer.Ordinal)));
+    }
+
+    private static string ReadFormula(XElement math) {
+        try {
+            string formula = OfficeMathMarkup.ToLatex(OfficeMathMarkup.FromMathMl(math.ToString(SaveOptions.DisableFormatting))).Trim();
+            if (formula.Length > 0) return formula;
+        } catch (Exception error) when (error is OfficeMathParseException || error is ArgumentException || error is NotSupportedException ||
+            error is FormatException || error is InvalidDataException || error is System.Xml.XmlException) {
+            // Unsupported markup still has readable symbols.
+        }
+        return string.Join(" ", math.Descendants()
+            .Where(part => part.Name.LocalName is "mi" or "mn" or "mo" or "mtext" && !part.HasElements)
+            .Select(part => part.Value.Trim()).Where(value => value.Length > 0));
+    }
+
+    private static string CellName(long row, long column) {
+        string letters = string.Empty;
+        for (long value = column + 1; value > 0; value /= 26) {
+            value--;
+            letters = (char)('A' + value % 26) + letters;
+        }
+        return letters + (row + 1).ToString(CultureInfo.InvariantCulture);
+    }
+}

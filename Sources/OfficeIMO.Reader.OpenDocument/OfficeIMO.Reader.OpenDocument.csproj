@@ -36,6 +36,7 @@
   <ItemGroup>
     <Using Include="System.Globalization" />
     <Using Include="System.Text" />
+    <Using Include="System.Xml.Linq" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
