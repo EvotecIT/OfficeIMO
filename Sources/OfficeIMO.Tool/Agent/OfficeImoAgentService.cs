@@ -444,6 +444,7 @@ internal sealed partial class OfficeImoAgentService {
                extension.Equals(".olm", StringComparison.OrdinalIgnoreCase) ||
                extension.Equals(".dbx", StringComparison.OrdinalIgnoreCase) ||
                extension.Equals(".emlx", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".nsf", StringComparison.OrdinalIgnoreCase) ||
                extension.Equals(".mbox", StringComparison.OrdinalIgnoreCase) ||
                extension.Equals(".mbx", StringComparison.OrdinalIgnoreCase);
     }

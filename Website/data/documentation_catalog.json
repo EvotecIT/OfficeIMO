@@ -837,7 +837,7 @@
       "name": "OfficeIMO.Email",
       "packageId": "OfficeIMO.Email",
       "category": "Formats and interoperability",
-      "description": "Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, Zimbra TGZ, EMLX, Maildir, and Offline Address Book artifacts.",
+      "description": "Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, Zimbra TGZ, EMLX, DBX, NSF, Maildir, and Offline Address Book artifacts.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Email/OfficeIMO.Email.csproj",
       "sourceFileCount": 531,

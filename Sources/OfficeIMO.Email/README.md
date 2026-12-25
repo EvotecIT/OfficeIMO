@@ -15,7 +15,7 @@ using EmailDocument message = EmailDocument.Load("message.msg", new EmailLoadOpt
 Console.WriteLine(message.Subject);
 ```
 
-Offline archives (PST, OST, OLM, DBX, Zimbra TGZ exports, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
+Offline archives (PST, OST, OLM, DBX, Zimbra TGZ exports, Notes NSF, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
 
 ## Attachment extraction and draft composition
 
@@ -427,10 +427,12 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 
 Reading detects the variant of each message. A `Content-Length` counts only when it ends exactly at the next `From ` line
 or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
-does no harm. A line inside the declared body that looks like a full separator, with a time and a year, still starts a new
-message. When you know that a file is mboxcl or mboxcl2, set `EmailMailboxLoadOptions.Variant` (or
-`EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the message, and a message whose length
-is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
+does no harm. A line inside the declared body that starts with `From ` and contains a time such as `12:30` and a four-digit
+number still starts a new message, even in ordinary prose. When you know that a file is mboxcl or mboxcl2, set
+`EmailMailboxLoadOptions.Variant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
+message. A length that is missing, or that does not end at a `From ` line or at the end of the file, is reported as
+`EMAIL_MBOX_CONTENT_LENGTH_INVALID`, and the message ends at the next separator. A wrong length that happens to end at a later
+`From ` line is accepted without a warning, and the messages before that line stay inside the first one.
 
 For a large mailbox, enumerate or write one entry at a time:
 
@@ -1013,6 +1015,35 @@ to the preservation manifest, retaining arrival metadata beside EML files.
 EMLX metadata stores whole-second arrival times. With the manifest disabled,
 export reports an omitted arrival time or loss of sub-second EMLX precision.
 
+### HCL Notes and Domino NSF
+
+Read the mail of a local Notes or Domino database without Notes installed. All messages are in one folder, and the
+usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
+
+```csharp
+using OfficeIMO.Email.Store;
+
+using EmailStoreSession source = EmailStoreSession.Open("mail/jdoe.nsf");
+foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
+    EmailStoreItemSummary summary = source.ReadSummary(reference);
+    Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
+}
+EmailStoreExportReport report = source.SaveAsMessages("Exported EML");
+Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+foreach (EmailStoreDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
+```
+
+Internet mail is rebuilt from its stored header fields and MIME parts. Notes rich text becomes plain text and basic
+HTML with character styles, lists, tables, web links and pictures. Attachments are returned with their original
+bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
+
+The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
+14.5. Other versions and encrypted databases are refused with an error that says why. Folders, the read state,
+calendar entries and contacts are not read. Encrypted messages, attachments with LZ1 compression and attachments kept
+outside the database are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows
+that it is incomplete. See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md)
+for what has been verified.
+
 ### Recovering damaged DBX and OLM files
 
 `EmailStoreSalvage` recovers readable items from a DBX message database or an OLM archive that the normal
@@ -1242,15 +1273,15 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Create | 8 | 0 | 0 | 0 | 7 | 0 |
-| Read | 15 | 0 | 0 | 0 | 0 | 0 |
-| Edit | 6 | 0 | 4 | 1 | 4 | 0 |
-| Preserve | 2 | 4 | 0 | 0 | 4 | 0 |
-| Inspect | 15 | 0 | 0 | 0 | 0 | 0 |
-| Validate | 11 | 0 | 0 | 0 | 0 | 3 |
+| Create | 8 | 0 | 0 | 0 | 8 | 0 |
+| Read | 16 | 0 | 0 | 0 | 0 | 0 |
+| Edit | 6 | 0 | 4 | 1 | 5 | 0 |
+| Preserve | 2 | 4 | 0 | 0 | 5 | 0 |
+| Inspect | 16 | 0 | 0 | 0 | 0 | 0 |
+| Validate | 12 | 0 | 0 | 0 | 0 | 3 |
 | Remove | 0 | 0 | 0 | 0 | 1 | 4 |
 | Convert | 12 | 0 | 0 | 0 | 0 | 0 |
-| Export | 6 | 0 | 0 | 0 | 0 | 0 |
+| Export | 7 | 0 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Email` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

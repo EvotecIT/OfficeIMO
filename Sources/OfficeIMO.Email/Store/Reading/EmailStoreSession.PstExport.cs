@@ -157,7 +157,7 @@ public sealed partial class EmailStoreSession {
                         OfficeDiagnosticSeverity.Error, reference.Id.Value));
                 }
                 if (item != null) {
-                    AddOstContentAvailabilityDiagnostic(item, "export-pst", diagnostics);
+                    AddContentAvailabilityDiagnostic(item, "export-pst", diagnostics);
                     destinationMutationUncertain = true;
                     EmailStoreItemId destinationItemId = writer.AddItem(new EmailStoreFolderId(destinationFolder), item.Document,
                         reference.IsAssociated, cancellationToken);

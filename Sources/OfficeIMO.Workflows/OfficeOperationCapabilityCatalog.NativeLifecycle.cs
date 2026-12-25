@@ -274,6 +274,14 @@ public static partial class OfficeOperationCapabilityCatalog {
             limitedSupported: new[] { OfficeOperationKind.Read, OfficeOperationKind.Inspect, OfficeOperationKind.Validate, OfficeOperationKind.Export },
             unsupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit, OfficeOperationKind.Preserve },
             limitation: "Indexed local mail. Folders.dbx requires its path and sibling mailboxes. Validation checks indexed items. Export writes EML. DBX creation, editing, and round-trip output are unsupported.");
+        AddNativeLifecycle(rows, "email-store-nsf", "OfficeIMO.Email", "Email.Store.Nsf",
+            "EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+            "OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts",
+            new[] { ".nsf" },
+            Array.Empty<OfficeOperationKind>(),
+            limitedSupported: new[] { OfficeOperationKind.Read, OfficeOperationKind.Inspect, OfficeOperationKind.Validate, OfficeOperationKind.Export },
+            unsupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit, OfficeOperationKind.Preserve },
+            limitation: "Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported.");
         AddNativeLifecycle(rows, "email-address-book-oab", "OfficeIMO.Email", "Email.AddressBook.Oab",
             "OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
             "OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts",

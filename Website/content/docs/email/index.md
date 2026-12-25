@@ -24,7 +24,7 @@ verified: 2026-11-14
 | You want to | Page |
 |---|---|
 | Read or convert EML, MSG, OFT, TNEF, or `winmail.dat` | [Read and Convert Email Messages](/docs/email/messages-and-conversion/) |
-| Read PST, OST, OLM, Zimbra TGZ, mbox, EMLX, Apple Mail, or Maildir, or convert a store to PST | [Read and Convert PST, OST, and Mailbox Stores](/docs/email/mailbox-stores/) |
+| Read PST, OST, OLM, Zimbra TGZ, Notes NSF, mbox, EMLX, Apple Mail, or Maildir, or convert a store to PST | [Read and Convert PST, OST, and Mailbox Stores](/docs/email/mailbox-stores/) |
 | Read or update ICS, vCalendar, vCard, or Outlook recurrence | [Read and Edit Calendars, Contacts, and Outlook Items](/docs/email/calendars-and-contacts/) |
 | Limit untrusted input, read diagnostics, or verify a migration | [Read Untrusted Email Safely and Verify Conversions](/docs/email/safety-and-verification/) |
 
@@ -75,7 +75,7 @@ The CLI reports Outlook-specific metadata that EML cannot carry. Add `--require-
 |---|---|
 | Messages | EML/MIME, MSG, OFT, TNEF, attachments, embedded messages, inline resources, HTML, plain text, and RTF bodies |
 | Outlook items | Messages, appointments, contacts, tasks, journals, sticky notes, meeting items, and distribution lists |
-| Stores | mboxo, mboxrd, mboxcl, mboxcl2, PST, OST, OLM, Zimbra TGZ, EMLX, Apple Mail, Maildir, and mailbox directories |
+| Stores | mboxo, mboxrd, mboxcl, mboxcl2, PST, OST, OLM, Zimbra TGZ, Notes NSF, EMLX, Apple Mail, Maildir, and mailbox directories |
 | Calendars and contacts | ICS, vCalendar, vCard 2.1/3.0/4.0, recurrence, time zones, and reminders |
 | Address books | Outlook Offline Address Book discovery, v4 entry decoding, search, and offline identity resolution |
 | Verification | Structured diagnostics, bounded I/O, conversion analysis, semantic fingerprints, and comparison reports |

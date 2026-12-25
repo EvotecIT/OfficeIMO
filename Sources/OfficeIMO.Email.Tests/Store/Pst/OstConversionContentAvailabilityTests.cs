@@ -87,6 +87,24 @@ public sealed class OstConversionContentAvailabilityTests {
         }
     }
 
+    [Fact]
+    public void AStrictMessageExportLeavesAHeaderOnlyItemOut() {
+        string root = CreateRoot();
+        try {
+            string source = WriteOst(root, headerOnly: true);
+            string destination = Path.Combine(root, "messages");
+            using EmailStoreSession session = EmailStoreSession.Open(source);
+
+            var refused = Assert.Throws<OfficeConversionException>(() => session.SaveAsMessages(destination,
+                new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+
+            Assert.Contains(refused.Report!.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode);
+            Assert.Empty(Directory.GetFiles(destination, "*.eml", SearchOption.AllDirectories));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static string WriteOst(string root, bool? headerOnly, bool markedForDownload = false) {
         string path = Path.Combine(root, "source.ost");
         var document = EmailDocument.Create().Subject("Cached message").MessageClass("IPM.Note");

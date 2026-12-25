@@ -59,7 +59,6 @@ internal static class ZimbraCalendarProjection {
     internal static IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> Split(IcsDocument document) {
         var result = new List<KeyValuePair<OutlookItemKind, Func<string>>>();
         foreach (ContentLineComponent calendar in document.Calendars) {
-            ContentLineProperty? method = calendar.GetFirstProperty("METHOD");
             var zones = new Dictionary<string, ContentLineComponent>(StringComparer.OrdinalIgnoreCase);
             foreach (ContentLineComponent zone in calendar.GetComponents("VTIMEZONE")) {
                 if (zone.GetFirstProperty("TZID")?.Value is { } id && !zones.ContainsKey(id)) zones.Add(id, zone);
@@ -79,16 +78,19 @@ internal static class ZimbraCalendarProjection {
             foreach (List<ContentLineComponent> group in order) {
                 OutlookItemKind kind = string.Equals(group[0].Name, "VEVENT", StringComparison.OrdinalIgnoreCase)
                     ? OutlookItemKind.Appointment : OutlookItemKind.Task;
-                result.Add(new KeyValuePair<OutlookItemKind, Func<string>>(kind, () => Write(group, method, zones)));
+                result.Add(new KeyValuePair<OutlookItemKind, Func<string>>(kind, () => Write(group, calendar, zones)));
             }
         }
         return result;
     }
 
-    private static string Write(List<ContentLineComponent> series, ContentLineProperty? method, Dictionary<string, ContentLineComponent> zones) {
+    private static string Write(List<ContentLineComponent> series, ContentLineComponent source, Dictionary<string, ContentLineComponent> zones) {
         IcsDocument document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars[0];
-        if (method != null && calendar.GetFirstProperty("METHOD") == null) calendar.Properties.Add(method);
+        foreach (ContentLineProperty property in source.Properties) {
+            if (!string.Equals(property.Name, "PRODID", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(property.Name, "VERSION", StringComparison.OrdinalIgnoreCase)) calendar.Properties.Add(property);
+        }
         foreach (string id in series.SelectMany(static component => component.Properties)
                      .SelectMany(static property => property.GetParameter("TZID")?.Values ?? Array.Empty<string>())
                      .Distinct(StringComparer.OrdinalIgnoreCase)) {

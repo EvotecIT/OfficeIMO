@@ -16,7 +16,7 @@
     "formatCount": 28,
     "capabilityCount": 144,
     "packageCount": 92,
-    "operationCount": 1675
+    "operationCount": 1682
   },
   "fidelityStates": [
     {
@@ -117,7 +117,7 @@
       "id": "word",
       "title": "Microsoft Word",
       "package": "OfficeIMO.Word",
-      "packageVersion": "4.0.0",
+      "packageVersion": "4.0.1",
       "productUrl": "/products/word/",
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word/",
@@ -595,7 +595,7 @@
       "id": "excel",
       "title": "Microsoft Excel",
       "package": "OfficeIMO.Excel",
-      "packageVersion": "4.0.0",
+      "packageVersion": "4.0.1",
       "productUrl": "/products/excel/",
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
@@ -1211,7 +1211,7 @@
       "id": "powerpoint",
       "title": "Microsoft PowerPoint",
       "package": "OfficeIMO.PowerPoint",
-      "packageVersion": "4.0.0",
+      "packageVersion": "4.0.1",
       "productUrl": "/products/powerpoint/",
       "docsUrl": "/docs/powerpoint/",
       "apiUrl": "/api/powerpoint/",
@@ -2590,7 +2590,7 @@
     {
       "id": "OfficeIMO.Email",
       "slug": "email",
-      "capabilityCount": 107,
+      "capabilityCount": 114,
       "formats": [
         "Email.AddressBook.Oab",
         "Email.Calendar",
@@ -2599,6 +2599,7 @@
         "Email.Store.Dbx",
         "Email.Store.Emlx",
         "Email.Store.Mbox",
+        "Email.Store.Nsf",
         "Email.Store.Olm",
         "Email.Store.Ost",
         "Email.Store.Pst",
@@ -2640,7 +2641,7 @@
               "id": "Unsupported",
               "label": "Unsupported",
               "description": "The operation is not implemented.",
-              "count": 7
+              "count": 8
             }
           ]
         },
@@ -2669,7 +2670,7 @@
               "id": "Unsupported",
               "label": "Unsupported",
               "description": "The operation is not implemented.",
-              "count": 4
+              "count": 5
             }
           ]
         },
@@ -2680,7 +2681,7 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 6
+              "count": 7
             }
           ]
         },
@@ -2691,7 +2692,7 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 15
+              "count": 16
             }
           ]
         },
@@ -2714,7 +2715,7 @@
               "id": "Unsupported",
               "label": "Unsupported",
               "description": "The operation is not implemented.",
-              "count": 4
+              "count": 5
             }
           ]
         },
@@ -2725,7 +2726,7 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 15
+              "count": 16
             }
           ]
         },
@@ -2753,7 +2754,7 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 11
+              "count": 12
             },
             {
               "id": "NotApplicable",
