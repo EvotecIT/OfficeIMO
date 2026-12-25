@@ -342,7 +342,10 @@ public class RtfFormattingConversionTests {
         using WordDocument fallback = converted.Value;
         Assert.Contains(converted.Report.NativeDiagnostics, item => item.Code == "RtfWordPictureBulletsFlattened");
         Assert.DoesNotContain("<img", unusable.ToHtml(), StringComparison.Ordinal);
-        Assert.Contains("Item", PdfCore.PdfReadDocument.Open(unusable.ToPdf().ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+        unusable.ListDefinitions[0].Levels[0].PictureIndex = null;
+        PdfCore.PdfDocumentConversionResult pdf = unusable.ConvertToPdfWithEvidence();
+        Assert.Contains(pdf.Warnings, warning => warning.Code == "ListPictureFlattened");
+        Assert.Contains("Item", PdfCore.PdfReadDocument.Open(pdf.ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -474,6 +477,13 @@ public class RtfFormattingConversionTests {
         Assert.InRange(result.Value.Split(new[] { "<img" }, StringSplitOptions.None).Length - 1, 10, 50);
         Assert.Equal(100, result.Value.Split(new[] { "Item" }, StringSplitOptions.None).Length - 1);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "RtfHtmlListPictureFlattened");
+        RtfListFormatting first = document.ResolveListFormatting(document.Paragraphs[0])!, second = document.ResolveListFormatting(document.Paragraphs[1])!;
+        Assert.NotSame(first.Level.Picture, second.Level.Picture);
+        Assert.Same(first.Level.Picture!.Data, second.Level.Picture!.Data);
+
+        int resolved = 0;
+        document.ToHtml(new RtfHtmlExportOptions { ImageSourceResolver = _ => "bullet" + ++resolved + ".png" });
+        Assert.Equal(1, resolved);
     }
 
     [Fact]

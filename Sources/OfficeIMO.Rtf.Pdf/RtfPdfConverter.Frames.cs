@@ -64,7 +64,10 @@ internal static partial class RtfPdfConverter {
         double pageWidth = Math.Max(1D, page.Size.Width.ToPoints() - page.Margins.Left.ToPoints() - page.Margins.Right.ToPoints());
         double pageHeight = Math.Max(1D, page.Size.Height.ToPoints() - page.Margins.Top.ToPoints() - page.Margins.Bottom.ToPoints());
         double height = Math.Max(-pageHeight, Math.Min(pageHeight, frame.Height?.ToPoints() ?? 0D));
-        if (!inFlow && !runningStory && height >= 0D && EstimateHeight(content, frame.Width?.ToPoints() ?? pageWidth, pageOptions) > pageHeight) {
+        var cell = new PdfCore.PdfTableCell(runs, content);
+        double contentWidth = frame.Width?.ToPoints() is > 0D and var stated ? stated : pageWidth;
+        if (!inFlow && !runningStory && height >= 0D && GetGreatestHeight(content, contentWidth, pageOptions) > pageHeight &&
+            PdfCore.PdfWriter.MeasureTableCellTextHeight(cell, contentWidth, pageOptions, options.CancellationToken) > pageHeight) {
             // A placed frame ends with its page, so one that is longer continues over pages as a part of the text.
             inFlow = true;
             AddConversionWarning(options, "ParagraphFrameFlattened", "Paragraph/Frame",
@@ -85,7 +88,7 @@ internal static partial class RtfPdfConverter {
             double margin = frame.HorizontalAnchor == RtfFrameHorizontalAnchor.Page ? page.Margins.Left.ToPoints() : 0D;
             style.IndentStart = OfficeLength.Points(Math.Max(-pageWidth, Math.Min(pageWidth - 1D, distance - margin - left)));
         }
-        pdf.Table(new[] { new[] { new PdfCore.PdfTableCell(runs, content) } }, inFlow ? alignment : OfficeAlignment.Left, style);
+        pdf.Table(new[] { new[] { cell } }, inFlow ? alignment : OfficeAlignment.Left, style);
         return paragraphs.Count;
 
         RtfParagraphFrame? GetFrame(int position) => position < blocks.Count ? GetRenderedFrame(document, blocks[position], runningStory) : null;
@@ -110,8 +113,8 @@ internal static partial class RtfPdfConverter {
         return below;
     }
 
-    /// <summary>A rough height of wrapped paragraphs, enough to tell a frame that fits its page from one that goes on for pages.</summary>
-    private static double EstimateHeight(List<PdfCore.PdfTableCellParagraph> paragraphs, double width, PdfCore.PdfCreateOptions pageOptions) {
+    /// <summary>A height that wrapped paragraphs stay below, which spares most frames the exact measurement.</summary>
+    private static double GetGreatestHeight(List<PdfCore.PdfTableCellParagraph> paragraphs, double width, PdfCore.PdfCreateOptions pageOptions) {
         double height = 0D;
         foreach (PdfCore.PdfTableCellParagraph paragraph in paragraphs) {
             double available = width - paragraph.LeftIndent.ToPoints() - paragraph.RightIndent.ToPoints();
@@ -127,7 +130,8 @@ internal static partial class RtfPdfConverter {
                     picture = Math.Max(picture, element.Height.ToPoints());
                     line += element.Width.ToPoints();
                 } else {
-                    line += run.Text.Length * 0.5D * size;
+                    // Twice the widest common letter, since a line can stay half empty before a long word.
+                    line += run.Text.Length * 2D * size;
                 }
             }
             EndLine();

@@ -92,6 +92,18 @@ public class RtfFrameLossDiagnosticTests {
     }
 
     [Fact]
+    public void AFrameOfWideWordsLongerThanItsPageContinuesOnTheNext() {
+        RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi\paperw12240\paperh15840\margl1440\margr1440\margt1440\margb1440\pard\absw3600\posx1000 " +
+            string.Concat(Enumerable.Repeat("WWW ", 300)) + @"\par\pard BODY\par}");
+
+        var result = source.ConvertToPdfWithEvidence();
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Equal(300, pdf.GetPages().Sum(page => page.GetWords().Count(word => word.Text == "WWW" && word.BoundingBox.Bottom > 0D)));
+        Assert.Contains(result.Warnings, warning => warning.Code == "ParagraphFrameFlattened");
+    }
+
+    [Fact]
     public void AFramePositionAtTheIntegerLimitStillConverts() {
         using WordDocument word = WordDocument.Create();
         word.AddParagraph("FRAMEDMARKER").Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.FrameProperties { Width = "2000", X = "-2147483648", Y = "-2147483648" }, true));

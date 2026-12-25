@@ -395,8 +395,8 @@ internal static partial class RtfPdfConverter {
         if (marker == null) return;
         if (!marker.IsNumberFormatSupported) AddConversionWarning(options, "ListNumberFormatFlattened", "Paragraph/List", "The requested numbering format was represented by decimal marker text.", RtfConversionAction.Flattened);
         RtfListLevel level = marker.Formatting.Level;
-        PdfCore.PdfTextRun? picture = level.Picture == null ? null : CreateMarkerPicture(level, ResolveListMarkerFormat(document, paragraph, marker), options, state);
-        if (level.PictureIndex.HasValue && picture == null) AddConversionWarning(options, "ListPictureFlattened", "Paragraph/List", "The picture bullet was represented by its text marker.", RtfConversionAction.Flattened);
+        PdfCore.PdfTextRun? picture = level.Picture == null ? null : CreateMarkerPicture(marker.Formatting, ResolveListMarkerFormat(document, paragraph, marker), options, state);
+        if ((level.PictureIndex.HasValue || level.Picture != null) && picture == null) AddConversionWarning(options, "ListPictureFlattened", "Paragraph/List", "The picture bullet was represented by its text marker.", RtfConversionAction.Flattened);
         if (marker.Text.Length == 0 && picture == null) return;
         RtfRun format = ResolveListMarkerFormat(document, paragraph, marker);
         if (picture != null) runs.Add(picture);
@@ -407,11 +407,19 @@ internal static partial class RtfPdfConverter {
             standardFont: state.ResolveFont(format.FontId, bold: false, italic: false), fontFamily: state.ResolveFontFamily(format.FontId)));
     }
 
-    private static PdfCore.PdfTextRun? CreateMarkerPicture(RtfListLevel level, RtfRun format, RtfPdfExportOptions options, PdfRenderState state) {
-        if (RtfListPictures.ResolveLayout(level.Picture!) is not { } layout ||
-            !TryGetRenderableImage(level.Picture!, options, "Paragraph/List/Picture", out byte[] bytes, layout)) return null;
-        (double width, double height) = RtfListPictures.GetSize(level, layout, (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints());
-        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(level.Picture!, layout), baselineOffset: OfficeLength.Zero));
+    private static PdfCore.PdfTextRun? CreateMarkerPicture(RtfListFormatting formatting, RtfRun format, RtfPdfExportOptions options, PdfRenderState state) {
+        RtfImage picture = formatting.AuthoredPicture!;
+        double fontSize = (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints();
+        var key = (picture, fontSize, formatting.Level.PictureNoSize);
+        if (!state.MarkerPictures.TryGetValue(key, out PdfCore.PdfInlineImage? image)) state.MarkerPictures.Add(key, image = CreateImage());
+        return image == null ? null : PdfCore.PdfTextRun.Inline(image);
+
+        PdfCore.PdfInlineImage? CreateImage() {
+            if (RtfListPictures.ResolveLayout(picture) is not { } layout ||
+                !TryGetRenderableImage(picture, options, "Paragraph/List/Picture", out byte[] bytes, layout)) return null;
+            (double width, double height) = RtfListPictures.GetSize(formatting.Level, layout, fontSize);
+            return new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(picture, layout), baselineOffset: OfficeLength.Zero);
+        }
     }
 
     /// <summary>The marker takes the face and size of the text it shares the line with, and the emphasis of the paragraph's style.</summary>

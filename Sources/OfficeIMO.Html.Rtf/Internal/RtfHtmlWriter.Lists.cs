@@ -54,24 +54,25 @@ internal static partial class RtfHtmlWriter {
     private const long MaxListPictureCharacters = 32L * 1024 * 1024;
 
     /// <summary>The bullet picture as an image beside the item, or false when the options or its data allow none.</summary>
-    private static bool AppendMarkerPicture(StringBuilder builder, RtfListLevel level, RtfRun format, RtfHtmlExportOptions options) {
-        if (level.Picture == null) return false;
-        if (!options.ListPictureSources.TryGetValue(level.Picture, out string? source))
-            options.ListPictureSources.Add(level.Picture, source = ResolveImageSource(level.Picture, options));
+    private static bool AppendMarkerPicture(StringBuilder builder, RtfListFormatting formatting, RtfRun format, RtfHtmlExportOptions options) {
+        if (formatting.AuthoredPicture is not { } picture) return false;
+        RtfListLevel level = formatting.Level;
+        if (!options.ListPictureSources.TryGetValue(picture, out string? source))
+            options.ListPictureSources.Add(picture, source = ResolveImageSource(picture, options));
         if (source == null) return false;
-        long characters = source.Length + (long)(level.Picture.AltText?.Length ?? 0);
-        if (RtfListPictures.ResolveLayout(level.Picture) is not { } layout ||
+        long characters = source.Length + (long)(picture.AltText?.Length ?? 0);
+        if (RtfListPictures.ResolveLayout(picture) is not { } layout ||
             options.ListPictureCharacters > 0 && options.ListPictureCharacters + characters > MaxListPictureCharacters) {
             options.AddDiagnostic("RtfHtmlListPictureFlattened", "The picture bullet was represented by its text marker.", "Paragraph/List", action: RtfConversionAction.Flattened);
             return false;
         }
         (double width, double height) = RtfListPictures.GetSize(level, layout, format.FontSizePoints ?? 12D);
         options.ListPictureCharacters += characters;
-        bool crop = HasImageCrop(level.Picture);
+        bool crop = HasImageCrop(picture);
         double zoom = height * 20D / layout.VisibleHeightTwips!.Value;
         if (crop) OpenImageCrop(builder, layout, zoom);
-        builder.Append("<img src=\"").Append(EncodeAttribute(source)).Append("\" alt=\"").Append(EncodeAttribute(level.Picture.AltText ?? format.Text)).Append('"');
-        if (crop) AppendCroppedImageStyle(builder, level.Picture, layout, zoom);
+        builder.Append("<img src=\"").Append(EncodeAttribute(source)).Append("\" alt=\"").Append(EncodeAttribute(picture.AltText ?? format.Text)).Append('"');
+        if (crop) AppendCroppedImageStyle(builder, picture, layout, zoom);
         else builder.Append(" style=\"width:").Append(FormatPoints(width)).Append("pt;height:").Append(FormatPoints(height)).Append("pt\"");
         builder.Append(crop ? "></span>" : ">");
         return true;

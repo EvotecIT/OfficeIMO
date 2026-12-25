@@ -181,7 +181,7 @@ internal static partial class RtfHtmlWriter {
             AppendMarkerStyle(builder, markerFormat!, document);
             builder.Append("\">");
             string separator = marker!.Separator.Length > 0 ? "\u00A0\u00A0" : string.Empty;
-            builder.Append(Encode(AppendMarkerPicture(builder, marker.Formatting.Level, markerFormat!, options) ? separator : markerFormat!.Text + separator));
+            builder.Append(Encode(AppendMarkerPicture(builder, marker.Formatting, markerFormat!, options) ? separator : markerFormat!.Text + separator));
             builder.Append("</span>");
         }
         AppendInlines(builder, paragraph.Inlines, options, document, paragraph);
