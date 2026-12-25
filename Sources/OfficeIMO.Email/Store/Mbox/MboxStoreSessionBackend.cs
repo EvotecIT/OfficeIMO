@@ -118,7 +118,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
                         _resources.Adopt(result);
                         entry = new EmailMailboxEntryReadResult(mailboxEntry, result.Diagnostics, item.Length);
                     } else {
-                        entry = new EmailMailboxReader(mailboxOptions).ReadEntries(input, cancellationToken).Single();
+                        entry = MboxStreamReader.ReadEntry(input, mailboxOptions, cancellationToken);
                         _sourceGuard.Validate(source, cancellationToken, verifyFingerprint: !_bulkReadActive);
                     }
                 }
@@ -205,7 +205,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         new EmailMailboxLoadOptions {
             MaxInputBytes = _options.MaxInputBytes,
             MessageOptions = messageOptions,
-            Variant = MboxVariant.Auto,
+            Variant = _options.MboxVariant,
             MaxMessageCount = maximumMessages
         };
 

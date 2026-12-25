@@ -657,7 +657,7 @@ internal static partial class IcsCalendarCodec {
         output.Append(current).Append("\r\n");
     }
 
-    private static string EscapeText(string value) => value.Replace("\\", "\\\\").Replace(";", "\\;")
+    internal static string EscapeText(string value) => value.Replace("\\", "\\\\").Replace(";", "\\;")
         .Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
 
     private static IEnumerable<string> SplitEscapedValues(string value, char separator) {
