@@ -114,6 +114,19 @@ internal sealed class PdfProtectionSettings {
     }
 }
 
+/// <summary>A certificate signature. The certificate's password comes from an environment variable.</summary>
+internal sealed class PdfSigningSettings {
+    internal string Certificate { get; init; } = string.Empty;
+    internal string? CertificatePasswordEnvironmentVariable { get; init; }
+    internal string? Reason { get; init; }
+    internal string? Location { get; init; }
+
+    internal void Validate() {
+        if (Reason is { Length: > PdfEditText.MaximumLength } || Location is { Length: > PdfEditText.MaximumLength })
+            throw new AgentUsageException("The reason and location of a signature can have at most 200 characters.");
+    }
+}
+
 internal static class PdfEditText {
     internal const int MaximumLength = 200;
 }

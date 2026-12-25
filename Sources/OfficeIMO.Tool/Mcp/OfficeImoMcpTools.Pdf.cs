@@ -209,6 +209,27 @@ internal sealed partial class OfficeImoMcpTools {
             },
             Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
 
+    [McpServerTool(Name = "officeimo_sign_pdf", Title = "Create a signed PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = false, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write a copy of a PDF with an invisible signature from a certificate file. Earlier signatures stay valid. The certificate password comes only from an environment variable that the host admitted. The source is never changed.")]
+    public Task<CallToolResult> SignPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Local .pfx or .p12 certificate file with a private key, within allowed roots.")] string certificatePath,
+        [Description("Host-admitted environment-variable name containing the certificate password.")] string? certificatePasswordEnvironmentVariable = null,
+        [Description("Optional reason recorded in the signature.")] string? reason = null,
+        [Description("Optional place recorded in the signature.")] string? location = null,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.SignPdfAsync(path, outputPath,
+            new PdfSigningSettings {
+                Certificate = certificatePath, CertificatePasswordEnvironmentVariable = certificatePasswordEnvironmentVariable, Reason = reason, Location = location
+            },
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
     [McpServerTool(Name = "officeimo_repair_pdf", Title = "Create a repaired PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Write a repaired copy of a PDF with a damaged structure, after checking that it reads cleanly. Signed, encrypted and undamaged PDFs are refused. The source is never changed.")]
