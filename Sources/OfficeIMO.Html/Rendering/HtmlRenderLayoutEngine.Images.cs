@@ -8,6 +8,23 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, string> _imageAnchorNames = new();
+    // Sizing and painting one inline SVG ask for its source several times. The source follows from the element, this
+    // layout's computed styles, its font size and the context its relative font sizes resolve in.
+    private readonly Dictionary<IElement, InlineSvgSource> _inlineSvgSources = new();
+
+    private readonly struct InlineSvgSource {
+        internal InlineSvgSource(double fontSize, HtmlRenderStyleResolver.LengthContext context, byte[] bytes, OfficeImageInfo? info) {
+            FontSize = fontSize;
+            Context = context;
+            Bytes = bytes;
+            Info = info;
+        }
+
+        internal double FontSize { get; }
+        internal HtmlRenderStyleResolver.LengthContext Context { get; }
+        internal byte[] Bytes { get; }
+        internal OfficeImageInfo? Info { get; }
+    }
 
     private HtmlRenderFlowBlock LayoutImage(IElement element, double containingWidth, HtmlRenderBoxStyle style, string? inheritedLink = null) {
         if (IsInlineFrameElement(element)) return LayoutFrame(element, containingWidth, style);
@@ -193,7 +210,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bytes = null;
         imageInfo = null;
         if (!IsInlineSvgElement(element)) return false;
+        HtmlRenderStyleResolver.LengthContext context = _styleResolver.CurrentLengthContext;
+        if (_inlineSvgSources.TryGetValue(element, out InlineSvgSource known)
+            && known.FontSize.Equals(resolvedRootFontSize) && known.Context.Equals(context)) {
+            bytes = known.Bytes;
+            imageInfo = known.Info;
+            return true;
+        }
 
+        bool resolvesLinks = false;
         string source = element.OuterHtml;
         try {
             XElement svg = XElement.Parse(source, LoadOptions.PreserveWhitespace);
@@ -208,6 +233,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (current.LocalName.Equals("a", StringComparison.OrdinalIgnoreCase)) {
                     foreach (XAttribute href in svgElements[index].Attributes().Where(attribute => attribute.Name.LocalName == "href").ToArray()) {
                         if (href.Value.TrimStart().StartsWith("#", StringComparison.Ordinal)) continue;
+                        resolvesLinks = true;
                         string? link = ResolveSafeLink(href.Value, current);
                         if (link == null) href.Remove();
                         else href.Value = link;
@@ -251,6 +277,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (OfficeImageReader.TryIdentify(bytes, ".svg", out OfficeImageInfo identified)) {
             imageInfo = identified;
         }
+        // Resolving a link can report a diagnostic, so a source with links is read again each time.
+        if (!resolvesLinks) _inlineSvgSources[element] = new InlineSvgSource(resolvedRootFontSize, context, bytes, imageInfo);
         return true;
     }
 

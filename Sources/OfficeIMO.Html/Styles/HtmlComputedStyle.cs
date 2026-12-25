@@ -224,6 +224,19 @@ public sealed class HtmlComputedStyle {
             || _cascadePriorities.Keys.Any(predicate);
     }
 
+    /// <summary>What <paramref name="classify"/> says about the names <see cref="HasCascadeStateMatching"/> looks at, combined.</summary>
+    internal PropertyNameFacts CombineCascadeNameFacts(Func<string, PropertyNameFacts> classify) {
+        PropertyNameFacts facts = 0;
+        foreach (KeyValuePair<string, string> property in _properties) facts |= classify(property.Key);
+        foreach (KeyValuePair<string, HtmlCssCascadePriority> priority in _cascadePriorities) facts |= classify(priority.Key);
+        if (facts == PropertyNameFacts.All) return facts;
+        foreach (string name in _inheritedProperties) facts |= classify(name);
+        foreach (string name in _resetProperties) facts |= classify(name);
+        foreach (string name in _originRevertedProperties) facts |= classify(name);
+        foreach (string name in _specifiedProperties) facts |= classify(name);
+        return facts;
+    }
+
     internal bool ShouldOverride(string candidateProperty, string existingProperty) {
         if (!_cascadePriorities.TryGetValue(candidateProperty, out HtmlCssCascadePriority candidate)) return true;
         return !_cascadePriorities.TryGetValue(existingProperty, out HtmlCssCascadePriority existing)
@@ -420,4 +433,13 @@ internal sealed class HtmlCssPropertyNameComparer : IEqualityComparer<string> {
     // Every style lookup hashes its name; two character tests avoid a culture-free StartsWith call.
     private static bool IsCustomProperty(string? value) =>
         value != null && value.Length >= 2 && value[0] == '-' && value[1] == '-';
+}
+
+/// <summary>Groups of properties a style resolver can skip when no declaration of an element belongs to them.</summary>
+[Flags]
+internal enum PropertyNameFacts {
+    Logical = 1,
+    OptionalLayoutGroup = 2,
+    Paint = 4,
+    All = Logical | OptionalLayoutGroup | Paint
 }
