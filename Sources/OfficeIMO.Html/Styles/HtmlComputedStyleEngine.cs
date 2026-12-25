@@ -799,13 +799,14 @@ public static partial class HtmlComputedStyleEngine {
             out HashSet<string> specifiedProperties,
             out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
             out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
+            out string? relativeFontWeight,
             includeCascadeTraces,
             customPropertyRegistrations,
             enforceResolutionLimits: budget.HasDeclarationLimit);
         MaterializeInitialFontValues(resolvedProperties, resetProperties, originRevertedProperties, cascadeTraces, environment.FontDefaults);
         return HtmlComputedStyle.FromOwnedCollections(
             resolvedProperties, inheritedProperties, resetProperties, originRevertedProperties,
-            specifiedProperties, cascadePriorities, cascadeTraces);
+            specifiedProperties, cascadePriorities, cascadeTraces, relativeFontWeight);
     }
 
 }

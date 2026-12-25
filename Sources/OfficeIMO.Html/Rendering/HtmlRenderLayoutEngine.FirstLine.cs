@@ -191,6 +191,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal HtmlRenderBoxStyle Resolve(HtmlRenderBoxStyle style) {
+            HtmlRenderBoxStyle resolved = ResolveDeclarations(style);
+            return style.Origin == null ? resolved : style.Origin.Readjust(resolved);
+        }
+
+        private HtmlRenderBoxStyle ResolveDeclarations(HtmlRenderBoxStyle style) {
             var pending = new Stack<HtmlRenderStyleOrigin>();
             HtmlRenderBoxStyle? resolved = null;
             for (HtmlRenderStyleOrigin? origin = style.Origin; ; origin = origin.Parent?.Origin) {

@@ -49,7 +49,12 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(ArabicContextWord, rendered.Text.Trim());
         Assert.Equal(ArabicContextGlyphIds(new string(ArabicContextForms.Reverse().ToArray())),
             ArabicContextPaintedGlyphIds(ArabicContextText(rendered)));
-        if (firstLine) Assert.All(ArabicContextText(plain), item => Assert.Equal(OfficeColor.Green, item.Color));
+        if (firstLine) {
+            Assert.All(ArabicContextText(plain), item => Assert.Equal(OfficeColor.Green, item.Color));
+            // The spans keep their own colors.
+            Assert.Contains(ArabicContextText(rendered), item => item.Color == OfficeColor.Red);
+            Assert.Contains(ArabicContextText(rendered), item => item.Color == OfficeColor.Blue);
+        }
         rendered.ThrowIfLoss();
     }
 
@@ -70,7 +75,11 @@ public sealed partial class HtmlRenderingTests {
         // The spans keep their own colors on the first line.
         Assert.Contains(text, item => item.Y == firstY && item.Color == OfficeColor.Green);
         Assert.DoesNotContain(text, item => item.Y == firstY && item.Color == OfficeColor.Black);
-        if (expectedLines == 1) Assert.Equal(54D, text.Sum(item => item.TextAdvanceWidth ?? 0D), 6);
+        if (expectedLines == 1) {
+            Assert.Contains(text, item => item.Color == OfficeColor.Red);
+            Assert.Contains(text, item => item.Color == OfficeColor.Blue);
+            Assert.Equal(54D, text.Sum(item => item.TextAdvanceWidth ?? 0D), 6);
+        }
         else Assert.Contains(text, item => item.Y > firstY && item.Color == OfficeColor.Blue);
         Assert.Equal(ArabicContextWord + (expectedLines == 1 ? " " : "\n") + ArabicContextWord, rendered.Text.Trim());
         rendered.ThrowIfLoss();

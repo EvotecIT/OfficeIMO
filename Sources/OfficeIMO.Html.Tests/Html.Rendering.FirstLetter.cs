@@ -192,6 +192,29 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(paragraph.Max(item => item.X + item.Width), firstLine.Max(item => item.X + item.Width), 3);
     }
 
+    [Theory]
+    [InlineData("font-weight:400", "font-weight:900", "<span style='font-weight:bolder'>text</span>", 900, 16D)]
+    [InlineData("font-weight:700", "font-weight:400", "<b>text</b>", 700, 16D)]
+    [InlineData("font-size:20px", "font-size:initial", "<small style='font-size:inherit'>text</small>", 400, 16D)]
+    [InlineData("font-size:20px", "font-size:30px", "<small style='font-size:inherit'>text</small>", 400, 30D)]
+    public void HtmlRender_ValuesRelativeToTheParentFollowTheFirstLine(string paragraph, string firstLine, string body, int weight, double size) {
+        HtmlRenderText text = Assert.Single(RenderDropCap("p{" + paragraph + "}p::first-line{" + firstLine + "}", "<p>" + body + "</p>"));
+
+        Assert.Equal(size, text.Font.Size, 2);
+        Assert.Equal(weight, text.FontDescriptor.Weight);
+    }
+
+    [Fact]
+    public void HtmlRender_SynthesizedSmallCapsKeepTheirSizeInTheFirstLineAndLetter() {
+        const string caps = "p{font-size:20px;font-variant:small-caps}";
+        double[] Sizes(string css) => RenderDropCap(caps + css, "<p>once Upon</p>").SelectMany(item =>
+            item.Text.Where(character => character != ' ').Select(_ => Math.Round(item.Font.Size, 3))).ToArray();
+
+        double[] expected = Sizes(string.Empty);
+        Assert.Contains(14D, expected);
+        Assert.Equal(expected, Sizes("p::first-line{color:blue}p::first-letter{color:red}"));
+    }
+
     [Fact]
     public void HtmlRender_ShrunkBlockFitsAFirstLetterThatKeepsItsInlineStyle() {
         static double Width(string css) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render(
@@ -200,6 +223,18 @@ public sealed partial class HtmlRenderingTests {
             .OfType<HtmlRenderShape>().Single(item => item.Shape.FillColor == OfficeColor.FromRgb(0xFF, 0xCC, 0x66)).Width;
 
         Assert.Equal(Width(string.Empty), Width("div::first-letter{color:red}"), 3);
+    }
+
+    [Fact]
+    public void HtmlRender_ShrunkBlockFitsASynthesizedSmallCapsFirstLetter() {
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<!DOCTYPE html><style>"
+            + "div{float:left;background:#ffcc66;font:20px/40px Arial;font-variant:small-caps}div::first-letter{font-size:2em}</style><div>m</div>",
+            WideDropCapOptions()).Pages[0].Scene).ToArray();
+        HtmlRenderText letter = Assert.Single(visuals.OfType<HtmlRenderText>());
+
+        Assert.Equal(28D, letter.Font.Size, 3);
+        Assert.Equal(letter.TextAdvanceWidth!.Value, Assert.Single(visuals.OfType<HtmlRenderShape>(),
+            item => item.Shape.FillColor == OfficeColor.FromRgb(0xFF, 0xCC, 0x66)).Width, 3);
     }
 
     private static HtmlRenderOptions WideDropCapOptions() =>

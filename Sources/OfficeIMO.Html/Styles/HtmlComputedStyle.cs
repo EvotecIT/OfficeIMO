@@ -13,6 +13,8 @@ public sealed class HtmlComputedStyle {
     private readonly HashSet<string> _resetProperties;
     private readonly HashSet<string> _originRevertedProperties;
     private readonly HashSet<string> _specifiedProperties;
+    // The bolder or lighter keyword behind an absolute font-weight, which depends on the parent.
+    private string? _relativeFontWeight;
     private readonly Dictionary<string, HtmlCssCascadePriority> _cascadePriorities;
     private readonly IReadOnlyDictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace> _cascadeTraces;
     // Layout asks every element for well over a hundred properties, and most elements declare a few of them.
@@ -102,9 +104,10 @@ public sealed class HtmlComputedStyle {
         HashSet<string> originRevertedProperties,
         HashSet<string> specifiedProperties,
         Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
-        Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces) =>
+        Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
+        string? relativeFontWeight = null) =>
         new HtmlComputedStyle(properties, inheritedProperties, resetProperties, originRevertedProperties,
-            specifiedProperties, cascadePriorities, cascadeTraces);
+            specifiedProperties, cascadePriorities, cascadeTraces) { _relativeFontWeight = relativeFontWeight };
 
     /// <summary>Shares immutable declarations while keeping each element's resolved font context independent.</summary>
     internal HtmlComputedStyle CreateElementSnapshot() {
@@ -238,6 +241,8 @@ public sealed class HtmlComputedStyle {
         foreach (string name in _inheritedProperties) {
             if (name.StartsWith("--", StringComparison.Ordinal) || parent._properties.ContainsKey(name)) continue;
             properties.Remove(name);
+            // An explicit inherit still takes the parent's initial value rather than the element's default.
+            if (!IsImplicitlyInheritedValue(name)) continue;
             inherited.Remove(name);
             priorities.Remove(name);
         }
@@ -251,8 +256,11 @@ public sealed class HtmlComputedStyle {
                 priorities[pair.Key] = HtmlCssCascadePriority.ImplicitInheritance;
             }
         }
+        if (_relativeFontWeight != null) {
+            properties["font-weight"] = HtmlComputedStyleEngine.ResolveRelativeFontWeight(_relativeFontWeight, parent._properties);
+        }
         return new HtmlComputedStyle(properties, inherited, _resetProperties, _originRevertedProperties,
-            _specifiedProperties, priorities, cascadeTraces: null);
+            _specifiedProperties, priorities, cascadeTraces: null) { _relativeFontWeight = _relativeFontWeight };
     }
 
     internal HtmlComputedStyle WithMappedProperties(
@@ -284,6 +292,7 @@ public sealed class HtmlComputedStyle {
                     HtmlCssPropertyNameComparer.Instance));
         style.ResolvedFontSizePoints = ResolvedFontSizePoints;
         style.FontSizeContext = FontSizeContext;
+        style._relativeFontWeight = _relativeFontWeight;
         return style;
     }
 
