@@ -37,6 +37,14 @@ internal static class RtfToMarkdownConverter {
                     case RtfImage image:
                         blocks.Add(ConvertImageBlock(image, context, ref imageIndex));
                         break;
+                    case RtfObject { Result.Inlines.Count: > 0 } rtfObject:
+                        ReportFlattened(context, "RTFMD010", "RTF object converted to the text of its result.", "rtf-object");
+                        blocks.Add(ConvertParagraph(document, rtfObject.Result, context, ref imageIndex));
+                        break;
+                    case RtfShape { TextBoxParagraphs.Count: > 0 } shape:
+                        ReportFlattened(context, "RTFMD010", "RTF drawing shape converted to its text.", "rtf-shape");
+                        foreach (RtfParagraph shapeParagraph in shape.TextBoxParagraphs) blocks.Add(ConvertParagraph(document, shapeParagraph, context, ref imageIndex));
+                        break;
                     case RtfObject:
                         AddUnsupportedBlock(blocks, context, "RTF object block omitted.", "rtf-object");
                         break;
@@ -670,6 +678,19 @@ internal static class RtfToMarkdownConverter {
             case RtfImage image:
                 AppendImageInline(sequence, image, context, ref imageIndex);
                 break;
+            case RtfObject { Result.Inlines.Count: > 0 } rtfObject:
+                ReportFlattened(context, "RTFMD011", "RTF object converted to the text of its result.", "rtf-object");
+                foreach (IRtfInline item in rtfObject.Result.Inlines) AppendInline(sequence, item, context, ref imageIndex);
+                break;
+            case RtfShape { TextBoxParagraphs.Count: > 0 } shape:
+                ReportFlattened(context, "RTFMD011", "RTF drawing shape converted to its text.", "rtf-shape");
+                foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) {
+                    // The text box stands beside the text around it, so its words need a space.
+                    if (sequence.Nodes.Count > 0) sequence.Text(" ");
+                    foreach (IRtfInline item in paragraph.Inlines) AppendInline(sequence, item, context, ref imageIndex);
+                }
+                sequence.Text(" ");
+                break;
             case RtfObject:
                 AppendUnsupportedInline(sequence, context, "RTF object inline omitted.", "rtf-object");
                 break;
@@ -778,7 +799,7 @@ internal static class RtfToMarkdownConverter {
             inline = new ItalicSequenceInline(InlineSequenceOf(inline));
         }
 
-        if (run.Strikethrough) {
+        if (run.Strikethrough || run.RevisionKind == RtfRevisionKind.Deleted) {
             inline = new StrikethroughSequenceInline(InlineSequenceOf(inline));
         }
 
@@ -852,6 +873,9 @@ internal static class RtfToMarkdownConverter {
         context.Report("RTFMD009", RtfMarkdownDiagnosticSeverity.Info, "Inline RTF image represented by Markdown image reference.", path, RtfConversionAction.Flattened);
     }
 
+    private static void ReportFlattened(RtfToMarkdownConversionContext context, string code, string message, string source) =>
+        context.Report(code, RtfMarkdownDiagnosticSeverity.Info, message, source, RtfConversionAction.Flattened);
+
     private static void AddUnsupportedBlock(ICollection<IMarkdownBlock> blocks, RtfToMarkdownConversionContext context, string message, string source) {
         context.Report("RTFMD010", RtfMarkdownDiagnosticSeverity.Warning, message, source, RtfConversionAction.Omitted);
         if (context.KeepUnsupportedContent) {
@@ -908,6 +932,9 @@ internal static class RtfToMarkdownConverter {
             var noteBlocks = new List<IMarkdownBlock>(entry.Value.Paragraphs.Count);
             foreach (RtfParagraph paragraph in entry.Value.Paragraphs) {
                 noteBlocks.Add(ConvertParagraph(document, paragraph, context, ref imageIndex));
+            }
+            if (entry.Value is { Kind: RtfNoteKind.Annotation, Author.Length: > 0 }) {
+                noteBlocks.Insert(0, new ParagraphBlock(CreateInlineSequence().Text(entry.Value.Author + ":")));
             }
 
             blocks.Add(new FootnoteDefinitionBlock(entry.Key, entry.Value.ToPlainText(), noteBlocks));

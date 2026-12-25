@@ -81,6 +81,11 @@ internal static partial class RtfHtmlWriter {
         }
         if (options.IncludeMetadata) AppendDocumentMetadata(builder, document, newline);
 
+        if (!options.IncludeRoundTripMetadata && (document.HeaderFooters.Any(static story => story.ToPlainText().Trim().Length > 0) ||
+            document.Sections.Any(static section => section.HeaderFooters.Any(static story => story.ToPlainText().Trim().Length > 0)))) {
+            options.AddDiagnostic("RtfHtmlHeaderFooterOmitted", "RTF headers and footers were omitted from web-safe HTML, which has no pages.", action: RtfConversionAction.Omitted);
+        }
+
         if (options.IncludeRoundTripMetadata) {
             AppendHeaderFooterMetadata(builder, document, options, newline);
             AppendDocumentLayoutMetadata(builder, document, newline);
