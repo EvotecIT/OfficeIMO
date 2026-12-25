@@ -230,7 +230,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     baselineOffset: 0D,
                     decorationColor: text.DecorationColor,
                     featureSettings: text.FeatureSettings,
-                    fontPalette: text.FontPalette)
+                    fontPalette: text.FontPalette,
+                    fontDescriptor: text.Font.Face)
                     .WithPreparedShaping(text.PreparedShaping != null &&
                         string.Equals(text.RasterText, text.PreparedShaping.Text, StringComparison.Ordinal)
                             ? text.PreparedShaping : null);
@@ -277,5 +278,4 @@ internal static partial class HtmlPdfRenderedConverter {
             canvas.Shape(linkArea, global::OfficeIMO.OfficeLength.Points(linkX), global::OfficeIMO.OfficeLength.Points(linkY), style: new PdfCore.PdfDrawingStyle { Decorative = true }, linkUri: visual.LinkUri, linkContents: visual.Source);
         }
     }
-
 }
