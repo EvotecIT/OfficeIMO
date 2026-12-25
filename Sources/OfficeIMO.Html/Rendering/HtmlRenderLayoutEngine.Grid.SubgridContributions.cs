@@ -75,7 +75,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 measured.Add((item, rows));
             }
         }
-        if (measured.Count == 0) return ResolveNaturalGridRows(rowTracks, items, rowGap, declaredContentHeight);
+        if (measured.Count == 0) {
+            List<double> natural = ResolveNaturalGridRows(rowTracks, items, rowGap, declaredContentHeight);
+            if (!declaredContentHeight.HasValue) ShareNaturalGridFractions(rowTracks, natural);
+            return natural;
+        }
 
         var ordinary = items.Where(item => !measured.Any(entry => ReferenceEquals(entry.Item, item))).ToList();
         List<double> sizes = ResolveNaturalGridRows(rowTracks, ordinary, rowGap, declaredContentHeight);
@@ -85,6 +89,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (rowTracks[row].Kind != GridTrackKind.Fixed) sizes[row] = Math.Max(sizes[row], rows[index]);
             }
         }
+        if (!declaredContentHeight.HasValue) ShareNaturalGridFractions(rowTracks, sizes);
         return sizes;
     }
 

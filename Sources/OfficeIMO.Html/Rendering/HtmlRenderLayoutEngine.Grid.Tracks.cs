@@ -298,13 +298,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    /// <summary>Without a height to divide, the row with the most content per fraction sets the size of one fraction.</summary>
+    private static void ShareNaturalGridFractions(IReadOnlyList<GridTrack> tracks, List<double> sizes) {
+        double fraction = tracks.Select((track, index) => track.Kind == GridTrackKind.Fraction ? sizes[index] / Math.Max(1D, track.Value) : 0D)
+            .DefaultIfEmpty(0D).Max();
+        for (int index = 0; index < tracks.Count; index++) {
+            if (tracks[index].Kind == GridTrackKind.Fraction) sizes[index] = Math.Max(sizes[index], fraction * tracks[index].Value);
+        }
+    }
+
     private static void DistributeGridFractions(IReadOnlyList<GridTrack> tracks, IList<double> sizes, double trackSpace) {
         var flexible = Enumerable.Range(0, tracks.Count).Where(index => !tracks[index].IsCollapsed && tracks[index].Kind == GridTrackKind.Fraction).ToList();
         double remaining = Math.Max(0D, trackSpace - Enumerable.Range(0, tracks.Count).Where(index => tracks[index].IsCollapsed || tracks[index].Kind != GridTrackKind.Fraction).Sum(index => sizes[index]));
         while (flexible.Count > 0) {
             double factorTotal = flexible.Sum(index => tracks[index].Value);
             if (factorTotal <= 0D) return;
-            double unit = remaining / factorTotal;
+            // Factors that add up to less than one leave the rest of the space free.
+            double unit = remaining / Math.Max(1D, factorTotal);
             List<int> frozen = flexible.Where(index => sizes[index] > unit * tracks[index].Value + 0.0001D).ToList();
             if (frozen.Count == 0) {
                 foreach (int index in flexible) sizes[index] = Math.Max(sizes[index], unit * tracks[index].Value);
