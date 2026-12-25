@@ -16,9 +16,9 @@ internal static partial class VCardCodec {
     /// that was read from it, and the contact can have its picture next to the card.
     /// </summary>
     internal static EmailAttachment? FindPhotoInCard(EmailDocument document, bool sourceReused) =>
-        FindPhoto(document) is not { } photo ? null
-            : sourceReused ? document.Attachments.FirstOrDefault(attachment => attachment.IsContactPhoto && attachment.IsReadFromVCard)
-            : photo;
+        sourceReused && document.OutlookItemKind == OutlookItemKind.Contact
+            ? document.Attachments.FirstOrDefault(attachment => attachment.IsContactPhoto && attachment.IsReadFromVCard)
+            : FindPhoto(document);
 
     private static void WritePhoto(EmailContentLineOutput output, EmailDocument document, long maxOutputBytes,
         CancellationToken cancellationToken) {
@@ -39,7 +39,7 @@ internal static partial class VCardCodec {
     }
 
     /// <summary>Adds the embedded PHOTO as the contact picture. A linked or damaged picture is left to the source card.</summary>
-    private static bool ApplyPhoto(IEnumerable<VCardProperty> properties, EmailDocument document) {
+    private static bool ApplyPhoto(IEnumerable<VCardProperty> properties, EmailDocument document, bool includeContent) {
         VCardProperty? property = properties.FirstOrDefault(item => item.Name == "PHOTO");
         if (property == null) return true;
         if (document.Attachments.Any(attachment => attachment.IsContactPhoto) ||
@@ -48,7 +48,7 @@ internal static partial class VCardCodec {
         document.AttachmentList.Add(new EmailAttachment {
             FileName = PhotoFileName + (subtype == "jpeg" ? ".jpg" : subtype == null ? null : "." + subtype.Split('+')[0]),
             ContentType = subtype == null ? "application/octet-stream" : "image/" + subtype,
-            Content = content,
+            Content = includeContent ? content : null,
             Length = content.LongLength,
             IsContactPhoto = true,
             IsReadFromVCard = true

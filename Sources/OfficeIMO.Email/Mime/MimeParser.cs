@@ -418,7 +418,7 @@ internal static partial class MimeParser {
                 semanticText!, document, state.Diagnostics, location, contentType.GetParameter("method"))) {
             attachment.IsProjectedSemanticContent = true;
         } else if (vcardContent && attachment.IsMimeBodyPart && VCardCodec.TryProject(
-                       semanticText!, document, state.Diagnostics, location)) {
+                       semanticText!, document, state.Diagnostics, location, includePhotoContent: state.Options.IncludeAttachmentContent)) {
             attachment.IsProjectedSemanticContent = true;
         }
         if (attachment.IsProjectedSemanticContent && semanticCharsetFallback) {

@@ -5,11 +5,15 @@ internal static class EmailHtmlItemFields {
     internal static IEnumerable<KeyValuePair<string, string?>> Create(EmailDocument document, System.Globalization.CultureInfo? culture) {
         if (document.Appointment is { } appointment) {
             bool allDay = appointment.IsAllDay == true;
-            yield return Field("Start", FormatTime(appointment.Start, allDay, culture));
-            // Outlook and iCalendar store the midnight after the last day of an all-day event.
-            DateTimeOffset? end = allDay && appointment.End is { } boundary && boundary > appointment.Start &&
-                boundary.TimeOfDay == appointment.Start?.TimeOfDay ? boundary.AddDays(-1) : appointment.End;
-            yield return Field("End", FormatTime(end, allDay, culture));
+            // A date that the time zone of the item does not confirm can be off by one, so the stored time is shown instead.
+            if (allDay && OutlookAllDayDates.Find(appointment.Start, appointment.End, appointment) is { IsCertain: true } dates) {
+                yield return Field("Start", FormatDate(dates.First, culture));
+                // The stored end is the midnight after the last day.
+                yield return Field("End", appointment.End.HasValue ? FormatDate(dates.After > dates.First ? dates.After.AddDays(-1) : dates.First, culture) : null);
+            } else {
+                yield return Field("Start", FormatTime(appointment.Start, false, culture));
+                yield return Field("End", FormatTime(appointment.End, false, culture));
+            }
             if (allDay) yield return Field("All day", "Yes");
             yield return Field("Location", appointment.Location);
             yield return Field("Recurrence", appointment.RecurrencePattern ??
@@ -81,6 +85,9 @@ internal static class EmailHtmlItemFields {
 
     private static string? FormatTime(DateTimeOffset? value, bool dateOnly, System.Globalization.CultureInfo? culture) =>
         value is not { } time ? null : time.ToString(dateOnly ? "dddd, d MMMM yyyy" : "dddd, d MMMM yyyy HH:mm zzz", CultureFor(time, culture));
+
+    private static string? FormatDate(DateTime date, System.Globalization.CultureInfo? culture) =>
+        FormatTime(new DateTimeOffset(date, TimeSpan.Zero), true, culture);
 
     // The year 1604 stands for a date without a year.
     private static string? FormatAnniversary(DateTimeOffset? value, System.Globalization.CultureInfo? culture) =>

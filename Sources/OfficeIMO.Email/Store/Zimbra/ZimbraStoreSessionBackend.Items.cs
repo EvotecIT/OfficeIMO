@@ -19,7 +19,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
             document = item.Kind == OutlookItemKind.Message
                 ? ReadMessage(item, options, budget, cancellationToken)
                 : metadata == null
-                    ? ReadPart(item, budget, cancellationToken)
+                    ? ReadPart(item, options, budget, cancellationToken)
                     : item.Kind == OutlookItemKind.Contact
                         ? ReadContact(item, metadata, options, budget, cancellationToken)
                         : ReadCalendarItem(item, metadata, options, budget, cancellationToken);
@@ -185,7 +185,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         }
     }
 
-    private EmailDocument ReadPart(Item item, DecodedBudget budget, CancellationToken cancellationToken) {
+    private EmailDocument ReadPart(Item item, EmailStoreItemReadOptions options, DecodedBudget budget, CancellationToken cancellationToken) {
         bool isContact = item.Kind == OutlookItemKind.Contact;
         string? text = null;
         try {
@@ -202,7 +202,9 @@ internal sealed partial class ZimbraStoreSessionBackend {
             }
         } else if (text != null) {
             var diagnostics = new List<EmailDiagnostic>();
-            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard", ContentLineLoadOptions.ForSize(_options.MaxMessageBytes));
+            // The file is within the message limit. The card was written again from it, which can fold its lines more often.
+            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard", ContentLineLoadOptions.ForOwnOutput(new UTF8Encoding(false).GetBytes(text)),
+                options.Includes(EmailStoreItemReadParts.AttachmentContent));
             AddDiagnostics(diagnostics, item.Id);
             if (projected) {
                 AddSource(document, text, "text/vcard");

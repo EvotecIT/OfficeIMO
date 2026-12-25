@@ -208,6 +208,26 @@ public sealed class ZimbraStoreReaderTests {
     }
 
     [Fact]
+    public void CardWithinTheMessageLimitIsReadWhenItsFoldedFormIsLonger() {
+        string card = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann\r\nPHOTO;ENCODING=b;TYPE=PNG:iVBORwECAw==\r\nNOTE:";
+        card += new string('x', 1000 - card.Length) + "\r\nEND:VCARD\r\n";
+        byte[] bytes = new ZimbraExportBuilder().Member("Contacts/all.vcf", Encoding.ASCII.GetBytes(card)).ToTgz();
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxMessageBytes = 1024 });
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+        EmailDocument document = session.ReadItem(reference).Document;
+        EmailDocument withoutContent = session.ReadItem(reference, new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.AttachmentContent }).Document;
+
+        Assert.Equal("Ann", document.Contact?.DisplayName);
+        Assert.Equal(7, Assert.Single(document.Attachments, attachment => attachment.IsContactPhoto).Content!.Length);
+        EmailAttachment picture = Assert.Single(withoutContent.Attachments, attachment => attachment.IsContactPhoto);
+        Assert.Null(picture.Content);
+        Assert.Equal(7, picture.Length);
+        Assert.Empty(session.Diagnostics);
+    }
+
+    [Fact]
     public void DescribedSeriesKeepsExcludedDaysAndReportsWhatItLeavesOut() {
         static string Series(string name, string rules, Dictionary<string, object> dates) => ZimbraExportBuilder.Encode(new Dictionary<string, object> {
             ["u"] = name, ["nc"] = 1, ["inv0"] = new Dictionary<string, object> {
