@@ -199,6 +199,20 @@ public sealed class DrawingColorEmojiGlyphTests {
         Assert.True(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(1));
     }
 
+    // The deltas of variable paints are not read, so they are exact only at the default weight.
+    [Theory]
+    [InlineData(400F, false)]
+    [InlineData(700F, true)]
+    public void VariableGradientIsAnApproximationAwayFromTheDefaultWeight(float weight, bool approximated) {
+        byte[] data = ManagedTextShapingTestAssets.CreateColrV1Font(0x1F600, variable: true);
+        OfficeFontVariationModel model = OfficeFontVariationModel.Create(OfficeOpenTypeReader.TryCreate(data)!,
+            new Dictionary<string, float> { ["wght"] = weight });
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data, model, out _)!;
+
+        Assert.True(font.TryGetBitmapGlyph(1, out _));
+        Assert.Equal(approximated, ((IOfficeColorFontProgram)font).IsColorGlyphApproximated(1));
+    }
+
     // The period is the 400 units between the outer stops, also when the first period starts at a negative radius.
     [Theory]
     [InlineData(false)]
@@ -255,6 +269,23 @@ public sealed class DrawingColorEmojiGlyphTests {
         OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateNestedColrV1CompositeFont(0x1F600, levels, sweeps))!;
 
         Assert.Equal(drawn, font.TryGetBitmapGlyph(1, out _));
+    }
+
+    // The red to blue gradient spans the em by default, not the 400 units that the glyph covers.
+    [Theory]
+    [InlineData("<linearGradient id='fill' gradientUnits='userSpaceOnUse'>{0}</linearGradient>")]
+    [InlineData("<linearGradient id='base' x2='100%'>{0}</linearGradient><linearGradient id='fill' gradientUnits='userSpaceOnUse' href='#base'/>")]
+    [InlineData("<linearGradient id='base' gradientUnits='userSpaceOnUse'>{0}</linearGradient><linearGradient id='fill' x2='100%' href='#base'/>")]
+    public void SvgGradientInUserSpaceSpansTheEmByDefault(string gradient) {
+        string document = "<svg xmlns='http://www.w3.org/2000/svg'><defs>"
+            + string.Format(gradient, "<stop stop-color='#f00'/><stop offset='1' stop-color='#00f'/>")
+            + "</defs><rect id='glyph1' y='-400' width='400' height='400' fill='url(#fill)'/></svg>";
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
+
+        Assert.True(font.TryGetBitmapGlyph(1, out OfficeBitmapGlyphImage? image));
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
+        OfficeColor color = picture.GetPixel((int)((300D - image.Left) / image.Width * picture.Width), picture.Height / 2);
+        Assert.InRange(color.R, 0.7D * 255D - 8D, 0.7D * 255D + 8D);
     }
 
     [Theory]

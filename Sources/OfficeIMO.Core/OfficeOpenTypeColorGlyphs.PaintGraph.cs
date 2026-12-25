@@ -14,10 +14,13 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         private readonly OfficeOpenTypeReader _reader;
         private readonly int _colr, _colrEnd, _layerList, _layerCount;
         private readonly Dictionary<int, int> _basePaints;
+        // Whether the instance lies off the default coordinates, where the deltas of variable paints, which are not read, change values.
+        private readonly bool _varies;
         private int _nodeCount;
         private bool _approximated;
 
-        private PaintGraph(OfficeOpenTypeReader reader, int colr, int colrEnd, int layerList, int layerCount, Dictionary<int, int> basePaints) {
+        private PaintGraph(OfficeOpenTypeReader reader, int colr, int colrEnd, int layerList, int layerCount, Dictionary<int, int> basePaints, bool varies) {
+            _varies = varies;
             _reader = reader;
             _colr = colr;
             _colrEnd = colrEnd;
@@ -32,7 +35,8 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             int colrEnd,
             Dictionary<int, LayerRecord[]> layerMap,
             Dictionary<int, PaintNode[]> graphMap,
-            HashSet<int> approximatedGlyphs) {
+            HashSet<int> approximatedGlyphs,
+            bool varies) {
             EnsureRange(colr, 34, colr, colrEnd);
             uint baseListOffset = reader.ReadUInt32(colr + 14);
             uint layerListOffset = reader.ReadUInt32(colr + 18);
@@ -51,7 +55,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             }
 
             foreach (KeyValuePair<int, int> basePaint in basePaints) {
-                var graph = new PaintGraph(reader, colr, colrEnd, layerList, layerCount, basePaints);
+                var graph = new PaintGraph(reader, colr, colrEnd, layerList, layerCount, basePaints, varies);
                 var nodes = new List<PaintNode>();
                 graph.Walk(basePaint.Value, LayerTransform.Identity, null, nodes, 0);
                 if (nodes.Count == 0) continue;
@@ -74,6 +78,8 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             EnsureRange(paint, 1, _colr, _colrEnd);
             int next = depth + 1;
             int format = _reader.Data[paint];
+            // Odd formats from 3 to 9 and from 13 to 31 are the variable twins of the format before them.
+            if (_varies && format % 2 == 1 && format is (>= 3 and <= 9) or (>= 13 and <= 31)) _approximated = true;
             switch (format) {
                 case 1: {
                     EnsureRange(paint, 6, _colr, _colrEnd);

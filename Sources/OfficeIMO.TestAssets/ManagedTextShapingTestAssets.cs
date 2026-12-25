@@ -207,7 +207,8 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a gradient from red at its left edge to blue at x = 500.</summary>
-    internal static byte[] CreateColrV1Font(int scalar, bool withOs2 = false, bool repeatsRadially = false, bool shrinks = false) {
+    internal static byte[] CreateColrV1Font(int scalar, bool withOs2 = false, bool repeatsRadially = false, bool shrinks = false,
+        bool variable = false) {
         byte[]? os2 = null;
         if (withOs2) {
             os2 = new byte[78];
@@ -259,12 +260,41 @@ internal static partial class ManagedTextShapingTestAssets {
                 WriteUInt16(table, 111, 0x7000);
             }
         }
+        if (variable) {
+            // PaintVarLinearGradient: a variation index follows the points and every stop.
+            Array.Resize(ref table, 129);
+            table[86] = 5;
+            table[89] = 20;
+            Array.Clear(table, 102, 27);
+            WriteUInt16(table, 107, 2);
+            WriteUInt16(table, 113, 0x4000);
+            WriteUInt16(table, 119, 0x4000);
+            WriteUInt16(table, 121, 1);
+            WriteUInt16(table, 123, 0x4000);
+        }
         return CreateFontFromCmap(
             CreateFormat12Cmap(new[] { scalar }),
             glyphCount: 4,
             distinctSecondGlyph: true,
             colr: table,
-            cpal: CreateCpalV1(), os2: os2);
+            cpal: CreateCpalV1(), os2: os2,
+            additionalTables: variable ? new[] { ("fvar", CreateWeightAxisFvar()) } : null);
+    }
+
+    private static byte[] CreateWeightAxisFvar() {
+        var fvar = new byte[36];
+        WriteUInt16(fvar, 0, 1);
+        WriteUInt16(fvar, 4, 16);
+        WriteUInt16(fvar, 6, 2);
+        WriteUInt16(fvar, 8, 1);
+        WriteUInt16(fvar, 10, 20);
+        WriteUInt16(fvar, 14, 8);
+        WriteTag(fvar, 16, "wght");
+        WriteUInt32(fvar, 20, 100U << 16);
+        WriteUInt32(fvar, 24, 400U << 16);
+        WriteUInt32(fvar, 28, 900U << 16);
+        WriteUInt16(fvar, 34, 256);
+        return fvar;
     }
 
     private static void WritePaintGlyph(byte[] table, int offset, int childOffset, int glyphId) {

@@ -48,18 +48,27 @@ internal sealed partial class PdfTrueTypeFontProgram {
             }
             PdfColorGlyphArt? art = null;
             OfficeTrueTypeFont program = Program!;
-            if (program.TryGetGlyphColorLayers(glyphId, palette, OfficeColor.Black, MaximumColorGlyphPoints, default, out var layers)) {
-                art = new PdfColorGlyphArt(program.UnitsPerEm, layers.Select(layer =>
-                    new PdfColorGlyphLayer(PdfColorGlyphArt.ToPathOperators(layer.Contours), layer.Color, layer.Foreground)).ToArray());
+            if (GetLayerArt(glyphId, palette, flattenGraph: false) is { } layers) {
+                art = layers;
             } else if (program.TryGetBitmapGlyph(glyphId, palette, OfficeColor.Black, out _)) {
                 art = new PdfColorGlyphArt(program.UnitsPerEm, Array.Empty<PdfColorGlyphLayer>(), fill =>
-                    program.TryGetBitmapGlyph(glyphId, palette, fill, out OfficeBitmapGlyphImage? image) ? image : null);
+                    program.TryGetBitmapGlyph(glyphId, palette, fill, out OfficeBitmapGlyphImage? image) ? image : null,
+                    flattened: () => GetLayerArt(glyphId, palette, flattenGraph: true));
             }
             lock (_art) {
                 if (_art.Count >= MaximumCachedColorGlyphs) _art.Clear();
                 _art[key] = art;
             }
             return art;
+        }
+
+        /// <summary>Returns the glyph's COLR artwork as filled layers, or null when it has none.</summary>
+        internal PdfColorGlyphArt? GetLayerArt(int glyphId, string? palette, bool flattenGraph) {
+            OfficeTrueTypeFont program = Program!;
+            return program.TryGetGlyphColorLayers(glyphId, palette, OfficeColor.Black, MaximumColorGlyphPoints, default, out var layers, flattenGraph)
+                ? new PdfColorGlyphArt(program.UnitsPerEm, layers.Select(layer =>
+                    new PdfColorGlyphLayer(PdfColorGlyphArt.ToPathOperators(layer.Contours), layer.Color, layer.Foreground)).ToArray())
+                : null;
         }
 
         internal PdfColorGlyphArt GetOutlineArt(int glyphId) {

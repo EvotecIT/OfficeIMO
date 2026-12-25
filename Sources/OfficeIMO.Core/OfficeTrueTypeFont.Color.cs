@@ -299,13 +299,14 @@ public sealed partial class OfficeTrueTypeFont {
 
     /// <summary>
     /// Returns a glyph's color layers as outlines in font units, y up, with the glyph origin at 0,0.
+    /// With <paramref name="flattenGraph"/>, a COLR v1 paint graph becomes plain layers too, for output that cannot show its drawing.
     /// Layers that use the text color are flagged so a consumer can substitute its own fill; their color carries the paint alpha.
     /// </summary>
     internal bool TryGetGlyphColorLayers(int glyphId, string? palette, OfficeColor foreground, int maximumPointCount,
-        CancellationToken cancellationToken, out List<(List<List<OfficePoint>> Contours, OfficeColor Color, bool Foreground)> layers) {
+        CancellationToken cancellationToken, out List<(List<List<OfficePoint>> Contours, OfficeColor Color, bool Foreground)> layers, bool flattenGraph = false) {
         layers = new List<(List<List<OfficePoint>> Contours, OfficeColor Color, bool Foreground)>();
         if (_colorGlyphs == null || glyphId <= 0 || glyphId >= _numGlyphs
-            || !_colorGlyphs.TryGetLayers(glyphId, palette, foreground, out IReadOnlyList<OfficeColorGlyphLayer> resolved)) return false;
+            || !_colorGlyphs.TryGetLayers(glyphId, palette, foreground, out IReadOnlyList<OfficeColorGlyphLayer> resolved, flattenGraph)) return false;
         int pointCount = 0;
         OfficeTrueTypeVariations.WorkBudget? variationBudget = _variations?.CreateWorkBudget();
         foreach (OfficeColorGlyphLayer layer in resolved) {

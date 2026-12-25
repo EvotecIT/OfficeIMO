@@ -18,7 +18,9 @@ internal readonly struct PdfColorGlyphLayer {
 
 /// <summary>Painted artwork of one glyph in a run that contains color glyphs: COLR layers, a picture or the plain outline.</summary>
 internal sealed class PdfColorGlyphArt {
-    internal PdfColorGlyphArt(int unitsPerEm, IReadOnlyList<PdfColorGlyphLayer> layers, Func<OfficeColor, OfficeBitmapGlyphImage?>? picture = null, bool isPlainOutline = false) {
+    internal PdfColorGlyphArt(int unitsPerEm, IReadOnlyList<PdfColorGlyphLayer> layers, Func<OfficeColor, OfficeBitmapGlyphImage?>? picture = null, bool isPlainOutline = false,
+        Func<PdfColorGlyphArt?>? flattened = null) {
+        Flattened = flattened;
         UnitsPerEm = unitsPerEm; Layers = layers; Picture = picture; IsPlainOutline = isPlainOutline;
     }
 
@@ -28,6 +30,8 @@ internal sealed class PdfColorGlyphArt {
     internal IReadOnlyList<PdfColorGlyphLayer> Layers { get; }
     /// <summary>Returns the PNG or drawing of the glyph for a text color, or null when the art is filled layers.</summary>
     internal Func<OfficeColor, OfficeBitmapGlyphImage?>? Picture { get; }
+    /// <summary>Returns filled layers in place of the picture, for output without a page to hold it, or null for a PNG or SVG glyph.</summary>
+    internal Func<PdfColorGlyphArt?>? Flattened { get; }
 
     internal static string ToPathOperators(List<List<OfficePoint>> contours) {
         var path = new StringBuilder();

@@ -63,7 +63,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         _paletteTypes = paletteTypes;
     }
 
-    internal static OfficeOpenTypeColorGlyphs? TryParse(OfficeOpenTypeReader reader) {
+    internal static OfficeOpenTypeColorGlyphs? TryParse(OfficeOpenTypeReader reader, bool varies) {
         ArgumentNullException.ThrowIfNull(reader);
         try {
             if (!reader.TryGetTable("COLR", out int colr, out int colrLength) || colrLength < 14 ||
@@ -117,7 +117,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             }
             var approximatedGlyphs = new HashSet<int>();
             var graphMap = new Dictionary<int, PaintNode[]>();
-            if (colrVersion == 1) PaintGraph.Flatten(reader, colr, colrEnd, layerMap, graphMap, approximatedGlyphs);
+            if (colrVersion == 1) PaintGraph.Flatten(reader, colr, colrEnd, layerMap, graphMap, approximatedGlyphs, varies);
 
             ushort cpalVersion = reader.ReadUInt16(cpal);
             if (cpalVersion > 1) return null;
@@ -199,8 +199,10 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         int glyphId,
         string? palette,
         OfficeColor foreground,
-        out IReadOnlyList<OfficeColorGlyphLayer> layers) {
+        out IReadOnlyList<OfficeColorGlyphLayer> layers,
+        bool flattenGraph = false) {
         if (!_layers.TryGetValue(glyphId, out LayerRecord[]? records)) {
+            if (flattenGraph) return TryFlattenGraph(glyphId, palette, foreground, out layers);
             layers = Array.Empty<OfficeColorGlyphLayer>();
             return false;
         }

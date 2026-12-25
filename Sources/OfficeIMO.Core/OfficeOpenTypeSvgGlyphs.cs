@@ -15,6 +15,7 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
     private const int MaximumParsedDocuments = 16;
     // Copying an element recurses into its children.
     private const int MaximumNestingDepth = 256;
+    private const int MaximumGradientReferences = 16;
     // The drawing covers this many units around the em square, which keeps artwork that overshoots it.
     private const double Em = 1000D, Margin = 1000D, Extent = Em + 2D * Margin;
     private const double InkProbePixels = 192D;
@@ -180,12 +181,15 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
             _root = root;
             Size = size;
             _viewBox = ReadViewBox(root);
-            ResolvePercentages(root, _viewBox?[2] ?? unitsPerEm, _viewBox?[3] ?? unitsPerEm);
             foreach (XElement element in root.DescendantsAndSelf()) {
                 if (element.Attribute("id")?.Value is string id && !_elements.ContainsKey(id)) _elements.Add(id, element);
                 foreach (XAttribute attribute in element.Attributes()) UsesForeground |= NamesForeground(attribute.Value);
                 if (element.Name.LocalName == "style") UsesForeground |= NamesForeground(element.Value);
             }
+            double width = _viewBox?[2] ?? unitsPerEm, height = _viewBox?[3] ?? unitsPerEm;
+            var gradients = new List<XElement>();
+            ResolvePercentages(root, width, height, gradients);
+            ResolveGradients(gradients, width, height);
         }
 
         /// <summary>The bytes of the document's text.</summary>
@@ -216,33 +220,74 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
 
         // Percentages count from the viewport of the document. The drawing is read through a larger or cropped one,
         // so they become plain lengths first.
-        private static void ResolvePercentages(XElement parent, double width, double height) {
+        private static void ResolvePercentages(XElement parent, double width, double height, List<XElement> gradients) {
             foreach (XElement element in parent.Elements()) {
                 string name = element.Name.LocalName;
+                if (name is "linearGradient" or "radialGradient") {
+                    gradients.Add(element);
+                    continue;
+                }
                 if (!CountsFromItsBox(element, name)) {
                     foreach (XAttribute attribute in element.Attributes()) {
-                        double reference = attribute.Name.LocalName switch {
-                            "x" or "cx" or "dx" or "fx" or "x1" or "x2" or "width" or "rx" => width,
-                            "y" or "cy" or "dy" or "fy" or "y1" or "y2" or "height" or "ry" => height,
-                            "r" or "fr" or "stroke-width" or "stroke-dashoffset" => Math.Sqrt((width * width + height * height) / 2D),
-                            _ => 0D
-                        };
-                        string value = attribute.Value.Trim();
-                        if (reference > 0D && value.EndsWith("%", StringComparison.Ordinal)
-                            && double.TryParse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage))
-                            attribute.Value = Number(percentage * reference / 100D);
+                        double reference = PercentageBase(attribute.Name.LocalName, width, height);
+                        if (reference > 0D) attribute.Value = ResolvePercentage(attribute.Value, reference);
                     }
                 }
                 // These have a viewport of their own, or units that are fractions of the painted shape.
                 if (name is "svg" or "symbol" or "marker" or "pattern"
                     || element.Attributes().Any(attribute => attribute.Name.LocalName is "clipPathUnits" or "maskContentUnits" && attribute.Value == "objectBoundingBox")) continue;
-                ResolvePercentages(element, width, height);
+                ResolvePercentages(element, width, height, gradients);
             }
+        }
+
+        private static double PercentageBase(string attribute, double width, double height) => attribute switch {
+            "x" or "cx" or "dx" or "fx" or "x1" or "x2" or "width" or "rx" => width,
+            "y" or "cy" or "dy" or "fy" or "y1" or "y2" or "height" or "ry" => height,
+            "r" or "fr" or "stroke-width" or "stroke-dashoffset" => Math.Sqrt((width * width + height * height) / 2D),
+            _ => 0D
+        };
+
+        private static string ResolvePercentage(string text, double reference) {
+            string value = text.Trim();
+            return value.EndsWith("%", StringComparison.Ordinal)
+                && double.TryParse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage)
+                ? Number(percentage * reference / 100D) : text;
+        }
+
+        // A gradient in user space takes omitted coordinates from the gradient it refers to, else from percentage defaults.
+        // Both are written out, from the values the font has, before any of them changes.
+        private void ResolveGradients(List<XElement> gradients, double width, double height) {
+            var resolved = new List<(XElement Gradient, string Name, string Value)>();
+            foreach (XElement gradient in gradients) {
+                var chain = new List<XElement>();
+                for (XElement? next = gradient; next != null && chain.Count < MaximumGradientReferences && !chain.Contains(next);) {
+                    chain.Add(next);
+                    string? link = next.Attribute("href")?.Value ?? next.Attribute(XLink + "href")?.Value;
+                    next = link != null && link.Length > 1 && link[0] == '#' && _elements.TryGetValue(link.Substring(1), out XElement? target) ? target : null;
+                }
+                string? Find(string name) => chain.Select(element => element.Attribute(name)?.Value).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+                if (!string.Equals(Find("gradientUnits")?.Trim(), "userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) continue;
+                void Resolve(string name, string fallback) =>
+                    resolved.Add((gradient, name, ResolvePercentage(Find(name) ?? fallback, PercentageBase(name, width, height))));
+                if (gradient.Name.LocalName == "linearGradient") {
+                    Resolve("x1", "0%");
+                    Resolve("y1", "0%");
+                    Resolve("x2", "100%");
+                    Resolve("y2", "0%");
+                } else {
+                    Resolve("cx", "50%");
+                    Resolve("cy", "50%");
+                    Resolve("r", "50%");
+                    Resolve("fx", Find("cx") ?? "50%");
+                    Resolve("fy", Find("cy") ?? "50%");
+                    Resolve("fr", "0%");
+                }
+            }
+            foreach ((XElement gradient, string name, string value) in resolved) gradient.SetAttributeValue(name, value);
         }
 
         private static bool CountsFromItsBox(XElement element, string name) {
             string? units = name switch {
-                "linearGradient" or "radialGradient" => "gradientUnits",
                 "pattern" => "patternUnits",
                 "mask" => "maskUnits",
                 "filter" => "filterUnits",

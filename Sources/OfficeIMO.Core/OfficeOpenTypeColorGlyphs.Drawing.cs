@@ -37,6 +37,42 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         : node.Fill is ColorStop fill ? fill.Resolve(palette, foreground).A == 255
         : Array.TrueForAll(node.Gradient!.Stops, stop => stop.Color.Resolve(palette, foreground).A == 255));
 
+    // Every filled outline of the graph in paint order. A gradient becomes the mean of its stops, and compositing modes,
+    // outer clips and paints that flood the clip box are left out.
+    private bool TryFlattenGraph(int glyphId, string? palette, OfficeColor foreground, out IReadOnlyList<OfficeColorGlyphLayer> layers) {
+        var flat = new List<OfficeColorGlyphLayer>();
+        layers = flat;
+        if (!_graphs.TryGetValue(glyphId, out PaintNode[]? nodes)) return false;
+        OfficeColor[] colors = _palettes[ResolvePaletteIndex(palette)];
+        void Collect(PaintNode[] group) {
+            foreach (PaintNode node in group) {
+                if (node.Source != null) {
+                    Collect(node.Backdrop!);
+                    Collect(node.Source);
+                } else if (node.Clip is PaintClip clip) {
+                    ColorStop[] stops = node.Fill is ColorStop fill ? new[] { fill } : Array.ConvertAll(node.Gradient!.Stops, stop => stop.Color);
+                    flat.Add(new OfficeColorGlyphLayer(clip.GlyphId, Mean(stops, colors, foreground), clip.Transform,
+                        Array.TrueForAll(stops, stop => stop.UsesForeground)));
+                }
+            }
+        }
+        Collect(nodes);
+        return flat.Count > 0;
+    }
+
+    private static OfficeColor Mean(ColorStop[] stops, OfficeColor[] palette, OfficeColor foreground) {
+        double red = 0D, green = 0D, blue = 0D, alpha = 0D;
+        foreach (ColorStop stop in stops) {
+            OfficeColor color = stop.Resolve(palette, foreground);
+            red += color.R * color.A;
+            green += color.G * color.A;
+            blue += color.B * color.A;
+            alpha += color.A;
+        }
+        return alpha <= 0D ? OfficeColor.Transparent : OfficeColor.FromRgba((byte)Math.Round(red / alpha), (byte)Math.Round(green / alpha),
+            (byte)Math.Round(blue / alpha), (byte)Math.Round(alpha / stops.Length));
+    }
+
     /// <summary>Returns the drawing of a paint graph with its box in font units, or null when its extent is unknown.</summary>
     internal OfficeBitmapGlyphImage? CreateDrawing(int glyphId, string? palette, OfficeColor foreground, OfficeGlyphOutlineReader readOutline) {
         if (!_graphs.TryGetValue(glyphId, out PaintNode[]? nodes)) return null;
