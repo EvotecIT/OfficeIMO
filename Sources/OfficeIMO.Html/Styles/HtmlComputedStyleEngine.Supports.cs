@@ -446,11 +446,19 @@ public static partial class HtmlComputedStyleEngine {
             case "place-self":
             case "place-content":
                 return TryExpandAlignmentShorthand(propertyName.ToLowerInvariant(), value, out _);
+            case "inset":
+                return IsInsetSyntax(value);
             case "gap":
+            case "grid-gap":
                 return TryExpandGapShorthand(value, out _);
             case "row-gap":
             case "column-gap":
+            case "grid-row-gap":
+            case "grid-column-gap":
                 return IsGapComponentSyntax(value);
+            case "grid-template":
+            case "grid":
+                return TryExpandGridTemplateShorthand(propertyName.ToLowerInvariant(), value, out _);
             case "grid-template-columns":
             case "grid-template-rows":
             case "grid-template-areas":
