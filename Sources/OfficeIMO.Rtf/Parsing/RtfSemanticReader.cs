@@ -365,6 +365,7 @@ internal static partial class RtfSemanticReader {
         }
 
         private void AppendText(string text, CharacterState state) {
+            text = WithoutControlCharacters(text);
             if (string.IsNullOrEmpty(text)) return;
 
             _readShapePicture = false;

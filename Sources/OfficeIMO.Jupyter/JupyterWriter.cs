@@ -36,7 +36,7 @@ internal static class JupyterWriter {
         IReadOnlyDictionary<string, JsonElement> metadata = cell.Metadata;
         if (legacy && cell.Kind == JupyterCellKind.Code &&
             JupyterJson.Property(cell.Original, "language") is { ValueKind: JsonValueKind.String } sourceLanguage &&
-            !string.IsNullOrWhiteSpace(sourceLanguage.GetString()) &&
+            !string.IsNullOrWhiteSpace(JupyterJson.Text(sourceLanguage)) &&
             (!metadata.TryGetValue("language", out JsonElement currentLanguage) || !JsonElement.DeepEquals(sourceLanguage, currentLanguage))) {
             // Version 4 carries the legacy source language in metadata.
             var normalized = metadata.ToDictionary(static property => property.Key, static property => property.Value, StringComparer.Ordinal);

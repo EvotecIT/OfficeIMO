@@ -171,6 +171,25 @@ public sealed class OfficeConverterDamagedInputTests {
         Assert.Contains(converted.Paragraphs, paragraph => paragraph.Text.Contains("Kept text", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(".docx", "word/document.xml", "<w:p>", "<w:p><w:pPr><w:jc w:val=\"nowhere\"/></w:pPr>")]
+    [InlineData(".docx", "word/document.xml", "<w:body>", "<w:body><w:altChunk r:id=\"missing\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"/>")]
+    public async Task PartsWithoutTheirContentFailTheConversionAsAnInvalidFile(string format, string part, string content, string damaged) {
+        byte[] input = Edit(Author(format), part, xml => xml.Replace(content, damaged, StringComparison.Ordinal));
+
+        await Assert.ThrowsAsync<OfficeInvalidFileException>(() => ConvertToPdfAsync(input, format));
+    }
+
+    [Fact]
+    public void ImagesOfADamagedSlideFailAsAnInvalidFile() {
+        byte[] input = Edit(Author(".pptx"), "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>", "<a:t>&#1;", StringComparison.Ordinal));
+
+        Assert.Throws<OfficeInvalidFileException>(() => {
+            using PowerPointDocument damaged = PowerPointDocument.Load(new MemoryStream(input));
+            damaged.ToImages();
+        });
+    }
+
     private static byte[] Author(string format) {
         switch (format) {
             case ".docx":

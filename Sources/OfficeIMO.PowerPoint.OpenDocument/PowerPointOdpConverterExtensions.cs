@@ -829,7 +829,8 @@ public static partial class PowerPointOdpConverterExtensions {
         if (source.FillColor.HasValue) target.FillColor = source.FillColor.Value;
         if (source.StrokeColor.HasValue) target.StrokeColor = source.StrokeColor.Value;
         if (source.StrokeWidthValue.HasValue) {
-            if (source.StrokeWidthValue.Value.TryToPoints(out double points)) target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(points);
+            // DrawingML allows outlines from 0 through 1584 points.
+            if (source.StrokeWidthValue.Value.TryToPoints(out double points) && points is >= 0D and <= 1584D) target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(points);
             else return 1;
         }
         return 0;

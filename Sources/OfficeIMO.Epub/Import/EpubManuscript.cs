@@ -24,7 +24,8 @@ internal static partial class EpubManuscript {
         string defaultCss = EpubTypography.CreateStylesheet(options.TypographyProfile);
         var source = manuscript.CreateSourceDocumentForConversion();
         string title = options.Title ?? source.Title ?? string.Empty;
-        string language = options.Language ?? source.DocumentElement?.GetAttribute("lang") ?? source.DocumentElement?.GetAttribute("xml:lang") ?? "en";
+        string language = options.Language ?? new[] { source.DocumentElement?.GetAttribute("lang"), source.DocumentElement?.GetAttribute("xml:lang") }
+            .FirstOrDefault(tag => tag != null && EpubLanguageTag.IsWellFormed(tag)) ?? "en";
         var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = title, Language = language, Identifier = options.Identifier, Limits = options.RetentionLimits });
         string? creator = options.Creator ?? source.QuerySelector("meta[name='author']")?.GetAttribute("content");
         if (!string.IsNullOrWhiteSpace(creator)) publication.Creator = creator;

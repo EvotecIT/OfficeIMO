@@ -192,15 +192,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private bool TryResolveLength(string? value, double reference, double fontSize, out double result, double characterAdvance = double.NaN) =>
-        HtmlRenderCssValues.TryLength(
+    private bool TryResolveLength(string? value, double reference, double fontSize, out double result, double characterAdvance = double.NaN) {
+        if (!HtmlRenderCssValues.TryLength(
             value,
             reference,
             fontSize,
             _styleResolver.RootFontSize,
             CssViewportWidth,
             CssViewportHeight,
-            out result, characterAdvance);
+            out result, characterAdvance)) return false;
+        result = HtmlRenderCssValues.LayoutLength(result);
+        return true;
+    }
 
     private void SetActivePageGeometry(HtmlCssPageGeometry geometry) {
         _activePageGeometry = geometry;

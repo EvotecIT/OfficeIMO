@@ -28,6 +28,10 @@ public static class MarkdownPowerPointConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         MarkdownPowerPointExportOptions settings = MarkdownPowerPointExportOptions.CreateEffective(options);
         var findings = new List<OfficeDiagnostic>();
+        // A presentation cannot store control characters; the text around them is kept.
+        string text = document.ToMarkdown(cancellationToken: cancellationToken);
+        string storable = OfficeXmlCharacters.Replace(text);
+        if (!ReferenceEquals(storable, text)) document = MarkdownDocument.Parse(storable, settings.ReaderOptions.Clone(), cancellationToken);
         OfficeMarkupDocument markup = MarkdownPowerPointProjection.Build(document, settings, findings, cancellationToken);
         if (findings.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error))
             throw new OfficeConversionException("The Markdown outline contains invalid presentation markup.",

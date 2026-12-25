@@ -24,7 +24,7 @@ public static partial class WordRtfConverterExtensions {
             destination.Settings.FontFamily = fontName;
         }
 
-        if (source.Settings.DefaultTabWidth is { } tabWidth) {
+        if (source.Settings.DefaultTabWidth is { } tabWidth && tabWidth.ToTwips() is >= 0 and <= short.MaxValue) {
             destination.Settings.DefaultTabStop = tabWidth;
         }
 

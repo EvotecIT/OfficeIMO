@@ -12,8 +12,8 @@ internal static class HtmlCssTableParser {
         if (!TryParseSpacingLength(tokens[0], fontSize, rootFontSize, viewportWidth, viewportHeight, out double parsedHorizontal, characterAdvance)) return false;
         double parsedVertical = parsedHorizontal;
         if (tokens.Count == 2 && !TryParseSpacingLength(tokens[1], fontSize, rootFontSize, viewportWidth, viewportHeight, out parsedVertical, characterAdvance)) return false;
-        horizontal = parsedHorizontal;
-        vertical = parsedVertical;
+        horizontal = HtmlRenderCssValues.LayoutLength(parsedHorizontal);
+        vertical = HtmlRenderCssValues.LayoutLength(parsedVertical);
         return true;
     }
 

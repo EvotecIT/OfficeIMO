@@ -52,8 +52,46 @@ internal static class HtmlDocumentParser {
         // The document keeps its finished tree builder, whose pooled text buffer is as long as the source.
         // The tree holds its own strings, so the buffer can go back to the pool now.
         ((AngleSharp.Html.Construction.IConstructableDocument)document).Builder?.Dispose();
+        RemoveControlCharacters(html, document, cancellationToken);
         return document;
     }
+
+    /// <summary>
+    /// Removes control characters from the text and attribute values. HTML keeps them, but no document format can store them
+    /// and browsers draw nothing for them. Only a source that holds one, or a numeric character reference, is searched.
+    /// </summary>
+    private static void RemoveControlCharacters(string html, INode root, CancellationToken cancellationToken) {
+        if (html.IndexOf("&#", StringComparison.Ordinal) < 0 && !HasControlCharacter(html)) return;
+        var pending = new Stack<INode>();
+        pending.Push(root);
+        while (pending.Count != 0) {
+            cancellationToken.ThrowIfCancellationRequested();
+            INode node = pending.Pop();
+            if (node is ICharacterData text) {
+                if (HasControlCharacter(text.Data)) text.Data = WithoutControlCharacters(text.Data);
+            } else if (node is IElement element) {
+                foreach (IAttr attribute in element.Attributes) {
+                    if (HasControlCharacter(attribute.Value)) attribute.Value = WithoutControlCharacters(attribute.Value);
+                }
+                if (element is IHtmlTemplateElement template) pending.Push(template.Content);
+            }
+            foreach (INode child in node.ChildNodes) pending.Push(child);
+        }
+    }
+
+    private static bool HasControlCharacter(string value) {
+        foreach (char character in value) if (IsRemovedCharacter(character)) return true;
+        return false;
+    }
+
+    private static string WithoutControlCharacters(string value) {
+        var kept = new StringBuilder(value.Length);
+        foreach (char character in value) if (!IsRemovedCharacter(character)) kept.Append(character);
+        return kept.ToString();
+    }
+
+    private static bool IsRemovedCharacter(char value) => value < ' ' ? value is not ('\t' or '\n' or '\r' or '\f')
+        : value >= '\u007F' && (value <= '\u009F' || value >= '\uFFFE');
 
     /// <summary>Parses an HTML fragment using the supplied element and its ancestors as context.</summary>
     public static HtmlFragmentParseResult ParseFragment(string html, IElement contextElement, CancellationToken cancellationToken) {

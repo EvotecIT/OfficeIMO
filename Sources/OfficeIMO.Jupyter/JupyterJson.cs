@@ -10,7 +10,7 @@ internal static class JupyterJson {
 
     internal static string? String(JsonElement owner, string name) {
         JsonElement property = Property(owner, name);
-        return property.ValueKind == JsonValueKind.String ? property.GetString() : null;
+        return property.ValueKind == JsonValueKind.String ? Text(property) : null;
     }
 
     internal static int? Integer(JsonElement owner, string name) {
@@ -43,18 +43,46 @@ internal static class JupyterJson {
         return value.Clone();
     }
 
+    /// <summary>The text of a JSON string. An escaped half of a surrogate pair, which some writers store, becomes U+FFFD.</summary>
+    internal static string Text(JsonElement value) {
+        try {
+            return value.GetString()!;
+        } catch (InvalidOperationException) {
+            using JsonDocument repaired = JsonDocument.Parse(RepairSurrogates(value.GetRawText()));
+            return repaired.RootElement.GetString()!;
+        }
+    }
+
+    private static string RepairSurrogates(string json) {
+        var repaired = new StringBuilder(json);
+        for (int index = 0; index < json.Length; index++) {
+            if (json[index] != '\\') continue;
+            if (Escaped(index) is not { } first) {
+                index++;
+                continue;
+            }
+            bool pair = char.IsHighSurrogate(first) && Escaped(index + 6) is { } second && char.IsLowSurrogate(second);
+            if (!pair && char.IsSurrogate(first)) repaired.Remove(index + 2, 4).Insert(index + 2, "FFFD");
+            index += pair ? 11 : 5;
+        }
+        return repaired.ToString();
+
+        char? Escaped(int start) => start + 6 <= json.Length && json[start] == '\\' && json[start + 1] == 'u'
+            && ushort.TryParse(json.Substring(start + 2, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ushort unit) ? (char)unit : null;
+    }
+
     internal static string ReadText(JsonElement value) => ReadText(value, int.MaxValue, out _);
 
     internal static string ReadText(JsonElement value, int maxChars, out bool truncated) {
         truncated = false;
         if (value.ValueKind == JsonValueKind.String) {
-            return LimitText(value.GetString()!, maxChars, out truncated);
+            return LimitText(Text(value), maxChars, out truncated);
         }
         if (value.ValueKind != JsonValueKind.Array) return string.Empty;
         var text = new StringBuilder(Math.Min(maxChars, 512));
         foreach (JsonElement part in value.EnumerateArray()) {
             if (part.ValueKind != JsonValueKind.String) continue;
-            string fragment = LimitText(part.GetString()!, maxChars - text.Length, out truncated);
+            string fragment = LimitText(Text(part), maxChars - text.Length, out truncated);
             text.Append(fragment);
             if (truncated) break;
         }

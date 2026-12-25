@@ -45,7 +45,8 @@ public static class HtmlRenderResultImageExtensions {
         OfficeImageExportConsumer consumer,
         CancellationToken cancellationToken) {
         var conversion = CreatePdf(result, cancellationToken);
-        var pages = global::OfficeIMO.Pdf.PdfReadDocument.Open(conversion.ToBytes(cancellationToken),
+        var pages = global::OfficeIMO.Pdf.PdfReadDocument.Open(
+            global::OfficeIMO.Pdf.PdfConversionEvidence.RunOutput(conversion, "HTML", () => conversion.ToBytes(cancellationToken)),
             options: null, cancellationToken: cancellationToken);
         IReadOnlyList<int> selection = ResolveSelection(result, options);
         int index = 0;
@@ -57,7 +58,8 @@ public static class HtmlRenderResultImageExtensions {
     internal static async Task ExportImagesCoreAsync(HtmlRenderResult result, OfficeImageExportFormat format,
         HtmlRenderOptions options, OfficeImageExportAsyncConsumer consumer, CancellationToken cancellationToken) {
         var conversion = CreatePdf(result, cancellationToken);
-        var pages = global::OfficeIMO.Pdf.PdfReadDocument.Open(conversion.ToBytes(cancellationToken),
+        var pages = global::OfficeIMO.Pdf.PdfReadDocument.Open(
+            global::OfficeIMO.Pdf.PdfConversionEvidence.RunOutput(conversion, "HTML", () => conversion.ToBytes(cancellationToken)),
             options: null, cancellationToken: cancellationToken);
         IReadOnlyList<int> selection = ResolveSelection(result, options);
         int index = 0;

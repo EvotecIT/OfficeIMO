@@ -60,7 +60,8 @@ internal static partial class PdfConversionEvidence {
         }
     }
 
-    internal static PdfSaveResult RunOutput(PdfDocumentConversionResult conversion, string source, Func<PdfSaveResult> save) {
+    /// <summary>Runs a step that lays out or writes the PDF. A failure becomes a conversion failure with the findings so far.</summary>
+    internal static T RunOutput<T>(PdfDocumentConversionResult conversion, string source, Func<T> save) {
         try { return save(); }
         catch (Exception error) when (error is not OperationCanceledException and not OfficeConversionException and not OutOfMemoryException and not StackOverflowException) {
             throw OutputFailure(conversion, source, error);

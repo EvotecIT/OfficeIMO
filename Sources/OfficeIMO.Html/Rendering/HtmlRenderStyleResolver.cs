@@ -914,6 +914,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         return element.TagName.ToLowerInvariant();
     }
 
+    /// <summary>The largest font size in CSS pixels, as browsers limit it.</summary>
+    private const double MaximumFontSize = 10_000D;
+
     internal double ResolveFontSize(string value, double parentFontSize, double rootFontSize) {
         if (string.IsNullOrWhiteSpace(value)) return parentFontSize;
         string normalized = value.Trim().ToLowerInvariant();
@@ -924,7 +927,8 @@ internal sealed partial class HtmlRenderStyleResolver {
 
         return TryResolveLength(normalized, parentFontSize, parentFontSize, rootFontSize, out double size, out bool calculated) &&
             !double.IsNaN(size) && !double.IsInfinity(size) && (size >= 0D || calculated)
-            ? Math.Max(0D, size)
+            // A size that rounds to nothing in the output formats is no size.
+            ? size < 0.001D ? 0D : Math.Min(MaximumFontSize, size)
             : parentFontSize;
     }
 
