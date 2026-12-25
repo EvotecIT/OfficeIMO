@@ -622,6 +622,19 @@ public sealed class EmailContactConversionTests {
     }
 
     [Fact]
+    public void APictureForANewCardThatExceedsTheOutputLimitIsNotRead() {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Body.Text = new string('x', 400000);
+        source.Attachments[0].Content = null;
+        source.Attachments[0].ContentSource = new UnreadableSource();
+        source.Attachments[0].Length = 1 << 20;
+
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => source.ToBytes(new EmailSaveOptions { MaxOutputBytes = 1200000 }));
+
+        Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
+    }
+
+    [Fact]
     public void AnalysisNamesOtherDataOfThePictureWithoutReadingThePicture() {
         EmailDocument source = ContactWithPhoto("image/png");
         source.Attachments[0].Content = null;

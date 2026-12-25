@@ -228,6 +228,21 @@ public sealed class ZimbraStoreReaderTests {
     }
 
     [Fact]
+    public void CalendarWithinTheMessageLimitIsReadWhenItsFoldedFormIsLonger() {
+        const string end = "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        string calendar = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nDESCRIPTION:";
+        calendar += new string('x', 4024 - calendar.Length - end.Length) + end;
+        byte[] bytes = new ZimbraExportBuilder().Member("Calendar/all.ics", Encoding.ASCII.GetBytes(calendar)).ToTgz();
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxMessageBytes = 4096 });
+        EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+
+        Assert.Equal(new DateTimeOffset(2026, 1, 5, 9, 0, 0, TimeSpan.Zero), document.Appointment?.Start);
+        Assert.Equal("Call", document.Subject);
+        Assert.Empty(session.Diagnostics);
+    }
+
+    [Fact]
     public void DescribedSeriesKeepsExcludedDaysAndReportsWhatItLeavesOut() {
         static string Series(string name, string rules, Dictionary<string, object> dates) => ZimbraExportBuilder.Encode(new Dictionary<string, object> {
             ["u"] = name, ["nc"] = 1, ["inv0"] = new Dictionary<string, object> {
