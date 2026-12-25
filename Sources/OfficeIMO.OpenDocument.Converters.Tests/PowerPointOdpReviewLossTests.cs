@@ -15,7 +15,7 @@ public sealed class PowerPointOdpReviewLossTests {
 
         OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
 
-        OdpTextBox text = Assert.Single(Assert.Single(result.Value.Slides).Shapes.OfType<OdpTextBox>());
+        OdpTextBox text = Assert.Single(Assert.Single(result.Value.Slides).Shapes.OfType<OdpTextBox>(), box => box.Paragraphs.Count > 0 && box.Paragraphs[0].Text.StartsWith("InWrappedShape"));
         Assert.Equal("InWrappedShape\nInSharedPart(InNumerator)/(InDenominator)", string.Concat(text.Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "equations" && mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -80,20 +80,6 @@ public sealed class PowerPointOdpReviewLossTests {
         OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "notes-master" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-    }
-
-    [Fact]
-    public void EditableReviewCommentsRemainStrictConversionLoss() {
-        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
-            new PowerPointCreateOptions());
-        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
-        slide.AddClassicComment("Please revise", new PowerPointCommentAuthor("Reviewer"));
-
-        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-comments" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
-            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

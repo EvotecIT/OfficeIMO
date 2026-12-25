@@ -1,0 +1,102 @@
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenDocument.Converters.Tests;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenDocument;
+using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
+using P = DocumentFormat.OpenXml.Presentation;
+
+namespace OfficeIMO.Tests;
+
+public sealed class PowerPointOdpTextTests {
+    private static readonly XNamespace Draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
+    private static readonly XNamespace Svg = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0";
+    private static readonly XNamespace Presentation = "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0";
+
+    [Fact]
+    public void GroupsDiagramsChartsAndCommentsKeepTheirText() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTextBox first = slide.AddTextBox("Grouped", Box(10, 10)), second = slide.AddTextBox("Pair", Box(150, 10));
+        PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] { first, second }, "Team");
+        group.AltText = "Two boxes";
+        group.Left = OfficeLength.Points(110);
+        slide.GroupShapes(new PowerPointShape[] { slide.AddTextBox("Secret", Box(10, 60)), slide.AddTextBox("Hidden", Box(150, 60)) }).Hidden = true;
+        slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build" });
+        PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Sales", new[] { 1D, 2D }) }));
+        chart.AltText = "Sales by region";
+        slide.AddClassicComment("Check\nthis", new PowerPointCommentAuthor("Ann"));
+        slide.AddComment("Agreed?", new PowerPointCommentAuthor("Ben")).AddReply(new PowerPointCommentAuthor("Ann"), "Yes");
+
+        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
+        OdpDocument target = OdpDocument.Load(new MemoryStream(result.Value.ToBytes()));
+        XElement page = target.Package.GetXml("content.xml").Descendants(Draw + "page").Single();
+        XElement team = page.Elements(Draw + "g").Single(element => ((string?)element.Attribute(Draw + "name"))!.StartsWith("Team", StringComparison.Ordinal));
+        Assert.Equal("Two boxes", (string?)team.Element(Svg + "desc"));
+        Assert.Equal(new[] { "Grouped", "Pair" }, team.Elements(Draw + "frame").Select(frame => frame.Value));
+        Assert.Equal("110pt", (string?)team.Elements(Draw + "frame").First().Attribute(Svg + "x"));
+        Assert.Equal(new[] { "Secret", "Hidden" }, page.Descendants(Draw + "frame")
+            .Where(frame => (string?)frame.Attribute(Presentation + "visibility") == "hidden").Select(frame => frame.Value));
+        Assert.Contains("Plan", page.Value);
+        Assert.Contains("Build", page.Value);
+        Assert.Equal("Sales by region\nSales\nNorth\nSouth", Assert.Single(page.Elements(Draw + "frame").Elements(Svg + "desc")).Value);
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature is "shapes" or "source-comments");
+
+        // Comments and descriptions come back too.
+        using PowerPointDocument back = target.ToPowerPoint();
+        Assert.Equal(new[] { ("Ann", "Check\nthis"), ("Ben", "Agreed?"), ("Ann", "Yes") },
+            back.Slides[0].ClassicComments.Select(comment => (comment.Author.Name, comment.Text)));
+        Assert.Contains(back.Slides[0].Images, image => image.AltText?.Contains("North") == true);
+    }
+
+    [Fact]
+    public void TablesAndTextBoxesKeepTheirSizesAndTextPlacementInBothDirections() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(300), Height = OfficeLength.Points(100) });
+        table.Columns[0].Width = OfficeLength.Points(200);
+        table.Columns[1].Width = OfficeLength.Points(100);
+        table.Rows[1].Height = OfficeLength.Points(70);
+        PowerPointTextBox box = slide.AddTextBox("Centered", Box(20, 200));
+        box.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
+        box.TextMarginLeft = OfficeLength.Points(12);
+
+        OdpDocument odp = source.ToOdp();
+        Assert.Equal(OdfTextAreaVerticalAlignment.Middle, odp.Slides[0].Shapes.OfType<OdpTextBox>().Single().TextVerticalAlignment);
+        using PowerPointDocument target = odp.ToPowerPoint();
+        PowerPointTable copy = target.Slides[0].Tables.Single();
+        Assert.Equal(new[] { 200D, 100D }, copy.Columns.Select(column => column.Width!.Value.ToPoints()));
+        Assert.Equal(70D, copy.Rows[1].Height!.Value.ToPoints());
+        PowerPointTextBox copiedBox = target.Slides[0].TextBoxes.Single();
+        Assert.Equal(OfficeTextVerticalAlignment.Center, copiedBox.TextVerticalAlignment);
+        Assert.Equal(12D, copiedBox.TextMarginLeft!.Value.ToPoints());
+    }
+
+    [Fact]
+    public void LayoutTextAndPlaceholderPositionsAreKept() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.TitleOnly).AddTitle("Results");
+        using var fixture = new PowerPointPptxFixture(source);
+        SlidePart part = fixture.Package.PresentationPart!.SlideParts.First();
+        P.Shape title = part.Slide!.Descendants<P.Shape>().Single(shape => shape.InnerText == "Results");
+        title.ShapeProperties!.RemoveAllChildren<A.Transform2D>();
+        P.ShapeTree layout = part.SlideLayoutPart!.SlideLayout!.CommonSlideData!.ShapeTree!;
+        layout.Append(new P.Shape(
+            new P.NonVisualShapeProperties(new P.NonVisualDrawingProperties { Id = 900U, Name = "Stamp" },
+                new P.NonVisualShapeDrawingProperties(), new P.ApplicationNonVisualDrawingProperties()),
+            new P.ShapeProperties(new A.Transform2D(new A.Offset { X = 127000L, Y = 254000L }, new A.Extents { Cx = 1270000L, Cy = 254000L }),
+                new A.PresetGeometry { Preset = A.ShapeTypeValues.Rectangle }),
+            new P.TextBody(new A.BodyProperties(), new A.Paragraph(new A.Run(new A.Text("Confidential"))))));
+
+        using PowerPointDocument loaded = fixture.Load();
+        OdpTextBox[] boxes = loaded.ToOdp().Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
+        Assert.Equal("10pt", (string?)Assert.Single(boxes, box => box.Element.Value == "Confidential").Element.Attribute(Svg + "x"));
+        Assert.True(Assert.Single(boxes, box => box.Element.Value == "Results").Bounds.Width > OfficeLength.Points(100));
+    }
+
+    private static OfficeRect Box(double left, double top) => new(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(120), OfficeLength.Points(30));
+}

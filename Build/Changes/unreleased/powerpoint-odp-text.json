@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.PowerPoint.OpenDocument"
+  ],
+  "description": "PowerPoint presentations keep more of their content when converted to ODP: groups, SmartArt, charts as pictures with their words, comments and replies, alternative text, and text of the master and layout. Titles and other placeholders that take their position from the layout are placed correctly instead of in the corner of the slide."
+}
