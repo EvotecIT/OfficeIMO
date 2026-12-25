@@ -619,6 +619,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordToMarkdown_KeepsThePictureOfAnInlinePictureControl() {
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            using var doc = WordDocument.Create();
+            doc.AddParagraph("Logo: ").AddPictureControl(imagePath, tag: "Logo");
+
+            Assert.Matches(@"Logo:\s*!\[[^\]]*\]\(data:image/png;base64,", doc.ToMarkdown().ToMarkdown());
+        }
+
+        [Fact]
         public void WordToMarkdown_PreservesPictureControlSharingContainerWithEquation() {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using var source = WordDocument.Create();
