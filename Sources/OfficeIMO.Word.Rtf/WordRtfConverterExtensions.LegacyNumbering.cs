@@ -11,6 +11,7 @@ public static partial class WordRtfConverterExtensions {
         private readonly OfficeXmlNode _numbering;
         private readonly Dictionary<RtfParagraph, int> _bindings = new Dictionary<RtfParagraph, int>();
         private readonly Dictionary<RtfParagraph, string> _fallback = new Dictionary<RtfParagraph, string>();
+        private readonly Dictionary<RtfParagraph, string> _markers = new Dictionary<RtfParagraph, string>();
         private readonly HashSet<RtfNote> _visitedNotes = new HashSet<RtfNote>();
         private int _abstractId;
         private int _instanceId;
@@ -43,6 +44,10 @@ public static partial class WordRtfConverterExtensions {
 
         internal int? GetNumberId(RtfParagraph paragraph) => _bindings.TryGetValue(paragraph, out int id) ? id : (int?)null;
 
+        /// <summary>The marker of a list paragraph written where Word cannot number it, unless <see cref="AppendFallback"/> writes it.</summary>
+        internal string? GetMarkerText(RtfParagraph paragraph) => _fallback.ContainsKey(paragraph) ? null
+            : _markers.TryGetValue(paragraph, out string? text) ? text : paragraph.ListText?.ToPlainText();
+
         internal void AppendFallback(WordParagraph destination, RtfParagraph paragraph) {
             if (_fallback.TryGetValue(paragraph, out string? text)) destination.AddText(text);
         }
@@ -53,7 +58,7 @@ public static partial class WordRtfConverterExtensions {
                 else if (block is RtfTable table) {
                     foreach (RtfTableRow row in table.Rows)
                         foreach (RtfTableCell cell in row.Cells) VisitBlocks(cell.Blocks, numbering, sequence);
-                }
+                } else if (block is RtfShape shape) VisitParagraphs(shape.TextBoxParagraphs, new RtfListNumbering(_source), new Sequence());
             }
         }
 
@@ -66,6 +71,7 @@ public static partial class WordRtfConverterExtensions {
             RtfParagraph effective = _source.GetParagraphFormatting(paragraph);
             if (effective.ListId.HasValue || !effective.LegacyNumbering.HasAnyValue) {
                 sequence.Signature = null;
+                if (marker != null && paragraph.ListText == null) _markers[paragraph] = marker.Text + marker.Separator;
             } else if (marker == null || !TryCreateLevel(effective, marker, out OfficeXmlNode level) ||
                 (paragraph.ListText != null && paragraph.ListText.ToPlainText() != marker.Text + marker.Separator)) {
                 _fallback[paragraph] = paragraph.ListText?.ToPlainText() ?? (marker == null ? string.Empty : marker.Text + marker.Separator);
@@ -98,16 +104,18 @@ public static partial class WordRtfConverterExtensions {
                 }
                 sequence.LastValue = marker.Value;
                 _bindings.Add(paragraph, sequence.InstanceId);
+                _markers.Add(paragraph, marker.Text + marker.Separator);
             }
-            VisitInlineNotes(paragraph.Inlines);
+            VisitInlineStories(paragraph.Inlines);
         }
 
-        private void VisitInlineNotes(IEnumerable<IRtfInline> inlines) {
+        private void VisitInlineStories(IEnumerable<IRtfInline> inlines) {
             foreach (IRtfInline inline in inlines) {
                 RtfNote? note = inline is RtfRun run ? run.Note : inline is RtfGeneratedText generated ? generated.Note : null;
                 if (note != null && _visitedNotes.Add(note))
                     VisitParagraphs(note.Paragraphs, new RtfListNumbering(_source), new Sequence());
-                if (inline is RtfField field) VisitInlineNotes(field.Result.Inlines);
+                if (inline is RtfField field) VisitInlineStories(field.Result.Inlines);
+                if (inline is RtfShape shape) VisitParagraphs(shape.TextBoxParagraphs, new RtfListNumbering(_source), new Sequence());
             }
         }
 

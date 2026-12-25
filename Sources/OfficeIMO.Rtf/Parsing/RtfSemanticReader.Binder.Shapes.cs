@@ -161,6 +161,12 @@ internal static partial class RtfSemanticReader {
                     switch (node) {
                         case RtfControlWord control when control.Name is "shptxt" or "dptxbxtext":
                             break;
+                        case RtfGroup { Destination: "pn" } numbering:
+                            ReadLegacyNumbering(numbering, childState);
+                            break;
+                        case RtfGroup { Destination: "listtext" } marker:
+                            ReadListText(marker, childState, depth + 1);
+                            break;
                         case RtfGroup childGroup:
                             WalkGroup(childGroup, childState.Clone(), depth + 1, allowDestinationSkip: true);
                             break;

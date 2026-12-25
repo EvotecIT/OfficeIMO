@@ -45,6 +45,12 @@ internal static partial class RtfSemanticReader {
                         break;
                     case RtfGroup childGroup when kind == RtfNoteKind.Annotation && IsAnnotationMetadataDestination(childGroup.Destination):
                         break;
+                    case RtfGroup { Destination: "pn" } numbering:
+                        ReadLegacyNumbering(numbering, childState);
+                        break;
+                    case RtfGroup { Destination: "listtext" } marker:
+                        ReadListText(marker, childState, depth + 1);
+                        break;
                     case RtfGroup childGroup:
                         WalkGroup(childGroup, childState.Clone(), depth + 1, allowDestinationSkip: true);
                         break;

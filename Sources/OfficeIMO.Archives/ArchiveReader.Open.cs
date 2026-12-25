@@ -197,7 +197,7 @@ public sealed partial class ArchiveReader {
             DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead,
             DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead,
             DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead,
-            OpenPkgAsPackage = requested.OpenPkgAsPackage, OpenDebAsPackage = requested.OpenDebAsPackage
+            OpenPackagesAsInstalledFiles = requested.OpenPackagesAsInstalledFiles
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
         return limits;

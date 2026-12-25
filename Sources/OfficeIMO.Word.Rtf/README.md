@@ -44,7 +44,7 @@ Each result contains the normalized RTF document, the workflow-specific result, 
 
 ## Fidelity boundary
 
-Common paragraphs, rich runs, tables, nested tables, images, notes, headers/footers, sections, styles, numbering, links, bookmarks, revisions, and comments map through the bridge. RTF headers, footers and notes hold paragraphs only, so the cells of a table there become paragraphs and the report says so. Unsupported Word elements and unsupported RTF objects/shapes are reported as omissions. Use `ThrowIfLoss()` when those omissions must stop the workflow.
+Common paragraphs, rich runs, tables, nested tables, images, notes, headers/footers, sections, styles, numbering, links, bookmarks, revisions, and comments map through the bridge. RTF headers, footers and notes hold paragraphs only, so the cells of a table there become paragraphs and the report says so. RTF shapes with text, older drawing text boxes, the shapes of a group and WordArt become Word text boxes with their size, position, wrapping and fill. Inside notes and comments, where Word allows no text box, their text becomes lines. Equations keep their text on one line, and a legacy dropdown becomes the text of its chosen entry. Unsupported Word elements, RTF objects and shapes without text are reported as omissions. Use `ThrowIfLoss()` when those omissions must stop the workflow.
 
 Ordinary uncropped inline RTF pictures in headers and footers retain the legacy VML picture carrier when written to Word. The carrier preserves their exact-line overhang through saving, reopening and subsequent PDF conversion. The destination's modern compatibility mode is unchanged. Body, note, cell, text-box and cropped-picture paths retain their existing DrawingML mapping.
 

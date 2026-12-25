@@ -191,7 +191,8 @@ public sealed partial class PdfReadPage {
                     }
 
                     contour.GetSegment(segmentIndex, closeForFill: true, out OfficePoint start, out OfficePoint end);
-                    if (PointOnSegment(point, start, end)) {
+                    double cross = Cross(start, end, point);
+                    if (!(Math.Abs(cross) > VisualGeometryEpsilon) && WithinSegmentBounds(point, start, end)) {
                         return false;
                     }
 
@@ -202,7 +203,6 @@ public sealed partial class PdfReadPage {
                         evenOddInside = !evenOddInside;
                     }
 
-                    double cross = Cross(start, end, point);
                     if (start.Y <= point.Y) {
                         if (end.Y > point.Y && cross > VisualGeometryEpsilon) {
                             winding++;
@@ -260,12 +260,16 @@ public sealed partial class PdfReadPage {
 
             double normalX = -deltaY / length * distance;
             double normalY = deltaX / length * distance;
-            double[] fractions = { 0.25D, 0.5D, 0.75D };
-            for (int i = 0; i < fractions.Length; i++) {
-                double x = start.X + (deltaX * fractions[i]);
-                double y = start.Y + (deltaY * fractions[i]);
-                if (AllContainStrict(paths, new OfficePoint(x + normalX, y + normalY), budget) ||
-                    AllContainStrict(paths, new OfficePoint(x - normalX, y - normalY), budget)) {
+            for (int quarter = 1; quarter <= 3; quarter++) {
+                double fraction = quarter * 0.25D;
+                double x = start.X + (deltaX * fraction);
+                double y = start.Y + (deltaY * fraction);
+                // On a short segment the sample can still count as lying on the segment itself. Its own path then
+                // rejects it, so the other segments need no scan.
+                var above = new OfficePoint(x + normalX, y + normalY);
+                var below = new OfficePoint(x - normalX, y - normalY);
+                if ((!PointOnSegment(above, start, end) && AllContainStrict(paths, above, budget)) ||
+                    (!PointOnSegment(below, start, end) && AllContainStrict(paths, below, budget))) {
                     return true;
                 }
                 if (budget.Exceeded) {
