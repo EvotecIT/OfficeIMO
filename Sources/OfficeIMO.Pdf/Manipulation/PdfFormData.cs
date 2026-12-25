@@ -7,7 +7,8 @@ internal static class PdfFormData {
         Guard.NotNull(pdf, nameof(pdf)); PdfReadDocument document = PdfReadDocument.Open(pdf, options); var fields = new List<PdfFormDataField>();
         var exported = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (PdfFormField field in document.FormFields) {
-            if (field.IsNoExport || string.IsNullOrEmpty(field.Name)) continue;
+            // Exporting an unreadable value as empty would clear the field on import.
+            if (field.IsNoExport || field.HasUnreadableValue || string.IsNullOrEmpty(field.Name)) continue;
             IReadOnlyList<string> values = ResolveExportValues(field);
             // An export value from the field's options is text; only the state itself is a name.
             bool isButtonState = field.IsButtonField && string.Equals(values[0], field.Value, StringComparison.Ordinal);

@@ -37,7 +37,8 @@ public class PdfTextSearchSourceTests {
 
     [Fact]
     public void RichTextStreamsAreSearchedAndVerificationReportsThoseTooLargeToRead() {
-        const string rich = "<body><p>Secret</p></body>";
+        // The XML is UTF-8 without a byte order mark, as rich text usually is.
+        string rich = PdfEncoding.Latin1GetString(System.Text.Encoding.UTF8.GetBytes("<body><p>Secret café</p></body>"));
         byte[] pdf = PdfEncoding.Latin1GetBytes($"""
             %PDF-1.7
             1 0 obj
@@ -69,7 +70,7 @@ public class PdfTextSearchSourceTests {
             %%EOF
             """);
         var options = new PdfRedactionVerificationOptions { CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false, CheckManagedRendering = false };
-        options.RemovedTextMarkers.Add("Secret");
+        options.RemovedTextMarkers.Add("Secret café");
 
         Assert.Equal(new[] { "RemovedAnnotationMarker", "RemovedFormFieldMarker" }, PdfRedactionVerification.Verify(pdf, options).Issues.Select(static issue => issue.Feature));
         var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 10 } };
@@ -81,6 +82,16 @@ public class PdfTextSearchSourceTests {
         IReadOnlyList<PdfTextMatch> matches = document.TextEditor.Find("Secret", new PdfTextSearchOptions { Sources = All });
         Assert.Equal(PdfTextSearchSources.AnnotationText, matches[0].Source);
         Assert.Equal(new[] { "Rich", "Long" }, matches.Skip(1).Select(static match => match.FormField!.Name));
+        Assert.Equal(PdfTextSearchSources.AnnotationText, document.TextEditor.Find("café", new PdfTextSearchOptions { Sources = All })[0].Source);
+
+        // A value that can't be read is left out of an export, not reported as empty.
+        Assert.Equal(new[] { "Rich", "Long" }, document.Forms.ExportData().Fields.Select(static field => field.Name));
+        using PdfDocument unreadable = PdfDocument.Load(pdf, limited);
+        Assert.Equal("Rich", Assert.Single(unreadable.Forms.ExportData().Fields).Name);
+
+        // The two fields read 64 bytes together, which counts toward the limit for the whole document.
+        using PdfDocument small = PdfDocument.Load(pdf, new PdfLoadOptions { Limits = new PdfReadLimits { MaxTotalDecodedStreamBytes = 40 } });
+        Assert.Throws<OfficeLimitExceededException>(() => small.TextEditor.Find("Secret", new PdfTextSearchOptions { Sources = PdfTextSearchSources.FormFieldValues }));
     }
 
     [Fact]

@@ -246,7 +246,7 @@ public sealed class PdfDocumentForms {
         _document.Adopt(FlattenWithReadOptions(fieldNames, options, _document.ReadOptions));
     }
 
-    /// <summary>Exports readable field values as a typed data set.</summary>
+    /// <summary>Exports readable field values as a typed data set. A field whose stored value can't be read is left out.</summary>
     public PdfFormDataSet ExportData() => PdfFormData.Export(_document.GetBytesForOperation(), _document.ReadOptions);
 
     /// <summary>Exports readable field values as XFDF.</summary>

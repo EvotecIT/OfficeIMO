@@ -34,13 +34,13 @@ internal static partial class PdfRedactionVerification {
 
         IReadOnlyCollection<string> annotationTexts = Array.Empty<string>(), fieldTexts = Array.Empty<string>();
         if (options.RemovedTextMarkers.Count > 0) {
-            var oversized = new List<PdfStream>();
-            annotationTexts = PdfDocumentDataText.GetStoredAnnotationTexts(readDocument, oversized, options.CancellationToken);
-            fieldTexts = PdfDocumentDataText.GetStoredFieldTexts(readDocument, oversized, options.CancellationToken);
+            var textStreams = new PdfTextStreamReader(readDocument.Objects, new PdfDecodedStreamBudget(readDocument.ReadOptions.Limits));
+            annotationTexts = PdfDocumentDataText.GetStoredAnnotationTexts(readDocument, textStreams, options.CancellationToken);
+            fieldTexts = PdfDocumentDataText.GetStoredFieldTexts(readDocument, textStreams, options.CancellationToken);
             // The stream scan skips some streams, so this is reported even when the scan runs.
-            if (oversized.Count > 0) {
+            if (textStreams.OversizedCount > 0) {
                 issues.Add(new PdfRedactionVerificationIssue("UninspectedText", string.Empty,
-                    oversized.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " text stream(s) of annotations or form fields exceed the decoded stream limit and could not be checked."));
+                    textStreams.OversizedCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " text stream(s) of annotations or form fields exceed the decoded stream limit and could not be checked."));
             }
         }
         StringComparison markerComparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;

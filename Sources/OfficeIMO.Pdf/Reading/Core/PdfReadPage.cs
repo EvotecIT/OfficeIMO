@@ -619,7 +619,7 @@ public sealed partial class PdfReadPage {
         EnsureAnnotationBudget(annotations);
 
         var result = new List<PdfAnnotation>();
-        var textStreams = new PdfTextStreamReader(_objects, _limits);
+        var textStreams = new PdfTextStreamReader(_objects, new PdfDecodedStreamBudget(_limits));
         foreach (var item in annotations.Items) {
             cancellationToken.ThrowIfCancellationRequested();
             int? objectNumber = item is PdfReference reference ? reference.ObjectNumber : null;
@@ -2405,8 +2405,7 @@ public sealed partial class PdfReadPage {
         effectiveTextAlign = null;
         PdfObject? richContentsObject = annotation.Items.TryGetValue("RC", out PdfObject? richContentsEntry) ? ResolveObject(richContentsEntry) : null;
         if (richContentsObject is PdfStream richContentsStream) {
-            richContents = textStreams.Read(richContentsStream, cancellationToken);
-            richContentsPlainText = textStreams.ReadPlainText(richContentsStream, cancellationToken);
+            (richContents, richContentsPlainText) = textStreams.ReadRich(richContentsStream, cancellationToken);
         } else {
             TryGetString(richContentsObject, out richContents);
             richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
