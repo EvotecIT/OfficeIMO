@@ -22,4 +22,23 @@ public sealed class DrawingSvgPatternOriginsTests {
             Assert.Equal(0, raster.GetPixel(17, 28).A);
         }
     }
+
+    [Theory]
+    [InlineData("<rect x='900' y='900' width='40' height='40' fill='url(#p)'/>")]
+    [InlineData("<path d='M900,920H940' stroke='url(#p)' stroke-width='40'/>")]
+    public void FinePatternFillsASmallShapeInALargeDrawing(string shape) {
+        // Repeating this tile over the whole drawing would exceed the tile limit.
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'><defs><pattern id='p' patternUnits='userSpaceOnUse' width='4' height='4'><rect width='2' height='4' fill='red'/><rect x='2' width='2' height='4' fill='blue'/></pattern></defs>" + shape + "</svg>";
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        var raster = OfficeDrawingRasterRenderer.Render(drawing!);
+        foreach (int x in new[] { 900, 936 }) {
+            foreach (int y in new[] { 901, 938 }) {
+                Assert.Equal(OfficeColor.Red, raster.GetPixel(x, y));
+                Assert.Equal(OfficeColor.Blue, raster.GetPixel(x + 2, y));
+            }
+        }
+        Assert.Equal(0, raster.GetPixel(897, 920).A);
+        Assert.Equal(0, raster.GetPixel(942, 920).A);
+    }
 }
