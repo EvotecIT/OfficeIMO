@@ -72,7 +72,7 @@ internal static partial class PdfWriter {
             }
             if (!OfficeIccColorProfile.TryCreate(metadata.Icc, out sourceProfile) ||
                 sourceProfile == null ||
-                sourceProfile.ComponentCount != 3) {
+                sourceProfile.ComponentCount is not (1 or 3)) {
                 unsupportedReason = "The raster image carries an embedded ICC profile that cannot be normalized to sRGB.";
                 return false;
             }
@@ -98,7 +98,7 @@ internal static partial class PdfWriter {
         int stencilRowLength = (raster.Width + 7) / 8;
         byte[]? stencil = null;
         OfficeIccRenderingIntent intent = transform?.RenderingIntent ?? OfficeIccRenderingIntent.RelativeColorimetric;
-        var sourceComponents = sourceProfile == null ? null : new double[3];
+        var sourceComponents = sourceProfile == null ? null : new double[sourceProfile.ComponentCount];
         bool hasTransparency = false;
 
         for (int row = 0; row < raster.Height; row++) {
@@ -116,8 +116,11 @@ internal static partial class PdfWriter {
                 OfficeColor color;
                 if (sourceProfile != null) {
                     sourceComponents![0] = pixels[source] / 255D;
-                    sourceComponents[1] = pixels[source + 1] / 255D;
-                    sourceComponents[2] = pixels[source + 2] / 255D;
+                    // A decoded gray image has equal components, so a gray profile reads the first one.
+                    if (sourceComponents.Length == 3) {
+                        sourceComponents[1] = pixels[source + 1] / 255D;
+                        sourceComponents[2] = pixels[source + 2] / 255D;
+                    }
                     if (!sourceProfile.TryConvert(sourceComponents, intent, out color)) {
                         unsupportedReason = "The raster image ICC profile could not normalize a source pixel to sRGB.";
                         return false;

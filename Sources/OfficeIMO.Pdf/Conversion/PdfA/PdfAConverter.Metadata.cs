@@ -122,14 +122,9 @@ internal sealed partial class PdfAConverter {
             AddViolation(PdfAConversionRefusalReason.VerificationFailed, "catalog metadata", "The converted file has no uncompressed XMP metadata.", catalog);
             return;
         }
-        string xml = Encoding.UTF8.GetString(stream.Data);
-        string part = "<pdfaid:part>" + _part.ToString(CultureInfo.InvariantCulture) + "</pdfaid:part>";
-        string? conformanceValue = _conformance;
-        bool conformanceMatches = conformanceValue is null
-            ? !xml.Contains("<pdfaid:conformance>")
-            : xml.Contains("<pdfaid:conformance>" + conformanceValue + "</pdfaid:conformance>");
-        bool revisionMatches = _part != 4 || xml.Contains("<pdfaid:rev>2020</pdfaid:rev>");
-        if (xml.IndexOf(part, StringComparison.Ordinal) < 0 || !conformanceMatches || !revisionMatches) {
+        string? Identification(string name) => PdfReadDocument.ReadPdfAIdentificationText(stream.Data, name, _cancellationToken);
+        if (Identification("part") != _part.ToString(CultureInfo.InvariantCulture) || Identification("conformance") != _conformance ||
+            _part == 4 && Identification("rev") != "2020") {
             AddViolation(PdfAConversionRefusalReason.VerificationFailed, "catalog metadata", "The converted XMP metadata does not identify the requested PDF/A profile.", catalog);
         }
     }

@@ -94,6 +94,13 @@ internal sealed partial class PdfAConverter {
         PdfDictionary? state = properties is null ? null : ResolveDictionary(properties.Items.TryGetValue("D", out PdfObject? value) ? value : null);
         bool hides = state is not null && (GetName(state, "BaseState") is "OFF" or "Unchanged" ||
             Resolve(state.Items.TryGetValue("OFF", out PdfObject? off) ? off : null) is PdfArray { Items.Count: > 0 });
+        // Usage applications can hide a layer on screen or in print although the configuration shows it.
+        foreach (PdfPageOptionalContentVisibility.DocumentState shown in new[] {
+            PdfPageOptionalContentVisibility.CreateDocumentState(catalog, _objects, PdfReadLimits.DefaultMaxContentNestingDepth, _cancellationToken),
+            PdfPageOptionalContentVisibility.CreatePrintDocumentState(catalog, _objects, PdfReadLimits.DefaultMaxContentNestingDepth, _cancellationToken)
+        }) {
+            hides |= shown.HiddenObjectNumbers.Count > 0 || shown.UnsupportedGroupNumbers.Count > 0 || shown.HasUnsupportedViewUsageApplications;
+        }
         // A membership can hide content while its layers are shown.
         bool conditional = _objects.Values.Any(entry => entry.Value is PdfDictionary membership && GetName(membership, "Type") == "OCMD" &&
             (membership.Items.ContainsKey("VE") || GetName(membership, "P") is "AnyOff" or "AllOff"));
@@ -117,6 +124,14 @@ internal sealed partial class PdfAConverter {
         PdfStringObj text => text.RawBytes.Length > 65535,
         PdfArray array => array.Items.Count > MaximumArrayItems,
         PdfDictionary dictionary => dictionary.Items.Count > MaximumDictionaryEntries,
+        PdfStream stream => stream.Dictionary.Items.Count > MaximumDictionaryEntries,
+        _ => false
+    };
+
+    private static bool HasLargeReal(object operand) => operand switch {
+        double number => IsLargeReal(number),
+        double[] numbers => Array.Exists(numbers, IsLargeReal),
+        List<object> items => items.Exists(HasLargeReal),
         _ => false
     };
 
@@ -210,10 +225,12 @@ internal sealed partial class PdfAConverter {
         private static int Read32(byte[] data, int at) => data[at] << 24 | data[at + 1] << 16 | data[at + 2] << 8 | data[at + 3];
     }
 
-    /// <summary>PDF/A-1 allows a symbolic TrueType program one character map. Viewers use the Windows symbol one, so the others can go.</summary>
+    /// <summary>
+    /// PDF/A-1 allows a symbolic TrueType program one character map. Viewers use the Windows symbol one, so the others can go.
+    /// The font gets a program of its own, because a nonsymbolic font can share the original and select glyphs by its other maps.
+    /// </summary>
     private void KeepSymbolCharacterMap(PdfDictionary descriptor, byte[] data, string location) {
-        PdfObject reference = descriptor.Items["FontFile2"];
-        if (Resolve(reference) is not PdfStream program) return;
+        if (Resolve(descriptor.Items["FontFile2"]) is not PdfStream program) return;
         for (int table = 0, tables = data[4] << 8 | data[5]; table < tables; table++) {
             int record = 12 + table * 16;
             if (record + 16 > data.Length) break;
@@ -229,8 +246,10 @@ internal sealed partial class PdfAConverter {
                 Buffer.BlockCopy(data, at, patched, offset + 4, 8);
                 patched[offset + 2] = 0;
                 patched[offset + 3] = 1;
-                program.Dictionary.Items.Remove("DecodeParms");
-                ReplaceStreamData(program, ObjectNumberOf(reference), PdfFlateEncoder.Compress(patched, _cancellationToken), new PdfName("FlateDecode"));
+                var dictionary = new PdfDictionary();
+                dictionary.Items["Length1"] = new PdfNumber(patched.Length);
+                dictionary.Items["Filter"] = new PdfName("FlateDecode");
+                descriptor.Items["FontFile2"] = AddObject(new PdfStream(dictionary, PdfFlateEncoder.Compress(patched, _cancellationToken)));
                 return;
             }
         }

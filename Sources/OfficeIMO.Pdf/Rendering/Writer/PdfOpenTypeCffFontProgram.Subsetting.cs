@@ -42,7 +42,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         PdfCffCharStringSubset? charStringSubset = null;
         if (allowCidKeyedCff && _tables.TryGetValue("CFF ", out TableRecord cffTable)) {
             byte[] cff = CopyTableData(cffTable);
-            PdfCffCharStringSubset? cidSubset = PdfCffCidSubsetter.TryCreate(cff, usedGlyphIds, GlyphCount);
+            PdfCffCharStringSubset? cidSubset = PdfCffCidSubsetter.TryCreate(cff, usedGlyphIds, GlyphCount, allowAllGlyphs: requireBareCff);
             if (cidSubset != null && (requireBareCff || cidSubset.Data.Length < cff.Length)) {
                 string[] sourceTables = _tables.Keys.OrderBy(tag => tag, StringComparer.Ordinal).ToArray();
                 string[] droppedTables = sourceTables.Where(tag => !string.Equals(tag, "CFF ", StringComparison.Ordinal)).ToArray();

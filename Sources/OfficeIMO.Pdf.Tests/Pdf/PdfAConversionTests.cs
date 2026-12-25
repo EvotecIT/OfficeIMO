@@ -101,13 +101,14 @@ public class PdfAConversionTests {
     [InlineData("/ca 0.5", "/ON [5 0 R]", "graphics state GS1")]
     [InlineData("/BM /Multiply", "/ON [5 0 R]", "graphics state GS1")]
     [InlineData("/ca 1", "/OFF [5 0 R]", "catalog")]
+    [InlineData("/ca 1", "/ON [5 0 R] /AS [<< /Event /View /Category [/View] /OCGs [5 0 R] >>]", "catalog")]
     public void ConvertToPdfA_WritesPdfA1OnlyWhenThePageNeedsNoTransparencyOrHiddenLayer(string state, string layers, string? refusedAt) {
         byte[] source = RawPdf.Build(
             content: "/OC /L1 BDC /GS1 gs 1 0 0 rg 20 20 80 80 re f EMC\n",
             resources: "/ExtGState << /GS1 << /Type /ExtGState " + state + " >> >> /Properties << /L1 5 0 R >>",
             pageEntries: "/Group << /S /Transparency /CS /DeviceRGB >>",
             catalogEntries: "/OCProperties << /OCGs [5 0 R] /D << " + layers + " >> >>",
-            extraObjects: new[] { "<< /Type /OCG /Name (Layer) >>" });
+            extraObjects: new[] { "<< /Type /OCG /Name (Layer) /Usage << /View << /ViewState /OFF >> >> >>" });
 
         PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
 

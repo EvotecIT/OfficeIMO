@@ -65,7 +65,17 @@ public sealed class PdfDeclaredComplianceClaimsTests {
         Assert.Equal("PDF/A-1b", claim.Declaration);
         Assert.Equal(PdfComplianceProfile.PdfA1B, claim.Profile);
         Assert.True(claim.IsRecognized);
-        Assert.NotEqual(PdfDeclaredComplianceClaimStatus.UnsupportedProfile, claim.Status);
+        Assert.Equal(PdfDeclaredComplianceClaimStatus.MissingExternalValidation, claim.Status);
+    }
+
+    [Fact]
+    public void DeclaredClaims_KeepAnUnsupportedPartUnrecognized() {
+        const string xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\" pdfaid:part=\"5\" pdfaid:conformance=\"B\"/></rdf:RDF></x:xmpmeta>";
+
+        PdfDeclaredComplianceClaim claim = Assert.Single(PdfDocument.Load(BuildPdfWithXmp(xmp)).AssessDeclaredComplianceClaims().Claims);
+
+        Assert.False(claim.IsRecognized);
+        Assert.Equal(PdfDeclaredComplianceClaimStatus.UnsupportedProfile, claim.Status);
     }
 
     [Fact]

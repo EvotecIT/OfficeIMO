@@ -86,7 +86,6 @@ internal sealed partial class PdfAConverter {
             return true;
         }
 
-        if (_part == 1) CheckAnnotationOpacity(annotation, described);
         if (subtype == "Popup" && _part != 1) {
             if (annotation.Items.ContainsKey("F") && ((flags & PrintFlag) == 0 || (flags & (InvisibleFlag | HiddenFlag | NoViewFlag | ToggleNoViewFlag)) != 0) &&
                 Change(PdfAConversionChangeKind.AnnotationFlagsUpdated, described, "Removed pop-up window flags that PDF/A does not allow; the pop-up still opens from its parent.", annotation)) {
@@ -105,6 +104,7 @@ internal sealed partial class PdfAConverter {
             }
         }
 
+        if (_part == 1) CheckAnnotationOpacity(annotation, described);
         ProcessAdditionalActions(annotation, described, subtype == "Widget" ? "widget" : "annotation", restrictTriggers: subtype != "Widget");
         if (subtype == "Widget" && annotation.Items.ContainsKey("A")) {
             if (Change(PdfAConversionChangeKind.ActionRemoved, described,
@@ -228,7 +228,7 @@ internal sealed partial class PdfAConverter {
                 string state = GetName(annotation, "AS") ?? GetInheritedValueName(annotation) ?? "Off";
                 if (!_verifyOnly && GetName(annotation, "AS") is null) annotation.Items["AS"] = new PdfName(state);
                 var states = new PdfDictionary();
-                states.Items[state] = AddObject(stream);
+                states.Items[state] = _verifyOnly ? stream : AddObject(stream);
                 normal = states;
                 return true;
             }

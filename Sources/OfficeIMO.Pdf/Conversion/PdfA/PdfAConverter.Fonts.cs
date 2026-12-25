@@ -274,7 +274,7 @@ internal sealed partial class PdfAConverter {
                     "; every drawn glyph has the advance width the page already positions it by.", font, OfficeConversionLossKind.Approximation)) {
                 // PDF/A-1 allows no Differences on TrueType fonts, so such a font selects its glyphs by code instead.
                 if (_part == 1 && glyphs.Keys.Any(code => !string.Equals(glyphNames[code], winAnsiNames[code], StringComparison.Ordinal))) {
-                    WriteSymbolicSubstitute(font, descriptor, plainName, program, glyphNames, new SortedDictionary<int, int>(glyphs), dingbats: false);
+                    WriteSymbolicSubstitute(font, descriptor, plainName, program, glyphNames, new SortedDictionary<int, int>(glyphs), dingbats: null, standard ? standardFont : null);
                 } else {
                     WriteSubstitute(font, descriptor, plainName, program, glyphNames, glyphs, standard ? standardFont : null);
                 }
@@ -354,17 +354,18 @@ internal sealed partial class PdfAConverter {
             int last = glyphs.Keys.Max();
             var widths = new PdfArray();
             for (int code = first; code <= last; code++) {
-                double width = 0D;
-                if (glyphs.TryGetValue(code, out int glyph)) {
-                    int unicode = ResourceResolver.TryDecodeStandardGlyphName(glyphNames[code]!, out string? text) && text is { Length: > 0 } ? char.ConvertToUtf32(text, 0) : 0;
-                    width = ExpectedWidth(font, null, code, unicode, standardFont) ?? program.GetExactGlyphWidth1000(glyph);
-                }
+                double width = glyphs.TryGetValue(code, out int glyph) ? SubstituteWidth(font, code, glyphNames[code]!, standardFont, program, glyph) : 0D;
                 widths.Items.Add(new PdfNumber(OfficeRounding.Round(width, 3)));
             }
             font.Items["FirstChar"] = new PdfNumber(first);
             font.Items["LastChar"] = new PdfNumber(last);
             font.Items["Widths"] = widths;
         }
+    }
+
+    private double SubstituteWidth(PdfDictionary font, int code, string glyphName, PdfStandardFont? standardFont, PdfTrueTypeFontProgram program, int glyph) {
+        int unicode = ResourceResolver.TryDecodeStandardGlyphName(glyphName, out string? text) && text is { Length: > 0 } ? char.ConvertToUtf32(text, 0) : 0;
+        return ExpectedWidth(font, null, code, unicode, standardFont) ?? program.GetExactGlyphWidth1000(glyph);
     }
 
     /// <summary>Returns the width a viewer positions the glyph by: the Widths entry, or the standard font metrics.</summary>
