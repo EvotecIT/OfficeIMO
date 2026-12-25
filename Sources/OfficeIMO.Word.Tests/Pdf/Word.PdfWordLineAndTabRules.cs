@@ -263,6 +263,21 @@ public partial class Word {
         Assert.All(letters.Zip(runs, (together, apart) => apart.StartBaseLine.X - together.StartBaseLine.X), shift => Assert.InRange(shift, -1D, 1D));
     }
 
+    // A page break inside a list item leaves the number where it is; the text after it keeps the item's indent.
+    [Fact]
+    public void SaveAsPdf_ListItemKeepsItsIndentsAcrossAPageBreak() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Before</w:t><w:br w:type=\"page\"/><w:t>After</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:br w:type=\"page\"/><w:t>Later</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double Left(int page, string text) => pdf.GetPage(page).GetWords().First(word => word.Text.StartsWith(text, StringComparison.Ordinal)).Letters[0].StartBaseLine.X;
+        Assert.Equal(72D + 18D, Left(1, "1"), 1);
+        Assert.Equal(72D + 36D, Left(1, "Before"), 1);
+        Assert.Equal(72D + 36D, Left(2, "After"), 1);
+        Assert.Equal(72D + 18D, Left(3, "2"), 1);
+        Assert.Equal(72D + 36D, Left(3, "Later"), 1);
+    }
+
     // The text of a box or a nested content control is drawn in its own font also when nothing else in the document uses it.
     [Theory]
     [InlineData("<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"box\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:50pt;margin-top:20pt;width:200pt;height:40pt\"><v:textbox><w:txbxContent>{0}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>")]

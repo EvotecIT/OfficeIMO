@@ -37,6 +37,13 @@ public static partial class WordPdfConverterExtensions {
         if (source.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
         bool continues = false;
+        // The parts are copies the numbering does not know. The first one takes the list item's own indents.
+        double? listIndent = WordDocumentTraversal.GetListInfo(paragraph) is { } list
+            ? ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), list).Left : null;
+        var listParts = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+        if (listIndent.HasValue && before != null) listParts[before.Node()] = source;
+        else if (listIndent.HasValue && after != null) listParts[after.Node()] = source;
+        using IDisposable listScope = WordDocumentTraversal.UseListParagraphAliases(paragraph._document, listParts);
         while (true) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (before != null) {
@@ -114,10 +121,15 @@ public static partial class WordPdfConverterExtensions {
             if (continuationSpacing.Exists) continuationSpacing.SetAttribute(WordXml.W, "beforeAutospacing", "0");
             OfficeXmlNode indentation = properties.WChild("ind");
             if (indentation.IsNone) indentation = properties.InsertOrdered(properties.CreateElement(WordXml.W, "ind"), WPPrView.Order);
-            indentation.SetAttribute(WordXml.W, "firstLine", "0");
-            indentation.SetAttribute(WordXml.W, "firstLineChars", null);
-            indentation.SetAttribute(WordXml.W, "hanging", null);
-            indentation.SetAttribute(WordXml.W, "hangingChars", null);
+            // The number of a list item that starts with the break stands in its usual place on the next page.
+            if (marker is not { Marker.Length: > 0 }) {
+                indentation.SetAttribute(WordXml.W, "firstLine", "0");
+                indentation.SetAttribute(WordXml.W, "firstLineChars", null);
+                indentation.SetAttribute(WordXml.W, "hanging", null);
+                indentation.SetAttribute(WordXml.W, "hangingChars", null);
+            }
+            if (listIndent.HasValue && after.IndentStart == null)
+                after.IndentStart = global::OfficeIMO.OfficeLength.Points(listIndent.Value);
             if (!TrySplitNativeParagraphAtVisibleFlowBreak(after, out breakType, out before, out WordParagraph? remaining)) {
                 RenderNativeParagraph(pdf, after, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
                     options, headingDestinations, nativeDefaults, nativeFontMap, nextParagraph);
