@@ -242,16 +242,17 @@ internal static partial class WordRunFormatting {
         return ApplyWordThemeTransforms(resolvedColor.Value, tint, shade).ToRgbHex();
     }
 
+    // Word darkens and lightens a theme colour through its HSL lightness, as Excel does, and keeps the hue and saturation.
     internal static OfficeColor ApplyWordThemeTransforms(OfficeColor color, string? tint, string? shade) {
         OfficeColor transformed = color;
         if (TryParseHexByte(shade, out int shadeValue)) {
             double amount = Math.Max(0D, Math.Min(255D, shadeValue)) / 255D;
-            transformed = OfficeColorTransforms.Shade(transformed, amount);
+            transformed = OfficeColorTransforms.SpreadsheetTint(transformed, amount - 1D);
         }
 
         if (TryParseHexByte(tint, out int tintValue)) {
             double inputRatio = Math.Max(0D, Math.Min(255D, tintValue)) / 255D;
-            transformed = OfficeColorTransforms.Tint(transformed, inputRatio);
+            transformed = OfficeColorTransforms.SpreadsheetTint(transformed, 1D - inputRatio);
         }
 
         return transformed;

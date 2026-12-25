@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4845,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Darker and lighter theme colours in Word files, such as the default heading colour, now match Word in HTML, PDF and image exports. They were mixed with black or white, which shifted them slightly."
+}
