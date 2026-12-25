@@ -317,9 +317,7 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode cell = paragraph.Parent.IsW("tc") && PreviousContent(paragraph) is { } before && (before.IsNone || before.IsW("tcPr")) ? paragraph.Parent : default;
                 bool first = properties.WChild("pPrChange").Exists || cell.Parent.WChild("trPr").WChild("trPrChange").Exists;
                 bool last = properties.WChild("rPr").Elements().Any(change => IsContentRevision(change) || change.IsW("rPrChange"));
-                // Spaces at the end of a line take no place in it, but a change of them still marks the line.
-                last |= paragraph.DescendantElements().LastOrDefault(run => run.IsW("r") && run.Ancestor(WordXml.W, "p") == paragraph && (run.WChild("t").Exists || run.WChild("delText").Exists)) is { Exists: true } trailing &&
-                    !PaintsText(document, trailing) && IsInRevision(trailing);
+                last |= MarkRevisedLineEndSpaces(document, paragraph);
                 if (!first && !last) {
                     _hasRevisions |= IsInRevisedRow(paragraph) || paragraph.DescendantElements().Any(change => change.IsW("rPrChange"));
                     return;
@@ -331,11 +329,37 @@ namespace OfficeIMO.Word.Pdf {
                 bool markLine = runs.Count == 0 || last && EndsWithLineBreak(document, paragraph);
                 if (markLine) _revisedMarks.Add(paragraph);
                 if (runs.Count == 0) return;
-                if (first) _revisedLines[runs[0]] = RevisedLine + BalloonStartSuffix;
-                if (last && !markLine) {
-                    _revisedLines.TryGetValue(runs[runs.Count - 1], out string? existing);
-                    _revisedLines[runs[runs.Count - 1]] = (existing == null ? string.Empty : existing + ",") + RevisedLine + BalloonEndSuffix;
+                if (first) MarkRevisedLine(runs[0], BalloonStartSuffix);
+                if (last && !markLine) MarkRevisedLine(runs[runs.Count - 1], BalloonEndSuffix);
+            }
+
+            private void MarkRevisedLine(OfficeXmlNode run, string suffix) =>
+                _revisedLines[run] = (_revisedLines.TryGetValue(run, out string? existing) ? existing + "," : string.Empty) + RevisedLine + suffix;
+
+            // Spaces at the end of a line and hidden text take no place in it, but a change of them still marks the line: at
+            // its last text, at the break that ends a line without text, or, as the result tells, with the last line.
+            private bool MarkRevisedLineEndSpaces(WordDocument document, OfficeXmlNode paragraph) {
+                bool changed = false;
+                OfficeXmlNode text = default;
+                foreach (OfficeXmlNode run in paragraph.DescendantElements().Where(run => run.IsW("r") && run.Ancestor(WordXml.W, "p") == paragraph)) {
+                    if (!HasNativeFieldVisibleRunContent(run)) continue;
+                    bool hidden = IsNativeHiddenRunContent(document, run), paints = PaintsText(document, run) || PaintsInlinePicture(document, run);
+                    foreach (OfficeXmlNode child in run.Elements()) {
+                        if (hidden && !child.IsW("t") && !child.IsW("delText")) continue;
+                        if (child.IsW("br") || child.IsW("cr")) {
+                            if (changed) MarkRevisedLine(text.Exists ? text : run, text.Exists ? BalloonEndSuffix : BalloonStartSuffix);
+                            changed = false;
+                            text = default;
+                        } else if ((child.IsW("t") || child.IsW("delText")) && (hidden || string.IsNullOrWhiteSpace(child.InnerText))) {
+                            changed |= child.InnerText.Length > 0 && IsInRevision(run);
+                        } else if (paints && !child.IsW("rPr") && !child.IsW("lastRenderedPageBreak")) {
+                            // The layout keeps the change of a space before a word.
+                            if (child.IsW("t") || child.IsW("delText")) changed = false;
+                            text = run;
+                        }
+                    }
                 }
+                return changed;
             }
 
             // Spaces and tabs behind the last line break leave its line empty.

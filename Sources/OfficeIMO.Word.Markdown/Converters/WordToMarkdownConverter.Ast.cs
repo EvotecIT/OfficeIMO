@@ -183,7 +183,7 @@ namespace OfficeIMO.Word.Markdown {
             if (!IsListItem(listInfo)) {
                 // Markdown has no markerless list syntax. Keep nested content under its
                 // visible parent instead of inventing a bullet or detaching the subtree.
-                int parentDepth = Math.Min(listInfo.Level, listStack.Count);
+                int parentDepth = Math.Min(renderLevel, listStack.Count);
                 if (listStack.Count > parentDepth) {
                     listStack.RemoveRange(parentDepth, listStack.Count - parentDepth);
                 }
@@ -466,12 +466,8 @@ namespace OfficeIMO.Word.Markdown {
                     : WordDocumentTraversal.GetListInfo(paragraph);
                 if (listInfo != null && !IsHeading(paragraph)) {
                     markerlessAncestorLevels.RemoveAll(level => level >= listInfo.Value.Level);
-                    int renderLevel = listInfo.Value.Level;
-                    if (!IsListItem(listInfo.Value)) {
-                        markerlessAncestorLevels.Add(listInfo.Value.Level);
-                    } else if (markerlessAncestorLevels.Count > 0) {
-                        renderLevel = Math.Max(0, renderLevel - markerlessAncestorLevels.Count);
-                    }
+                    int renderLevel = Math.Max(0, listInfo.Value.Level - markerlessAncestorLevels.Count);
+                    if (!IsListItem(listInfo.Value)) markerlessAncestorLevels.Add(listInfo.Value.Level);
                     AddListParagraph(addRootBlock, listStack, paragraph, listInfo.Value, options, listIndices, hasCheckbox, checkboxChecked, trimBoundaryWhitespace, renderLevel);
                     return;
                 }

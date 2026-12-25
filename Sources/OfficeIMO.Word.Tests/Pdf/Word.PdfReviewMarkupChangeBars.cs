@@ -95,6 +95,34 @@ public partial class Word {
         Assert.Equal(changed.Split(' '), lines.Where(line => bars.Any(bar => line.Value > bar.Bottom && line.Value < bar.Top)).Select(line => line.Key));
     }
 
+    // A changed space (+) or changed hidden text (h) at the end of a line marks that line, and not the one behind the line break (/).
+    [Theory]
+    [InlineData("a+/", false, "0")]
+    [InlineData("a/+", false, "1")]
+    [InlineData("a+/", true, "0 1")]
+    [InlineData("a+/a", false, "0")]
+    [InlineData("a/+/", false, "1")]
+    [InlineData("ah/a", false, "0")]
+    public void SaveAsPdf_ChangeBarOfASpaceStandsBesideItsOwnLine(string content, bool mark, string changed) {
+        const string inserted = "<w:ins w:id=\"5\" " + ReviewMarkupRevision;
+        string spacing = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/><w:rPr>" + (mark ? inserted + "/>" : "") + "</w:rPr></w:pPr>";
+        string runs = string.Concat(content.Select(part => part switch {
+            '+' => inserted + ">" + BalloonRun(" ") + "</w:ins>",
+            'h' => inserted + ">" + BalloonRun("Hidden", "<w:vanish/>") + "</w:ins>",
+            '/' => "<w:r><w:br/></w:r>",
+            _ => BalloonRun("Text")
+        }));
+        using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(spacing.Replace(inserted + "/>", ""), BalloonRun("Before")) +
+            BalloonParagraph(spacing, runs) + BalloonParagraph(BalloonRun("Next")));
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        double before = BalloonBaseline(pdf, "Before");
+        int lines = content.Count(part => part == '/') + 1;
+        double pitch = (before - BalloonBaseline(pdf, "Next")) / (lines + 1);
+        List<PdfRectangle> bars = ChangeBars(pdf.GetPage(1));
+        Assert.Equal(changed, string.Join(" ", Enumerable.Range(0, lines).Where(line => before - pitch * (line + 1) is var y && bars.Any(bar => y > bar.Bottom && y < bar.Top))));
+    }
+
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 2)]
