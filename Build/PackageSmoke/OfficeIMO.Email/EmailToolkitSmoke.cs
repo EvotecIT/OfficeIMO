@@ -13,7 +13,7 @@ internal static class EmailToolkitSmoke {
                 "Message-ID: <source@example.test>\r\nSubject: Toolkit smoke\r\n" +
                 "Content-Type: text/html; charset=utf-8\r\n\r\n" +
                 "<p>Searchable toolkit body</p><script>blocked()</script>"));
-            EmailIndexTextResult index = EmailIndexText.Create(message);
+            EmailIndexTextResult index = message.CreateIndexText();
             Require(index.SelectedText.Contains("Searchable toolkit body", StringComparison.Ordinal), "HTML index text");
             Require(!index.SelectedText.Contains("blocked()", StringComparison.Ordinal), "active-content exclusion");
 

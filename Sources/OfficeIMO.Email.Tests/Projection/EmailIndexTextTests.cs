@@ -33,7 +33,7 @@ public sealed class EmailIndexTextTests {
         source.Body.Text = new string('&', 100);
         var policy = OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
         policy.Limits.MaxInputCharacters = 1;
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailBodyProjection.Create(source, new EmailBodyProjectionOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ProjectBody(new EmailBodyProjectionOptions {
             MaxBodySourceCharacters = 3, HtmlOptions = policy
         }));
     }
@@ -42,12 +42,12 @@ public sealed class EmailIndexTextTests {
     public void PlainTextRegionsRetainQuotesAndSignatureUntilExplicitlyExcluded() {
         var source = EmailDocument.Create();
         source.Body.Text = "Hello\r\n> Previous reply\r\n-- \r\nAlex";
-        var full = EmailIndexText.Create(source);
+        var full = source.CreateIndexText();
         Assert.Equal("Hello\n> Previous reply\n-- \nAlex\n", full.FullText);
         Assert.Equal(full.FullText, full.SelectedText);
         Assert.Contains(full.Regions, region => region.Kind == EmailIndexRegionKind.Quoted && region.Reason == "plain-quote-prefix");
         Assert.Contains(full.Regions, region => region.Kind == EmailIndexRegionKind.Signature && region.Reason == "plain-signature-separator");
-        var selected = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
+        var selected = source.CreateIndexText(new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
         Assert.Equal(full.FullText, selected.FullText);
         Assert.Equal("Hello\n", selected.SelectedText);
         Assert.Equal("Hello\r\n> Previous reply\r\n-- \r\nAlex", source.Body.Text);
@@ -59,7 +59,7 @@ public sealed class EmailIndexTextTests {
         var source = EmailDocument.Create();
         source.Body.Html = "<p>Hello <b>world</b> &amp; friends</p><div class='gmail_quote'>Old <b>reply</b></div>" +
             "<div class='gmail_signature'>Alex</div><script>secret-script</script><style>secret-style</style>";
-        var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
+        var result = source.CreateIndexText(new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
         Assert.Equal("Hello world & friends\nOld reply\nAlex\n", result.FullText);
         Assert.Equal("Hello world & friends\n", result.SelectedText);
         Assert.Contains(result.Regions, region => region.Reason == "gmail_quote");
@@ -74,7 +74,7 @@ public sealed class EmailIndexTextTests {
     public void ClippingPreservesScalarBoundariesAndRegionOffsets(int maximum, string expected) {
         var source = EmailDocument.Create();
         source.Body.Text = "abc\ud83d\ude00def";
-        var result = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxTextCharacters = maximum });
+        var result = source.CreateIndexText(new EmailIndexTextOptions { MaxTextCharacters = maximum });
         Assert.True(result.Truncated);
         Assert.Equal(expected, result.FullText);
         Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_INDEX_TEXT_TRUNCATED");
@@ -86,10 +86,10 @@ public sealed class EmailIndexTextTests {
         var source = EmailDocument.Create();
         source.Body.Text = "plain";
         source.Body.Html = "<p>HTML alternative</p>";
-        Assert.Equal("plain\n", EmailIndexText.Create(source).FullText);
-        Assert.Equal("HTML alternative\n", EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false }).FullText);
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceCharsacters = 4 }));
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false, MaxSourceCharsacters = 8 }));
+        Assert.Equal("plain\n", source.CreateIndexText().FullText);
+        Assert.Equal("HTML alternative\n", source.CreateIndexText(new EmailIndexTextOptions { PreferPlainText = false }).FullText);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.CreateIndexText(new EmailIndexTextOptions { MaxSourceCharacters = 4 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.CreateIndexText(new EmailIndexTextOptions { PreferPlainText = false, MaxSourceCharacters = 8 }));
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class EmailIndexTextTests {
         var source = EmailDocument.Create();
         source.Body.Html = "<blockquote>Old <span class='moz-signature'>Signature</span></blockquote><p>New</p><img src='cid:logo'>";
         source.AddAttachment(new EmailAttachment { ContentId = "logo", IsInline = true, ContentSource = new ForbiddenSource() });
-        var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeQuotes = true });
+        var result = source.CreateIndexText(new EmailIndexTextOptions { ExcludeQuotes = true });
         Assert.Equal("New\n", result.SelectedText);
         Assert.DoesNotContain(result.Regions, value => value.Kind == EmailIndexRegionKind.Signature);
         VerifyCoverage(result);
@@ -107,7 +107,7 @@ public sealed class EmailIndexTextTests {
     public void ExcludedInlineSignatureDoesNotJoinAdjacentIndexWords() {
         var source = EmailDocument.Create();
         source.Body.Html = "<p>Before<span class='gmail_signature'>Private signature</span>After</p>";
-        var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeSignatures = true });
+        var result = source.CreateIndexText(new EmailIndexTextOptions { ExcludeSignatures = true });
         Assert.Equal("Before\nAfter\n", result.SelectedText);
         Assert.Equal("BeforePrivate signatureAfter\n", result.FullText);
         VerifyCoverage(result);

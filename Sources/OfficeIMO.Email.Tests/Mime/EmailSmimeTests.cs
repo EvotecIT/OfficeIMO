@@ -339,7 +339,7 @@ public sealed class EmailSmimeTests {
         Assert.Throws<OfficeLimitExceededException>(() => source.Security.Sign(
             signer,
             OfficeSecurityProvider.Default,
-            writerOptions: new EmailSaveOptions { MaxOutputBytes = 100 }));
+            saveOptions: new EmailSaveOptions { MaxOutputBytes = 100 }));
     }
 
     [Fact]

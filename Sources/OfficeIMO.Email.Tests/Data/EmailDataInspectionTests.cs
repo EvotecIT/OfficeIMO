@@ -104,7 +104,7 @@ public sealed class EmailDataInspectionTests {
             Assert.Equal("InspectionUnavailable", unavailable.HtmlInspectionStatus);
             Assert.Equal("EMAIL_HTML_INSPECTION_UNAVAILABLE", unavailable.HtmlDiagnosticCode);
             Assert.True(unavailable.Metadata.MessageInspected);
-            var projected = EmailBodyProjection.Create(opened.Email, new EmailBodyProjectionOptions { IncludeResources = false });
+            var projected = opened.Email.ProjectBody(new EmailBodyProjectionOptions { IncludeResources = false });
             Assert.DoesNotContain("onclick", projected.Html); Assert.DoesNotContain("<script", projected.Html); Assert.DoesNotContain("http-equiv", projected.Html);
         } finally { File.Delete(path); }
     }

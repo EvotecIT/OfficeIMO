@@ -338,9 +338,9 @@ public sealed class EmailLenientReadingTests {
         Assert.Equal(location, Location(draft.Diagnostics));
         Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi", new EmailHtmlCompositionOptions {
             Composition = new EmailCompositionOptions { QuoteOriginal = false } }).Diagnostics));
-        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document).BodyDiagnosticCodes);
+        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy().BodyDiagnosticCodes);
         if (kind == "html") {
-            Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document,
+            Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy(
                 cleanupSelection: new OfficeIMO.ContentSafety.OfficeContentCleanupSelection(Array.Empty<string>())).BodyDiagnosticCodes);
         }
 

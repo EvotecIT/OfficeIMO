@@ -66,7 +66,7 @@ public sealed class EmailShareCopyTests {
         var selection = new OfficeIMO.ContentSafety.OfficeContentCleanupSelection(inspection.Findings
             .Where(finding => finding.Kind == OfficeIMO.ContentSafety.OfficeContentConcealmentKind.HiddenByProperty).Select(finding => finding.Id));
         Assert.NotEmpty(selection.FindingIds);
-        var result = EmailHtmlShareCopy.Create(source, cleanupSelection: selection);
+        var result = source.CreateHtmlShareCopy(cleanupSelection: selection);
         Assert.Contains("Public", result.Copy.Document.Body.Text);
         Assert.DoesNotContain("Concealed private text", result.Copy.Document.Body.Text);
         Assert.True(result.RemovedConcealedFindingCount > 0);
@@ -158,7 +158,7 @@ public sealed class EmailShareCopyTests {
         var source = EmailDocument.Create().Subject("Private subject");
         source.Body.Html = "<p>Public text</p><blockquote>Private history</blockquote><script>hidden-script</script>";
         var options = new EmailShareCopyOptions { ReplacementSubject = "Shared" };
-        var result = EmailHtmlShareCopy.Create(source, options, new EmailIndexTextOptions { ExcludeQuotes = true });
+        var result = source.CreateHtmlShareCopy(options, new EmailIndexTextOptions { ExcludeQuotes = true });
         Assert.Equal("Public text\n", result.Copy.Document.Body.Text);
         Assert.Null(result.Copy.Document.Body.Html);
         Assert.Equal(EmailBodySourceKind.Html, result.BodySourceKind);
