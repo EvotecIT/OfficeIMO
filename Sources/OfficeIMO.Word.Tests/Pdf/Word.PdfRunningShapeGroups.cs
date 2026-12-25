@@ -10,12 +10,14 @@ public partial class Word {
     private const string RunningGroupNamespaces = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
         "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"";
 
-    // Text of a header goes on below a shape group that wraps it, and a group shares its paragraph with separate boxes.
-    [Fact]
-    public void SaveAsPdf_HeaderTextClearsAWrappingShapeGroup() {
+    // Text of a header goes on below a shape or a shape group that wraps it, and a group shares its paragraph with separate boxes.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_HeaderTextClearsAWrappingShape(bool group) {
         using WordDocument document = WordDocument.Create();
         document.PageSetup.Header.AddParagraph("HEADING").Edit(p => p.PrependChild(new W.Run(
-            RunningGroupDrawing(72, 36, 468, 60, "<wp:wrapSquare wrapText=\"bothSides\"/>", RunningGroupBar))));
+            RunningGroupDrawing(72, 36, 468, 60, "<wp:wrapSquare wrapText=\"bothSides\"/>", RunningGroupBar, group))));
         document.AddParagraph("BODY");
 
         var words = RunningGroupWords(document, out double[] bars);
