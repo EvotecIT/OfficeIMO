@@ -6204,3 +6204,9 @@ OfficeIMO.Email.OutlookAppointment.Organizer.set -> void
 static OfficeIMO.Email.EmailPortableContentImport.FromCalendar(OfficeIMO.Email.IcsDocument! calendar, int maxItems = 1000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDocument!>!>!
 static OfficeIMO.Email.OutlookAppointmentFluent.Organizer(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, OfficeIMO.Email.EmailAddress? value) -> OfficeIMO.Email.OutlookAppointment!
 static OfficeIMO.Email.OutlookAppointmentFluent.Organizer(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, System.Action<OfficeIMO.Email.EmailAddress!>! configure) -> OfficeIMO.Email.OutlookAppointment!
+OfficeIMO.Email.EmailAttachmentExtractionOptions.UseOriginalNames.get -> bool
+OfficeIMO.Email.EmailAttachmentExtractionOptions.UseOriginalNames.set -> void
+OfficeIMO.Email.EmailCompositionOptions.IncludeAttachments.get -> bool
+OfficeIMO.Email.EmailCompositionOptions.IncludeAttachments.set -> void
+static OfficeIMO.Email.EmailAttachmentExtractionOptionsFluent.UseOriginalNames(this OfficeIMO.Email.EmailAttachmentExtractionOptions! emailAttachmentExtractionOptions, bool value = true) -> OfficeIMO.Email.EmailAttachmentExtractionOptions!
+static OfficeIMO.Email.EmailCompositionOptionsFluent.IncludeAttachments(this OfficeIMO.Email.EmailCompositionOptions! emailCompositionOptions, bool value = true) -> OfficeIMO.Email.EmailCompositionOptions!

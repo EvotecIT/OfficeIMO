@@ -23,10 +23,12 @@ verified: 2026-11-14
 
 | You want to | Page |
 |---|---|
-| Read or convert EML, MSG, OFT, TNEF, or `winmail.dat` | [Read and Convert Email Messages](/docs/email/messages-and-conversion/) |
+| Read, reply to, forward or convert EML, MSG, OFT, TNEF, or `winmail.dat`, or save attachments | [Read and Convert Email Messages](/docs/email/messages-and-conversion/) |
 | Read PST, OST, OLM, Zimbra TGZ, Notes NSF, mbox, EMLX, Apple Mail, or Maildir, or convert a store to PST | [Read and Convert PST, OST, and Mailbox Stores](/docs/email/mailbox-stores/) |
 | Read or update ICS, vCalendar, vCard, or Outlook recurrence | [Read and Edit Calendars, Contacts, and Outlook Items](/docs/email/calendars-and-contacts/) |
 | Limit untrusted input, read diagnostics, or verify a migration | [Read Untrusted Email Safely and Verify Conversions](/docs/email/safety-and-verification/) |
+
+When you don't know which kind of file you have, `EmailDataArtifact.Open` finds out and opens it with the right class.
 
 For text extraction across many formats rather than format-specific editing, use the [Reader](/docs/reader/).
 

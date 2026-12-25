@@ -66,9 +66,57 @@ Print a bounded summary of a message:
 officeimo agent inspect-email message.msg
 ```
 
+`OfficeIMO.Email.Html` adds `message.ToPlainText()`, which returns text whether the message has a plain-text, HTML or RTF body.
+
+When you don't know whether a file is a message, a mailbox, a calendar or a contact file, open it with `EmailDataArtifact.Open`:
+
+```csharp
+using OfficeIMO.Email.Data;
+
+using EmailDataOpenResult file = EmailDataArtifact.Open("unknown-file");
+Console.WriteLine($"{file.Kind}: {file.EmailDocument?.Subject}");
+```
+
+## Save attachments
+
+### C#
+
+```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.msg");
+EmailAttachmentExtractionResult saved = message.ExtractAttachments("attachments",
+    new EmailAttachmentExtractionOptions { UseOriginalNames = true });
+
+foreach (EmailAttachmentExtractionEntry entry in saved.Entries) {
+    Console.WriteLine(entry.OutputPath ?? $"{entry.OriginalName} not saved: {entry.Diagnostics[0].Message}");
+}
+```
+
+Names come from the message and are made safe for the file system. An existing file is never overwritten: the next one
+becomes `report (2).pdf`.
+
+## Reply and forward
+
+```csharp
+using OfficeIMO.Email;
+
+using EmailDocument message = EmailDocument.Load("message.eml");
+var me = new EmailAddress("ben@example.com", "Ben Example");
+
+EmailComposer.ReplyAll(message, me, "Thanks, I will read it today.").Document.Save("reply.eml");
+
+EmailDocument forward = EmailComposer.Forward(message, me, "For your records.",
+    new EmailCompositionOptions { IncludeAttachments = true }).Document;
+forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.com"));
+forward.Save("forward.eml");
+```
+
+`EmailHtmlComposer` in `OfficeIMO.Email.Html` has the same methods and quotes the HTML of the original.
+
 ## Convert MSG to EML and back
 
-`Save` picks EML, MSG, OFT, or TNEF from the destination extension. Pass an `EmailFileFormat` when the destination has a neutral extension.
+`Save` picks EML, MSG, OFT, or TNEF from the destination extension. Set `EmailSaveOptions.Format` when the destination has another extension.
 
 ### C#
 
@@ -193,7 +241,7 @@ foreach (EmailAttachment attachment in message.Attachments) {
 }
 ```
 
-Attachment names come from the message. Sanitize them before using them as file names.
+`ExtractAttachments` streams too, and gives the files safe names.
 
 ### PowerShell
 

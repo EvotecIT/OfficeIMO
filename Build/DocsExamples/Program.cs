@@ -1,5 +1,5 @@
-// Compiles the C# code blocks in the website documentation against the current source, and runs the ones whose
-// result is pictured on the page.
+// Compiles the C# code blocks in the website documentation and the READMEs it is given against the current source,
+// and runs the ones whose result is pictured on the page.
 // Build/Test-DocsCodeExamples.ps1 generates the project that references the engines and runs this.
 using System.Globalization;
 using System.Reflection;
@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 if (args.Length < 2) {
-    Console.Error.WriteLine("Usage: DocsExamples <output-folder> <docs-root> [<docs-root> ...]");
+    Console.Error.WriteLine("Usage: DocsExamples <output-folder> <docs-folder-or-file> [<docs-folder-or-file> ...]");
     return 2;
 }
 
@@ -39,7 +39,8 @@ var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
 int blocks = 0, skipped = 0, failed = 0, pictured = 0;
 
 foreach (string root in args.Skip(1)) {
-    foreach (string file in Directory.EnumerateFiles(root, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal)) {
+    string[] files = File.Exists(root) ? [root] : Directory.EnumerateFiles(root, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal).ToArray();
+    foreach (string file in files) {
         foreach (CodeBlock block in ExtractBlocks(file)) {
             if (block.Skip) {
                 skipped++;

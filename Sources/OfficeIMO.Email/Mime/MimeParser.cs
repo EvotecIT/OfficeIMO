@@ -225,6 +225,11 @@ internal static partial class MimeParser {
                     document, state, mimeDepth + 1, nestedMessageDepth, partLocation, childDefaultContentType,
                     partPreferredBodyContentId, isRelated, partIsDefaultRelatedRoot, bodyProtection,
                     nameIsBody: IsBodyPosition(contentType.Value, i, nameIsBody));
+                // RFC 1847 section 2.1: the second part holds the signature. Its name and type do not tell it from a signed file.
+                if (i == 1 && document.Attachments.Count > 0 && contentType.Value.Equals("multipart/signed", StringComparison.OrdinalIgnoreCase)) {
+                    EmailAttachment last = document.Attachments[document.Attachments.Count - 1];
+                    if (string.Equals(last.MimeLocation, partLocation, StringComparison.Ordinal)) last.IsDetachedSignature = true;
+                }
                 if (alternativeMediaType != null) {
                     if (couldAddRelatedHtml && document.Body.IsHtmlRelatedRoot &&
                         document.OutlookItemKind == OutlookItemKind.Message && state.Diagnostics.Count == diagnosticStart) {
