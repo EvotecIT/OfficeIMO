@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "GIF animations that mark transparent pixels with an index past the end of the color table, as Pillow writes them, now load. Loading all frames of a long GIF no longer decodes earlier frames again for each frame."
+  "description": "GIF animations that mark transparent pixels with an index past the end of the color table, as Pillow writes them, now load. Loading all frames of a long GIF no longer decodes earlier frames again for each frame.",
+  "pr": 4880
 }
