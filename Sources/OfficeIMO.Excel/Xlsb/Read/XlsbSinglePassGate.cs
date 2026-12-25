@@ -132,14 +132,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void WaitForCompletedRowSlow(int row, CancellationToken cancellationToken) {
             Wait(gate => Volatile.Read(ref gate._completedRow) >= row, cancellationToken);
-            ThrowIfFaulted();
+            // Validation can fail on a later row before this thread resumes; that must not hide a proved row.
+            if (Volatile.Read(ref _completedRow) < row) ThrowIfFaulted();
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private bool WaitForBytesBeyondSlow(int position, CancellationToken cancellationToken) {
             Wait(gate => Volatile.Read(ref gate._validatedLength) > position, cancellationToken);
+            if (Volatile.Read(ref _validatedLength) > position) return true;
             ThrowIfFaulted();
-            return Volatile.Read(ref _validatedLength) > position;
+            return false;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

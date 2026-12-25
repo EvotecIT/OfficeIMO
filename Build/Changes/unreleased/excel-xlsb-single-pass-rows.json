@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4851,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Reading a damaged `.xlsb` worksheet with `EnableSinglePassReading` always returns the valid rows before the damaged one. On a busy computer the error could come first and hide them."
+}

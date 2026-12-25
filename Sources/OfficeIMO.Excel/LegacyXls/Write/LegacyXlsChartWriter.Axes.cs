@@ -1,0 +1,115 @@
+using OfficeIMO.Excel.LegacyXls.Biff;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
+
+namespace OfficeIMO.Excel.LegacyXls.Write {
+    internal sealed partial class LegacyXlsChartWriter {
+        private void WriteAxes(Group group, bool isSecondary) {
+            OfficeXmlNode categories = group.CategoryAxis, values = group.ValueAxis;
+            bool hasTwoValueAxes = group.Kind == "scatterChart";
+            WriteAxisStart(0);
+            if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
+            else WriteCategoryRange(categories, values);
+            WriteAxisAppearance(categories);
+            End();
+            WriteAxisStart(1);
+            WriteValueRange(values, crossingAxis: categories);
+            WriteAxisAppearance(values);
+            End();
+
+            WriteAxisTitle(values, linkedObject: 2);
+            WriteAxisTitle(categories, linkedObject: 3);
+            if (isSecondary) return;
+            WriteRecord(0x1035);
+            WriteFrame(_plot.Child(C, "spPr"), sizesItself: true, defaultFill: White, defaultLine: null);
+        }
+
+        private void WriteAxisStart(int kind) {
+            WriteRecord(0x101d, kind, 0, 0, 0, 0, 0, 0, 0, 0);
+            Begin();
+        }
+
+        private static bool IsReversed(OfficeXmlNode axis) => axis.Child(C, "scaling").ChildVal(C, "orientation") == "maxMin";
+
+        private void WriteCategoryRange(OfficeXmlNode axis, OfficeXmlNode valueAxis) {
+            if (axis.LocalName == "dateAx") Lose("time scale of its date axis, which becomes a category axis");
+            if ((axis.Child(C, "lblOffset").Int32Val() ?? 100) != 100) Lose("distance of labels from the axis");
+            // Where the value axis crosses the categories is a property of this axis, and the other way round.
+            string? crosses = valueAxis.ChildVal(C, "crosses");
+            double crossing = Math.Round(valueAxis.Child(C, "crossesAt").DoubleVal() ?? 1d);
+            int flags = (valueAxis.ChildVal(C, "crossBetween") != "midCat" ? 1 : 0) | (crosses == "max" ? 2 : 0) | (IsReversed(axis) ? 4 : 0);
+            WriteRecord(0x1020, (int)Math.Max(1d, Math.Min(crossing, 31999d)), Interval("tickLblSkip"), Interval("tickMarkSkip"), flags);
+            bool detectsDates = axis.Child(C, "auto") is var auto && auto.Exists && auto.BoolVal() != false;
+            WriteRecord(0x1062, 0, 0, 1, 0, 1, 0, 0, 0, detectsDates ? 0x00ef : 0x006f);
+
+            int Interval(string name) => Math.Max(1, Math.Min(axis.Child(C, name).Int32Val() ?? 1, 31999));
+        }
+
+        private void WriteValueRange(OfficeXmlNode axis, OfficeXmlNode crossingAxis) {
+            OfficeXmlNode scaling = axis.Child(C, "scaling");
+            if (axis.Child(C, "dispUnits").Exists) Lose("display units");
+            double? crossing = crossingAxis.Child(C, "crossesAt").DoubleVal();
+            string? crosses = crossingAxis.ChildVal(C, "crosses");
+            if (crosses == "min") Lose("axis that crosses at the smallest value");
+            int flags = 0x0100, bit = 1;
+            using var range = new MemoryStream();
+            foreach (double? value in new[] { scaling.Child(C, "min").DoubleVal(), scaling.Child(C, "max").DoubleVal(),
+                         axis.Child(C, "majorUnit").DoubleVal(), axis.Child(C, "minorUnit").DoubleVal(), crossing }) {
+                if (value == null) flags |= bit;
+                byte[] bytes = BitConverter.GetBytes(value ?? 0d);
+                range.Write(bytes, 0, bytes.Length);
+                bit <<= 1;
+            }
+            if (IsReversed(axis)) flags |= 0x40;
+            if (crosses == "max") flags |= 0x80;
+            WriteUInt16(range, (ushort)flags);
+            WriteRecord(0x101f, range.ToArray());
+        }
+
+        private void WriteAxisAppearance(OfficeXmlNode axis) {
+            bool isDeleted = axis.Child(C, "delete") is var delete && delete.Exists && delete.BoolVal() != false;
+            OfficeXmlNode format = axis.Child(C, "numFmt");
+            if (format.Exists && format.BooleanAttribute("sourceLinked") != true) WriteRecord(0x104e, FindNumberFormat(format));
+
+            TextStyle style = ReadTextStyle(axis.Child(C, "txPr"), TextKind.Label);
+            using (var tick = new MemoryStream()) {
+                tick.WriteByte(isDeleted ? (byte)0 : TickMark(axis.Child(C, "majorTickMark")));
+                tick.WriteByte(isDeleted ? (byte)0 : TickMark(axis.Child(C, "minorTickMark")));
+                tick.WriteByte(isDeleted ? (byte)0 : axis.ChildVal(C, "tickLblPos") switch { "none" => (byte)0, "low" => (byte)1, "high" => (byte)2, _ => (byte)3 });
+                tick.WriteByte(1);
+                WriteUInt32(tick, style.Color.Rgb);
+                tick.Write(new byte[16], 0, 16);
+                WriteUInt16(tick, (ushort)(style.Rotation == null ? 0x20 : 0));
+                WriteUInt16(tick, style.Color.Index);
+                WriteUInt16(tick, style.Rotation ?? 0);
+                WriteRecord(0x101e, tick.ToArray());
+            }
+            WriteRecord(0x1026, style.Font);
+            WriteRecord(0x1021, 0);
+            Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), Gray);
+            WriteLine(line, flags: line.Color == null ? 0 : 4);
+            for (int kind = 1; !isDeleted && kind <= 2; kind++) {
+                OfficeXmlNode gridlines = axis.Child(C, kind == 1 ? "majorGridlines" : "minorGridlines");
+                if (gridlines.IsNone) continue;
+                WriteRecord(0x1021, kind);
+                WriteLine(ReadLine(gridlines.Child(C, "spPr"), Gray));
+            }
+        }
+
+        private static byte TickMark(OfficeXmlNode mark) => mark.IsNone ? (byte)0 : mark.Val() switch { "none" => (byte)0, "in" => (byte)1, "out" => (byte)2, _ => (byte)3 };
+
+        private int FindNumberFormat(OfficeXmlNode format) => _resources.Styles.GetOrAddNumberFormatId(format.Attribute("formatCode") ?? "General");
+
+        private void WriteAxisTitle(OfficeXmlNode axis, int linkedObject) {
+            OfficeXmlNode title = axis.Child(C, "title");
+            if (title.IsNone || axis.Child(C, "delete") is var delete && delete.Exists && delete.BoolVal() != false) return;
+            if (title.Child(C, "layout").Child(C, "manualLayout").FirstChild.Exists) Lose("own position of its title, legend or plot area");
+            string? text = ReadTitleText(title) ?? (title.Child(C, "tx").IsNone ? "Axis Title" : null);
+            if (text == null) return;
+            TextStyle style = ReadTextStyle(title, TextKind.AxisTitle);
+            if (style.Rotation == null && axis.ChildVal(C, "axPos") is "l" or "r") style = style with { Rotation = 90 };
+            WriteText(style, (linkedObject, 0, 0), text, title.Child(C, "spPr"));
+        }
+    }
+}
