@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
         public string Text {
             get {
                 OfficeXmlNode equation = InlineEquationNode;
-                if (!equation.IsNone) return WordMath.GetText(equation);
+                if (!equation.IsNone) return OfficeMathText.GetText(equation);
                 OfficeXmlNode run = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
                 if (!run.IsNone) {
                     if (run.Tree is { } tree && WordOwnedText.TryRead(tree, run.Node, out string text)) return text;
@@ -240,9 +240,10 @@ namespace OfficeIMO.Word {
             NormalizeWordprocessingText(text.InnerText, text.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve");
 
         private static void AppendVisibleText(StringBuilder builder, OfficeXmlNode element,
-            IDictionary<int, WordBreakType>? nonTextBreaks = null, Action<OfficeXmlNode, int>? observeElement = null, int depth = 0) {
+            IDictionary<int, WordBreakType>? nonTextBreaks = null, Action<OfficeXmlNode, int>? observeElement = null, int depth = 0, bool textBoxes = true) {
             if (element.IsNone || element.LocalName == "extLst" || !element.IsModelElement()) return;
             if (element.Tree != null && !WordXml.IsWordStoryMarkup(element)) return;
+            if (!textBoxes && element.IsW("txbxContent")) return;
             if (depth >= MaximumVisibleTextDepth) throw new InvalidDataException("Word inline text exceeds the supported depth.");
             observeElement?.Invoke(element, builder.Length);
             if (element.NamespaceId == W) {
@@ -280,7 +281,7 @@ namespace OfficeIMO.Word {
                 }
             }
             if (element.NamespaceId == OfficeXmlNamespaces.Math) {
-                builder.Append(element.LocalName == "t" ? element.InnerText : WordMath.GetText(element));
+                builder.Append(element.LocalName == "t" ? element.InnerText : OfficeMathText.GetText(element));
                 return;
             }
             // Grouped drawings own their labels.
@@ -290,7 +291,7 @@ namespace OfficeIMO.Word {
             if (element.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent"))
                 element = WordAlternateContentResolver.SelectBranch(element);
             for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling)
-                AppendVisibleText(builder, child, nonTextBreaks, observeElement, depth + 1);
+                AppendVisibleText(builder, child, nonTextBreaks, observeElement, depth + 1, textBoxes);
         }
 
         internal static bool IsHiddenCommentReferenceRun(OfficeXmlNode run) =>

@@ -28,7 +28,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var replacement = new List<HtmlInlineRun>(3);
             HtmlInlineRun? prefixRun = prefix.Length > 0 ? run.CloneText(prefix, prefix, run.Style) : null;
             if (prefixRun != null) replacement.Add(prefixRun);
-            if (!TryResolveFirstLetterStyle(formattingContainer, width, run.Style, out HtmlRenderBoxStyle letterStyle)) return;
+            if (!TryResolveFirstLetterStyle(formattingContainer, width, ResolveFirstLetterParentStyle(formattingContainer, width, parentStyle, run.Style),
+                    out HtmlRenderBoxStyle letterStyle)) return;
             if (run.IsTextTransformContextOnly && letterStyle.Font.Size > 0D) {
                 ReportUnsupportedComplexTextShaping(firstLetter, run.OwnerElement ?? formattingContainer, letterStyle, run.Source);
             }
@@ -134,6 +135,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         end = enumerator.ElementIndex;
         return end > start;
     }
+
+    // ::first-letter lies inside ::first-line, so its text carries that line's styles before the letter's own apply.
+    private HtmlRenderBoxStyle ResolveFirstLetterParentStyle(IElement formattingContainer, double width,
+        HtmlRenderBoxStyle parentStyle, HtmlRenderBoxStyle textStyle) =>
+        TryCreateFirstLineStyles(formattingContainer, width, parentStyle, out FirstLineStyles styles) ? styles.Resolve(textStyle) : textStyle;
 
     // The fictional first-letter box abuts the selected text, including text in
     // an inline descendant. Its inherited font must therefore come from that run.

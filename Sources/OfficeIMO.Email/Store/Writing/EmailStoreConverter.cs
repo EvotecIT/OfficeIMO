@@ -54,7 +54,8 @@ public static partial class EmailStoreConverter {
     }
 
     /// <summary>
-    /// Converts a whole PST, OST, mbox, Maildir or other readable store into an mbox tree or a Maildir tree.
+    /// Converts a whole PST, OST, mbox, Maildir or other readable store into an mbox tree, a Maildir tree or
+    /// one Zimbra TGZ archive, whose file path is then the destination.
     /// Folder hierarchy, read/answered/flagged/deleted flags and dates are kept where the destination can hold them;
     /// everything else is reported through the loss policy. Messages are streamed one at a time.
     /// </summary>

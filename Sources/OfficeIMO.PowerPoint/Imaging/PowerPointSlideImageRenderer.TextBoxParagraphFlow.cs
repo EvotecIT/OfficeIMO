@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointParagraph paragraph = paragraphs[i];
                 PowerPointEffectiveParagraphStyle style = styles[i];
                 // PowerPoint shows no marker, and advances no counter, for a paragraph without text.
-                string? marker = paragraph.Text.Length == 0 ? null : numberingState.CreateMarker(style);
+                string? marker = paragraph.ShownInlineNodes.All(node => node.Text.Length == 0) ? null : numberingState.CreateMarker(style);
                 OfficeTextParagraphIndent indent = CreateParagraphIndent(style, mapping);
                 OfficeAlignment alignment = MapTextAlignment(style.Alignment);
                 OfficeRichTextRun? markerRun = marker == null ? null
@@ -88,7 +88,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeRichTextRun CreateMarkerRun(string marker, PowerPointTextBox textBox, PowerPointParagraph paragraph,
             PowerPointEffectiveParagraphStyle style, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping, string? defaultFontFamily) {
-            PowerPointTextRun? firstRun = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
+            PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             OfficeRichTextRun run = CreateRichTextRun(marker, firstRun, textBox, paragraph, colorScheme, mapping, markerRun: true, defaultFontFamily: defaultFontFamily);
             PowerPointEffectiveRunStyle text = firstRun == null ? ResolveParagraphStyle(paragraph, textBox)
                 : PowerPointEffectiveRunStyleResolver.Resolve(firstRun, paragraph, PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox),
@@ -129,14 +129,14 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode colorScheme,
             PowerPointShapeBoundsMapping mapping, string? defaultFontFamily, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.ShownInlineNodes;
             var richRuns = new List<OfficeRichTextRun>();
 
             for (int i = 0; i < inlineNodes.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointParagraphInline inline = inlineNodes[i];
                 if (!string.IsNullOrEmpty(inline.Text)) {
-                    richRuns.AddRange(CreateEffectiveTextRuns(inline.Text, inline.Run, textBox, paragraph, colorScheme, mapping, defaultFontFamily, cancellationToken));
+                    richRuns.AddRange(CreateEffectiveTextRuns(inline.Text, inline.Run, textBox, paragraph, colorScheme, mapping, defaultFontFamily, cancellationToken, inline.IsEquation));
                 }
             }
 
@@ -144,7 +144,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string CreateParagraphPlainText(PowerPointParagraph paragraph, string? marker) {
-            string text = string.Concat(paragraph.InlineNodes.Select(node =>
+            string text = string.Concat(paragraph.ShownInlineNodes.Select(node =>
                 node.Run == null ? node.Text : ResolvePowerPointDisplayText(node.Text, node.Run, paragraph)));
             return string.IsNullOrEmpty(marker) ? text : marker + text;
         }
@@ -166,9 +166,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeColor ResolveParagraphTextColor(PowerPointTextBox textBox, PowerPointParagraph paragraph, OfficeXmlNode colorScheme) {
-            PowerPointTextRun? firstRun = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
-                ?? paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
-            return ResolveTextRunColor(firstRun, textBox, colorScheme);
+            PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
+                ?? paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
+            return ResolveTextRunColor(firstRun, textBox, colorScheme, paragraph);
         }
 
         private static double EstimateParagraphTextHeight(string text, OfficeFontInfo font, double lineHeight, double textWidth, OfficeTextParagraphIndent indent, out double paintedHeight, Func<string?, double, string?, OfficeFontStyle, double>? styledMeasure = null) =>

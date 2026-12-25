@@ -60,6 +60,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 precedingCategory = null;
                 continue;
             }
+            if (run.IsFloat) {
+                // A float can always drop below its neighbours, so only its own width is required.
+                maximum = Math.Max(maximum, run.ReplacedMinWidth);
+                continue;
+            }
             if (pendingAtomicBreak) FinishSegment();
             if (run.IsReplaced) {
                 precedingCategory = null;
@@ -125,10 +130,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double maximum = minimumWidth;
         double current = 0D;
         double firstLineIndent = 0D;
+        // The floats of a line stand beside its text; clear moves a float below the earlier ones on that side.
+        double leftFloats = 0D, rightFloats = 0D;
         bool hasContent = false;
         void FinishLine() {
-            if (hasContent) maximum = Math.Max(maximum, firstLineIndent + current);
-            current = 0D;
+            if (hasContent) maximum = Math.Max(maximum, firstLineIndent + current + leftFloats + rightFloats);
+            current = leftFloats = rightFloats = 0D;
             firstLineIndent = 0D;
             hasContent = false;
         }
@@ -143,6 +150,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
             hasContent = true;
+            if (run.IsFloat) {
+                if (run.Style.ClearSide != "none") {
+                    maximum = Math.Max(maximum, firstLineIndent + current + leftFloats + rightFloats);
+                    if (run.Style.ClearSide != "right") leftFloats = 0D;
+                    if (run.Style.ClearSide != "left") rightFloats = 0D;
+                }
+                if (run.Style.FloatSide == "right") rightFloats += run.ReplacedWidth;
+                else leftFloats += run.ReplacedWidth;
+                continue;
+            }
             current += run.IsReplaced
                 ? run.ReplacedWidth
                 : run.Text.IndexOf('\t') >= 0
@@ -202,6 +219,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 continue;
             }
+            if (run.IsFloat) {
+                // Text beside a float still opens its own line, and a space before the float waits for the text after it.
+                normalized.Add(run);
+                hasAnyContent = true;
+                continue;
+            }
             if (run.IsReplaced) {
                 if (pendingWhitespaceStyle != null) {
                     AppendNormalizedIntrinsicText(normalized, " ", pendingWhitespaceStyle);
@@ -210,8 +233,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 normalized.Add(run);
                 // Inline edges contribute width, but do not make leading
                 // collapsible whitespace into content on the formatted line.
-                // Text beside a float still opens its own line.
-                if (!run.IsInlineInset && !run.IsFloat) hasLineContent = true;
+                if (!run.IsInlineInset) hasLineContent = true;
                 hasAnyContent = true;
                 continue;
             }
@@ -335,11 +357,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : IntrinsicTextRun.Replaced(marker.Image.Width, marker.Style));
         }
         if (sourceNodes == null) AppendGeneratedIntrinsicText(parent, HtmlPseudoElementKind.Before, parentStyle, availableSize, result);
+        bool followsFloat = false;
         foreach (INode node in sourceNodes ?? parent.ChildNodes) {
             CheckCancellation();
             if (IsClosedDisclosureChild(node)) continue;
             if (node is IText text) {
                 if (text.Data.Length > 0) result.Add(new IntrinsicTextRun(text.Data, parentStyle));
+                if (!text.Data.All(IsCollapsibleCssWhitespace)) followsFloat = false;
                 continue;
             }
             if (node is not IElement child || ShouldSkipElement(child)) continue;
@@ -354,9 +378,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (includeDescendantInsets && !IsReplacedImageElement(child) && !IsFormControlElement(child.LocalName)) {
                 childStyle = _styleResolver.ResolveIntrinsicMeasurementStyle(child, childStyle);
             }
+            if (childStyle.FloatSide is "left" or "right") {
+                HtmlRenderBoxStyle floatStyle = _styleResolver.ResolveIntrinsicMeasurementStyle(child, childStyle);
+                (double Minimum, double Maximum) floatWidths = UsesTableIntrinsicSizing(child, childStyle)
+                    ? ResolveIntrinsicTableOuterWidths(child, childStyle, availableSize, depth + 1)
+                    : ResolveGridContentContributions(new FlexItem(child, floatStyle, 0), availableSize, depth + 1, includeDescendantInsets: true);
+                result.Add(IntrinsicTextRun.Float(floatWidths.Minimum, floatWidths.Maximum, childStyle));
+                followsFloat = true;
+                continue;
+            }
+            // A box with its own formatting context stands beside the floats before it instead of below them.
+            bool standsBesideFloat = followsFloat && childStyle.ClearSide == "none"
+                && (UsesTableIntrinsicSizing(child, childStyle) || EstablishesIndependentFloatContext(childStyle));
+            followsFloat = false;
             if (UsesTableIntrinsicSizing(child, childStyle)) {
                 bool blockTable = childStyle.Display == "table";
-                if (blockTable) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
+                if (blockTable && !standsBesideFloat) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
                 (double Minimum, double Maximum) widths = ResolveIntrinsicTableOuterWidths(child, childStyle, availableSize, depth + 1);
                 result.Add(IntrinsicTextRun.Replaced(widths.Minimum, widths.Maximum, childStyle));
                 if (blockTable) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
@@ -373,7 +410,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && (!includeDescendantInsets || childStyle.FloatSide == "none");
             bool isReplacedChild = IsReplacedImageElement(child)
                 || (IsFormControlElement(child.LocalName.ToLowerInvariant()) && !UsesButtonChildLayout(child));
-            if (includeDescendantInsets && establishesLineBoundary && !isReplacedChild) {
+            if ((includeDescendantInsets || standsBesideFloat) && establishesLineBoundary && !isReplacedChild) {
                 HtmlRenderBoxStyle intrinsicStyle = childStyle;
                 IReadOnlyList<IntrinsicTextRun> childRuns = ResolveInFlowIntrinsicTextRuns(
                     new FlexItem(child, intrinsicStyle, 0), availableSize, depth + 1,
@@ -390,12 +427,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     minimum = authored;
                     maximum = authored;
                 }
-                result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
+                if (!standsBesideFloat) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
                 result.Add(IntrinsicTextRun.Replaced(minimum, Math.Max(minimum, maximum), intrinsicStyle));
                 result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
                 continue;
             }
-            if (establishesLineBoundary) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
+            if (establishesLineBoundary && !standsBesideFloat) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
             if (IsFormControlElement(child.LocalName.ToLowerInvariant()) && !UsesButtonChildLayout(child)) {
                 result.Add(IntrinsicTextRun.Replaced(
                     ResolveFormControlIntrinsicOuterWidth(child, childStyle, availableSize), childStyle));
@@ -475,7 +512,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (run.InlineEdgeBoundary is { } edge) {
                 generated.Add(IntrinsicTextRun.InlineInset(edge.Opening ? edge.Scope.Start : edge.Scope.End, run.Style, closing: !edge.Opening));
             } else if (run.AtomicBlock != null) {
-                generated.Add(IntrinsicTextRun.Replaced(run.AtomicBlock.Width, run.Style));
+                generated.Add(run.FloatSide is "left" or "right"
+                    ? IntrinsicTextRun.Float(run.AtomicBlock.Width, run.AtomicBlock.Width, run.Style)
+                    : IntrinsicTextRun.Replaced(run.AtomicBlock.Width, run.Style));
             } else if (run.Text == "\u2028") {
                 // A pre-line break in generated content breaks the line, as it does in line layout.
                 generated.Add(IntrinsicTextRun.ForcedBreak(run.Style));
@@ -492,6 +531,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : TryResolveDefiniteIntrinsicBoxContribution(style, out double authored)
                     ? (authored, authored)
                     : (ResolveGridMeasuredContribution(style, measuredMinimum), ResolveGridMeasuredContribution(style, measuredMaximum));
+            if (style.FloatSide is "left" or "right") {
+                result.Add(IntrinsicTextRun.Float(minimum, Math.Max(minimum, maximum), style));
+                return;
+            }
             result.Add(IntrinsicTextRun.ForcedBreak(style));
             result.Add(IntrinsicTextRun.Replaced(minimum, Math.Max(minimum, maximum), style));
             result.Add(IntrinsicTextRun.ForcedBreak(style));
@@ -548,6 +591,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal static IntrinsicTextRun Replaced(double width, HtmlRenderBoxStyle style) => new(string.Empty, style, isReplaced: true, replacedWidth: width);
         internal static IntrinsicTextRun Replaced(double minimum, double maximum, HtmlRenderBoxStyle style) =>
             new(string.Empty, style, isReplaced: true, replacedWidth: maximum, replacedMinWidth: minimum);
+        internal static IntrinsicTextRun Float(double minimum, double maximum, HtmlRenderBoxStyle style) =>
+            new(string.Empty, style, isReplaced: true, replacedWidth: maximum, replacedMinWidth: minimum) { IsFloat = true };
         internal static IntrinsicTextRun InlineInset(double width, HtmlRenderBoxStyle style, bool closing = false) =>
             new(string.Empty, style, isReplaced: true, replacedWidth: width, isInlineInset: true, isInlineInsetEnd: closing);
 
@@ -562,7 +607,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool TextTransformPending { get; }
         internal bool IsReplaced { get; }
         internal bool IsInlineInset { get; }
-        internal bool IsFloat { get; set; }
+        internal bool IsFloat { get; private init; }
         internal bool IsInlineInsetEnd { get; }
         internal double ReplacedWidth { get; }
         internal double ReplacedMinWidth { get; }

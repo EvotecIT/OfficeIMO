@@ -102,7 +102,7 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+                foreach ((string? text, WordImage? image, WordNoteMark? note) in OrderedContent(run)) {
                     if (image != null) sb.Append(RenderImage(image, options));
                     if (note is { } reference) sb.Append("[^").Append(NoteLabel(reference.Id, reference.IsEndnote)).Append(']');
                     if (text == null) continue;
@@ -166,16 +166,6 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             return text;
-        }
-
-        internal string RenderNote(IReadOnlyList<WordParagraph>? paragraphs, WordMarkdownExportOptions options) {
-            if (paragraphs == null || paragraphs.Count == 0) return string.Empty;
-            var sb = new StringBuilder();
-            for (int i = 0; i < paragraphs.Count; i++) {
-                if (i > 0) sb.Append(' ');
-                sb.Append(RenderRuns(paragraphs[i], options));
-            }
-            return sb.ToString();
         }
 
         internal string RenderImage(WordImage image, WordMarkdownExportOptions options) {

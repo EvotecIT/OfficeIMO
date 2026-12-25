@@ -142,7 +142,7 @@ DOCX bodies made of paragraphs and simple unmerged tables are read in one forwar
 the main document part, without building the Word document model; those results list
 `officeimo.reader.word.streamed-text` in `CapabilitiesUsed`. A document with headers or
 footers, footnotes or endnotes, fields, content controls, text boxes, revisions, merged
-or nested table cells, or a paragraph longer than `MaxChars`, and any read with a
+or nested table cells, equations, or a paragraph longer than `MaxChars`, and any read with a
 password, inspection or package limits, builds the Word model instead and is reduced to
 the same text chunks.
 

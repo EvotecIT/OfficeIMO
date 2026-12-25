@@ -147,6 +147,13 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>The building-block gallery Word files its watermarks under.</summary>
+        internal const string BuildingBlockGallery = "Watermarks";
+
+        /// <summary>Whether the content control is a watermark building block. Unlike <see cref="IsWatermarkBlock"/> this leaves other controls that start with a drawing alone.</summary>
+        internal static bool IsBuildingBlock(OfficeXmlNode control) =>
+            control.WChild("sdtPr").WChild("docPartObj").WChild("docPartGallery").WVal() == BuildingBlockGallery;
+
         internal static bool IsWatermarkBlock(OfficeXmlNode block) => block.Is(WordXml.W, "sdt") && !FindPicture(block).IsNone;
         private static OfficeXmlNode FindPicture(OfficeXmlNode block) =>
             block.Is(WordXml.W, "p") ? FindParagraphWatermarkPicture(block) :

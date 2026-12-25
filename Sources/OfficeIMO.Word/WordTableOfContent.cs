@@ -60,6 +60,21 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Whether this wraps an index or a list of captions, such as a list of figures. The headings don't hold its entries.</summary>
+        internal bool ListsOtherThanHeadings {
+            get {
+                OfficeXmlNode content = ContentNode;
+                if (content.IsNone) return false;
+                foreach ((_, string instruction) in EnumerateFieldInstructions(content)) {
+                    if (string.IsNullOrWhiteSpace(instruction)) continue;
+                    WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(instruction);
+                    if (parsed.FieldType == WordFieldType.Index) return true;
+                    if (parsed.FieldType == WordFieldType.TOC) return HasTocSwitch(parsed, "\\c") || HasTocSwitch(parsed, "\\a");
+                }
+                return false;
+            }
+        }
+
         /// <summary>
         /// Reads instructions from their simple field or complex field begin marker.
         /// A complex instruction can span several runs and is complete at its separator or end.

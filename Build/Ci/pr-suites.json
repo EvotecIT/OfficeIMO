@@ -73,6 +73,7 @@
     "studio-apple": [
       ".github/workflows/studio-apple.yml",
       "Build/Ci/Save-CheckDownload.ps1",
+      "Build/Studio/Apple/add-engine-stand-ins.sh",
       "Apple/**",
       "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf"
     ],
