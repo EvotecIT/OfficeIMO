@@ -67,6 +67,7 @@ internal static partial class ExcelReaderAdapter {
             cancellationToken.ThrowIfCancellationRequested();
             // Every part of a long note repeats its label, so an overlong author must not fill the chunks.
             int labelLimit = Math.Max(16, Math.Min(maximum / 4, 200));
+            if (char.IsHighSurrogate(label[Math.Min(label.Length, labelLimit) - 1])) labelLimit--;
             string prefix = (label.Length > labelLimit ? label.Substring(0, labelLimit) : label) + ": ";
             for (int start = 0; start < value.Length;) {
                 // Escaping can lengthen the Markdown, so the longer of the two decides what still fits.
