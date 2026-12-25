@@ -206,6 +206,7 @@ public sealed class EmailExplainerTests {
     [InlineData("<a href='https://www.example.com/a'>example.com</a>")]
     [InlineData("<a href='https://example.com/a'>https://example.com/other?x=1</a>")]
     [InlineData("<a href='https://example.com/a'><span hidden>www.bank.example</span><span style='display:none'>bank.com</span>Open</a>")]
+    [InlineData("<base href='http://example.com/'><a href='http: //192.0.2.1/'>Open</a>")]
     [InlineData("<a href='https://files.example/1'>Download invoice.pdf and Q1.Report</a>")]
     [InlineData("<a href='https://example.com/'>Built with Node.js, e.g. for ASP.NET Core</a>")]
     [InlineData("<a href='https://b\u00FCcher.de/'>b\u00FCcher.de</a>", "EMAIL_LINK_HOST_INTERNATIONAL")]
@@ -424,6 +425,20 @@ public sealed class EmailExplainerTests {
         EmailExplanation explanation = await ExplainAttachment(fileName, contentType, encrypted);
 
         Assert.Equal(expected, Codes(explanation, EmailExplanationArea.Attachments));
+        Assert.Contains("encrypted", Coverage(explanation, EmailExplanationArea.Attachments).Message);
+    }
+
+    [Fact]
+    public async Task MacrosNextToAnEncryptedPackageAreStillReported() {
+        byte[] content = OfficeCompoundFileWriter.Write(new[] {
+            new OfficeCompoundStream("EncryptionInfo", new byte[] { 4, 0, 4, 0, 64, 0, 0, 0 }),
+            new OfficeCompoundStream("EncryptedPackage", new byte[5000]),
+            new OfficeCompoundStream("Macros/VBA/dir", new byte[] { 1 }),
+            new OfficeCompoundStream("Macros/VBA/_VBA_PROJECT", new byte[] { 1 })
+        });
+        EmailExplanation explanation = await ExplainAttachment("letter.docx", "application/octet-stream", content);
+
+        Assert.Contains("EMAIL_ATTACHMENT_HAS_MACROS", Codes(explanation, EmailExplanationArea.Attachments));
         Assert.Contains("encrypted", Coverage(explanation, EmailExplanationArea.Attachments).Message);
     }
 

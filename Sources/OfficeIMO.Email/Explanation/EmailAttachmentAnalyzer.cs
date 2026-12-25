@@ -175,7 +175,7 @@ internal static class EmailAttachmentAnalyzer {
             bool encrypted = report.ContainerKind == OfficePackageContainerKind.CompoundBinary &&
                 OfficeCompoundDocumentDetector.Detect(content, out _) == OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage;
             if (encrypted) findings.Gap(Area, "Some attachments are encrypted, so they were not searched for macros.");
-            return (encrypted ? null : report.MacroPartCount, encrypted);
+            return (encrypted && report.MacroPartCount == 0 ? null : report.MacroPartCount, encrypted);
         } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
             findings.Gap(Area, unreadable);
             return (null, false);

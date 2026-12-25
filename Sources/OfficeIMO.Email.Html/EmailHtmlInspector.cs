@@ -79,7 +79,8 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             if (links.Count >= maxLinks) break;
             // Browsers read "http:page" as a relative link when the base address has the same scheme.
             if (baseUri != null && target.StartsWith(baseUri.Scheme + ":", StringComparison.OrdinalIgnoreCase)) {
-                string rest = target.Substring(baseUri.Scheme.Length + 1);
+                // A space after the scheme is part of the path. Left as it is, it would be trimmed and could expose two slashes.
+                string rest = target.Substring(baseUri.Scheme.Length + 1).Replace(" ", "%20");
                 if (IsRelative(rest)) target = rest;
             }
             if (baseUri != null && IsRelative(target) && Uri.TryCreate(baseUri, target, out Uri? resolved)) target = resolved.AbsoluteUri;
