@@ -33,7 +33,14 @@ internal static class EmailAttachmentExtractor {
         var entries = new List<EmailAttachmentExtractionEntry>();
         var diagnostics = new List<EmailDiagnostic>();
         var ancestors = new HashSet<EmailDocument>();
+        // Names that differ only in case or Unicode form are one name on Windows or macOS, so they count as taken everywhere.
         var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (effective.UseOriginalNames) {
+            foreach (string existing in Directory.EnumerateFileSystemEntries(root)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                usedNames.Add(ComparableName(Path.GetFileName(existing)));
+            }
+        }
         long consumed = 0;
         int visitedAttachments = 0;
         bool truncated = false;
@@ -74,15 +81,16 @@ internal static class EmailAttachmentExtractor {
                                 ? CreateOriginalName(root, attachment, effective.FileNamePrefix, usedNames, cancellationToken)
                                 : CreateIndexedName(attachment, effective.FileNamePrefix, entries.Count, sourcePath));
                             OfficePathIdentity.EnsurePathMatchesOpenedDirectory(root, directoryHandle);
+                            bool regenerates = attachment.EmbeddedDocument != null && !attachment.HoldsOriginalMessage;
                             await OfficeFileCommit.WriteAsync(path, async (output, token) => {
                                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                                if (attachment.EmbeddedDocument != null) {
+                                if (regenerates) {
                                     int remainingDepth = effective.MaxDepth - depth - 1;
-                                    if (remainingDepth < 0 && attachment.EmbeddedDocument.Attachments.Count > 0)
+                                    if (remainingDepth < 0 && attachment.EmbeddedDocument!.Attachments.Count > 0)
                                         throw EmailLimit.Exceeded(nameof(effective.MaxDepth), depth + 1, effective.MaxDepth);
                                     remainingDepth = Math.Max(0, remainingDepth);
                                     int stagingLimit = effective.MaxAttachments - visitedAttachments;
-                                    ReserveEmbeddedVisits(attachment.EmbeddedDocument, depth + 1, effective.MaxDepth, () => {
+                                    ReserveEmbeddedVisits(attachment.EmbeddedDocument!, depth + 1, effective.MaxDepth, () => {
                                         cancellationToken.ThrowIfCancellationRequested();
                                         if (visitedAttachments >= effective.MaxAttachments)
                                             throw EmailLimit.Exceeded(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
@@ -91,12 +99,12 @@ internal static class EmailAttachmentExtractor {
                                     var preflightWriter = new EmailDocumentWriter(new EmailSaveOptions {
                                         PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = maximum
                                     });
-                                    EmailConversionReport conversion = preflightWriter.AnalyzeConversion(attachment.EmbeddedDocument);
+                                    EmailConversionReport conversion = preflightWriter.AnalyzeConversion(attachment.EmbeddedDocument!);
                                     if (!conversion.CanWrite) {
                                         itemDiagnostics.AddRange(conversion.NativeDiagnostics);
                                         throw new InvalidDataException("Embedded message serialization was blocked; see its diagnostics.");
                                     }
-                                    using var staging = await EmailAttachmentStaging.CreateAsync(attachment.EmbeddedDocument, maximum,
+                                    using var staging = await EmailAttachmentStaging.CreateAsync(attachment.EmbeddedDocument!, maximum,
                                         cancellationToken, count => consumed += count, remainingDepth, stagingLimit).ConfigureAwait(false);
                                     using var scope = staging.EnterScope();
                                     long outputMaximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxTotalBytes - consumed);
@@ -107,7 +115,7 @@ internal static class EmailAttachmentExtractor {
                                     using var observed = new EmailExtractionWriteStream(output, cancellationToken, count => {
                                         consumed += count; written += count;
                                     }, hash);
-                                    EmailSaveReport result = writer.Write(attachment.EmbeddedDocument, observed);
+                                    EmailSaveReport result = writer.Write(attachment.EmbeddedDocument!, observed);
                                     itemDiagnostics.AddRange(result.NativeDiagnostics);
                                     if (result.HasErrors) throw new InvalidDataException("Embedded message serialization was blocked; see its diagnostics.");
                                     cancellationToken.ThrowIfCancellationRequested();
@@ -192,21 +200,31 @@ internal static class EmailAttachmentExtractor {
         stem = EmailStoreExportPathBuilder.EscapeDeviceName(prefix + EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(
             stem, budget, budget, "attachment", EmailStoreSegmentCharacters.Folder));
         string name = stem + extension;
-        for (int number = 2; usedNames.Contains(name) || File.Exists(Path.Combine(root, name)) || Directory.Exists(Path.Combine(root, name)); number++) {
+        for (int number = 2; usedNames.Contains(ComparableName(name)) || File.Exists(Path.Combine(root, name)) || Directory.Exists(Path.Combine(root, name)); number++) {
             cancellationToken.ThrowIfCancellationRequested();
             name = stem + " (" + number.ToString(CultureInfo.InvariantCulture) + ")" + extension;
         }
-        usedNames.Add(name);
+        usedNames.Add(ComparableName(name));
         return name;
     }
 
-    /// <summary>Splits a name at its last dot. The extension is empty when it is not safe to keep as it is.</summary>
+    private static string ComparableName(string name) {
+        try {
+            return name.Normalize(NormalizationForm.FormC);
+        } catch (ArgumentException) {
+            // An existing file can have a name that is not valid Unicode. No attachment gets such a name.
+            return name;
+        }
+    }
+
+    /// <summary>Splits a name at its last dot. The extension is empty when it is not safe to keep as it is, or only a dot.</summary>
     private static void SplitName(string name, out string stem, out string extension) {
         // Mail filenames are untrusted text, not platform paths (.NET Framework rejects quotes and NUL).
         int lastDot = name.LastIndexOf('.');
         stem = lastDot > 0 ? name.Substring(0, lastDot) : name;
         extension = lastDot > 0 ? name.Substring(lastDot) : string.Empty;
-        if (extension.Length > 16 || Encoding.UTF8.GetByteCount(extension) > 24 ||
+        // Windows drops a dot at the end of a name.
+        if (extension.Length == 1 || extension.Length > 16 || Encoding.UTF8.GetByteCount(extension) > 24 ||
             extension != EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(extension.TrimStart('.'), 16, 24, string.Empty).Insert(0, "."))
             extension = string.Empty;
     }

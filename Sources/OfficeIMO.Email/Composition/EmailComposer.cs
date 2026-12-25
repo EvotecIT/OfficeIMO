@@ -83,7 +83,7 @@ public static class EmailComposer {
         for (int index = 0; index < original.Attachments.Count; index++) {
             EmailAttachment attachment = original.Attachments[index];
             string location = "attachments/" + index.ToString(CultureInfo.InvariantCulture);
-            if (IsDetachedSignature(original, attachment)) {
+            if (attachment.IsDetachedSignature) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_SIGNATURE_OMITTED", "The signature of the original message does not apply to the forward and was left out.", OfficeDiagnosticSeverity.Information, location));
                 continue;
             }
@@ -108,14 +108,10 @@ public static class EmailComposer {
                 EmbeddedDocument = attachment.EmbeddedDocument
             };
             foreach (KeyValuePair<string, string> parameter in attachment.ContentTypeParameters) copy.ContentTypeParameters[parameter.Key] = parameter.Value;
+            copy.KeepOriginalMessage();
             draft.AttachmentList.Add(copy);
         }
     }
-
-    private static bool IsDetachedSignature(EmailDocument original, EmailAttachment attachment) =>
-        ReferenceEquals(original.Protection.PayloadAttachment, attachment) &&
-        original.Protection.Kind is EmailProtectionKind.SmimeClearSigned or EmailProtectionKind.PgpMimeClearSigned or EmailProtectionKind.MimeClearSigned &&
-        attachment.ContentType?.EndsWith("-signature", StringComparison.OrdinalIgnoreCase) == true;
 
     private static EmailAddress CopyAddress(EmailAddress address, string smtp) => new EmailAddress(smtp, address.DisplayName) { AddressType = "SMTP" };
 

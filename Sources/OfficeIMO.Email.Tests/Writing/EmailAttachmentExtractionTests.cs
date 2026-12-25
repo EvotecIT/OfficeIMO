@@ -11,6 +11,8 @@ public sealed class EmailAttachmentExtractionTests {
     [InlineData("aux.txt", "_aux.txt")]
     [InlineData("invoice\u202Efdp.exe", "invoice_fdp.exe")]
     [InlineData("report.pdf ", "report.pdf")]
+    [InlineData("report.", "report")]
+    [InlineData("nul.", "_nul")]
     [InlineData(null, "attachment")]
     public void OriginalNamesStayRecognizableAndSafe(string? name, string expected) {
         InDirectory(root => {
@@ -45,6 +47,34 @@ public sealed class EmailAttachmentExtractionTests {
             options.FileNamePrefix = "message 7";
             options.SelectedAttachmentIndexes = new[] { 0 };
             Assert.Equal("message 7-report.pdf", Path.GetFileName(Assert.Single(document.ExtractAttachments(root, options).Entries).OutputPath));
+        });
+    }
+
+    [Fact]
+    public void OriginalNamesThatOtherSystemsTreatAsEqualAreTaken() {
+        const string composed = "Caf\u00E9.pdf";
+        const string decomposed = "Cafe\u0301.pdf";
+        InDirectory(root => {
+            File.WriteAllText(Path.Combine(root, "Report.pdf"), "existing");
+            File.WriteAllText(Path.Combine(root, decomposed), "existing");
+            var document = EmailDocument.Create();
+            document.AddAttachment(new byte[] { 1 }, "REPORT.PDF");
+            document.AddAttachment(new byte[] { 2 }, composed);
+            document.AddAttachment(new byte[] { 3 }, decomposed);
+            string[] names = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { UseOriginalNames = true })
+                .Entries.Select(entry => Path.GetFileName(entry.OutputPath)!).ToArray();
+            Assert.Equal(new[] { "REPORT (2).PDF", "Caf\u00E9 (2).pdf", "Cafe\u0301 (3).pdf" }, names);
+            Assert.Equal(5, Directory.GetFiles(root).Length);
+        });
+    }
+
+    [Fact]
+    public void AttachedMessageWithASignatureIsSavedWithItsOriginalBytes() {
+        const string attached = "DKIM-Signature: v=1; d=example.test; b=AAAA\r\nfrom:  carl@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n";
+        InDirectory(root => {
+            using EmailDocument document = EmailDocument.Load(EmailCompositionTests.MessageWithAttachedMessage(attached));
+            EmailAttachmentExtractionEntry entry = Assert.Single(document.ExtractAttachments(root).Entries);
+            Assert.Equal(attached, File.ReadAllText(entry.OutputPath!));
         });
     }
 

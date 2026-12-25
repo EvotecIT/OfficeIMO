@@ -93,6 +93,9 @@ public sealed class EmailAttachment {
     internal string? MimeTransferEncoding { get; set; }
     internal bool MimeDecodingWasAmbiguous { get; set; }
     internal bool PreserveMimeHeadersOnWrite { get; set; }
+    /// <summary>Whether this is the second part of a multipart/signed entity, which holds the signature of the first.</summary>
+    internal bool IsDetachedSignature { get; set; }
+    private byte[]? _originalMessageState;
     private byte[]? _content;
     private byte[]? _undecodedContent;
     private byte[]? _undecodedHash;
@@ -110,6 +113,8 @@ public sealed class EmailAttachment {
             MimeTransferEncoding = MimeTransferEncoding,
             MimeDecodingWasAmbiguous = MimeDecodingWasAmbiguous,
             PreserveMimeHeadersOnWrite = PreserveMimeHeadersOnWrite,
+            IsDetachedSignature = IsDetachedSignature,
+            _originalMessageState = _originalMessageState,
             FileName = FileName,
             ContentType = ContentType,
             ContentId = ContentId,
@@ -140,6 +145,31 @@ public sealed class EmailAttachment {
         foreach (KeyValuePair<string, byte[]> stream in _structuredStorageStreams) copy._structuredStorageStreams[stream.Key] = stream.Value;
         return copy;
     }
+
+    /// <summary>Lets MIME output write <see cref="Content"/> as the attached message, when <see cref="HoldsOriginalMessage"/> is true.</summary>
+    internal void KeepOriginalMessage() => _originalMessageState = GetOriginalMessageState();
+
+    /// <summary>
+    /// True when the content is the EML source of the attached message as it is now, so that using it keeps signatures valid.
+    /// An edited message, or one with a Bcc field that regeneration would leave out, does not count.
+    /// </summary>
+    internal bool HoldsOriginalMessage => GetOriginalMessageState() != null;
+
+    private byte[]? GetOriginalMessageState() {
+        if (EmbeddedDocument == null || Content == null || MimeSubjectEditSource.RequiresIncludingBcc(EmbeddedDocument)) return null;
+        byte[]? state = EmailDocumentStateFingerprint.TryCompute(EmbeddedDocument);
+        if (state == null) return null;
+        try {
+            using EmailDocument original = EmailDocument.Load(Content);
+            return original.Format == EmailFileFormat.Eml && EmailDocumentStateFingerprint.Matches(original, state) ? state : null;
+        } catch (Exception exception) when (exception is IOException or InvalidDataException) {
+            return null;
+        }
+    }
+
+    /// <summary>True when the content is written as the attached message. An edit of the message turns this off.</summary>
+    internal bool WritesOriginalMessage => _originalMessageState != null && EmbeddedDocument != null && Content != null &&
+        EmailDocumentStateFingerprint.Matches(EmbeddedDocument, _originalMessageState);
 
     /// <summary>Records that the current content is the encoded source, because it could not be decoded.</summary>
     internal void MarkContentUndecoded() {

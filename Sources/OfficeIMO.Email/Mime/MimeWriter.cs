@@ -427,7 +427,8 @@ internal static partial class MimeWriter {
     }
 
     private static void WriteAttachment(Stream output, EmailAttachment attachment, MimeWriterState state, int depth, int index) {
-        bool embeddedMessage = attachment.EmbeddedDocument != null;
+        EmailDocument? regeneratedMessage = attachment.WritesOriginalMessage ? null : attachment.EmbeddedDocument;
+        bool embeddedMessage = regeneratedMessage != null;
         bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
             EmailAttachmentStreamScope.HasStagedContent(attachment);
         string contentType = ResolveContentType(attachment, out IEnumerable<KeyValuePair<string, string>> parameters, out string? fileName);
@@ -475,7 +476,7 @@ internal static partial class MimeWriter {
             return;
         }
 
-        if (attachment.EmbeddedDocument != null) {
+        if (regeneratedMessage != null) {
             if (preservePartHeaders) {
                 WriteLine(output, string.Empty);
                 WritePreservedAttachmentPayload(output, attachment, state);
@@ -483,7 +484,7 @@ internal static partial class MimeWriter {
             }
             WriteLine(output, "Content-Transfer-Encoding: 8bit");
             WriteLine(output, string.Empty);
-            WriteMessage(output, attachment.EmbeddedDocument, state, depth);
+            WriteMessage(output, regeneratedMessage, state, depth);
             return;
         }
 
@@ -691,7 +692,8 @@ internal static partial class MimeWriter {
         MimeWriterState state,
         bool[] collisions,
         ISet<EmailDocument> activeDocuments) {
-        bool embeddedMessage = attachment.EmbeddedDocument != null;
+        EmailDocument? regeneratedMessage = attachment.WritesOriginalMessage ? null : attachment.EmbeddedDocument;
+        bool embeddedMessage = regeneratedMessage != null;
         bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
             EmailAttachmentStreamScope.HasStagedContent(attachment);
         string contentType = ResolveContentType(attachment, out IEnumerable<KeyValuePair<string, string>> parameters, out _);
@@ -702,7 +704,7 @@ internal static partial class MimeWriter {
         bool preservePartHeaders = CanPreservePartHeaders(attachment);
 
         if (preservePartHeaders && !ShouldScanTransferEncodedPayload(attachment.MimeTransferEncoding)) return;
-        if (attachment.EmbeddedDocument != null && preservePartHeaders) {
+        if (regeneratedMessage != null && preservePartHeaders) {
             if (attachment.Content != null) {
                 using var preservedInput = new MemoryStream(attachment.Content, writable: false);
                 CollectBoundaryCollisions(preservedInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
@@ -715,9 +717,9 @@ internal static partial class MimeWriter {
             }
         }
         bool writesUndecodedContent = WritesUndecodedContent(attachment);
-        if (attachment.EmbeddedDocument != null && !writesUndecodedContent) {
-            MimeContentPlan embeddedPlan = CreateContentPlan(attachment.EmbeddedDocument, state);
-            CollectBoundaryCollisions(attachment.EmbeddedDocument, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
+        if (regeneratedMessage != null && !writesUndecodedContent) {
+            MimeContentPlan embeddedPlan = CreateContentPlan(regeneratedMessage, state);
+            CollectBoundaryCollisions(regeneratedMessage, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
             return;
         }
         if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !IsUnencodedMessageType(contentType) &&

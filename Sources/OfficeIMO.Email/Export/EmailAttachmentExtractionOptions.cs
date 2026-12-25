@@ -31,7 +31,8 @@ public sealed class EmailAttachmentExtractionOptions {
     /// <summary>
     /// Whether files keep the names the message gives them, such as <c>report.pdf</c>, instead of names that start with an index
     /// and a hash. Characters that Windows, macOS or Linux does not allow become an underscore, and a name that is already taken
-    /// gets a number, as in <c>report (2).pdf</c>.
+    /// gets a number, as in <c>report (2).pdf</c>. Names that differ only in case or in how an accented letter is encoded count as
+    /// the same name on every system, so the folder can be copied to Windows or macOS.
     /// </summary>
     public bool UseOriginalNames { get; set; }
     /// <summary>Optional portable prefix for saving several messages into one directory.</summary>

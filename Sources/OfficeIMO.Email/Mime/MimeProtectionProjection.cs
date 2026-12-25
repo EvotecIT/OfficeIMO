@@ -16,7 +16,9 @@ internal static class MimeProtectionProjection {
         document.Protection.PayloadAttachment = kind == EmailProtectionKind.PgpMimeEncrypted ||
             kind == EmailProtectionKind.MimeEncrypted
             ? document.Attachments.LastOrDefault(attachment => !IsEncryptionControlPart(attachment))
-            : document.Attachments.FirstOrDefault(IsProtectedPayload);
+            // The signature of the message itself comes after the signatures of signed content inside it.
+            : document.Attachments.LastOrDefault(attachment => attachment.IsDetachedSignature) ??
+                document.Attachments.FirstOrDefault(IsProtectedPayload);
         if (document.Protection.PayloadAttachment == null &&
             !contentType.Value.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase)) {
             document.Protection.PayloadAttachment = document.Attachments.FirstOrDefault();
