@@ -62,8 +62,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ignored = true;
                 continue;
             }
+            // An item that spans both rows can still have content in the gap.
+            double gapStart = items.Where(item => item.FirstRow < row && item.EndRow > row).Select(ContentBottom)
+                .Append(rows[row - 1].End).Max();
             AddInterior(rows[row].Start, null, new HtmlRenderForcedBreak(rows[row].Start, boundaries[row],
-                gapBefore: Math.Max(0D, rows[row].Start - rows[row - 1].End)));
+                gapBefore: Math.Max(0D, rows[row].Start - gapStart)));
         }
         var result = new List<HtmlRenderForcedBreak>();
         if (boundaries[0] != HtmlPageBreakTarget.None)
@@ -75,7 +78,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result;
 
         static bool EndsBefore((HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow) item, double offset) =>
-            item.Y + LastAtomicParallelVisualBottom(item.Block.Visuals) <= offset + 0.0001D;
+            ContentBottom(item) <= offset + 0.0001D;
+
+        static double ContentBottom((HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow) item) =>
+            item.Y + LastAtomicParallelVisualBottom(item.Block.Visuals);
 
         void Request(HtmlPageBreakTarget[] requests, int row, HtmlPageBreakTarget target) => requests[row] = Combine(requests[row], target);
 
