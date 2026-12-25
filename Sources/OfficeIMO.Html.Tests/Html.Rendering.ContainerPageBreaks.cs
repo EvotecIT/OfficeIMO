@@ -17,6 +17,8 @@ public sealed partial class HtmlRenderingTests {
     // An empty block with a break on both sides leaves a blank page.
     [InlineData("<div style='display:flex'><div><p>A</p><p style='break-before:page;break-after:page'></p><p>B</p></div></div>", "A||B")]
     [InlineData("<div style='display:grid'><div><p>A</p><p style='break-before:page;break-after:page'></p><p>B</p></div></div>", "A||B")]
+    // The side that the lower row asks for wins, in any source order.
+    [InlineData("<div style='display:grid'><p style='grid-row:2;break-before:left'>B</p><p style='grid-row:1;break-after:right'>A</p></div>", "A|B")]
     // The item beside the break continues past it, so both stay whole.
     [InlineData("<div style='display:flex'><p>A<br>B</p><div><p>C</p><p class='b'>D</p></div></div>", "A C B D")]
     public void HtmlPagedContainers_BreakPagesBetweenAndInsideItems(string content, string expected) {
@@ -129,5 +131,18 @@ public sealed partial class HtmlRenderingTests {
 
         static int CountText(HtmlRenderPage page, string value) =>
             EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().Count(text => text.Text.Trim() == value);
+    }
+
+    [Fact]
+    public void HtmlPagedContainers_KeepEveryLineOfACenteredSidebarBesideATable() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<!DOCTYPE html><style>@page{size:200px 200px;margin:0}body,p{margin:0;font:16px/20px Arial}table{margin:0;border-spacing:0}td,th{padding:0}</style>"
+            + "<main style='display:flex'><aside style='display:flex;flex-direction:column;justify-content:center'>"
+            + string.Concat(Enumerable.Range(1, 9).Select(line => "<p>S" + line + "</p>")) + "</aside><table><thead><tr><th>H</th></tr></thead><tfoot><tr><td>F</td></tr></tfoot><tbody>"
+            + string.Concat(Enumerable.Repeat("<tr><td>R</td></tr>", 30)) + "</tbody></table></main>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        Assert.Equal(Enumerable.Range(1, 9).Select(line => "S" + line), rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene)
+            .OfType<HtmlRenderText>().Where(text => text.Text.StartsWith("S", StringComparison.Ordinal)).OrderBy(text => text.Y).Select(text => text.Text)));
     }
 }

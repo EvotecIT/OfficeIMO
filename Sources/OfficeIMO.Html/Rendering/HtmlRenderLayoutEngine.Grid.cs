@@ -249,8 +249,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && item.RowSpan == 1 && item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D
             && items.All(other => ReferenceEquals(other, item)
                 || other.Row + other.RowSpan <= item.Row || other.Row > item.Row)).ToArray();
-        RecordRowFragmentation(element, ignoredBreak, parallelTables || items.All(item => repeatingItems.Contains(item)
-            || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), outerHeight);
+        RecordRowFragmentation(element, ignoredBreak, items.All(item => repeatingItems.Contains(item)
+            || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), parallelTables, rowCount, outerHeight);
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
             sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight)

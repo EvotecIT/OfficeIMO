@@ -8,14 +8,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>
     /// Remembers whether the last layout of a grid or flex row left out a forced break, or a table header or footer
-    /// that has to repeat on later pages.
+    /// that has to repeat on later pages, and stacking the children of body would keep it. Below body that only
+    /// frees a single row from its stretched height, so that its tables can repeat their groups.
     /// </summary>
-    private void RecordRowFragmentation(IElement element, bool ignoredBreak, bool repeatsEveryTable, double height) {
-        bool lost = ignoredBreak || !repeatsEveryTable
+    private void RecordRowFragmentation(IElement element, bool ignoredBreak, bool repeatsEveryTable, bool projectsTables,
+        int rowCount, double height) {
+        bool body = ReferenceEquals(element, _document.Body ?? _document.DocumentElement);
+        bool lost = body && ignoredBreak || (body || rowCount == 1)
+            && !(projectsTables ? HasConstantPageGeometry() : repeatsEveryTable)
             && height > ResolvePageBodyContentHeight(1, _pageRules.ResolveGeometry(1, null, _options)) + 0.0001D;
         if (lost) _rowsWithLostFragmentation.Add(element); else _rowsWithLostFragmentation.Remove(element);
         if (ignoredBreak && _suppressedPageBoundaryDepth == 0) _rowsIgnoringBreaks.Add(element); else _rowsIgnoringBreaks.Remove(element);
     }
+
+    /// <summary>Whether the first page and the left and right pages after it have the same size and margins.</summary>
+    private bool HasConstantPageGeometry() =>
+        SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
+        && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
 
     /// <summary>
     /// Resolves the breaks of grid items and row flex items. A break before or after an item moves the
@@ -28,22 +37,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (rows.Count == 0 || !items.Any(item => item.Block.BreakBefore != HtmlPageBreakTarget.None
             || item.Block.BreakAfter != HtmlPageBreakTarget.None || item.Block.ForcedBreaks.Count > 0))
             return Array.Empty<HtmlRenderForcedBreak>();
-        var boundaries = new HtmlPageBreakTarget[rows.Count + 1];
+        var before = new HtmlPageBreakTarget[rows.Count + 1];
+        var after = new HtmlPageBreakTarget[rows.Count + 1];
         var interior = new SortedDictionary<double, (HtmlRenderFlowBlock? Owner, List<HtmlRenderForcedBreak> Breaks)>();
         foreach (var item in items) {
-            Request(item.FirstRow, item.Block.BreakBefore);
-            Request(item.EndRow, item.Block.BreakAfter);
+            Request(before, item.FirstRow, item.Block.BreakBefore);
+            Request(after, item.EndRow, item.Block.BreakAfter);
             foreach (HtmlRenderForcedBreak cut in item.Block.ForcedBreaks) {
                 CheckCancellation();
                 ChargeLayoutOperation("parallel forced break propagation");
-                if (cut.Edge == HtmlRenderBreakEdge.Leading) Request(item.FirstRow, cut.Target);
-                else if (cut.Edge == HtmlRenderBreakEdge.Trailing) Request(item.EndRow, cut.Target);
+                if (cut.Edge == HtmlRenderBreakEdge.Leading) Request(before, item.FirstRow, cut.Target);
+                else if (cut.Edge == HtmlRenderBreakEdge.Trailing) Request(after, item.EndRow, cut.Target);
                 else if (cut.Target == HtmlPageBreakTarget.Column && isSafeBreak?.Invoke(item.Y + cut.Offset) == true || items.All(other => ReferenceEquals(other.Block, item.Block)
                     || other.EndRow <= item.FirstRow || other.FirstRow >= item.EndRow || EndsBefore(other, item.Y + cut.Offset))) {
                     AddInterior(item.Y + cut.Offset, item.Block, cut);
                 } else ignored |= ApplicableForcedFlowBreak(cut.Target) != HtmlPageBreakTarget.None;
             }
         }
+        // The page side that the lower row asks for wins over the one after the upper row.
+        HtmlPageBreakTarget[] boundaries = after.Zip(before, Combine).ToArray();
         for (int row = 1; row < rows.Count; row++) {
             if (boundaries[row] == HtmlPageBreakTarget.None) continue;
             if (items.Any(item => item.FirstRow < row && item.EndRow > row && !EndsBefore(item, rows[row].Start))) {
@@ -64,7 +76,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         static bool EndsBefore((HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow) item, double offset) =>
             item.Y + LastAtomicParallelVisualBottom(item.Block.Visuals) <= offset + 0.0001D;
 
-        void Request(int row, HtmlPageBreakTarget target) => boundaries[row] = Combine(boundaries[row], target);
+        void Request(HtmlPageBreakTarget[] requests, int row, HtmlPageBreakTarget target) => requests[row] = Combine(requests[row], target);
 
         // An empty block with a break on both sides has two breaks at one offset. Items beside each other share theirs.
         void AddInterior(double offset, HtmlRenderFlowBlock? owner, HtmlRenderForcedBreak cut) {

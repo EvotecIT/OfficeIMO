@@ -78,6 +78,20 @@ public sealed partial class HtmlRenderingTests {
         for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
     }
 
+    /// <summary>Only a loss that stacking repairs stacks the body: a table beside a sidebar on pages with different margins does, a nested grid does not.</summary>
+    [Theory]
+    [InlineData("@page:left{margin-top:20px}", "", 0D, true)]
+    [InlineData("", "display:grid;grid-template-columns:50px 1fr", 150D, false)]
+    public void HtmlPagedBody_StacksOnlyForALossThatThisRepairs(string rules, string main, double tableX, bool repeats) {
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr", "<style>" + rules + "</style>"
+            + "<aside><p>Side</p></aside><main style='" + main + "'>" + (main.Length > 0 ? "<p>A</p><p>B</p><p>C</p>" : "")
+            + "<table style='border-spacing:0'><thead><tr><th style='padding:0;text-align:left'>Header</th></tr></thead><tbody>"
+            + string.Concat(Enumerable.Repeat("<tr><td>Row</td></tr>", 20)) + "</tbody></table></main>");
+
+        Assert.Equal(tableX, FindBodyText(rendered, 0, "Header").X, 1);
+        Assert.Equal(repeats, rendered.Pages[1].Visuals.OfType<HtmlRenderText>().Any(text => text.Text == "Header"));
+    }
+
     [Theory]
     [InlineData("body")]
     [InlineData("section")]

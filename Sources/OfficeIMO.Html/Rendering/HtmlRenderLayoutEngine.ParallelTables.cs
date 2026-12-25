@@ -66,9 +66,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderFlowBlock natural = sources[index];
             if (height <= projected[index].Height + 0.0001D
                 || layoutStretched(index, natural.Height + height - projected[index].Height) is not { } taller) continue;
+            // Extra height can also move content, for example a centered table. Its groups then no longer match.
+            if (!taller.ContinuationGroups.Select(group => group.StartsAfter).SequenceEqual(natural.ContinuationGroups.Select(group => group.StartsAfter))
+                || !taller.TrailingGroups.Select(group => group.ContentEndsAt).SequenceEqual(natural.TrailingGroups.Select(group => group.ContentEndsAt))) continue;
             contentEnds[index] = natural.ContinuationGroups.Select(group => group.EndsAt)
                 .Concat(natural.TrailingGroups.Select(group => group.SourceEndsAt))
-                .Append(LastAtomicParallelVisualBottom(natural.Visuals)).Max();
+                .Append(LastAtomicParallelVisualBottom(taller.Visuals)).Max();
             changed = true;
             // Footers keep their natural height instead of taking the empty end with them to every page.
             sources[index] = taller.WithTrailingGroups(natural.TrailingGroups);

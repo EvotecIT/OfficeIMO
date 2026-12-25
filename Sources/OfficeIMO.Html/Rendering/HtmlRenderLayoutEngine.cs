@@ -386,8 +386,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && rootStyle.FlexDirection == "column"
             && rootStyle.FlexWrap == "nowrap"
             && !HasDescendantPageDirective(root)
-            && SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
-            && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
+            && HasConstantPageGeometry();
         if (ArrangesRootItems(root, rootStyle)) return new[] { LayoutRootElement(root, contentWidth, rootStyle) };
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.

@@ -268,9 +268,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap))))).ToList();
         var (rowItems, rowBounds) = ResolveFlexLineRows(lines, contentY);
         IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak, IsSafeRowBreak);
-        RecordRowFragmentation(element, ignoredBreak, parallelTables || lines.SelectMany(line => line.Items).All(item =>
+        RecordRowFragmentation(element, ignoredBreak, lines.SelectMany(line => line.Items).All(item =>
             item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0
-            || repeatingItems.Any(repeating => ReferenceEquals(repeating.Item, item))), outerHeight);
+            || repeatingItems.Any(repeating => ReferenceEquals(repeating.Item, item))), parallelTables, lines.Count, outerHeight);
         // Prefer keeping a fitting flex row together when little page space
         // remains. This is a layout preference, not authored break-inside:avoid:
         // legal interior breaks may use substantial space on the current page.
