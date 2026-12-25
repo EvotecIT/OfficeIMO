@@ -19,6 +19,19 @@ public partial class Word {
         Assert.Equal(72D + expected, TextFlowWord(pdf, "Stop").X, 1);
     }
 
+    // A 52-point column has no room for the whole indent, which moves the text and not the stops.
+    [Theory]
+    [InlineData("<w:ind w:left=\"850\"/>", 50D)]
+    [InlineData("<w:tabs><w:tab w:val=\"left\" w:pos=\"950\"/></w:tabs><w:ind w:left=\"850\"/>", 47.5D)]
+    public void SaveAsPdf_TabStopsKeepTheirPlaceWhenTheIndentIsNarrowedToFit(string properties, double expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr>" + properties + "</w:pPr><w:r><w:rPr><w:sz w:val=\"4\"/></w:rPr><w:t>i</w:t><w:tab/><w:t>j</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>" +
+            "<w:cols w:num=\"2\" w:equalWidth=\"0\"><w:col w:w=\"1040\" w:space=\"400\"/><w:col w:w=\"7920\"/></w:cols></w:sectPr></w:pPr></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), settings: "<w:defaultTabStop w:val=\"200\"/>");
+        Assert.Equal(72D + expected, TextFlowWord(pdf, "j").X, 1);
+    }
+
     // The spaces take up the rest of the line, so both tabs stand on the next one.
     [Theory]
     [InlineData("")]
