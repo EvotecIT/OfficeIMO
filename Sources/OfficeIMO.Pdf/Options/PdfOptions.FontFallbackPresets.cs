@@ -66,12 +66,13 @@ public sealed partial class PdfCreateOptions {
         && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
 
     /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
-    internal void ResolveScriptFallbacks(IEnumerable<string> text, CancellationToken cancellationToken) {
+    internal void ResolveScriptFallbacks(Dictionary<string, HashSet<string>> found, CancellationToken cancellationToken) {
         if (_pendingScriptRuns == null || !ResourcePolicy.AllowSystemFontEmbedding) return;
         // A cancelled search leaves the scripts unresolved, so that the next analysis looks for their fonts again.
         var runs = _pendingScriptRuns.ToDictionary(script => script.Key,
             script => new HashSet<string>(script.Value, StringComparer.Ordinal), StringComparer.Ordinal);
-        CollectScriptRuns(text, runs);
+        foreach (KeyValuePair<string, HashSet<string>> script in found)
+            foreach (string run in script.Value) AddScriptRun(script.Key, run, runs);
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
         if (HasCallerFallback(existing)) {
@@ -199,7 +200,8 @@ public sealed partial class PdfCreateOptions {
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
         if (HasCallerFallback(existing)) return;
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        CollectScriptRuns(text, runs);
+        foreach (string? value in text)
+            if (!string.IsNullOrEmpty(value)) CollectScriptRuns(value!, runs);
         AddShapedScriptFallbacks(runs, existing, reservedFontSlots, CancellationToken.None);
     }
 
@@ -207,16 +209,15 @@ public sealed partial class PdfCreateOptions {
     private bool HasCallerFallback(IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates) =>
         candidates.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true);
 
-    private static void CollectScriptRuns(IEnumerable<string?> text, Dictionary<string, HashSet<string>> runs) {
+    internal static void CollectScriptRuns(string text, Dictionary<string, HashSet<string>> runs) {
+        foreach ((string script, string run) in OfficeShapedScriptFonts.EnumerateRuns(text)) AddScriptRun(script, run, runs);
+    }
+
+    private static void AddScriptRun(string script, string run, Dictionary<string, HashSet<string>> runs) {
         // A few runs are enough to choose a font.
         const int maximumRunsPerScript = 8;
-        foreach (string? value in text) {
-            if (string.IsNullOrEmpty(value)) continue;
-            foreach ((string script, string run) in OfficeShapedScriptFonts.EnumerateRuns(value!)) {
-                if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
-                if (samples.Count < maximumRunsPerScript) samples.Add(run);
-            }
-        }
+        if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
+        if (samples.Count < maximumRunsPerScript) samples.Add(run);
     }
 
     private void AddShapedScriptFallbacks(Dictionary<string, HashSet<string>> runs,

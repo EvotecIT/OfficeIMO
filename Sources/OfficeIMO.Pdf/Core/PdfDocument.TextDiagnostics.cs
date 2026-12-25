@@ -41,8 +41,8 @@ public sealed partial class PdfDocument {
         }
 
         lock (_scriptFallbackGate) {
-            var unresolved = new Dictionary<PdfCreateOptions, List<string>>();
-            Dictionary<PdfCreateOptions, List<string>>? previous = t_unresolvedScriptText;
+            var unresolved = new Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>();
+            Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>? previous = t_unresolvedScriptText;
             t_unresolvedScriptText = unresolved;
             IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics;
             try {
@@ -53,20 +53,23 @@ public sealed partial class PdfDocument {
             if (unresolved.Count == 0) return diagnostics;
 
             // The analysis skipped text whose fallback fonts can only be chosen now that it is known.
-            foreach (KeyValuePair<PdfCreateOptions, List<string>> text in unresolved) text.Key.ResolveScriptFallbacks(text.Value, cancellationToken);
+            foreach (KeyValuePair<PdfCreateOptions, Dictionary<string, HashSet<string>>> runs in unresolved)
+                runs.Key.ResolveScriptFallbacks(runs.Value, cancellationToken);
             return AnalyzeGeneratedContent(cancellationToken);
         }
     }
 
     private readonly object _scriptFallbackGate = new();
 
+    // A few text samples of each script, so that a long table doesn't keep all of its text.
     [ThreadStatic]
-    private static Dictionary<PdfCreateOptions, List<string>>? t_unresolvedScriptText;
+    private static Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>? t_unresolvedScriptText;
 
     private static bool AwaitsScriptFallbacks(PdfCreateOptions options, string? text) {
         if (t_unresolvedScriptText == null || !options.HasUnresolvedScriptText(text)) return false;
-        if (!t_unresolvedScriptText.TryGetValue(options, out List<string>? texts)) t_unresolvedScriptText.Add(options, texts = new List<string>());
-        texts.Add(text!);
+        if (!t_unresolvedScriptText.TryGetValue(options, out Dictionary<string, HashSet<string>>? runs))
+            t_unresolvedScriptText.Add(options, runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal));
+        PdfCreateOptions.CollectScriptRuns(text!, runs);
         return true;
     }
 
