@@ -947,6 +947,9 @@ item.Mapi.Set(customName, "Retained with the artifact");
 `EmailPortableContentImport.FromCalendar` turns an ICS file into Outlook items for MSG or PST, one per event or task:
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Email;
+
 OfficeConversionResult<IReadOnlyList<EmailDocument>> imported =
     EmailPortableContentImport.FromCalendar(IcsDocument.Load("team.ics"));
 
