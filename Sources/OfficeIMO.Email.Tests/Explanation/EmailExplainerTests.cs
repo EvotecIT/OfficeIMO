@@ -305,6 +305,20 @@ public sealed class EmailExplainerTests {
     }
 
     [Theory]
+    [InlineData("text/html", EmailExplanationStatus.Partial, EmailExplanationStatus.Partial)]
+    [InlineData("text/plain", EmailExplanationStatus.Partial, EmailExplanationStatus.Completed)]
+    [InlineData("image/png", EmailExplanationStatus.Completed, EmailExplanationStatus.Completed)]
+    public async Task FurtherBodyOfTheSameTypeIsAGap(string contentType, EmailExplanationStatus links, EmailExplanationStatus hiddenText) {
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(
+            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=b\n\n" +
+            "--b\nContent-Type: text/plain\n\nHello\n--b\nContent-Type: text/html\n\n<p>Hello</p>\n" +
+            "--b\nContent-Type: " + contentType + "\n\n<a href='http://192.0.2.1/'>Open</a>\n--b--\n")), WithHtml);
+
+        Assert.Equal(links, Coverage(explanation, EmailExplanationArea.Links).Status);
+        Assert.Equal(hiddenText, Coverage(explanation, EmailExplanationArea.HiddenText).Status);
+    }
+
+    [Theory]
     [InlineData("Reply-To: help at example.org", EmailExplanationArea.Sender)]
     [InlineData("Sender: help at example.org", EmailExplanationArea.Sender)]
     [InlineData("Return-Path: <not an address>", EmailExplanationArea.Sender)]

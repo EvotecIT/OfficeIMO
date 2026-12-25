@@ -28,6 +28,7 @@ public static class EmailExplainer {
         EmailHtmlInspection? html = InspectHtml(document, options, findings, cancellationToken);
         int linkCount = EmailLinkAnalyzer.Analyze(document, html, options, findings, cancellationToken);
         if (html != null) ReportHiddenText(html, findings);
+        ReportFurtherBodies(document, findings);
         IReadOnlyList<EmailAttachmentSummary> attachments = await EmailAttachmentAnalyzer.AnalyzeAsync(document, options, findings,
             cancellationToken).ConfigureAwait(false);
         if (EmailReport.TryRead(document, out EmailReport? report, cancellationToken)) DescribeReport(report!, findings);
@@ -57,6 +58,22 @@ public static class EmailExplainer {
         if (inspection.LinksIncompleteReason != null) findings.Gap(EmailExplanationArea.Links, inspection.LinksIncompleteReason);
         if (inspection.HiddenTextIncompleteReason != null) findings.Gap(EmailExplanationArea.HiddenText, inspection.HiddenTextIncompleteReason);
         return inspection;
+    }
+
+    /// <summary>
+    /// Names body parts beyond the first of their type. They are kept as inline attachments without a name, and a mail program
+    /// can show them instead of the first one or below it.
+    /// </summary>
+    private static void ReportFurtherBodies(EmailDocument document, EmailFindingCollector findings) {
+        foreach (EmailAttachment attachment in document.Attachments) {
+            if (!attachment.IsInline || !string.IsNullOrWhiteSpace(attachment.FileName)) continue;
+            string? type = attachment.ContentType?.Trim().ToLowerInvariant();
+            if (type is not ("text/plain" or "text/html" or "text/rtf")) continue;
+            findings.Gap(EmailExplanationArea.Links, "The message has more than one body of the same type. Only the first was checked.");
+            if (type != "text/plain") {
+                findings.Gap(EmailExplanationArea.HiddenText, "The message has more than one body of the same type. Only the first was checked.");
+            }
+        }
     }
 
     private static void ReportHiddenText(EmailHtmlInspection html, EmailFindingCollector findings) {
