@@ -116,6 +116,19 @@ public partial class Word {
         Assert.True(border.GetBoundingRectangle()!.Value.Top < TableRuleY(pdf, "LOWER"));
     }
 
+    [Fact]
+    public void SaveAsPdf_NestedFixedTableWithCellSpacingKeepsTheOuterColumnWidth() {
+        double Second(string spacing) {
+            string nested = TableRuleTable("<w:tblW w:w=\"2400\" w:type=\"dxa\"/>" + spacing + "<w:tblLayout w:type=\"fixed\"/>", new[] { 1200, 1200 }, TableRuleRow("",
+                TableRuleCell(1200, TableRuleParagraph("A")), TableRuleCell(1200, TableRuleParagraph("B"))));
+            using var pdf = OpenTableRulePdf(TableRuleTable("", new[] { 2600, 2000 },
+                TableRuleRow("", TableRuleCell(2600, nested), TableRuleCell(2000, TableRuleParagraph("SECOND")))));
+            return TableRuleX(pdf, "SECOND");
+        }
+
+        Assert.Equal(Second(""), Second("<w:tblCellSpacing w:w=\"60\" w:type=\"dxa\"/>"), 1);
+    }
+
     [Theory]
     [InlineData("<w:vMerge w:val=\"restart\"/>", "", "<w:vMerge/>")]
     [InlineData("", "<w:trHeight w:val=\"1000\" w:hRule=\"exact\"/>", "")]
