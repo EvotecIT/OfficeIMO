@@ -176,6 +176,15 @@ namespace OfficeIMO.Excel {
                 : new ExcelCellData(ExcelCellDataKind.Text, text, cachedText: text);
         }
 
+        /// <summary>Reads a date that the cell stores as ISO 8601 text instead of a number.</summary>
+        internal bool TryGetIsoDate(int row, int column, out DateTime date, out double serial) {
+            date = default;
+            serial = 0D;
+            using Locking.ReadScope read = EnterCellReadLock();
+            return ProbeCell(row, column, out _, out _) is { ValueType: ExcelCellValueType.Date } cell
+                && ExcelIsoDateText.TryParseForDisplay(cell.ValueText, _excelDocument.DateSystem, out date, out serial);
+        }
+
         internal string GetCellFormattedText(int row, int column, IFormatProvider? provider) {
             MaterializeDeferredDataSetImportIfNeeded();
             using Locking.ReadScope read = EnterCellReadLock();

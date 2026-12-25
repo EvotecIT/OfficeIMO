@@ -52,6 +52,9 @@ namespace OfficeIMO.Excel {
             "TDIST", "TINV", "CHIDIST", "CHIINV", "FISHER", "FISHERINV", "PHI", "GAUSS", "STANDARDIZE",
         };
 
+        /// <summary>Tells whether text is one of Excel's error values, which readers return as text.</summary>
+        internal static bool IsErrorLiteral(string text) => text.Length > 0 && text[0] == '#' && Array.IndexOf(ErrorLiterals, text) >= 0;
+
         private static readonly string[] ErrorLiterals = { "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#NULL!" };
 
         /// <summary>

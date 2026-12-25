@@ -91,16 +91,6 @@ namespace OfficeIMO.Excel.Pdf {
             return exported;
         }
 
-        private static IReadOnlyList<WorksheetChartExportData> FilterChartsByExportedCells(IReadOnlyList<WorksheetChartExportData> charts, ISet<string>? exportedCellReferences, bool enabled) {
-            if (!enabled || charts.Count == 0 || exportedCellReferences == null) {
-                return charts;
-            }
-
-            return charts
-                .Where(chart => exportedCellReferences.Contains(ExcelA1.CellReference(chart.Snapshot.RowIndex, chart.Snapshot.ColumnIndex)))
-                .ToList();
-        }
-
         private static string NormalizeCellReference(string cellReference) {
             return cellReference.Replace("$", string.Empty).ToUpperInvariant();
         }

@@ -26,6 +26,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             foreach (var sheet in document.Sheets) {
+                ReportOmitted(report, "Drawings", sheet.GetShapeTexts().Count, "shape, text box or SmartArt text(s)", sheet.Name);
+                ReportOmitted(report, "FormControls", sheet.CountFormControls(), "form or ActiveX control(s) with their captions", sheet.Name);
+                ReportOmitted(report, "Charts", sheet.ClassicCharts.Count(chart =>
+                    chart.GetAxisAndTrendlineWords().Count > 0 || chart.GetUndrawnWords().Count > 0),
+                    "chart(s) with axis titles, trendline names, custom labels or text boxes", sheet.Name);
                 plan.ChartCount += sheet.ClassicCharts.Count();
 
                 ExcelSheetPageSetup pageSetup = sheet.PageSetup;
@@ -39,6 +44,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     plan.HeaderFooterImageSheetCount++;
                 }
             }
+
+            ReportOmitted(report, "ChartSheets", document.ChartSheets.Count(), "chart sheet(s)", null);
 
             if (plan.ChartCount > 0) {
                 report.Add(OfficeDiagnosticSeverity.Information, "Charts", $"{plan.ChartCount} chart(s) will be evaluated against the code-owned chart support matrix.",
@@ -89,6 +96,18 @@ namespace OfficeIMO.Excel.GoogleSheets {
             report.Add(OfficeDiagnosticSeverity.Information, "NamedRanges", "Named range counting is left conservative for now because the current public workbook API does not expose a named-range enumerator.");
 
             return plan;
+        }
+
+        private static void ReportOmitted(TranslationReport report, string feature, int count,
+            string description, string? sheetName) {
+            if (count == 0) return;
+            report.Add(
+                OfficeDiagnosticSeverity.Warning,
+                feature,
+                $"{count} {description}{(sheetName == null ? string.Empty : $" on worksheet '{sheetName}'")} cannot be carried into Google Sheets by this exporter.",
+                action: TranslationAction.Skip,
+                targetId: sheetName,
+                count: count);
         }
 
         private static void AddUnsupported(

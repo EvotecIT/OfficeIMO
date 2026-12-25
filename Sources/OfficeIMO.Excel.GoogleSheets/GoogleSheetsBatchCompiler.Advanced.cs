@@ -165,11 +165,12 @@ namespace OfficeIMO.Excel.GoogleSheets {
             if (rule.DifferentialFontUnderline == true
                 || !string.IsNullOrWhiteSpace(rule.DifferentialFontName)
                 || rule.DifferentialFontSize.HasValue
-                || rule.DifferentialBorder != null) {
+                || rule.DifferentialBorder != null
+                || rule.DifferentialNumberFormat != null) {
                 report.Add(
                     OfficeDiagnosticSeverity.Information,
                     "ConditionalFormatting",
-                    $"Conditional-formatting rule on '{sheetName}!{rule.Range}' contains underline, font family/size, or border styling that Google Sheets boolean rules cannot accept; those attributes were omitted.",
+                    $"Conditional-formatting rule on '{sheetName}!{rule.Range}' contains a number format, underline, font family/size, or border styling that Google Sheets boolean rules cannot accept; those attributes were omitted.",
                     code: "SHEETS.CONDITIONAL_FORMAT.STYLE_REDUCED",
                     action: TranslationAction.Preserve,
                     targetId: sheetName);
