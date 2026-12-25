@@ -108,6 +108,7 @@ public sealed partial class MhtmlDocument {
             || diagnostic.Code == MimeValueParser.DuplicateSecurityParameterDiagnosticCode
             || diagnostic.Code == MimeValueParser.ParameterContinuationGapDiagnosticCode
             || diagnostic.Code == MimeValueParser.InvalidExtendedParameterDiagnosticCode
+            || diagnostic.Code == MimeValueParser.SyntaxRecoveredDiagnosticCode
             || diagnostic.Code == MimeParser.MultipleHtmlBodyDiagnosticCode
             || diagnostic.Code == MimeParser.RelatedRootMissingDiagnosticCode
             || diagnostic.Code == MimeParser.RelatedRootNotHtmlDiagnosticCode

@@ -14,6 +14,16 @@ internal static class MimeTextCodec {
     /// <summary>Readable text followed a complete base64 payload.</summary>
     internal const string Base64TrailingTextDiagnosticCode = "EMAIL_MIME_BASE64_TRAILING_TEXT";
 
+    /// <summary>Characters outside the base64 alphabet, or padding in the wrong place, were ignored.</summary>
+    internal const string Base64CharactersIgnoredDiagnosticCode = "EMAIL_MIME_BASE64_CHARACTERS_IGNORED";
+
+    /// <summary>The transfer encoding was recognized although its name is misspelled or has other text around it.</summary>
+    internal const string TransferEncodingRecoveredDiagnosticCode = "EMAIL_MIME_TRANSFER_ENCODING_RECOVERED";
+
+    private static readonly Regex MetaCharsetPattern = new Regex(
+        @"<meta\s[^>]*?\bcharset\s*=\s*[""']?\s*([a-z0-9][a-z0-9_.:+-]*)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     internal static bool ContainsEncodedWord(string value) =>
         !string.IsNullOrEmpty(value) && value.IndexOf("=?", StringComparison.Ordinal) >= 0 && EncodedWordPattern.IsMatch(value);
 
@@ -60,13 +70,12 @@ internal static class MimeTextCodec {
     }
 
     internal static string DecodeText(byte[] bytes, string? charset, IList<EmailDiagnostic> diagnostics, string location) {
-        if (string.IsNullOrWhiteSpace(charset)) {
+        if (IsUndeclaredCharset(charset)) {
+            if (HasUtf16Mark(bytes)) return DecodeUtf16(bytes, bigEndian: false);
             try {
                 return new UTF8Encoding(false, true).GetString(bytes);
             } catch (DecoderFallbackException) {
-                diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_GUESSED",
-                    "The charsetless text was not valid UTF-8; Windows-1252 recovery was used.",
-                    OfficeDiagnosticSeverity.Warning, location));
+                diagnostics.Add(CreateGuessedDiagnostic(location));
                 return DecodeWindows1252(bytes);
             }
         }
@@ -80,10 +89,11 @@ internal static class MimeTextCodec {
                 case "utf8":
                     return DecodeDeclared(bytes, normalized, diagnostics, location);
                 case "utf-16":
+                case "utf-16le":
                 case "unicode":
-                    return Encoding.Unicode.GetString(bytes);
+                    return DecodeUtf16(bytes, bigEndian: false);
                 case "utf-16be":
-                    return Encoding.BigEndianUnicode.GetString(bytes);
+                    return DecodeUtf16(bytes, bigEndian: true);
                 case "iso-8859-1":
                 case "latin1":
                 case "latin-1":
@@ -96,11 +106,53 @@ internal static class MimeTextCodec {
             }
         } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
-                string.Concat("Charset '", normalized, "' is unavailable; UTF-8 fallback was used."),
+                string.Concat("Charset '", normalized, "' is unavailable; the text was read as if it declared none."),
                 OfficeDiagnosticSeverity.Warning, location));
-            return new UTF8Encoding(false, false).GetString(bytes);
+            return DecodeText(bytes, (string?)null, diagnostics, location);
         }
     }
+
+    private static EmailDiagnostic CreateGuessedDiagnostic(string location) => new EmailDiagnostic("EMAIL_MIME_CHARSET_GUESSED",
+        "The charsetless text was not valid UTF-8; Windows-1252 recovery was used.",
+        OfficeDiagnosticSeverity.Warning, location);
+
+    /// <summary>Decodes HTML, which can name its charset in a meta element when the part itself names none.</summary>
+    internal static string DecodeHtml(byte[] bytes, string? charset, IList<EmailDiagnostic> diagnostics, string location) {
+        if (!IsUndeclaredCharset(charset) || HasUtf16Mark(bytes)) return DecodeText(bytes, charset, diagnostics, location);
+        string? declared = FindMetaCharset(bytes);
+        if (declared == null) return DecodeText(bytes, charset, diagnostics, location);
+        // Text that is valid UTF-8 almost never is anything else. The ISO-2022 encodings are the exception: they use ASCII bytes only.
+        if (!declared.StartsWith("iso-2022", StringComparison.Ordinal) && TryDecodeTextStrict(bytes, "utf-8", out string text)) return text;
+        return DecodeText(bytes, declared, diagnostics, location);
+    }
+
+    private static string? FindMetaCharset(byte[] bytes) {
+        const int searchedBytes = 4096;
+        Match match = MetaCharsetPattern.Match(DecodeLatin1(bytes, Math.Min(bytes.Length, searchedBytes)));
+        if (!match.Success) return null;
+        string charset = NormalizeCharset(match.Groups[1].Value);
+        // The element was read as ASCII, so a UTF-16 label cannot be true, and UTF-7 is unsafe to honour.
+        return charset is "utf-8" or "utf-7" or "unicode" || charset.StartsWith("utf-16", StringComparison.Ordinal) ||
+            charset.StartsWith("utf-32", StringComparison.Ordinal) ? null : charset;
+    }
+
+    private static bool HasUtf16Mark(byte[] bytes) => bytes.Length >= 2 && bytes.Length % 2 == 0 &&
+        (bytes[0] == 0xFF && bytes[1] == 0xFE || bytes[0] == 0xFE && bytes[1] == 0xFF);
+
+    // RFC 2781 section 3: the byte order mark decides the order and is not part of the text.
+    private static string DecodeUtf16(byte[] bytes, bool bigEndian) {
+        int offset = 0;
+        if (bytes.Length >= 2 && (bytes[0] == 0xFF && bytes[1] == 0xFE || bytes[0] == 0xFE && bytes[1] == 0xFF)) {
+            bigEndian = bytes[0] == 0xFE;
+            offset = 2;
+        }
+        return (bigEndian ? Encoding.BigEndianUnicode : Encoding.Unicode).GetString(bytes, offset, bytes.Length - offset);
+    }
+
+    /// <summary>True for a missing charset and for the names that only say that the charset is not known.</summary>
+    private static bool IsUndeclaredCharset(string? charset) => string.IsNullOrWhiteSpace(charset) ||
+        NormalizeCharset(charset!) is "" or "unknown-8bit" or "x-unknown" or "unknown" or "8bit" or "8-bit" or "binary" or
+            "default" or "default_charset" or "none";
 
     // Mailers label text with an older or narrower charset than the bytes use: 8-bit text as us-ascii, GBK as
     // gb2312, Windows code page 949 as euc-kr, or UTF-8 under a legacy label. When the declared charset rejects the
@@ -147,16 +199,34 @@ internal static class MimeTextCodec {
 
     /// <summary>Maps charset labels that mailers use but .NET does not recognise to their registered names.</summary>
     internal static string NormalizeCharset(string charset) {
-        string normalized = charset.Trim().Trim('"').ToLowerInvariant();
+        string normalized = charset.Trim().Trim('"', '\'').Trim().ToLowerInvariant();
         return normalized switch {
-            "shift-jis" or "sjis" or "x-sjis" or "ms_kanji" or "cp932" or "windows-31j" => "shift_jis",
-            "x-gbk" or "cp936" => "gbk",
-            "cp949" or "ks_c_5601" => "ks_c_5601-1987",
+            "shift-jis" or "sjis" or "x-sjis" or "ms_kanji" or "cp932" or "ms932" or "windows-31j" => "shift_jis",
+            "x-gbk" or "cp936" or "ms936" => "gbk",
+            "cp949" or "ms949" or "ks_c_5601" => "ks_c_5601-1987",
+            "cp950" or "ms950" or "x-big5" or "big5-hkscs" or "big5hkscs" => "big5",
             "x-euc-jp" => "euc-jp",
-            "utf8" => "utf-8",
-            _ when normalized.StartsWith("cp125", StringComparison.Ordinal) && normalized.Length == 6 => "windows-" + normalized.Substring(2),
-            _ => normalized
+            "utf8" or "utf_8" or "x-utf-8" or "utf-8n" or "cp65001" or "windows-65001" => "utf-8",
+            "usascii" or "us_ascii" or "ascii-us" or "7bit" or "7-bit" => "us-ascii",
+            "x-mac-roman" or "x-macroman" or "macroman" or "mac" => "macintosh",
+            _ => NormalizeNumberedCharset(normalized)
         };
+    }
+
+    // The Windows and ISO 8859 names are often written with other separators or prefixes: cp-1250, win1251, iso8859-2.
+    private static string NormalizeNumberedCharset(string charset) {
+        if (charset.Length > 24) return charset;
+        int digits = charset.Length;
+        while (digits > 0 && charset[digits - 1] >= '0' && charset[digits - 1] <= '9') digits--;
+        string number = charset.Substring(digits);
+        string prefix = charset.Substring(0, digits).Replace("-", string.Empty).Replace("_", string.Empty).Replace(" ", string.Empty);
+        bool windowsNumber = number == "874" || number.Length == 4 && number.StartsWith("125", StringComparison.Ordinal) && number[3] <= '8';
+        if (windowsNumber && prefix is "windows" or "win" or "cp" or "ms" or "xcp" or "xwindows" or "ibm") return "windows-" + number;
+        if (prefix == "iso" && number.StartsWith("8859", StringComparison.Ordinal)) number = number.Substring(4);
+        else if (prefix != "iso8859") return charset;
+        // Thai has no ISO table in .NET. Its Windows code page contains it.
+        if (number == "11") return "windows-874";
+        return number.Length is 1 or 2 ? "iso-8859-" + number : charset;
     }
 
     internal static bool TryDecodeTextStrict(byte[] bytes, string? charset, out string value) {
@@ -192,6 +262,7 @@ internal static class MimeTextCodec {
                 encoding = new UTF8Encoding(false, true);
                 break;
             case "utf-16":
+            case "utf-16le":
             case "unicode":
                 encoding = new UnicodeEncoding(false, false, true);
                 break;
@@ -235,8 +306,41 @@ internal static class MimeTextCodec {
         return DecodeTransfer(bytes, 0, bytes.Length, decodedLength, transferEncoding, diagnostics, location);
     }
 
+    /// <summary>Returns the registered name of a transfer encoding, or the declared one when it is not known.</summary>
+    internal static string NormalizeTransferEncoding(string? transferEncoding) => NormalizeTransferEncoding(transferEncoding, out _);
+
+    /// <summary>
+    /// Returns the registered name, and whether the declaration was not valid apart from the comments that RFC 2045 allows.
+    /// </summary>
+    internal static string NormalizeTransferEncoding(string? transferEncoding, out bool recovered) {
+        recovered = false;
+        string declared = (transferEncoding ?? string.Empty).Trim().ToLowerInvariant();
+        string name = declared.IndexOf('(') < 0 ? declared : MimeDateParser.RemoveComments(declared, out _).Trim();
+        if (name is "" or "7bit" or "8bit" or "binary" or "base64" or "quoted-printable" || MimeUuencodeCodec.IsEncoding(name)) return name;
+        int end = name.IndexOfAny(new[] { ';', ',' });
+        if (end >= 0) name = name.Substring(0, end);
+        name = name.Trim().Trim('"', '\'').Trim();
+        if (name.Length > 32) return declared;
+        var compact = new StringBuilder(name.Length);
+        foreach (char character in name) {
+            if (character is not ('-' or '_' or ' ' or '/' or '.')) compact.Append(character);
+        }
+        string? known = compact.ToString() switch {
+            "base64" or "b64" or "base64encoded" => "base64",
+            "quotedprintable" or "quotedprintible" or "quoteprintable" => "quoted-printable",
+            "7bit" or "7bits" => "7bit",
+            // These say that nothing was encoded, or name the charset in the wrong field.
+            "" or "8bit" or "8bits" or "8bitmime" or "none" or "identity" or "plain" or "utf8" or "usascii" or "ascii" => "8bit",
+            "binary" => "binary",
+            _ => MimeUuencodeCodec.IsEncoding(name) ? name : null
+        };
+        if (known == null) return declared;
+        recovered = true;
+        return known;
+    }
+
     internal static bool IsSupportedTransferEncoding(string? transferEncoding) {
-        string normalized = (transferEncoding ?? string.Empty).Trim().ToLowerInvariant();
+        string normalized = NormalizeTransferEncoding(transferEncoding);
         return normalized == ""
             || normalized == "7bit"
             || normalized == "8bit"
@@ -248,7 +352,7 @@ internal static class MimeTextCodec {
     internal static byte[] DecodeTransfer(byte[] bytes, int offset, int count, long decodedLength,
         string? transferEncoding, IList<EmailDiagnostic> diagnostics, string location,
         OfficeBase64.MimeAnalysis? base64Analysis = null) {
-        string normalized = (transferEncoding ?? string.Empty).Trim().ToLowerInvariant();
+        string normalized = NormalizeTransferEncoding(transferEncoding);
         switch (normalized) {
             case "base64":
                 return DecodeBase64(bytes, offset, count, decodedLength, diagnostics, location, base64Analysis);
@@ -279,7 +383,7 @@ internal static class MimeTextCodec {
         out OfficeBase64.MimeAnalysis? base64Analysis,
         IList<EmailDiagnostic>? diagnostics = null, string? location = null) {
         base64Analysis = null;
-        string normalized = (transferEncoding ?? string.Empty).Trim().ToLowerInvariant();
+        string normalized = NormalizeTransferEncoding(transferEncoding);
         switch (normalized) {
             case "base64":
                 var analysis = new OfficeBase64.MimeAnalysis();
@@ -287,6 +391,10 @@ internal static class MimeTextCodec {
                 base64Analysis = analysis;
                 long base64Length = OfficeBase64.GetMimeDecodedLength(bytes, offset, count,
                     out _, out _, analysis);
+                if (!analysis.IsValid && MimeBase64Recovery.TryMeasure(bytes, offset, count, out long recoveredLength)) {
+                    diagnostics?.Add(CreateBase64CharactersIgnoredDiagnostic(location));
+                    return recoveredLength;
+                }
                 if (diagnostics != null && !analysis.IsValid) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
                         "The invalid Base64 payload was preserved without decoding.",
@@ -297,7 +405,7 @@ internal static class MimeTextCodec {
                 }
                 return base64Length;
             case "quoted-printable":
-                long quotedLength = GetQuotedPrintableDecodedLength(bytes, offset, count, out bool invalidQuoted);
+                long quotedLength = GetQuotedPrintableDecodedLength(bytes, offset, count, false, out bool invalidQuoted);
                 if (diagnostics != null && invalidQuoted) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_QUOTED_PRINTABLE_INVALID",
                         "An invalid quoted-printable escape was preserved.",
@@ -339,25 +447,39 @@ internal static class MimeTextCodec {
         return length;
     }
 
+    internal static EmailDiagnostic CreateBase64CharactersIgnoredDiagnostic(string? location) =>
+        new EmailDiagnostic(Base64CharactersIgnoredDiagnosticCode,
+            "The Base64 payload contains characters outside its alphabet or wrong padding. They were ignored, as RFC 2045 asks.",
+            OfficeDiagnosticSeverity.Warning, location);
+
     internal static EmailDiagnostic CreateBase64TrailingTextDiagnostic(long byteCount, string location) =>
         new EmailDiagnostic(Base64TrailingTextDiagnosticCode,
             string.Concat("The Base64 payload is followed by ", byteCount.ToString(CultureInfo.InvariantCulture),
                 " bytes of plain text. They were kept in a message body and left out of an attachment."),
             OfficeDiagnosticSeverity.Warning, location);
 
-    private static long GetQuotedPrintableDecodedLength(byte[] bytes, int offset, int count, out bool invalid) {
+    /// <summary>
+    /// Returns the position after a soft line break, or -1. White space added to the end of the line in transit is not
+    /// data (RFC 2045 section 6.7), and an encoder can also end its last line with one.
+    /// </summary>
+    private static int SkipSoftLineBreak(byte[] bytes, int position, int end, bool headerMode) {
+        if (!headerMode) while (position < end && (bytes[position] == ' ' || bytes[position] == '\t')) position++;
+        if (position >= end) return headerMode ? -1 : end;
+        int ending = MimeHeaderParser.GetLineEndingLength(bytes, position, end);
+        return ending != 0 && bytes[position + ending - 1] == '\n' ? position + ending : -1;
+    }
+
+    private static long GetQuotedPrintableDecodedLength(byte[] bytes, int offset, int count, bool headerMode, out bool invalid) {
         long length = count;
         int end = checked(offset + count);
         invalid = false;
         for (int index = offset; index < end; index++) {
             index = Array.IndexOf(bytes, (byte)'=', index, end - index);
             if (index < 0) break;
-            if (index + 1 < end && bytes[index + 1] == '\n') {
-                length -= 2;
-                index++;
-            } else if (index + 2 < end && bytes[index + 1] == '\r' && bytes[index + 2] == '\n') {
-                length -= 3;
-                index += 2;
+            int next = SkipSoftLineBreak(bytes, index + 1, end, headerMode);
+            if (next >= 0) {
+                length -= next - index;
+                index = next - 1;
             } else if (index + 2 < end && TryHex(bytes[index + 1], out _) && TryHex(bytes[index + 2], out _)) {
                 length -= 2;
                 index += 2;
@@ -392,6 +514,15 @@ internal static class MimeTextCodec {
     private static byte[] DecodeBase64(byte[] input, int offset, int count, long decodedLength,
         IList<EmailDiagnostic> diagnostics, string location, OfficeBase64.MimeAnalysis? analysis) {
         if (decodedLength == 0) return Array.Empty<byte>();
+        if (!analysis.HasValue) {
+            var computed = new OfficeBase64.MimeAnalysis();
+            computed.Append(input, offset, count);
+            analysis = computed;
+        }
+        if (!analysis.Value.IsValid && MimeBase64Recovery.TryDecode(input, offset, count, out byte[] recovered)) {
+            diagnostics.Add(CreateBase64CharactersIgnoredDiagnostic(location));
+            return recovered;
+        }
         byte[] output = new byte[checked((int)decodedLength)];
         bool decoded = OfficeBase64.TryDecodeMime(input, offset, count, output,
             out int written, out bool recoveredPadding, analysis);
@@ -417,7 +548,7 @@ internal static class MimeTextCodec {
     internal static byte[] DecodeQuotedPrintable(byte[] input, bool headerMode,
         IList<EmailDiagnostic> diagnostics, string location) =>
         DecodeQuotedPrintable(input, 0, input.Length,
-            checked((int)GetQuotedPrintableDecodedLength(input, 0, input.Length, out _)),
+            checked((int)GetQuotedPrintableDecodedLength(input, 0, input.Length, headerMode, out _)),
             headerMode, diagnostics, location);
 
     private static byte[] DecodeQuotedPrintable(byte[] input, int offset, int count, int decodedLength,
@@ -433,10 +564,9 @@ internal static class MimeTextCodec {
             written += run;
             offset = equals;
             if (offset == end) break;
-            if (offset + 1 < end && input[offset + 1] == '\n') {
-                offset += 2;
-            } else if (offset + 2 < end && input[offset + 1] == '\r' && input[offset + 2] == '\n') {
-                offset += 3;
+            int next = SkipSoftLineBreak(input, offset + 1, end, headerMode);
+            if (next >= 0) {
+                offset = next;
             } else if (offset + 2 < end && TryHex(input[offset + 1], out int high) && TryHex(input[offset + 2], out int low)) {
                 output[written++] = (byte)(high << 4 | low);
                 offset += 3;
@@ -483,13 +613,15 @@ internal static class MimeTextCodec {
         return false;
     }
 
-    private static string DecodeLatin1(byte[] bytes) {
-        char[] characters = new char[bytes.Length];
-        for (int i = 0; i < bytes.Length; i++) characters[i] = (char)bytes[i];
+    private static string DecodeLatin1(byte[] bytes) => DecodeLatin1(bytes, bytes.Length);
+
+    private static string DecodeLatin1(byte[] bytes, int count) {
+        char[] characters = new char[count];
+        for (int i = 0; i < count; i++) characters[i] = (char)bytes[i];
         return new string(characters);
     }
 
-    private static string DecodeWindows1252(byte[] bytes) {
+    internal static string DecodeWindows1252(byte[] bytes) {
         const string replacements = "\u20AC\u0081\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u008D\u017D\u008F" +
             "\u0090\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u009D\u017E\u0178";
         char[] characters = new char[bytes.Length];

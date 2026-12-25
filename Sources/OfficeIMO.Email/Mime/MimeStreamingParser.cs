@@ -64,12 +64,12 @@ internal sealed class MimeStreamingParser {
         HeaderSection section = ReadHeaders(start, end, location);
         AnalyzeEntity(section.Headers, section.Start, section.BodyStart, end, 0, location,
             defaultContentType: "text/plain", preferredBodyContentId: null,
-            isRelatedSibling: false, isDefaultRelatedRoot: false);
+            isRelatedSibling: false, isDefaultRelatedRoot: false, nameIsBody: true);
     }
 
     private void AnalyzeEntity(IReadOnlyList<EmailHeader> headers, long headerStart, long bodyStart, long end,
         int depth, string location, string defaultContentType, string? preferredBodyContentId,
-        bool isRelatedSibling, bool isDefaultRelatedRoot) {
+        bool isRelatedSibling, bool isDefaultRelatedRoot, bool nameIsBody) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxMimeDepth) {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMimeDepth), depth,
@@ -82,25 +82,21 @@ internal sealed class MimeStreamingParser {
         }
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, _diagnostics, location);
 
-        MimeValue contentType = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Type"),
-            defaultContentType, _diagnostics, location);
+        MimeValue contentType = MimeValueParser.ParseContentType(headers, defaultContentType, _diagnostics, location);
         _sourceParts?.Add(new MimeSourcePart(headers, contentType.Value, headerStart, bodyStart, end, location));
-        MimeValue disposition = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Disposition"),
-            string.Empty, _diagnostics, location);
+        MimeValue disposition = MimeValueParser.ParseContentDisposition(headers, _diagnostics, location);
         string? fileName = disposition.GetParameter("filename") ?? contentType.GetParameter("name");
         string? contentId = MimeHeaderParser.GetValue(headers, "Content-ID");
-        string? contentLocation = MimeHeaderParser.GetValue(headers, "Content-Location");
         bool contentIdMatchesPreferred = !string.IsNullOrWhiteSpace(preferredBodyContentId)
             && MimeParser.ContentIdentifiersMatch(contentId, preferredBodyContentId);
         bool isPreferredRelatedBody = isDefaultRelatedRoot || contentIdMatchesPreferred;
-        bool hasRelatedIdentity = !string.IsNullOrWhiteSpace(contentId) ||
-            !string.IsNullOrWhiteSpace(contentLocation);
         bool attachmentDisposition = string.Equals(disposition.Value, "attachment",
             StringComparison.OrdinalIgnoreCase);
+        bool isNamedFile = MimeParser.IsNamedFile(contentType, disposition,
+            nameIsBody || isRelatedSibling && isPreferredRelatedBody);
 
         if (contentType.Value.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) &&
-            !attachmentDisposition && string.IsNullOrWhiteSpace(fileName) &&
-            (!isRelatedSibling || !hasRelatedIdentity || isPreferredRelatedBody)) {
+            !attachmentDisposition && !isNamedFile && (!isRelatedSibling || isPreferredRelatedBody)) {
             string? boundary = contentType.GetParameter("boundary");
             if (boundary == null) return;
             IReadOnlyList<Segment> parts = SplitMultipart(bodyStart, end, boundary, location);
@@ -124,13 +120,13 @@ internal sealed class MimeStreamingParser {
                         MimeHeaderParser.GetValue(child.Headers, "Content-ID"));
                 }
                 AnalyzeEntity(child.Headers, child.Start, child.BodyStart, part.End, depth + 1, partLocation,
-                    childDefaultContentType, partPreferredBodyContentId, isRelated, partIsDefaultRelatedRoot);
+                    childDefaultContentType, partPreferredBodyContentId, isRelated, partIsDefaultRelatedRoot,
+                    MimeParser.IsBodyPosition(contentType.Value, index, nameIsBody));
             }
             return;
         }
 
-        bool isBodyCandidate = !attachmentDisposition && string.IsNullOrWhiteSpace(fileName) &&
-            (!isRelatedSibling || !hasRelatedIdentity || isPreferredRelatedBody) &&
+        bool isBodyCandidate = !attachmentDisposition && !isNamedFile && (!isRelatedSibling || isPreferredRelatedBody) &&
             (string.Equals(contentType.Value, "text/plain", StringComparison.OrdinalIgnoreCase) ||
              string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase) ||
              string.Equals(contentType.Value, "text/rtf", StringComparison.OrdinalIgnoreCase));
@@ -144,9 +140,7 @@ internal sealed class MimeStreamingParser {
         if (isBody || (!attachmentDisposition && string.IsNullOrWhiteSpace(fileName)) || embedded || semantic) return;
 
         _externalParts.Add(new ExternalPart(bodyStart, end,
-            MimeHeaderParser.GetValue(headers, "Content-Transfer-Encoding"), fileName,
-            contentType.Value, MimeParser.TrimAngleBrackets(MimeHeaderParser.GetValue(headers, "Content-ID")),
-            MimeHeaderParser.GetValue(headers, "Content-Location"), location));
+            MimeHeaderParser.GetValue(headers, "Content-Transfer-Encoding"), location));
     }
 
     private bool ClaimBodySlot(string contentType) {
@@ -175,24 +169,11 @@ internal sealed class MimeStreamingParser {
 
     private HeaderSection ReadHeaders(long start, long end, string location) {
         _input.Position = start;
-        var capture = new byte[1];
-        long headerEnd = end;
-        while (TryReadLine(_input, end, capture, out LineInfo line)) {
-            long headerBytes = line.Next - start;
-            if (headerBytes > _options.MaxHeaderBytes) {
-                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), headerBytes,
-                    _options.MaxHeaderBytes);
-            }
-            if (line.Length == 0) {
-                headerEnd = line.Next;
-                break;
-            }
-        }
-        int length = checked((int)(headerEnd - start));
+        byte[] bytes = MimeHeaderParser.CaptureBlock((buffer, offset, count) =>
+            _input.Read(buffer, offset, (int)Math.Min(count, end - _input.Position)), _options.MaxHeaderBytes, _cancellationToken, out int length);
         if (_sourceParts != null) _budget.CountDecodedPropertyBytes(length);
-        byte[] bytes = ReadRange(start, length);
         var headers = new List<EmailHeader>();
-        int bodyOffset = MimeHeaderParser.Parse(bytes, 0, bytes.Length, _options, headers, _diagnostics, location);
+        int bodyOffset = MimeHeaderParser.Parse(bytes, 0, length, _options, headers, _diagnostics, location);
         return new HeaderSection(start, headers, checked(start + bodyOffset));
     }
 
@@ -270,13 +251,19 @@ internal sealed class MimeStreamingParser {
     }
 
     private long DecodePart(ExternalPart part, Stream output) {
-        string encoding = (part.TransferEncoding ?? string.Empty).Trim().ToLowerInvariant();
+        string encoding = MimeTextCodec.NormalizeTransferEncoding(part.TransferEncoding);
         switch (encoding) {
             case "base64":
                 Base64Analysis analysis = AnalyzeBase64(part.Start, part.End);
                 if (!analysis.IsValid && TryFindTrailingText(part.Start, part.End, out long payloadEnd)) {
                     _diagnostics.Add(MimeTextCodec.CreateBase64TrailingTextDiagnostic(part.End - payloadEnd, part.Location));
                     return DecodeBase64(part.Start, payloadEnd, output);
+                }
+                if (!analysis.IsValid && TryRecoverBase64(part.Start, part.End, null, out long recovered)) {
+                    EnsureCurrentAttachmentLimit(recovered);
+                    TryRecoverBase64(part.Start, part.End, output, out recovered);
+                    _diagnostics.Add(MimeTextCodec.CreateBase64CharactersIgnoredDiagnostic(part.Location));
+                    return recovered;
                 }
                 if (!analysis.IsValid) {
                     _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
@@ -317,6 +304,14 @@ internal sealed class MimeStreamingParser {
         bool found = scanner.TryComplete(out long payloadLength);
         payloadEnd = start + payloadLength;
         return found;
+    }
+
+    private bool TryRecoverBase64(long start, long end, Stream? output, out long decodedLength) {
+        var decoder = new MimeBase64Recovery(output);
+        ReadBlocks(start, end, decoder.Append);
+        bool complete = decoder.TryComplete();
+        decodedLength = decoder.DecodedLength;
+        return complete;
     }
 
     private bool TryDecodeUuencode(long start, long end, Stream? output, out long decodedLength) {
@@ -417,14 +412,9 @@ internal sealed class MimeStreamingParser {
                 continue;
             }
             long afterEquals = _input.Position;
-            int first = _input.Position < end ? _input.ReadByte() : -1;
-            if (first == '\n') continue;
-            if (first == '\r' && _input.Position < end) {
-                int second = _input.ReadByte();
-                if (second == '\n') continue;
-            }
+            if (TrySkipSoftLineBreak(end)) continue;
             _input.Position = afterEquals;
-            first = _input.Position < end ? _input.ReadByte() : -1;
+            int first = _input.Position < end ? _input.ReadByte() : -1;
             int secondHex = _input.Position < end ? _input.ReadByte() : -1;
             if (first >= 0 && secondHex >= 0 && TryHex((byte)first, out int high) &&
                 TryHex((byte)secondHex, out int low)) {
@@ -440,6 +430,19 @@ internal sealed class MimeStreamingParser {
                 "An invalid quoted-printable escape was preserved.", OfficeDiagnosticSeverity.Warning, location));
         }
         return written;
+    }
+
+    // Follows MimeTextCodec.SkipSoftLineBreak.
+    private bool TrySkipSoftLineBreak(long end) {
+        int current = ReadNext();
+        while (current == ' ' || current == '\t') current = ReadNext();
+        for (int returns = 0; current == '\r' && returns < 2; returns++) {
+            current = ReadNext();
+            if (current < 0) return false;
+        }
+        return current < 0 || current == '\n';
+
+        int ReadNext() => _input.Position < end ? _input.ReadByte() : -1;
     }
 
     private long CopyRaw(long start, long end, Stream output) {
@@ -526,11 +529,7 @@ internal sealed class MimeStreamingParser {
         foreach (ExternalPart part in _externalParts) {
             int match = -1;
             for (int index = searchStart; index < document.Attachments.Count; index++) {
-                EmailAttachment candidate = document.Attachments[index];
-                if (string.Equals(candidate.FileName, part.FileName, StringComparison.Ordinal) &&
-                    string.Equals(candidate.ContentType, part.ContentType, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(candidate.ContentId, part.ContentId, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(candidate.ContentLocation, part.ContentLocation, StringComparison.Ordinal)) {
+                if (string.Equals(document.Attachments[index].MimeLocation, part.Location, StringComparison.Ordinal)) {
                     match = index;
                     break;
                 }
@@ -550,18 +549,6 @@ internal sealed class MimeStreamingParser {
         }
     }
 
-    private byte[] ReadRange(long start, int count) {
-        var result = new byte[count];
-        _input.Position = start;
-        int total = 0;
-        while (total < count) {
-            int read = _input.Read(result, total, count - total);
-            if (read == 0) throw new EndOfStreamException("The MIME header is truncated.");
-            total += read;
-        }
-        return result;
-    }
-
     private bool TryReadLine(MimeReadCursor input, long end, byte[] capture, out LineInfo line) {
         if (input.Position >= end) {
             line = default;
@@ -578,7 +565,12 @@ internal sealed class MimeStreamingParser {
                 long contentEnd = input.Position - 1;
                 if (current == '\r' && input.Position < end) {
                     int next = input.ReadByte();
-                    if (next != '\n') input.Position--;
+                    if (next == '\r' && input.Position < end) {
+                        // CR CR LF ends one line. Only its last two bytes can belong to a delimiter, so the first stays content.
+                        next = input.ReadByte();
+                        if (next == '\n') contentEnd++;
+                        else input.Position -= 2;
+                    } else if (next != '\n') input.Position--;
                 }
                 line = new LineInfo(start, contentEnd, input.Position, length, captured);
                 return true;
@@ -658,24 +650,15 @@ internal sealed class MimeStreamingParser {
     }
 
     private sealed class ExternalPart {
-        internal ExternalPart(long start, long end, string? transferEncoding, string? fileName,
-            string contentType, string? contentId, string? contentLocation, string location) {
+        internal ExternalPart(long start, long end, string? transferEncoding, string location) {
             Start = start;
             End = end;
             TransferEncoding = transferEncoding;
-            FileName = fileName;
-            ContentType = contentType;
-            ContentId = contentId;
-            ContentLocation = contentLocation;
             Location = location;
         }
         internal long Start { get; }
         internal long End { get; }
         internal string? TransferEncoding { get; }
-        internal string? FileName { get; }
-        internal string ContentType { get; }
-        internal string? ContentId { get; }
-        internal string? ContentLocation { get; }
         internal string Location { get; }
         internal long Length { get; set; }
         internal bool IsUndecoded { get; set; }
