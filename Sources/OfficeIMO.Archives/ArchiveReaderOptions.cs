@@ -36,15 +36,12 @@ public class ArchiveReaderOptions {
     /// The aggregate declared size and the work and expansion of required solid predecessors still count towards their limits.</summary>
     public bool DeferRar5EntrySizeLimitUntilRead { get; set; }
     internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
-    /// <summary>Open a Debian binary package (.deb) as <see cref="ArchiveFormat.Deb"/>, listing the files it installs and checking
-    /// them against the package's MD5 digests. By default a .deb opens as the ar archive it is, with its debian-binary, control
-    /// and data members. Other ar archives are not affected.</summary>
-    public bool OpenDebAsPackage { get; set; }
-    /// <summary>Open a flat macOS installer package (.pkg) as <see cref="ArchiveFormat.Pkg"/>, listing the files its payloads
-    /// install. The files of a product package are below the folder of the component they belong to. By default a .pkg opens as
-    /// the XAR archive it is, with its PackageInfo or Distribution, Bom, Scripts and Payload members. Other XAR archives are not
-    /// affected.</summary>
-    public bool OpenPkgAsPackage { get; set; }
+    /// <summary>Open a Debian binary package (.deb) as <see cref="ArchiveFormat.Deb"/> and a flat macOS installer package (.pkg) as
+    /// <see cref="ArchiveFormat.Pkg"/>, listing the files they install. By default they open as the ar and XAR archives they are, with
+    /// their control data and payloads as members. The files of a .deb are checked against its MD5 digests. The files of a macOS product
+    /// package are below the folder of the component they belong to. Other ar and XAR archives are not affected, and an RPM always
+    /// opens as the files it installs.</summary>
+    public bool OpenPackagesAsInstalledFiles { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
     /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>

@@ -662,10 +662,10 @@ See [RAR5 reading](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/Off
 
 ## Read RPM and Debian packages
 
-An RPM opens as the files it installs. A `.deb` keeps opening as the ar archive it is unless `OpenDebAsPackage` is set:
+An RPM opens as the files it installs. A `.deb` keeps opening as the ar archive it is unless `OpenPackagesAsInstalledFiles` is set:
 
 ```csharp
-using var package = ArchiveReader.Open("sample_1.2-3_amd64.deb", new ArchiveReaderOptions { OpenDebAsPackage = true });
+using var package = ArchiveReader.Open("sample_1.2-3_amd64.deb", new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true });
 foreach (ArchiveEntry file in package.Entries)
     Console.WriteLine($"{file.Path} {file.Length}");
 
@@ -693,15 +693,15 @@ Scripts are never run and OpenPGP signatures are never verified; `IsSigned` only
 ## Read XAR archives and macOS installer packages
 
 A flat macOS installer package is a XAR archive and opens as one, with members such as `PackageInfo`, `Scripts` and `Payload`.
-Set `OpenPkgAsPackage` to list the files it installs instead:
+Set `OpenPackagesAsInstalledFiles` to list the files it installs instead:
 
 ```csharp
-using var package = ArchiveReader.Open("sample.pkg", new ArchiveReaderOptions { OpenPkgAsPackage = true });
+using var package = ArchiveReader.Open("sample.pkg", new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true });
 foreach (ArchiveEntry file in package.Entries.Where(entry => !entry.IsAssociatedFile))
     Console.WriteLine($"{file.Path} {file.Length}");
 
 ArchiveReader.Extract("sample.pkg", "sample-files", new ArchiveExtractionOptions {
-    OpenPkgAsPackage = true,
+    OpenPackagesAsInstalledFiles = true,
     Links = ArchiveExtractionLink.Skip
 });
 ```

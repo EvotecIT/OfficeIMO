@@ -25,12 +25,8 @@ namespace OfficeIMO.Word.Markdown {
             options ??= new WordMarkdownExportOptions();
             using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
             if (filled != null) document = filled;
-            // Word prints no hidden text, so it isn't in the Markdown either.
-            using WordDocument? visible = document.CreateSnapshotWithoutHiddenText();
-            if (visible != null) {
-                document = visible;
-                ReportOmission(options, "Hidden Word text was left out of the Markdown, as Word leaves it out of print.", "HiddenText");
-            }
+            using WordDocument? visible = LeaveOutHiddenText(document, options);
+            if (visible != null) document = visible;
 
             var markdown = MarkdownDocument.Create();
             Dictionary<string, string>? previousAnchors = _headingAnchorSlugs;

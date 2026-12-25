@@ -16,11 +16,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _layoutStyles[element] = snapshot;
     }
 
-    private void RemoveNormalFlowTopMargin(IElement element) {
+    private void RemoveNormalFlowTopMargin(IElement element, bool atStart) {
         if (!_normalFlowPlacements.TryGetValue(element, out NormalFlowPlacement? placement)) return;
         HtmlRenderBoxStyle style = placement.Style.Clone();
         style.MarginTop = 0D;
-        _normalFlowPlacements[element] = new NormalFlowPlacement(placement.Parent, placement.X, placement.Y, style);
+        _normalFlowPlacements[element] = new NormalFlowPlacement(placement.Parent, placement.X, atStart ? 0D : placement.Y, style);
         _layoutStyles[element] = style;
     }
 

@@ -93,10 +93,10 @@ internal static partial class ArchiveExtractor {
         var work = new ArchiveBlockBudget(limits);
         ArchiveFormatKind format = formatHint ?? StreamCodecs.FormatFromSourceName(sourceName)
             ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix);
-        if (format == ArchiveFormatKind.Ar && limits.OpenDebAsPackage && DebPackage.HasSignature(source, cancellationToken))
+        if (format == ArchiveFormatKind.Ar && limits.OpenPackagesAsInstalledFiles && DebPackage.HasSignature(source, cancellationToken))
             format = ArchiveFormatKind.Deb;
         PackageArchiveIndex? xar = null;
-        if (format == ArchiveFormatKind.Xar && limits.OpenPkgAsPackage) {
+        if (format == ArchiveFormatKind.Xar && limits.OpenPackagesAsInstalledFiles) {
             // Only the table of contents tells an installer package from another XAR archive.
             if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
             inputAdmitted = true;

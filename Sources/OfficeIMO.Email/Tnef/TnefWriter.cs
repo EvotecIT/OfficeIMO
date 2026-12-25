@@ -25,11 +25,11 @@ internal static class TnefWriter {
     internal static void Write(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics) => WriteMessage(output, document, options, diagnostics, 0);
 
-    /// <summary>Returns whether raw TNEF attributes exist that only the TNEF writer can reproduce.</summary>
-    internal static bool HasUnmanagedRawAttributes(EmailDocument document) =>
-        document.TnefAttributes.Any(attribute => !ManagedMessageAttributes.Contains(attribute.Tag)) ||
-        document.Attachments.Any(attachment => attachment.TnefAttributes.Any(attribute =>
-            !ManagedAttachmentAttributes.Contains(attribute.Tag)));
+    /// <summary>Whether the message attribute is read into the message model and written from it.</summary>
+    internal static bool IsManagedMessageAttribute(uint tag) => ManagedMessageAttributes.Contains(tag);
+
+    /// <summary>Whether the attachment attribute is read into the attachment model and written from it.</summary>
+    internal static bool IsManagedAttachmentAttribute(uint tag) => ManagedAttachmentAttributes.Contains(tag);
 
     private static void WriteMessage(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, int depth) {

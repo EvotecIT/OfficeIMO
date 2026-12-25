@@ -68,7 +68,9 @@ public sealed class CalendarOutlookConversionTests {
         OfficeConversionResult<IReadOnlyList<EmailDocument>> imported = EmailPortableContentImport.FromCalendar(source);
         EmailDocument stored = ThroughMsg(Assert.Single(imported.Value));
         IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+        EmailConversionReport eml = new EmailDocumentWriter().AnalyzeConversion(stored, EmailFileFormat.Eml);
 
+        Assert.True(eml.CanWrite, name + ": " + string.Join("; ", eml.Diagnostics.Select(value => value.Message)));
         Assert.True(imported.Report.Diagnostics.Count == 0, name + ": " + string.Join("; ", imported.Report.Diagnostics.Select(value => value.Message)));
         Assert.Equal(Expand(source), Expand(exported));
         Assert.True(Expand(source).Length > 1);
@@ -168,30 +170,45 @@ public sealed class CalendarOutlookConversionTests {
         Assert.Equal(starts, exported.Select(value => (DateTimeOffset?)value));
     }
 
+    // Outlook stores an all-day item as midnight in its time zone. The last column is the time zone: its hours from UTC, or
+    // Warsaw, where summer time starts on 29 March 2026.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AllDayAppointmentKeepsItsDateInItsTimeZone(bool legacyZone) {
-        // Outlook stores all-day 24 December in Warsaw as midnight there, which is the 23rd in UTC.
-        var appointment = new OutlookAppointment {
-            IsAllDay = true,
-            Start = new DateTimeOffset(2026, 12, 23, 23, 0, 0, TimeSpan.Zero),
-            End = new DateTimeOffset(2026, 12, 24, 23, 0, 0, TimeSpan.Zero)
-        };
-        if (legacyZone) appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = WarsawRule() };
-        else appointment.StartTimeZone = appointment.EndTimeZone = WarsawDefinition();
-        EmailDocument stored = ThroughMsg(Appointment(appointment));
+    [InlineData("2026-12-23T23:00Z", "2026-12-24T23:00Z", "2026-12-24", "2026-12-25", "Warsaw")]
+    [InlineData("2026-12-25T12:00Z", "2026-12-26T12:00Z", "2026-12-26", "2026-12-27", "12")]
+    [InlineData("2026-12-25T10:00Z", "2026-12-26T10:00Z", "2026-12-26", "2026-12-27", "14")]
+    [InlineData("2026-12-26T08:00Z", "2026-12-27T08:00Z", "2026-12-26", "2026-12-27", "-8")]
+    [InlineData("2026-03-27T23:00Z", "2026-03-29T22:00Z", "2026-03-28", "2026-03-30", "Warsaw")]
+    [InlineData("2026-10-23T22:00Z", "2026-10-25T23:00Z", "2026-10-24", "2026-10-26", "Warsaw")]
+    [InlineData("2026-12-25T12:00Z", "2026-12-26T12:00Z", "2026-12-26", "2026-12-27", "")]
+    [InlineData("2026-12-26T08:00Z", "2026-12-27T08:00Z", "2026-12-26", "2026-12-27", "")]
+    public void AllDayAppointmentKeepsItsDateInItsTimeZone(string start, string end, string firstDay, string dayAfter, string zone) {
+        DateTime first = DateTime.Parse(firstDay, CultureInfo.InvariantCulture), after = DateTime.Parse(dayAfter, CultureInfo.InvariantCulture);
+        foreach (bool legacyZone in new[] { false, true }) {
+            var appointment = new OutlookAppointment {
+                IsAllDay = true, Start = DateTimeOffset.Parse(start, CultureInfo.InvariantCulture), End = DateTimeOffset.Parse(end, CultureInfo.InvariantCulture)
+            };
+            OutlookTimeZoneRule? rule = zone.Length == 0 ? null : zone == "Warsaw" ? WarsawRule()
+                : new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2, BiasMinutes = -60 * int.Parse(zone, CultureInfo.InvariantCulture) };
+            if (rule != null && legacyZone) appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = rule };
+            else if (rule != null) {
+                appointment.StartTimeZone = appointment.EndTimeZone = new OutlookTimeZoneDefinition { KeyName = "Zone " + zone };
+                appointment.StartTimeZone.Rules.Add(rule);
+            }
+            EmailDocument stored = ThroughMsg(Appointment(appointment));
+            EmailDocument sent = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(stored, EmailFileFormat.Eml)).Document;
+            IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+            OutlookAppointment reimported = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(exported).Value)).Appointment!;
 
-        ContentLineComponent component = Assert.Single(EmailPortableContentExport.ToCalendar(stored).Document.GetComponents("VEVENT"));
-        EmailDocument reimported = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(
-            EmailPortableContentExport.ToCalendar(stored).Document).Value));
-
-        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 12, 24)), component.GetTemporalValue("DTSTART"));
-        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 12, 25)), component.GetTemporalValue("DTEND"));
-        // An imported date has no zone, so the item names the one in which its stored times are midnight.
-        Assert.True(reimported.Appointment!.IsAllDay);
-        Assert.Equal(new DateTime(2026, 12, 24), reimported.Appointment.StartTimeZone!.ConvertUtc(reimported.Appointment.Start!.Value).DateTime);
-        Assert.Equal(new DateTime(2026, 12, 25), reimported.Appointment.EndTimeZone!.ConvertUtc(reimported.Appointment.End!.Value).DateTime);
+            foreach (IcsDocument calendar in new[] { exported, EmailPortableContentExport.ToCalendar(sent).Document }) {
+                ContentLineComponent component = Assert.Single(calendar.GetComponents("VEVENT"));
+                Assert.Equal(IcsTemporalValue.Date(first), component.GetTemporalValue("DTSTART"));
+                Assert.Equal(IcsTemporalValue.Date(after), component.GetTemporalValue("DTEND"));
+            }
+            // An imported date has no zone, so the item names the one in which its stored times are midnight.
+            Assert.True(reimported.IsAllDay);
+            Assert.Equal(first, reimported.StartTimeZone!.ConvertUtc(reimported.Start!.Value).DateTime);
+            Assert.Equal(after, reimported.EndTimeZone!.ConvertUtc(reimported.End!.Value).DateTime);
+        }
     }
 
     [Fact]

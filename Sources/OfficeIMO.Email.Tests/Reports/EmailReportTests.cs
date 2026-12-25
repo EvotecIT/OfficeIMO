@@ -33,7 +33,6 @@ public sealed class EmailReportTests {
 
         Assert.True(EmailReport.TryRead(document, out EmailReport? report));
         Assert.Equal(EmailReportKind.DeliveryStatus, report!.Kind);
-        Assert.True(report.IsReportContainer);
         Assert.Contains("report about your message", report.Explanation);
         Assert.Empty(report.Diagnostics);
         EmailDeliveryStatusReport delivery = report.DeliveryStatus!;

@@ -171,7 +171,8 @@ public static class EmailPortableContentExport {
     private static void NormalizeUtf8Charset(ContentLineComponent card, List<EmailDiagnostic> diagnostics) {
         foreach (ContentLineProperty property in card.Properties) {
             // Encoded payload spelling remains untouched, so its original charset still applies.
-            bool encoded = property.Parameters.Where(parameter => parameter.Name.Equals("ENCODING", StringComparison.OrdinalIgnoreCase))
+            bool encoded = property.Parameters.Any(parameter => parameter.Values.Count == 0 &&
+                    parameter.Name.ToUpperInvariant() is "QUOTED-PRINTABLE" or "BASE64") || property.Parameters.Where(parameter => parameter.Name.Equals("ENCODING", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(parameter => parameter.Values).Any(value =>
                     value.Equals("QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase) || value.Equals("QP", StringComparison.OrdinalIgnoreCase) ||
                     value.Equals("BASE64", StringComparison.OrdinalIgnoreCase) || value.Equals("B", StringComparison.OrdinalIgnoreCase));

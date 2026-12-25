@@ -349,6 +349,12 @@ internal static class TnefReader {
         return MimeTextCodec.DecodeText(bytes, codePage, state.Diagnostics, location).TrimEnd('\0');
     }
 
+    internal static bool TryReadDate(byte[] bytes, out DateTimeOffset date) {
+        DateTimeOffset? value = DecodeDate(bytes, new List<EmailDiagnostic>(), "tnef");
+        date = value.GetValueOrDefault();
+        return value.HasValue;
+    }
+
     private static DateTimeOffset? DecodeDate(byte[] bytes, IList<EmailDiagnostic> diagnostics, string location) {
         string problem = "The TNEF date record is shorter than 14 bytes.";
         if (bytes.Length >= 14) {

@@ -33,8 +33,7 @@ internal static class EmailReportReader {
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
             Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
-            OriginalMessageAttachmentIndex = original,
-            IsReportContainer = isReportContainer
+            OriginalMessageAttachmentIndex = original
         };
         if (moreParts) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_MORE_PARTS", "The message has more than one report part. Only the first was read.",

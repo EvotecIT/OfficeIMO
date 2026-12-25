@@ -59,6 +59,22 @@ internal static partial class IcsCalendarCodec {
         return IcsTemporalValue.Utc(value);
     }
 
+    /// <summary>Writes the start and end of a single event. Both have to be in UTC when one of them is (RFC 5545 section 3.8.2.2).</summary>
+    private static IcsTemporalValue ToEventTimes(DateTimeOffset start, DateTimeOffset? end, OutlookAppointment appointment, out IcsTemporalValue? endValue) {
+        IcsTemporalValue startValue = ToEventTime(start, appointment.StartTimeZone);
+        endValue = end.HasValue ? ToEventTime(end.Value, appointment.EndTimeZone ?? appointment.StartTimeZone) : (IcsTemporalValue?)null;
+        if (!endValue.HasValue || startValue.Kind == endValue.Value.Kind) return startValue;
+        endValue = IcsTemporalValue.Utc(end!.Value);
+        return IcsTemporalValue.Utc(start);
+    }
+
+    /// <summary>Tells whether a single event is written in UTC although the appointment names another time zone.</summary>
+    internal static bool LeavesOutTimeZone(OutlookAppointment appointment) =>
+        appointment.Recurrence == null && appointment.IsAllDay != true && appointment.Start.HasValue &&
+        (appointment.StartTimeZone != null || appointment.StartTimeZoneDefinition != null || appointment.TimeZoneStructure != null) &&
+        !OutlookTimeZoneRules.IsUtc(appointment.StartTimeZone) &&
+        ToEventTimes(appointment.Start.Value, appointment.End, appointment, out _).Kind == IcsTemporalValueKind.UtcDateTime;
+
     /// <summary>
     /// Gets the date of an all-day item. Outlook stores midnight in the time zone of the item as UTC, so without a zone the
     /// nearest midnight is the best answer.

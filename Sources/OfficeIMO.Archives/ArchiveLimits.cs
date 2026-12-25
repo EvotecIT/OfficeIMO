@@ -56,8 +56,7 @@ internal sealed partial class ArchiveLimits {
             UnsupportedMembers = extraction.UnsupportedMembers;
         }
         Progress = options.Progress;
-        OpenDebAsPackage = options.OpenDebAsPackage;
-        OpenPkgAsPackage = options.OpenPkgAsPackage;
+        OpenPackagesAsInstalledFiles = options.OpenPackagesAsInstalledFiles;
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxTemporaryBytes, nameof(options.MaxTemporaryBytes));
         TemporaryBytes = options.MaxTemporaryBytes;
         DeferZipExpansionLimitsUntilRead = options.DeferZipExpansionLimitsUntilRead;
@@ -79,8 +78,7 @@ internal sealed partial class ArchiveLimits {
     internal bool DeferTarEntrySizeLimitUntilRead { get; }
     internal bool DeferRar5EntrySizeLimitUntilRead { get; }
     internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; }
-    internal bool OpenDebAsPackage { get; }
-    internal bool OpenPkgAsPackage { get; }
+    internal bool OpenPackagesAsInstalledFiles { get; }
     internal int SevenZipPrefix { get; }
     internal int ZipPrefix { get; }
     internal long Input { get; }

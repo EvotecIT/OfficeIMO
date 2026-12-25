@@ -61,10 +61,7 @@ internal static partial class MimeParser {
     }
 
     private static string GetAlternativeMediaType(IReadOnlyList<EmailHeader> headers) {
-        string mediaType = MimeHeaderParser.GetValue(headers, "Content-Type") ?? "text/plain";
-        int parameterStart = mediaType.IndexOf(';');
-        if (parameterStart >= 0) mediaType = mediaType.Substring(0, parameterStart);
-        return mediaType.Trim().ToLowerInvariant();
+        return MimeValueParser.ParseContentType(headers, "text/plain", new List<EmailDiagnostic>(), string.Empty).Value;
     }
 
     private static int RecordAlternativeRegenerationLoss(EmailDocument document, string mediaType,

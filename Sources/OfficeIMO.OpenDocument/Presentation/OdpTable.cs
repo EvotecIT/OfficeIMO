@@ -108,6 +108,7 @@ public sealed class OdpTableCell {
         Func<OdfRepeatedElementPosition>? resolveRowCell = null) {
         _presentation = presentation; _element = element; _repeatOffset = repeatOffset; _resolveRowCell = resolveRowCell;
     }
+    internal XElement Element => _element;
     /// <summary>True when covered by a merged cell.</summary>
     public bool IsCovered => _element.Name == OdfNamespaces.Table + "covered-table-cell";
     /// <summary>Number of rows spanned by a merged-cell anchor.</summary>

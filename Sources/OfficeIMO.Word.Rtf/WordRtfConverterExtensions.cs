@@ -49,6 +49,8 @@ public static partial class WordRtfConverterExtensions {
                     AppendTable(document, table, rtfDocument, numbering);
                 } else if (block is RtfImage image) {
                     AppendImage(document, image);
+                } else if (block is RtfShape shape && HasWordText(shape)) {
+                    AppendShape(document.AddParagraph(), shape, rtfDocument, numbering);
                 }
             }
         }
@@ -920,6 +922,11 @@ public static partial class WordRtfConverterExtensions {
                 continue;
             }
 
+            if (inline is RtfShape shape) {
+                AppendShape(wordParagraph, shape, rtfDocument, numbering);
+                continue;
+            }
+
             if (!(inline is RtfRun run)) {
                 continue;
             }
@@ -1009,6 +1016,12 @@ public static partial class WordRtfConverterExtensions {
     private static void AppendField(WordParagraph wordParagraph, RtfField field, RtfDocument? rtfDocument, RtfWordNumberingPlan numbering) {
         if (field.HyperlinkField != null) {
             AppendHyperlinkField(wordParagraph, field, rtfDocument, numbering);
+            return;
+        }
+
+        // Word draws a dropdown from its form settings and never from the field result, so the chosen entry becomes text.
+        if (field.FormFieldData?.Kind == RtfFormFieldKind.DropDown && field.Result.Inlines.Count > 0) {
+            AppendRuns(wordParagraph, field.Result, rtfDocument, numbering);
             return;
         }
 

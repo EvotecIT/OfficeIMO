@@ -36,10 +36,12 @@ internal static class MimeDateParser {
         text = string.Join(":", text.Split(':').Select(static field => field.Trim()));
         string[] parts = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         // Some mailers leave out the comma after the day of the week.
-        if (comma < 0 && parts.Length > 0 && char.IsLetter(parts[0][0])) parts = parts.Skip(1).ToArray();
+        if (comma < 0 && parts.Length > 0 && char.IsLetter(parts[0][0]) &&
+            (GetMonth(parts[0]) == 0 || parts.Length > 1 && char.IsLetter(parts[1][0]))) parts = parts.Skip(1).ToArray();
         if (parts.Length < 4 || parts.Length == 4 && unclosed >= 0) return false;
+        if (parts.Length <= 7) parts = OrderCtimeParts(parts);
         if (!TryParseDigits(parts[0], 1, 2, out int day)) return false;
-        int month = parts[1].Length < 3 ? 0 : Array.IndexOf(Months, parts[1].Substring(0, 3).ToLowerInvariant()) + 1;
+        int month = GetMonth(parts[1]);
         if (month == 0) return false;
         if (!TryParseDigits(parts[2], 2, 4, out int year)) return false;
         if (parts[2].Length == 2) {
@@ -57,6 +59,20 @@ internal static class MimeDateParser {
             return false;
         }
     }
+
+    // C programs write "Mar  2 10:00:00 2026", and some put a zone before or after the year. The usual order is
+    // "2 Mar 2026 10:00:00 zone". Anything else is returned as it is.
+    private static string[] OrderCtimeParts(string[] parts) {
+        if (GetMonth(parts[0]) == 0 || !TryParseDigits(parts[1], 1, 2, out _) || parts[2].IndexOf(':') < 0) return parts;
+        int year = Array.FindIndex(parts, 3, static part => TryParseDigits(part, 4, 4, out _));
+        if (year < 0) return parts;
+        var ordered = new List<string>(parts.Length) { parts[1], parts[0], parts[year], parts[2] };
+        for (int index = 3; index < parts.Length; index++) if (index != year) ordered.Add(parts[index]);
+        return ordered.ToArray();
+    }
+
+    private static int GetMonth(string value) =>
+        value.Length < 3 ? 0 : Array.IndexOf(Months, value.Substring(0, 3).ToLowerInvariant()) + 1;
 
     private static bool TryParseTime(string value, out int hour, out int minute, out int second) {
         hour = minute = second = 0;

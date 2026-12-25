@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 namespace OfficeIMO.Email.Store.Tests;
 
 [Trait("Category", "Performance")]
+[Collection(OfficeIMO.Email.Tests.EmailContentSourceMemoryCollection.Name)]
 public sealed class PstWriterScaleTests {
     private readonly ITestOutputHelper _output;
 

@@ -151,6 +151,8 @@ public sealed partial class EmailDocument {
     private CalendarItemIdentity? _calendarIdentity;
     internal CalendarItemIdentity CalendarIdentity => LazyInitializer.EnsureInitialized(ref _calendarIdentity, static () => new CalendarItemIdentity())!;
 
+    internal VCardProjectionDetails? VCardProjection { get; set; }
+
     internal bool MimeHasMessageBody { get; set; }
 
     internal bool MimeSemanticSourceHasTextBody { get; set; }

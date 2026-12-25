@@ -76,12 +76,16 @@ internal static partial class IcsCalendarCodec {
         (document.OutlookItemKind == OutlookItemKind.Task || GetMethod(document) != "PUBLISH" ||
          !(document.Appointment?.MeetingStatus is int status) || (status & MeetingFlag) != 0);
 
+    /// <summary>Outlook writes this when it does not know the sender.</summary>
+    private static bool IsPlaceholder(EmailAddress address) => string.Equals(address.AddressType, "UNKNOWN", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(address.Address, "Unknown", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Tells whether a valid meeting needs an organizer address that the item doesn't have.</summary>
     internal static bool HasUnportableOrganizer(EmailDocument document) {
         string method = GetMethod(document);
-        if (!HasAttendees(document) && method == "PUBLISH") return false;
+        if (!HasAttendees(document) && method == "PUBLISH" && document.Appointment?.MeetingStatus.HasValue == true) return false;
         EmailAddress? organizer = GetOrganizer(document, method);
-        return !string.IsNullOrWhiteSpace(organizer?.Address) && EmailSmtpAddress.Normalize(organizer) == null ||
+        return !string.IsNullOrWhiteSpace(organizer?.Address) && !IsPlaceholder(organizer!) && EmailSmtpAddress.Normalize(organizer) == null ||
             IsResponse(method) && !string.IsNullOrWhiteSpace(document.From?.Address) && EmailSmtpAddress.Normalize(document.From) == null;
     }
 
@@ -327,8 +331,10 @@ internal static partial class IcsCalendarCodec {
                 }
             }
             property.Parameters.TryGetValue("CN", out string? name);
-            EmailRecipient? recipient = document.Recipients.FirstOrDefault(existing =>
-                string.Equals(existing.Address.Address, address, StringComparison.OrdinalIgnoreCase));
+            // One mailbox can be both a To and a Cc recipient.
+            EmailRecipient[] sameAddress = document.Recipients.Where(existing =>
+                string.Equals(existing.Address.Address, address, StringComparison.OrdinalIgnoreCase)).ToArray();
+            EmailRecipient? recipient = sameAddress.FirstOrDefault(existing => existing.Kind == kind) ?? sameAddress.FirstOrDefault();
             if (recipient == null) {
                 recipient = new EmailRecipient(kind, new EmailAddress(address!, name));
                 document.RecipientList.Add(recipient);

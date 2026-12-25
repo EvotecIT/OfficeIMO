@@ -116,9 +116,14 @@ public sealed class EmailMimeRelatedContractTests {
         Assert.Equal(image, decoded.ToArray());
 
         EmailConversionReport native = writer.AnalyzeConversion(read.Document, EmailFileFormat.OutlookMsg);
-        Assert.False(native.CanWrite);
-        Assert.Contains(native.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
-            item.Location == "message/part[1]");
+        Assert.True(native.CanWrite);
+        Assert.False(native.HasLoss);
+        EmailDocument msg = EmailDocument.Load(writer.ToBytes(read.Document, EmailFileFormat.OutlookMsg));
+        Assert.Equal(plain, msg.Body.Text!.TrimEnd());
+        Assert.Contains("cid:logo@example.test", msg.Body.Html);
+        EmailAttachment inline = Assert.Single(msg.Attachments);
+        Assert.Equal(resource.ContentId, inline.ContentId);
+        Assert.Equal(image, inline.Content);
 
         read.Document.Body.Rtf = @"{\rtf1 Extra representation}";
         EmailConversionReport changed = writer.AnalyzeConversion(read.Document);

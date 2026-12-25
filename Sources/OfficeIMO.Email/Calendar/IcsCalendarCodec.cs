@@ -13,8 +13,8 @@ internal static partial class IcsCalendarCodec {
 
     internal static bool ShouldWriteAsAttachment(EmailAttachment attachment) => !attachment.IsMimeBodyPart;
 
-    internal static EmailAttachment CreateRegeneratedAttachment(EmailDocument document, EmailAttachment source) {
-        byte[] content = Create(document);
+    internal static EmailAttachment CreateRegeneratedAttachment(EmailDocument document, EmailAttachment source, long maxOutputBytes) {
+        byte[] content = Create(document, maxOutputBytes);
         var attachment = new EmailAttachment {
             FileName = source.FileName,
             ContentType = "text/calendar",
@@ -54,6 +54,12 @@ internal static partial class IcsCalendarCodec {
     internal static bool HasOpaqueAppointmentState(OutlookAppointment appointment) {
         if (appointment.Recurrence != null && !HasUsableTypedRecurrence(appointment.Recurrence)) return true;
         if (appointment.RecurrenceState != null && appointment.Recurrence == null) return true;
+        // The start and end of a single timed appointment can be written in UTC, which is exact without its time zone.
+        // Outlook writes the recurrence type 0 to such appointments.
+        if (appointment.Recurrence == null && appointment.IsAllDay != true) {
+            return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
+                !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
+        }
         if (appointment.TimeZoneStructure != null && appointment.LegacyTimeZone?.StateDecoded != true) return true;
         if (appointment.StartTimeZoneDefinition != null && appointment.StartTimeZone?.StateDecoded != true) return true;
         if (appointment.EndTimeZoneDefinition != null && appointment.EndTimeZone?.StateDecoded != true) return true;
@@ -65,8 +71,7 @@ internal static partial class IcsCalendarCodec {
             return timeZone == null && timeZoneId != null && !dateOnly ||
                 !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly).Report.IsLossless;
         }
-        // Outlook stores a recurrence type of 0 on items that do not repeat.
-        return appointment.IsRecurring == true || appointment.RecurrenceType.GetValueOrDefault() != 0 ||
+        return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
             !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
     }
 
@@ -120,13 +125,7 @@ internal static partial class IcsCalendarCodec {
             startValue = IcsTemporalValue.Date(first);
             endValue = IcsTemporalValue.Date(last > first ? last : first.AddDays(1));
         } else if (start.HasValue) {
-            startValue = ToEventTime(start.Value, appointment.StartTimeZone);
-            if (end.HasValue) endValue = ToEventTime(end.Value, appointment.EndTimeZone ?? appointment.StartTimeZone);
-            // Both have to be in UTC when one of them is (RFC 5545 section 3.8.2.2).
-            if (endValue.HasValue && startValue.Value.Kind != endValue.Value.Kind) {
-                startValue = IcsTemporalValue.Utc(start.Value);
-                endValue = IcsTemporalValue.Utc(end!.Value);
-            }
+            startValue = ToEventTimes(start.Value, end, appointment, out endValue);
             WriteTimeZones(output, new[] { startValue, endValue }, appointment.StartTimeZone, appointment.EndTimeZone);
         }
 

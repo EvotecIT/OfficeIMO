@@ -155,6 +155,34 @@ public sealed class EmailExportWorkflowTests : IDisposable {
     }
 
     [Fact]
+    public void HtmlListsTheDetailsOfAppointmentsTasksAndContacts() {
+        var start = new DateTimeOffset(2026, 3, 5, 9, 30, 0, TimeSpan.FromHours(1));
+        string appointment = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment).Subject("Review")
+            .Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room <1>" }).ToHtml();
+        Assert.Contains("Thursday, 5 March 2026 09:30 +01:00", System.Net.WebUtility.HtmlDecode(appointment));
+        Assert.Contains("Thursday, 5 March 2026 10:30 +01:00", System.Net.WebUtility.HtmlDecode(appointment));
+        Assert.Contains("Room &lt;1&gt;", appointment);
+
+        var midnight = new DateTimeOffset(2026, 3, 5, 0, 0, 0, TimeSpan.Zero);
+        string allDay = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment).Subject("Holiday")
+            .Appointment(new OutlookAppointment { Start = midnight, End = midnight.AddDays(2), IsAllDay = true }).ToHtml();
+        Assert.Contains("Friday, 6 March 2026", allDay);
+        Assert.DoesNotContain("Saturday, 7 March 2026", allDay);
+
+        string task = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Task).Subject("Write")
+            .Task(new OutlookTask { Due = midnight, Status = 1 }).ToHtml();
+        Assert.Contains("Thursday, 5 March 2026", task);
+
+        var contact = new OutlookContact { DisplayName = "Ada Lovelace", CompanyName = "Engines", Birthday = new DateTimeOffset(1604, 5, 6, 0, 0, 0, TimeSpan.Zero) };
+        contact.Email1.Address = "ada@example.com";
+        contact.Phones.Mobile = "+44 20 0000 0000";
+        contact.HomeAddress.City = "London";
+        string card = System.Net.WebUtility.HtmlDecode(EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Subject("Ada Lovelace").Contact(contact).ToHtml());
+        Assert.All(new[] { "ada@example.com", "+44 20 0000 0000", "London", "Engines", "6 May" }, value => Assert.Contains(value, card));
+        Assert.DoesNotContain("1604", card);
+    }
+
+    [Fact]
     public void HtmlMessageDateUsesTheDayAndMonthNamesOfTheCulture() {
         var document = CreateMessage("Dated");
         document.Date = new DateTimeOffset(2026, 3, 5, 9, 30, 0, TimeSpan.Zero);

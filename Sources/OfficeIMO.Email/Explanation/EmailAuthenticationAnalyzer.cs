@@ -49,7 +49,7 @@ internal static class EmailAuthenticationAnalyzer {
                 break;
             }
             EmailAuthenticationClaim claim = EmailAuthenticationResultsParser.Parse(name, index, header.RawValue ?? header.Value);
-            if (claim.IsTruncated) findings.Gap(Area, "An Authentication-Results header field is too long to be read completely.");
+            if (claim.Truncated) findings.Gap(Area, "An Authentication-Results header field is too long to be read completely.");
             else if (claim.IsMalformed) findings.Gap(Area, "An Authentication-Results header field is damaged, so some of it was left out.");
             claims.Add(claim);
         }

@@ -514,6 +514,37 @@ public sealed class DrawingCffFontTests {
     }
 
     [Fact]
+    public void RepeatedCffGlyphsKeepTheirOutlineAtOtherSizesAndPositions() {
+        byte[] data = ReadAsset("SourceSansPro-Regular.otf");
+        IOfficeCffBoundedFontProgram Load() => Assert.IsAssignableFrom<IOfficeCffBoundedFontProgram>(
+            Assert.Single(new OfficeFontFaceCollection().Add("Source Sans", data).Faces).Program);
+        const string text = "g\u00E9&B";
+        IOfficeCffBoundedFontProgram used = Load();
+        Assert.NotEmpty(used.GetTextContoursBounded(text, 0D, 0D, 9D, 100_000, CancellationToken.None, new OfficeCffOperationBudget()));
+
+        Assert.Equal(
+            Load().GetTextContoursBounded(text, 31.7D, 12.3D, 140D, 100_000, CancellationToken.None, new OfficeCffOperationBudget()),
+            used.GetTextContoursBounded(text, 31.7D, 12.3D, 140D, 100_000, CancellationToken.None, new OfficeCffOperationBudget()));
+    }
+
+    [Fact]
+    public void RepeatedCffGlyphThatExceedsThePointLimitChargesOnlyTheOperationsItReached() {
+        byte[] data = ReadAsset("SourceSansPro-Regular.otf");
+        IOfficeCffBoundedFontProgram Load() => Assert.IsAssignableFrom<IOfficeCffBoundedFontProgram>(
+            Assert.Single(new OfficeFontFaceCollection().Add("Source Sans", data).Faces).Program);
+        int RemainingAfterLimit(IOfficeCffBoundedFontProgram font) {
+            var budget = new OfficeCffOperationBudget();
+            Assert.Throws<OfficeLimitExceededException>(() =>
+                font.GetTextContoursBounded("g", 0D, 0D, 9D, 5, CancellationToken.None, budget));
+            return budget.RemainingOperations;
+        }
+        IOfficeCffBoundedFontProgram used = Load();
+        Assert.NotEmpty(used.GetTextContoursBounded("g", 0D, 0D, 9D, 100_000, CancellationToken.None, new OfficeCffOperationBudget()));
+
+        Assert.Equal(RemainingAfterLimit(Load()), RemainingAfterLimit(used));
+    }
+
+    [Fact]
     public void SvgOutlinedCffRunsShareOneExportBudget() {
         byte[] data = ReadAsset("SourceSansPro-Regular.otf");
         OfficeFontFace face = Assert.Single(new OfficeFontFaceCollection().Add("Source Sans", data).Faces);

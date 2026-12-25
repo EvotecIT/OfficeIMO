@@ -60,8 +60,9 @@ internal sealed partial class BrowserPdfToolService {
         int pages = document.Inspect().PageCount;
         if (settings.SkipFirstPage && pages == 1) throw new ArgumentException("This PDF has one page, so skipping the first page leaves nothing to number.", nameof(settings));
         double smallest = PdfPageText.AddPageNumbers(document, new PdfPageNumberOptions {
-            Text = settings.Pattern, StartNumber = settings.Start, AtTop = top, Alignment = alignment, FontSize = settings.FontSize, RenderingOptions = StampFonts()
-        }, settings.SkipFirstPage ? OfficePageSelector.Parse("all,!1") : null);
+            Text = settings.Pattern, StartNumber = settings.Start, AtTop = top, Alignment = alignment, FontSize = OfficeLength.Points(settings.FontSize), RenderingOptions = StampFonts(),
+            TargetPages = settings.SkipFirstPage ? OfficePageSelector.Parse("all,!1") : null
+        });
         int numbered = settings.SkipFirstPage ? pages - 1 : pages;
         return new PdfToolExecution(
             PdfArtifact(document.ToBytes(), OutputName(file, "numbered")),

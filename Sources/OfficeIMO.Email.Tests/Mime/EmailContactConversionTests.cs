@@ -25,7 +25,6 @@ public sealed class EmailContactConversionTests {
         contact.BusinessAddress.City = "London";
         contact.BusinessAddress.Formatted = "1 Engine Way, London";
         contact.BusinessAddress.CountryCode = "GB";
-        contact.HasPicture = true;
         var source = EmailDocument.Create()
             .Format(EmailFileFormat.OutlookMsg)
             .OutlookItemKind(OutlookItemKind.Contact)
@@ -33,6 +32,8 @@ public sealed class EmailContactConversionTests {
             .Subject("Ada Lovelace")
             .Contact(contact);
         source.Body.Text = "Contact notes";
+        byte[] picture = { 0xFF, 0xD8, 0xFF, 1, 2, 3 };
+        source.AddAttachment(new EmailAttachment { FileName = "ContactPicture.jpg", ContentType = "image/jpeg", Content = picture, IsContactPhoto = true });
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
         EmailDocument result = new EmailDocumentReader().ReadDocument(eml).Document;
@@ -57,6 +58,7 @@ public sealed class EmailContactConversionTests {
         Assert.Equal("1 Engine Way, London", result.Contact.BusinessAddress.Formatted);
         Assert.Equal("GB", result.Contact.BusinessAddress.CountryCode);
         Assert.True(result.Contact.HasPicture);
+        Assert.Equal(picture, Assert.Single(result.Attachments, attachment => attachment.IsContactPhoto).Content);
         Assert.Equal("Contact notes", result.Body.Text);
     }
 
@@ -299,23 +301,6 @@ public sealed class EmailContactConversionTests {
             diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
     }
 
-    [Theory]
-    [InlineData("HOME")]
-    [InlineData("OTHER")]
-    public void BlocksPreferredNonWorkVcardEmailsBeforeStoreConversion(string type) {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
-            "FN:Ada Lovelace\r\nEMAIL;TYPE=" + type + ",PREF:ada@example.com\r\nEND:VCARD\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
     [Fact]
     public void BlocksVcardUrlSlotOverflowBeforeStoreConversion() {
         byte[] eml = Encoding.ASCII.GetBytes(
@@ -367,23 +352,7 @@ public sealed class EmailContactConversionTests {
             diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
     }
 
-    [Fact]
-    public void BlocksVcardUidBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
-            "UID:contact-123\r\nFN:Ada Lovelace\r\nEND:VCARD\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
     [Theory]
-    [InlineData("REV:20260715T080000Z")]
     [InlineData("KIND:group")]
     [InlineData("KIND:org")]
     public void BlocksUnprojectedVcardIdentityMetadataBeforeStoreConversion(string property) {
@@ -407,80 +376,6 @@ public sealed class EmailContactConversionTests {
     [InlineData("CALADRURI:mailto:calendar@example.com")]
     [InlineData("SOUND:https://example.com/name.wav")]
     public void BlocksUnprojectedVcardSourceAndLinkFieldsBeforeStoreConversion(string property) {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
-            "FN:Ada Lovelace\r\n" + property + "\r\nEND:VCARD\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Theory]
-    [InlineData("2.1")]
-    [InlineData("4.0")]
-    public void BlocksUnsupportedVcardVersionsBeforeStoreConversion(string version) {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:" + version + "\r\n" +
-            "FN:Ada Lovelace\r\nEND:VCARD\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Fact]
-    public void BlocksPreferredTypedVcardPhonesBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
-            "FN:Ada Lovelace\r\nTEL;TYPE=HOME,PREF:+48-123-456-789\r\nEND:VCARD\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.Equal("+48-123-456-789", document.Contact!.Phones.Home);
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Fact]
-    public void BlocksVcardEmailTypeSlotFallbackBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
-            "FN:Ada Lovelace\r\nEMAIL;TYPE=WORK:first@example.com\r\n" +
-            "EMAIL;TYPE=WORK:second@example.com\r\n" +
-            "TEL;TYPE=HOME:+48-123-456-789\r\nEND:VCARD\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.Equal("first@example.com", document.Contact!.Email1.Address);
-        Assert.Equal("second@example.com", document.Contact.Email2.Address);
-        Assert.Equal("+48-123-456-789", document.Contact.Phones.Home);
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Theory]
-    [InlineData("EMAIL;TYPE=WORK:ada@example.com")]
-    [InlineData("EMAIL:ada@example.com")]
-    [InlineData("TEL;TYPE=VOICE:+48-123-456-789")]
-    [InlineData("TEL:+48-123-456-789")]
-    [InlineData("URL;TYPE=OTHER:https://example.com")]
-    [InlineData("ADR;TYPE=HOME,POSTAL:;;123 Main;Town;;;")]
-    public void BlocksVcardTypeSemanticsThatOutlookSlotsCannotPreserve(string property) {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
             "FN:Ada Lovelace\r\n" + property + "\r\nEND:VCARD\r\n");
@@ -669,6 +564,163 @@ public sealed class EmailContactConversionTests {
         Assert.Contains("CLASS:CONFIDENTIAL", Encoding.UTF8.GetString(content.ToArray()),
             StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("PHOTO;ENCODING=b;TYPE=PNG:iVBORwECAw==")]
+    [InlineData("PHOTO;PNG;ENCODING=BASE64:iVBORwECAw==")]
+    [InlineData("PHOTO:data:image/png;base64\\,iVBORwECAw==")]
+    public void AnEmbeddedVcardPhotoBecomesThePictureOfTheOutlookContact(string photo) {
+        EmailDocument document = ReadCard(photo);
+
+        EmailDocument msg = EmailDocument.Load(document.ToBytes(new EmailSaveOptions {
+            Format = EmailFileFormat.OutlookMsg, LossPolicy = OfficeLossPolicy.Report
+        }));
+
+        Assert.True(msg.Contact!.HasPicture);
+        EmailAttachment picture = Assert.Single(msg.Attachments);
+        Assert.True(picture.IsContactPhoto);
+        Assert.Equal("ContactPicture.png", picture.FileName);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3 }, picture.Content);
+    }
+
+    [Theory]
+    [InlineData("image/svg+xml", "PHOTO;ENCODING=b;TYPE=SVG+XML", "image/svg+xml", "ContactPicture.svg")]
+    [InlineData("application/octet-stream", "PHOTO;ENCODING=b", "application/octet-stream", "ContactPicture")]
+    public void APictureKeepsItsTypeInTheVcard(string contentType, string property, string readType, string readName) {
+        EmailPortableContentExportResult<VCardDocument> card = EmailPortableContentExport.ToVCard(ContactWithPhoto(contentType));
+
+        Assert.Contains("\r\n" + property + ":", Encoding.UTF8.GetString(card.ToBytes()));
+        EmailAttachment read = Assert.Single(EmailPortableContentImport.FromVCards(card.Document).Value[0].Attachments, attachment => attachment.IsContactPhoto);
+        Assert.Equal(new[] { readType, readName }, new[] { read.ContentType, read.FileName });
+        Assert.Equal(new byte[] { 1, 2, 3 }, read.Content);
+    }
+
+    [Theory]
+    [InlineData("cid:portrait", true)]
+    [InlineData("https://example.com/portrait.png", true)]
+    [InlineData("cid:other", false)]
+    public void APictureShownByTheHtmlBodyStaysAPartOfTheMessage(string reference, bool shown) {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Body.Html = "<img src=\"" + reference + "\">";
+        source.Attachments[0].ContentId = "portrait";
+        source.Attachments[0].ContentLocation = "https://example.com/portrait.png";
+
+        EmailDocument written = EmailDocument.Load(source.ToBytes());
+
+        Assert.Equal(shown, written.Attachments.Any(attachment => attachment.ContentId == "portrait" && attachment.Content!.Length == 3));
+        Assert.Single(written.Attachments, attachment => attachment.IsContactPhoto);
+    }
+
+    [Fact]
+    public void AnalysisNamesOtherDataOfThePictureWithoutReadingThePicture() {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Attachments[0].Content = null;
+        source.Attachments[0].ContentSource = new UnreadableSource();
+        source.Attachments[0].Length = 1 << 20;
+        source.Attachments[0].AddMapiProperty(new MapiProperty(0x7FFF, MapiPropertyType.Boolean, true));
+        source.Attachments[0].AddMapiProperty(new MapiProperty(0x7A03, MapiPropertyType.Unicode, "value"));
+        source.AddMapiProperty(new MapiProperty(0x7A04, MapiPropertyType.Unicode, "value"));
+
+        EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions { MaxOutputBytes = 4096 })
+            .AnalyzeConversion(source, EmailFileFormat.Eml);
+
+        string message = Assert.Single(report.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml).Message;
+        Assert.Contains("7A03", message);
+        Assert.Contains("7A04", message);
+        Assert.DoesNotContain("ContactPhoto", message);
+    }
+
+    [Theory]
+    [InlineData("PHOTO:https://pictures.example/ada.jpg")]
+    [InlineData("PHOTO;VALUE=uri:https\\://pictures.example/ada.jpg")]
+    public void APictureThatIsOnlyAWebAddressIsReportedAndDoesNotStopTheConversion(string photo) {
+        EmailDocument document = ReadCard(photo);
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+
+        EmailDiagnostic warning = Assert.Single(report.NativeDiagnostics);
+        Assert.Equal("EMAIL_VCARD_PHOTO_ADDRESS_NOT_PROJECTED", warning.Code);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
+        Assert.True(report.HasLoss);
+        Assert.Equal("Ada Lovelace", EmailDocument.Load(output.ToArray()).Contact!.DisplayName);
+    }
+
+    private static EmailDocument ContactWithPhoto(string contentType) {
+        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(new OutlookContact { DisplayName = "Ada Lovelace" });
+        source.AddAttachment(new EmailAttachment { FileName = "portrait", ContentType = contentType, Content = new byte[] { 1, 2, 3 }, IsContactPhoto = true });
+        return source;
+    }
+
+    private sealed class UnreadableSource : IEmailContentSource {
+        public long? Length => 1 << 20;
+        public Stream OpenRead() => throw new InvalidOperationException("The analysis read the picture.");
+        public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) => throw new InvalidOperationException("The analysis read the picture.");
+    }
+
+    [Fact]
+    public void AContactWithoutPictureBytesDoesNotClaimAPicture() {
+        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact)
+            .Contact(new OutlookContact { DisplayName = "Ada Lovelace", HasPicture = true });
+        Assert.False(EmailDocument.Load(source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })).Contact!.HasPicture);
+
+        EmailPortableContentExportResult<VCardDocument> card = EmailPortableContentExport.ToVCard(source);
+
+        Assert.NotEqual(true, EmailPortableContentImport.FromVCards(card.Document).Value[0].Contact!.HasPicture);
+        Assert.Contains(card.Diagnostics, diagnostic => diagnostic.Location == "contact/photo");
+    }
+
+    [Theory]
+    [InlineData("WORK")]
+    [InlineData("HOME")]
+    [InlineData("OTHER")]
+    public void AMailingAddressThatRepeatsAnotherAddressIsWrittenOnce(string kind) {
+        var contact = new OutlookContact { DisplayName = "Ada Lovelace" };
+        OutlookPostalAddress repeated = kind == "WORK" ? contact.WorkAddress : kind == "HOME" ? contact.HomeAddress : contact.OtherAddress;
+        contact.BusinessAddress.Street = repeated.Street = "1 Engine Way";
+        contact.BusinessAddress.City = repeated.City = "London";
+        contact.BusinessAddress.Formatted = "Ada\n1 Engine Way";
+        repeated.Formatted = "1 Engine Way";
+        EmailDocument msg = EmailDocument.Load(EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact)
+            .ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
+
+        VCardDocument card = EmailPortableContentExport.ToVCard(msg).Document;
+
+        ContentLineProperty address = Assert.Single(card.Cards[0].GetProperties("ADR"));
+        Assert.Equal(kind, address.GetParameter("TYPE")!.Values[0]);
+        OutlookContact read = EmailPortableContentImport.FromVCards(card).Value[0].Contact!;
+        Assert.Equal("1 Engine Way", read.BusinessAddress.Street);
+        Assert.Equal("1 Engine Way", (kind == "WORK" ? read.WorkAddress : kind == "HOME" ? read.HomeAddress : read.OtherAddress).Street);
+        Assert.Equal(kind == "HOME" ? "1 Engine Way" : null, read.HomeAddress.Street);
+        Assert.Equal("Ada\n1 Engine Way", read.BusinessAddress.Formatted);
+    }
+
+    [Theory]
+    [InlineData("BDAY:--0506")]
+    [InlineData("BDAY:--05-06")]
+    [InlineData("BDAY;X-APPLE-OMIT-YEAR=1604:1604-05-06")]
+    public void ABirthdayWithoutAYearSurvivesAnOutlookFormat(string birthday) {
+        EmailDocument document = ReadCard(birthday);
+        Assert.Equal(new DateTimeOffset(1604, 5, 6, 0, 0, 0, TimeSpan.Zero), document.Contact!.Birthday);
+
+        EmailDocument msg = EmailDocument.Load(document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
+        ContentLineProperty written = EmailPortableContentExport.ToVCard(msg).Document.Cards[0].GetFirstProperty("BDAY")!;
+
+        Assert.Equal("1604-05-06", written.Value);
+        Assert.Equal("1604", written.GetParameter("X-APPLE-OMIT-YEAR")!.Values[0]);
+    }
+
+    [Theory]
+    [InlineData("tel:+48-22-555-0101", "+48-22-555-0101")]
+    [InlineData("tel:+48-22-555-0101;ext=12", "+48-22-555-0101 ext. 12")]
+    [InlineData("tel:5550101;phone-context=+48", "tel:5550101;phone-context=+48")]
+    [InlineData("tel:+48-22-555-0101;ext=12;isub=7", "tel:+48-22-555-0101;ext=12;isub=7")]
+    public void ATelephoneUriBecomesAPlainNumberWhenTheNumberSaysItAll(string uri, string number) {
+        Assert.Equal(number, ReadCard("TEL;VALUE=uri;TYPE=home:" + uri).Contact!.Phones.Home);
+    }
+
+    private static EmailDocument ReadCard(string property) => new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(
+        "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\n" + property + "\r\nEND:VCARD\r\n")).Document;
 
     private static bool VCardContentType(string? contentType) =>
         string.Equals(contentType, "text/vcard", StringComparison.OrdinalIgnoreCase) ||
