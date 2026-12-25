@@ -26,10 +26,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var prepared = new List<IntrinsicTextRun>(rawRuns.Count);
         IElement? firstLetterOwner = null;
         double firstLetterWidth = 0D;
+        HtmlRenderBoxStyle? paragraphStyle = null;
         for (int index = 0; index < rawRuns.Count; index++) {
             IntrinsicTextRun run = rawRuns[index];
             if (run.IsParagraphStart) {
                 firstLetterWidth = run.FirstLetterContainingWidth;
+                paragraphStyle = run.Style;
                 firstLetterOwner = run.FirstLetterOwner != null
                     && TryResolveFirstLetterStyle(run.FirstLetterOwner, firstLetterWidth, run.Style, out _)
                     ? run.FirstLetterOwner
@@ -58,7 +60,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 prepared.Add(new IntrinsicTextRun(text, textStyle, textTransformPending: false));
                 continue;
             }
-            if (TryResolveFirstLetterStyle(firstLetterOwner, firstLetterWidth, run.Style, out HtmlRenderBoxStyle letterStyle)) {
+            // Intrinsic runs keep their full size for synthesized small caps, but the letter paints from the reduced one.
+            HtmlRenderBoxStyle letterText = ReferenceEquals(textStyle, run.Style) && run.TextTransformPending && run.Style.ApproximateSmallCaps
+                && start < run.Text.Length && OfficeOpenTypeSmallCaps.IsSmallCapital(run.Text[start], IsAllSmallCaps(run.Style))
+                ? CreateSyntheticSmallCapsStyle(run.Style)
+                : textStyle;
+            if (TryResolveFirstLetterStyle(firstLetterOwner, firstLetterWidth,
+                    ResolveFirstLetterParentStyle(firstLetterOwner, firstLetterWidth, paragraphStyle ?? run.Style, letterText),
+                    out HtmlRenderBoxStyle letterStyle)) {
                 if (start > 0) prepared.Add(new IntrinsicTextRun(text.Substring(0, start), textStyle, textTransformPending: false));
                 string firstLetter = text.Substring(start, end - start);
                 if (IsFloatedFirstLetter(letterStyle)) {

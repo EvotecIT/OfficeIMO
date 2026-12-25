@@ -700,7 +700,9 @@ In ordinary horizontal flow, `::first-letter` selects its original in-flow lette
 before suppressing text at `font-size:0`, including generated `::before` text.
 A font size that resolves above zero restores only the selected fragment; the
 remaining zero-size text stays suppressed. Font and color properties not overridden
-by the pseudo-element retain the selected descendant's values. Intrinsic min/max
+by the pseudo-element retain the selected descendant's values, including the bold or
+italics of an inline element. Inline elements in the first line, and the first letter,
+inherit from `::first-line`, and their own declarations win over it. Intrinsic min/max
 sizing measures the same restored content used by the shared scene and PDF output.
 
 A `::first-letter` with `float:left` or `float:right` becomes a drop cap: the letter gets

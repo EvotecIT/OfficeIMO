@@ -1002,6 +1002,87 @@ OfficeIMO.Email.EmailLoadReport.Format.get -> OfficeIMO.Email.EmailFileFormat
 OfficeIMO.Email.EmailLoadReport.HasErrors.get -> bool
 OfficeIMO.Email.EmailLoadReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.EmailLoadReport.ProcessingBudget.get -> OfficeIMO.Email.EmailProcessingBudgetSnapshot!
+OfficeIMO.Email.EmailMailMerge
+OfficeIMO.Email.EmailMailMergeFieldResult
+OfficeIMO.Email.EmailMailMergeFieldResult.Message.get -> string!
+OfficeIMO.Email.EmailMailMergeFieldResult.Name.get -> string!
+OfficeIMO.Email.EmailMailMergeFieldResult.Part.get -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergeFieldResult.Status.get -> OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeFieldResult.Value.get -> string?
+OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeFieldStatus.Fallback = 1 -> OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeFieldStatus.MalformedField = 4 -> OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeFieldStatus.Merged = 0 -> OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeFieldStatus.MissingValue = 2 -> OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeFieldStatus.UnsupportedFormatting = 3 -> OfficeIMO.Email.EmailMailMergeFieldStatus
+OfficeIMO.Email.EmailMailMergeHtml
+OfficeIMO.Email.EmailMailMergeHtml.EmailMailMergeHtml(string! html, string! text) -> void
+OfficeIMO.Email.EmailMailMergeHtml.Html.get -> string!
+OfficeIMO.Email.EmailMailMergeHtml.Text.get -> string!
+OfficeIMO.Email.EmailMailMergeOptions
+OfficeIMO.Email.EmailMailMergeOptions.Culture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Email.EmailMailMergeOptions.Culture.set -> void
+OfficeIMO.Email.EmailMailMergeOptions.Date.get -> System.DateTimeOffset?
+OfficeIMO.Email.EmailMailMergeOptions.Date.set -> void
+OfficeIMO.Email.EmailMailMergeOptions.EmailMailMergeOptions() -> void
+OfficeIMO.Email.EmailMailMergeOptions.MaxBodyChars.get -> int
+OfficeIMO.Email.EmailMailMergeOptions.MaxBodyChars.set -> void
+OfficeIMO.Email.EmailMailMergeOptions.RemoveMissingFields.get -> bool
+OfficeIMO.Email.EmailMailMergeOptions.RemoveMissingFields.set -> void
+OfficeIMO.Email.EmailMailMergeOptions.StopOnError.get -> bool
+OfficeIMO.Email.EmailMailMergeOptions.StopOnError.set -> void
+OfficeIMO.Email.EmailMailMergeOptionsFluent
+OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergePart.Address = 3 -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergePart.AttachmentName = 4 -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergePart.Header = 5 -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergePart.HtmlBody = 2 -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergePart.Subject = 0 -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergePart.TextBody = 1 -> OfficeIMO.Email.EmailMailMergePart
+OfficeIMO.Email.EmailMailMergeRecord
+OfficeIMO.Email.EmailMailMergeRecord.AddAttachment(OfficeIMO.Email.EmailAttachment! attachment) -> OfficeIMO.Email.EmailMailMergeRecord!
+OfficeIMO.Email.EmailMailMergeRecord.AddAttachment(System.ReadOnlyMemory<byte> content, string! fileName, OfficeIMO.Email.EmailAttachmentOptions? options = null) -> OfficeIMO.Email.EmailMailMergeRecord!
+OfficeIMO.Email.EmailMailMergeRecord.AddAttachment(string! path, OfficeIMO.Email.EmailAttachmentOptions? options = null) -> OfficeIMO.Email.EmailMailMergeRecord!
+OfficeIMO.Email.EmailMailMergeRecord.AttachmentCount.get -> int
+OfficeIMO.Email.EmailMailMergeRecord.EmailMailMergeRecord(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>! values) -> void
+OfficeIMO.Email.EmailMailMergeRecord.EmailMailMergeRecord(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string?>>! values) -> void
+OfficeIMO.Email.EmailMailMergeRecord.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+OfficeIMO.Email.EmailMailMergeResult
+OfficeIMO.Email.EmailMailMergeResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.EmailMailMergeResult.Document.get -> OfficeIMO.Email.EmailDocument?
+OfficeIMO.Email.EmailMailMergeResult.EnsureComplete() -> OfficeIMO.Email.EmailMailMergeResult!
+OfficeIMO.Email.EmailMailMergeResult.Error.get -> System.Exception?
+OfficeIMO.Email.EmailMailMergeResult.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailMailMergeFieldResult!>!
+OfficeIMO.Email.EmailMailMergeResult.IsComplete.get -> bool
+OfficeIMO.Email.EmailMailMergeResult.MergedCount.get -> int
+OfficeIMO.Email.EmailMailMergeResult.MissingValueNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailMailMergeResult.Record.get -> OfficeIMO.Email.EmailMailMergeRecord?
+OfficeIMO.Email.EmailMailMergeResult.RecordIndex.get -> int
+OfficeIMO.Email.EmailMailMergeResult.Succeeded.get -> bool
+OfficeIMO.Email.EmailMailMergeResult.UnusedValueNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailMailMergeTemplateInspection
+OfficeIMO.Email.EmailMailMergeTemplateInspection.ConditionalSectionNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailMailMergeTemplateInspection.EnsureValid() -> OfficeIMO.Email.EmailMailMergeTemplateInspection!
+OfficeIMO.Email.EmailMailMergeTemplateInspection.FieldNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailMailMergeTemplateInspection.IsValid.get -> bool
+OfficeIMO.Email.EmailMailMergeTemplateInspection.Issues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailMailMergeTemplateIssue!>!
+OfficeIMO.Email.EmailMailMergeTemplateInspection.RepeatingSectionNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailMailMergeTemplateIssue
+OfficeIMO.Email.EmailMailMergeTemplateIssue.Kind.get -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssue.Message.get -> string!
+OfficeIMO.Email.EmailMailMergeTemplateIssue.Name.get -> string!
+OfficeIMO.Email.EmailMailMergeTemplateIssue.Part.get -> OfficeIMO.Email.EmailMailMergePart?
+OfficeIMO.Email.EmailMailMergeTemplateIssue.PreventsMerge.get -> bool
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.MalformedField = 1 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.MismatchedSectionEnd = 4 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.MissingValue = 0 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.RichTextBody = 7 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.SectionCrossesElements = 5 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.UnmatchedSectionEnd = 3 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.UnmatchedSectionStart = 2 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.UnsupportedLocation = 6 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
+OfficeIMO.Email.EmailMailMergeTemplateIssueKind.UnsupportedMessage = 8 -> OfficeIMO.Email.EmailMailMergeTemplateIssueKind
 OfficeIMO.Email.EmailMailbox
 OfficeIMO.Email.EmailMailbox.AddMessage(OfficeIMO.Email.EmailMailboxEntry! entry) -> OfficeIMO.Email.EmailMailboxEntry!
 OfficeIMO.Email.EmailMailbox.Dispose() -> void
@@ -1437,6 +1518,7 @@ OfficeIMO.Email.IcsDocument
 OfficeIMO.Email.IcsDocument.AddCalendar() -> OfficeIMO.Email.ContentLineComponent!
 OfficeIMO.Email.IcsDocument.Calendars.get -> System.Collections.Generic.IList<OfficeIMO.Email.ContentLineComponent!>!
 OfficeIMO.Email.IcsDocument.Dispose() -> void
+OfficeIMO.Email.IcsDocument.ExpandOccurrences(System.DateTimeOffset windowStart, System.DateTimeOffset windowEnd, OfficeIMO.Email.IcsOccurrenceExpansionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.IcsOccurrenceExpansionResult!
 OfficeIMO.Email.IcsDocument.FilePath.get -> string?
 OfficeIMO.Email.IcsDocument.GetComponents(string! name, bool recursive = true) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.ContentLineComponent!>!
 OfficeIMO.Email.IcsDocument.Save(OfficeIMO.Email.ContentLineSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -1448,6 +1530,32 @@ OfficeIMO.Email.IcsDocument.SaveAsync(string! path, OfficeIMO.Email.ContentLineS
 OfficeIMO.Email.IcsDocument.ToBytes(OfficeIMO.Email.ContentLineSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Email.IcsDocument.ToIcs(OfficeIMO.Email.ContentLineSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Email.IcsDocument.Validate() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.ContentLineValidationIssue!>!
+OfficeIMO.Email.IcsOccurrence
+OfficeIMO.Email.IcsOccurrence.Component.get -> OfficeIMO.Email.ContentLineComponent!
+OfficeIMO.Email.IcsOccurrence.End.get -> OfficeIMO.Email.IcsTemporalValue
+OfficeIMO.Email.IcsOccurrence.EndInstant.get -> System.DateTimeOffset
+OfficeIMO.Email.IcsOccurrence.IsCancelled.get -> bool
+OfficeIMO.Email.IcsOccurrence.IsOverride.get -> bool
+OfficeIMO.Email.IcsOccurrence.RecurrenceId.get -> OfficeIMO.Email.IcsTemporalValue
+OfficeIMO.Email.IcsOccurrence.Start.get -> OfficeIMO.Email.IcsTemporalValue
+OfficeIMO.Email.IcsOccurrence.StartInstant.get -> System.DateTimeOffset
+OfficeIMO.Email.IcsOccurrence.Uid.get -> string?
+OfficeIMO.Email.IcsOccurrenceExpansionOptions
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.FloatingTimeZone.get -> System.TimeZoneInfo!
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.FloatingTimeZone.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.IcsOccurrenceExpansionOptions() -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxCandidates.get -> int
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxCandidates.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxOccurrences.get -> int
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.MaxOccurrences.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.OmitSkippedLocalTimes.get -> bool
+OfficeIMO.Email.IcsOccurrenceExpansionOptions.OmitSkippedLocalTimes.set -> void
+OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent
+OfficeIMO.Email.IcsOccurrenceExpansionResult
+OfficeIMO.Email.IcsOccurrenceExpansionResult.CandidatesInspected.get -> long
+OfficeIMO.Email.IcsOccurrenceExpansionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.IcsOccurrenceExpansionResult.Occurrences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.IcsOccurrence!>!
+OfficeIMO.Email.IcsOccurrenceExpansionResult.Truncated.get -> bool
 OfficeIMO.Email.IcsRecurrencePart
 OfficeIMO.Email.IcsRecurrencePart.IcsRecurrencePart(string! name, string! value) -> void
 OfficeIMO.Email.IcsRecurrencePart.Name.get -> string!
@@ -4253,6 +4361,7 @@ const OfficeIMO.Email.OutlookDistributionList.MaxMemberPropertyBytes = 15000 -> 
 override OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint.ToString() -> string!
 override OfficeIMO.Email.EmailAddress.ToString() -> string!
 override OfficeIMO.Email.EmailConversionReport.HasLoss.get -> bool
+override OfficeIMO.Email.EmailMailMergeHtml.ToString() -> string!
 override OfficeIMO.Email.EmailSaveReport.HasLoss.get -> bool
 override OfficeIMO.Email.IcsRecurrenceRule.ToString() -> string!
 override OfficeIMO.Email.IcsTemporalValue.Equals(object? obj) -> bool
@@ -4514,6 +4623,14 @@ static OfficeIMO.Email.EmailLoadOptionsFluent.MaxTnefAttributeCount(this OfficeI
 static OfficeIMO.Email.EmailLoadOptionsFluent.MaxTotalAttachmentBytes(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, long value) -> OfficeIMO.Email.EmailLoadOptions!
 static OfficeIMO.Email.EmailLoadOptionsFluent.PreserveRawSource(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, bool value = true) -> OfficeIMO.Email.EmailLoadOptions!
 static OfficeIMO.Email.EmailLoadOptionsFluent.SourceName(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, string? value) -> OfficeIMO.Email.EmailLoadOptions!
+static OfficeIMO.Email.EmailMailMerge.Execute(OfficeIMO.Email.EmailDocument! template, System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailMailMergeRecord!>! records, OfficeIMO.Email.EmailMailMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailMailMergeResult!>!
+static OfficeIMO.Email.EmailMailMerge.InspectTemplate(OfficeIMO.Email.EmailDocument! template, System.Collections.Generic.IEnumerable<string!>? valueNames = null) -> OfficeIMO.Email.EmailMailMergeTemplateInspection!
+static OfficeIMO.Email.EmailMailMergeOptionsFluent.Culture(this OfficeIMO.Email.EmailMailMergeOptions! emailMailMergeOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Email.EmailMailMergeOptions!
+static OfficeIMO.Email.EmailMailMergeOptionsFluent.Culture(this OfficeIMO.Email.EmailMailMergeOptions! emailMailMergeOptions, System.Globalization.CultureInfo! value) -> OfficeIMO.Email.EmailMailMergeOptions!
+static OfficeIMO.Email.EmailMailMergeOptionsFluent.Date(this OfficeIMO.Email.EmailMailMergeOptions! emailMailMergeOptions, System.DateTimeOffset? value) -> OfficeIMO.Email.EmailMailMergeOptions!
+static OfficeIMO.Email.EmailMailMergeOptionsFluent.MaxBodyChars(this OfficeIMO.Email.EmailMailMergeOptions! emailMailMergeOptions, int value) -> OfficeIMO.Email.EmailMailMergeOptions!
+static OfficeIMO.Email.EmailMailMergeOptionsFluent.RemoveMissingFields(this OfficeIMO.Email.EmailMailMergeOptions! emailMailMergeOptions, bool value = true) -> OfficeIMO.Email.EmailMailMergeOptions!
+static OfficeIMO.Email.EmailMailMergeOptionsFluent.StopOnError(this OfficeIMO.Email.EmailMailMergeOptions! emailMailMergeOptions, bool value = true) -> OfficeIMO.Email.EmailMailMergeOptions!
 static OfficeIMO.Email.EmailMailbox.Load(System.IO.Stream! stream, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(string! path, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
@@ -4657,6 +4774,10 @@ static OfficeIMO.Email.IcsDocument.Load(string! path, OfficeIMO.Email.ContentLin
 static OfficeIMO.Email.IcsDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Email.ContentLineLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.IcsDocument!>!
 static OfficeIMO.Email.IcsDocument.LoadAsync(string! path, OfficeIMO.Email.ContentLineLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.IcsDocument!>!
 static OfficeIMO.Email.IcsDocument.Parse(string! text, OfficeIMO.Email.ContentLineLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.IcsDocument!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.FloatingTimeZone(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, System.TimeZoneInfo! value) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.MaxCandidates(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, int value) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.MaxOccurrences(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, int value) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
+static OfficeIMO.Email.IcsOccurrenceExpansionOptionsFluent.OmitSkippedLocalTimes(this OfficeIMO.Email.IcsOccurrenceExpansionOptions! icsOccurrenceExpansionOptions, bool value = true) -> OfficeIMO.Email.IcsOccurrenceExpansionOptions!
 static OfficeIMO.Email.IcsRecurrencePartFluent.Name(this OfficeIMO.Email.IcsRecurrencePart! icsRecurrencePart, string! value) -> OfficeIMO.Email.IcsRecurrencePart!
 static OfficeIMO.Email.IcsRecurrencePartFluent.Value(this OfficeIMO.Email.IcsRecurrencePart! icsRecurrencePart, string! value) -> OfficeIMO.Email.IcsRecurrencePart!
 static OfficeIMO.Email.IcsRecurrenceRule.Parse(string! value) -> OfficeIMO.Email.IcsRecurrenceRule!

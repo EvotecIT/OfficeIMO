@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4783,
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`IcsDocument.ExpandOccurrences` lists the occurrences of calendar events, tasks and journal entries in a time window, following RFC 5545: every `RRULE` frequency from `SECONDLY` to `YEARLY` with all `BY*` parts, `RDATE`, `EXDATE`, `RECURRENCE-ID` changes, and the calendar's own time-zone rules across daylight-saving changes. Limits and cancellation bound the work, and diagnostics report anything that can't be expanded."
+}
