@@ -1193,14 +1193,14 @@ public sealed partial class PdfReadPage {
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root);
         if (placements.Count > 0) {
-            IReadOnlyList<PdfExtractedImage> images = GetImagesForResources(
+            var images = new ExtractedImageLookup(GetImagesForResources(
                 resources,
                 0,
                 placements,
                 colorizeImageMasks: true,
-                pageContentBudget, cancellationToken: cancellationToken);
+                pageContentBudget, cancellationToken: cancellationToken));
             for (int i = 0; i < placements.Count; i++) {
-                PdfExtractedImage? image = FindImage(images, placements[i]);
+                PdfExtractedImage? image = images.Find(placements[i]);
                 if (image != null) elements.Add(PdfPageDrawingElement.FromImage(placements[i], image, elements.Count));
             }
         }

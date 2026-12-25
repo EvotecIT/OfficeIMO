@@ -29,6 +29,12 @@ internal static partial class OfficePngReader {
             return;
         }
 
+        if (colorType == 0 && bitDepth == 8 && transparency == null
+            && destinationStartX == 0 && destinationStepX == 1) {
+            ExpandGray8Row(current, image.PixelBuffer, checked(y * image.Width * 4), width, cancellationToken);
+            return;
+        }
+
         for (int x = 0; x < width; x++) {
             if ((x & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             OfficeColor color;
@@ -134,6 +140,36 @@ internal static partial class OfficePngReader {
         red == ((transparency[0] << 8) | transparency[1]) &&
         green == ((transparency[2] << 8) | transparency[3]) &&
         blue == ((transparency[4] << 8) | transparency[5]);
+
+    private static void ExpandGray8Row(byte[] gray, byte[] rgba, int destinationOffset, int width, CancellationToken cancellationToken) {
+        for (int blockStart = 0; blockStart < width;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int blockEnd = blockStart + Math.Min(4096, width - blockStart);
+            int pixel = blockStart;
+#if NET8_0_OR_GREATER
+            if (Vector128.IsHardwareAccelerated) {
+                var spread = Vector128.Create(0x00010101U);
+                var alpha = Vector128.Create(0xFF000000U);
+                for (; pixel <= blockEnd - 16; pixel += 16) {
+                    (Vector128<ushort> low, Vector128<ushort> high) = Vector128.Widen(Vector128.LoadUnsafe(ref gray[pixel]));
+                    (Vector128<uint> first, Vector128<uint> second) = Vector128.Widen(low);
+                    (Vector128<uint> third, Vector128<uint> fourth) = Vector128.Widen(high);
+                    ref byte destination = ref rgba[destinationOffset + pixel * 4];
+                    (first * spread | alpha).AsByte().StoreUnsafe(ref destination);
+                    (second * spread | alpha).AsByte().StoreUnsafe(ref destination, 16);
+                    (third * spread | alpha).AsByte().StoreUnsafe(ref destination, 32);
+                    (fourth * spread | alpha).AsByte().StoreUnsafe(ref destination, 48);
+                }
+            }
+#endif
+            for (; pixel < blockEnd; pixel++) {
+                int destination = destinationOffset + pixel * 4;
+                rgba[destination] = rgba[destination + 1] = rgba[destination + 2] = gray[pixel];
+                rgba[destination + 3] = 255;
+            }
+            blockStart = blockEnd;
+        }
+    }
 
     internal static void ExpandRgb8Row(byte[] rgb, int sourceOffset, byte[] rgba, int destinationOffset, int width,
         CancellationToken cancellationToken) {

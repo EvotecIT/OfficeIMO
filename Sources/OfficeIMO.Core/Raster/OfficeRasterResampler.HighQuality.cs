@@ -406,6 +406,10 @@ internal static partial class OfficeRasterResampler {
             AccumulateBytesVector(input, baseOffset, stride, contributions, destination, output, target, cancellationToken);
             return;
         }
+        if (colorSpace == OfficeRasterResamplingColorSpace.EncodedSrgb && System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported) {
+            AccumulateBytesVectorHalves(input, baseOffset, stride, contributions, destination, output, target, cancellationToken);
+            return;
+        }
 #endif
         int start = contributions.Starts[destination];
         int count = contributions.Counts[destination];
@@ -443,6 +447,10 @@ internal static partial class OfficeRasterResampler {
 #if NET8_0_OR_GREATER
         if (System.Runtime.Intrinsics.X86.Avx.IsSupported) {
             AccumulateFloatsVector(input, baseOffset, stride, contributions, destination, output, target, colorSpace, cancellationToken);
+            return;
+        }
+        if (System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported) {
+            AccumulateFloatsVectorHalves(input, baseOffset, stride, contributions, destination, output, target, colorSpace, cancellationToken);
             return;
         }
 #endif
