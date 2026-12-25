@@ -83,6 +83,9 @@ internal abstract class BookmarkStore {
             diagnostics.Add(BookmarkFindings.Diagnostic(
                 "Importing adds to the bookmarks the browser has. To replace them, delete them in the browser first.", OfficeConversionLossKind.None));
         }
+        var findings = new BookmarkFindings();
+        FormatLosses.ReportKeptRoots(source, additions, Array.Empty<BrowserBookmarkFolder>(), findings);
+        diagnostics.AddRange(findings.Diagnostics);
         return PlanImport(state, additions, BrowserBookmarkFormat.NetscapeHtml, changes, options, diagnostics, nextStep, cancellationToken);
     }
 

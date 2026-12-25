@@ -104,7 +104,7 @@ internal sealed class ChromiumStore : BookmarkStore {
 
         var findings = new BookmarkFindings();
         BookmarkWriter.AddExtraRootLoss(source, findings);
-        FormatLosses.ReportKeptRoots(source, target, findings);
+        FormatLosses.ReportKeptRoots(source, target, new[] { source.Menu, source.ReadingList }.Where(static root => root.Children.Count > 0).ToArray(), findings);
         BrowserBookmarks adapted = ChromiumBookmarkWriter.Adapt(source, findings);
         BrowserBookmarkChanges changes = options.Mode == BrowserRestoreMode.Merge ? target.Merge(adapted, account) : target.ReplaceWith(adapted);
         byte[] bytes = ChromiumBookmarkWriter.Write(target, findings, cancellationToken);
