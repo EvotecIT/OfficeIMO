@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 4854,
   "packages": [
     "OfficeIMO.Email",
     "OfficeIMO.Email.Html"
