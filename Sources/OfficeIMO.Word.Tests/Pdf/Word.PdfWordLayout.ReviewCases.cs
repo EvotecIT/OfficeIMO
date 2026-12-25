@@ -167,4 +167,15 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Render(Exact("FILLER", 680D) + Exact("HEADING", 20D, "<w:keepNext/>") + Table(200D, Row(Cell(200D, lines))) + Exact("END", 20D));
         Assert.Equal(new[] { "FILLER", "HEADING", "L1", "L2", "L3" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
+
+    // Rows kept with the next one stay together in every layout mode, and the last of them stays with the text after the table.
+    [Theory]
+    [InlineData(14)]
+    [InlineData(15)]
+    public void SaveAsPdf_TableOfKeptRowsMovesWithTheTextAfterIt(int mode) {
+        using WordDocument document = Load(Exact("FILLER", 720D) + Table(200D, Row(Cell(200D, Exact("R1", 15D, "<w:keepNext/>"))) + Row(Cell(200D, Exact("R2", 15D, "<w:keepNext/>")))) + Exact("NEXT", 30D));
+        document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)mode;
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "R1", "R2", "NEXT" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
+    }
 }
