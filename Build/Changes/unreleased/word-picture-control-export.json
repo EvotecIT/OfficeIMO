@@ -8,5 +8,5 @@
     "OfficeIMO.Word.Markdown",
     "OfficeIMO.Word.OpenDocument"
   ],
-  "description": "HTML, Markdown, ODT and Google Docs exports keep the picture of a Word picture content control that sits in a line of text, such as a logo in a form. The picture was left out without a report."
+  "description": "HTML, Markdown and ODT exports keep the picture of a Word picture content control that sits in a line of text, such as a logo in a form. The picture was left out without a report. Google Docs exports treat it like any other picture: by default a placeholder and a warning, and the picture itself with `InlineImageMode = TemporaryPublicDriveLease`."
 }
