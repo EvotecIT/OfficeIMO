@@ -73,6 +73,9 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
         }
     }
 
+    // The line starts found so far while a text is indexed; kept for the next text on the thread.
+    [ThreadStatic] private static int[]? t_starts;
+
     private static string?[] RentStrings(int length) {
         var strings = t_strings;
         if (strings == null || strings.Length < length) {
@@ -132,84 +135,45 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
     /// </summary>
     public static MarkdownSourceLines FromText(string text) {
         text ??= string.Empty;
-        bool hasCarriageReturn = text.IndexOf('\r') >= 0;
+        int[] starts = t_starts ?? new int[256];
+        t_starts = null;
+        starts[0] = 0;
         int lineCount = 1;
-        if (hasCarriageReturn) {
-            for (int i = text.IndexOfAny(LineEndingCharacters); i >= 0; i = text.IndexOfAny(LineEndingCharacters, i + 1)) {
-                lineCount++;
-                if (text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n') {
+        bool hasCarriageReturn = false;
+        for (int i = NextLineEnding(text, 0); i < text.Length; i = NextLineEnding(text, i + 1)) {
+            if (text[i] == '\r') {
+                hasCarriageReturn = true;
+                if (i + 1 < text.Length && text[i + 1] == '\n') {
                     i++;
                 }
             }
-        } else {
+
+            if (lineCount == starts.Length) {
+                Array.Resize(ref starts, starts.Length * 2);
+            }
+
+            starts[lineCount++] = i + 1;
+        }
+
+        var lineStarts = new int[lineCount];
+        Array.Copy(starts, lineStarts, lineCount);
+        if (starts.Length <= MaximumRetainedLines) {
+            t_starts = starts;
+        }
+
+        return new MarkdownSourceLines(text, lineStarts, hasCarriageReturn);
+    }
+
+    // The next CR or LF from start, or the text length.
+    private static int NextLineEnding(string text, int start) {
 #if NET8_0_OR_GREATER
-            lineCount += text.AsSpan().Count('\n');
+        int offset = text.AsSpan(start).IndexOfAny('\r', '\n');
+        return offset < 0 ? text.Length : start + offset;
 #else
-            for (int i = text.IndexOf('\n'); i >= 0; i = text.IndexOf('\n', i + 1)) {
-                lineCount++;
-            }
+        int index = start < text.Length ? text.IndexOfAny(LineEndingCharacters, start) : -1;
+        return index < 0 ? text.Length : index;
 #endif
-        }
-
-        var starts = new int[lineCount];
-#if NET8_0_OR_GREATER
-        if (!hasCarriageReturn) {
-            FillLineFeedStarts(text, starts);
-            return new MarkdownSourceLines(text, starts, hasCarriageReturn: false);
-        }
-#endif
-        int lineIndex = 1;
-        for (int i = hasCarriageReturn ? text.IndexOfAny(LineEndingCharacters) : text.IndexOf('\n');
-             i >= 0;
-             i = hasCarriageReturn ? text.IndexOfAny(LineEndingCharacters, i + 1) : text.IndexOf('\n', i + 1)) {
-            if (text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n') {
-                i++;
-            }
-            starts[lineIndex++] = i + 1;
-        }
-
-        return new MarkdownSourceLines(text, starts, hasCarriageReturn);
     }
-
-#if NET8_0_OR_GREATER
-    // One pass over text that has only LF line endings, eight characters at a time: lines here are
-    // short, so searching for each line ending separately costs more than reading the text once.
-    private static void FillLineFeedStarts(string text, int[] starts) {
-        int lineIndex = 1;
-        int index = 0;
-        if (System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated) {
-            ref ushort first = ref System.Runtime.CompilerServices.Unsafe.As<char, ushort>(
-                ref System.Runtime.InteropServices.MemoryMarshal.GetReference(text.AsSpan()));
-            var lineFeed = System.Runtime.Intrinsics.Vector128.Create((ushort)'\n');
-            int width = System.Runtime.Intrinsics.Vector128<ushort>.Count;
-            int lastBlock = text.Length - width;
-            for (; index <= lastBlock; index += width) {
-                // Most text has no line ending in the next blocks, which one comparison tells.
-                while (index <= lastBlock - (width * 3)) {
-                    var any = System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)index), lineFeed)
-                        | System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)(index + width)), lineFeed)
-                        | System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)(index + (width * 2))), lineFeed)
-                        | System.Runtime.Intrinsics.Vector128.Equals(System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)(index + (width * 3))), lineFeed);
-                    if (any != System.Runtime.Intrinsics.Vector128<ushort>.Zero) break;
-                    index += width * 4;
-                }
-
-                var block = System.Runtime.Intrinsics.Vector128.LoadUnsafe(ref first, (nuint)index);
-                uint matches = System.Runtime.Intrinsics.Vector128.ExtractMostSignificantBits(System.Runtime.Intrinsics.Vector128.Equals(block, lineFeed));
-                while (matches != 0) {
-                    starts[lineIndex++] = index + System.Numerics.BitOperations.TrailingZeroCount(matches) + 1;
-                    matches &= matches - 1;
-                }
-            }
-        }
-
-        for (; index < text.Length; index++) {
-            if (text[index] == '\n') {
-                starts[lineIndex++] = index + 1;
-            }
-        }
-    }
-#endif
 
     /// <summary>Whether a line contains an ASCII text, in any letter case.</summary>
     internal bool LineContains(int index, string value) {
