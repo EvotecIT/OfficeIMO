@@ -373,7 +373,7 @@ namespace OfficeIMO.Word.Html {
 
             HashSet<string> paragraphStyles = new();
             HashSet<string> runStyles = new();
-            HashSet<HtmlListDefinition> listDefinitions = new();
+            Dictionary<string, HtmlListDefinition> listDefinitions = new(StringComparer.Ordinal);
             int formListIndex = 0;
             // The text boxes a paragraph's runs anchored, handed from AppendRuns to AppendParagraph, which places them
             // beside the paragraph element because a paragraph cannot hold a block.

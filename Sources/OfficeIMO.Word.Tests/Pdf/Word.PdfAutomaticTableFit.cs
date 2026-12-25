@@ -52,15 +52,19 @@ public partial class Word {
         Assert.Equal(expected, FitColumn(pdf, "i", "j"), 2D);
     }
 
-    // The caller's own column widths hold whatever the document and the content ask for. A column left open takes what it needs.
+    // The caller's own column widths hold whatever the document and the content ask for, also while a change of the
+    // columns is tracked. A column left open takes what it needs.
     [Theory]
     [InlineData(0, "", 100D, 40D)]
     [InlineData(8000, "", 100D, 40D)]
     [InlineData(0, "<w:tcW w:w=\"4000\" w:type=\"dxa\"/>", 100D, 40D)]
     [InlineData(0, "<w:tcW w:w=\"2500\" w:type=\"pct\"/>", 100D, 40D)]
     [InlineData(0, "", 60D, null)]
-    public void SaveAsPdf_AutomaticColumnsTakeTheWidthsOfTheCallersTableStyle(int tableWidth, string cell, double first, double? second) {
-        using PdfPigDocument pdf = RenderTextFlow(FitTable(tableWidth, new[] { 4000, 4000, 1000 }, "<w:tr>" + FitCell("i", cell) + FitCell("j", cell) + FitCell("k", "") + "</w:tr>"), "",
+    [InlineData(0, "", 100D, 40D, true)]
+    [InlineData(0, "", 60D, null, true)]
+    public void SaveAsPdf_AutomaticColumnsTakeTheWidthsOfTheCallersTableStyle(int tableWidth, string cell, double first, double? second, bool trackedGrid = false) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(tableWidth, new[] { 4000, 4000, 1000 }, "<w:tr>" + FitCell("i", cell) + FitCell("j", cell) + FitCell("k", "") + "</w:tr>",
+            trackedGrid ? "<w:tblGridChange w:id=\"1\"><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/></w:tblGrid></w:tblGridChange>" : ""), "",
             tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(first), second.HasValue ? OfficeLength.Points(second.Value) : null } });
         double content = pdf.GetPage(1).Letters.First(letter => letter.Value == "j").Width + FitCellMargins;
         Assert.Equal(first, FitColumn(pdf, "i", "j"), .1D);

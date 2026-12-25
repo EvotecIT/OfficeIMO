@@ -48,14 +48,14 @@ namespace OfficeIMO.Word.Markdown {
 
         // The labels written as text ("1 ", "2.1 ", "Note: "), keyed by paragraph. A numbered heading stays a heading, with
         // Word's number before its text, and a list level whose label is only literal text has no Markdown list marker.
-        private Dictionary<OfficeXmlNode, string>? _writtenLabels;
-        private WordDocument? _writtenLabelsDocument;
+        private Lazy<Dictionary<OfficeXmlNode, string>> _writtenLabels = new(() => new());
 
-        private void UseWrittenLabels(WordDocument document,
-            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers) {
-            _writtenLabels = BuildWrittenLabels(listMarkers);
-            _writtenLabelsDocument = document;
-        }
+        /// <summary>
+        /// Gives paragraphs converted on their own, such as chunks, the labels they have in the whole document, which is
+        /// numbered when the first of them asks for its label.
+        /// </summary>
+        internal void UseWrittenLabels(WordDocument document, CancellationToken cancellationToken) =>
+            _writtenLabels = new(() => BuildWrittenLabels(WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken)));
 
         private static Dictionary<OfficeXmlNode, string> BuildWrittenLabels(
             IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers) {
@@ -78,14 +78,8 @@ namespace OfficeIMO.Word.Markdown {
             paragraph.Style.HasValue && WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value) > 0;
 
         /// <summary>The label Word draws before a numbered heading or a paragraph with a literal label, followed by its separator, or null.</summary>
-        internal string? GetWrittenLabel(WordParagraph paragraph) {
-            if (!ReferenceEquals(_writtenLabelsDocument, paragraph._document)) {
-                // A paragraph converted on its own, such as a chunk, takes its label from the whole document.
-                using (WordDocumentTraversal.UseListNumberingCatalog(paragraph._document))
-                    UseWrittenLabels(paragraph._document, WordDocumentTraversal.BuildResolvedListMarkers(paragraph._document));
-            }
-            return _writtenLabels!.TryGetValue(paragraph.Node(), out string? number) ? number : null;
-        }
+        private string? GetWrittenLabel(WordParagraph paragraph) =>
+            _writtenLabels.Value.TryGetValue(paragraph.Node(), out string? number) ? number : null;
 
         // A label is literal text: one with "<" or "&" would otherwise read as HTML or a character reference.
         private static bool HoldsHtmlSyntax(string label) => label.IndexOfAny(['<', '&']) >= 0;

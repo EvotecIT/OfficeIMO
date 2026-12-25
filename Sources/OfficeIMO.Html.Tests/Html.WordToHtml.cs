@@ -995,6 +995,31 @@ namespace OfficeIMO.Tests {
             Assert.Contains("list-style-type:'+\\a0\\a0 '", html, StringComparison.OrdinalIgnoreCase);
         }
 
+        // Two labels that differ only in characters a class name leaves out still need a rule each.
+        [Theory]
+        [InlineData(true, "Tip:", "Tip!")]
+        [InlineData(false, "\u2713", "\u25C6")]
+        public void Test_WordToHtml_ListDefinitions_SimilarLabelsKeepTheirOwnRules(bool label, string first, string second) {
+            using var doc = WordDocument.Create();
+            foreach (string text in new[] { first, second, first }) {
+                var list = doc.AddList(WordListStyle.Bulleted);
+                if (label) list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+                list.Numbering.Levels[0].LevelText = text;
+                list.AddItem("Item");
+                doc.AddParagraph("Between");
+            }
+
+            var parsed = new HtmlParser().ParseDocument(doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true, IncludeListStyles = false }));
+
+            string[] rules = parsed.QuerySelector("style[data-word-list-definitions]")!.TextContent.Split('\n');
+            string[] classes = parsed.QuerySelectorAll("[data-word-list-level]").Select(list => list.ClassName!).ToArray();
+            // The first label keeps the name it has alone.
+            Assert.Equal(new[] { classes[0], classes[0] + "-2", classes[0] }, classes);
+            string Rule(string name) => Assert.Single(rules, rule => rule.StartsWith("." + name + " ", StringComparison.Ordinal));
+            Assert.Contains("'" + first, Rule(classes[0]), StringComparison.Ordinal);
+            Assert.Contains("'" + second, Rule(classes[1]), StringComparison.Ordinal);
+        }
+
         // The style element that holds list markers is raw text, which "</style" ends even inside a CSS string.
         [Theory]
         [InlineData(false)]

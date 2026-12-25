@@ -73,15 +73,19 @@ public sealed class WordPdfScriptFontSelectionTests {
     [InlineData(11, 5, "Arial")]
     [InlineData(11, 9, "Courier New")]
     [InlineData(4, 5, "Times New Roman")]
-    public void ArabicLettersTheRunFontLacksTakeTheFontOfItsClass(byte serifStyle, byte proportion, string expected) {
+    [InlineData(11, 5, "Arial", true)]
+    public void ArabicLettersTheRunFontLacksTakeTheFontOfItsClass(byte serifStyle, byte proportion, string expected, bool standardSlot = false) {
         const string text = "\u0627\u0644 \u0627\u0644";
         using WordDocument document = WordDocument.Create();
         AddRun(document, text, new W.RunFonts { Ascii = Latin, HighAnsi = Latin, ComplexScript = HighAnsi });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
             ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', 'a'), 2, serifStyle, 5, proportion)));
+        byte[] letters = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644');
+        // A caller can also embed the font as one of the standard fonts instead of as a family.
+        if (standardSlot) options.EmbedStandardFont(PdfStandardFont.Helvetica, letters, expected);
         foreach (string family in new[] { HighAnsi, "Arial", "Courier New", "Times New Roman" })
-            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644')));
+            if (!standardSlot || family != expected) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, letters));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.All("\u0627\u0644", character => Assert.Equal(2, pdf.GetPage(1).Letters.Count(letter => letter.Value == character.ToString())));

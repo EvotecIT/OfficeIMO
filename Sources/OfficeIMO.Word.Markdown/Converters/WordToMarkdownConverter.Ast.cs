@@ -41,9 +41,10 @@ namespace OfficeIMO.Word.Markdown {
             _visualFallbackResourceIndex = 0;
             _exportedImageFileNames.Clear();
             var listIndices = WordDocumentTraversal.BuildListIndices(document);
-            var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document);
-            UseWrittenLabels(document, listMarkers);
-            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, _writtenLabels!);
+            var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken);
+            Dictionary<OfficeXmlNode, string> writtenLabels = BuildWrittenLabels(listMarkers);
+            _writtenLabels = new(() => writtenLabels);
+            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, writtenLabels);
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -511,7 +512,7 @@ namespace OfficeIMO.Word.Markdown {
 
             // An empty paragraph whose only visible content is a bottom border is how Word (and Markdown to
             // Word) draws a horizontal rule.
-            if (!hasCheckbox && IsHorizontalRuleParagraph(paragraph)) {
+            if (!hasCheckbox && GetWrittenLabel(paragraph) == null && IsHorizontalRuleParagraph(paragraph)) {
                 blocks.Add(new HorizontalRuleBlock());
                 return blocks;
             }
@@ -553,7 +554,8 @@ namespace OfficeIMO.Word.Markdown {
                 hasCheckbox,
                 ref label,
                 allowQuoteHeuristic,
-                trimBoundaryWhitespace);
+                trimBoundaryWhitespace,
+                labelAlone: true);
         }
 
         private static bool IsHorizontalRuleParagraph(WordParagraph paragraph) {
@@ -586,14 +588,15 @@ namespace OfficeIMO.Word.Markdown {
             bool checkboxPending = hasCheckbox;
             string? pendingLabel = GetWrittenLabel(paragraph);
 
-            void FlushInlines() {
+            void FlushInlines(bool labelAlone) {
                 IReadOnlyList<IMarkdownBlock> inlineBlocks = BuildParagraphBlocksFromInlines(
                     paragraph,
                     inlines,
                     checkboxPending,
                     ref pendingLabel,
                     allowQuoteHeuristic,
-                    trimBoundaryWhitespace);
+                    trimBoundaryWhitespace,
+                    labelAlone);
                 foreach (IMarkdownBlock block in inlineBlocks) {
                     blocks.Add(block);
                 }
@@ -622,7 +625,8 @@ namespace OfficeIMO.Word.Markdown {
 
             foreach (WordEquationContentSegment segment in WordConverterNodes.VisibleEquationContentSegments(paragraph.Node(), equations)) {
                 if (segment.Equation != null) {
-                    FlushInlines();
+                    // The label stands before an equation that begins the paragraph.
+                    FlushInlines(labelAlone: true);
                     string latex = segment.Equation.ToLatex();
                     if (!string.IsNullOrWhiteSpace(latex)) {
                         AppendStandaloneBlock(new CodeBlock("math", latex));
@@ -634,7 +638,7 @@ namespace OfficeIMO.Word.Markdown {
                 if (segment.IsRunArtifact) {
                     if (IsBreakArtifact(segment.ArtifactNode()) &&
                         sourceRun.PageBreak != null) {
-                        FlushInlines();
+                        FlushInlines(labelAlone: false);
                         IMarkdownBlock? pageBreak = CreatePageBreakBlock(options);
                         if (pageBreak != null) {
                             AppendStandaloneBlock(pageBreak);
@@ -662,7 +666,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
             }
 
-            FlushInlines();
+            FlushInlines(labelAlone: true);
             return blocks;
         }
 
@@ -849,7 +853,8 @@ namespace OfficeIMO.Word.Markdown {
                 checkboxPending,
                 ref pendingLabel,
                 allowQuoteHeuristic,
-                trimBoundaryWhitespace);
+                trimBoundaryWhitespace,
+                labelAlone: true);
 
             if (blocks.Count == 0 && hasCheckbox) {
                 blocks.Add(new ParagraphBlock(new InlineSequence { AutoSpacing = false }));
@@ -944,28 +949,32 @@ namespace OfficeIMO.Word.Markdown {
             bool hasCheckbox,
             ref string? pendingLabel,
             bool allowQuoteHeuristic,
-            bool trimBoundaryWhitespace) {
+            bool trimBoundaryWhitespace,
+            bool labelAlone = false) {
             foreach (var block in BuildParagraphBlocksFromInlines(
                 paragraph,
                 segment,
                 hasCheckbox,
                 ref pendingLabel,
                 allowQuoteHeuristic,
-                trimBoundaryWhitespace)) {
+                trimBoundaryWhitespace,
+                labelAlone)) {
                 blocks.Add(block);
             }
         }
 
-        // The first block takes the label of a paragraph that is split into several.
+        // The first block takes the label of a paragraph that is split into several. Without content the label waits for the
+        // next block, unless it has to stand alone because none follows.
         private IReadOnlyList<IMarkdownBlock> BuildParagraphBlocksFromInlines(
             WordParagraph paragraph,
             InlineSequence inlines,
             bool hasCheckbox,
             ref string? pendingLabel,
             bool allowQuoteHeuristic,
-            bool trimBoundaryWhitespace) {
+            bool trimBoundaryWhitespace,
+            bool labelAlone) {
             var blocks = new List<IMarkdownBlock>();
-            if (inlines.Nodes.Count == 0 && !hasCheckbox) {
+            if (inlines.Nodes.Count == 0 && !hasCheckbox && !(labelAlone && pendingLabel != null)) {
                 return blocks;
             }
 
