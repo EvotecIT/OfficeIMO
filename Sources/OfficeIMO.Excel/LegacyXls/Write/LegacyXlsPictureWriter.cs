@@ -69,8 +69,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static byte[]? WriteChart(ExcelSheet sheet, int sheetIndex, ExcelChart chart, LegacyXlsChartWriter.Resources resources, ExcelWorksheetGeometryIndex geometry) {
             LegacyXlsFontTable.PaletteState palette = resources.Fonts.SavePalette();
             OfficeXmlNode frame = chart.DrawingLocation.Frame;
-            (_, _, long width, long height) = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(ExcelDrawingAnchorGeometry.FindAnchor(frame),
-                ExcelDrawingAnchorGeometry.TransformOf(frame), chart.DrawingLocation.Drawing, geometry);
+            (_, _, long width, long height) = LegacyXlsShapeAnchor.GetBounds(frame, chart.DrawingLocation.Drawing, geometry);
             byte[]? records = LegacyXlsChartWriter.TryWrite(chart, sheetIndex, resources, OfficeLength.Emus(width).ToPoints(), OfficeLength.Emus(height).ToPoints(),
                 out IReadOnlyList<string> lost, out string? unsupported);
             if (records == null) {

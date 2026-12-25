@@ -33,10 +33,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return OfficeOpenXmlThemeColorResolver.ResolveColor(fill, _scheme, colorMap: OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(_chartPart));
         }
 
-        /// <summary>The color a shape is filled with, or null for no fill.</summary>
-        private OfficeColor? ReadFill(OfficeXmlNode properties, OfficeColor? automatic) {
+        private void ReportEffects(OfficeXmlNode properties) {
             if (properties.Child(A, "effectLst").FirstChild.Exists || properties.Child(A, "effectDag").FirstChild.Exists
                 || properties.Child(A, "sp3d").FirstChild.Exists) Lose("shadows, glow and other effects");
+        }
+
+        /// <summary>The color a shape is filled with, or null for no fill.</summary>
+        private OfficeColor? ReadFill(OfficeXmlNode properties, OfficeColor? automatic) {
+            ReportEffects(properties);
             if (properties.Child(A, "noFill").Exists) return null;
             if (properties.Child(A, "solidFill") is var solid && solid.Exists) return ResolveColor(solid) ?? automatic;
             OfficeXmlNode gradient = properties.Child(A, "gradFill"), pattern = properties.Child(A, "pattFill");
@@ -103,7 +107,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Group group = _groups[series.Group];
             OfficeXmlNode properties = series.Node.Child(C, "spPr");
             OfficeColor automatic = OfficeOpenXmlChartAutomaticColors.ResolveSeries(series.Node, _scheme, _automaticColors, useSpreadsheetDefaultTheme: true) ?? Gray;
-            WriteDataFormat(series, group, index, null, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0);
+            WriteDataFormat(series, group, index, null, properties, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0);
 
             OfficeColor[]? pointColors = VariesColors(group)
                 ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, series.Values.Count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart) : null;
@@ -113,11 +117,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             foreach (OfficeXmlNode point in series.Node.Children(C, "dPt")) {
                 if (point.Child(C, "idx").UInt32Val() is uint number && number < series.Values.Count) points[number] = point;
             }
-            for (uint number = 0; number < Math.Min(series.Values.Count, MaximumFormattedPoints); number++) {
+            if (usesPalette && series.Values.Count > MaximumFormattedPoints) Lose($"automatic colors of points after the first {MaximumFormattedPoints:N0}");
+            for (uint number = 0; number < series.Values.Count; number++) {
                 bool hasOwnFormat = points.TryGetValue(number, out OfficeXmlNode point);
-                if (!hasOwnFormat && !usesPalette) continue;
+                if (!hasOwnFormat && (!usesPalette || number >= MaximumFormattedPoints)) continue;
                 OfficeXmlNode own = point.Child(C, "spPr");
-                WriteDataFormat(series, group, index, (int)number, own.Exists ? own : properties, usesPalette ? pointColors![number] : automatic,
+                ReportEffects(own);
+                // A point that has only a fill or only a line keeps the other one of its series.
+                WriteDataFormat(series, group, index, (int)number, HasFill(own) ? own : properties, own.Child(A, "ln").Exists ? own : properties, usesPalette ? pointColors![number] : automatic,
                     point.Child(C, "marker") is var marker && marker.Exists ? marker : series.Node.Child(C, "marker"),
                     point.Child(C, "explosion").Int32Val() ?? series.Node.Child(C, "explosion").Int32Val() ?? 0);
             }
@@ -126,25 +133,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool HasFill(OfficeXmlNode properties) => properties.Child(A, "solidFill").Exists || properties.Child(A, "gradFill").Exists
             || properties.Child(A, "pattFill").Exists || properties.Child(A, "blipFill").Exists || properties.Child(A, "noFill").Exists;
 
-        private void WriteDataFormat(Series series, Group group, int index, int? point, OfficeXmlNode properties, OfficeColor automatic, OfficeXmlNode marker, int explosion) {
+        private void WriteDataFormat(Series series, Group group, int index, int? point, OfficeXmlNode filled, OfficeXmlNode outlined, OfficeColor automatic,
+            OfficeXmlNode marker, int explosion) {
             bool isLine = group.Kind is "lineChart" or "scatterChart";
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
-            Line line = ReadLine(properties, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
+            string? scatterStyle = group.Kind == "scatterChart" ? group.Node.ChildVal(C, "scatterStyle") : null;
+            Line line = scatterStyle == "marker" ? new Line(null, 5, -1) : ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
             WriteLine(line);
             OfficeXmlNode invert = series.Node.Child(C, "invertIfNegative");
             if (isLine) {
-                ReadFill(properties, null);
+                ReadFill(filled, null);
                 WriteArea(null);
             } else {
-                WriteArea(ReadFill(properties, automatic), invertsNegative: group.Kind == "barChart" && invert.Exists && invert.BoolVal() != false);
+                WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && invert.Exists && invert.BoolVal() != false);
             }
             WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
             if (isLine) {
                 OfficeXmlNode smooth = series.Node.Child(C, "smooth");
-                bool isSmooth = smooth.Exists ? smooth.BoolVal() != false : group.Node.ChildVal(C, "scatterStyle") is "smooth" or "smoothMarker";
+                bool isSmooth = smooth.Exists ? smooth.BoolVal() != false : scatterStyle is "smooth" or "smoothMarker";
                 if (isSmooth) WriteRecord(0x105d, 1);
-                WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(properties) ?? automatic);
+                WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(outlined) ?? automatic, isShownByDefault: scatterStyle is not ("line" or "smooth"));
             }
             if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
             End();
@@ -153,7 +162,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private OfficeColor? ResolveLineColor(OfficeXmlNode properties) =>
             properties.Child(A, "ln").Child(A, "solidFill") is var fill && fill.Exists ? ResolveColor(fill) : null;
 
-        private void WriteMarker(Series series, OfficeXmlNode marker, OfficeColor automatic) {
+        private void WriteMarker(Series series, OfficeXmlNode marker, OfficeColor automatic, bool isShownByDefault) {
             string? symbol = marker.ChildVal(C, "symbol");
             if (symbol == "picture") Lose("picture markers");
             int kind = symbol switch {
@@ -167,6 +176,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 "dash" => 7,
                 "circle" => 8,
                 "plus" => 9,
+                null or "auto" when !isShownByDefault => 0,
                 _ => OfficeOpenXmlChartAutomaticColors.ResolveMarker(series.Node.Child(C, "idx").UInt32Val() ?? 0U) switch {
                     OfficeChartMarkerShape.Square => 1,
                     OfficeChartMarkerShape.Diamond => 2,

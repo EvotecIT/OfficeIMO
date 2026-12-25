@@ -74,7 +74,7 @@ getters retain the original serial after date getters.
 | AutoFilter, sort, validation, and conditional formatting | Projected for supported records |
 | Page setup, headers/footers, and supported header/footer images | Projected |
 | Worksheet images and supported drawings | Projected |
-| Column, bar, line, area, pie and scatter charts on worksheets | Projected as charts; others diagnosed |
+| Column, bar, line, area, pie and scatter charts on worksheets | Projected as charts when their details are supported; others diagnosed |
 | Chart sheets and their supported chart metadata | Projected as chart-sheet parts |
 | Supported table/list definitions and styles | Projected |
 | Workbook and document properties | Projected |

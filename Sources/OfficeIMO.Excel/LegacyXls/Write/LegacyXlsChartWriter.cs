@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 OfficeXmlNode values = node.Child(C, isScatter ? "yVal" : "val"), categories = node.Child(C, isScatter ? "xVal" : "cat"), name = node.Child(C, "tx");
                 if (!TryReadReference(values, sheetIndex, out Reference? valueReference) || valueReference == null) return "values that aren't a single range of cells of the workbook";
                 if (!TryReadReference(categories, sheetIndex, out Reference? categoryReference)) return "categories that aren't a single range of cells of the workbook";
-                if (valueReference.Count > MaximumPoints) return $"more than {MaximumPoints:N0} points in a series";
+                if (valueReference.Count > MaximumPoints || categoryReference?.Count > MaximumPoints) return $"more than {MaximumPoints:N0} points in a series";
                 // A name from cells that can't be referred to keeps its text.
                 string? nameText = name.Child(C, "v").Exists ? name.ChildText(C, "v") : ReadCachedText(name.Child(C, "strRef").Child(C, "strCache"));
                 if (!TryReadReference(name, sheetIndex, out Reference? nameReference)) Lose("reference of a series name");
@@ -182,9 +182,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x1064, 0, 1, 0, 1);
             WriteFrame(_chartSpace.Child(C, "spPr"), sizesItself: false, defaultFill: White, defaultLine: Gray);
             for (int index = 0; index < _series.Count; index++) WriteSeries(_series[index], index);
-            string? blanks = _chart.ChildVal(C, "dispBlanksAs");
+            OfficeChartBlankDisplay blanks = OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(_chart);
             WriteRecord(0x1044, _chart.Child(C, "plotVisOnly") is var visible && visible.Exists && visible.BoolVal() == false ? 0x0008 : 0x000a,
-                blanks == "gap" ? 0 : blanks == "span" ? 2 : 1);
+                blanks == OfficeChartBlankDisplay.Zero ? 1 : blanks == OfficeChartBlankDisplay.Span ? 2 : 0);
             foreach (int kind in new[] { 2, 3 }) {
                 WriteRecord(0x1024, kind);
                 WriteText(ReadTextStyle(default, TextKind.Label), link: null);
@@ -313,7 +313,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     stream.Write(number, 0, number.Length);
                     WriteRecord(0x0203, stream.ToArray());
                 } else if (text.Length != 0) {
-                    if (text.Length > MaximumTextLength) text = text.Substring(0, MaximumTextLength);
+                    if (text.Length > MaximumTextLength) {
+                        text = text.Substring(0, MaximumTextLength);
+                        Lose($"text beyond {MaximumTextLength} characters in a label");
+                    }
                     WriteUInt16(stream, (ushort)text.Length);
                     stream.WriteByte(1);
                     byte[] characters = System.Text.Encoding.Unicode.GetBytes(text);

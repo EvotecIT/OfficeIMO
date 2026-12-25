@@ -33,8 +33,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             };
             // An offset may point outside its cell, and an object that doesn't resize with its cells keeps its own size when they
             // change. Such objects get the cells that they really cover.
-            OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
-            OfficeXmlNode size = transform.Child(ExcelChartXml.A, "ext");
+            OfficeXmlNode size = TransformOf(element).Child(ExcelChartXml.A, "ext");
             bool hasOwnSize = flags != 0 && size.Int64Attribute("cx") > 0 && size.Int64Attribute("cy") > 0;
             bool isCut = false;
             bool IsInside(long offset, OfficeLength size) => offset >= 0 && offset <= size.ToEmus();
@@ -45,8 +44,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     if (!hasTwoCells) flags = 2;
                     if (startColumn > LastColumn || startRow > LastRow) return false;
                 }
-                (long x, long y, long width, long height) = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor,
-                    transform, part, geometry);
+                (long x, long y, long width, long height) = GetBounds(element, part, geometry);
                 // Nothing can start before the first cell.
                 isCut = x < 0 || y < 0;
                 (startColumn, startX) = ExcelDrawingAnchorGeometry.MarkerAt(geometry, x, horizontal: true);
@@ -63,6 +61,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 startColumn, Fraction(startX, geometry.GetColumnLength(startColumn + 1), 1024), startRow, Fraction(startY, geometry.GetRowLength(startRow + 1), 256),
                 endColumn, Fraction(endX, geometry.GetColumnLength(endColumn + 1), 1024), endRow, Fraction(endY, geometry.GetRowLength(endRow + 1), 256));
             return true;
+        }
+
+        // A chart has its transform directly in its frame.
+        private static OfficeXmlNode TransformOf(OfficeXmlNode element) => element.LocalName == "graphicFrame"
+            ? element.Child(ExcelChartXml.Xdr, "xfrm") : ExcelDrawingAnchorGeometry.TransformOf(element);
+
+        /// <summary>The place and size of a drawing object. One without a size of its own has that of the cells it is anchored to.</summary>
+        internal static (long X, long Y, long Width, long Height) GetBounds(OfficeXmlNode element, ExcelPartRef part, ExcelWorksheetGeometryIndex geometry) {
+            OfficeXmlNode anchor = ExcelDrawingAnchorGeometry.FindAnchor(element);
+            (long x, long y, long width, long height) = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, TransformOf(element), part, geometry);
+            if (width <= 0 && ExcelDrawingAnchorGeometry.TryGetToColumn(anchor, out int column))
+                width = Math.Max(0, ExcelDrawingAnchorGeometry.ColumnStartEmu(geometry, column) + ExcelDrawingAnchorGeometry.ToColumnOffset(anchor) - x);
+            if (height <= 0 && ExcelDrawingAnchorGeometry.TryGetToRow(anchor, out int row))
+                height = Math.Max(0, ExcelDrawingAnchorGeometry.RowStartEmu(geometry, row) + ExcelDrawingAnchorGeometry.ToRowOffset(anchor) - y);
+            return (x, y, width, height);
         }
 
         // BIFF8 measures into a cell in fractions of its width (1/1024) and height (1/256).

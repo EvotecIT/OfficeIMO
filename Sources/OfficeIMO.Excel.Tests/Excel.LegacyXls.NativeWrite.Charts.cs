@@ -78,6 +78,67 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "0", "1" }, series.Select(item => Values(item, "smooth").Single()));
     }
 
+    [Theory]
+    [InlineData("marker", false, true)]
+    [InlineData("line", true, false)]
+    [InlineData("smooth", true, false)]
+    [InlineData("lineMarker", true, true)]
+    public void ScatterStyleDecidesWhichLinesAndMarkersShow(string style, bool hasLines, bool hasMarkers) {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Scatter, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "scatterStyle").Single().SetAttributeValue("val", style);
+            chart.Descendants(C + "ser").Elements().Where(item => item.Name == C + "marker" || item.Name == C + "spPr" || item.Name == C + "smooth").Remove();
+        });
+
+        foreach (XElement series in Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "ser")) {
+            Assert.Equal(hasLines, !series.Element(C + "spPr")!.Element(A + "ln")!.Elements(A + "noFill").Any());
+            Assert.Equal(hasMarkers, Values(series, "symbol").First() != "none");
+        }
+    }
+
+    [Fact]
+    public void PointWithOnlyAnOutlineKeepsTheFillOfItsSeries() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetSeriesFillColor(0, OfficeColor.FromRgb(0xC0, 0x10, 0x20));
+        chart.SetDataPointStyle(0, 1, new OfficeChartPointStyle(outlineColor: OfficeColor.Black));
+
+        XElement point = Assert.Single(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dPt"));
+
+        Assert.Equal("C01020", Color(point));
+    }
+
+    // Excel stores no size in the chart's own transform, and leaves the rule for empty cells out when it's the usual one.
+    [Theory]
+    [InlineData("oneCell", 0, 0)]
+    [InlineData("absolute", 0, 0)]
+    [InlineData("oneCell", 2438400, 1524000)]
+    public void ChartThatDoesNotResizeWithCellsKeepsItsSizeAndGaps(string placement, int width, int height) {
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument withoutRule = EditPart(created, "charts/chart", chart => chart.Descendants(C + "dispBlanksAs").Remove());
+        using ExcelDocument document = EditPart(withoutRule, "drawings/drawing", drawing => {
+            XElement old = drawing.Elements().Single(), frame = old.Element(xdr + "graphicFrame")!;
+            XElement extent = frame.Element(xdr + "xfrm")!.Element(A + "ext")!;
+            extent.SetAttributeValue("cx", width);
+            extent.SetAttributeValue("cy", height);
+            XElement Marker(string name, int column, int row) => new(xdr + name, new XElement(xdr + "col", column), new XElement(xdr + "colOff", 0), new XElement(xdr + "row", row), new XElement(xdr + "rowOff", 0));
+            old.ReplaceWith(new XElement(xdr + "twoCellAnchor", new XAttribute("editAs", placement), Marker("from", 4, 1), Marker("to", 9, 11), frame, new XElement(xdr + "clientData")));
+        });
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
+
+        Assert.Equal(new[] { "gap" }, Values(Assert.Single(ReadCharts(reopened)), "dispBlanksAs"));
+        using var package = new ZipArchive(new MemoryStream(reopened.ToBytes()));
+        using Stream stream = package.Entries.Single(entry => entry.FullName.Contains("drawings/drawing") && !entry.FullName.Contains("_rels")).Open();
+        XElement anchor = XElement.Load(stream).Elements().Single();
+        XElement size = anchor.Element(xdr + "ext")!;
+        // About five default columns and ten default rows, unless the chart has a size of its own.
+        int tolerance = width == 0 ? 500000 : 20000;
+        Assert.InRange((long)size.Attribute("cx")! - (width == 0 ? 3048000 : width), -tolerance, tolerance);
+        Assert.InRange((long)size.Attribute("cy")! - (height == 0 ? 1905000 : height), -tolerance, tolerance);
+    }
+
     [Fact]
     public void BarsThatOverlapAreStoredAsNegativeSpace() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnStacked, out _);
@@ -111,6 +172,21 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
         Assert.Equal(OfficeConversionLossKind.Approximation, lost.LossKind);
         Assert.Contains("trendlines", lost.Message, StringComparison.Ordinal);
+    }
+
+    private static ExcelDocument EditPart(ExcelDocument document, string name, Action<XElement> change) {
+        var file = new MemoryStream();
+        byte[] bytes = document.ToBytes();
+        file.Write(bytes, 0, bytes.Length);
+        using (var package = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream part = package.Entries.Single(entry => entry.FullName.Contains(name) && !entry.FullName.Contains("_rels")).Open();
+            XElement content = XElement.Load(part);
+            change(content);
+            part.SetLength(0);
+            content.Save(part);
+        }
+        file.Position = 0;
+        return ExcelDocument.Load(file);
     }
 
     private static ExcelChartDataRange Ranges(int count) => ExcelChartDataRange.From(new[] {
