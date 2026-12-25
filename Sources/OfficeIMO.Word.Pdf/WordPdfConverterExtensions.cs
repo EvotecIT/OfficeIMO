@@ -38,6 +38,7 @@ namespace OfficeIMO.Word.Pdf {
                     snapshot.UpdateFields(new WordFieldUpdateOptions { CurrentDateTime = operation.CurrentDateTime, DateTimeFieldsOnly = true });
                     operation.CancellationToken.ThrowIfCancellationRequested();
                 }
+                ApplyNativeTemplateStyles(snapshot);
                 NormalizeNativeLiteralText(snapshot, cancellationToken);
                 PdfCore.PdfDocument pdf;
                 // The revision view decides which paragraphs Word projects, so it opens before any story snapshot.

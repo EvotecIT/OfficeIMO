@@ -71,4 +71,17 @@ public partial class Word {
         Assert.InRange(rule.Width, 5D, left == 90D ? 10D : 40D);
     }
 
+    // A document that updates its styles on opening and names no template shows Word's own Normal style, 12 point text
+    // with 8 points after it, whatever the document stores.
+    [Theory]
+    [InlineData("<w:linkStyles/>", 12D, 24D)]
+    [InlineData(null, 10D, 11.5D)]
+    public void SaveAsPdf_AutomaticallyUpdatedNormalStyleComesFromWordsTemplate(string? settings, double size, double advance) {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>FIRST</w:t></w:r></w:p><w:p><w:r><w:t>SECOND</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>", settings: settings);
+
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(size, letter.PointSize, 1));
+        Assert.InRange(TextFlowWord(pdf, "FIRST").Y - TextFlowWord(pdf, "SECOND").Y, advance - 1D, advance + 2D);
+    }
+
 }
