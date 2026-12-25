@@ -154,6 +154,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 lines[0].Items.Select(item => item.Style));
         if (parallelTables && TryProjectParallelTableItems(element, contentWidth,
             lines[0].Items.Select(item => item.Block!).ToArray(),
+            (index, height) => LayoutStretchedItem(lines[0].Items[index], lines[0].Items[index].Block!, height, () => LayoutFlexItem(
+                lines[0].Items[index], Math.Max(1D, lines[0].Items[index].MainSize), style, depth + 1)),
             out IReadOnlyList<HtmlRenderFlowBlock> projectedItems)) {
             for (int item = 0; item < projectedItems.Count; item++) lines[0].Items[item].Block = projectedItems[item];
             lines[0].CrossSize = projectedItems.Max(item => item.Height);
@@ -263,7 +265,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     contentY + line.CrossOffset + item.CrossOffset + progress.Offset,
                     progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry,
                     progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap))))).ToList();
-        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveFlexLineForcedBreaks(lines, contentY);
+        var (rowItems, rowBounds) = ResolveFlexLineRows(lines, contentY);
+        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds);
         // Prefer keeping a fitting flex row together when little page space
         // remains. This is a layout preference, not authored break-inside:avoid:
         // legal interior breaks may use substantial space on the current page.
@@ -342,7 +345,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 outerHeight),
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: wrapLineProgress.Count > 0,
-            avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges).Concat(imageKeeps),
+            avoidBreakRanges: lineKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks)).Concat(itemKeepRanges).Concat(imageKeeps),
             forcedBreaks: forcedBreaks,
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges) {

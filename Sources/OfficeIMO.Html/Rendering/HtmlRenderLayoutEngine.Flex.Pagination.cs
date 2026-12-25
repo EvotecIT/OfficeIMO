@@ -128,12 +128,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result;
     }
 
-    private IReadOnlyList<HtmlRenderForcedBreak> ResolveFlexLineForcedBreaks(IReadOnlyList<FlexLine> lines, double contentY) {
+    private static ((HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)[] Items, (double Start, double End)[] Rows)
+        ResolveFlexLineRows(IReadOnlyList<FlexLine> lines, double contentY) {
         // The resolver may fall back to normal order for overflowing rows.
         // Use the resulting geometry, including the gap before the lower row.
         FlexLine[] rows = lines.OrderBy(line => line.CrossOffset).ToArray();
-        return ResolveParallelForcedBreaks(
-            rows.SelectMany((line, row) => line.Items.Select(item =>
+        return (rows.SelectMany((line, row) => line.Items.Select(item =>
                 (item.Block!, contentY + line.CrossOffset + item.CrossOffset, row, row + 1))).ToArray(),
             rows.Select(line => (contentY + line.CrossOffset, contentY + line.CrossOffset + line.CrossSize)).ToArray());
     }
