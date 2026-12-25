@@ -144,7 +144,7 @@ internal static class EmailHost {
     /// <summary>Returns the ASCII form in lowercase, an IP address in its usual form, or the lowercase input when it is not a valid host.</summary>
     internal static string Normalize(string host) {
         if (host.IndexOf('%') >= 0) host = Uri.UnescapeDataString(host);
-        host = host.Trim().TrimEnd('.', '\u3002');
+        host = host.Trim().TrimEnd('.', '\u3002', '\uFF0E', '\uFF61');
         if (host.Length > 1 && host[0] == '[' && host[host.Length - 1] == ']') {
             string literal = host.Substring(1, host.Length - 2);
             if (literal.StartsWith("IPv6:", StringComparison.OrdinalIgnoreCase)) literal = literal.Substring(5);

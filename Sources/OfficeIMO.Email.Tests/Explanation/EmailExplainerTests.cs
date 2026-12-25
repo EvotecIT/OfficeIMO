@@ -187,6 +187,8 @@ public sealed class EmailExplainerTests {
     [InlineData("<base href='/\\192.0.2.1/'><a href='login'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<base href='http://192.0.2.1/'><a href='#top'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='mailto:x@evil.example'>help@bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='http://192.0.2.1&#xFF0E;/'>Open</a>", "EMAIL_LINK_IP_HOST")]
+    [InlineData("<a href='http://192.0.2.1&#xFF61;/'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://192.0.2.1/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://0xC0000201/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://[2001:db8::1]/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
@@ -317,6 +319,39 @@ public sealed class EmailExplainerTests {
 
         Assert.Equal(links, Coverage(explanation, EmailExplanationArea.Links).Status);
         Assert.Equal(hiddenText, Coverage(explanation, EmailExplanationArea.HiddenText).Status);
+    }
+
+    [Theory]
+    [InlineData("application/pkcs7-mime; smime-type=enveloped-data; name=smime.p7m", "MIAGCSqGSIb3", true)]
+    [InlineData("multipart/encrypted; protocol=\"application/pgp-encrypted\"; boundary=e", "--e\nContent-Type: application/pgp-encrypted\n\nVersion: 1\n--e\nContent-Type: application/octet-stream\n\nx\n--e--", true)]
+    [InlineData("application/x-microsoft-rpmsg-message; name=message.rpmsg", "x", true)]
+    [InlineData("application/ms-tnef; name=winmail.dat", "x", true)]
+    [InlineData("text/plain", "-----BEGIN PGP MESSAGE-----\n\nx\n-----END PGP MESSAGE-----", false)]
+    public async Task UnopenedContentIsAGap(string contentType, string content, bool everyArea) {
+        const string sender = "From: a@example.com\nMIME-Version: 1.0\nContent-Type: ";
+        var messages = new List<string> { sender + contentType + "\n\n" + content + "\n" };
+        // The same part after an ordinary body, as a mailing list sends it.
+        if (everyArea) messages.Add(sender + "multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain\n\nHello\n--b\nContent-Type: " + contentType + "\n\n" + content + "\n--b--\n");
+        foreach (string message in messages) {
+            EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(message)), WithHtml);
+
+            Assert.Contains("not opened", Coverage(explanation, EmailExplanationArea.Links).Message);
+            foreach (EmailExplanationArea area in new[] { EmailExplanationArea.HiddenText, EmailExplanationArea.Attachments }) {
+                Assert.Equal(everyArea, Coverage(explanation, area).Message?.Contains("not opened") == true);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("IPM.Note.SMIME", "application/octet-stream")]
+    [InlineData("IPM.Note.SMIME.MultipartSigned", "multipart/signed")]
+    public async Task OutlookMessageWithUnopenedContentIsAGap(string messageClass, string contentType) {
+        EmailDocument document = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).MessageClass(messageClass);
+        document.AddAttachment(new EmailAttachment { FileName = "content.p7m", ContentType = contentType, Content = new byte[] { 0x30, 0x80 }, Length = 2 });
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(
+            EmailDocument.Load(new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg)), WithHtml);
+
+        Assert.Contains("not opened", Coverage(explanation, EmailExplanationArea.Links).Message);
     }
 
     [Theory]

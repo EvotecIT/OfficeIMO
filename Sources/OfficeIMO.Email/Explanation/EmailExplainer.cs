@@ -29,6 +29,7 @@ public static class EmailExplainer {
         int linkCount = EmailLinkAnalyzer.Analyze(document, html, options, findings, cancellationToken);
         if (html != null) ReportHiddenText(html, findings);
         ReportFurtherBodies(document, findings);
+        ReportUnopenedContent(document, findings);
         IReadOnlyList<EmailAttachmentSummary> attachments = await EmailAttachmentAnalyzer.AnalyzeAsync(document, options, findings,
             cancellationToken).ConfigureAwait(false);
         if (EmailReport.TryRead(document, out EmailReport? report, cancellationToken)) DescribeReport(report!, findings);
@@ -73,6 +74,34 @@ public static class EmailExplainer {
             if (type != "text/plain") {
                 findings.Gap(EmailExplanationArea.HiddenText, "The message has more than one body of the same type. Only the first was checked.");
             }
+        }
+    }
+
+    /// <summary>
+    /// Names message content that is stored inside a protected or packed part. It can hold a body and attachments of its own.
+    /// </summary>
+    private static void ReportUnopenedContent(EmailDocument document, EmailFindingCollector findings) {
+        const string protectedContent = "The message has encrypted or signed content that was not opened, so it was not checked.";
+        EmailProtectionInfo protection = document.Protection;
+        bool isProtected = protection.Kind is EmailProtectionKind.SmimeOpaque or EmailProtectionKind.PgpMimeEncrypted or EmailProtectionKind.MimeEncrypted;
+        bool isPacked = false;
+        foreach (EmailAttachment attachment in document.Attachments) {
+            string type = (attachment.ContentType ?? string.Empty).Trim().ToLowerInvariant();
+            string name = (attachment.FileName ?? string.Empty).Trim().ToLowerInvariant();
+            // A mailing list can put a protected message inside another multipart, where only the part itself shows it.
+            isProtected |= name == "smime.p7m" || (name.Length == 0 && type is "application/pkcs7-mime" or "application/x-pkcs7-mime") ||
+                type is "multipart/signed" or "application/pgp-encrypted" or "application/x-microsoft-rpmsg-message" || name.EndsWith(".rpmsg", StringComparison.Ordinal);
+            isPacked |= name == "winmail.dat" || type is "application/ms-tnef" or "application/vnd.ms-tnef";
+        }
+        if (isProtected) ReportUnopened(protectedContent);
+        if (isPacked) ReportUnopened("The message has content in the Outlook winmail.dat format that was not opened, so it was not checked.");
+        // An inline block is part of the plain text, so only its links are out of reach.
+        if (protection.InlinePgp == EmailInlinePgpKind.Message) findings.Gap(EmailExplanationArea.Links, protectedContent);
+
+        void ReportUnopened(string reason) {
+            findings.Gap(EmailExplanationArea.Links, reason);
+            findings.Gap(EmailExplanationArea.HiddenText, reason);
+            findings.Gap(EmailExplanationArea.Attachments, reason);
         }
     }
 
