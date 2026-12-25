@@ -12,24 +12,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle parentStyle,
         List<HtmlInlineRun> targetRuns,
         double? lineWidth = null) {
-        if (formattingContainer == null
-            || !_styleResolver.TryResolvePseudo(
-                formattingContainer,
-                HtmlPseudoElementKind.FirstLine,
-                width,
-                parentStyle,
-                out HtmlRenderBoxStyle firstLineStyle)) return false;
+        if (!TryCreateFirstLineStyles(formattingContainer, width, parentStyle, out FirstLineStyles firstLineStyles)) return false;
 
         IReadOnlyList<HtmlInlineRun> runs = PrepareArabicJoiningRuns(targetRuns);
         runs = PrepareConfiguredJoiningRuns(runs, parentStyle,
-            run => CreateFirstLineRunStyle(run, firstLineStyle), reportLoss: false);
+            run => CreateFirstLineRunStyle(run, firstLineStyles), reportLoss: false);
         width = Math.Max(0.01D, (lineWidth ?? width) - (parentStyle.TextIndent?.Resolve(width) ?? 0D));
         var styledRuns = new List<HtmlInlineRun>(runs.Count);
         PrepareInlineEdgeScopes(runs);
         InlineWordFitting wordFitting = CreateInlineWordFitting(
             runs,
             parentStyle,
-            run => CreateFirstLineRunStyle(run, firstLineStyle));
+            run => CreateFirstLineRunStyle(run, firstLineStyles));
         var previewLine = new InlineLine();
         bool firstLine = true;
         bool hasContent = false;
@@ -58,7 +52,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
-            HtmlRenderBoxStyle runFirstLineStyle = CreateFirstLineRunStyle(run, firstLineStyle);
+            HtmlRenderBoxStyle runFirstLineStyle = CreateFirstLineRunStyle(run, firstLineStyles);
             IReadOnlyList<string> tokens = Tokenize(run.Text, run.Style.PreserveWhitespace, run.Style.BreakSpaces);
             int sourceOffset = 0;
             int logicalOffset = 0;
@@ -167,9 +161,58 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
-    private static HtmlRenderBoxStyle CreateFirstLineRunStyle(HtmlInlineRun run, HtmlRenderBoxStyle firstLineStyle) {
+    private bool TryCreateFirstLineStyles(IElement? formattingContainer, double width, HtmlRenderBoxStyle parentStyle,
+        out FirstLineStyles styles) {
+        styles = null!;
+        if (formattingContainer == null
+            || !_styleResolver.TryResolvePseudo(formattingContainer, HtmlPseudoElementKind.FirstLine,
+                width, parentStyle, out HtmlRenderBoxStyle firstLineStyle)) return false;
+        styles = new FirstLineStyles(_styleResolver, formattingContainer, width, firstLineStyle);
+        return true;
+    }
+
+    /// <summary>
+    /// The styles of a block's text inside its ::first-line. Inline elements inherit from ::first-line there,
+    /// so their own declarations, such as the italics of an em, still win over it.
+    /// </summary>
+    private sealed class FirstLineStyles {
+        private readonly HtmlRenderStyleResolver _resolver;
+        private readonly IElement _container;
+        private readonly double _width;
+        private readonly HtmlRenderBoxStyle _firstLineStyle;
+        private readonly Dictionary<HtmlRenderStyleOrigin, HtmlRenderBoxStyle> _resolved =
+            new Dictionary<HtmlRenderStyleOrigin, HtmlRenderBoxStyle>();
+
+        internal FirstLineStyles(HtmlRenderStyleResolver resolver, IElement container, double width, HtmlRenderBoxStyle firstLineStyle) {
+            _resolver = resolver;
+            _container = container;
+            _width = width;
+            _firstLineStyle = firstLineStyle;
+        }
+
+        internal HtmlRenderBoxStyle Resolve(HtmlRenderBoxStyle style) {
+            var pending = new Stack<HtmlRenderStyleOrigin>();
+            HtmlRenderBoxStyle? resolved = null;
+            for (HtmlRenderStyleOrigin? origin = style.Origin; ; origin = origin.Parent?.Origin) {
+                // Text from outside the block, or without declarations of its own, only takes the ::first-line style.
+                if (origin == null) return _firstLineStyle;
+                if (ReferenceEquals(origin.Element, _container) && origin.PseudoSemanticRole.Length == 0) break;
+                if (_resolved.TryGetValue(origin, out resolved)) break;
+                pending.Push(origin);
+            }
+            resolved ??= _firstLineStyle;
+            while (pending.Count > 0) {
+                HtmlRenderStyleOrigin origin = pending.Pop();
+                resolved = _resolver.ResolveUnder(origin, _width, resolved);
+                _resolved.Add(origin, resolved);
+            }
+            return resolved;
+        }
+    }
+
+    private static HtmlRenderBoxStyle CreateFirstLineRunStyle(HtmlInlineRun run, FirstLineStyles firstLineStyles) {
         if (run.IsFirstLetter) return run.Style;
-        HtmlRenderBoxStyle style = firstLineStyle.Clone();
+        HtmlRenderBoxStyle style = firstLineStyles.Resolve(run.Style).Clone();
         // Language comes from the originating element, not a CSS pseudo-element.
         style.Language = run.Style.Language;
         // ::first-line changes eligible font/paint properties. It must not

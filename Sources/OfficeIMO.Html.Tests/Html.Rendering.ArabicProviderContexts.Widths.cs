@@ -59,7 +59,7 @@ public sealed partial class HtmlRenderingTests {
         if (width == "max-content") Assert.Equal(fullAdvance, ArabicContextBox(colored).Width, 6);
         // The whole contextual word fits after Z and its space; isolated run advances do not.
         if (width == "25px") Assert.Single(text.Select(item => item.Y).Distinct());
-        if (firstLine) Assert.All(text, item => Assert.Equal(OfficeColor.Green, item.Color));
+        if (firstLine) Assert.All(ArabicContextText(plain), item => Assert.Equal(OfficeColor.Green, item.Color));
         Assert.Equal(plain.Text, colored.Text);
         if (width == "25px") Assert.Equal("Z " + ArabicContextWord, colored.Text.Trim());
         colored.ThrowIfLoss();
