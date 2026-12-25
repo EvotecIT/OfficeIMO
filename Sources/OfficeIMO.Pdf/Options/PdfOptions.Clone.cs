@@ -54,6 +54,7 @@ public sealed partial class PdfCreateOptions {
             IncludeLayoutPageNumberLabels = IncludeLayoutPageNumberLabels,
             KeepLastUnstableAnchoredPictureLayout = KeepLastUnstableAnchoredPictureLayout,
             LineSpaceMayRunIntoFootnotes = LineSpaceMayRunIntoFootnotes,
+            UsesWord2010PictureLayout = UsesWord2010PictureLayout,
             WordJustificationOverflowEms = WordJustificationOverflowEms,
             CompressLastJustifiedLine = CompressLastJustifiedLine,
             LayoutPageNumberStyle = LayoutPageNumberStyle,

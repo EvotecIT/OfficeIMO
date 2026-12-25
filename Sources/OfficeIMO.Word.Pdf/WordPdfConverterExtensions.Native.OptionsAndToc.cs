@@ -17,6 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.BreaksBetweenIdeographs = UsesNativeEastAsianLayout(document);
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
+            pdfOptions.UsesWord2010PictureLayout = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
             pdfOptions.CompressLastJustifiedLine = CompressesNativeUnjustifiedSpaces(document);

@@ -219,19 +219,27 @@ internal static partial class PdfWriter {
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
             // The top of a frame that a wrapped picture covers, where the table starts below the picture.
             double? clearedFrameTop = null;
+            (double[] Tops, double[] Bottoms)? borderOutsets = null;
+            double pictureIndent = 0D;
             bool IsBelowFrameTop(double position) => position < (clearedFrameTop ?? GetCurrentFramePageStartY()) - 0.001D;
-            void ClearPictures(int rowIndex, int startLine = 0) {
+            void ClearPictures(int rowIndex, int startLine = 0, bool followsRow = false) {
                 clearedFrameTop = null;
                 if (style.Position != null || rowIndex >= rowHeights.Length || startLine >= rowLineCounts[rowIndex]) return;
-                double headers = rowIndex >= headerRowCount && rowIndex > 0 && hasRepeatableHeader ? repeatHeaderHeight : 0D;
+                double headers = !followsRow && rowIndex >= headerRowCount && rowIndex > 0 && hasRepeatableHeader ? repeatHeaderHeight : 0D;
                 double required = headers + GetRequiredSegmentHeight(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex));
                 double top = y, left = xOrigin;
                 bool atFrameTop = !IsBelowFrameTop(y);
                 // An indented table can have a frame of its own, so its indent is measured from the column.
-                double indent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
-                xOrigin = ClearTableOfPictures(xOrigin, tableWidth, startLine == 0 ? headers + rowHeights[rowIndex] : required, required,
-                    TableBottom(), indent, room => tb.Alignment == OfficeAlignment.Left ? room.X + indent
-                        : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth));
+                // Rows after the first keep it, wherever a picture moved the rows above them.
+                if (!followsRow) pictureIndent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
+                if (!HasPictureExclusions) return;
+                Func<RichTextInterval, double> placeBeside = room => tb.Alignment == OfficeAlignment.Left ? room.X + pictureIndent
+                    : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth);
+                borderOutsets ??= MeasureTableCellBorderFlowOutsets(tb);
+                xOrigin = startLine > 0
+                    ? ClearTableOfPictures(xOrigin, tableWidth, required, required, TableBottom(), pictureIndent, placeBeside)
+                    : ClearTableRowsOfPictures(xOrigin, tableWidth, rowHeights, borderOutsets.Value, rowGapPx, rowIndex, headers, required,
+                        TableBottom(), pictureIndent, startsFragment: !followsRow, placeBeside);
                 if (!atFrameTop || y >= top) return;
                 if ((tableHasFootnotes || HasPageFootnotes) && !TryReserveTableFragment(rowIndex, startLine,
                     GetRequiredSegmentLineCount(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex)), required - headers, commit: false,
@@ -1015,6 +1023,8 @@ internal static partial class PdfWriter {
                 }
                 ReserveTableSpanRemainder(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex, Math.Max(0D, maxContentHeight - (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)));
                 UpdateSummaryReserve(rowIndex);
+                if (rowIndex > firstRowIndex && tableFrameHasBodyContent && IsBelowFrameTop(y) && !spanFlow.CoversRow(rowIndex))
+                    ClearPictures(rowIndex, followsRow: true);
                 // A later row that starts a new page moves there, unless only repeated headers are above it on the
                 // page. The top of a later column still has the earlier columns above it.
                 if ((rowIndex > 0 || !logicalTopBoundary) && !isRunningContent &&

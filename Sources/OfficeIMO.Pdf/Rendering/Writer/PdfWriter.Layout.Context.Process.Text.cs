@@ -285,8 +285,12 @@ internal static partial class PdfWriter {
                         !CanOverflowImportedPictureLine(lines[lineIndex]) &&
                         !CanOverlapRunningFooterWithFirstLine(paragraphStyle, minimumLineHeight)) {
                         if (!TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
-                            preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight()))
-                            throw new ArgumentException("Paragraph line height exceeds the available page content height.");
+                            preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) {
+                            // As above, a line no page has room for beside its float is laid over it.
+                            if (floatingLineGaps == null || floatingLineGaps[lineIndex] <= 0D)
+                                throw new ArgumentException("Paragraph line height exceeds the available page content height.");
+                            floatingLineGaps[lineIndex] = 0D;
+                        }
                         minimumLineHeight = GetTextLineFitHeight(lines[lineIndex], lineHeights[lineIndex], lineIndex == lines.Count - 1, floatingLineGaps?[lineIndex] ?? 0D) +
                             (lineIndex == lines.Count - 1 ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D);
                     }

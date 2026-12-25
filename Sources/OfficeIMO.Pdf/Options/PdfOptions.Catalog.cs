@@ -103,6 +103,8 @@ public sealed partial class PdfCreateOptions {
     internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
     /// <summary>Imported Word 2010 and earlier layout: the line and paragraph spacing below the last text line above the footnotes may run into them.</summary>
     internal bool LineSpaceMayRunIntoFootnotes { get; set; }
+    /// <summary>Imported Word 2010 and earlier layout: a header or footer runs under or over its own wrapped pictures, which only the body keeps clear of, and a wrapped body picture can reach down to the page edge.</summary>
+    internal bool UsesWord2010PictureLayout { get; set; }
     /// <summary>
     /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
     /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.

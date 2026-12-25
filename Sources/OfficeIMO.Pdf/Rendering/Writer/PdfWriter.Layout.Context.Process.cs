@@ -94,6 +94,7 @@ internal static partial class PdfWriter {
                     AvoidFloatingBlock(Math.Max(1, collisionHeight));
                 }
 
+                RecordPictureDisplacement(block, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints());
                 if (block is SemanticBlock semantic) { RenderSemanticBlock(semantic); continue; }
                 if (block is SectionBlock section) { RenderSectionBlock(section); continue; }
                 if (block is TableOfContentsBlock tableOfContents) { RenderTableOfContentsBlock(tableOfContents); continue; }

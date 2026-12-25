@@ -10,8 +10,14 @@ internal static partial class PdfWriter {
         internal readonly Dictionary<PictureAnchorKey, PictureAnchorPlacement> Working;
         internal readonly Dictionary<PictureAnchorKey, PictureAnchorPlacement> Observed = new();
         internal readonly Dictionary<PictureParagraphPlanKey, PictureParagraphPlan> Paragraphs = new();
-        internal PictureAnchorState(IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? previous = null) =>
+        /// <summary>Where the previous pass left each picture; content laid out before the picture's own anchor meets it there.</summary>
+        internal readonly IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? Previous;
+        /// <summary>How far each picture has pushed down the content above its own anchor, on the page where it did.</summary>
+        internal readonly Dictionary<PictureAnchorKey, (int Page, double Distance)> Displacements = new();
+        internal PictureAnchorState(IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? previous = null) {
+            Previous = previous;
             Working = previous == null ? new() : previous.ToDictionary(pair => pair.Key, pair => pair.Value);
+        }
     }
     private readonly record struct PictureParagraphPlanKey(IPdfBlock Block, string Story, int Page,
         double X, double Width, double FirstLineX, double FirstLineWidth, double Top, double Size, double PageBottom, double FrameBottom);
@@ -67,12 +73,18 @@ internal static partial class PdfWriter {
             double x = left + position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
             double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
             top -= down;
-            // Word keeps a body picture that text wraps around from rising above the page with its paragraph or passing its sides.
+            PictureAnchorKey key = GetPictureAnchorKey(item);
+            // The content that this picture pushed down takes its anchor along, but not the picture.
+            if (position.ParagraphY && pictureAnchors.Displacements.TryGetValue(key, out var displacement) && displacement.Page == PicturePage)
+                top += displacement.Distance;
+            // Word keeps a body picture that text wraps around on the page: it does not rise above the page with its paragraph,
+            // pass its sides or reach below the text area, or in Word 2010 and earlier layout below the page.
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null) {
+                top = Math.Max(top, height + (currentOpts.UsesWord2010PictureLayout ? 0D : currentOpts.MarginBottom.ToPoints()));
                 top = Math.Min(top, currentOpts.PageHeight.ToPoints());
                 x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
             }
-            return new PictureAnchorPlacement(GetPictureAnchorKey(item), PicturePage,
+            return new PictureAnchorPlacement(key, PicturePage,
                 pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion);
         }
 
@@ -109,8 +121,9 @@ internal static partial class PdfWriter {
         }
 
         private IEnumerable<PictureAnchorPlacement> CurrentPictureExclusions() {
+            if (isRunningContent && currentOpts.UsesWord2010PictureLayout) yield break;
             foreach (PictureAnchorPlacement placement in pictureAnchors.Working.Values) {
-                if (placement.Page != PicturePage || placement.Exclusion == null) continue;
+                if (placement.Page != PicturePage || placement.Exclusion == null || ignoredPictures?.Contains(placement.Key) == true) continue;
                 if (!IsOwnStory(placement) && !ReachesBodyFromRunningStory(placement)) continue;
                 double translation = isRunningContent && placement.ParagraphY
                     ? (pictureStoryOrigin ?? yStart) - placement.StoryOrigin : 0D;
@@ -140,7 +153,7 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// Moves a body table clear of the wrapped pictures its first row on the page would meet, as Word does:
+        /// Moves a table clear of the wrapped pictures its first row on the page would meet, as Word does:
         /// into the room beside the picture when the whole table fits there, otherwise below it.
         /// Returns the table's left edge and lowers the flow position when the table moves down.
         /// At the top of a frame the table stays where it is when the frame has no room for the row below the picture,
@@ -150,7 +163,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private double ClearTableOfPictures(double left, double tableWidth, double rowHeight, double requiredHeight, double bottom,
             double indent, Func<RichTextInterval, double> placeBeside) {
-            if (isRunningContent || rowHeight <= 0D || !HasPictureExclusions) return left;
+            if (rowHeight <= 0D || !HasPictureExclusions) return left;
             // A narrow table can have a frame of its own; the room beside a picture is the column's.
             PdfCreateOptions column = activeColumnFlow?.FrameOptions ?? PageAnchorOptions;
             double columnLeft = column.MarginLeft.ToPoints();
@@ -314,10 +327,12 @@ internal static partial class PdfWriter {
         /// footnote when the room those pictures leave cannot hold the note as well. Bookmarks do not count as content.
         /// </summary>
         private bool TryLayPageOverPictures() {
-            if (!IsPageStillEmpty || !HasRunningPictureExclusions) return false;
+            if (!CanLayPageOverPictures) return false;
             pageOverPictures = PicturePage;
             return true;
         }
+
+        private bool CanLayPageOverPictures => IsPageStillEmpty && HasRunningPictureExclusions;
 
         private bool IsPageStillEmpty => !pageHasBodyContent && !HasPageFootnotes && y >= GetCurrentFramePageStartY() - .001D;
 
