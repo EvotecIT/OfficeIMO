@@ -951,10 +951,27 @@ Mbox output writes one `mbox` file per folder inside nested `Name.mbox` director
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
 the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
 manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
-`WriteMaildirManifest = false` the state counts as a loss. By default the conversion commits what the destination can hold and lists every
+`WriteMaildirManifest = false` the state counts as a loss. The received time of a Maildir message is the time of its
+file, as other mail programs expect, and the manifest keeps the exact value. When a directory comes from another
+program, a `Received` header in the message goes first, then the file time, but never later than the delivery time in
+the file name. By default the conversion commits what the destination can hold and lists every
 loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
 `OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
+
+Directories keep the folder names, except for characters that Windows, macOS or Linux does not allow, reserved device
+names, dots and spaces at the ends, and names over 80 characters. `EMAIL_STORE_EXPORT_FOLDER_RENAMED` lists each folder
+that got another name. Exports that write a manifest also write `officeimo-email-store-folders.tsv` with the original
+name and role of every folder, and OfficeIMO restores both when it opens the directory. An mbox tree has no manifest,
+so there the changed names stay.
+
+### Large stores
+
+The reader limits do not add up over the life of a session. `MaxNodeCount` covers one lookup or one pass over an index,
+and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the whole
+store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
+size. They compare a whole mbox, OLM or DBX file at the start and at the end instead of around every message, and fail
+when it changed in between.
 
 ### Zimbra TGZ exports
 
