@@ -675,8 +675,10 @@ foreach (EmailDocument item in imported.Value)
   occurrence is left out, and the diagnostic names it. A rule without a pattern, such as one with several `BYHOUR` values,
   is left out as a whole: the item then has only the first occurrence.
 - Outlook ends every occurrence at the same clock time, while `DTEND` and `PT24H` give an exact length.
-  `EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK` says when the clocks change during an occurrence. `DURATION:P1D` is a calendar
-  day in both.
+  `EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK` says as information when the clocks change during an occurrence.
+  `DURATION:P1D` is a calendar day in both. A calendar made from an Outlook series lists such occurrences with their own
+  end. A series without an end, or with more than 100 of them, can't list them: `EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK`
+  blocks that export under the default policy, and with `OfficeLossPolicy.Report` they end an hour earlier or later.
 - An Outlook item has one reminder. It is taken from the first alarm that shows or plays something, and the others are
   reported. Outlook counts it in minutes: when the clocks change between a `TRIGGER:-P1D` and an occurrence of a series,
   `EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE` says that this reminder is an hour off.
@@ -684,12 +686,16 @@ foreach (EmailDocument item in imported.Value)
   because Outlook repeats a task by date and has no zone for it.
 - An Outlook item has one subject and one text. Without a `SUMMARY` or `DESCRIPTION`, a calendar made from the item takes
   those of the message, and `EMAIL_CALENDAR_TEXT_FROM_MESSAGE` says so. An HTML description, `X-ALT-DESC`, becomes the
-  HTML body of an imported item.
+  HTML body of an imported item. The links of a description have to be in the text of the message too.
+- An appointment made in code gets a `UID` that stays the same through MSG and PST. A series that only names its time zone
+  gets the rules of that zone from the system.
 - What an Outlook item can't hold is found by writing the calendar again from the item and comparing both: the
   occurrences, people, reminder, status and text. `EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE` names every difference and
   blocks the conversion under the default policy. An endless series is compared by its occurrences for more than two years
   after its last listed date, and then by its rule. Bookkeeping such as `CREATED`, and what Google, Exchange, Teams or
-  Apple calendars repeat in properties of their own, is left out without a report.
+  Apple calendars repeat in properties of their own, is left out without a report. The link to an online meeting counts as
+  repeated only when the item has it in its text or location. `EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED` says as
+  information that the coordinates Apple adds to a `LOCATION` are left out.
 
 ### Calendar occurrences
 
