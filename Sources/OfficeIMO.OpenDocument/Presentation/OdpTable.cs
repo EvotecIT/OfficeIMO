@@ -45,6 +45,42 @@ public sealed class OdpTable : OdpShape {
         var frame = new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Draw + "name", name), table);
         ApplyBounds(frame, bounds); return new OdpTable(presentation, frame);
     }
+    /// <summary>Writes column widths and row heights. Viewers squeeze the columns of a table that names none.</summary>
+    internal void SetSizes(IReadOnlyList<OfficeLength?> columnWidths, IReadOnlyList<OfficeLength?> rowHeights) {
+        XElement[] columns = columnWidths.Select(_ => new XElement(OdfNamespaces.Table + "table-column")).ToArray();
+        TableElement.Elements(OdfNamespaces.Table + "table-column").Remove();
+        TableElement.AddFirst(columns);
+        for (int column = 0; column < columns.Length; column++)
+            SetSize(columns[column], columnWidths[column], OdfStyleFamily.TableColumn, "ofC", "table-column-properties", "column-width");
+        XElement[] rows = TableElement.Elements(OdfNamespaces.Table + "table-row").ToArray();
+        for (int row = 0; row < rows.Length && row < rowHeights.Count; row++)
+            SetSize(rows[row], rowHeights[row], OdfStyleFamily.TableRow, "ofR", "table-row-properties", "row-height");
+    }
+    /// <summary>Column widths and row heights, null where the table names none.</summary>
+    internal (List<OfficeLength?> Columns, List<OfficeLength?> Rows) ReadSizes(int columns, int rows) {
+        XElement table = TableElement;
+        return (Read(table.Descendants(OdfNamespaces.Table + "table-column").Where(column => column.Ancestors(OdfNamespaces.Table + "table").First() == table),
+                "number-columns-repeated", columns, OdfStyleFamily.TableColumn, "table-column-properties", "column-width"),
+            Read(OdfTableRowElements.Enumerate(table), "number-rows-repeated", rows, OdfStyleFamily.TableRow, "table-row-properties", "row-height"));
+
+        List<OfficeLength?> Read(IEnumerable<XElement> elements, string repeat, int count, OdfStyleFamily family, string properties, string attribute) {
+            var sizes = new List<OfficeLength?>();
+            foreach (XElement element in elements) {
+                if (sizes.Count >= count) break;
+                string? style = (string?)element.Attribute(OdfNamespaces.Table + "style-name");
+                OfficeLength? size = style == null ? null : OdfLength.ParseOfficeLength((string?)Presentation.Styles.Find(family, style)?.Element
+                    .Element(OdfNamespaces.Style + properties)?.Attribute(OdfNamespaces.Style + attribute));
+                int copies = int.TryParse((string?)element.Attribute(OdfNamespaces.Table + repeat), out int repeated) ? Math.Min(repeated, count - sizes.Count) : 1;
+                for (int copy = 0; copy < copies; copy++) sizes.Add(size);
+            }
+            return sizes;
+        }
+    }
+    private void SetSize(XElement element, OfficeLength? size, OdfStyleFamily family, string prefix, string properties, string attribute) {
+        if (size is not { } length || length.ToPoints() <= 0) return;
+        Presentation.Styles.EnsureAutomaticStyle(element, OdfNamespaces.Table + "style-name", family, prefix)
+            .SetProperty(OdfNamespaces.Style + properties, OdfNamespaces.Style + attribute, OdfLength.Format(length));
+    }
     private OdfRepeatedElementPosition ResolveRowElement(long logicalIndex) => OdsRepeatModel.Resolve(
         OdfTableRowElements.Enumerate(TableElement).ToList(), OdfNamespaces.Table + "number-rows-repeated", logicalIndex);
     internal static IReadOnlyDictionary<XElement, long> LogicalStarts(IReadOnlyList<XElement> elements, XName repeatAttribute) {
@@ -101,7 +137,7 @@ public sealed class OdpTableRow {
 
 /// <summary>An XML-backed presentation table cell.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class OdpTableCell {
+public sealed partial class OdpTableCell {
     private readonly OdpDocument _presentation; private XElement _element; private long _repeatOffset;
     private Func<OdfRepeatedElementPosition>? _resolveRowCell;
     internal OdpTableCell(OdpDocument presentation, XElement element, long repeatOffset = 0,

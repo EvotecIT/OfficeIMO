@@ -49,5 +49,8 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeXmlNode ResolveTableColorScheme(PowerPointTable table) =>
             table.OwnerSlide == null ? PowerPointThemeScope.For(table.OwnerPartRef).ColorScheme : GetSlideColorScheme(table.OwnerSlide);
+
+        private static OfficeXmlNode ResolveTableColorMap(PowerPointTable table) =>
+            table.OwnerSlide == null ? PowerPointThemeScope.For(table.OwnerPartRef).ColorMap : GetSlideColorMap(table.OwnerSlide);
     }
 }

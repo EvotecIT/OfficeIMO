@@ -25,7 +25,9 @@ public static partial class PowerPointOdpConverterExtensions {
         PowerPointTableCell source,
         OdpTableCell target,
         PowerPointOdpSettings options,
-        PowerPointToOdpTextConversionState state) {
+        PowerPointToOdpTextConversionState state,
+        Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?> inheritedColor,
+        bool bold) {
         OdpParagraph? firstParagraph = target.Paragraphs.FirstOrDefault();
         bool useFirstParagraph = firstParagraph != null;
 
@@ -36,14 +38,16 @@ public static partial class PowerPointOdpConverterExtensions {
             return firstParagraph;
         }
 
-        CopyPowerPointParagraphsToOdp(source.Paragraphs, AddParagraph, options, state);
+        CopyPowerPointParagraphsToOdp(source.Paragraphs, AddParagraph, options, state, inheritedColor, bold);
     }
 
     private static void CopyPowerPointParagraphsToOdp(
         IReadOnlyList<PowerPointParagraph> sourceParagraphs,
         Func<OdpParagraph> addParagraph,
         PowerPointOdpSettings options,
-        PowerPointToOdpTextConversionState state) {
+        PowerPointToOdpTextConversionState state,
+        Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?>? inheritedColor = null,
+        bool bold = false) {
         foreach (PowerPointParagraph sourceParagraph in sourceParagraphs) {
             OdpParagraph targetParagraph = addParagraph();
             if (ApplyPowerPointParagraphLayout(sourceParagraph, targetParagraph)) {
@@ -84,12 +88,14 @@ public static partial class PowerPointOdpConverterExtensions {
                         state.UnsupportedRunInteractions++;
                     }
                     if (run.HasMouseOverInteraction) state.UnsupportedRunInteractions++;
+                    OfficeColor? color = run.Color is { IsThemeRole: false } ? null : inheritedColor?.Invoke(run, sourceParagraph);
+                    bool inheritsBold = bold && run.PropertiesElement.Attribute("b") == null;
                     if (hyperlink != null) {
                         ApplyPowerPointRun(run, targetParagraph.AddHyperlink(run.Text,
-                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options);
+                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options, color, inheritsBold);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
                     } else {
-                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options);
+                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options, color, inheritsBold);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
