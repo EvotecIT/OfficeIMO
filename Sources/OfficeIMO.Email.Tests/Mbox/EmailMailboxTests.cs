@@ -159,12 +159,56 @@ public sealed class EmailMailboxTests {
 
     [Fact]
     public void SingleDocumentReaderDirectsMboxToAggregateApi() {
-        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\nA\n");
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\nA\n\n" +
+            "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\nB\n");
 
-        EmailReadResult result = new EmailDocumentReader().ReadDocument(source);
+        foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
+            using EmailReadResult result = new EmailDocumentReader().ReadDocument(new MemoryStream(source), storage, "mail.eml");
 
-        Assert.Equal(EmailFileFormat.Mbox, result.Document.Format);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_REQUIRES_MAILBOX_READER");
+            Assert.Equal(EmailFileFormat.Mbox, result.Document.Format);
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_REQUIRES_MAILBOX_READER");
+        }
+    }
+
+    [Theory]
+    [InlineData("Mon Mar  2 10:00:00 2026", "2026-03-02T10:00:00Z")]
+    // Exporters often write a weekday that does not match the date.
+    [InlineData("Tue Mar 12 10:00:00 2026", "2026-03-12T10:00:00Z")]
+    [InlineData("Thu Mar 12 10:00 2026", "2026-03-12T10:00:00Z")]
+    [InlineData("Thu Mar 12 10:00:00 +0100 2026", "2026-03-12T09:00:00Z")]
+    [InlineData("Thu Mar 12 10:00:00 EST 2026", "2026-03-12T15:00:00Z")]
+    [InlineData("Thu Mar 12 10:00:00 2026 +0100", "2026-03-12T09:00:00Z")]
+    public void EnvelopeDatesOfOtherMailProgramsAreRead(string date, string expected) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Equal(DateTimeOffset.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), entry.EnvelopeDate);
+    }
+
+    [Theory]
+    [InlineData(MboxVariant.Mboxo, "\n")]
+    [InlineData(MboxVariant.Mboxrd, "\r\n")]
+    public void TheBlankLineBetweenMessagesIsWrittenAndIsNotPartOfTheBody(MboxVariant variant, string lineEnding) {
+        var mailbox = EmailMailbox.Create();
+        foreach (string subject in new[] { "A", "B" }) {
+            mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(
+                Encoding.ASCII.GetBytes("Subject: " + subject + "\n\nbody\n\nend\n"), new EmailLoadOptions { PreserveRawSource = true })));
+        }
+
+        string written = Encoding.ASCII.GetString(new EmailMailboxWriter(new EmailMailboxSaveOptions {
+            Variant = variant, MessageOptions = new EmailSaveOptions { PreserveRawSource = true } }).ToBytes(mailbox));
+        Assert.Contains("\nend\n\nFrom ", written, StringComparison.Ordinal);
+        Assert.EndsWith("\nend\n\n", written, StringComparison.Ordinal);
+
+        byte[] source = Encoding.ASCII.GetBytes(written.Replace("\n", lineEnding));
+        byte[] first = Encoding.ASCII.GetBytes(written.Substring(0, written.IndexOf("\nFrom ", StringComparison.Ordinal) + 1)
+            .Replace("\n", lineEnding));
+        using EmailReadResult selected = MboxSelectedMessageReader.Read(new MemoryStream(first), new EmailMailboxLoadOptions(),
+            CancellationToken.None, out EmailMailboxEntry entry);
+        Assert.All(new EmailMailboxReader().Read(source).Mailbox.Messages
+                .Concat(new EmailMailboxReader().ReadEntries(new MemoryStream(source)).Select(item => item.Entry)).Append(entry),
+            item => Assert.Equal("body\n\nend\n".Replace("\n", lineEnding), item.Document.Body.Text));
     }
 
     [Fact]

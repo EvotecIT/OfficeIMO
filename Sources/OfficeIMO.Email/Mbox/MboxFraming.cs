@@ -73,6 +73,55 @@ internal static class MboxFraming {
         return (position > start || precededByLineEnding) && IsFromLine(data, position, end);
     }
 
+    /// <summary>
+    /// Returns the end of a message without the blank line that separates it from the next one. A message whose end was
+    /// found from a separator includes that line.
+    /// </summary>
+    internal static int TrimSeparatingLine(byte[] data, int start, int end) {
+        int lineEnd = end;
+        if (lineEnd > start && data[lineEnd - 1] == '\n') lineEnd--;
+        if (lineEnd > start && data[lineEnd - 1] == '\r') lineEnd--;
+        bool isBlankLine = lineEnd < end && (lineEnd == start || data[lineEnd - 1] is (byte)'\n' or (byte)'\r');
+        return isBlankLine ? lineEnd : end;
+    }
+
+    /// <summary>
+    /// Whether a stream that starts with a separator holds a second message. Only a separator with a date after a blank
+    /// line counts, so a sentence that starts with "From " does not turn one message into a mailbox.
+    /// </summary>
+    internal static bool HasSecondMessage(Stream input, CancellationToken cancellationToken) {
+        const int inspectedLineLength = 256;
+        var buffer = new byte[81920];
+        var line = new byte[inspectedLineLength];
+        int length = 0;
+        bool firstLine = true;
+        bool afterBlankLine = false;
+        byte previous = 0;
+        while (true) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int read = input.Read(buffer, 0, buffer.Length);
+            if (read == 0) return IsSeparator();
+            for (int index = 0; index < read; index++) {
+                byte value = buffer[index];
+                if (value == '\n' && previous == '\r') {
+                    previous = value;
+                    continue;
+                }
+                previous = value;
+                if (value == '\r' || value == '\n') {
+                    if (IsSeparator()) return true;
+                    afterBlankLine = length == 0;
+                    firstLine = false;
+                    length = 0;
+                } else if (length < line.Length) {
+                    line[length++] = value;
+                }
+            }
+        }
+
+        bool IsSeparator() => !firstLine && afterBlankLine && IsFromLine(line, 0, length) && IsDatedSeparator(line, 0, length);
+    }
+
     /// <summary>Whether a line that starts with "From " begins the next message.</summary>
     /// <param name="data">Buffer that holds the line.</param>
     /// <param name="start">First byte of the line.</param>
