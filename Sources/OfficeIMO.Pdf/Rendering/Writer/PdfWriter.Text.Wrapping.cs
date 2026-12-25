@@ -1202,7 +1202,8 @@ internal static partial class PdfWriter {
                         double sourceAdvance = Math.Min(available, pendingLeadingAdvance);
                         double advance = sourceAdvance;
                         AppendRetainedSpaceFragments(ref advance, clipped: true);
-                        RegisterLineHeight(runLineBoxSize);
+                        // The word after these spaces sizes the line only when it joins the line itself.
+                        if (!lines[lines.Count - 1].Any(IsLineTextSegment)) RegisterLineHeight(runLineBoxSize);
                         pendingLeadingAdvance -= sourceAdvance;
                         // Spaces that run past the end of the line leave no room for the next word, however far the kept ones could give way.
                         if (compressWordSpaces && !preformattedWhitespace && pendingLeadingAdvance > 0.001D) preferEarlierWordBreak = true;

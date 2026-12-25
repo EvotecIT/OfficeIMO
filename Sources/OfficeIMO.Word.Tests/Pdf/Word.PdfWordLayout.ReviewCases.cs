@@ -195,4 +195,28 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(400D, Math.Sqrt(across * across + up * up), 0);
         Assert.Equal(degrees == 0 ? 0D : 45D, Math.Atan2(up, across) * 180D / Math.PI, 1);
     }
+
+    // The spaces a line ends with don't take the size of the larger word that starts the next line.
+    [Fact]
+    public void SaveAsPdf_LargerWordOnTheNextLineLeavesTheLineAboveItsHeight() {
+        const string spacing = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>", next = "</w:p><w:p>" + spacing;
+        string word = new('W', 26);
+        double Advance(string between) {
+            using PdfPigDocument pdf = Render($"<w:p>{spacing}<w:r><w:rPr><w:sz w:val=\"20\"/></w:rPr><w:t xml:space=\"preserve\">TOP AND MORE TEXT BEFORE THE WORD  </w:t></w:r>{between}<w:r><w:rPr><w:sz w:val=\"40\"/></w:rPr><w:t>{word}</w:t></w:r></w:p>");
+            return Baseline(pdf, "TOP") - Baseline(pdf, word);
+        }
+        Assert.Equal(Advance(next), Advance(""), 0.2D);
+    }
+
+    // A no-break space sizes its line with its own font, not with the font of the paragraph mark.
+    [Fact]
+    public void SaveAsPdf_NoBreakSpaceSizesItsLineLikeALetter() {
+        static double Height(string text) {
+            static string Line(string text, string mark) => $"<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/><w:rPr><w:rFonts w:ascii=\"{mark}\" w:hAnsi=\"{mark}\"/></w:rPr></w:pPr>" +
+                $"<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>";
+            using PdfPigDocument pdf = Render(Line("TOP", "Arial") + Line(text, "Segoe UI") + Line("END", "Arial"));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "END");
+        }
+        Assert.Equal(Height("x"), Height("\u00A0"), 0.2D);
+    }
 }
