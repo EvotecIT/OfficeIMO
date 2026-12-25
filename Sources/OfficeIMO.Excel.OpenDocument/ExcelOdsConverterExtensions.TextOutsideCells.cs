@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.OpenDocument;
 
@@ -10,7 +11,7 @@ public static partial class ExcelOdsConverterExtensions {
     /// <summary>Moves the text of shapes, headers and footers to Excel, and counts the words that no Excel feature holds.</summary>
     private static void ConvertOdsTextOutsideCells(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
         ref int shapes, ref int headers, ref int shortenedHeaders, ref int omittedTexts, HashSet<XElement> headerFields, ref bool truncated) {
-        var texts = new List<(XElement Shape, long Row, long Column, List<string> Lines)>();
+        var texts = new List<(XElement Shape, long Row, long Column, List<OdfOutsideText> Items)>();
         foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadSheet(source, odsSheet.Element, default)) {
             XElement? shape = item.Label == "Shape" && OdfTextTraversal.IsParagraph(item.Source)
                 ? item.Source.Ancestors().TakeWhile(element => element != odsSheet.Element)
@@ -20,16 +21,23 @@ public static partial class ExcelOdsConverterExtensions {
                 // Comments become Excel comments; charts and formulas are reported as embedded objects.
                 if (!item.Source.AncestorsAndSelf(OdfNamespaces.Office + "annotation").Any() && item.Label is not ("Chart" or "Formula")) omittedTexts++;
             } else if (texts.Count > 0 && texts[texts.Count - 1].Shape == shape) {
-                texts[texts.Count - 1].Lines.Add(item.Text);
+                texts[texts.Count - 1].Items.Add(item);
             } else {
-                texts.Add((shape, item.Row, item.Column, new List<string> { item.Text }));
+                texts.Add((shape, item.Row, item.Column, new List<OdfOutsideText> { item }));
             }
         }
-        foreach ((XElement shape, long row, long column, List<string> lines) in texts) {
+        foreach ((XElement shape, long row, long column, List<OdfOutsideText> items) in texts) {
             if (row >= options.MaxRows || column >= options.MaxColumns) {
                 truncated = true;
                 continue;
             }
+            // Empty paragraphs are not listed as text, but they are lines of the shape too.
+            var lines = new List<string>();
+            foreach (OdfOutsideText item in items) {
+                lines.AddRange(ReadEmptyLines(item.Source.ElementsBeforeSelf().Reverse()));
+                lines.Add(item.Text);
+            }
+            lines.AddRange(ReadEmptyLines(items[items.Count - 1].Source.ElementsAfterSelf()));
             OfficeLength x = ReadPosition(shape, "x"), y = ReadPosition(shape, "y");
             var settings = new ExcelShapeOptions {
                 TextBox = true, Text = string.Join("\n", lines), Name = (string?)shape.Attribute(OdfNamespaces.Draw + "name"),
@@ -84,6 +92,9 @@ public static partial class ExcelOdsConverterExtensions {
         }
     }
 
+    private static IEnumerable<string> ReadEmptyLines(IEnumerable<XElement> elements) => elements
+        .TakeWhile(static element => OdfTextTraversal.IsParagraph(element) && string.IsNullOrWhiteSpace(OdfTextCodec.Read(element))).Select(static _ => string.Empty);
+
     /// <summary>Reads the text formats that add words of their own. An empty code means that Excel cannot hold the format.</summary>
     private static IReadOnlyDictionary<string, string> ReadOdsTextFormats(OdsDocument source) {
         var formats = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -117,8 +128,13 @@ public static partial class ExcelOdsConverterExtensions {
             foreach (XElement field in copy.Descendants().Where(static element => element.Name.Namespace == OdfNamespaces.Text).ToList()) {
                 // A fixed date or time keeps the words it was saved with.
                 if (OdfBoolean.ReadCompatible((string?)field.Attribute(OdfNamespaces.Text + "fixed"), false)) continue;
+                string? display = (string?)field.Attribute(OdfNamespaces.Text + "display");
                 string? code = field.Name.LocalName switch {
-                    "page-number" => "P",
+                    "file-name" when display == "path" => "Z",
+                    "file-name" when display == "full" => "Z\u0001F",
+                    // Excel adds a signed number that follows the code to the page number.
+                    "page-number" => "P" + (int.TryParse((string?)field.Attribute(OdfNamespaces.Text + "page-adjust"), NumberStyles.AllowLeadingSign,
+                        CultureInfo.InvariantCulture, out int adjustment) && adjustment != 0 ? adjustment.ToString("+0;-0", CultureInfo.InvariantCulture) : string.Empty),
                     "page-count" => "N",
                     "date" => "D",
                     "time" => "T",
