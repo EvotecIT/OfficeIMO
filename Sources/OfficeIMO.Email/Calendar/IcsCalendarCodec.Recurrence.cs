@@ -45,13 +45,13 @@ internal static partial class IcsCalendarCodec {
             }
 
             OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(rule, options);
-            foreach (EmailDiagnostic issue in result.Report.Issues) {
+            foreach (OfficeDiagnostic issue in result.Report.Diagnostics) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_" + issue.Code, issue.Message,
                     issue.Severity == OfficeDiagnosticSeverity.Information
                         ? OfficeDiagnosticSeverity.Information
                         : OfficeDiagnosticSeverity.Warning, location));
             }
-            if (!result.Report.IsLossless) Explain(document, "RRULE");
+            if (result.Report.HasLoss) Explain(document, "RRULE");
             if (result.Recurrence == null || !AlignWithRule(result.Recurrence, Report)) return;
             if (item.IsEvent && result.Recurrence.Start != series.Start) {
                 document.Appointment!.Start = series.ToDateTimeOffset(result.Recurrence.Start);

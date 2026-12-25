@@ -133,6 +133,7 @@ public sealed partial class EmailStore {
         var report = new EmailStoreExportReport(
             commit ? destination : null,
             truncated,
+            null,
             entries,
             Diagnostics.Concat(reportDiagnostics).ToArray());
         if (throwOnFailure && refusal != null) throw new OfficeConversionException(refusal, report);

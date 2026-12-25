@@ -96,7 +96,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureSourceUnchanged();
                 OfficeFileCommit.CommitTemporaryFileAtomically(backupStagingPath, _options.BackupPath,
-                    OfficeFileCommit.ConflictPolicy.ForSave(_options.BackupFileConflict, nameof(_options.BackupFileConflict)));
+                    OfficeFileCommit.ForSave(_options.BackupFileConflict, nameof(_options.BackupFileConflict)));
                 backupStagingPath = null;
                 committedBackupPath = _options.BackupPath;
             }

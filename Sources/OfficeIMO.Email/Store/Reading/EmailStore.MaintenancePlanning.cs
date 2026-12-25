@@ -13,8 +13,7 @@ public sealed partial class EmailStore {
         var validation = Validate(new EmailStoreValidationOptions {
             Mode = EmailStoreValidationMode.Summaries,
             MaxItems = maxItems,
-            IncludeAssociatedItems = true,
-            IncludeOrphanedItems = true,
+            Scope = new EmailStoreScope { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
             VerifyStructuralIntegrity = true
         }, cancellationToken);
         var recovery = DiscoverRecoverableItems(new EmailStoreRecoveryOptions {

@@ -70,7 +70,7 @@ internal static partial class IcsCalendarCodec {
             bool dateOnly = appointment.IsAllDay == true;
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
             return timeZone == null && timeZoneId != null && !dateOnly ||
-                !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly).Report.IsLossless;
+                ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly).Report.HasLoss;
         }
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
             !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
@@ -87,7 +87,7 @@ internal static partial class IcsCalendarCodec {
         if (task.RecurrenceState != null && task.Recurrence == null) return true;
         if (task.Recurrence != null) {
             OutlookRecurrenceIcsExportResult result = OutlookRecurrenceIcsConverter.Export(task.Recurrence);
-            return !result.Report.IsLossless;
+            return result.Report.HasLoss;
         }
         return task.IsRecurring == true || task.RecurrenceState != null;
     }

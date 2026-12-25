@@ -33,7 +33,7 @@ public sealed partial class EmailStore {
     public static EmailStoreSalvageReport Salvage(Stream stream, string destinationDirectory,
         EmailStoreSalvageOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        return SalvageCore(stream, options?.ReaderOptions.SourceName ?? (stream as FileStream)?.Name, destinationDirectory,
+        return SalvageCore(stream, options?.LoadOptions?.SourceName ?? (stream as FileStream)?.Name, destinationDirectory,
             options, cancellationToken);
     }
 

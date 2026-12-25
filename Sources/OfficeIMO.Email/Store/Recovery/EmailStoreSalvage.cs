@@ -56,7 +56,7 @@ internal sealed class EmailStoreSalvageWriter {
         Root = root;
         _sourcePath = sourcePath == null ? null : Path.GetFullPath(sourcePath);
         _options = options;
-        _conflict = OfficeFileCommit.ConflictPolicy.ForSave(options.FileConflict, nameof(options.FileConflict));
+        _conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
         _writer = new EmailDocumentWriter(options.MessageOptions);
     }
 

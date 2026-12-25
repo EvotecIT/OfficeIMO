@@ -641,7 +641,7 @@
       "title": "One name for each limit and setting",
       "action": "rename",
       "group": "Options and reports",
-      "replacement": "A limit or setting has the same name everywhere, and the defaults did not change. Exports to PST and mail folders have no default `MaxOutputBytes`.",
+      "replacement": "A limit or setting has the same name everywhere, and the defaults did not change. Exports to PST and mail folders have no default `MaxOutputBytes`. The parameters of the PSWriteOffice commands keep their names.",
       "renames": [
         {
           "old": "MaxFolderCount",
@@ -654,6 +654,11 @@
         {
           "old": "MaxAttachmentCount",
           "new": "MaxAttachments"
+        },
+        {
+          "old": "EmailMailboxLoadOptions.MaxMessageCount",
+          "new": "EmailMailboxLoadOptions.MaxItems",
+          "note": "Also in `Open-OfficeEmailMailbox -LoadOptions @{ MaxItems = 5000 }`."
         },
         {
           "old": "CheckpointIntervalItems",

@@ -28,7 +28,7 @@ public sealed partial class EmailStore {
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         EmailStoreExportReport report = SaveAsMailDirectory(destinationDirectory, effective, budget, cancellationToken);
         budget.ThrowIfExceeded();
-        budget.ReportCompleted(effective, report.Entries.Count, report.DestinationPath);
+        budget.ReportCompleted(effective, report.Entries.Count, report.DestinationPath ?? destinationDirectory);
         return AcceptDirectoryExport(report, effective.LossPolicy);
     }
 
