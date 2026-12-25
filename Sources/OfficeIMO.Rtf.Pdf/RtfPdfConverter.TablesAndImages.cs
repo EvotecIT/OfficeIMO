@@ -262,8 +262,10 @@ internal static partial class RtfPdfConverter {
         }
 
         if (image.Format == OfficeImageFormat.Png || image.Format == OfficeImageFormat.Jpeg) {
-            imageBytes = image.Data;
-            return true;
+            if (PdfCore.PdfDocument.TryPrepareImageBytes(image.Data, out imageBytes, out _, out _, out string? damage)) return true;
+            AddConversionWarning(options, global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedImage, source, damage ?? "The picture data is damaged.",
+                new Dictionary<string, string> { ["Format"] = image.Format.ToString() });
+            return false;
         }
 
         if (image.Format == OfficeImageFormat.Dib && OfficeImagePngConverter.TryConvertDibToPng(image.Data, out imageBytes)) {

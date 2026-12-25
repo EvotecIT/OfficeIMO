@@ -40,6 +40,9 @@ internal static partial class RtfSemanticReader {
         private RtfHeaderFooter? _currentHeaderFooter;
         private RtfNote? _currentNote;
         private RtfShape? _currentShape;
+        private string? _annotationId;
+        private string? _annotationAuthor;
+        private bool _readShapePicture;
         private RtfSection? _currentSection;
         private int _currentCellIndex;
         private int _currentCellDefinitionIndex;
@@ -159,7 +162,7 @@ internal static partial class RtfSemanticReader {
             }
 
             if (destination == "pict") {
-                RtfImage? image = ReadPicture(group);
+                RtfImage? image = ReadPicture(group, state);
                 if (image != null) {
                     AddImage(image);
                 }
@@ -189,6 +192,32 @@ internal static partial class RtfSemanticReader {
 
                 return;
             }
+
+            if (destination == "shpgrp") {
+                ReadShapeGroup(group, state, depth);
+                return;
+            }
+
+            if (destination == "do" && TryReadDrawingObject(group, state, depth)) return;
+
+            if (destination is "mmath" or "moMathPara" or "moMath" && TryAppendMath(group, state)) return;
+
+            if (destination == "shppict") {
+                RtfImage? image = group.Children.OfType<RtfGroup>().FirstOrDefault(static child => child.Destination == "pict") is { } picture ? ReadPicture(picture, state) : null;
+                if (image != null) AddImage(image);
+                _readShapePicture = image != null;
+                return;
+            }
+
+            // The same picture again, for programs that cannot read the one before it.
+            if (destination == "nonshppict" && _readShapePicture) {
+                _readShapePicture = false;
+                return;
+            }
+
+            // The author of a comment stands before the comment itself.
+            if (destination == "atnid") _annotationId = CollectPlainText(group, state.AnsiCodePage, state.UnicodeSkipCount);
+            else if (destination == "atnauthor") _annotationAuthor = CollectPlainText(group, state.AnsiCodePage, state.UnicodeSkipCount);
 
             if (destination == "field") {
                 if (TryAppendField(group, state, depth)) {
@@ -223,12 +252,7 @@ internal static partial class RtfSemanticReader {
             if (allowDestinationSkip && (RtfDestinationRegistry.ShouldSkipSemanticBinding(destination) || isIgnorableDestination)) {
                 if (RtfDestinationRegistry.IsUnsupportedSemanticDestination(destination) ||
                     (isIgnorableDestination && !RtfDestinationRegistry.IsKnown(destination))) {
-                    _unboundDestinations.Add(group);
-                }
-                if (_options.WarnOnUnsupportedDestinations &&
-                    (RtfDestinationRegistry.IsUnsupportedSemanticDestination(destination) ||
-                     (isIgnorableDestination && !RtfDestinationRegistry.IsKnown(destination)))) {
-                    _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF101", $"Destination '{destination}' is preserved in syntax but not bound semantically yet.", group.Position));
+                    RecordUnboundDestination(group);
                 }
 
                 return;
@@ -265,6 +289,12 @@ internal static partial class RtfSemanticReader {
             childState.SkipCharacters = 0;
             AppendText(RtfTextDecoder.Flush(childState), childState);
             if (depth == 0) _finalParagraphState = childState;
+        }
+
+        private void RecordUnboundDestination(RtfGroup group) {
+            _unboundDestinations.Add(group);
+            if (_options.WarnOnUnsupportedDestinations)
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF101", $"Destination '{group.Destination}' is preserved in syntax but not bound semantically yet.", group.Position));
         }
 
         private static RtfGroup? FindUnicodeAlternative(RtfGroup group) => group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == "ud");
@@ -337,6 +367,7 @@ internal static partial class RtfSemanticReader {
         private void AppendText(string text, CharacterState state) {
             if (string.IsNullOrEmpty(text)) return;
 
+            _readShapePicture = false;
             InspectScripts(text, state);
             ApplyParagraphState(_currentParagraph, state);
             var run = new RtfRun(text) {
@@ -518,7 +549,7 @@ internal static partial class RtfSemanticReader {
             AppendText(RtfTextDecoder.DecodeUnicode(value, state), state);
         }
 
-        private RtfImage? ReadPicture(RtfGroup group) {
+        private RtfImage? ReadPicture(RtfGroup group, CharacterState characters) {
             _limits.BeginImage(group.Position);
             OfficeImageFormat format = OfficeImageFormat.Unknown;
             int? sourceWidth = null;
@@ -526,6 +557,7 @@ internal static partial class RtfSemanticReader {
             int? desiredWidth = null;
             int? desiredHeight = null;
             int? scaleX = null, scaleY = null, cropLeft = null, cropTop = null, cropRight = null, cropBottom = null;
+            string? description = null;
             List<byte>? data = _options.DeferBinaryPayloads ? null : new List<byte>();
             long imageBytes = 0;
 
@@ -572,6 +604,10 @@ internal static partial class RtfSemanticReader {
                         _limits.AddImageBytes(ref imageBytes, binary.Length, binary.Position);
                         data.AddRange(binary.Bytes);
                     }
+                } else if (node is RtfGroup { Destination: "picprop" } properties) {
+                    var picture = new RtfShape();
+                    foreach (RtfGroup property in properties.Children.OfType<RtfGroup>()) ReadShapeProperty(property, picture, characters);
+                    description = EmptyToNull(picture.Properties.LastOrDefault(static property => property.Name == "wzDescription")?.Value ?? string.Empty);
                 } else if (node is RtfText text) {
                     if (data != null) AppendHexBytes(text.Text, data, count => _limits.AddImageBytes(ref imageBytes, count, text.Position));
                 }
@@ -592,6 +628,7 @@ internal static partial class RtfSemanticReader {
             }
 
             RtfImage image = deferred == null ? new RtfImage(format, data!.ToArray()) : new RtfImage(format, deferred);
+            image.AltText = description;
             image.SourceWidth = sourceWidth; image.SourceHeight = sourceHeight;
             image.DesiredWidthTwips = desiredWidth; image.DesiredHeightTwips = desiredHeight;
             image.ScaleXPercent = scaleX; image.ScaleYPercent = scaleY;

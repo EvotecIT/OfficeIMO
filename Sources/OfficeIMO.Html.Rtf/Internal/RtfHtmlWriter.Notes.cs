@@ -30,7 +30,9 @@ internal static partial class RtfHtmlWriter {
     private static void AppendSafeNote(StringBuilder builder, RtfNote note, RtfHtmlExportOptions options, RtfDocument document) {
         builder.Append("<span class=\"rtf-note rtf-note-");
         builder.Append(FormatNoteKind(note.Kind));
-        builder.Append("\">");
+        builder.Append('"');
+        if (options.IncludeMetadata && note.Kind == RtfNoteKind.Annotation) AppendNoteAttribute(builder, "title", note.Author);
+        builder.Append('>');
         for (int index = 0; index < note.Paragraphs.Count; index++) {
             if (index > 0) {
                 builder.Append("<br>");

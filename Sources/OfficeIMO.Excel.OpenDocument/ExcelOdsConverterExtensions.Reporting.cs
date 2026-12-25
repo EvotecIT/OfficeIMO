@@ -23,7 +23,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static void AddUnmappedOdfFindings(OdfFeatureReport features, OdfConversionReport report,
         int formulas, int validations, int hyperlinks, int annotations, int namedRanges,
-        int conditionalStyleMaps, int convertedEmbeddedObjects = 0, int convertedDataPilots = 0) {
+        int conditionalStyleMaps, int convertedEmbeddedObjects = 0, int convertedDataPilots = 0, int convertedHeaderFields = 0) {
         foreach (OdfFeatureDiagnostic diagnostic in features.Diagnostics) {
             report.Add("source-inspection", OdfConversionMappingStatus.Unsupported, 1,
                 diagnostic.Code + " in " + diagnostic.PartPath + ": " + diagnostic.Message);
@@ -33,6 +33,7 @@ public static partial class ExcelOdsConverterExtensions {
         int remainingConditionalStyleMaps = conditionalStyleMaps;
         int remainingEmbeddedObjects = convertedEmbeddedObjects;
         int remainingDataPilots = convertedDataPilots;
+        int remainingHeaderFields = convertedHeaderFields;
         foreach (OdfFeatureFinding finding in features.Findings) {
             int handled = 0;
             if (finding.Name == "spreadsheet-formulas") handled = Consume(ref remainingFormulas, finding.Count);
@@ -43,6 +44,8 @@ public static partial class ExcelOdsConverterExtensions {
             else if (finding.Name == "conditional-style-maps") handled = Consume(ref remainingConditionalStyleMaps, finding.Count);
             else if (finding.Name == "spreadsheet-data-pilot-tables" && finding.PartPath == "content.xml")
                 handled = Consume(ref remainingDataPilots, finding.Count);
+            else if (finding.Name == "text-fields" && finding.PartPath == "styles.xml")
+                handled = Consume(ref remainingHeaderFields, finding.Count);
             else if (finding.Name == "embedded-objects" && finding.PartPath == "content.xml")
                 handled = Consume(ref remainingEmbeddedObjects, finding.Count);
             int remaining = Math.Max(0, finding.Count - handled);

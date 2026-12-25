@@ -11,6 +11,7 @@ public sealed partial class OdgDocument {
 public sealed class OdgMasterPage {
     private readonly OdgDocument _document;
     private readonly XElement _element;
+    internal XElement Element => _element;
     internal OdgMasterPage(OdgDocument document, XElement element) { _document = document; _element = element; }
     /// <summary>Native master name; inspection retains even an unnamed imported master.</summary>
     public string Name => (string?)_element.Attribute(OdfNamespaces.Style + "name") ?? string.Empty;

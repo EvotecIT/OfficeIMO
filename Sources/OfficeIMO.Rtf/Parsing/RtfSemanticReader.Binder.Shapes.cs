@@ -23,8 +23,66 @@ internal static partial class RtfSemanticReader {
                 }
             }
 
+            // WordArt keeps its words in a property instead of a text box.
+            if (shape.TextBoxParagraphs.Count == 0 && shape.ArtText is { } artText) {
+                foreach (string line in RtfShape.SplitArtText(artText)) {
+                    CountSemanticBlock();
+                    shape.AddTextBoxParagraph(line);
+                }
+            }
+
             return shape.Instructions.Count > 0 || shape.Properties.Count > 0 || shape.TextBoxParagraphs.Count > 0 ? shape : null;
         }
+
+        /// <summary>Reads the shapes of a group one by one. How the group arranges them stays in the syntax only.</summary>
+        private void ReadShapeGroup(RtfGroup group, CharacterState state, int depth) {
+            // The shapes stand in the instructions of the group or directly in it.
+            foreach (RtfGroup child in group.Children.OfType<RtfGroup>()) {
+                foreach (RtfGroup shape in child.Destination == "shpinst" ? child.Children.OfType<RtfGroup>() : new[] { child })
+                    if (shape.Destination is "shp" or "shpgrp") WalkGroup(shape, state.Clone(), depth + 1, allowDestinationSkip: true);
+            }
+            RecordUnboundDestination(group);
+        }
+
+        /// <summary>Reads the text boxes of a drawing written for Word 95 and earlier. Its lines and other forms stay in the syntax only.</summary>
+        private bool TryReadDrawingObject(RtfGroup group, CharacterState state, int depth) {
+            var shapes = new List<(RtfShape? Shape, int X, int Y, int Width, int Height)>();
+            foreach (RtfNode node in group.Children) {
+                if (node is RtfGroup { Destination: "dptxbxtext" } text) {
+                    var shape = new RtfShape();
+                    ReadShapeText(text, shape, state, depth);
+                    // The place of a text box is written before or after its text.
+                    if (shapes.Count == 0 || shapes[shapes.Count - 1].Shape != null) shapes.Add((shape, 0, 0, 0, 0));
+                    else shapes[shapes.Count - 1] = shapes[shapes.Count - 1] with { Shape = shape };
+                } else if (node is RtfControlWord { Name: "dptxbx" or "dpline" or "dprect" or "dpellipse" or "dparc" or "dppolyline" or "dpcallout" or "dpgroup" or "dpendgroup" }) {
+                    shapes.Add((null, 0, 0, 0, 0));
+                } else if (node is RtfControlWord { Parameter: int value } control) {
+                    if (shapes.Count == 0) shapes.Add((null, 0, 0, 0, 0));
+                    var current = shapes[shapes.Count - 1];
+                    switch (control.Name) {
+                        case "dpx": current.X = value; break;
+                        case "dpy": current.Y = value; break;
+                        case "dpxsize": current.Width = value; break;
+                        case "dpysize": current.Height = value; break;
+                    }
+                    shapes[shapes.Count - 1] = current;
+                }
+            }
+            shapes.RemoveAll(static item => item.Shape == null || item.Shape.TextBoxParagraphs.Count == 0);
+            if (shapes.Count == 0) return false;
+            foreach ((RtfShape? shape, int x, int y, int width, int height) in shapes) {
+                shape!.AddInstruction("shpleft", x);
+                shape.AddInstruction("shptop", y);
+                shape.AddInstruction("shpright", AddTwips(x, width));
+                shape.AddInstruction("shpbottom", AddTwips(y, height));
+                shape.AddProperty("shapeType", "202");
+                AddShape(shape);
+            }
+            RecordUnboundDestination(group);
+            return true;
+        }
+
+        private static int AddTwips(int start, int length) => (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, (long)start + length));
 
         private void ReadShapeInstructionGroup(RtfGroup group, RtfShape shape, CharacterState state, int depth) {
             foreach (RtfNode node in group.Children) {
@@ -101,7 +159,7 @@ internal static partial class RtfSemanticReader {
             try {
                 foreach (RtfNode node in group.Children) {
                     switch (node) {
-                        case RtfControlWord control when control.Name == "shptxt":
+                        case RtfControlWord control when control.Name is "shptxt" or "dptxbxtext":
                             break;
                         case RtfGroup childGroup:
                             WalkGroup(childGroup, childState.Clone(), depth + 1, allowDestinationSkip: true);

@@ -51,7 +51,9 @@ internal static partial class RtfPdfConverter {
     }
 
     private static string GetNoteLabel(PdfNoteReference reference) {
-        string marker = string.IsNullOrWhiteSpace(reference.Marker)
+        // A comment read from a file stands behind the words it is about, not behind a number.
+        string marker = string.IsNullOrWhiteSpace(reference.Marker) ||
+            reference.Note.Kind == RtfNoteKind.Annotation && !reference.Marker.Trim().All(char.IsDigit)
             ? reference.Ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : reference.Marker.Trim();
 
