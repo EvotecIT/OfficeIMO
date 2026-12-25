@@ -150,6 +150,43 @@ public partial class Word {
         Assert.Single(ChangeBars(pdf.GetPage(1)));
     }
 
+    // The spacing of a changed paragraph belongs to its first and last line, and a border doesn't change that.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SaveAsPdf_ChangeBarOfABorderedParagraphCoversItsSpacing(bool top, bool bottom) {
+        PdfRectangle Bar(string borders) {
+            using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(BalloonRun("Before")) + BalloonParagraph(
+                "<w:pPr>" + borders + "<w:spacing w:before=\"200\" w:after=\"300\"/></w:pPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun("Changed") + "</w:ins>") + BalloonParagraph(BalloonRun("After")));
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return Assert.Single(ChangeBars(pdf.GetPage(1)));
+        }
+        const string line = " w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"auto\"/>";
+
+        // Each border adds its space of 4 points and its width of 1 point.
+        Assert.Equal(Bar("").Height + (top ? 5D : 0D) + (bottom ? 5D : 0D),
+            Bar("<w:pBdr>" + (top ? "<w:top" + line : "") + (bottom ? "<w:bottom" + line : "") + "</w:pBdr>").Height, 0.1D);
+    }
+
+    // The spacing before a paragraph is part of its first line, also where that line is empty or the first of the document.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SaveAsPdf_ChangeBarCoversTheSpacingBeforeAnEmptyOrFirstParagraph(bool first, bool text) {
+        PdfRectangle Bar(int before) {
+            string changed = "<w:p><w:pPr><w:spacing w:before=\"" + before + "\" w:after=\"0\"/><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>" + (text ? BalloonRun("Changed") : "") + "</w:p>";
+            using WordDocument document = LoadReviewMarkupDocument((first ? "" : BalloonParagraph("<w:pPr><w:spacing w:after=\"0\"/></w:pPr>", BalloonRun("Before"))) + changed + BalloonParagraph(BalloonRun("After")));
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return Assert.Single(ChangeBars(pdf.GetPage(1)));
+        }
+        PdfRectangle plain = Bar(0), spaced = Bar(300);
+
+        Assert.Equal(plain.Top, spaced.Top, 0.05D);
+        Assert.Equal(plain.Height + 15D, spaced.Height, 0.05D);
+    }
+
     [Fact]
     public void SaveAsPdf_ChangeBarReachesBelowChangedLinesThatStandSideBySide() {
         PdfRectangle Bar(bool both) {

@@ -81,7 +81,7 @@ public static partial class WordPdfConverterExtensions {
             throw new InvalidDataException("Initial paragraph spacing exceeds the supported PDF layout range.");
         // Initial document spacing is authored content. Reserve it explicitly
         // so normal page/column breaks continue to suppress spacing at the top.
-        pdf.Spacer(spacingBefore);
+        pdf.Spacer(spacingBefore, leadsLine: true);
         return true;
     }
 

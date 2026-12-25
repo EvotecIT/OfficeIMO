@@ -88,14 +88,15 @@ public sealed partial class PdfDocument {
     /// <summary>Adds invisible vertical space to the current document flow.</summary>
     /// <param name="height">The space in points.</param>
     /// <param name="clipsAtFrameEnd">Ends the space at the bottom of the page or column, like Word's space after a paragraph.</param>
-    internal PdfDocument Spacer(double height, bool clipsAtFrameEnd = false) {
-        AddBlock(new SpacerBlock(height, clipsAtFrameEnd));
+    /// <param name="leadsLine">Counts the space as part of the line below it.</param>
+    internal PdfDocument Spacer(double height, bool clipsAtFrameEnd = false, bool leadsLine = false) {
+        AddBlock(new SpacerBlock(height, clipsAtFrameEnd) { LeadsLine = leadsLine });
         return this;
     }
 
     /// <summary>Adds the space before a paragraph, in points. It is dropped at the start of a page and never continues on the next one.</summary>
     internal PdfDocument SpaceBeforeParagraph(double height) {
-        AddBlock(new SpacerBlock(height, clipsAtFrameEnd: true) { PrecedesParagraph = true });
+        AddBlock(new SpacerBlock(height, clipsAtFrameEnd: true) { PrecedesParagraph = true, LeadsLine = true });
         return this;
     }
 

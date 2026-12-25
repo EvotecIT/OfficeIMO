@@ -168,7 +168,8 @@ namespace OfficeIMO.Word.Pdf {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(borders.Bottom.Space ?? 0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
-                KeepWithNext = paragraphStyle.KeepWithNext
+                KeepWithNext = paragraphStyle.KeepWithNext,
+                LeadsParagraph = false
             };
         }
 
@@ -230,7 +231,8 @@ namespace OfficeIMO.Word.Pdf {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Top.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
                 SpacingBefore = paragraphStyle.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(borders.Top.Space ?? 0D),
-                KeepWithNext = true
+                KeepWithNext = true,
+                LeadsParagraph = true
             };
         }
 
