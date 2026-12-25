@@ -88,6 +88,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 && new[] { "l", "t", "r", "b" }.All(side => (fill.Child(A, "stretch").Child(A, "fillRect").Attribute(side) ?? "0") is "0" or "0%");
             if (picture.AltTextTitle.Length != 0) Approximate(sheet, "titles of pictures, which only stand in for a missing alternative text");
             if (picture.Decorative) Approximate(sheet, "the mark that a picture is decorative");
+            if (!string.IsNullOrEmpty(fill.Child(A, "blip").RelationshipAttribute("link"))) Approximate(sheet, "links from a picture to its image file, so the picture keeps the image only");
+            OfficeXmlNode locks = element.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPicPr").Child(A, "picLocks");
+            if (new[] { "noGrp", "noSelect", "noRot", "noMove", "noResize", "noCrop" }.Any(name => locks.BooleanAttribute(name) == true)) {
+                Approximate(sheet, "locks of single pictures other than the one for the aspect ratio");
+            }
             if (!plain) Approximate(sheet, "borders, shapes, transparency and other effects of pictures, which are saved as plain pictures");
             if (element.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPr").Children().ToList().Any(child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) {
                 Omit(sheet, "hyperlinks on pictures");

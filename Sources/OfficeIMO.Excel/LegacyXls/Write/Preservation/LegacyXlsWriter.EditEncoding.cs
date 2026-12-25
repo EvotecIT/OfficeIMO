@@ -130,8 +130,9 @@ internal static partial class LegacyXlsWriter {
         return result;
     }
 
-    internal static byte[] EncodePreservedRow(ushort row, IReadOnlyList<ushort> columns, byte[]? original) {
-        byte[] payload = original == null ? BuildRowPayload(new LegacyXlsWorksheetRow(row, Array.Empty<LegacyXlsCell>(), null), defaultRowHeight: 12.75d) : (byte[])original.Clone();
+    /// <summary>Encodes an edited row. A new row gets the default height of the sheet, which is 12.75 points when the sheet states none.</summary>
+    internal static byte[] EncodePreservedRow(ushort row, IReadOnlyList<ushort> columns, byte[]? original, double? defaultRowHeight) {
+        byte[] payload = original == null ? BuildRowPayload(new LegacyXlsWorksheetRow(row, Array.Empty<LegacyXlsCell>(), null), defaultRowHeight ?? 12.75d) : (byte[])original.Clone();
         WriteUInt16(payload, 2, columns.Count == 0 ? (ushort)0 : columns.Min());
         WriteUInt16(payload, 4, columns.Count == 0 ? (ushort)0 : checked((ushort)(columns.Max() + 1)));
         return payload;

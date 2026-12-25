@@ -102,17 +102,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void HiddenPicturesStayHidden() {
+        public void HiddenUnlockedAndHeavilyCroppedPicturesStayThatWay() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.AddImage(1, 1, CreateImage(20, 10), new ExcelImageOptions { Name = "Secret" });
+            sheet.AddImage(1, 1, CreateImage(20, 10), new ExcelImageOptions { Name = "Secret" }).Crop = new OfficeImageSourceCrop(0.1, 0, 0.89999, 0);
             sheet.AddImage(9, 1, CreateImage(10, 20), new ExcelImageOptions { Name = "Shown" });
-            using ExcelDocument source = EditDrawing(document, "name=\"Secret\"", "name=\"Secret\" hidden=\"1\"");
+            using ExcelDocument hidden = EditDrawing(document, "name=\"Secret\"", "name=\"Secret\" hidden=\"1\"");
+            using ExcelDocument source = EditDrawing(hidden, @"<xdr:clientData\s*/>(?=.*Shown)", "<xdr:clientData fLocksWithSheet=\"0\" fPrintsWithSheet=\"0\"/>");
 
             using ExcelDocument saved = SaveAsXls(source);
             using var archive = new ZipArchive(new MemoryStream(saved.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
             using Stream drawing = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
-            Assert.Equal(new[] { ("Secret", true), ("Shown", false) }, XDocument.Load(drawing).Descendants()
+            XDocument xml = XDocument.Load(drawing);
+            Assert.Equal(new[] { ("0", "0"), (null, null) }, xml.Descendants().Where(element => element.Name.LocalName == "clientData")
+                .Select(element => ((string?)element.Attribute("fLocksWithSheet"), (string?)element.Attribute("fPrintsWithSheet"))));
+            Assert.Equal(0.89999, saved.Sheets[0].Images[0].Crop.Right, 4);
+            Assert.Equal(new[] { ("Secret", true), ("Shown", false) }, xml.Descendants()
                 .Where(element => element.Name.LocalName == "cNvPr")
                 .Select(element => ((string)element.Attribute("name")!, (string?)element.Attribute("hidden") is "1" or "true")));
         }
@@ -140,6 +145,8 @@ namespace OfficeIMO.Tests {
         [InlineData("stretch")]
         [InlineData("too wide")]
         [InlineData("before the first cell")]
+        [InlineData("locked in place")]
+        [InlineData("linked")]
         public void PictureDetailsXlsLacksAreReported(string detail) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelImage picture = document.AddSheet("Data").AddImage(1, 1, CreateImage(20, 10), detail switch {
@@ -149,7 +156,9 @@ namespace OfficeIMO.Tests {
             });
             if (detail == "title") picture.AltTextTitle = "Map";
             if (detail == "decorative") picture.Decorative = true;
-            using ExcelDocument? edited = detail is "tile" or "stretch" ? EditDrawing(document, @"<a:stretch(\s[^>]*)?(/>|>.*?</a:stretch>)", detail == "tile" ? "<a:tile xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'/>"
+            using ExcelDocument? edited = detail == "locked in place" ? EditDrawing(document, "<a:picLocks ", "<a:picLocks noMove=\"1\" ")
+                : detail == "linked" ? EditDrawing(document, "r:embed=\"", "r:link=\"rId99\" r:embed=\"")
+                : detail is "tile" or "stretch" ? EditDrawing(document, @"<a:stretch(\s[^>]*)?(/>|>.*?</a:stretch>)", detail == "tile" ? "<a:tile xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'/>"
                     : "<a:stretch xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'><a:fillRect l=\"10000\"/></a:stretch>") : null;
 
             OfficeConversionReport? report = null;

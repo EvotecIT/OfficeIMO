@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
     internal static partial class LegacyXlsWorkbookProjector {
@@ -24,10 +25,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            foreach (LegacyXlsDrawingRecord drawing in workbook.DrawingRecords.Where(record =>
-                record.Kind == LegacyXlsDrawingRecordKind.Drawing
-                && string.Equals(record.SheetName, legacySheet.Name, StringComparison.Ordinal)
-                && IsPictureDrawing(record))) {
+            LegacyXlsDrawingRecord[] drawings = workbook.DrawingRecords
+                .Where(record => string.Equals(record.SheetName, legacySheet.Name, StringComparison.Ordinal)).ToArray();
+            for (int index = 0; index < drawings.Length; index++) {
+                LegacyXlsDrawingRecord drawing = drawings[index];
+                if (drawing.Kind != LegacyXlsDrawingRecordKind.Drawing || !IsPictureDrawing(drawing)) continue;
                 LegacyXlsDrawingAnchor? anchor = drawing.AnchorEntries.FirstOrDefault();
                 if (anchor == null) {
                     continue;
@@ -38,7 +40,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     continue;
                 }
 
-                ProjectWorksheetImage(sheet, drawing, anchor, image);
+                // The object record that follows a shape holds its lock and print settings.
+                ushort? objectFlags = index + 1 < drawings.Length && drawings[index + 1].Kind == LegacyXlsDrawingRecordKind.Object ? drawings[index + 1].ObjectFlags : null;
+                ProjectWorksheetImage(sheet, drawing, anchor, image, objectFlags);
             }
         }
 
@@ -149,7 +153,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             ExcelSheet sheet,
             LegacyXlsDrawingRecord drawing,
             LegacyXlsDrawingAnchor anchor,
-            LegacyXlsDrawingBlipStoreEntry image) {
+            LegacyXlsDrawingBlipStoreEntry image,
+            ushort? objectFlags) {
             int startRow = anchor.StartRow + 1;
             int startColumn = anchor.StartColumn + 1;
             // The two-cell end marker needs the boundary after the last cell, so an anchor must stay before the final
@@ -178,6 +183,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if ((PictureValue(drawing, 0x03bf) & 0x00020002U) == 0x00020002U) {
                 picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
             }
+            if (objectFlags is ushort flags) {
+                OfficeXmlNode clientData = ExcelDrawingAnchorGeometry.FindAnchor(picture.DrawingHandle.Element).Child(OpenXml.ExcelChartXml.Xdr, "clientData");
+                if ((flags & 0x0001) == 0) clientData.SetBooleanAttribute("fLocksWithSheet", false);
+                if ((flags & 0x0010) == 0) clientData.SetBooleanAttribute("fPrintsWithSheet", false);
+            }
             // The anchor names the cell the picture ends in and how far it reaches into that cell.
             picture.SetNativeTwoCellEndingMarker(endRow, endColumn, Column(endColumn, anchor.EndDx), Row(endRow, anchor.EndDy));
             long width = Column(endColumn, anchor.EndDx).ToEmus() - Column(startColumn, anchor.StartDx).ToEmus();
@@ -204,7 +214,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             (left, top, right, bottom) = (Edge(0x0102), Edge(0x0100), Edge(0x0103), Edge(0x0101));
             bool cropped = left != 0d || top != 0d || right != 0d || bottom != 0d;
             // A negative edge adds space around the image, which a crop can't express.
-            return cropped && left >= 0d && top >= 0d && right >= 0d && bottom >= 0d && left + right < 1d && top + bottom < 1d;
+            return cropped && left >= 0d && top >= 0d && right >= 0d && bottom >= 0d && left < 1d && top < 1d && right < 1d && bottom < 1d;
         }
     }
 }
