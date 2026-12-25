@@ -17,8 +17,8 @@ namespace OfficeIMO.Word;
 /// moved-to text are kept, while deletions, moved-from text and smart tags contribute no text; text boxes contribute their text inline from the compatibility
 /// branch the model selects; content controls contribute their content, or their runs when they hold a field; block
 /// content controls, alternative-format chunks, paragraph-level math, nested tables in cells and merged-cell markup are
-/// left out the way the snapshot leaves them out. Constructs whose text needs more of the model (math inside runs or
-/// drawings, compatibility markup outside runs, revised row properties) make the pass decline.
+/// left out the way the snapshot leaves them out. Constructs whose text needs more of the model (charts, SmartArt, math inside
+/// runs or drawings, compatibility markup outside runs, revised row properties) make the pass decline.
 /// </remarks>
 internal static class WordStreamedBodyText {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -694,6 +694,8 @@ internal static class WordStreamedBodyText {
     private const string Word2010Namespace = "http://schemas.microsoft.com/office/word/2010/wordml";
     private const string WordprocessingGroupNamespace = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
 
+    private const string ChartOrDiagram = "chart or diagram";
+
     // Appends the visible text of an element and its descendants the way the model reads drawings, text boxes and
     // content controls: text, tabs and breaks of every nested run in document order, with no separators; field
     // characters and instructions, comment references, deletions, moves from and grouped shapes add nothing; markup
@@ -740,8 +742,16 @@ internal static class WordStreamedBodyText {
             || (reader.LocalNameEquals("wgp") || reader.LocalNameEquals("grpSp"))
             && reader.Namespaces.GetUri(namespaceId) == WordprocessingGroupNamespace) {
             // A grouped drawing owns its labels; they are not part of the enclosing paragraph's text.
-            reader.SkipElement();
+            int depth = reader.Depth;
+            if (reader.IsEmptyElement) return true;
+            while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
+                if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.NamespaceId == OfficeXmlNamespaces.Chart) return context.Decline(ChartOrDiagram);
+            }
             return true;
+        } else if (namespaceId == OfficeXmlNamespaces.DrawingML && reader.LocalNameEquals("graphicData") &&
+            reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri) && uri is "http://schemas.openxmlformats.org/drawingml/2006/chart"
+                or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace) {
+            return context.Decline(ChartOrDiagram);
         }
         return AppendVisibleChildren(reader, context, builder);
     }

@@ -43,6 +43,25 @@ public sealed class ReaderWordTextProjectionTests {
         Assert.DoesNotContain(StreamedCapability, lean.CapabilitiesUsed);
     }
 
+    [Fact]
+    public void ChartAndSmartArtWordsAreInEveryProjection() {
+        using var saved = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("Body");
+            document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
+                new WordChartOptions { Title = "Sales" });
+            document.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Plan");
+            document.Save(saved);
+        }
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata, ReaderProjection.Text }) {
+            string[] chunks = reader.ReadDocument(saved.ToArray(), "report.docx", new ReaderOptions { Projection = projection }).Chunks.Select(chunk => chunk.Text).ToArray();
+
+            Assert.Equal(new[] { "Body", "Sales\nSeries: Orders\nCategories: North; South", "Plan" }, chunks);
+        }
+    }
+
     // Table shapes whose streamed text must still match the model: a grid wider than every row, a grid with no
     // rows, and a header row whose revised properties record it as an ordinary row.
     [Theory]

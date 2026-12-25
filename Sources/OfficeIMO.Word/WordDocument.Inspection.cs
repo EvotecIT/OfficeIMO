@@ -304,6 +304,16 @@ namespace OfficeIMO.Word {
                 runIndex++;
             }
             if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
+            if (expansionContext.ReaderStyles.HasValue && WordGraphicText.IsIn(paragraph)) {
+                // The Reader gets the words of the paragraph's charts and SmartArt after its text.
+                foreach (WordGraphicText graphic in WordGraphicText.Read(paragraph)) {
+                    string words = string.Join("\n", (graphic.Chart?.Title is { } title ? new[] { title } : Array.Empty<string>()).Concat(graphic.Lines));
+                    if (words.Length == 0) continue;
+                    if (!string.IsNullOrEmpty(snapshot.Text)) words = "\n" + words;
+                    snapshot.AddRun(new WordRunInfo { Text = words });
+                    snapshot.Text += words;
+                }
+            }
 
             WordRunInfo? ReadRun(OfficeXmlNode item) {
                 if (item.NamespaceId == WordXml.M) {
