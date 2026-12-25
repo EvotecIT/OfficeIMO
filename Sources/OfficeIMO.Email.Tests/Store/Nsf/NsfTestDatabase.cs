@@ -27,6 +27,9 @@ internal sealed class NsfTestDatabase {
     /// <summary>Number of records in the first index bucket. The second bucket begins with the next one.</summary>
     internal int? FirstIndexLength { get; set; }
 
+    /// <summary>True to keep a copy of the first index bucket in the superblock, as databases in use have.</summary>
+    internal bool HasIndexInSuperblock { get; set; } = true;
+
     /// <summary>Position of every record in the last database that was written.</summary>
     internal List<int> Offsets { get; } = new();
 
@@ -37,7 +40,9 @@ internal sealed class NsfTestDatabase {
     /// <param name="status">Status flags of the note.</param>
     /// <param name="noteClass">1 for a document, 8 for a view or folder.</param>
     /// <param name="hasSeparateContent">True to store the values without the summary flag in an object at the end of the file.</param>
-    internal uint AddNote(IEnumerable<Item> items, bool inBucket = false, int status = 0, int noteClass = 1, bool hasSeparateContent = false) {
+    /// <param name="unusedLength">Number of unused bytes at the end of that object.</param>
+    internal uint AddNote(IEnumerable<Item> items, bool inBucket = false, int status = 0, int noteClass = 1, bool hasSeparateContent = false,
+        int unusedLength = 0) {
         Item[] ordered = items.ToArray();
         uint identifier = NextIdentifier;
         byte[] summary = Join(ordered.Where(item => (item.Flags & Summary) != 0).Select(item => item.Value));
@@ -53,7 +58,7 @@ internal sealed class NsfTestDatabase {
         UInt32(note, 56, (uint)contentOffset);
         UInt32(note, 60, (uint)content.Length);
         if (hasSeparateContent) {
-            var record = new byte[68 + content.Length];
+            var record = new byte[68 + content.Length + unusedLength];
             record[0] = 0x10;
             UInt32(record, 2, (uint)record.Length);
             UInt32(record, 6, identifier);
@@ -130,7 +135,8 @@ internal sealed class NsfTestDatabase {
         return AddNote(new[] { Text("$TITLE", title), Text("$Flags", "FY"), new Item("$FolderIDTable", 0x0003, Summary, reference) }, noteClass: 8);
     }
 
-    internal uint AddView(string title) => AddNote(new[] { Text("$TITLE", title), Text("$Flags", "Y") }, noteClass: 8);
+    /// <summary>Adds a view, or a folder that was never used.</summary>
+    internal uint AddView(string title, string flags = "Y") => AddNote(new[] { Text("$TITLE", title), Text("$Flags", flags) }, noteClass: 8);
 
     private uint AddObject(byte[] stored, int noteClass, byte kind, string? hash) {
         uint identifier = NextIdentifier;
@@ -220,7 +226,10 @@ internal sealed class NsfTestDatabase {
         UInt32(file, superblock + 64, (uint)superblockLength);
         UInt32(file, superblock + 70, 1);
         UInt32(file, superblock + 100 + 14 + 210, (uint)bucketPage);
-        firstRrv.CopyTo(file, superblock + 100 + 14 + 8192);
+        if (HasIndexInSuperblock) {
+            UInt32(file, superblock + 26, RrvLength);
+            firstRrv.CopyTo(file, superblock + 100 + 14 + 8192);
+        }
 
         descriptors.CopyTo(file, descriptorPage * PageLength);
         UInt32(file, descriptorPage * PageLength + 66 + 4, (uint)rrvPage);

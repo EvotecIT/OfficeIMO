@@ -105,7 +105,7 @@ internal sealed class NsfMessageReader {
 
     /// <summary>Tells whether reading the message returns attachments, or null when content is missing that can include some.</summary>
     private bool? HasAttachments(NsfNote note, NsfFields fields, List<NsfValue> parts, bool hasOtherContent) {
-        bool isComplete = !hasOtherContent && !IsBodyEncrypted(note, parts.Count > 0) && !IsTruncated(note, fields) &&
+        bool isComplete = !hasOtherContent && !IsBodyEncrypted(note, parts.Count > 0) && !IsTruncated(note, fields) && !HasOnlyStoredForm(note) &&
             !note.Items.Any(IsMissingContent);
         try {
             List<NsfAttachment> attachments = ReadAttachments(fields, out bool isReadable);
@@ -170,6 +170,7 @@ internal sealed class NsfMessageReader {
             if (note.Items.Any(IsMissingContent))
                 ReportUnavailable("The database has no value for a part of the message.", attachmentsIncomplete: true);
             ReportNoteState(note, fields);
+            if (HasOnlyStoredForm(note)) ReportStoredForm(fields);
 
             document.Properties["EmailStore:Format"] = EmailStoreFormat.Nsf.ToString();
             document.Properties["EmailStore:FolderId"] = folderId;
@@ -302,6 +303,22 @@ internal sealed class NsfMessageReader {
             OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
             EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
             "Open the message in Notes with the recipient's ID and save it without encryption."));
+    }
+
+    /// <summary>True for a message without a body that shows the text of a form, of which it has a copy.</summary>
+    private static bool HasOnlyStoredForm(NsfNote note) =>
+        !note.Items.Any(item => item.Is(BodyField) && (item.HasContent || item.IsPlaceholder)) &&
+        note.Items.Any(item => (item.Is("$Body") || item.Is("$Body_StoredForm")) && item.HasContent);
+
+    // The form mixes its text with fields, formulas and conditions that hide paragraphs, so the text that Notes shows is not certain.
+    private void ReportStoredForm(NsfFields fields) {
+        string? name = (fields.Text("$TITLE") ?? fields.Text("$TITLE_StoredForm"))?.Split('|')[0].Trim();
+        _unavailableParts++;
+        _attachmentsIncomplete = true;
+        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_STORED_FORM", "The message has no body of its own. Its text is in the form " +
+            (string.IsNullOrEmpty(name) ? string.Empty : "\"" + name + "\" ") + "that is stored with the message, which cannot be read.",
+            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
+            EmailDataLossRisk.Confirmed, "Open the message in Notes to see its text."));
     }
 
     private void ReportOtherContent() =>

@@ -61,12 +61,17 @@ internal sealed class NsfFolderIndex {
         string title;
         string flags;
         uint? table = null;
+        bool isUnused = false;
         try {
             note.LoadItems(cancellationToken);
             var fields = new NsfFields(note, ViewListLength, cancellationToken);
             flags = fields.Text("$Flags") ?? string.Empty;
             title = fields.Text("$TITLE") ?? string.Empty;
-            if (flags.IndexOf('F') >= 0) table = ReadTableIdentifier(new NsfFields(note, ViewListLength, cancellationToken));
+            if (flags.IndexOf('F') >= 0) {
+                table = ReadTableIdentifier(new NsfFields(note, ViewListLength, cancellationToken));
+                // Notes adds the list and the view index when a folder is used for the first time.
+                isUnused = !note.Items.Any(item => item.Is("$FolderIDTable") || item.Is("$FolderObject") || item.Is("$Collection"));
+            }
             if (fields.HasDamagedValues) throw NsfSource.Invalid("A folder is damaged.");
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             ReportUnreadable("a folder or view without a readable name");
@@ -87,7 +92,7 @@ internal sealed class NsfFolderIndex {
         }
         string[] path = SplitPath(names[0]);
         if (path.Length == 0) path = new[] { "Folder " + FormatIdentifier(note.Identifier) };
-        _folders.Add(new Folder(note.Identifier, path, kind, table));
+        _folders.Add(new Folder(note.Identifier, path, kind, table, isUnused));
     }
 
     /// <summary>Returns the view that shows a message which is in no folder, by the conditions of the Notes mail design.</summary>
@@ -197,6 +202,7 @@ internal sealed class NsfFolderIndex {
 
     /// <summary>Reads the identifiers in a folder. They are stored as runs of consecutive identifiers.</summary>
     private List<uint> ReadTable(Folder folder, CancellationToken cancellationToken) {
+        if (folder.IsUnused) return new List<uint>();
         NsfRecord? record = folder.Table is { } identifier ? _database.OpenObject(identifier, out _, cancellationToken) : null;
         if (record == null) throw NsfSource.Invalid("The contents of a folder are missing.");
         byte[] header = record.Read(0, TableHeaderLength, cancellationToken);
@@ -264,11 +270,12 @@ internal sealed class NsfFolderIndex {
 
     /// <summary>A stored folder.</summary>
     private sealed class Folder {
-        internal Folder(uint identifier, string[] path, EmailStoreSpecialFolderKind kind, uint? table) {
+        internal Folder(uint identifier, string[] path, EmailStoreSpecialFolderKind kind, uint? table, bool isUnused) {
             Identifier = identifier;
             Path = path;
             Kind = kind;
             Table = table;
+            IsUnused = isUnused;
             string name = string.Join("\\", path);
             // Notes does not show folders whose name is in parentheses.
             IsHidden = kind == EmailStoreSpecialFolderKind.Unknown && name[0] == '(' && name[name.Length - 1] == ')';
@@ -289,6 +296,8 @@ internal sealed class NsfFolderIndex {
         internal int Order { get; }
         /// <summary>Object with the contents, or null when the design note does not name one.</summary>
         internal uint? Table { get; }
+        /// <summary>True when the design note has no stored contents at all.</summary>
+        internal bool IsUnused { get; }
         internal Node? Node { get; set; }
     }
 

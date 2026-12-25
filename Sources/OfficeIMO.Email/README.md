@@ -1117,9 +1117,11 @@ has the paths of all its folders as a `string[]`. Notes keeps no list for sent m
 their fields, as the Notes views do. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
 
 The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
-14.5. Other versions and encrypted databases are refused with an error that says why. The read state, calendar entries
-and contacts are not read. Encrypted messages and attachments kept outside the database are reported in `Diagnostics`
-as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows that it is incomplete. See the [support
+14.5. It also reads the optional versions 53 and 55, which were checked only on application databases, not on mail;
+a diagnostic says so. Other versions and encrypted databases are refused with an error that says why. The read state,
+calendar entries and contacts are not read. Encrypted messages, attachments kept outside the database and messages
+whose text is only in a form stored with them are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's
+`ContentAvailability` shows that it is incomplete. See the [support
 matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for what has been
 verified. The inbox and one LZ1 attachment were checked on databases made by Notes and Domino. Messages in several
 folders, in folders of the user and in the sent, draft, junk and trash folders were checked only on generated

@@ -106,10 +106,12 @@ internal sealed class NsfNote {
         uint location = NsfSource.UInt32(_header, 56);
         uint declared = NsfSource.UInt32(_header, 60);
         // The location is an offset in the note or the page of a separate object. A small page number can look like
-        // an offset, so the declared size decides: only a separate object counts its own header.
+        // an offset, so the declared size decides: only a separate object counts its own header. Some objects have unused
+        // space for a second header behind the values.
         bool inline = nonSummaryOffset > 0 && declared == nonSummaryOffset;
         if (summaryOffset > _length ||
-            nonSummaryOffset > 0 && !inline && declared != nonSummaryOffset + NonSummaryHeaderLength ||
+            nonSummaryOffset > 0 && !inline && declared != nonSummaryOffset + NonSummaryHeaderLength &&
+                declared != nonSummaryOffset + 2 * NonSummaryHeaderLength ||
             inline && (location < summaryOffset || location > _length || nonSummaryOffset > _length - location))
             throw NsfSource.Invalid("The item sizes of a note do not match its record.");
         NonSummaryLength = nonSummaryOffset;
@@ -207,7 +209,7 @@ internal sealed class NsfNote {
         NsfRecord record = _database.OpenNonSummary(location, cancellationToken);
         byte[] header = record.Read(0, NonSummaryHeaderLength, cancellationToken);
         if (header[0] != 0x10 || header[1] != 0 || NsfSource.UInt32(header, 6) != Identifier ||
-            NsfSource.UInt32(header, 2) != NonSummaryLength + NonSummaryHeaderLength)
+            NsfSource.UInt32(header, 2) != NsfSource.UInt32(_header, 60))
             throw NsfSource.Invalid("The message content does not match its note.");
         _nonSummaryStart = NonSummaryHeaderLength;
         return record;

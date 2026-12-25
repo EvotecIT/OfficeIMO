@@ -795,8 +795,9 @@ public sealed class NsfStoreReaderTests {
 
     [Theory]
     [InlineData(20u, 0u, "version 20 is not supported")]
-    [InlineData(53u, 0u, "version 53 is not supported")]
-    [InlineData(55u, 0u, "version 55 is not supported")]
+    [InlineData(51u, 0u, "version 51 is not supported")]
+    [InlineData(54u, 0u, "version 54 is not supported")]
+    [InlineData(56u, 0u, "version 56 is not supported")]
     [InlineData(43u, 0x81010000u, "encrypted")]
     public void RefusesDatabasesItCannotReadWithTheReason(uint version, uint trailer, string reason) {
         var builder = new NsfTestDatabase { Version = version, EncryptionTrailer = trailer };
@@ -806,6 +807,87 @@ public sealed class NsfStoreReaderTests {
             () => EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf"));
 
         Assert.Contains(reason, exception.Message);
+    }
+
+    [Theory]
+    [InlineData(43u, false)]
+    [InlineData(52u, false)]
+    [InlineData(53u, true)]
+    [InlineData(55u, true)]
+    public void SaysWhichVersionsWereNotCheckedOnMail(uint version, bool expected) {
+        var builder = new NsfTestDatabase { Version = version };
+        uint message = builder.AddNote(Received("Plan"));
+        builder.AddFolder("($Inbox)", new[] { message });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+        Assert.Equal("Plan", session.ReadItem(reference).Document.Subject);
+        Assert.Equal("Inbox", Assert.Single(session.Folders).Name);
+        EmailStoreDiagnostic[] found = session.Diagnostics.Where(item => item.Code == "EMAIL_STORE_NSF_VERSION_WITHOUT_MAIL_CHECK").ToArray();
+        Assert.Equal(expected ? 1 : 0, found.Length);
+        Assert.All(found, item => Assert.Equal(OfficeDiagnosticSeverity.Information, item.Severity));
+        Assert.All(found, item => Assert.Contains("version " + version.ToString(CultureInfo.InvariantCulture), item.Message));
+    }
+
+    [Fact]
+    public void ReadsADatabaseWithoutANoteIndexInTheSuperblock() {
+        var builder = new NsfTestDatabase { HasIndexInSuperblock = false };
+        builder.AddNote(Received("Plan"));
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+
+        Assert.Equal("Plan", session.ReadItem(Assert.Single(session.EnumerateItems())).Document.Subject);
+    }
+
+    [Fact]
+    public void ShowsAFolderThatWasNeverUsedAsEmpty() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Received("Plan"));
+        builder.AddView("Projects", "FY");
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+
+        Assert.Equal(new[] { ("Projects", (int?)0), ("mail", 1) }, session.Folders.Select(item => (item.Name, item.ItemCount)));
+        Assert.DoesNotContain(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FOLDER_UNREADABLE");
+    }
+
+    [Theory]
+    [InlineData(68, true)]
+    [InlineData(60, false)]
+    public void ReadsABodyWithUnusedSpaceForASecondHeader(int unusedLength, bool isRead) {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Received("Plan"), hasSeparateContent: true, unusedLength: unusedLength);
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+
+        Assert.Equal(isRead ? new[] { "Text" } : Array.Empty<string>(),
+            session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Body.Text));
+        Assert.Equal(!isRead, session.Diagnostics.Any(item => item.Code == "EMAIL_STORE_NSF_NOTE_UNREADABLE"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReportsAMessageWhoseTextIsInItsStoredForm(bool hasBody) {
+        Item text = RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes("Text")));
+        var builder = new NsfTestDatabase();
+        IEnumerable<Item> items = new[] {
+            Text("Subject", "Approved"), Text("From", "CN=Jane Doe/O=Example"), Time("DeliveredDate", Posted),
+            TextList("$TITLE", "Approved Mail", "MailApproved"), text with { Name = "$Body" }
+        };
+        builder.AddNote(hasBody ? items.Append(text) : items);
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+        EmailStoreItem item = session.ReadItem(reference);
+
+        Assert.Equal(hasBody ? "Text" : null, item.Document.Body.Text);
+        Assert.Equal(!hasBody, item.ContentAvailability.IsPotentiallyPartial);
+        Assert.Equal(hasBody ? false : null, session.ReadSummary(reference).HasAttachments);
+        EmailStoreDiagnostic[] found = session.Diagnostics.Where(diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_STORED_FORM").ToArray();
+        Assert.Equal(hasBody ? 0 : 1, found.Length);
+        Assert.All(found, diagnostic => Assert.Contains("\"Approved Mail\"", diagnostic.Message));
     }
 
     [Fact]

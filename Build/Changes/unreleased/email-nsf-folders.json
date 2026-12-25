@@ -1,9 +1,10 @@
 {
   "kind": "added",
+  "pr": 4833,
   "packages": [
     "OfficeIMO.Email",
     "OfficeIMO.Reader.Email",
     "OfficeIMO.Tool"
   ],
-  "description": "Notes and Domino databases (NSF) keep their folders: `EmailStoreSession` lists every message once in its inbox, sent, draft, junk, trash or user folder, and `Nsf:Folders` has all folders of the message. LZ1 attachments, Greek and more symbols in Notes text are read, damaged dates are reported, and a damaged or oversized field no longer hides the fields next to it."
+  "description": "Notes and Domino databases (NSF) keep their folders: `EmailStoreSession` lists every message once in its inbox, sent, draft, junk, trash or user folder, and `Nsf:Folders` has all folders of the message. The optional file versions 53 and 55 are read as well; they were checked only on application databases, not on mail. Databases that keep the newest note index only in the file are no longer refused. LZ1 attachments, Greek and more symbols in Notes text are read. Damaged dates and messages whose text is only in a form stored with them are reported, and a damaged or oversized field no longer hides the fields next to it."
 }
