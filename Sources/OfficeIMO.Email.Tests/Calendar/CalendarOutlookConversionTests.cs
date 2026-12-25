@@ -1,0 +1,468 @@
+using System.Globalization;
+using OfficeIMO.Email.Store;
+
+namespace OfficeIMO.Email.Tests;
+
+/// <summary>Follows events, series and meeting messages between iCalendar, EML, MSG and PST with the default loss policy.</summary>
+public sealed class CalendarOutlookConversionTests {
+    private const string Warsaw =
+        "BEGIN:VTIMEZONE\nTZID:Europe/Warsaw\nBEGIN:DAYLIGHT\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nDTSTART:19700329T020000\n" +
+        "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\nEND:DAYLIGHT\nBEGIN:STANDARD\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\n" +
+        "DTSTART:19701025T030000\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\nEND:STANDARD\nEND:VTIMEZONE\n";
+    private const string Exchange =
+        "BEGIN:VTIMEZONE\nTZID:Central European Standard Time\nBEGIN:STANDARD\nDTSTART:16010101T030000\nTZOFFSETFROM:+0200\n" +
+        "TZOFFSETTO:+0100\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=10\nEND:STANDARD\nBEGIN:DAYLIGHT\n" +
+        "DTSTART:16010101T020000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=3\n" +
+        "END:DAYLIGHT\nEND:VTIMEZONE\n";
+    private const string Zimbra =
+        "BEGIN:VTIMEZONE\nTZID:Europe/Warsaw\nBEGIN:STANDARD\nDTSTART:19710101T030000\nTZOFFSETTO:+0100\nTZOFFSETFROM:+0200\n" +
+        "RRULE:FREQ=YEARLY;WKST=MO;INTERVAL=1;BYMONTH=10;BYDAY=-1SU\nEND:STANDARD\nBEGIN:DAYLIGHT\nDTSTART:19710101T020000\n" +
+        "TZOFFSETTO:+0200\nTZOFFSETFROM:+0100\nRRULE:FREQ=YEARLY;WKST=MO;INTERVAL=1;BYMONTH=3;BYDAY=-1SU\nEND:DAYLIGHT\nEND:VTIMEZONE\n";
+    // The United States changed its rule in 2007, so a series over that year needs two Outlook rules.
+    private const string NewYork =
+        "BEGIN:VTIMEZONE\nTZID:America/New_York\n" +
+        "BEGIN:DAYLIGHT\nDTSTART:19870405T020000\nRRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20060402T070000Z\n" +
+        "TZOFFSETFROM:-0500\nTZOFFSETTO:-0400\nEND:DAYLIGHT\n" +
+        "BEGIN:DAYLIGHT\nDTSTART:20070311T020000\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\n" +
+        "TZOFFSETFROM:-0500\nTZOFFSETTO:-0400\nEND:DAYLIGHT\n" +
+        "BEGIN:STANDARD\nDTSTART:19671029T020000\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20061029T060000Z\n" +
+        "TZOFFSETFROM:-0400\nTZOFFSETTO:-0500\nEND:STANDARD\n" +
+        "BEGIN:STANDARD\nDTSTART:20071104T020000\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\n" +
+        "TZOFFSETFROM:-0400\nTZOFFSETTO:-0500\nEND:STANDARD\nEND:VTIMEZONE\n";
+    private const string Tokyo =
+        "BEGIN:VTIMEZONE\nTZID:Asia/Tokyo\nBEGIN:STANDARD\nDTSTART:19700101T000000\nTZOFFSETFROM:+0900\nTZOFFSETTO:+0900\nEND:STANDARD\nEND:VTIMEZONE\n";
+    private const string Tuesday = "DTSTART;TZID=Europe/Warsaw:20261006T090000\nDTEND;TZID=Europe/Warsaw:20261006T100000\n";
+
+    public static TheoryData<string, string, string> Series => new TheoryData<string, string, string> {
+        { "Google", Warsaw, Tuesday + "RRULE:FREQ=WEEKLY;UNTIL=20270629T215959Z;BYDAY=TU\nEXDATE;TZID=Europe/Warsaw:20261027T090000\n" },
+        { "Exchange", Exchange, "DTSTART;TZID=Central European Standard Time:20261006T090000\n" +
+            "DTEND;TZID=Central European Standard Time:20261006T100000\nRRULE:FREQ=WEEKLY;UNTIL=20270629T070000Z;INTERVAL=1;BYDAY=TU;WKST=MO\n" },
+        { "Zimbra", Zimbra, "DTSTART;TZID=\"Europe/Warsaw\":20261006T090000\nDTEND;TZID=\"Europe/Warsaw\":20261006T100000\n" +
+            "RRULE:FREQ=WEEKLY;UNTIL=20270630T215959Z;INTERVAL=1;BYDAY=TU\n" },
+        { "zone without VTIMEZONE", "", Tuesday + "RRULE:FREQ=WEEKLY;UNTIL=20270629T215959Z;BYDAY=TU\n" },
+        { "UTC", "", "DTSTART:20261006T070000Z\nDTEND:20261006T080000Z\nRRULE:FREQ=WEEKLY;COUNT=30\n" },
+        { "all-day", "", "DTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261226\nRRULE:FREQ=YEARLY;COUNT=3\n" },
+        { "all-day until a date", "", "DTSTART;VALUE=DATE:20261224\nRRULE:FREQ=WEEKLY;UNTIL=20270121\n" },
+        { "first Tuesday", Warsaw, Tuesday + "RRULE:FREQ=MONTHLY;BYDAY=1TU;COUNT=12\n" },
+        { "last Friday", Warsaw, "DTSTART;TZID=Europe/Warsaw:20261030T090000\nDTEND;TZID=Europe/Warsaw:20261030T100000\n" +
+            "RRULE:FREQ=MONTHLY;BYDAY=-1FR;COUNT=12\n" },
+        { "yearly first Tuesday", Warsaw, Tuesday + "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=1TU;COUNT=4\n" },
+        { "date in UNTIL", Warsaw, Tuesday + "RRULE:FREQ=WEEKLY;UNTIL=20261201\n" },
+        { "rule change", NewYork, "DTSTART;TZID=America/New_York:20060307T090000\nDTEND;TZID=America/New_York:20060307T100000\n" +
+            "RRULE:FREQ=WEEKLY;COUNT=100\n" },
+        { "end in another zone", Warsaw + Tokyo, "DTSTART;TZID=Europe/Warsaw:20261006T090000\nDTEND;TZID=Asia/Tokyo:20261006T170000\n" +
+            "RRULE:FREQ=WEEKLY;COUNT=3\n" },
+        { "moved occurrence in another zone", Warsaw + Tokyo, Tuesday + "RRULE:FREQ=WEEKLY;COUNT=5\nEND:VEVENT\nBEGIN:VEVENT\n" +
+            "UID:series@example.com\nDTSTAMP:20260901T080000Z\nSUMMARY:Planning\nRECURRENCE-ID;TZID=Europe/Warsaw:20261013T090000\n" +
+            "DTSTART;TZID=Asia/Tokyo:20261014T170000\nDTEND;TZID=Asia/Tokyo:20261014T183000\n" },
+        { "RECURRENCE-ID in UTC", Warsaw, Tuesday + "RRULE:FREQ=WEEKLY;COUNT=5\nEND:VEVENT\nBEGIN:VEVENT\n" +
+            "UID:series@example.com\nDTSTAMP:20260901T080000Z\nSUMMARY:Planning\nRECURRENCE-ID:20261027T080000Z\n" +
+            "DTSTART;TZID=Europe/Warsaw:20261028T110000\nDTEND;TZID=Europe/Warsaw:20261028T120000\n" }
+    };
+
+    [Theory]
+    [MemberData(nameof(Series))]
+    public void SeriesKeepsItsOccurrencesThroughMsg(string name, string timeZones, string lines) {
+        IcsDocument source = Parse(timeZones, Event("series@example.com", lines));
+
+        EmailPortableContentImportResult imported = EmailPortableContentImport.FromCalendar(source);
+        EmailDocument stored = ThroughMsg(Assert.Single(imported.Documents));
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+
+        Assert.True(imported.Diagnostics.Count == 0, name + ": " + string.Join("; ", imported.Diagnostics.Select(value => value.Message)));
+        Assert.Equal(Expand(source), Expand(exported));
+        Assert.True(Expand(source).Length > 1);
+    }
+
+    [Fact]
+    public void ChangedOccurrenceListedBeforeItsSeriesBelongsToTheSeries() {
+        const string changed = "BEGIN:VEVENT\nUID:series@example.com\nDTSTAMP:20260901T080000Z\nSUMMARY:Moved\n" +
+            "RECURRENCE-ID;TZID=Europe/Warsaw:20261013T090000\nDTSTART;TZID=Europe/Warsaw:20261014T090000\n" +
+            "DTEND;TZID=Europe/Warsaw:20261014T100000\nEND:VEVENT\n";
+        IcsDocument source = Parse(Warsaw, changed + Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=4\n"));
+
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+
+        Assert.Equal("Planning", stored.Subject);
+        Assert.Equal(Expand(source), Expand(EmailPortableContentExport.ToCalendar(stored).Document));
+    }
+
+    [Fact]
+    public void SeriesInAnUnknownZoneIsReportedAndNotMadeFloating() {
+        IcsDocument source = Parse("", Event("series@example.com", "DTSTART;TZID=Nowhere/Unknown:20261006T090000\n" +
+            "DTEND;TZID=Nowhere/Unknown:20261006T100000\nRRULE:FREQ=WEEKLY;COUNT=5\n"));
+
+        EmailPortableContentImportResult imported = EmailPortableContentImport.FromCalendar(source);
+
+        Assert.Contains(imported.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED");
+        Assert.Contains("TZID", BlockedMessage(Assert.Single(imported.Documents)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OccurrenceMovedPastItsNeighbourIsReportedAndTheRestOfTheSeriesIsWritten() {
+        IcsDocument source = Parse(Warsaw, Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=4\nEND:VEVENT\nBEGIN:VEVENT\n" +
+            "UID:series@example.com\nDTSTAMP:20260901T080000Z\nRECURRENCE-ID;TZID=Europe/Warsaw:20261013T090000\n" +
+            "DTSTART;TZID=Europe/Warsaw:20261022T090000\nDTEND;TZID=Europe/Warsaw:20261022T100000\n"));
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents);
+        var output = new MemoryStream();
+
+        EmailConversionReport strict = new EmailDocumentWriter().AnalyzeConversion(document, EmailFileFormat.OutlookMsg);
+        EmailSaveReport report = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
+            .Write(document, output, EmailFileFormat.OutlookMsg);
+        EmailDocument stored = new EmailDocumentReader().ReadDocument(output.ToArray()).Document;
+
+        Assert.False(strict.CanWrite);
+        EmailDiagnostic loss = Assert.Single(report.NativeDiagnostics, value => value.Code == "EMAIL_OUTLOOK_RECURRENCE_EXCEPTION_NOT_REPRESENTED");
+        Assert.Contains("2026-10-13", loss.Message, StringComparison.Ordinal);
+        Assert.Equal(new[] { "2026-10-06T07:00Z", "2026-10-20T07:00Z", "2026-10-27T08:00Z" },
+            Expand(EmailPortableContentExport.ToCalendar(stored).Document).Select(value => value.Split(' ')[0]));
+    }
+
+    [Fact]
+    public void StartOutsideTheRuleIsReportedAndTheRuleKeepsItsOccurrences() {
+        IcsDocument source = Parse(Warsaw, Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=5;BYDAY=WE\n"));
+        EmailPortableContentImportResult imported = EmailPortableContentImport.FromCalendar(source);
+        EmailDocument document = Assert.Single(imported.Documents);
+
+        EmailDocument stored = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter(new EmailSaveOptions {
+            LossPolicy = OfficeLossPolicy.Report
+        }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
+
+        Assert.Contains(imported.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_RECURRENCE_START_NOT_IN_RULE");
+        Assert.Contains("DTSTART", BlockedMessage(document), StringComparison.Ordinal);
+        Assert.Equal(new DateTimeOffset(2026, 10, 7, 7, 0, 0, TimeSpan.Zero), stored.Appointment!.Start);
+        Assert.Equal(Expand(source).Skip(1), Expand(EmailPortableContentExport.ToCalendar(stored).Document));
+    }
+
+    [Fact]
+    public void AppointmentsWrittenByOutlookExportWithTheDefaultPolicy() {
+        EmailDocument message = EmailDocument.Load(Path.Combine(OutlookCorpus, "appointment.msg"));
+        var starts = new List<DateTimeOffset?>();
+        var exported = new List<DateTimeOffset>();
+
+        void Export(EmailDocument document) {
+            starts.Add(document.Appointment!.Start);
+            exported.Add(Assert.Single(EmailPortableContentExport.ToCalendar(document).Document.ExpandOccurrences(
+                document.Appointment.Start!.Value.AddDays(-2), document.Appointment.Start.Value.AddDays(2)).Occurrences).StartInstant);
+        }
+
+        Export(message);
+        using (EmailStoreSession store = EmailStoreSession.Open(Path.Combine(OutlookCorpus, "Workshop.pst"))) {
+            foreach (EmailStoreItemReference item in store.EnumerateItems()) {
+                EmailDocument document = store.ReadItem(item).Document;
+                if (document.Appointment?.Start != null) Export(document);
+            }
+        }
+
+        Assert.True(message.Appointment!.StartTimeZone!.StateDecoded);
+        Assert.True(starts.Count > 1);
+        Assert.Equal(starts, exported.Select(value => (DateTimeOffset?)value));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AllDayAppointmentKeepsItsDateInItsTimeZone(bool legacyZone) {
+        // Outlook stores all-day 24 December in Warsaw as midnight there, which is the 23rd in UTC.
+        var appointment = new OutlookAppointment {
+            IsAllDay = true,
+            Start = new DateTimeOffset(2026, 12, 23, 23, 0, 0, TimeSpan.Zero),
+            End = new DateTimeOffset(2026, 12, 24, 23, 0, 0, TimeSpan.Zero)
+        };
+        if (legacyZone) appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = WarsawRule() };
+        else appointment.StartTimeZone = appointment.EndTimeZone = WarsawDefinition();
+        EmailDocument stored = ThroughMsg(Appointment(appointment));
+
+        ContentLineComponent component = Assert.Single(EmailPortableContentExport.ToCalendar(stored).Document.GetComponents("VEVENT"));
+        EmailDocument reimported = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(
+            EmailPortableContentExport.ToCalendar(stored).Document).Documents));
+
+        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 12, 24)), component.GetTemporalValue("DTSTART"));
+        Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 12, 25)), component.GetTemporalValue("DTEND"));
+        // An imported date has no zone, so the item names the one in which its stored times are midnight.
+        Assert.True(reimported.Appointment!.IsAllDay);
+        Assert.Equal(new DateTime(2026, 12, 24), reimported.Appointment.StartTimeZone!.ConvertUtc(reimported.Appointment.Start!.Value).DateTime);
+        Assert.Equal(new DateTime(2026, 12, 25), reimported.Appointment.EndTimeZone!.ConvertUtc(reimported.Appointment.End!.Value).DateTime);
+    }
+
+    [Fact]
+    public void MeetingKeepsItsIdentityFromRequestToCancellation() {
+        IcsDocument Message(string method, string status, int sequence) => Parse("", Event("040000008200E00074C5B7101A82E008-custom@example.com",
+            "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\nSEQUENCE:" + sequence + "\n" + status +
+            "ORGANIZER;CN=Ann:mailto:ann@example.com\nATTENDEE;CN=Bob;ROLE=REQ-PARTICIPANT:mailto:bob@example.com\n"), method);
+        var identifiers = new List<string>();
+        var uids = new List<string?>();
+        foreach (IcsDocument source in new[] { Message("REQUEST", "", 0), Message("REQUEST", "", 1), Message("CANCEL", "STATUS:CANCELLED\n", 2) }) {
+            EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+            identifiers.Add(BitConverter.ToString(stored.Appointment!.CleanGlobalObjectId!));
+            IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+            uids.Add(Value(exported, "UID"));
+            Assert.Equal(source.Calendars[0].GetFirstProperty("METHOD")!.Value, exported.Calendars[0].GetFirstProperty("METHOD")!.Value);
+        }
+
+        Assert.Single(identifiers.Distinct());
+        // MS-OXCICAL 2.1.3.1.1.20.26: a UID from another calendar is stored after this marker.
+        Assert.Contains(BitConverter.ToString(Encoding.ASCII.GetBytes("vCal-Uid")), identifiers[0], StringComparison.Ordinal);
+        Assert.Equal("040000008200E00074C5B7101A82E008-custom@example.com", Assert.Single(uids.Distinct()));
+    }
+
+    [Fact]
+    public void OutlookIdentifierIsTheUidOfEveryOccurrence() {
+        // 040000008200E00074C5B7101A82E008, the date of an occurrence, a creation time and 16 bytes of data.
+        byte[] identifier = Enumerable.Range(0, 56).Select(value => (byte)0).ToArray();
+        new byte[] { 4, 0, 0, 0, 0x82, 0, 0xE0, 0, 0x74, 0xC5, 0xB7, 0x10, 0x1A, 0x82, 0xE0, 8 }.CopyTo(identifier, 0);
+        identifier[36] = 16;
+        for (int index = 40; index < 56; index++) identifier[index] = (byte)index;
+        byte[] occurrence = (byte[])identifier.Clone();
+        new byte[] { 0x07, 0xEA, 10, 13 }.CopyTo(occurrence, 16);
+        var appointment = new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 10, 14, 7, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 10, 14, 8, 0, 0, TimeSpan.Zero),
+            StartTimeZone = WarsawDefinition(), GlobalObjectId = occurrence, CleanGlobalObjectId = identifier
+        };
+        EmailDocument document = Appointment(appointment);
+        document.MessageClass = "IPM.Schedule.Meeting.Canceled";
+        document.From = new EmailAddress("ann@example.com");
+        document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com"));
+
+        IcsDocument calendar = EmailPortableContentExport.ToCalendar(document).Document;
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Documents));
+
+        Assert.Equal(BitConverter.ToString(identifier).Replace("-", ""), Value(calendar, "UID"));
+        Assert.Equal(new DateTime(2026, 10, 13), Assert.Single(calendar.GetComponents("VEVENT")).GetTemporalValue("RECURRENCE-ID")!.Value.Value.Date);
+        Assert.Equal(occurrence, stored.Appointment!.GlobalObjectId);
+        Assert.Equal(identifier, stored.Appointment.CleanGlobalObjectId);
+    }
+
+    [Fact]
+    public void MeetingsMadeInCodeGetTheirOwnUidAndACreationTime() {
+        DateTimeOffset start = new DateTimeOffset(2035, 1, 1, 9, 0, 0, TimeSpan.Zero);
+        EmailDocument Create() {
+            EmailDocument document = Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1) });
+            document.From = new EmailAddress("ann@example.com");
+            document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com"));
+            return document;
+        }
+        EmailDocument first = Create();
+
+        IcsDocument calendar = EmailPortableContentExport.ToCalendar(first).Document;
+
+        Assert.Equal(Value(calendar, "UID"), Value(EmailPortableContentExport.ToCalendar(first).Document, "UID"));
+        Assert.Equal(Value(calendar, "UID"), Value(EmailPortableContentExport.ToCalendar(ThroughMsg(first)).Document, "UID"));
+        Assert.NotEqual(Value(calendar, "UID"), Value(EmailPortableContentExport.ToCalendar(Create()).Document, "UID"));
+        Assert.True(Assert.Single(calendar.GetComponents("VEVENT")).GetTemporalValue("DTSTAMP")!.Value.Value < start.UtcDateTime.AddDays(-1));
+    }
+
+    [Theory]
+    [InlineData("ACCEPTED", "IPM.Schedule.Meeting.Resp.Pos")]
+    [InlineData("TENTATIVE", "IPM.Schedule.Meeting.Resp.Tent")]
+    [InlineData("DECLINED", "IPM.Schedule.Meeting.Resp.Neg")]
+    public void ResponseNamesTheOrganizerAndTheAnswerOfOneAttendee(string participation, string messageClass) {
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)
+        });
+        document.MessageClass = messageClass;
+        document.From = new EmailAddress("bob@example.com", "Bob");
+        document.AddRecipient(EmailRecipientKind.To, new EmailAddress("ann@example.com", "Ann"));
+
+        IcsDocument calendar = EmailPortableContentExport.ToCalendar(ThroughMsg(document)).Document;
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Documents));
+
+        ContentLineComponent component = Assert.Single(calendar.GetComponents("VEVENT"));
+        ContentLineProperty attendee = Assert.Single(component.GetProperties("ATTENDEE"));
+        Assert.Equal("REPLY", calendar.Calendars[0].GetFirstProperty("METHOD")!.Value);
+        Assert.Equal("mailto:ann@example.com", component.GetFirstProperty("ORGANIZER")!.Value);
+        Assert.Equal("mailto:bob@example.com", attendee.Value);
+        Assert.Equal(participation, Assert.Single(attendee.GetParameter("PARTSTAT")!.Values));
+        Assert.Equal(messageClass, stored.MessageClass);
+        Assert.Equal("bob@example.com", stored.From!.Address);
+        Assert.Equal("ann@example.com", Assert.Single(stored.Recipients).Address.Address);
+    }
+
+    [Fact]
+    public void CounterProposalKeepsBothTimes() {
+        IcsDocument source = Parse("", Event("counter@example.com", "DTSTART:20261201T130000Z\nDTEND:20261201T140000Z\n" +
+            "X-MS-OLK-ORIGINALSTART:20261201T090000Z\nX-MS-OLK-ORIGINALEND:20261201T100000Z\nORGANIZER:mailto:ann@example.com\n" +
+            "ATTENDEE;PARTSTAT=TENTATIVE:mailto:bob@example.com\n"), "COUNTER");
+
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+
+        Assert.True(stored.MeetingCommunication!.IsCounterProposal);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 13, 0, 0, TimeSpan.Zero), stored.MeetingCommunication.ProposedStart);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), stored.Appointment!.Start);
+        Assert.Equal("COUNTER", exported.Calendars[0].GetFirstProperty("METHOD")!.Value);
+        Assert.Equal("20261201T130000Z", Value(exported, "DTSTART"));
+        Assert.Equal("20261201T090000Z", Value(exported, "X-MS-OLK-ORIGINALSTART"));
+    }
+
+    [Theory]
+    [InlineData("-//Google Inc//Google Calendar 70.9054//EN", "CREATED:20261120T080000Z\nLAST-MODIFIED:20261120T090000Z\nCLASS:PUBLIC\n" +
+        "SEQUENCE:0\nSTATUS:CONFIRMED\nTRANSP:OPAQUE\nORGANIZER;CN=Ann:mailto:ann@example.com\n" +
+        "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE;CN=Ann;X-NUM-GUESTS=0:mailto:ann@example.com\n" +
+        "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=bob@example.com;X-NUM-GUESTS=0:mailto:bob@example.com\n")]
+    [InlineData("Microsoft Exchange Server 2010", "CLASS:PUBLIC\nPRIORITY:1\nTRANSP:OPAQUE\nSTATUS:CONFIRMED\nSEQUENCE:0\n" +
+        "ORGANIZER;CN=Ann:mailto:ann@example.com\nATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE;CN=Ann:mailto:ann@example.com\n" +
+        "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=Bob:mailto:bob@example.com\n" +
+        "X-MICROSOFT-CDO-APPT-SEQUENCE:0\nX-MICROSOFT-CDO-OWNERAPPTID:1234\nX-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE\n" +
+        "X-MICROSOFT-CDO-INTENDEDSTATUS:BUSY\nX-MICROSOFT-CDO-ALLDAYEVENT:FALSE\nX-MICROSOFT-CDO-IMPORTANCE:2\n" +
+        "X-MICROSOFT-CDO-INSTTYPE:0\nX-MICROSOFT-DISALLOW-COUNTER:FALSE\n")]
+    public void InvitationFromAServiceConvertsToMsgAndKeepsWhatItSays(string producer, string details) {
+        string calendar = "BEGIN:VCALENDAR\nPRODID:" + producer + "\nVERSION:2.0\nCALSCALE:GREGORIAN\nMETHOD:REQUEST\n" + Warsaw +
+            Event("invite@example.com", Tuesday + details) + "END:VCALENDAR\n";
+        byte[] eml = Encoding.UTF8.GetBytes(("From: Calendar service <calendar@example.net>\nTo: Bob <bob@example.com>\n" +
+            "Subject: Planning\nDate: Fri, 20 Nov 2026 09:00:05 +0000\nMessage-ID: <transport@example.net>\nMIME-Version: 1.0\n" +
+            "Content-Type: multipart/alternative; boundary=x\n\n--x\nContent-Type: text/plain; charset=utf-8\n\nYou are invited.\n" +
+            "--x\nContent-Type: text/calendar; charset=utf-8; method=REQUEST\n\n" + calendar + "--x--\n").Replace("\n", "\r\n"));
+
+        EmailDocument stored = ThroughMsg(new EmailDocumentReader().ReadDocument(eml).Document);
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+
+        ContentLineComponent component = Assert.Single(exported.GetComponents("VEVENT"));
+        Assert.Equal("IPM.Schedule.Meeting.Request", stored.MessageClass);
+        Assert.Equal("invite@example.com", component.GetFirstProperty("UID")!.Value);
+        Assert.Equal("mailto:ann@example.com", component.GetFirstProperty("ORGANIZER")!.Value);
+        ContentLineProperty ann = Assert.Single(component.GetProperties("ATTENDEE"), value => value.Value == "mailto:ann@example.com");
+        Assert.Equal("ACCEPTED", Assert.Single(ann.GetParameter("PARTSTAT")!.Values));
+        Assert.Equal(details.Contains("PRIORITY:1"), component.GetFirstProperty("PRIORITY")?.Value == "1");
+        Assert.Equal(Expand(Parse(Warsaw, Event("invite@example.com", Tuesday))), Expand(exported));
+    }
+
+    [Theory]
+    [InlineData("STATUS:TENTATIVE", "STATUS", "TENTATIVE")]
+    [InlineData("STATUS:CANCELLED", "STATUS", "CANCELLED")]
+    [InlineData("PRIORITY:9", "PRIORITY", "9")]
+    public void EventStateSurvivesMsg(string line, string property, string expected) {
+        IcsDocument source = Parse("", Event("state@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" + line + "\n"));
+
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+
+        Assert.Equal(expected, Value(EmailPortableContentExport.ToCalendar(stored).Document, property));
+    }
+
+    [Theory]
+    [InlineData("PUBLISH")]
+    [InlineData(null)]
+    public void MailRecipientsOfAPublishedEventDoNotBecomeAttendees(string? method) {
+        byte[] eml = Encoding.ASCII.GetBytes(("From: Ann <ann@example.com>\nTo: List <list@example.com>\nContent-Type: text/calendar; charset=utf-8\n\n" +
+            Text("", Event("published@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"), method)).Replace("\n", "\r\n"));
+        EmailDocument stored = ThroughMsg(new EmailDocumentReader().ReadDocument(eml).Document);
+
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
+
+        Assert.Equal("IPM.Appointment", stored.MessageClass);
+        Assert.Equal("PUBLISH", exported.Calendars[0].GetFirstProperty("METHOD")!.Value);
+        Assert.Empty(Assert.Single(exported.GetComponents("VEVENT")).GetProperties("ATTENDEE"));
+    }
+
+    [Fact]
+    public void AppointmentWithAttendeesInACalendarStaysAnAppointmentThroughEml() {
+        IcsDocument source = Parse("", Event("own@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" +
+            "ORGANIZER:mailto:ann@example.com\nATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.com\n"), "PUBLISH");
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+
+        byte[] eml = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(stored, EmailFileFormat.Eml);
+        EmailDocument read = new EmailDocumentReader().ReadDocument(eml).Document;
+
+        Assert.Equal("IPM.Appointment", read.MessageClass);
+        Assert.Equal("bob@example.com", Assert.Single(read.Recipients).Address.Address);
+    }
+
+    [Fact]
+    public void AlarmThatDoesNothingIsNotAReminder() {
+        IcsDocument source = Parse("", Event("none@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" +
+            "BEGIN:VALARM\nACTION:NONE\nTRIGGER;VALUE=DATE-TIME:19760401T005545Z\nEND:VALARM\n"));
+
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents);
+
+        Assert.NotEqual(true, ThroughMsg(document).Appointment!.ReminderIsSet);
+    }
+
+    [Fact]
+    public void ReminderComesFromTheAlarmOutlookCanShowAndTheOthersAreReported() {
+        IcsDocument source = Parse("", Event("alarms@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" +
+            "BEGIN:VALARM\nACTION:EMAIL\nSUMMARY:Planning\nDESCRIPTION:Planning\nATTENDEE:mailto:bob@example.com\nTRIGGER:-P1D\nEND:VALARM\n" +
+            "BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Planning\nTRIGGER:-PT10M\nEND:VALARM\n"));
+
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents);
+
+        Assert.Equal(10, document.Appointment!.ReminderDeltaMinutes);
+        Assert.Contains("VALARM", BlockedMessage(document), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ImportCreatesOneItemPerSeriesAndReportsOtherComponents() {
+        IcsDocument source = Parse(Warsaw, Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=3\n") +
+            "BEGIN:VTODO\nUID:task@example.com\nDTSTAMP:20260901T080000Z\nSUMMARY:Order\nDUE:20261201T100000Z\nEND:VTODO\n" +
+            "BEGIN:VJOURNAL\nUID:note@example.com\nDTSTAMP:20260901T080000Z\nSUMMARY:Notes\nEND:VJOURNAL\n" +
+            "BEGIN:VEVENT\nUID:series@example.com\nDTSTAMP:20260901T080000Z\nSUMMARY:Planning\n" +
+            "RECURRENCE-ID;TZID=Europe/Warsaw:20261013T090000\nDTSTART;TZID=Europe/Warsaw:20261013T110000\n" +
+            "DTEND;TZID=Europe/Warsaw:20261013T120000\nEND:VEVENT\n" +
+            Event("single@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"));
+
+        EmailPortableContentImportResult result = EmailPortableContentImport.FromCalendar(source);
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pst");
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                EmailStoreFolderId folder = writer.AddFolder("Calendar");
+                foreach (EmailDocument document in result.Documents) writer.AddItem(folder, document);
+                writer.Complete();
+            }
+            using EmailStoreSession store = EmailStoreSession.Open(path);
+            EmailDocument[] stored = store.EnumerateItems().Select(item => store.ReadItem(item).Document).ToArray();
+
+            Assert.Equal(new[] { OutlookItemKind.Appointment, OutlookItemKind.Task, OutlookItemKind.Appointment },
+                result.Documents.Select(document => document.OutlookItemKind));
+            Assert.Equal("EMAIL_ICALENDAR_COMPONENT_NOT_IMPORTED", Assert.Single(result.Diagnostics).Code);
+            EmailDocument series = Assert.Single(stored, document => document.Appointment?.Recurrence != null);
+            Assert.Equal(Expand(source).Where(value => value.EndsWith("series@example.com", StringComparison.Ordinal)),
+                Expand(EmailPortableContentExport.ToCalendar(series).Document));
+        } finally {
+            File.Delete(path);
+        }
+        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentImport.FromCalendar(source, maxItems: 2));
+    }
+
+    private static string OutlookCorpus => Path.Combine(EmailTestRepository.FindRoot(), "Sources", "OfficeIMO.Email.Tests", "Corpora", "native-outlook-windows");
+
+    private static OutlookTimeZoneRule WarsawRule() => new OutlookTimeZoneRule {
+        EffectiveYear = 1601, Flags = 2, BiasMinutes = -60, DaylightBiasMinutes = -60,
+        StandardTransition = new OutlookTimeZoneTransition(0, 10, 0, 5, 3, 0),
+        DaylightTransition = new OutlookTimeZoneTransition(0, 3, 0, 5, 2, 0)
+    };
+
+    private static OutlookTimeZoneDefinition WarsawDefinition() {
+        var definition = new OutlookTimeZoneDefinition { KeyName = "Central European Standard Time" };
+        definition.Rules.Add(WarsawRule());
+        return definition;
+    }
+
+    private static EmailDocument Appointment(OutlookAppointment appointment) => new EmailDocument {
+        OutlookItemKind = OutlookItemKind.Appointment, MessageClass = "IPM.Appointment", Subject = "Planning", Appointment = appointment
+    };
+
+    private static EmailDocument ThroughMsg(EmailDocument document) =>
+        new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
+
+    private static string BlockedMessage(EmailDocument document) {
+        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(document, EmailFileFormat.OutlookMsg);
+        Assert.False(report.CanWrite);
+        return Assert.Single(report.Diagnostics, value => value.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE").Message;
+    }
+
+    private static string Event(string uid, string lines) =>
+        "BEGIN:VEVENT\nUID:" + uid + "\nDTSTAMP:20260901T080000Z\nSUMMARY:Planning\n" + lines + "END:VEVENT\n";
+
+    private static string Text(string timeZones, string components, string? method) => "BEGIN:VCALENDAR\nPRODID:-//Example//Calendar//EN\nVERSION:2.0\n" +
+        (method == null ? "" : "METHOD:" + method + "\n") + timeZones + components + "END:VCALENDAR\n";
+
+    private static IcsDocument Parse(string timeZones, string components, string? method = null) =>
+        IcsDocument.Parse(Text(timeZones, components, method).Replace("\n", "\r\n"));
+
+    private static string? Value(IcsDocument calendar, string property) =>
+        Assert.Single(calendar.GetComponents("VEVENT")).GetFirstProperty(property)?.Value;
+
+    private static string[] Expand(IcsDocument calendar) => calendar.ExpandOccurrences(
+            new DateTimeOffset(2006, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2036, 1, 1, 0, 0, 0, TimeSpan.Zero)).Occurrences
+        .Select(value => string.Concat(value.StartInstant.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture), " ",
+            value.EndInstant.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture), " ", value.Uid)).ToArray();
+}

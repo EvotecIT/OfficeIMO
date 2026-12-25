@@ -6191,7 +6191,13 @@ static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.FolderId(this Of
 static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
 static OfficeIMO.Email.Store.EmailStoreSelectionFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreSelection!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
+OfficeIMO.Email.EmailPortableContentImport
+OfficeIMO.Email.EmailPortableContentImportResult
+OfficeIMO.Email.EmailPortableContentImportResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.EmailPortableContentImportResult.Documents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDocument!>!
+OfficeIMO.Email.EmailPortableContentImportResult.Report.get -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Email.OutlookAppointment.Organizer.get -> OfficeIMO.Email.EmailAddress?
 OfficeIMO.Email.OutlookAppointment.Organizer.set -> void
+static OfficeIMO.Email.EmailPortableContentImport.FromCalendar(OfficeIMO.Email.IcsDocument! calendar, int maxItems = 1000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailPortableContentImportResult!
 static OfficeIMO.Email.OutlookAppointmentFluent.Organizer(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, OfficeIMO.Email.EmailAddress? value) -> OfficeIMO.Email.OutlookAppointment!
 static OfficeIMO.Email.OutlookAppointmentFluent.Organizer(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, System.Action<OfficeIMO.Email.EmailAddress!>! configure) -> OfficeIMO.Email.OutlookAppointment!
