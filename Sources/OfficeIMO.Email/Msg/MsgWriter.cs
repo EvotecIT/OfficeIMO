@@ -233,15 +233,15 @@ internal static partial class MsgWriter {
         EmailAddress? represented = IcsCalendarCodec.GetRepresentedSender(document);
         properties.Set(MapiKnownProperties.PidTag.SentRepresentingName, represented?.DisplayName);
         properties.Set(MapiKnownProperties.PidTag.SentRepresentingEmailAddress, represented?.Address);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingAddressType, represented?.AddressType ?? "SMTP");
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingAddressType, GetSenderAddressType(represented));
         properties.Set(MapiKnownProperties.PidTag.SentRepresentingSmtpAddress, represented?.Address);
         EmailAddress? sender = document.Sender ?? document.From;
         properties.Set(MapiKnownProperties.PidTag.SenderName, sender?.DisplayName);
         properties.Set(MapiKnownProperties.PidTag.SenderEmailAddress, sender?.Address);
-        properties.Set(MapiKnownProperties.PidTag.SenderAddressType, sender?.AddressType ?? "SMTP");
+        properties.Set(MapiKnownProperties.PidTag.SenderAddressType, GetSenderAddressType(sender));
         properties.Set(MapiKnownProperties.PidTag.SenderSmtpAddress, sender?.Address);
         properties.Set(MapiKnownProperties.PidTag.SenderEntryId,
-            sender == null ? null : MsgIdentity.CreateOneOffEntryId(sender));
+            sender == null ? null : MsgIdentity.CreateOneOffEntryId(new EmailAddress(sender.Address, sender.DisplayName) { AddressType = GetSenderAddressType(sender) }));
         SetReceivedAddress(properties, document.ReceivedBy, MapiKnownProperties.PidTag.ReceivedByName,
             MapiKnownProperties.PidTag.ReceivedByAddressType, MapiKnownProperties.PidTag.ReceivedByEmailAddress,
             MapiKnownProperties.PidTag.ReceivedByEntryId);
@@ -296,6 +296,9 @@ internal static partial class MsgWriter {
             return "en-US";
         }
     }
+
+    /// <summary>A sender whose SMTP address was found is written with it, and not as a name that only Exchange knows.</summary>
+    private static string GetSenderAddressType(EmailAddress? address) => EmailSmtpAddress.IsResolved(address) ? "SMTP" : address?.AddressType ?? "SMTP";
 
     private static void SetReceivedAddress(MsgPropertyBuilder properties, EmailAddress? address,
         MapiPropertyKey<string> displayNameKey, MapiPropertyKey<string> addressTypeKey,

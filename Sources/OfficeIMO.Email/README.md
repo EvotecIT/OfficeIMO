@@ -1043,7 +1043,14 @@ before you save them. Nothing is sent.
 - An update keeps the link to join an online meeting, also when you pass `text`: unless the text or location has it, the update
   adds the link that the calendar (for example `CONFERENCE`) or the properties of an Outlook item declare. Without one it
   recognizes the join links of Teams, Zoom, Google Meet and Webex in the old text. A `text` with another join link replaces
-  the old one.
+  the old one, also in the location, where the name of a room stays.
+- Outlook often knows the organizer of a meeting only by an Exchange name. Loading the item finds the SMTP address in its list
+  of people. The organizer isn't invited again.
+- A changed occurrence of a series keeps its own text in the calendar, in an update until you pass a new `text`. MSG updates
+  give every occurrence the text of the series.
+- Items that Outlook saves as MSG often have no meeting identifier, and attendees would take an update for a new meeting.
+  `EMAIL_COMPOSITION_MEETING_IDENTIFIER_MISSING` reports it. Set `OutlookAppointment.Uid` to the `UID` of the invitation, which
+  the ICS that Outlook saves also has.
 - Other links the calendar has outside of its description, such as `URL` and `ATTACH`, are added to the text as well. An
   `EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED` diagnostic names links that went with a replaced text, and calendar data that an
   appointment has no field for.

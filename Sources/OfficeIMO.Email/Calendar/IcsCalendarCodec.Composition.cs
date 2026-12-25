@@ -20,8 +20,7 @@ internal static partial class IcsCalendarCodec {
     internal static void CopyAttendees(EmailDocument source, EmailDocument target) {
         if (source.Mapi.GetNullableValue(ResponseRequested) is bool asksForReply) SetResponseRequest(target, asksForReply);
         foreach (EmailRecipient recipient in source.Recipients) {
-            int flags = recipient.Mapi.GetNullableValue(RecipientFlags) ?? 0;
-            if ((flags & DeletedRecipient) != 0) continue;
+            if (IsOrganizerOrDeleted(recipient)) continue;
             EmailRecipient copy = EmailDocument.CopyRecipient(recipient);
             // Somebody who had answered did not have to answer any more.
             if (copy.Mapi.Remove(RecipientTrackStatus) > 0) copy.Mapi.Remove(ResponseRequested);

@@ -58,8 +58,11 @@ internal static class MsgAddressProjection {
 
     private static string? Clean(string? value) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        return value!.Trim().Trim(Quotes);
+        return Unquote(value!);
     }
+
+    /// <summary>Outlook shows a name that is only known from a message in quotes, which are not part of it.</summary>
+    internal static string Unquote(string value) => value.Trim().Trim(Quotes);
 
     private static string? FirstNonEmpty(string? first, string? second) =>
         !string.IsNullOrEmpty(first) ? first : second;

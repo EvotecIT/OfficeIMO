@@ -51,7 +51,8 @@ internal static partial class IcsCalendarCodec {
         return Encoding.UTF8.GetBytes(output.ToString());
     }
 
-    internal static bool HasOpaqueAppointmentState(OutlookAppointment appointment) {
+    internal static bool HasOpaqueAppointmentState(EmailDocument document) {
+        OutlookAppointment appointment = document.Appointment!;
         if (appointment.Recurrence != null && !HasUsableTypedRecurrence(appointment.Recurrence)) return true;
         if (appointment.RecurrenceState != null && appointment.Recurrence == null) return true;
         // The start and end of a single timed appointment can be written in UTC, which is exact without its time zone.
@@ -70,16 +71,17 @@ internal static partial class IcsCalendarCodec {
             bool dateOnly = appointment.IsAllDay == true;
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
             return timeZone == null && timeZoneId != null && !dateOnly ||
-                !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly).Report.IsLossless;
+                !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly,
+                    exception => WritesOccurrence(document, timeZone, exception)).Report.IsLossless;
         }
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
             !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
     }
 
     private static OutlookRecurrenceIcsExportResult ExportRecurrence(OutlookRecurrence recurrence,
-        OutlookTimeZoneDefinition? timeZone, string? timeZoneId, bool dateOnly) =>
+        OutlookTimeZoneDefinition? timeZone, string? timeZoneId, bool dateOnly, Func<OutlookRecurrenceException, bool>? writesExtension = null) =>
         OutlookRecurrenceIcsConverter.Export(recurrence, new OutlookRecurrenceIcsExportOptions {
-            TimeZone = timeZone, TimeZoneId = timeZoneId, DateOnly = dateOnly
+            TimeZone = timeZone, TimeZoneId = timeZoneId, DateOnly = dateOnly, WritesExtension = writesExtension
         });
 
     internal static bool HasOpaqueTaskState(OutlookTask task) {
@@ -167,7 +169,7 @@ internal static partial class IcsCalendarCodec {
         WriteAlarm(output, appointment.ReminderIsSet, appointment.ReminderDeltaMinutes,
             appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document), HasSound(appointment.Reminder));
         AppendLine(output, "END:VEVENT");
-        WriteExceptionEvents(output, document, appointment, exceptions);
+        WriteExceptionEvents(output, document, appointment, exceptions, recurrence == null ? null : ResolveSeriesTimeZone(appointment, recurrence, out _));
     }
 
     /// <summary>DTSTART is an occurrence even when the rule skips its date, so it has to be the first one of the rule.</summary>
@@ -280,7 +282,7 @@ internal static partial class IcsCalendarCodec {
         isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
-        OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions) {
+        OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions, OutlookTimeZoneDefinition? timeZone) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
         foreach (OutlookRecurrenceIcsException exception in exceptions) {
@@ -292,7 +294,8 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "DTEND", exception.End);
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
-            AppendText(output, "DESCRIPTION", document.Body.Text);
+            OutlookRecurrenceException? changed = appointment.Recurrence!.Exceptions.FirstOrDefault(value => value.OriginalStart == exception.OriginalStart.Value);
+            AppendText(output, "DESCRIPTION", changed != null && TryGetDescription(document, timeZone, changed, out string? description) ? description : document.Body.Text);
             WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
             else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);

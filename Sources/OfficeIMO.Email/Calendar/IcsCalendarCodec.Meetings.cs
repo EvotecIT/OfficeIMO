@@ -137,7 +137,7 @@ internal static partial class IcsCalendarCodec {
         if (document.Appointment == null || document.From == null || headerFrom == null || IsResponse(GetMethod(document)) ||
             EmailSmtpAddress.Normalize(headerFrom) == null || string.IsNullOrWhiteSpace(document.From.Address)) return;
         // An Exchange server names its own people by a directory name. The header says who that is, unless a relay wrote it.
-        if (EmailSmtpAddress.Normalize(document.From) == null && (IsPlaceholder(document.From) || !IsRelayed(document, headerFrom))) return;
+        if ((EmailSmtpAddress.Normalize(document.From) == null || EmailSmtpAddress.HasNativeType(document.From)) && (IsPlaceholder(document.From) || !IsRelayed(document, headerFrom))) return;
         if (IsSameMailbox(document.From, headerFrom) && TryShareName(document.From, headerFrom)) return;
         document.Appointment.Organizer = document.From;
         document.From = headerFrom;
@@ -150,8 +150,40 @@ internal static partial class IcsCalendarCodec {
     /// Tells whether somebody outside the server sent the meeting of one of its people. Otherwise both names are its own, or they
     /// are of one person.
     /// </summary>
-    private static bool IsRelayed(EmailDocument document, EmailAddress headerFrom) => EmailSmtpAddress.Normalize(document.Sender) != null &&
+    private static bool IsRelayed(EmailDocument document, EmailAddress headerFrom) => EmailSmtpAddress.Normalize(document.Sender) != null && !EmailSmtpAddress.HasNativeType(document.Sender) &&
         !string.Equals(document.From!.DisplayName, headerFrom.DisplayName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Finds the SMTP address of a sender whom Outlook names only the way Exchange does, as in the calendar of the organizer.
+    /// The list of people has the same person with both names, and marks the organizer.
+    /// </summary>
+    internal static void ResolveSenders(EmailDocument document) {
+        EmailAddress? organizer = document.OutlookItemKind != OutlookItemKind.Appointment || IsResponse(GetMethod(document)) ? null
+            : document.Appointment?.Organizer ?? document.From;
+        if (IsUnresolved(organizer) && FindRow(organizer!.Address!) == null) {
+            EmailRecipient[] marked = document.Recipients.Where(recipient => (recipient.Mapi.GetNullableValue(RecipientFlags) & OrganizerRecipient) > 0).ToArray();
+            if (marked.Length == 1) Resolve(organizer.Address!, marked[0].Address);
+        }
+        foreach (EmailAddress? address in new[] { document.From, document.Sender, document.Appointment?.Organizer }) {
+            if (IsUnresolved(address) && FindRow(address!.Address!) is { } row) Resolve(address.Address!, row);
+        }
+
+        static bool IsUnresolved(EmailAddress? address) => EmailSmtpAddress.HasNativeType(address) && !string.IsNullOrWhiteSpace(address!.Address) &&
+            !IsPlaceholder(address) && EmailSmtpAddress.NormalizeValue(address.Address) == null;
+
+        EmailAddress? FindRow(string name) => document.Recipients.Select(recipient => recipient.Address).FirstOrDefault(address =>
+            string.Equals(address.RawValue, name, StringComparison.OrdinalIgnoreCase) && EmailSmtpAddress.NormalizeValue(address.Address) != null);
+
+        void Resolve(string name, EmailAddress known) {
+            if (EmailSmtpAddress.NormalizeValue(known.Address) is not { } mailbox) return;
+            foreach (EmailAddress? address in new[] { document.From, document.Sender, document.Appointment?.Organizer }) {
+                if (!IsUnresolved(address) || !string.Equals(address!.Address, name, StringComparison.OrdinalIgnoreCase)) continue;
+                address.RawValue = name;
+                address.Address = mailbox;
+                address.DisplayName ??= known.DisplayName;
+            }
+        }
+    }
 
     /// <summary>Outlook takes the organizer of a meeting from the represented sender, and the responder from it in a response.</summary>
     internal static EmailAddress? GetRepresentedSender(EmailDocument document) =>
@@ -226,7 +258,7 @@ internal static partial class IcsCalendarCodec {
         bool isRequest = document.OutlookItemKind != OutlookItemKind.Task && GetMethod(document) == "REQUEST";
         bool? asksForReply = document.Mapi.GetNullableValue(ResponseRequested);
         foreach (EmailRecipient recipient in document.Recipients.Where(IsCalendarRecipient)) {
-            if ((recipient.Mapi.GetNullableValue(RecipientFlags) & (OrganizerRecipient | DeletedRecipient)) is > 0) continue;
+            if (IsOrganizerOrDeleted(recipient)) continue;
             string? mailbox = GetPortableAttendeeMailbox(recipient.Address);
             if (mailbox == null) continue;
             bool isPlace = recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource;
@@ -259,7 +291,7 @@ internal static partial class IcsCalendarCodec {
     }
 
     /// <summary>Tells whether the item was read from an Outlook format. An item made in code can also have MAPI properties.</summary>
-    private static bool IsStoredItem(EmailDocument document) => document.Format == EmailFileFormat.Tnef ||
+    internal static bool IsStoredItem(EmailDocument document) => document.Format == EmailFileFormat.Tnef ||
         document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.MessageClass) != null;
 
     /// <summary>
@@ -405,6 +437,10 @@ internal static partial class IcsCalendarCodec {
                 recipient.Mapi.Set(RecipientTrackStatusTime, time);
         }
     }
+
+    /// <summary>Tells whether Outlook lists somebody who is not asked to come: the organizer, or a person who was removed.</summary>
+    internal static bool IsOrganizerOrDeleted(EmailRecipient recipient) =>
+        (recipient.Mapi.GetNullableValue(RecipientFlags) & (OrganizerRecipient | DeletedRecipient)) is > 0;
 
     private static bool IsCalendarRecipient(EmailRecipient recipient) =>
         recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Room or EmailRecipientKind.Resource;

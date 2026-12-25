@@ -98,12 +98,13 @@ public static partial class EmailComposer {
         meeting.Organizer = null;
         new OutlookReminder().CopyTo(meeting.Reminder);
         EmailDocument draft = CreateMeetingDraft(meeting, response, options);
-        SetMeetingIdentity(request, draft);
+        var diagnostics = new List<EmailDiagnostic>();
+        SetMeetingIdentity(request, draft, diagnostics);
+        IcsCalendarCodec.SeparateOccurrences(request, meeting, keepText: false);
         SetMeetingSubject(draft, prefix, request);
         draft.From = CopyAddress(attendee, address);
         draft.Body.Text = text;
         draft.MessageMetadata.Sensitivity = request.MessageMetadata.Sensitivity;
-        var diagnostics = new List<EmailDiagnostic>();
         EmailAddress? organizer = IcsCalendarCodec.GetOrganizer(request);
         if (Smtp(organizer) is string mailbox) draft.RecipientList.Add(new EmailRecipient(EmailRecipientKind.To, CopyAddress(organizer!, mailbox)));
         else diagnostics.Add(CreateOrganizerDiagnostic());
@@ -166,8 +167,14 @@ public static partial class EmailComposer {
     }
 
     /// <summary>Keeps the meeting, and the occurrence of it, that a message is about.</summary>
-    private static void SetMeetingIdentity(EmailDocument request, EmailDocument draft) {
-        if (draft.Appointment!.Uid == null) draft.Appointment.Uid = IcsCalendarCodec.GetUid(request);
+    private static void SetMeetingIdentity(EmailDocument request, EmailDocument draft, List<EmailDiagnostic> diagnostics) {
+        if (draft.Appointment!.Uid == null) {
+            draft.Appointment.Uid = IcsCalendarCodec.GetUid(request);
+            // Outlook leaves the identifier out of many items it saves as MSG, and the people invited have the one it uses.
+            if (IcsCalendarCodec.IsStoredItem(request)) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_MEETING_IDENTIFIER_MISSING",
+                "The item does not have the identifier of its meeting, so other calendars take the message for one about a new meeting. Set OutlookAppointment.Uid to the UID the invitation has.",
+                OfficeDiagnosticSeverity.Warning, "appointment/uid"));
+        }
         IcsCalendarCodec.CopyOccurrence(request, draft);
     }
 
@@ -181,8 +188,9 @@ public static partial class EmailComposer {
     /// <summary>Takes over what the organizer sends again with a later version of the same meeting.</summary>
     private static void CopyMeetingMessage(EmailDocument request, EmailDocument draft, string? text, EmailCompositionOptions? options,
         List<EmailDiagnostic> diagnostics, bool isUpdate) {
-        SetMeetingIdentity(request, draft);
+        SetMeetingIdentity(request, draft, diagnostics);
         OutlookAppointment meeting = draft.Appointment!;
+        IcsCalendarCodec.SeparateOccurrences(request, meeting, keepText: isUpdate && text == null);
         int sequence = Math.Max(0, meeting.Sequence ?? 0);
         meeting.Sequence = sequence == int.MaxValue ? sequence : sequence + 1;
         draft.From = EmailDocument.CopyAddress(request.From);

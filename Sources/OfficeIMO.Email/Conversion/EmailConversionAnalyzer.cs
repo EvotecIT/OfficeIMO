@@ -340,7 +340,7 @@ internal static class EmailConversionAnalyzer {
                     "EMAIL_ICALENDAR_START_REQUIRED",
                     "An appointment needs a start time before it can be represented as an iCalendar VEVENT.",
                     "appointment/start"));
-            } else if (document.Appointment != null && IcsCalendarCodec.HasOpaqueAppointmentState(document.Appointment) &&
+            } else if (document.Appointment != null && IcsCalendarCodec.HasOpaqueAppointmentState(document) &&
                 !HasUnchangedMimeSemanticSource(document)) {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_ICALENDAR_OPAQUE_RECURRENCE",
@@ -532,7 +532,9 @@ internal static class EmailConversionAnalyzer {
     }
 
     private static bool AttendeeDisplayMatches(string displayValue, EmailAddress address) {
-        if (string.Equals(displayValue, address.DisplayName, StringComparison.OrdinalIgnoreCase) ||
+        // Outlook puts some names in quotes here that the recipient has without them, or the other way round.
+        displayValue = MsgAddressProjection.Unquote(displayValue);
+        if (string.Equals(displayValue, MsgAddressProjection.Unquote(address.DisplayName ?? string.Empty), StringComparison.OrdinalIgnoreCase) ||
             string.Equals(displayValue, address.Address, StringComparison.OrdinalIgnoreCase)) return true;
         return !string.IsNullOrWhiteSpace(address.Address) &&
             displayValue.EndsWith(string.Concat("<", address.Address, ">"), StringComparison.OrdinalIgnoreCase);
@@ -541,7 +543,7 @@ internal static class EmailConversionAnalyzer {
     private static bool HasNonPortableCalendarRecipient(EmailDocument document) => document.Recipients.Any(recipient =>
         (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
          recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
-        IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
+        !IcsCalendarCodec.IsOrganizerOrDeleted(recipient) && IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
 
     /// <summary>A task owner without an address is written as a name.</summary>
     private static bool HasNonPortableTaskOwner(EmailDocument document) =>

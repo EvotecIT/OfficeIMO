@@ -434,6 +434,7 @@ internal static partial class IcsCalendarCodec {
                     if (IsBookkeepingParameter(parameter, value)) continue;
                     string factName = kind + ";" + parameter;
                     if (parameter == "CN") {
+                        value = MsgAddressProjection.Unquote(value);
                         // An address in place of a name is no name.
                         if (string.Equals(value, StripMailTo(property.Value), StringComparison.OrdinalIgnoreCase)) continue;
                         value = NormalizeText(value);

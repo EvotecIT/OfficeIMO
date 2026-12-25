@@ -82,6 +82,8 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     public OutlookAmbiguousTimePolicy AmbiguousTimePolicy { get; set; } = OutlookAmbiguousTimePolicy.EarlierUtc;
     /// <summary>Names the zone of local values when the caller resolved it from the item.</summary>
     internal string? TimeZoneId { get; set; }
+    /// <summary>Tells which changed occurrences the caller writes with everything their Outlook-only fields say.</summary>
+    internal Func<OutlookRecurrenceException, bool>? WritesExtension { get; set; }
 
     /// <summary>Creates a copy. <see cref="TimeZone"/> is source data and is shared, not copied.</summary>
     public OutlookRecurrenceIcsExportOptions Clone() => (OutlookRecurrenceIcsExportOptions)CloneCore();
@@ -89,7 +91,7 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new OutlookRecurrenceIcsExportOptions { TimeZone = TimeZone, DateOnly = DateOnly, AmbiguousTimePolicy = AmbiguousTimePolicy,
-            TimeZoneId = TimeZoneId };
+            TimeZoneId = TimeZoneId, WritesExtension = WritesExtension };
         CopyOutputOptionsTo(copy);
         return copy;
     }

@@ -52,6 +52,9 @@ internal static partial class IcsCalendarCodec {
             case "X-MICROSOFT-LOCATIONS":
                 string place = Unescape(GetValue(properties, "LOCATION")).Trim();
                 return value == "[]" || place.Length > 0 && Unescape(value).IndexOf(place, StringComparison.Ordinal) >= 0;
+            case "X-MS-OLK-SENDER":
+                // Outlook also writes it when the organizer sent the meeting.
+                return StripMailTo(value) is { } sender && string.Equals(sender, StripMailTo(GetValue(properties, "ORGANIZER")), StringComparison.OrdinalIgnoreCase);
             case "X-MICROSOFT-REQUESTEDATTENDANCEMODE":
                 return value == "DEFAULT";
             default:

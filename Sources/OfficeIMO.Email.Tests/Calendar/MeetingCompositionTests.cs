@@ -291,8 +291,46 @@ public sealed class MeetingCompositionTests {
         Assert.DoesNotContain(old, ToCalendar(result.Document).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
         // The text can also be changed in the draft.
         EmailDocument draft = EmailComposer.MeetingUpdate(request).Document;
-        draft.Body.Text = "Join https://us02web.zoom.us/j/456";
-        Assert.DoesNotContain(old, ToCalendar(draft).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+        EmailDocument saved = Through(draft, "msg");
+        draft.Body.Text = saved.Body.Text = "Join " + link;
+        foreach (EmailDocument changed in new[] { draft, saved, Through(saved, "msg") })
+            Assert.DoesNotContain(old, ToCalendar(changed).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("https://meet.example.com/agenda.pdf")]
+    [InlineData("https://meet.example.com/files/agenda")]
+    [InlineData("https://meet.example.com/")]
+    public void OtherLinkOfTheSameServerDoesNotReplaceTheOneToJoin(string link) {
+        const string join = "https://meet.example.com/room-1";
+        EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:" + join + "\n");
+
+        EmailDocument update = EmailComposer.MeetingUpdate(request, "See " + link).Document;
+
+        Assert.Equal("See " + link + "\n\n" + join, Text(update));
+        Assert.Contains(":" + join + "\r\n", ToCalendar(Through(update, "msg")).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("{0}", null)]
+    [InlineData("Room 5; {0}", "Room 5")]
+    [InlineData("{0} / Room 5", "Room 5")]
+    [InlineData("Room 5 ({0}), 2nd floor", "Room 5, 2nd floor")]
+    [InlineData("Room 5; {0}; Room 6", "Room 5; Room 6")]
+    [InlineData("Online: {0}, Room A-1", "Online, Room A-1")]
+    [InlineData("Room 5 {0} https://maps.example.com/5", "Room 5 https://maps.example.com/5")]
+    public void NewTextWithAnotherLinkToJoinTakesTheOldOneOutOfThePlace(string location, string? expected) {
+        const string link = "https://us02web.zoom.us/j/123";
+        EmailDocument request = Request("Agenda", new OutlookAppointment { Location = location.Replace("{0}", Teams) });
+
+        EmailCompositionResult result = EmailComposer.MeetingUpdate(request, "Join " + link);
+
+        Assert.Equal(expected, result.Document.Appointment!.Location);
+        Assert.EndsWith(": " + Teams + ".", Assert.Single(result.Diagnostics).Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Teams, ToCalendar(result.Document).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+        // A text that keeps the link, or has none, leaves the place alone.
+        Assert.Equal(request.Appointment!.Location, EmailComposer.MeetingUpdate(request, "New agenda").Document.Appointment!.Location);
+        Assert.Equal(request.Appointment.Location, EmailComposer.MeetingUpdate(request, "Join " + Teams + " or " + link).Document.Appointment!.Location);
     }
 
     [Theory]
