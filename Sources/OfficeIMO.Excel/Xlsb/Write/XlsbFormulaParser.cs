@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly List<(int Start, int End, int Depth)> _computedReferences = new();
         private int _position;
         private int _callDepth;
+        private bool _joinsUnions; // a comma joins references here instead of separating arguments
         private int _calls;
         private string? _reason;
 
@@ -79,17 +80,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Parses an expression outside a function argument, where a comma joins references into a union.</summary>
         private bool TryParseGroup() {
-            int start = _tokens.Count, calls = _calls;
-            if (!TryParseBinary(0)) return false;
-            bool union = false;
-            while (Current == ',') {
-                _position++;
-                if (!TryParseBinary(0)) return false;
-                _tokens.Add(Union);
-                union = true;
-            }
-            if (union) MarkComputedReference(start, calls);
-            return true;
+            bool outer = _joinsUnions;
+            _joinsUnions = true;
+            bool parsed = TryParseBinary(0);
+            _joinsUnions = outer;
+            return parsed;
         }
 
         // Levels from the loosest operators to the tightest. All of them are left-associative.
@@ -140,8 +135,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        /// <summary>Parses an operand, or references joined by ranges and intersections, and the white space behind it.</summary>
+        /// <summary>Parses an operand, or references joined by ranges, intersections and unions, and the white space behind it.</summary>
         private bool TryParseReferenceExpression() {
+            int start = _tokens.Count, calls = _calls;
+            if (!TryParseIntersection()) return false;
+            // A union binds tighter than any arithmetic operator: (A1,B1+1) adds to the union.
+            bool union = false;
+            while (_joinsUnions && Current == ',') {
+                _position++;
+                SkipWhitespace();
+                if (!TryParseIntersection()) return false;
+                _tokens.Add(Union);
+                union = true;
+            }
+            if (union) MarkComputedReference(start, calls);
+            return true;
+        }
+
+        private bool TryParseIntersection() {
             int start = _tokens.Count, calls = _calls;
             if (!TryParseRange()) return false;
             bool computed = _tokens.Count > start && _tokens[_tokens.Count - 1] == Range;
@@ -201,7 +212,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 case '#':
                     return TryParseError();
             }
-            if (ExcelFormulaSyntaxTree.TryReadFunctionName(_text, _position, out int length) && !IsIntersectedCell(length)) return TryParseCall(length);
+            if (ExcelFormulaSyntaxTree.TryReadFunctionName(_text, _position, out int length) && !IsIntersectedReference(length)) return TryParseCall(length);
             if (TryReadDeletedReference(out length)) {
                 _position += length;
                 AddError(0x17);
@@ -216,12 +227,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return TryAddName();
         }
 
-        /// <summary>Whether a name in front of a spaced parenthesis is a cell, as in A1 (A1:B2), and not a function, as in LOG10 (5).</summary>
-        private bool IsIntersectedCell(int length) =>
-            _text[_position + length] != '('
-            && ExcelA1.TryParseCellReferenceFast(_text.Substring(_position, length), out int row, out int column)
-            && row is > 0 and <= ExcelA1.MaxRows && column is > 0 and <= ExcelA1.MaxColumns
-            && !ExcelFormulaCapabilities.IsBuiltInFunction(_text.Substring(_position, length));
+        /// <summary>Whether a name in front of a spaced parenthesis is a cell or a defined name, as in A1 (A1:B2), and not a function, as in LOG10 (5).</summary>
+        private bool IsIntersectedReference(int length) {
+            if (_text[_position + length] == '(') return false;
+            string name = _text.Substring(_position, length);
+            if (ExcelFormulaCapabilities.IsBuiltInFunction(name)) return false;
+            return ExcelA1.TryParseCellReferenceFast(name, out int row, out int column) && row is > 0 and <= ExcelA1.MaxRows && column is > 0 and <= ExcelA1.MaxColumns
+                || _names.TryGetNameIndex(name, _sheetIndex, out _) || _tables != null && _tables.TryGet(name, out _);
+        }
 
         private bool TryReadString(out string value) {
             var builder = new StringBuilder();
@@ -392,9 +405,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 AddUInt32(_tokens, nameIndex.Value);
                 functionId = UserDefinedFunction;
             }
+            bool joinsUnions = _joinsUnions;
+            _joinsUnions = false;
             _callDepth++;
             bool parsed = TryParseArguments(out int count);
             _callDepth--;
+            _joinsUnions = joinsUnions;
             _calls++;
             if (!parsed) return false;
             if (!stored) {

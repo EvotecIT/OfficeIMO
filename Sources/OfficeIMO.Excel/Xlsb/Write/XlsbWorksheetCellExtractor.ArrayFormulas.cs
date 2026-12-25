@@ -39,7 +39,9 @@ internal static partial class XlsbWorksheetCellExtractor {
             var address = ExcelA1.ParseCellRef(anchor.Reference!);
             if (address.Row != top || address.Col != left || bottom > 1_048_576 || right > 16_384)
                 throw new NotSupportedException("The native XLSB array owner must be the top-left cell of a valid worksheet range.");
-            bool dynamic = XlsbWorkbookMarkup.ReadUInt32(anchor.Node, "cm") is uint metadataIndex && metadata?.DynamicArray(metadataIndex)?.Dynamic == true;
+            var arrayState = XlsbWorkbookMarkup.ReadUInt32(anchor.Node, "cm") is uint metadataIndex ? metadata?.DynamicArray(metadataIndex) : null;
+            bool dynamic = arrayState?.Dynamic == true;
+            if (dynamic && arrayState!.Value.Collapsed) throw new NotSupportedException("Native XLSB generation does not support a collapsed dynamic array.");
             if (dynamic && dynamicArrayIndex == 0U)
                 throw new NotSupportedException("The source XLSB workbook has no dynamic-array metadata, so a rewrite cannot add a dynamic array formula.");
             string text = anchor.Formula.InnerText; byte[] payload; string? reason;

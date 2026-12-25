@@ -22,10 +22,13 @@ public sealed class ExcelXlsbWorkbookContentTests {
     [InlineData("NETWORKDAYS(A1,A2)", "NETWORKDAYS(A1,A2)")]
     [InlineData("SUM(#REF!,A1)", "SUM(#REF!,A1)")]
     [InlineData("SUM(A1 (A1:B2))", "SUM(A1 (A1:B2))")]
+    [InlineData("SUM(Region (A1:B2))", "SUM(Region (A1:B2))")]
+    [InlineData("SUM((A1,A2+1),A3)", "SUM((A1,A2+1),A3)")]
     public void Formulas_keep_their_text_through_xlsb(string formula, string expected) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Value(row);
+        document.SetNamedRange("Region", "'Data'!$A$1:$A$3", save: false);
         sheet.Cell(1, 5).Formula(formula);
 
         using ExcelDocument reloaded = Load(ToXlsb(document));
@@ -364,9 +367,13 @@ public sealed class ExcelXlsbWorkbookContentTests {
             sheet.Range("B1:B3").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
             sheet.Range("C1:C3").Validation().CustomFormula("[Book2.xlsx]Sheet1!A1>0");
             sheet.Cell(1, 4).Formula("Rate*2");
+            sheet.SetDynamicArrayFormula("F1", "A1:A3*2");
             created.SetNamedRange("Kept", "'Data'!$A$1", save: false);
             xlsx = SdkPackageSnapshot.Edit(created, package => {
                 WorkbookPart workbook = package.WorkbookPart!;
+                Metadata metadata = workbook.CellMetadataPart!.Metadata!;
+                metadata.InnerXml = metadata.InnerXml.Replace("fCollapsed=\"0\"", "fCollapsed=\"1\"");
+                Assert.Contains("fCollapsed=\"1\"", metadata.InnerXml);
                 workbook.Workbook!.DefinedNames!.Append(new DefinedName("[1]Sheet1!$A$1") { Name = "Elsewhere" },
                     new DefinedName("'Data'!$A$1") { Name = "Rate" },
                     new DefinedName("[1]Sheet1!$A$1") { Name = "Rate", LocalSheetId = 0U });
@@ -385,6 +392,7 @@ public sealed class ExcelXlsbWorkbookContentTests {
         Assert.Contains(findings, finding => finding.Code == "xlsb-write-number-format");
         Assert.Contains(findings, finding => finding.Message.Contains("C1:C3"));
         Assert.Contains(findings, finding => finding.Message.Contains("Elsewhere"));
+        Assert.Contains(findings, finding => finding.Message.Contains("collapsed dynamic array"));
         // The sheet's own Rate was left out, so its formula must not pick up the workbook's Rate.
         Assert.Contains(findings, finding => finding.Message.Contains("Data!D1"));
         Assert.All(findings, finding => Assert.StartsWith("xlsb-", finding.Code, StringComparison.Ordinal));
