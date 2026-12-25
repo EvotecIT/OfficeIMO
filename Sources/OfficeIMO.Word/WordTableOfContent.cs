@@ -75,6 +75,11 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Whether this table also lists paragraphs of other styles or TC entry fields, which the headings don't hold.</summary>
+        internal bool ListsMoreThanHeadings => ContentNode is { IsNone: false } content && EnumerateFieldInstructions(content).Any(code =>
+            GetFieldType(code.Instruction) == WordFieldType.TOC && WordFieldInventory.ParseInstruction(code.Instruction) is var parsed
+            && (HasTocSwitch(parsed, "\\t") || HasTocSwitch(parsed, "\\f") || HasTocSwitch(parsed, "\\l")));
+
         /// <summary>
         /// Reads instructions from their simple field or complex field begin marker.
         /// A complex instruction can span several runs and is complete at its separator or end.

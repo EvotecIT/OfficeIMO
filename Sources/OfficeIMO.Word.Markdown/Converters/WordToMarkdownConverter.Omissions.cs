@@ -7,6 +7,15 @@ internal partial class WordToMarkdownConverter {
         options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
             message, OfficeConversionLossKind.Omission, location: location, format: "Word"));
 
+    // Page numbers mean nothing in Markdown, so a table that lists only headings loses nothing.
+    private static void ReportRebuiltTableOfContents(WordMarkdownExportOptions options, bool losesEntries) =>
+        options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
+            losesEntries
+                ? "The Word table of contents was written as a marker that Markdown fills from the headings; its entries that are not headings can be missing."
+                : "The Word table of contents was written as a marker that Markdown fills from the headings, without page numbers.",
+            losesEntries ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None,
+            losesEntries ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, "TableOfContents", "Word"));
+
     private static void ReportOmittedRunningContent(WordSection section, int index, WordMarkdownExportOptions options, CancellationToken token) {
         Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default), "Header/default"); Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.First), "Header/first"); Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even), "Header/even");
         Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default), "Footer/default"); Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.First), "Footer/first"); Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even), "Footer/even");

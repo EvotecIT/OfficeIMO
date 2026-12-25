@@ -16,29 +16,22 @@ internal sealed class WordGraphicText {
     /// <summary>The texts of a SmartArt diagram's nodes, in reading order.</summary>
     internal IReadOnlyList<string> Nodes { get; private set; } = Array.Empty<string>();
 
-    /// <summary>Whether the paragraph holds a chart or SmartArt diagram.</summary>
-    internal static bool IsIn(WordParagraph paragraph) => paragraph.Node().Descendants(WordXml.W, "drawing").Any(drawing =>
-        WordSmartArt.GraphicDataNode(drawing).Attribute("uri")
-            is "http://schemas.openxmlformats.org/drawingml/2006/chart" or OfficeOpenXmlChartExWriter.Namespace or WordSmartArt.DiagramGraphicDataUri);
+    /// <summary>Whether the paragraph shows a chart or SmartArt diagram of its own.</summary>
+    internal static bool IsIn(WordParagraph paragraph) => Drawings(paragraph.Node().Elements()).Any();
 
-    /// <summary>The charts, then the diagrams, of a paragraph itself, without those of its text boxes. A graphic whose
-    /// part is missing or damaged is listed without words.</summary>
+    /// <summary>The charts and diagrams a paragraph itself shows, in document order, without those of its text boxes. A
+    /// graphic whose part is missing or damaged is listed without words.</summary>
     internal static IReadOnlyList<WordGraphicText> Read(WordParagraph paragraph) {
-        OfficeXmlNode node = paragraph.Node();
         var graphics = new List<WordGraphicText>();
-        var charts = new List<WordChart>();
-        paragraph._document.CollectChartNodes(node.Elements(), charts, includeChartEx: true);
-        foreach (WordChart chart in charts) {
-            if (chart.DrawingElement.Ancestor(WordXml.W, "p") == node)
-                Add("chart", () => new WordGraphicText { Chart = OfficeOpenXmlChartWords.Read(chart.WordsRoot) });
-        }
-        foreach (OfficeXmlNode drawing in node.Descendants(WordXml.W, "drawing")) {
-            if (WordSmartArt.GraphicDataNode(drawing).Attribute("uri") == WordSmartArt.DiagramGraphicDataUri
-                && drawing.Ancestor(WordXml.W, "p") == node
-                && !drawing.Ancestors().Any(ancestor => ancestor.Is(WordXml.Mc, "Fallback") || ancestor.IsW("del") || ancestor.IsW("moveFrom")))
+        foreach (OfficeXmlNode drawing in Drawings(paragraph.Node().Elements())) {
+            if (GraphicUri(drawing) == WordSmartArt.DiagramGraphicDataUri)
                 Add("SmartArt", () => new WordGraphicText {
                     Kind = "SmartArt",
                     Nodes = OfficeOpenXmlChartWords.Distinct(new WordSmartArt(paragraph._document, paragraph, drawing).ReadShownTexts(), keepRepeated: true)
+                });
+            else
+                Add("chart", () => new WordGraphicText {
+                    Chart = OfficeOpenXmlChartWords.Read(new WordChart(paragraph._document, paragraph, drawing).WordsRoot)
                 });
         }
         return graphics;
@@ -51,6 +44,23 @@ internal sealed class WordGraphicText {
                                                 && exception is not OfficeLimitExceededException and not ObjectDisposedException) {
                 graphics.Add(new WordGraphicText { Kind = kind });
             }
+        }
+    }
+
+    private static string? GraphicUri(OfficeXmlNode drawing) => WordSmartArt.GraphicDataNode(drawing).Attribute("uri");
+
+    // Follows the branch Word shows of each compatibility block, and leaves out deleted content and nested paragraphs.
+    private static IEnumerable<OfficeXmlNode> Drawings(IEnumerable<OfficeXmlNode> content) {
+        foreach (OfficeXmlNode element in content) {
+            if (!WordXml.IsWordStoryMarkup(element) || element.IsW("del") || element.IsW("moveFrom") || element.IsW("p")) continue;
+            if (element.IsW("drawing")) {
+                if (GraphicUri(element) is "http://schemas.openxmlformats.org/drawingml/2006/chart" or OfficeOpenXmlChartExWriter.Namespace
+                    or WordSmartArt.DiagramGraphicDataUri) yield return element;
+                continue;
+            }
+            OfficeXmlNode parent = element.Is(WordXml.Mc, "AlternateContent") ? WordAlternateContentResolver.SelectChartBranch(element) : element;
+            if (parent.IsNone) continue;
+            foreach (OfficeXmlNode drawing in Drawings(parent.Elements())) yield return drawing;
         }
     }
 }

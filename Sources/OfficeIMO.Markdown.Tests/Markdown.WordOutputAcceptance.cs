@@ -67,16 +67,80 @@ public sealed class WordMarkdownOutputAcceptanceTests {
             .Select(d => d.Location).OrderBy(location => location, StringComparer.Ordinal));
     }
 
-    [Fact]
-    public void OmittedCommentsAndRebuiltTablesOfContentsAreReported() {
-        using var word = WordDocument.Create();
-        word.AddTableOfContents();
-        word.AddParagraph("Body").AddComment("Reviewer", "R", "Check this");
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADamagedChartPartIsReportedAndTheRestIsExported(bool textBeforeChart) {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Before");
+        source.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries("Orders", new double[] { 10 }) }));
+        source.AddParagraph("After");
+        using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
+            var main = package.MainDocumentPart!;
+            using (var part = main.ChartParts.Single().GetStream(FileMode.Create)) part.Write("<c:chartSpace"u8);
+            if (textBeforeChart) {
+                var run = main.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().Ancestors<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
+                run.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("Lead")));
+            }
+        });
 
         using var markdown = word.ToMarkdown(new WordMarkdownExportOptions(), out var report);
 
-        Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "Comments");
-        Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation && d.Location == "TableOfContents");
+        Assert.Contains("Before", markdown.ToMarkdown());
+        Assert.Contains("After", markdown.ToMarkdown());
+        Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "chart");
+        Assert.Contains("After", string.Concat(word.ExtractMarkdownChunks().Select(chunk => chunk.Markdown)));
+    }
+
+    [Fact]
+    public void SmartArtIsReadFromTheBranchWordShows() {
+        using var source = WordDocument.Create();
+        source.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Hidden");
+        source.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Shown");
+        using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
+            var drawings = package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToArray();
+            var choice = new DocumentFormat.OpenXml.AlternateContentChoice(drawings[0].CloneNode(true)) { Requires = "unknown" };
+            choice.AddNamespaceDeclaration("unknown", "urn:example:unknown");
+            drawings[0].Parent!.ReplaceChild(new DocumentFormat.OpenXml.AlternateContent(choice,
+                new DocumentFormat.OpenXml.AlternateContentFallback(drawings[1].CloneNode(true))), drawings[0]);
+            drawings[1].Ancestors<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().First().Remove();
+        });
+
+        using var markdown = word.ToMarkdown();
+
+        Assert.Contains("- Shown", markdown.ToMarkdown());
+        Assert.DoesNotContain("Hidden", markdown.ToMarkdown());
+    }
+
+    [Fact]
+    public void OmittedCommentsAreALossAndARebuiltTableOfContentsIsNot() {
+        using var word = WordDocument.Create();
+        word.AddTableOfContents();
+        WordParagraph body = word.AddParagraph("Body");
+        var options = new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+        using (word.ToMarkdown(options, out var report)) {
+            Assert.Equal(OfficeDiagnosticSeverity.Information, Assert.Single(report.Diagnostics, d => d.Location == "TableOfContents").Severity);
+        }
+        body.AddComment("Reviewer", "R", "Check this");
+        Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(options));
+    }
+
+    [Theory]
+    [InlineData(@" TOC \o ""1-3"" \h \z \u ", OfficeConversionLossKind.None)]
+    [InlineData(@" TOC \o ""1-3"" \t ""Appendix,1"" ", OfficeConversionLossKind.Approximation)]
+    [InlineData(@" TOC \f ", OfficeConversionLossKind.Approximation)]
+    public void ATableOfContentsIsALossOnlyWhenItListsMoreThanHeadings(string instruction, OfficeConversionLossKind loss) {
+        using var source = WordDocument.Create();
+        source.AddTableOfContents();
+        using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
+            foreach (var code in package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.FieldCode>()) code.Text = instruction;
+            foreach (var field in package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.SimpleField>()) field.Instruction = instruction;
+        });
+
+        using var markdown = word.ToMarkdown(new WordMarkdownExportOptions(), out var report);
+
+        Assert.Equal(loss, Assert.Single(report.Diagnostics, d => d.Location == "TableOfContents").LossKind);
     }
 
     [Fact]

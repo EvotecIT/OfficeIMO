@@ -422,9 +422,7 @@ namespace OfficeIMO.Word.Markdown {
 
                 if (element is WordTableOfContents tableOfContent) {
                     addRootBlock(BuildTableOfContentsMarkerBlock(tableOfContent));
-                    options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
-                        "The Word table of contents was written as a marker that Markdown fills from the headings; its page numbers and entries that are not headings were left out.",
-                        OfficeConversionLossKind.Approximation, location: "TableOfContents", format: "Word"));
+                    ReportRebuiltTableOfContents(options, tableOfContent.ListsMoreThanHeadings || tableOfContent.ListsOtherThanHeadings);
                     continue;
                 }
 
@@ -1334,7 +1332,8 @@ namespace OfficeIMO.Word.Markdown {
             var blocks = new List<IMarkdownBlock>();
             IReadOnlyList<WordGraphicText> graphics = Array.Empty<WordGraphicText>();
             if (WordGraphicText.IsIn(paragraph)) graphics = WordGraphicText.Read(paragraph);
-            if (!TryGetUnsupportedParagraphContentKind(paragraph, out var unsupportedParagraphKind) && graphics.Count == 0) {
+            string unsupportedParagraphKind = string.Empty;
+            if (graphics.Count == 0 && !TryGetUnsupportedParagraphContentKind(paragraph, out unsupportedParagraphKind)) {
                 return blocks;
             }
 
@@ -1343,7 +1342,8 @@ namespace OfficeIMO.Word.Markdown {
                 return blocks;
             }
 
-            if (TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
+            bool damagedChart = graphics.Any(graphic => graphic.Kind == "chart" && graphic.Chart == null);
+            if (!damagedChart && TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
                 blocks.Add(visualBlock);
                 return blocks;
             }
