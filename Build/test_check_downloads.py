@@ -35,7 +35,7 @@ class CheckDownloadTests(unittest.TestCase):
                     return
                 self.send_response(200 if response == "cut" else response)
                 if retry_after and response != 200:
-                    self.send_header("Retry-After", retry_after)
+                    self.send_header("Retry-After", retry_after())
                 body = BODY if response in (200, "cut") else b""
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -64,10 +64,10 @@ class CheckDownloadTests(unittest.TestCase):
                 self.assertEqual(BODY, self.target.read_bytes())
 
     def test_server_can_ask_for_a_longer_pause(self):
-        # A date is relative to now, so only its presence is checked: the default pause here is none.
-        for retry_after in ("2", formatdate(time.time() + 6, usegmt=True)):
-            with self.subTest(retry_after):
-                self.cache = self.root / hashlib.sha256(retry_after.encode()).hexdigest()
+        # The date is made when the server answers, and the default pause here is none.
+        for name, retry_after in (("seconds", lambda: "2"), ("date", lambda: formatdate(time.time() + 6, usegmt=True))):
+            with self.subTest(name):
+                self.cache = self.root / f"cache-{name}"
                 code, _, output = self.save(503, 200, retry_after=retry_after)
                 self.assertEqual(0, code)
                 self.assertRegex(output, r"Retrying in\s+[1-9]")
