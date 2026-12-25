@@ -731,6 +731,11 @@ internal static partial class HtmlPdfRenderedConverter {
             }
         }
 
+        internal void ConsumePathCommands(long count) {
+            if (count > _remainingPathCommands) throw PathLimitExceeded();
+            _remainingPathCommands -= (int)count;
+        }
+
         internal void ConsumePathCommand() {
             if (_remainingPathCommands <= 0) {
                 throw PathLimitExceeded();

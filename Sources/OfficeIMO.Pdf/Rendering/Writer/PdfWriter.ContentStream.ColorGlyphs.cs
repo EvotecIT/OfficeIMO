@@ -133,7 +133,7 @@ internal sealed partial class ContentStreamBuilder {
                 _deferredGlyphArt.Add(new DeferredGlyphArt(
                     ga * T._textA, ga * T._textB, gd * T._textC, gd * T._textD,
                     x * T._textA + y * T._textC + T._textE, x * T._textB + y * T._textD + T._textF,
-                    art, _paintFillColor, T._syntheticBold ? SyntheticBoldStrokeWidth(fontSize) / unit : 0D));
+                    art, _paintFillColor, T._syntheticBold ? SyntheticBoldStrokeWidth(fontSize) * SyntheticBoldScale / unit : 0D));
             }
             pen += glyph.AdvanceWidth1000 * fontSize / 1000D + T._textCharacterSpacing
                 + command.GetJustificationAdvance(index) / scale
@@ -149,7 +149,7 @@ internal sealed partial class ContentStreamBuilder {
         if (_deferredGlyphArt == null || _deferredGlyphArt.Count == 0) return;
         foreach (DeferredGlyphArt item in _deferredGlyphArt) {
             if (item.Art.Picture != null) {
-                if (item.Art.Picture(item.Fill) is not { } bitmap) continue;
+                if (item.Art.Picture(item.Fill) is not { } bitmap || bitmap.Drawing is { Elements.Count: 0 }) continue;
                 // The image's unit square through its glyph box and the full glyph matrix: rotation, skew and scale.
                 var unitSquare = new OfficeTransform(item.A * bitmap.Width, item.B * bitmap.Width, item.C * bitmap.Height, item.D * bitmap.Height,
                     item.A * bitmap.Left + item.C * bitmap.Bottom + item.E, item.B * bitmap.Left + item.D * bitmap.Bottom + item.F);

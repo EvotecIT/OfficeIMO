@@ -207,7 +207,14 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a gradient from red at its left edge to blue at x = 500.</summary>
-    internal static byte[] CreateColrV1Font(int scalar) {
+    internal static byte[] CreateColrV1Font(int scalar, bool withOs2 = false) {
+        byte[]? os2 = null;
+        if (withOs2) {
+            os2 = new byte[78];
+            WriteUInt16(os2, 4, 400);
+            WriteUInt16(os2, 74, 800);
+            WriteUInt16(os2, 76, 200);
+        }
         var table = new byte[117];
         WriteUInt16(table, 0, 1);
         WriteUInt32(table, 14, 34); // BaseGlyphList
@@ -241,7 +248,7 @@ internal static partial class ManagedTextShapingTestAssets {
             glyphCount: 4,
             distinctSecondGlyph: true,
             colr: table,
-            cpal: CreateCpalV1());
+            cpal: CreateCpalV1(), os2: os2);
     }
 
     private static void WritePaintGlyph(byte[] table, int offset, int childOffset, int glyphId) {

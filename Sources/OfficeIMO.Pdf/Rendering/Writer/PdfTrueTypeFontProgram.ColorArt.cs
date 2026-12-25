@@ -9,17 +9,20 @@ internal sealed partial class PdfTrueTypeFontProgram {
     // Shared by every document fork of this program: the Core reader of a large emoji font is parsed once.
     private readonly Lazy<ColorGlyphSource> _colorGlyphSource;
 
-    private static Lazy<ColorGlyphSource> CreateColorGlyphSource(byte[] data, IReadOnlyDictionary<int, int> cmap) =>
-        new(() => new ColorGlyphSource(data, cmap), LazyThreadSafetyMode.ExecutionAndPublication);
+    // The instance of a variable font is known by the array that the font wrote, not by a copy of it.
+    private static Lazy<ColorGlyphSource> CreateColorGlyphSource(byte[] source, byte[] data, IReadOnlyDictionary<int, int> cmap) {
+        OfficeTrueTypeFont.TryGetStaticFontSource(source, out OfficeTrueTypeFont? instance);
+        return new(() => new ColorGlyphSource(data, instance, cmap), LazyThreadSafetyMode.ExecutionAndPublication);
+    }
 
     // COLR layers, glyph pictures and unreadable color artwork come from the Core reader of the same font bytes,
     // or from the variable font that wrote them, which has the outlines.
     private sealed class ColorGlyphSource {
         private readonly Dictionary<(int Glyph, string? Palette), PdfColorGlyphArt?> _art = new();
 
-        internal ColorGlyphSource(byte[] data, IReadOnlyDictionary<int, int> cmap) {
-            if (OfficeTrueTypeFont.TryGetStaticFontSource(data, out OfficeTrueTypeFont? source)) {
-                if (source!.HasPaintedColorGlyphs || source.HasUnreadColorTable) Program = source;
+        internal ColorGlyphSource(byte[] data, OfficeTrueTypeFont? instance, IReadOnlyDictionary<int, int> cmap) {
+            if (instance != null) {
+                if (instance.HasPaintedColorGlyphs || instance.HasUnreadColorTable) Program = instance;
             } else if (HasAnyTable(data, "COLR", "CBDT", "sbix", "SVG ")) {
                 Program = OfficeTrueTypeFont.LoadOrNull(data);
             }

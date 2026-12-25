@@ -92,7 +92,6 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
 
         static OfficeRasterImage Rasterize(OfficeDrawing drawing, double scale) =>
             OfficeDrawingRasterRenderer.Render(drawing, scale, OfficeColor.White);
-        static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
     }
 
     [Theory]
@@ -173,14 +172,59 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         byte[] pdf = HtmlConversionDocument.Parse("<p style='margin:0;font:64px ColorLigature;color:rgba(0,0,0,.4)'>ffi</p>")
             .ConvertToPdfWithEvidence(options).ToBytes();
 
+        Assert.True(CountPixels(pdf, color => color.R == color.G && color.G == color.B && color.R is > 150 and < 156) > 500, "The plain letter is painted at 40% black.");
+    }
+
+    // Half-transparent artwork in half-transparent text is painted at a quarter.
+    [Fact]
+    public void TextOpacityAppliesToAFinishedGlyphPicture() {
+        const string document = "<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='#f00' fill-opacity='.5'/></svg>";
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false };
+        options.Fonts.Add("Picture", ManagedTextShapingTestAssets.CreateSvgColorFont('A', document));
+        byte[] pdf = HtmlConversionDocument.Parse("<p style='margin:0;font:64px Picture;color:rgba(0,0,0,.5)'>A</p>").ConvertToPdfWithEvidence(options).ToBytes();
+
+        Assert.True(CountPixels(pdf, color => color.R == 255 && color.G is > 185 and < 197 && color.B == color.G) > 500);
+        Assert.Equal("A", PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void VariableColorFontKeepsItsColors() {
+        byte[] data = ReadFont("RobotoFlex.ttf");
+        Assert.True(OfficeTrueTypeFont.LoadOrNull(data)!.TryGetGlyphMetrics('O', out int glyph, out _));
+        // One COLR v0 glyph with one layer in the first palette color, red.
+        byte[] colr = { 0, 0, 0, 1, 0, 0, 0, 14, 0, 0, 0, 20, 0, 1, (byte)(glyph >> 8), (byte)glyph, 0, 0, 0, 1, (byte)(glyph >> 8), (byte)glyph, 0, 0 };
+        byte[] cpal = { 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 14, 0, 0, 0, 0, 255, 255 };
+        var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal) { ["COLR"] = colr, ["CPAL"] = cpal };
+        for (int record = 12; record < 12 + (data[4] << 8 | data[5]) * 16; record += 16) {
+            int Read(int offset) => data[offset] << 24 | data[offset + 1] << 16 | data[offset + 2] << 8 | data[offset + 3];
+            tables[System.Text.Encoding.ASCII.GetString(data, record, 4)] = data.AsSpan(Read(record + 8), Read(record + 12)).ToArray();
+        }
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false };
+        options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 725F };
+        options.Fonts.Add("Variable", OfficeTrueTypeFont.WriteFontFile(tables));
+        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse("<p style='margin:0;font:64px Variable'>O</p>").ConvertToPdfWithEvidence(options);
+
+        Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
+        Assert.True(CountPixels(result.ToBytes(), color => color.R == 255 && color.G == 0 && color.B == 0) > 300);
+    }
+
+    [Fact]
+    public void OutlinedColorDrawingsCountTowardsTheOutlineLimit() {
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false, MaxOutlinedTextPathCommands = 6 };
+        options.Fonts.Add("Color", ManagedTextShapingTestAssets.ForbidEmbedding(ManagedTextShapingTestAssets.CreateColrV1Font('A', withOs2: true)));
+        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse("<p style=\"font:64px Color;font-feature-settings:'liga' 1\">A</p>").ConvertToPdfWithEvidence(options);
+
+        Assert.Contains(result.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontOutlineBudgetApproximated);
+    }
+
+    private static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
+
+    private static int CountPixels(byte[] pdf, Func<OfficeColor, bool> matches) {
         OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfCore.PdfDocument.Load(pdf).Render.Drawing(1), 2D, OfficeColor.White);
-        int gray = 0;
+        int count = 0;
         for (int y = 0; y < page.Height; y++)
-            for (int x = 0; x < page.Width; x++) {
-                OfficeColor color = page.GetPixel(x, y);
-                if (color.R == color.G && color.G == color.B && color.R is > 150 and < 156) gray++;
-            }
-        Assert.True(gray > 500, "The plain letter is painted at 40% black.");
+            for (int x = 0; x < page.Width; x++) if (matches(page.GetPixel(x, y))) count++;
+        return count;
     }
 
     private sealed class SwappingProvider(bool oneCluster) : IOfficeTextShapingProvider {

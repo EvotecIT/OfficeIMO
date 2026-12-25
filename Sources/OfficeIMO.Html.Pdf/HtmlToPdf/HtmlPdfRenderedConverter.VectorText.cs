@@ -351,6 +351,7 @@ internal static partial class HtmlPdfRenderedConverter {
             if (group.Bitmap != null) {
                 double width = group.BottomRight.X - group.TopLeft.X, height = group.BottomRight.Y - group.TopLeft.Y;
                 if (width > 0D && height > 0D && group.Bitmap.Drawing is OfficeDrawing picture) {
+                    webFonts.OutlineBudget.ConsumePathCommands(CountPathCommands(picture));
                     drawing.AddEffectDrawing(picture, OfficeTransform.Scale(width / picture.Width, height / picture.Height)
                         .Then(OfficeTransform.Translate(group.TopLeft.X + outlineOffsetX, group.TopLeft.Y + outlineOffsetY)));
                 } else if (width > 0D && height > 0D) {
@@ -416,6 +417,20 @@ internal static partial class HtmlPdfRenderedConverter {
 
         ReportOutlinedFontEvidence(conversionReport, visual, runs);
         return true;
+    }
+
+    private static long CountPathCommands(OfficeDrawing drawing) {
+        long count = 0;
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            count += element switch {
+                OfficeDrawingShape shape => Math.Max(1, shape.Shape.PathCommands.Count),
+                OfficeDrawingGroup group => CountPathCommands(group.InnerDrawing) + (group.ClipPath?.Commands.Count ?? 0),
+                OfficeDrawingEffectGroup effect => CountPathCommands(effect.InnerDrawing)
+                    + (effect.SoftMask == null ? 0 : CountPathCommands(effect.SoftMask.InnerDrawing)),
+                _ => 1
+            };
+        }
+        return count;
     }
 
     private static bool RequiresProviderOwnedLayout(OfficeFontFace face, string text) {

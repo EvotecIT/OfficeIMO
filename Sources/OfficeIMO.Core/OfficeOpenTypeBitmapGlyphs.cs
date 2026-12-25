@@ -16,6 +16,9 @@ internal sealed class OfficeBitmapGlyphImage {
         _png = png; Left = left; Bottom = bottom; Width = width; Height = height;
     }
 
+    /// <summary>The picture of a glyph whose artwork paints nothing, so its outline is not painted instead.</summary>
+    internal static OfficeBitmapGlyphImage CreateBlank() => new(new OfficeDrawing(1D, 1D), 0D, 0D, 1D, 1D);
+
     /// <summary>The vector drawing that fills the box, or null for a PNG strike.</summary>
     internal OfficeDrawing? Drawing { get; }
     /// <summary>The PNG image data. A drawing is rendered on first use, for painters that only place images.</summary>

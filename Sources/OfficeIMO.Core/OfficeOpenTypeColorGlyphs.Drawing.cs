@@ -8,6 +8,9 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
     // Large enough for a sharp picture where a painter has to rasterize the drawing at its own size.
     internal const double DrawingSize = 256D;
     private const double SweepSampleTurn = 1D / 72D;
+    // Path commands, counted once for every nested group that copies them. A mask paints its operand again, so a small
+    // graph of nested compositing paints could otherwise grow exponentially.
+    private const int MaximumDrawingWork = 4_000_000;
 
     /// <summary>Whether the drawing of a glyph changes with the text color.</summary>
     internal bool GraphUsesForeground(int glyphId) =>
@@ -21,7 +24,20 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
     // Adding the colors of both operands (plus) has no equivalent in a drawing.
     private static bool IsPaintedCompositeMode(int mode) => mode is >= 0 and <= 11 or >= 13 and <= 27;
 
-    /// <summary>Returns the drawing of a paint graph with its box in font units, or null when it has no extent.</summary>
+    /// <summary>Whether some palette mixes two translucent operands in a way that a drawing can only come close to.</summary>
+    private bool MixesTranslucentOperands(int glyphId) => _graphs.TryGetValue(glyphId, out PaintNode[]? nodes)
+        && Array.Exists(_palettes, palette => MixesTranslucentOperands(nodes, palette));
+
+    private static bool MixesTranslucentOperands(PaintNode[] nodes, OfficeColor[] palette) => Array.Exists(nodes, node => node.Source != null
+        && (node.Mode is >= 9 and <= 11 && !IsOpaque(node.Source, palette, OfficeColor.Black) && !IsOpaque(node.Backdrop!, palette, OfficeColor.Black)
+            || MixesTranslucentOperands(node.Source, palette) || MixesTranslucentOperands(node.Backdrop!, palette)));
+
+    private static bool IsOpaque(PaintNode[] nodes, OfficeColor[] palette, OfficeColor foreground) => Array.TrueForAll(nodes, node =>
+        node.Source != null ? IsOpaque(node.Source, palette, foreground) && IsOpaque(node.Backdrop!, palette, foreground)
+        : node.Fill is ColorStop fill ? fill.Resolve(palette, foreground).A == 255
+        : Array.TrueForAll(node.Gradient!.Stops, stop => stop.Color.Resolve(palette, foreground).A == 255));
+
+    /// <summary>Returns the drawing of a paint graph with its box in font units, or null when its extent is unknown.</summary>
     internal OfficeBitmapGlyphImage? CreateDrawing(int glyphId, string? palette, OfficeColor foreground, OfficeGlyphOutlineReader readOutline) {
         if (!_graphs.TryGetValue(glyphId, out PaintNode[]? nodes)) return null;
         var outlines = new Dictionary<PaintClip, List<List<OfficePoint>>>();
@@ -50,22 +66,38 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             }
         }
         Measure(nodes);
-        if (floods && TryGetClipBox(glyphId, out double boxLeft, out double boxBottom, out double boxRight, out double boxTop)) {
+        // The box of a variable font moves with its axes, which are not read here, so it only bounds paints without another limit.
+        bool clips = TryGetClipBox(glyphId, out double boxLeft, out double boxBottom, out double boxRight, out double boxTop, out bool varies)
+            && (floods || !varies);
+        if (floods && clips) {
             Include(boxLeft, boxBottom);
             Include(boxRight, boxTop);
         }
         // A square box keeps angles, so gradient vectors stay valid in its unit coordinates.
         double side = Math.Max(right - left, top - bottom);
-        if (!(side > 0D) || double.IsInfinity(side)) return null;
+        if (!(side > 0D) || double.IsInfinity(side)) return floods ? null : OfficeBitmapGlyphImage.CreateBlank();
         var painter = new GraphPainter(outlines, _palettes[ResolvePaletteIndex(palette)], foreground, left, bottom, side);
         var drawing = new OfficeDrawing(DrawingSize, DrawingSize);
         painter.Paint(nodes, drawing);
+        if (clips && (boxLeft > left || boxBottom > bottom || boxRight < (floods ? left + side : right) || boxTop < (floods ? bottom + side : top))) {
+            double scale = DrawingSize / side;
+            double x0 = Math.Max(0D, (boxLeft - left) * scale), x1 = Math.Min(DrawingSize, (boxRight - left) * scale);
+            double y0 = Math.Max(0D, (bottom + side - boxTop) * scale), y1 = Math.Min(DrawingSize, (bottom + side - boxBottom) * scale);
+            if (x1 <= x0 || y1 <= y0) return OfficeBitmapGlyphImage.CreateBlank();
+            var clipped = new OfficeDrawing(DrawingSize, DrawingSize);
+            clipped.AddClippedDrawing(drawing, 0D, 0D, OfficeClipPath.Path(DrawingSize, DrawingSize, new List<OfficePathCommand> {
+                OfficePathCommand.MoveTo(x0, y0), OfficePathCommand.LineTo(x1, y0), OfficePathCommand.LineTo(x1, y1), OfficePathCommand.LineTo(x0, y1),
+                OfficePathCommand.Close()
+            }, OfficeFillRule.NonZero));
+            drawing = clipped;
+        }
         // An empty drawing is still the artwork of the glyph: it paints nothing, not the base outline.
         return new OfficeBitmapGlyphImage(drawing, left, bottom, side, side);
     }
 
-    private bool TryGetClipBox(int glyphId, out double left, out double bottom, out double right, out double top) {
+    private bool TryGetClipBox(int glyphId, out double left, out double bottom, out double right, out double top, out bool varies) {
         left = bottom = right = top = 0D;
+        varies = false;
         try {
             if (_reader.ReadUInt32(_colr + 22) == 0) return false;
             int list = Relative32(_reader, _colr, _colr + 22, _colr, _colrEnd, 5);
@@ -77,6 +109,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
                 if (glyphId < _reader.ReadUInt16(record) || glyphId > _reader.ReadUInt16(record + 2)) continue;
                 int box = checked(list + (_reader.Data[record + 4] << 16 | _reader.Data[record + 5] << 8 | _reader.Data[record + 6]));
                 EnsureRange(box, 9, _colr, _colrEnd);
+                varies = _reader.Data[box] == 2;
                 left = _reader.ReadInt16(box + 1);
                 bottom = _reader.ReadInt16(box + 3);
                 right = _reader.ReadInt16(box + 5);
@@ -106,6 +139,15 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
 
         // While set, colors turn black and keep their alpha, which makes an inverted mask of the shapes.
         private bool _silhouette;
+        private int _depth = 1;
+        private long _work;
+
+        private void Charge(int commands) {
+            _work += (long)(commands + 16) * _depth;
+            if (_work > MaximumDrawingWork) throw new InvalidDataException("A COLR v1 glyph exceeds the managed drawing limit.");
+        }
+
+        private bool IsOpaque(PaintNode[] nodes) => OfficeOpenTypeColorGlyphs.IsOpaque(nodes, _palette, _foreground);
 
         private OfficeColor Resolve(ColorStop stop) {
             OfficeColor color = stop.Resolve(_palette, _foreground);
@@ -121,11 +163,14 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
 
         private OfficeDrawing PaintGroup(PaintNode[] nodes) {
             var group = new OfficeDrawing(DrawingSize, DrawingSize);
+            _depth++;
             Paint(nodes, group);
+            _depth--;
             return group;
         }
 
         private void PaintComposite(PaintNode node, OfficeDrawing target) {
+            Charge(0);
             OfficeDrawing source = PaintGroup(node.Source!), backdrop = PaintGroup(node.Backdrop!);
             // The backdrop of a compositing paint is only its own operand, so the pair is one isolated group.
             var group = new OfficeDrawing(DrawingSize, DrawingSize);
@@ -161,8 +206,11 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
                 case 6:
                     Add(backdrop, inside: source);
                     break;
+                // The result of an atop mode has the alpha of one operand. Painting one over the other keeps it while that
+                // operand is opaque; two parts that do not overlap keep it while the other one is.
                 case 9:
-                    Add(backdrop);
+                    if (IsOpaque(node.Backdrop!)) Add(backdrop);
+                    else AddOutside(backdrop, node.Source!);
                     Add(source, inside: backdrop);
                     break;
                 case 7:
@@ -172,7 +220,8 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
                     AddOutside(backdrop, node.Source!);
                     break;
                 case 10:
-                    AddOutside(source, node.Backdrop!);
+                    if (IsOpaque(node.Source!)) Add(source);
+                    else AddOutside(source, node.Backdrop!);
                     Add(backdrop, inside: source);
                     break;
                 case 11:
@@ -208,6 +257,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
 
         private void PaintFill(PaintNode node, OfficeDrawing target) {
             List<OfficePathCommand> outline = Outline(node.Clip);
+            Charge(outline.Count);
             if (outline.Count == 0 || node.Gradient != null && IsIllFormed(node.Gradient)) return;
             PaintClip? outer = node.Clip?.Outer;
             OfficeDrawing content = outer == null ? target : new OfficeDrawing(DrawingSize, DrawingSize);
@@ -215,6 +265,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             if (outer == null || content.Elements.Count == 0) return;
             for (; outer != null; outer = outer.Outer) {
                 List<OfficePathCommand> clip = Outline(outer);
+                Charge(clip.Count);
                 if (clip.Count == 0) return;
                 OfficeDrawing next = outer.Outer == null ? target : new OfficeDrawing(DrawingSize, DrawingSize);
                 next.AddClippedDrawing(content, 0D, 0D, OfficeClipPath.Path(DrawingSize, DrawingSize, clip, OfficeFillRule.NonZero));

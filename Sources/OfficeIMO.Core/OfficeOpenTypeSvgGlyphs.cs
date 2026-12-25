@@ -58,19 +58,23 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
     internal OfficeBitmapGlyphImage? CreateDrawing(int glyphId, OfficeColor foreground) {
         if (GetDocument(glyphId) is not GlyphDocument document || document.Isolate(glyphId) is not XElement content) return null;
         double unitsPerEm = _reader.UnitsPerEm;
-        string color = "#" + (foreground.R << 16 | foreground.G << 8 | foreground.B).ToString("x6", CultureInfo.InvariantCulture);
-        content.SetAttributeValue("transform", document.PlaceContent(unitsPerEm));
+        string color = "#" + ((uint)foreground.R << 24 | (uint)foreground.G << 16 | (uint)foreground.B << 8 | foreground.A).ToString("x8", CultureInfo.InvariantCulture);
+        // The content keeps a transform of its own.
+        content = new XElement(Svg + "g", new XAttribute("transform", document.PlaceContent(unitsPerEm)), content);
+        bool blank = false;
         OfficeDrawing? Read(double left, double top, double width, double height) {
             double scale = OfficeOpenTypeColorGlyphs.DrawingSize / Em;
             var root = new XElement(Svg + "svg", new XAttribute("viewBox", string.Join(" ", new[] { left, top, width, height }.Select(Number))),
                 new XAttribute("width", Number(width * scale)), new XAttribute("height", Number(height * scale)), new XAttribute("color", color), content);
             string source = root.ToString(SaveOptions.DisableFormatting);
             if (document.UsesForeground) source = source.Replace("context-fill", color).Replace("context-stroke", color);
-            return OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), out OfficeDrawing? drawing) && drawing!.Elements.Count > 0 ? drawing : null;
+            if (!OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), null, out OfficeDrawing? drawing, out int unsupported)) return null;
+            blank = unsupported == 0;
+            return drawing!.Elements.Count > 0 ? drawing : null;
         }
         // The table does not say how large a glyph is, so a small rendering finds the part that has ink.
         double x = -Margin, y = -Em - Margin, extentX = Extent, extentY = Extent;
-        if (Read(x, y, extentX, extentY) is not OfficeDrawing whole) return null;
+        if (Read(x, y, extentX, extentY) is not OfficeDrawing whole) return blank ? OfficeBitmapGlyphImage.CreateBlank() : null;
         double probe = InkProbePixels / whole.Width;
         OfficeRasterImage ink = OfficeDrawingRasterRenderer.Render(whole, probe, OfficeColor.Transparent);
         int firstX = ink.Width, firstY = ink.Height, lastX = -1, lastY = -1;
@@ -83,7 +87,7 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
                 lastY = Math.Max(lastY, row);
             }
         }
-        if (lastX < 0) return null;
+        if (lastX < 0) return blank ? OfficeBitmapGlyphImage.CreateBlank() : null;
         double pixel = Extent / ink.Width;
         x += (firstX - 1) * pixel;
         y += (firstY - 1) * pixel;

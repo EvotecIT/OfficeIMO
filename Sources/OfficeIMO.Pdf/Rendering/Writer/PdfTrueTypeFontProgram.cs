@@ -61,7 +61,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = new LazySubsetFontFingerprint(_data);
         SharedIdentity = new object();
-        _colorGlyphSource = CreateColorGlyphSource(_data, _cmap);
+        _colorGlyphSource = CreateColorGlyphSource(data, _data, _cmap);
     }
 
     private PdfTrueTypeFontProgram(PdfTrueTypeFontProgram source) {

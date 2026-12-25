@@ -171,8 +171,13 @@ public sealed class DrawingColorEmojiGlyphTests {
     [InlineData(5, "FF0000FF", "00000000")]
     [InlineData(7, "00000000", "FF0000FF")]
     [InlineData(23, "000000FF", "FF0000FF")]
-    public void CompositeColorGlyphCombinesItsLayers(byte mode, string overlap, string sourceOnly) {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1CompositeFont(0x1F600, mode))!;
+    [InlineData(9, "FF000080", "00000000", 1D, 0.5D)]
+    [InlineData(9, "80007FFF", "00000000", 0.5D)]
+    [InlineData(10, "7F0080FF", "FF0000FF", 1D, 0.5D)]
+    [InlineData(1, "FF0000FF", "00000000", 1D, 1D, 300)]
+    public void CompositeColorGlyphCombinesItsLayers(byte mode, string overlap, string sourceOnly, double sourceAlpha = 1D, double backdropAlpha = 1D, short clipWidth = 0) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(
+            ManagedTextShapingTestAssets.CreateColrV1CompositeFont(0x1F600, mode, sourceAlpha, backdropAlpha, clipWidth))!;
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int glyph, out _));
 
         Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
@@ -185,5 +190,39 @@ public sealed class DrawingColorEmojiGlyphTests {
 
         Assert.Equal((overlap, sourceOnly), (At(200D, 350D), At(500D, 350D)));
         Assert.False(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(glyph));
+    }
+
+    [Fact]
+    public void AtopModeWithTwoTranslucentLayersIsAnApproximation() {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1CompositeFont(0x1F600, 9, 0.5D, 0.5D))!;
+
+        Assert.True(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(1));
+    }
+
+    // Every level paints the next one twice, so 40 small paints would need 2^40 fills.
+    [Fact]
+    public void NestedCompositesBeyondTheDrawingLimitHaveNoPicture() {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateNestedColrV1CompositeFont(0x1F600, 40))!;
+
+        Assert.True(((IOfficeColorFontProgram)font).HasColorGlyph(1));
+        Assert.False(font.TryGetBitmapGlyph(1, out _));
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' transform='translate(0 -800)'><rect id='glyph1' width='800' height='800' fill='currentColor'/></svg>", "0000FF80")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='context-fill'/></svg>", "0000FF80")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='none'/></svg>", null)]
+    public void SvgGlyphKeepsItsTransformAndTheTextColorOrStaysBlank(string document, string? expected) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
+
+        Assert.True(font.TryGetBitmapGlyph(1, null, OfficeColor.FromRgba(0, 0, 255, 128), out OfficeBitmapGlyphImage? image));
+        if (expected == null) {
+            Assert.Empty(image!.Drawing!.Elements);
+            return;
+        }
+        Assert.InRange(image!.Bottom, -30D, 0D);
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image.Png)!;
+        OfficeColor color = picture.GetPixel(picture.Width / 2, picture.Height / 2);
+        Assert.Equal(expected, $"{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2}");
     }
 }

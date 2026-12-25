@@ -231,10 +231,10 @@ internal static partial class ManagedTextShapingTestAssets {
 
     /// <summary>
     /// A COLR v1 glyph that combines a red box, 600 units wide, with a blue one, 400 units wide, by a compositing mode.
-    /// Both start at the origin and are 700 units high.
+    /// Both start at the origin and are 700 units high. A clip box can end the glyph at a smaller width.
     /// </summary>
-    internal static byte[] CreateColrV1CompositeFont(int scalar, byte mode) {
-        var table = new byte[74];
+    internal static byte[] CreateColrV1CompositeFont(int scalar, byte mode, double redAlpha = 1D, double blueAlpha = 1D, short clipWidth = 0) {
+        var table = new byte[95];
         WriteUInt16(table, 0, 1);
         WriteUInt32(table, 14, 34); // BaseGlyphList
         WriteUInt32(table, 34, 1);
@@ -249,18 +249,51 @@ internal static partial class ManagedTextShapingTestAssets {
             WritePaintGlyph(table, paint, 6, 2 + layer);
             table[paint + 6] = 2; // PaintSolid
             WriteUInt16(table, paint + 7, (ushort)layer);
-            WriteUInt16(table, paint + 9, 0x4000);
+            WriteUInt16(table, paint + 9, (ushort)Math.Round(0x4000 * (layer == 0 ? redAlpha : blueAlpha)));
+        }
+        if (clipWidth > 0) {
+            WriteUInt32(table, 22, 74); // ClipList with one box for glyph 1
+            table[74] = 1;
+            WriteUInt32(table, 75, 1);
+            WriteUInt16(table, 79, 1);
+            WriteUInt16(table, 81, 1);
+            table[85] = 12;
+            table[86] = 1;
+            WriteInt16(table, 91, clipWidth);
+            WriteInt16(table, 93, 700);
         }
         return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 4, distinctSecondGlyph: true,
             colr: table, cpal: CreateCpalV1());
+    }
+
+    /// <summary>A COLR v1 glyph of nested exclusive-or paints: each level paints one box and the next level.</summary>
+    internal static byte[] CreateNestedColrV1CompositeFont(int scalar, int levels) {
+        int leaf = 44 + levels * 8;
+        var table = new byte[leaf + 11];
+        WriteUInt16(table, 0, 1);
+        WriteUInt32(table, 14, 34); // BaseGlyphList
+        WriteUInt32(table, 34, 1);
+        WriteUInt16(table, 38, 1);
+        WriteUInt32(table, 40, 10); // first PaintComposite at 44
+        for (int level = 0; level < levels; level++) {
+            int paint = 44 + level * 8;
+            table[paint] = 32;
+            WriteUInt16(table, paint + 2, (ushort)(leaf - paint));
+            table[paint + 4] = 11;
+            table[paint + 7] = 8;
+        }
+        WritePaintGlyph(table, leaf, 6, 2);
+        table[leaf + 6] = 2; // PaintSolid
+        WriteUInt16(table, leaf + 9, 0x4000);
+        return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 4, colr: table, cpal: CreateCpalV1());
     }
 
     /// <summary>
     /// A blank glyph whose only artwork is an SVG document, compressed as in real fonts: a red box, 800 units wide and
     /// high on the baseline, through a gradient that the document defines outside the glyph element.
     /// </summary>
-    internal static byte[] CreateSvgColorFont(int scalar) {
-        const string source = "<svg xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='fill'><stop stop-color='#f00'/><stop offset='1' stop-color='#e00000'/>"
+    internal static byte[] CreateSvgColorFont(int scalar, string? source = null) {
+        source ??= "<svg xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='fill'><stop stop-color='#f00'/><stop offset='1' stop-color='#e00000'/>"
             + "</linearGradient></defs><g id='glyph1'><rect y='-800' width='800' height='800' fill='url(#fill)'/></g></svg>";
         byte[] text = System.Text.Encoding.UTF8.GetBytes(source);
         using var output = new MemoryStream();
