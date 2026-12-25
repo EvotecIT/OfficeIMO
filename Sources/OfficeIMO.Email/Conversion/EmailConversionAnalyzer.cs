@@ -116,6 +116,25 @@ internal static class EmailConversionAnalyzer {
                     : message + ".",
                 "semantic-content");
         }
+        CalendarAdjustments textFromMessage = document.CalendarAdjustments & (CalendarAdjustments.Summary | CalendarAdjustments.Description);
+        if (textFromMessage != CalendarAdjustments.None) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_TEXT_FROM_MESSAGE",
+                string.Concat("Outlook keeps one subject and one text for the message and its calendar entry. A calendar made from the item takes ",
+                    textFromMessage == CalendarAdjustments.Summary ? "SUMMARY" :
+                    textFromMessage == CalendarAdjustments.Description ? "DESCRIPTION" : "SUMMARY and DESCRIPTION",
+                    " from the message."), OfficeDiagnosticSeverity.Information, "semantic-content");
+        }
+        if ((document.CalendarAdjustments & CalendarAdjustments.TaskTime) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_TASK_TIME_BECOMES_DATE",
+                "Outlook writes the date of a task as midnight UTC. DTSTART and DUE at that time become dates in a calendar made from the item.",
+                OfficeDiagnosticSeverity.Warning, "task/due");
+        }
+        if (IcsCalendarCodec.HasSeparateOrganizer(document)) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER",
+                string.Concat("The message is from ", document.From, ", but its calendar entry names ", document.Appointment!.Organizer,
+                    " as organizer. Both are kept, and Outlook shows the first on behalf of the second."),
+                OfficeDiagnosticSeverity.Warning, "appointment/organizer");
+        }
         if (document.Appointment?.Recurrence is OutlookRecurrence recurrence &&
             OutlookRecurrenceBinary.FindUnrepresentableExceptions(recurrence) is { Count: > 0 } exceptions) {
             yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_RECURRENCE_EXCEPTION_NOT_REPRESENTED",

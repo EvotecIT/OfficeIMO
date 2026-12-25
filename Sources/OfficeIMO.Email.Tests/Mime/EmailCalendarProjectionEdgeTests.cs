@@ -132,14 +132,10 @@ public sealed class EmailCalendarProjectionEdgeTests {
             diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
     }
 
-    [Theory]
-    [InlineData("DTSTART")]
-    [InlineData("DUE")]
-    [InlineData("COMPLETED")]
-    public void BlocksDateOnlyTaskDatesBeforeStoreConversion(string property) {
+    [Fact]
+    public void BlocksDateOnlyTaskCompletionBeforeStoreConversion() {
         byte[] eml = Calendar(
-            "BEGIN:VTODO\r\nUID:date-only@example.com\r\n" + property +
-            ";VALUE=DATE:20260715\r\nEND:VTODO\r\n");
+            "BEGIN:VTODO\r\nUID:date-only@example.com\r\nCOMPLETED;VALUE=DATE:20260715\r\nEND:VTODO\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
@@ -333,7 +329,7 @@ public sealed class EmailCalendarProjectionEdgeTests {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Content-Type: text/calendar; method=" + method + "; charset=utf-8\r\n\r\n" +
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:method@example.com\r\n" +
-            "DTSTART:20260801T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+            "DTSTART:20260801T100000Z\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:ann@example.com\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(

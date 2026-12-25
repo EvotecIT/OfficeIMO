@@ -55,6 +55,7 @@ internal static class MsgProjection {
             MapiKnownProperties.PidTag.ReceivedRepresentingEmailAddress,
             MapiKnownProperties.PidTag.ReceivedRepresentingAddressType);
 
+        EmailAddress? headerFrom = null;
         string? transportHeaders = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.TransportMessageHeaders);
         if (!string.IsNullOrWhiteSpace(transportHeaders)) {
             byte[] bytes = Encoding.UTF8.GetBytes(string.Concat(transportHeaders, "\r\n\r\n"));
@@ -63,9 +64,10 @@ internal static class MsgProjection {
                 string.Concat(location, "/transport-headers"));
             foreach (EmailHeader header in parsedHeaders) document.HeaderList.Add(header);
             MimeMessageMetadataProjection.ApplyReceiptDestinations(document, parsedHeaders);
-            document.From = document.From ?? MimeAddressParser.ParseFirst(
+            headerFrom = MimeAddressParser.ParseFirst(
                 MimeHeaderParser.GetRawValue(parsedHeaders, "From"), state.Diagnostics,
                 string.Concat(location, "/transport-headers/From"));
+            document.From = document.From ?? headerFrom;
             document.Sender = document.Sender ?? MimeAddressParser.ParseFirst(
                 MimeHeaderParser.GetRawValue(parsedHeaders, "Sender"), state.Diagnostics,
                 string.Concat(location, "/transport-headers/Sender"));
@@ -77,6 +79,7 @@ internal static class MsgProjection {
 
         ApplyReplyTo(document, mapi);
         ApplyTyped(document);
+        IcsCalendarCodec.SeparateSenderFromOrganizer(document, headerFrom);
     }
 
     private static void AddPropertyValues(EmailDocument document, IList<MapiProperty> properties) {

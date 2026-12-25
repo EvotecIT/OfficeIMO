@@ -146,6 +146,8 @@ public sealed partial class EmailDocument {
     /// <summary>Names what the calendar holds and the Outlook model does not.</summary>
     internal List<string>? MimeSemanticProjectionLosses { get; set; }
 
+    internal CalendarAdjustments CalendarAdjustments { get; set; }
+
     private CalendarItemIdentity? _calendarIdentity;
     internal CalendarItemIdentity CalendarIdentity => LazyInitializer.EnsureInitialized(ref _calendarIdentity, static () => new CalendarItemIdentity())!;
 

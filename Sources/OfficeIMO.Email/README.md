@@ -627,15 +627,20 @@ imported.Value[0].Save("meeting.msg");
 - The `UID` is kept in the meeting identifiers Outlook uses, so a request, its updates, its cancellation and the
   responses stay together in both directions.
 - `OutlookAppointment.Organizer` names the organizer when somebody else sent the message, such as a calendar service or
-  the attendee who responds.
+  the attendee who responds. Neither replaces the other, and `EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER` names both.
+  Outlook shows the sender "on behalf of" the organizer, whether or not the organizer knows about it.
+- Outlook takes the recipients of a meeting message as its attendees. A recipient the calendar doesn't list as `ATTENDEE`
+  blocks the conversion under the default policy.
 - Time zone rules from Google, Exchange, Outlook, Zimbra and Apple calendars are read. Without a `VTIMEZONE`, the zone is
   looked up on the system; one that is still unknown is reported.
-- All-day items use the date in their own time zone.
+- All-day items use the date in their own time zone. A task with `VALUE=DATE` keeps its dates.
 - Outlook keeps every changed occurrence between its neighbours, one a day. An occurrence that doesn't fit, `RDATE`, and
   rules Outlook has no pattern for block the conversion under the default policy. With `OfficeLossPolicy.Report` that
   occurrence is left out, and the diagnostic names it.
 - An Outlook item has one reminder. It is taken from the first alarm that shows or plays something, and the others are
   reported.
+- An Outlook item has one subject and one text. Without a `SUMMARY` or `DESCRIPTION`, a calendar made from the item takes
+  those of the message, and `EMAIL_CALENDAR_TEXT_FROM_MESSAGE` says so.
 - `EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE` names the properties an Outlook item can't hold.
 
 ### Calendar occurrences

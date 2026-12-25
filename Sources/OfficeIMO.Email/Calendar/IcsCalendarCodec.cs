@@ -189,8 +189,9 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "DUE", OutlookRecurrenceIcsConverter.ToTemporal(first.Add(recurrence.Duration),
                 recurrence.TimeZoneId, dateOnly: false));
         } else {
-            if (task.Start.HasValue) AppendLine(output, string.Concat("DTSTART:", FormatUtc(task.Start.Value)));
-            if (task.Due.HasValue) AppendLine(output, string.Concat("DUE:", FormatUtc(task.Due.Value)));
+            bool isDate = HasOnlyDates(task);
+            if (task.Start.HasValue) AppendTemporal(output, "DTSTART", ToTaskTime(task.Start.Value, isDate));
+            if (task.Due.HasValue) AppendTemporal(output, "DUE", ToTaskTime(task.Due.Value, isDate));
         }
         if (recurrenceExport?.Rule != null) {
             AppendLine(output, string.Concat("RRULE:", recurrenceExport.Rule.ToString()));
@@ -240,6 +241,9 @@ internal static partial class IcsCalendarCodec {
             task.ReminderSignalTime ?? task.ReminderTime, document.Subject);
         AppendLine(output, "END:VTODO");
     }
+
+    private static IcsTemporalValue ToTaskTime(DateTimeOffset value, bool isDate) =>
+        isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
         OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions) {

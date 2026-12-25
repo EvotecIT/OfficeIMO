@@ -14,12 +14,13 @@ internal static partial class IcsCalendarCodec {
     /// <summary>Records about the calendar entry itself. Outlook writes its own.</summary>
     private static readonly HashSet<string> BookkeepingProperties = new HashSet<string>(StringComparer.Ordinal) {
         "CREATED", "DTSTAMP", "LAST-MODIFIED",
-        "X-LIC-ERROR", "X-MICROSOFT-CDO-ALLDAYEVENT", "X-MICROSOFT-CDO-APPT-SEQUENCE", "X-MICROSOFT-CDO-INSTTYPE",
-        "X-MICROSOFT-CDO-OWNERAPPTID", "X-MICROSOFT-ISRESPONSEREQUESTED", "X-MICROSOFT-LOCATIONS", "X-MICROSOFT-REQUESTEDATTENDANCEMODE",
-        "X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL", "X-MICROSOFT-SKYPETEAMSPROPERTIES"
+        "X-LIC-ERROR", "X-MICROSOFT-CDO-APPT-SEQUENCE", "X-MICROSOFT-CDO-INSTTYPE", "X-MICROSOFT-CDO-OWNERAPPTID",
+        "X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL", "X-MICROSOFT-SKYPETEAMSPROPERTIES",
+        "X-MS-OLK-ALLOWEXTERNCHECK", "X-MS-OLK-APPTLASTSEQUENCE", "X-MS-OLK-APPTSEQTIME", "X-MS-OLK-AUTOFILLLOCATION",
+        "X-MS-OLK-AUTOSTARTCHECK", "X-MS-OLK-CONFCHECK", "X-MS-OLK-CONFTYPE", "X-MS-OLK-FORCEINSPECTOROPEN"
     };
 
-    private static readonly string[] BookkeepingPrefixes = { "X-MOZ-", "X-MS-OLK-", "X-ZIMBRA-" };
+    private static readonly string[] BookkeepingPrefixes = { "X-MOZ-", "X-ZIMBRA-" };
 
     private static readonly HashSet<string> RepeatableProjectedCalendarProperties = new HashSet<string>(StringComparer.Ordinal) {
         "ATTENDEE", "CATEGORIES", "CONTACT", "EXDATE", "RRULE", "X-OFFICEIMO-COMPANY"
@@ -28,7 +29,7 @@ internal static partial class IcsCalendarCodec {
     private static readonly HashSet<string> ProjectedCalendarExtensions = new HashSet<string>(StringComparer.Ordinal) {
         "X-MICROSOFT-CDO-ATTENDEE-CRITICAL-CHANGE", "X-MICROSOFT-CDO-BUSYSTATUS", "X-MICROSOFT-CDO-IMPORTANCE",
         "X-MICROSOFT-CDO-INTENDEDSTATUS", "X-MICROSOFT-CDO-OWNER-CRITICAL-CHANGE", "X-MICROSOFT-CDO-REPLYTIME",
-        "X-MICROSOFT-DISALLOW-COUNTER",
+        "X-MICROSOFT-DISALLOW-COUNTER", "X-MICROSOFT-ISRESPONSEREQUESTED",
         "X-OFFICEIMO-ACCEPTANCE-STATE", "X-OFFICEIMO-ACTUAL-EFFORT", "X-OFFICEIMO-ASSIGNER",
         "X-OFFICEIMO-BILLING-INFORMATION", "X-OFFICEIMO-CLIENT-INTENT", "X-OFFICEIMO-COMMON-END",
         "X-OFFICEIMO-COMMON-START", "X-OFFICEIMO-COMPANY", "X-OFFICEIMO-ESTIMATED-EFFORT",
@@ -68,6 +69,8 @@ internal static partial class IcsCalendarCodec {
             if (group.Skip(1).Any()) Lose(document, "another " + group.Key);
         }
         if (HasDuplicateAttendeeAddresses(properties)) Lose(document, "another ATTENDEE with the same address");
+        if (IsResponse(method)) ReportResponseLosses(properties, document);
+        else ReportRecipientLosses(properties, method, document);
         foreach (ContentLineComponent component in item.Component.Components) {
             if (!string.Equals(component.Name, "VALARM", StringComparison.OrdinalIgnoreCase)) Lose(document, component.Name.ToUpperInvariant());
         }
@@ -82,6 +85,33 @@ internal static partial class IcsCalendarCodec {
         ReportOccurrenceLosses(item, document);
     }
 
+    /// <summary>An Outlook response is the answer of its sender, and always one of three.</summary>
+    private static void ReportResponseLosses(IReadOnlyList<IcsProperty> properties, EmailDocument document) {
+        IcsProperty[] attendees = properties.Where(property => property.Name == "ATTENDEE").ToArray();
+        if (attendees.Length == 0) Lose(document, "a response without ATTENDEE");
+        else if (attendees.Length > 1) Lose(document, "another ATTENDEE");
+        else if (!attendees[0].Parameters.TryGetValue("PARTSTAT", out string? status) || !ParseParticipation(status).HasValue)
+            Lose(document, "a response without an answer in PARTSTAT");
+        if (GetProperty(properties, "ORGANIZER")?.Parameters.ContainsKey("SENT-BY") == true) Lose(document, "ORGANIZER;SENT-BY");
+    }
+
+    /// <summary>Outlook takes the recipients of a meeting as its attendees, so others cannot stay apart from them.</summary>
+    private static void ReportRecipientLosses(IReadOnlyList<IcsProperty> properties, string method, EmailDocument document) {
+        EmailAddress[] attendees = properties.Where(property => property.Name == "ATTENDEE").Select(ToAddress)
+            .Where(address => address != null).Select(address => address!).ToArray();
+        if (attendees.Length == 0 && method != "REQUEST" && method != "CANCEL") return;
+        EmailAddress? organizer = ToAddress(GetProperty(properties, "ORGANIZER"));
+        foreach (EmailRecipient recipient in document.Recipients) {
+            bool isAttendee = attendees.Any(attendee => IsSameMailbox(attendee, recipient.Address));
+            if (recipient.Kind == EmailRecipientKind.Bcc) {
+                if (isAttendee) Lose(document, "an ATTENDEE who is a Bcc recipient");
+            } else if (IsCalendarRecipient(recipient) && !isAttendee) {
+                if (IsSameMailbox(organizer, recipient.Address)) recipient.Mapi.Set(RecipientFlags, SendableRecipient | OrganizerRecipient);
+                else Lose(document, "a recipient who is not an ATTENDEE");
+            }
+        }
+    }
+
     private static bool IsProjected(string name, bool isEvent) =>
         (isEvent ? ProjectedEventProperties : ProjectedTaskProperties).Contains(name) || ProjectedCalendarExtensions.Contains(name);
 
@@ -93,6 +123,7 @@ internal static partial class IcsCalendarCodec {
         if (IsBookkeeping(name)) return;
         if (name == "X-ALT-DESC" && item.Properties.Any(other => other.Name == "DESCRIPTION")) return; // The same text as HTML.
         if (name == "SEQUENCE" && !item.IsEvent && property.Value.Trim() == "0") return;
+        if (IsRepeatedElsewhere(property, item)) return;
         if (!IsProjected(name, item.IsEvent)) {
             if (!IsRepeatedInText(property, item)) Lose(document, name);
             return;
@@ -108,10 +139,22 @@ internal static partial class IcsCalendarCodec {
             case "CLASS":
                 if (!ParseCalendarSensitivity(property.Value).HasValue) Lose(document, name);
                 break;
-            case "DTSTART":
-            case "DUE":
+            case "STATUS":
+                if (item.IsEvent ? property.Value.Trim().ToUpperInvariant() is not ("CONFIRMED" or "TENTATIVE" or "CANCELLED")
+                        : !ParseTaskStatus(property.Value.Trim()).HasValue) Lose(document, name);
+                break;
+            case "PRIORITY":
+                // Outlook has three levels, written as 1, 5 and 9. 0 says that there is none.
+                if (property.Value.Trim() is not ("0" or "1" or "5" or "9") || property.Value.Trim() != "0" &&
+                    ParseImportance(item.Properties) != ParseImportance(new[] { property })) Lose(document, name);
+                break;
+            case "TRANSP":
+                int? transparency = ParseTransparency(property.Value.Trim());
+                int? busyStatus = ReadBusyStatus(item.Properties);
+                if (!transparency.HasValue || busyStatus != WorkingElsewhereBusyStatus && transparency == 0 != (busyStatus == 0)) Lose(document, name);
+                break;
             case "COMPLETED":
-                if (!item.IsEvent && IsDateOnly(property)) Lose(document, name + ";VALUE=DATE");
+                if (IsDateOnly(property)) Lose(document, name + ";VALUE=DATE");
                 break;
         }
         ReportParameterLosses(property, document, IsCalendarDateProperty(name) ? new[] { "TZID", "VALUE", "RANGE" } : new[] { "VALUE" });
@@ -128,14 +171,53 @@ internal static partial class IcsCalendarCodec {
              Unescape(GetValue(item.Properties, "LOCATION")).IndexOf(value, StringComparison.Ordinal) >= 0);
     }
 
+    /// <summary>
+    /// Exchange repeats some properties in its own form, or writes one to say that it has nothing to add. A counter-proposal
+    /// also carries the times it wants to change.
+    /// </summary>
+    private static bool IsRepeatedElsewhere(IcsProperty property, CalendarItem item) {
+        string value = property.Value.Trim();
+        switch (property.Name) {
+            case "COMMENT":
+                return string.IsNullOrWhiteSpace(Unescape(value));
+            case "X-MICROSOFT-CDO-ALLDAYEVENT":
+                return ParseBoolean(value) != true || IsAllDay(item);
+            case "X-MICROSOFT-LOCATIONS":
+                string place = Unescape(GetValue(item.Properties, "LOCATION")).Trim();
+                return value == "[]" || place.Length > 0 && Unescape(value).IndexOf(place, StringComparison.Ordinal) >= 0;
+            case "X-MICROSOFT-REQUESTEDATTENDANCEMODE":
+                return value == "DEFAULT";
+            case "X-MS-OLK-ORIGINALSTART":
+            case "X-MS-OLK-ORIGINALEND":
+                return string.Equals(item.Root.GetFirstProperty("METHOD")?.Value.Trim(), "COUNTER", StringComparison.OrdinalIgnoreCase);
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Tells whether the event is made of whole days, as dates or as Outlook writes them, from midnight to midnight.</summary>
+    private static bool IsAllDay(CalendarItem item) {
+        IcsTemporalValue? start = item.Component.GetTemporalValue("DTSTART");
+        if (start?.Kind == IcsTemporalValueKind.Date) return true;
+        IcsTemporalValue? end = item.Component.GetTemporalValue("DTEND");
+        return ParseBoolean(GetValue(item.Properties, "X-MICROSOFT-CDO-ALLDAYEVENT")) == true &&
+            start.HasValue && start.Value.Value.TimeOfDay == TimeSpan.Zero &&
+            end.HasValue && end.Value.Value.TimeOfDay == TimeSpan.Zero && end.Value.Value > start.Value.Value;
+    }
+
     private static void ReportParameterLosses(IcsProperty property, EmailDocument document, string[] projected) {
-        foreach (string parameter in property.Parameters.Keys.Select(key => key.ToUpperInvariant())) {
-            // Scheduling servers and calendar programs add parameters about delivery, and a language tag for the text.
-            if (projected.Contains(parameter) || parameter == "LANGUAGE" || parameter.StartsWith("X-", StringComparison.Ordinal) ||
-                parameter.StartsWith("SCHEDULE-", StringComparison.Ordinal)) continue;
+        foreach (KeyValuePair<string, string> pair in property.Parameters) {
+            string parameter = pair.Key.ToUpperInvariant();
+            if (projected.Contains(parameter) || IsBookkeepingParameter(parameter, pair.Value.Trim())) continue;
             Lose(document, property.Name + ";" + parameter);
         }
     }
+
+    /// <summary>Scheduling servers and calendar programs add parameters about delivery, and a language tag for the text.</summary>
+    private static bool IsBookkeepingParameter(string name, string value) =>
+        value.Length == 0 || name == "LANGUAGE" || name == "X-LIC-ERROR" || name == "X-NUM-GUESTS" && value == "0" ||
+        name.StartsWith("SCHEDULE-", StringComparison.Ordinal) || name.StartsWith("X-CALENDARSERVER-", StringComparison.Ordinal) ||
+        BookkeepingPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
 
     private static bool IsCalendarDateProperty(string name) => name is "DTSTART" or "DTEND" or "DUE" or "COMPLETED" or "EXDATE" or
         "RECURRENCE-ID" or "X-OFFICEIMO-COMMON-START" or "X-OFFICEIMO-COMMON-END" or "X-OFFICEIMO-TODO-ORDINAL-DATE" or
@@ -143,7 +225,7 @@ internal static partial class IcsCalendarCodec {
 
     private static void ReportAttendeeLosses(IcsProperty attendee, CalendarItem item, EmailDocument document) {
         if (IsUnprojectableCalendarAddress(attendee.Value)) Lose(document, "ATTENDEE");
-        ReportParameterLosses(attendee, document, new[] { "CN", "CUTYPE", "ROLE", "PARTSTAT", "RSVP", "EMAIL" });
+        ReportParameterLosses(attendee, document, new[] { "CN", "CUTYPE", "ROLE", "PARTSTAT", "RSVP", "EMAIL", "X-MS-OLK-RESPTIME" });
         attendee.Parameters.TryGetValue("CUTYPE", out string? type);
         type = type?.ToUpperInvariant();
         if (type is not (null or "INDIVIDUAL" or "UNKNOWN" or "ROOM" or "RESOURCE")) Lose(document, "ATTENDEE;CUTYPE=" + type);
@@ -151,9 +233,10 @@ internal static partial class IcsCalendarCodec {
             !ParseParticipation(status).HasValue) Lose(document, "ATTENDEE;PARTSTAT=" + status.ToUpperInvariant());
         if (attendee.Parameters.TryGetValue("EMAIL", out string? email) &&
             !string.Equals(email, StripMailTo(attendee.Value), StringComparison.OrdinalIgnoreCase)) Lose(document, "ATTENDEE;EMAIL");
-        // A room has no part of its own in a meeting, and the organizer is its chair anyway.
-        if (type is "ROOM" or "RESOURCE" || !attendee.Parameters.TryGetValue("ROLE", out string? role) ||
-            role.Equals("REQ-PARTICIPANT", StringComparison.OrdinalIgnoreCase) || role.Equals("OPT-PARTICIPANT", StringComparison.OrdinalIgnoreCase)) return;
+        // A room is there and does not take part, whether its role says so or is left out. The organizer is the chair anyway.
+        bool isPlace = type is "ROOM" or "RESOURCE";
+        if (!attendee.Parameters.TryGetValue("ROLE", out string? role) || role.Equals("REQ-PARTICIPANT", StringComparison.OrdinalIgnoreCase) ||
+            role.Equals(isPlace ? "NON-PARTICIPANT" : "OPT-PARTICIPANT", StringComparison.OrdinalIgnoreCase)) return;
         string? organizer = GetProperty(item.Properties, "ORGANIZER")?.Value;
         if (role.Equals("CHAIR", StringComparison.OrdinalIgnoreCase) &&
             string.Equals(StripMailTo(organizer), StripMailTo(attendee.Value), StringComparison.OrdinalIgnoreCase)) return;

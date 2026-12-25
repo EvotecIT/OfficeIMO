@@ -6,7 +6,23 @@ internal sealed class CalendarItemIdentity {
     internal DateTimeOffset CreatedAt { get; } = DateTimeOffset.UtcNow;
 }
 
+/// <summary>What a calendar made from an Outlook item says differently from its source, without losing anything.</summary>
+[Flags]
+internal enum CalendarAdjustments {
+    None = 0,
+    /// <summary>The subject of the message is the summary.</summary>
+    Summary = 1,
+    /// <summary>The text of the message is the description, or a part of it.</summary>
+    Description = 2,
+    /// <summary>A task time at midnight UTC is a date.</summary>
+    TaskTime = 4
+}
+
 internal static partial class IcsCalendarCodec {
+    // PidTagRecipientFlags, MS-OXOCAL 2.2.4.10.1.
+    private const int SendableRecipient = 1;
+    private const int OrganizerRecipient = 2;
+    private const int DeletedRecipient = 0x20;
     private const string AcceptedResponseClass = "IPM.Schedule.Meeting.Resp.Pos";
     private const string TentativeResponseClass = "IPM.Schedule.Meeting.Resp.Tent";
     private const string DeclinedResponseClass = "IPM.Schedule.Meeting.Resp.Neg";
@@ -14,6 +30,15 @@ internal static partial class IcsCalendarCodec {
     // MS-OXOCAL 2.2.4.10.1 PidTagRecipientTrackStatus.
     private static readonly MapiPropertyKey<int> RecipientTrackStatus =
         new MapiPropertyKey<int>("PidTagRecipientTrackStatus", 0x5FFF, MapiPropertyType.Integer32);
+    private static readonly MapiPropertyKey<int> RecipientFlags =
+        new MapiPropertyKey<int>("PidTagRecipientFlags", 0x5FFD, MapiPropertyType.Integer32);
+    private static readonly MapiPropertyKey<DateTimeOffset> RecipientTrackStatusTime =
+        new MapiPropertyKey<DateTimeOffset>("PidTagRecipientTrackStatusTime", 0x5FFB, MapiPropertyType.Time);
+    // On the message for all attendees, and on a recipient who differs from them.
+    private static readonly MapiPropertyKey<bool> ResponseRequested =
+        new MapiPropertyKey<bool>("PidTagResponseRequested", 0x0063, MapiPropertyType.Boolean);
+    private static readonly MapiPropertyKey<string> OrganizerAlias =
+        new MapiPropertyKey<string>("PidLidOrganizerAlias", MapiPropertySets.Appointment, 0x8243, MapiPropertyType.Unicode, MapiPropertyType.String8);
     // These tell which occurrence of a series a message is about.
     private static readonly MapiPropertyKey<DateTimeOffset> ExceptionReplaceTime =
         new MapiPropertyKey<DateTimeOffset>("PidLidExceptionReplaceTime", MapiPropertySets.Appointment, 0x8228, MapiPropertyType.Time);
@@ -63,10 +88,40 @@ internal static partial class IcsCalendarCodec {
         (communication.IsCounterProposal == true || communication.ProposedStart.HasValue || communication.ProposedEnd.HasValue ||
          communication.ProposedDurationMinutes.HasValue);
 
-    private static EmailAddress? GetOrganizer(EmailDocument document, string method) => document.Appointment?.Organizer ??
-        (IsResponse(method)
-            ? document.Recipients.FirstOrDefault(recipient => recipient.Kind == EmailRecipientKind.To)?.Address
-            : document.From);
+    private static EmailAddress? GetOrganizer(EmailDocument document, string method) {
+        if (document.Appointment?.Organizer is EmailAddress organizer) return organizer;
+        EmailAddress? alias = document.Mapi.GetValueOrDefault(OrganizerAlias) is string address && !string.IsNullOrWhiteSpace(address)
+            ? new EmailAddress(address)
+            : null;
+        if (IsResponse(method)) {
+            EmailAddress[] recipients = document.Recipients.Where(recipient => recipient.Kind != EmailRecipientKind.ReplyTo)
+                .OrderBy(recipient => recipient.Kind == EmailRecipientKind.To ? 0 : 1).Select(recipient => recipient.Address).ToArray();
+            return recipients.FirstOrDefault(recipient => IsSameMailbox(recipient, alias)) ??
+                document.Recipients.FirstOrDefault(recipient => recipient.Kind == EmailRecipientKind.To)?.Address;
+        }
+        if (alias != null) return IsSameMailbox(document.From, alias) ? document.From : alias;
+        // MS-OXCICAL 2.1.3.1.1.20.16: an appointment that is not a meeting has no organizer.
+        return method == "PUBLISH" && document.Appointment?.MeetingStatus is int status && (status & MeetingFlag) == 0 ? null : document.From;
+    }
+
+    internal static bool HasSeparateOrganizer(EmailDocument document) => document.From != null &&
+        document.Appointment?.Organizer is EmailAddress organizer && !IsSameMailbox(document.From, organizer);
+
+    /// <summary>
+    /// Keeps the sender of a mail apart from the organizer of its meeting. Outlook shows the sender "on behalf of" the
+    /// organizer and names the original sender only in the retained headers.
+    /// </summary>
+    internal static void SeparateSenderFromOrganizer(EmailDocument document, EmailAddress? headerFrom) {
+        if (document.Appointment == null || document.From == null || headerFrom == null || IsResponse(GetMethod(document)) ||
+            EmailSmtpAddress.Normalize(headerFrom) == null || EmailSmtpAddress.Normalize(document.From) == null ||
+            !string.Equals(document.From.AddressType ?? "SMTP", "SMTP", StringComparison.OrdinalIgnoreCase)) return;
+        if (IsSameMailbox(document.From, headerFrom) && TryShareName(document.From, headerFrom)) return;
+        document.Appointment.Organizer = document.From;
+        document.From = headerFrom;
+        // MAPI always has a sender. Without the header, it only repeats the author.
+        if (IsSameMailbox(document.Sender, headerFrom) &&
+            !document.Headers.Any(header => string.Equals(header.Name, "Sender", StringComparison.OrdinalIgnoreCase))) document.Sender = null;
+    }
 
     /// <summary>Outlook takes the organizer of a meeting from the represented sender, and the responder from it in a response.</summary>
     internal static EmailAddress? GetRepresentedSender(EmailDocument document) =>
@@ -103,7 +158,7 @@ internal static partial class IcsCalendarCodec {
         string method = GetMethod(document);
         EmailAddress? organizer = GetOrganizer(document, method);
         if (!IsResponse(method)) {
-            WriteOrganizer(output, organizer, document.Appointment?.Organizer == null ? document.Sender : null);
+            WriteOrganizer(output, organizer, HasSeparateOrganizer(document) && !IsSameMailbox(document.Sender, document.From) ? null : document.Sender);
             WriteAttendees(output, document);
             return;
         }
@@ -133,8 +188,10 @@ internal static partial class IcsCalendarCodec {
 
     private static void WriteAttendees(EmailContentLineOutput output, EmailDocument document) {
         if (!HasAttendees(document)) return;
-        bool asksForReply = document.OutlookItemKind != OutlookItemKind.Task && GetMethod(document) == "REQUEST";
+        bool isRequest = document.OutlookItemKind != OutlookItemKind.Task && GetMethod(document) == "REQUEST";
+        bool? asksForReply = document.Mapi.GetNullableValue(ResponseRequested);
         foreach (EmailRecipient recipient in document.Recipients.Where(IsCalendarRecipient)) {
+            if ((recipient.Mapi.GetNullableValue(RecipientFlags) & (OrganizerRecipient | DeletedRecipient)) is > 0) continue;
             string? mailbox = GetPortableAttendeeMailbox(recipient.Address);
             if (mailbox == null) continue;
             bool isPlace = recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource;
@@ -144,7 +201,9 @@ internal static partial class IcsCalendarCodec {
             attendee += FormatCommonName(recipient.Address);
             string? participation = FormatParticipation(recipient.Mapi.GetNullableValue(RecipientTrackStatus));
             if (participation != null) attendee += string.Concat(";PARTSTAT=", participation);
-            else if (asksForReply) attendee += ";RSVP=TRUE";
+            if (recipient.Mapi.GetNullableValue(ResponseRequested) ?? asksForReply ?? (isRequest && participation == null)) attendee += ";RSVP=TRUE";
+            if (recipient.Mapi.GetNullableValue(RecipientTrackStatusTime) is DateTimeOffset answered && participation != null)
+                attendee += string.Concat(";X-MS-OLK-RESPTIME=", FormatUtc(answered));
             AppendLine(output, string.Concat(attendee, ":mailto:", EscapeUriValue(mailbox)));
         }
     }
@@ -178,7 +237,7 @@ internal static partial class IcsCalendarCodec {
         string method = GetMethod(document);
         OutlookMeetingCommunication? communication = document.MeetingCommunication;
         return (IsResponse(method) ? communication?.AttendeeCriticalChange : communication?.OwnerCriticalChange) ??
-            document.Date ?? document.MessageMetadata.ModifiedDate ?? document.MessageMetadata.CreatedDate ??
+            (method == "PUBLISH" ? document.MessageMetadata.ModifiedDate : null) ?? document.Date ?? document.MessageMetadata.ModifiedDate ?? document.MessageMetadata.CreatedDate ??
             // An undated message is as new as the calendar made from it. An undated appointment gives the same calendar each time.
             (document.MapiProperties.Count == 0 || method != "PUBLISH" ? document.CalendarIdentity.CreatedAt : DeterministicEpoch);
     }
@@ -228,7 +287,7 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static IEnumerable<string> GetAttendees(IEnumerable<IcsProperty> properties, bool optional) {
-        foreach (IcsProperty property in properties.Where(property => property.Name == "ATTENDEE")) {
+        foreach (IcsProperty property in properties.Where(property => property.Name == "ATTENDEE" && !IsPlace(property))) {
             bool isOptional = property.Parameters.TryGetValue("ROLE", out string? role) &&
                 string.Equals(role, "OPT-PARTICIPANT", StringComparison.OrdinalIgnoreCase);
             if (isOptional != optional) continue;
@@ -238,7 +297,16 @@ internal static partial class IcsCalendarCodec {
         }
     }
 
-    private static void AddAttendeeRecipients(IEnumerable<IcsProperty> properties, EmailDocument document) {
+    private static bool IsPlace(IcsProperty attendee) => attendee.Parameters.TryGetValue("CUTYPE", out string? type) &&
+        (type.Equals("ROOM", StringComparison.OrdinalIgnoreCase) || type.Equals("RESOURCE", StringComparison.OrdinalIgnoreCase));
+
+    private static bool AsksForReply(IcsProperty attendee) =>
+        attendee.Parameters.TryGetValue("RSVP", out string? value) && ParseBoolean(value) == true;
+
+    private static void AddAttendeeRecipients(IReadOnlyList<IcsProperty> properties, EmailDocument document, string method) {
+        bool? stated = ParseBoolean(GetValue(properties, "X-MICROSOFT-ISRESPONSEREQUESTED"));
+        bool asksForReply = stated ?? properties.Any(property => property.Name == "ATTENDEE" && AsksForReply(property));
+        if (stated.HasValue || asksForReply || method == "REQUEST") document.Mapi.Set(ResponseRequested, asksForReply);
         foreach (IcsProperty property in properties.Where(property => property.Name == "ATTENDEE")) {
             string? address = StripMailTo(property.Value);
             if (string.IsNullOrWhiteSpace(address)) continue;
@@ -271,6 +339,9 @@ internal static partial class IcsCalendarCodec {
             }
             if (property.Parameters.TryGetValue("PARTSTAT", out string? participation) && ParseParticipation(participation) is int trackStatus)
                 recipient.Mapi.Set(RecipientTrackStatus, trackStatus);
+            if (AsksForReply(property) != asksForReply) recipient.Mapi.Set(ResponseRequested, !asksForReply);
+            if (property.Parameters.TryGetValue("X-MS-OLK-RESPTIME", out string? answered) && ParseUtc(answered) is DateTimeOffset time)
+                recipient.Mapi.Set(RecipientTrackStatusTime, time);
         }
     }
 
