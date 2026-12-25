@@ -227,6 +227,32 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
 
+    // Wide spaces at a line end hang past it, as ordinary ones do. A thin space keeps the words around it together.
+    [Theory]
+    [InlineData("\u2003", true)]
+    [InlineData("\u3000", true)]
+    [InlineData("\u2009", false)]
+    public void SaveAsPdf_RightAlignedLineEndsBeforeItsWideSpaces(string space, bool hangs) {
+        List<UglyToad.PdfPig.Content.Letter> Render(string between) {
+            string text = "Alpha " + string.Concat(Enumerable.Repeat("trial" + between, 30));
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            return pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        }
+        List<UglyToad.PdfPig.Content.Letter> letters = Render(space);
+        double first = letters[0].StartBaseLine.Y;
+        var line = letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - first) < 1D).ToList();
+        Assert.Equal(hangs, line.Count > "Alpha".Length);
+        Assert.Equal(hangs ? "l" : "a", line[line.Count - 1].Value);
+        if (!hangs) return;
+        Assert.Equal(595.3D - 72D, line[line.Count - 1].EndBaseLine.X, 1);
+        Assert.Equal(595.3D - 72D, letters[letters.Count - 1].EndBaseLine.X, 1);
+        // A space in a run of its own does the same.
+        List<UglyToad.PdfPig.Content.Letter> runs = Render($"</w:t></w:r><w:r><w:t>{space}</w:t></w:r><w:r><w:t>");
+        Assert.Equal(letters.Count, runs.Count);
+        Assert.All(letters.Zip(runs, (together, apart) => apart.StartBaseLine.X - together.StartBaseLine.X), shift => Assert.InRange(shift, -1D, 1D));
+    }
+
     // The text of a box or a nested content control is drawn in its own font also when nothing else in the document uses it.
     [Theory]
     [InlineData("<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"box\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:50pt;margin-top:20pt;width:200pt;height:40pt\"><v:textbox><w:txbxContent>{0}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>")]

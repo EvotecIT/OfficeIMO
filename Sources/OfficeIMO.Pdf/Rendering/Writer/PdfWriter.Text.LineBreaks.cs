@@ -151,7 +151,7 @@ internal static partial class PdfWriter {
             remainingMeasurementWork -= length;
             string text = token.Substring(0, candidate.Key);
             if (candidate.Value) text += "-";
-            double width = measure(text);
+            double width = measure(dashBreaksOnly ? PdfTextLineBreakRules.WithoutEndingWideSpaces(text) : text);
             if (width > available) continue;
             head = text;
             headWidth = width;
@@ -198,11 +198,9 @@ internal static partial class PdfWriter {
         value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
         value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
 
-    // Text in scripts that write words without spaces between them, which break by their own rules. A word only holds ordinary
-    // spaces after a no-break space, and neither of them ends a line.
-    private static bool HasUnspacedScript(string text) => text.Any(character => IsEastAsianText(character) ||
-        character >= '\u0E00' && character <= '\u0EFF' || character >= '\u1000' && character <= '\u109F' || character >= '\u1780' && character <= '\u17FF' ||
-        char.IsWhiteSpace(character) && character is not (' ' or '\u00A0'));
+    // Text in scripts that write words without spaces between them, which break by their own rules.
+    private static bool HasUnspacedScript(string text) => text.Any(character => IsEastAsianText(character) && character != '\u3000' ||
+        character >= '\u0E00' && character <= '\u0EFF' || character >= '\u1000' && character <= '\u109F' || character >= '\u1780' && character <= '\u17FF');
 
     // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
     // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
@@ -227,11 +225,13 @@ internal static partial class PdfWriter {
         foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true,
                      rules, cancellationToken, wordRules == null ? null : index => wordRules[index]).Keys) {
             if (position <= 0 || position >= word.Length) continue;
-            double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
+            bool endsInToken = position < token.Length || position == token.Length && PdfTextLineBreakRules.IsWideSpace(word[position - 1]);
+            double width = endsInToken ? measureToken(PdfTextLineBreakRules.WithoutEndingWideSpaces(word.Substring(0, position))) : tokenWidth;
             int start = token.Length;
             for (int index = 0; index < parts.Count && start < position && width <= available; index++) {
                 RichSeg part = parts[index];
-                string fragment = position - start >= part.Text.Length ? part.Text : part.Text.Substring(0, position - start);
+                string fragment = position - start > part.Text.Length ? part.Text
+                    : PdfTextLineBreakRules.WithoutEndingWideSpaces(part.Text.Substring(0, position - start));
                 width += MeasureRichText(fragment, part.Font, part.NamedFont, part.FontSize, part.Baseline, options,
                     part.FeatureSettings, part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
                 start += part.Text.Length;
@@ -243,10 +243,27 @@ internal static partial class PdfWriter {
         return (found, foundWidth);
     }
 
+    // The wide spaces at the end of a line take no room, whatever runs they are in, unless something is drawn for them.
+    private static void HangEndingWideSpaces(List<RichSeg> line, PdfCreateOptions? options) {
+        for (int index = line.Count - 1; index >= 0; index--) {
+            RichSeg segment = line[index];
+            if (segment.InlineElement != null) return;
+            if (segment.Text.Length == 0) continue;
+            string text = PdfTextLineBreakRules.WithoutEndingWideSpaces(segment.Text);
+            if (text.Length == segment.Text.Length || segment.Underline || segment.Strike || segment.BackgroundColor.HasValue) return;
+            segment.MeasuredWidth = MeasureRichText(text, segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline, options,
+                segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing, segment.TextDirection);
+            if (text.Length > 0 || segment.LeadingSpace) return;
+        }
+    }
+
     // Whether a line can end after a space of the token that does not separate words here, such as an en space.
-    private static bool BreaksAfterInnerSpace(string token, System.Threading.CancellationToken cancellationToken) =>
-        OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: false, cancellationToken)
-            .Any(position => position > 0 && position < token.Length && token[position - 1] is not (' ' or '\u00A0') && (char.IsWhiteSpace(token[position - 1]) || token[position - 1] == '\u200B'));
+    private static bool BreaksAfterInnerSpace(string token) {
+        for (int index = 1; index < token.Length; index++)
+            if ((token[index - 1] == '\u200B' || PdfTextLineBreakRules.IsWideSpace(token[index - 1])) &&
+                PdfTextLineBreakRules.Default.BreaksBetween(token[index - 1], token, index)) return true;
+        return false;
+    }
 
     // Whether a word that earlier runs began can end a line right before the token, whose own rules may differ.
     private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, PdfTextLineBreakRules? rules,

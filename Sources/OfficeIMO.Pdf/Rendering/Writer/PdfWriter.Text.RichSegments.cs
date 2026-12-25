@@ -202,7 +202,7 @@ internal static partial class PdfWriter {
         /// </summary>
         internal string? ReplacementText => SourceText ?? (EndsWithAddedHyphen ? AuthoredText + "\u00AD" : null);
 
-        public double MeasuredWidth { get; private set; }
+        public double MeasuredWidth { get; internal set; }
 
         public PdfTextShowCommand? KerningCommand { get; set; }
         public double KerningAdvance { get; set; }

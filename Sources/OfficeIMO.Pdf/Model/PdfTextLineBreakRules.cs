@@ -33,7 +33,17 @@ internal sealed class PdfTextLineBreakRules {
     /// the run of that character decides whether it may start a line.
     /// </summary>
     internal bool BreaksBetween(char before, string text, int index, PdfTextLineBreakRules next) =>
-        (before == '\u200B' || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
+        (before == '\u200B' || IsWideSpace(before) && !IsWideSpace(text[index]) || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
         System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, index) is not (System.Globalization.UnicodeCategory.NonSpacingMark or
             System.Globalization.UnicodeCategory.EnclosingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark);
+
+    /// <summary>The spaces of a fixed width a line can end with. Word keeps text at any other one, such as a thin space, together.</summary>
+    internal static bool IsWideSpace(char value) => value is '\u2002' or '\u2003' or '\u2005' or '\u3000';
+
+    /// <summary>The text without the wide spaces at its end, which hang past the end of a line.</summary>
+    internal static string WithoutEndingWideSpaces(string text) {
+        int length = text.Length;
+        while (length > 0 && IsWideSpace(text[length - 1])) length--;
+        return length == text.Length ? text : text.Substring(0, length);
+    }
 }

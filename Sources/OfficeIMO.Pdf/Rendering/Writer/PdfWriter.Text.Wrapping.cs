@@ -1383,6 +1383,10 @@ internal static partial class PdfWriter {
                             }
                         }
 
+                        // Wide spaces hang past the end of the line, also when a font of their own makes them a run of their own.
+                        if (breaksAtDashesOnly && (take > 0 || lastLine.Count > 0))
+                            while (pos + take < token.Length && PdfTextLineBreakRules.IsWideSpace(token[pos + take])) { take++; emergencyIndex++; }
+
                         // Imported text ends the line at the last dash that fits, and between any characters only without one.
                         if (breaksAtDashesOnly && take > 0 && DashInside(pos, take) is > 0 and var dashed) {
                             take = dashed;
@@ -1453,7 +1457,7 @@ internal static partial class PdfWriter {
                 // Reserve the rest of a word spanning runs when it fits a fresh line.
                 // A word wider than the line starts on a line of its own as well, unless a part of it that can end a line fits.
                 bool startsOversizedWord = followsWordLines && continuation.Width > 0D && lastLine.Count > 0 && !pendingLeadingIsTab &&
-                    startsWordPart && !BreaksAfterInnerSpace(token, cancellationToken);
+                    startsWordPart && !BreaksAfterInnerSpace(token);
                 double wrappingWidth = completeWordFits || startsOversizedWord ||
                     !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ? wordWidth : tokenW;
                 double boundaryAdvance = !pendingLeadingSeparator && lastLine.Count > 0
@@ -1471,7 +1475,9 @@ internal static partial class PdfWriter {
                     (splitsAtDash || MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + pendingLeadingAdvance + wordWidth + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance)
                         ? FindRunsBreak(partAvailable + DashBreakCompression(tokenProbe, partAvailable, continuesWord, FindRunsBreak)).Consumed
                         : 0;
-                if (acrossRunsBreak >= token.Length) wrappingWidth = tokenW;
+                if (acrossRunsBreak >= token.Length)
+                    wrappingWidth = acrossRunsBreak > 0 && acrossRunsBreak == token.Length && PdfTextLineBreakRules.IsWideSpace(token[token.Length - 1])
+                        ? MeasurePart(PdfTextLineBreakRules.WithoutEndingWideSpaces(token)) : tokenW;
                 needed = lastLine.Count == 0
                     ? (pendingLeadingIsTab || preserveWhitespace ? pendingLeadingAdvance + wrappingWidth : wrappingWidth)
                     : pendingLeadingAdvance + wrappingWidth;
@@ -1607,7 +1613,8 @@ internal static partial class PdfWriter {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             var line = (RichLine)lines[lineIndex];
             runKerning.Apply(line);
-            if (compressWordSpaces) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], options, fixedCompression);
+            if (followsWordLines) HangEndingWideSpaces(line, options);
+            if (compressWordSpaces || FitsPunctuationOnLine(line)) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], options, fixedCompression, compressWordSpaces);
             RefreshRichLinePlacementMetrics(line, baseFont, fontSize, options, lineSpacing);
         }
         if (rowComposition != null)
@@ -1648,6 +1655,9 @@ internal static partial class PdfWriter {
             PdfTextLineBreakRules rules = GetDefaultLineBreakRules(options);
             foreach (int position in GetLineEndBreakPositions(word, "", dashBreaksOnly: true, ideographicBreaks: true, rules, cancellationToken, RulesAt).Keys)
                 if (position > start) { end = position; break; }
+            // Wide spaces hang past the end of the line.
+            while (end > start && PdfTextLineBreakRules.IsWideSpace(word[end - 1])) end--;
+            if (end == start) return false;
             // Each run of the word decides for its own characters.
             PdfTextLineBreakRules RulesAt(int index) {
                 index -= start;
