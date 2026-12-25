@@ -133,14 +133,14 @@ internal sealed class HtmlRenderFontFaceLoader {
                 MaximumRequestsPerFamily + 1, cancellationToken);
         ILookup<string, FontFaceRule>? rules = requests == null ? null
             : _rules.ToLookup(static rule => rule.Key, StringComparer.OrdinalIgnoreCase);
-        // When the best rule for a style has no usable source, the next best rule supplies it.
+        // When the rule with the best slant for a style has no usable source, the next best one supplies it.
         for (int round = 0; round < MaximumFallbackRounds; round++) {
-            if (!LoadBestRules(requests, rules, cancellationToken) || requests == null) return;
+            if (!LoadMatchingRules(requests, rules, cancellationToken) || requests == null) return;
         }
     }
 
     // Returns whether a rule could not supply a style.
-    private bool LoadBestRules(Dictionary<string, List<OfficeFontFaceDescriptor>>? requests,
+    private bool LoadMatchingRules(Dictionary<string, List<OfficeFontFaceDescriptor>>? requests,
         ILookup<string, FontFaceRule>? rules, CancellationToken cancellationToken) {
         bool failed = false;
         for (int order = 0; order < _rules.Count; order++) {
@@ -153,7 +153,7 @@ internal sealed class HtmlRenderFontFaceLoader {
                 limited = requested.Count > MaximumRequestsPerFamily;
                 foreach (OfficeFontFaceDescriptor request in requested.Take(MaximumRequestsPerFamily)) {
                     OfficeFontFaceDescriptor selected = rule.Styles.Select(request);
-                    if (rule.Attempted.Contains(selected) || !IsBestRule(rule, selected, request, rules![rule.Key])) continue;
+                    if (rule.Attempted.Contains(selected) || !HasBestSlant(rule, selected, request, rules![rule.Key])) continue;
                     if (rule.Attempted.Count >= MaximumInstancesPerRule) {
                         limited = true;
                         break;
@@ -184,11 +184,20 @@ internal sealed class HtmlRenderFontFaceLoader {
         return failed;
     }
 
-    // Upright and italic files usually declare the same weights, and only one of them serves a given style.
-    private static bool IsBestRule(FontFaceRule rule, OfficeFontFaceDescriptor selected, OfficeFontFaceDescriptor requested,
-        IEnumerable<FontFaceRule> sameCharacters) =>
-        sameCharacters.All(other => ReferenceEquals(rule, other) || other.Failed.Contains(other.Styles.Select(requested))
-            || OfficeFontFaceCollection.CompareFaceDescriptors(other.Styles.Select(requested), selected, requested) >= 0);
+    // Upright and italic files usually declare the same weights, and only one of them serves a given style. Rules
+    // that differ in weight or width all prepare it, because one can hold characters that another lacks.
+    private static bool HasBestSlant(FontFaceRule rule, OfficeFontFaceDescriptor selected, OfficeFontFaceDescriptor requested,
+        IEnumerable<FontFaceRule> sameCharacters) {
+        OfficeFontFaceDescriptor slant = SlantOf(selected);
+        return sameCharacters.All(other => {
+            if (ReferenceEquals(rule, other)) return true;
+            OfficeFontFaceDescriptor alternative = other.Styles.Select(requested);
+            return other.Failed.Contains(alternative) || OfficeFontFaceCollection.CompareFaceDescriptors(SlantOf(alternative), slant, requested) >= 0;
+        });
+
+        OfficeFontFaceDescriptor SlantOf(OfficeFontFaceDescriptor descriptor) =>
+            new(requested.Weight, requested.StretchPercent, descriptor.Slant, descriptor.ObliqueAngleDegrees);
+    }
 
     private void Add(HtmlCssFontFaceDefinition definition) {
         if (definition.FamilyName.Length == 0) {

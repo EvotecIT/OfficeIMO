@@ -33,6 +33,14 @@ internal static partial class HtmlRenderSystemFontLoader {
         internal int Index { get; }
         internal InheritedFont Font { get; }
         internal DefaultFontVisibility Visibility { get; }
+        /// <summary>Pseudo-element styles of the open block that also apply to text in its inline descendants.</summary>
+        internal BlockTextStyles? BlockText { get; set; }
+    }
+
+    private sealed class BlockTextStyles {
+        internal HtmlComputedStyle? FirstLetter { get; set; }
+        internal InheritedFont? FirstLineFont { get; set; }
+        internal HtmlComputedStyle? FirstLine { get; set; }
     }
 
     /// <summary>Filters default host requests before loading, while allowing a visible child of hidden text.</summary>

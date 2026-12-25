@@ -131,11 +131,23 @@ public sealed class HtmlVariableFontWeightTests {
     }
 
     [Fact]
-    public void FartherRuleSuppliesACharacterTheNearestRuleLacks() {
-        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(new[] { "font-weight:400 600", "font-weight:700 900" },
-            "<p style='font-weight:620'>N</p>", "AdobeVFPrototype-Subset.otf", "RobotoFlex.ttf"));
-        Assert.True(rendered.Fonts.TryResolveFaceForText("N", "Variable", out OfficeFontFace? face, new OfficeFontFaceDescriptor(620)));
-        Assert.Equal(700, face!.Descriptor.Weight);
+    public void RuleWithTheMissingCharacterSuppliesItAtTheRequestedWeight() {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(new[] { "font-weight:100 900", "font-weight:100 800" },
+            "<p style='font-weight:850'>N</p>", "AdobeVFPrototype-Subset.otf", "RobotoFlex.ttf"));
+        Assert.True(rendered.Fonts.TryResolveFaceForText("N", "Variable", out OfficeFontFace? face, new OfficeFontFaceDescriptor(850)));
+        Assert.Equal(800, face!.Descriptor.Weight);
+    }
+
+    [Theory]
+    [InlineData("p::first-letter{font-stretch:75%}", 850, 75D)]
+    [InlineData("p::first-line{font-stretch:75%}", 850, 75D)]
+    [InlineData("p::first-line{font-stretch:75%}p::first-letter{font-weight:300}", 300, 75D)]
+    public void FirstLetterAndFirstLineCombineWithTheInlineTextStyle(string css, int weight, double stretch) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 1000;font-stretch:75% 125%",
+            "<style>" + css + "</style><p><span style='font-weight:850'>Hello</span></p>"));
+        HtmlRenderText first = rendered.Pages[0].Visuals.OfType<HtmlRenderText>().First(text => text.Text.StartsWith("H", StringComparison.Ordinal));
+        Assert.Equal(new OfficeFontFaceDescriptor(weight, stretch), first.FontDescriptor);
+        Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor == first.FontDescriptor);
     }
 
     [Fact]
