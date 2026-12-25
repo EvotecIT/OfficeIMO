@@ -165,6 +165,19 @@ public partial class Word {
         Assert.InRange(TextFlowWord(pdf, "Beside").Y, 841.9D - 72D - 13D, 841.9D - 72D);
     }
 
+    // The shape starts 15 points below the line's top. Only a line with text raised or lowered by 5 points reaches it. Checked against Word.
+    [Theory]
+    [InlineData(0, 0D)]
+    [InlineData(-10, 100D)]
+    [InlineData(10, 100D)]
+    public void SaveAsPdf_LineWithRaisedOrLoweredTextStandsBesideAShapeItReaches(int position, double indent) {
+        string shape = FloatingRectangle("<wp:wrapSquare wrapText=\"bothSides\"/>")
+            .Replace("relativeFrom=\"paragraph\"><wp:posOffset>0<", "relativeFrom=\"paragraph\"><wp:posOffset>190500<");
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:spacing w:line=\"480\" w:lineRule=\"auto\"/></w:pPr>{shape}<w:r><w:t xml:space=\"preserve\">Plain </w:t></w:r>" +
+            $"<w:r><w:rPr><w:position w:val=\"{position}\"/></w:rPr><w:t>Moved</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(72D + indent, TextFlowWord(pdf, "Plain").X, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_TabsNextToAFloatingShapeFillTheirLines() {
         string Body(string drawing) => $"<w:p>{drawing}<w:r>{string.Concat(Enumerable.Repeat("<w:tab/>", 14))}</w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>";

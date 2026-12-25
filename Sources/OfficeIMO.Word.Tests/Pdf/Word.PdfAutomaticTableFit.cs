@@ -134,6 +134,14 @@ public partial class Word {
         Assert.Equal(8D + 5.4D, FitColumn(pdf, "i", "j"), .1D);
     }
 
+    // Each column alone has cell margins of 10.8 points; together they are wider than the caller lets the table be.
+    [Fact]
+    public void SaveAsPdf_AutomaticTableKeepsTheWidthLimitOfTheCallerBelowItsCellMargins() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, MaxWidth = OfficeLength.Points(10D) });
+        Assert.Equal(5D, FitColumn(pdf, "i", "j"), .1D);
+    }
+
     // The caller's style is the default for tables without a style of their own.
     [Fact]
     public void SaveAsPdf_AutomaticTableWithAStyleOfTheDocumentTakesNoWidthsFromTheCallersTableStyle() {

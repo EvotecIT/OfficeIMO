@@ -114,7 +114,9 @@ internal static partial class PdfWriter {
                     heightSum += lineHeight;
                     take++;
                 }
-                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
+                    headingStyle?.LinePagination is { } split ? ResolveMinimumOrphanLines(split) : 1,
+                    headingStyle?.LinePagination is { } end ? ResolveMinimumWidowLines(end) : 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
                 if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The heading reference and first footnote fragment exceed the available page body height.");

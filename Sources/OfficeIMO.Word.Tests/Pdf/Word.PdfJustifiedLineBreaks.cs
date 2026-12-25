@@ -116,6 +116,19 @@ public partial class Word {
         Assert.Equal(BalloonBaseline(pdf, target), BalloonBaseline(pdf, "[AS1]:"), 3D);
     }
 
+    // Two runs of a word too wide for its line of ten characters, in East Asian layout. A line can't end after a hyphen character
+    // in the layout of Word 2007, nor after a solidus in any, so the second run fills the line. Expected lines come from Word.
+    [Theory]
+    [InlineData(12, "aa\u2010", "bbbbbbbbbbbbbb", "aa-bbbbbbb")]
+    [InlineData(15, "aa\u2010", "bbbbbbbbbbbbbb", "aa-")]
+    [InlineData(12, "aaaaaa/", "bbbbbbbb", "aaaaaa/bbb")]
+    [InlineData(15, "aaaaaa/", "bbbbbbbb", "aaaaaa/bbb")]
+    public void SaveAsPdf_LongWordOfTwoRunsEndsLinesWhereItsLayoutAllows(int mode, string first, string second, string line) {
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:ind w:right=\"{9026 - 64 * 20}\"/></w:pPr><w:r><w:t>{first}</w:t></w:r><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t>{second}</w:t></w:r></w:p>",
+            MonospacedDefaults, compatibilityMode: mode, settings: "<w:themeFontLang w:eastAsia=\"zh-CN\"/>");
+        Assert.Equal(line, string.Concat(FirstLineWords(pdf).Select(word => word.Text)).Replace('\u2010', '-'));
+    }
+
     // Two lines of ten characters in a first column and wider lines in the second, where the rest of the paragraph wraps again.
     private static string NarrowThenWideColumn(string runs, int wide, string properties = "") =>
         "<w:p><w:pPr>" + properties + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"3360\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>" +

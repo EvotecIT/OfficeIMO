@@ -409,6 +409,16 @@ public partial class Word {
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
     }
 
+    // Placing the note of the first line does not end the page there, so the heading has no reason to move.
+    [Fact]
+    public void SaveAsPdf_HeadingWithANoteStaysOnThePageThatHoldsBoth() {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>Before</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>H1</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r>" +
+            "<w:r><w:br/><w:t>H2</w:t><w:br/><w:t>H3</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:pPr><w:outlineLvl w:val=\"0\"/></w:pPr></w:style>",
+            footnotes: "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> Notetext</w:t></w:r></w:p></w:footnote>");
+        Assert.Equal(1, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "H3");
+    }
+
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,
