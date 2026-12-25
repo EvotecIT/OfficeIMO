@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4815,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Slide images and SVG files show shapes that end exactly at the edge of the slide. Rounding could leave them out."
+}
