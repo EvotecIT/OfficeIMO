@@ -37,8 +37,9 @@ internal static class OfficeGifWriter {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeRasterImage image = frames[index].Image;
             OfficeRasterFrameRectangle area = previous == null ? FullFrame(image) : FindChanged(image, previous, cleared, cancellationToken);
-            OfficeRasterFrameRectangle removed = index + 1 < frames.Count
-                ? FindRemoved(image, frames[index + 1].Image, cancellationToken)
+            // A repeating animation continues with its first frame, whose transparent pixels do not erase the last one.
+            OfficeRasterFrameRectangle removed = index + 1 < frames.Count || frames.PlayCount != 1
+                ? FindRemoved(image, frames[(index + 1) % frames.Count].Image, cancellationToken)
                 : default;
             area = area.Union(removed);
             if (area.IsEmpty) area = Unchanged;

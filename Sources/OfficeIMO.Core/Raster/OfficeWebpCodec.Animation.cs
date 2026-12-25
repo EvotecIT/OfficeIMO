@@ -146,12 +146,13 @@ internal static partial class OfficeWebpCodec {
                 OfficeRasterFrameRectangle area = index == 0
                     ? new OfficeRasterFrameRectangle(0, 0, image.Width, image.Height)
                     : FindChangedArea(image, frames[index - 1].Image, cancellationToken);
-                // A frame that repeats the previous one still needs an image. One exact pixel leaves the canvas as it is.
+                // A frame that repeats the previous one still needs an image. One transparent pixel leaves the canvas as it is.
                 bool repeated = area.IsEmpty;
                 if (repeated) area = new OfficeRasterFrameRectangle(0, 0, 1, 1);
                 else if (options.Mode == OfficeWebpEncodingMode.Lossy) area = CoverBlocks(area, image);
-                OfficeRasterImage tile = area.Width == image.Width && area.Height == image.Height ? image : Crop(image, area);
-                bool blend = false;
+                OfficeRasterImage tile = repeated ? new OfficeRasterImage(1, 1)
+                    : area.Width == image.Width && area.Height == image.Height ? image : Crop(image, area);
+                bool blend = repeated;
                 if (index > 0 && !repeated && options.Mode == OfficeWebpEncodingMode.Lossless) {
                     OfficeRasterImage? overlay = CreateOverlay(image, frames[index - 1].Image, area, cancellationToken);
                     if (overlay != null) {

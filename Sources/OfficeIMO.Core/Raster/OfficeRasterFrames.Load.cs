@@ -89,7 +89,8 @@ public sealed partial class OfficeRasterFrames {
     /// <remarks>
     /// GIF and WebP store several frames as an animation with their durations and <see cref="PlayCount"/>; the frames must have the same
     /// size, otherwise an <see cref="ArgumentException"/> is thrown. GIF rounds durations to hundredths of a second and WebP to milliseconds,
-    /// keeping the total time. TIFF stores frames as pages and icons as entries. Other formats throw <see cref="NotSupportedException"/> for more than
+    /// carrying the rounding error into the next frame. Nonzero durations stay at least 1 ms in WebP, and in GIF at least 10 ms, or 20 ms when
+    /// longer than 10 ms, so very short frames can make the animation longer. TIFF stores frames as pages and icons as entries. Other formats throw <see cref="NotSupportedException"/> for more than
     /// one frame. A single frame is written as a still image in any raster format. The file replaces an existing file in one step.
     /// </remarks>
     /// <param name="path">Destination file. Its extension selects the format.</param>

@@ -88,6 +88,38 @@ public partial class DrawingRasterTests {
         for (int index = 0; index < source.Count; index++) Assert.Equal(source[index].Image.GetPixels(), decoded[index].Image.GetPixels());
     }
 
+    [Fact]
+    public void RepeatingGifShowsTheFirstFrameAgainWithoutLeftoversFromTheLast() {
+        OfficeRasterFrame Marker(int left) {
+            var image = new OfficeRasterImage(12, 6);
+            for (int y = 1; y < 5; y++) for (int x = 0; x < 3; x++) image.SetPixel(left + x, y, OfficeColor.Red);
+            return new OfficeRasterFrame(image, TimeSpan.FromMilliseconds(100));
+        }
+        var source = new OfficeRasterFrames(new[] { Marker(0), Marker(4), Marker(8) }, playCount: 0);
+        byte[] bytes = source.ToBytes(OfficeImageExportFormat.Gif);
+
+        // Play the frame data twice on one canvas, as a viewer does when the animation repeats.
+        int frameData = 13 + 3 * (2 << (bytes[10] & 7)) + 19;
+        byte[] twice = bytes.Take(bytes.Length - 1).Concat(bytes.Skip(frameData)).ToArray();
+        OfficeRasterFrames played = OfficeRasterFrames.Load(twice);
+
+        Assert.Equal(6, played.Count);
+        for (int index = 0; index < 6; index++) Assert.Equal(source[index % 3].Image.GetPixels(), played[index].Image.GetPixels());
+    }
+
+    [Fact]
+    public void LossyWebpRepeatedFrameKeepsTheCompressedPixels() {
+        var image = new OfficeRasterImage(32, 32);
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) image.SetPixel(x, y, OfficeColor.FromRgb((byte)(255 - x * 7), (byte)(x * y), (byte)((x ^ y) * 8)));
+        var source = new OfficeRasterFrames(new[] { new OfficeRasterFrame(image, TimeSpan.FromMilliseconds(50)), new OfficeRasterFrame(image, TimeSpan.FromMilliseconds(50)) });
+        var options = new OfficeRasterEncodingOptions { Webp = new OfficeWebpEncodeOptions { Mode = OfficeWebpEncodingMode.Lossy, Quality = 30 } };
+
+        OfficeRasterFrames decoded = OfficeRasterFrames.Load(source.ToBytes(OfficeImageExportFormat.Webp, options));
+
+        Assert.NotEqual(image.GetPixel(0, 0), decoded[0].Image.GetPixel(0, 0));
+        Assert.Equal(decoded[0].Image.GetPixels(), decoded[1].Image.GetPixels());
+    }
+
     [Theory]
     [InlineData(OfficeImageExportFormat.Gif, 1000)]
     [InlineData(OfficeImageExportFormat.Webp, 1000)]
@@ -98,6 +130,19 @@ public partial class DrawingRasterTests {
         OfficeRasterFrames decoded = OfficeRasterFrames.Load(source.ToBytes(format));
 
         Assert.Equal(total, decoded.Sum(frame => frame.Duration.TotalMilliseconds));
+    }
+
+    [Fact]
+    public void GifCountsCraftedCollidingColorsWithBoundedWork() {
+        // Each color starts probing at the first slots of the table, so an unbounded search walks past all earlier ones.
+        int[] colors = Enumerable.Range(0, 1 << 24).Where(rgb => ((((uint)rgb * 2654435761U) >> 8) & 65535) < 256).Take(32000).ToArray();
+        var histogram = new OfficeColorHistogram();
+
+        foreach (int rgb in colors) histogram.Add(rgb);
+
+        Assert.False(histogram.IsExact);
+        Assert.Equal(256, histogram.CreatePalette(256, out bool exact, default).Length);
+        Assert.False(exact);
     }
 
     [Theory]

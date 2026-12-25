@@ -150,7 +150,7 @@ frames.Save("progress.webp");
 | Play count | Up to 65,536, or endless | Up to 65,535, or endless |
 | Size | Up to 65,535 pixels per side | Up to 16,384 pixels per side (16,383 for lossy) |
 
-Rounded frame times keep the total time of the animation. Browsers slow down GIF frames shorter than 20 ms, so durations above 10 ms are stored as at least 20 ms. Values a format cannot store throw `ArgumentException`. Each frame stores only the area that changed. Saving a single frame writes a still image without its duration or play count.
+Rounding errors carry over to the next frame, so the total time of the animation stays right. Very short frames are the exception: nonzero durations are stored as at least 1 ms in WebP and 10 ms in GIF, and GIF durations above 10 ms as at least 20 ms, because browsers slow down shorter ones. Values a format cannot store throw `ArgumentException`. Each frame stores only the area that changed. Saving a single frame writes a still image without its duration or play count.
 
 `OfficeRasterEncodingOptions.Resolution` is an explicit nullable override. Without `Metadata`, null leaves the selected format options' own density settings in control. With `Metadata`, null takes density from the supplied metadata, while a nonnull value overrides it. `WriteResolutionMetadata` controls density emission. This separates an intentional override from reading and reassigning a default scalar value.
 

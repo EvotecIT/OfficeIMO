@@ -8,6 +8,8 @@ namespace OfficeIMO.Drawing;
 /// </remarks>
 internal sealed class OfficeColorHistogram {
     private const int MaximumExactColors = 65536;
+    // More colliding colors than this only occur in crafted images. They are counted in bins, which a full palette never needs.
+    private const int MaximumProbes = 256;
     private const int RefinementPasses = 3;
     private int[] _keys = new int[1024];
     private long[] _weights = new long[1024];
@@ -29,8 +31,8 @@ internal sealed class OfficeColorHistogram {
             return;
         }
         int slot = FindSlot(_keys, rgb);
-        if (_keys[slot] == 0) {
-            if (Count == MaximumExactColors) {
+        if (slot < 0 || _keys[slot] == 0) {
+            if (slot < 0 || Count == MaximumExactColors) {
                 SwitchToBins();
                 AddToBin(rgb, weight);
                 return;
@@ -44,7 +46,10 @@ internal sealed class OfficeColorHistogram {
         _weights[slot] += weight;
     }
 
-    internal bool Contains(int rgb) => _keys[FindSlot(_keys, rgb)] != 0;
+    internal bool Contains(int rgb) {
+        int slot = FindSlot(_keys, rgb);
+        return slot >= 0 && _keys[slot] != 0;
+    }
 
     /// <summary>Whether every color counted here is also counted in <paramref name="other"/>.</summary>
     internal bool IsSubsetOf(OfficeColorHistogram other) {
@@ -197,6 +202,10 @@ internal sealed class OfficeColorHistogram {
         for (int slot = 0; slot < _keys.Length; slot++) {
             if (_keys[slot] == 0) continue;
             int target = FindSlot(keys, _keys[slot] - 1);
+            if (target < 0) {
+                SwitchToBins();
+                return;
+            }
             keys[target] = _keys[slot];
             weights[target] = _weights[slot];
         }
@@ -204,12 +213,15 @@ internal sealed class OfficeColorHistogram {
         _weights = weights;
     }
 
-    // The table length is a power of two and at most half full, so the probe ends at the color or a free slot.
+    /// <summary>Returns the slot of the color or a free slot for it, or -1 when too many other colors are in the way.</summary>
     private static int FindSlot(int[] keys, int rgb) {
         int mask = keys.Length - 1;
         int slot = (int)(((uint)rgb * 2654435761U) >> 8) & mask;
-        while (keys[slot] != 0 && keys[slot] != rgb + 1) slot = (slot + 1) & mask;
-        return slot;
+        for (int probe = 0; probe <= MaximumProbes; probe++) {
+            if (keys[slot] == 0 || keys[slot] == rgb + 1) return slot;
+            slot = (slot + 1) & mask;
+        }
+        return -1;
     }
 
     private static int Round(double value) => value <= 0D ? 0 : value >= 255D ? 255 : (int)(value + 0.5D);
