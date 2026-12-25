@@ -274,7 +274,7 @@ internal sealed class VisioThemeResolver {
 
     /// <summary>Writes the theme's values into text cells stored as "Themed".</summary>
     internal static void ApplyText(XElement section, VisioThemeLook look, string? font) {
-        foreach (XElement cell in section.Descendants()) {
+        foreach (XElement cell in section.Descendants().ToList()) {
             if (cell.Name.LocalName != "Cell" || !string.Equals((string?)cell.Attribute("V"), Themed, StringComparison.OrdinalIgnoreCase)) continue;
             string? value = (string?)cell.Attribute("N") switch {
                 "Color" => look.TextColor.ToVisioHex(),
@@ -284,6 +284,10 @@ internal sealed class VisioThemeResolver {
                 _ => null
             };
             if (!string.IsNullOrEmpty(value)) cell.SetAttributeValue("V", value);
+            if ((string?)cell.Attribute("N") == "Color" && look.TextColor.A != 255
+                && !cell.Parent!.Elements(cell.Name).Any(other => (string?)other.Attribute("N") == "ColorTrans"))
+                cell.AddAfterSelf(new XElement(cell.Name, new XAttribute("N", "ColorTrans"),
+                    new XAttribute("V", (1D - look.TextColor.A / 255D).ToString(CultureInfo.InvariantCulture))));
         }
     }
 }

@@ -49,12 +49,37 @@ public sealed class VisioThemedDrawingsTests {
         }
     }
 
+    [Fact]
+    public void ConnectorOutlineFollowsRowNumbersAndLeavesDeletedSectionsOut() {
+        XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
+        XElement Row(int index, string type, double x, double y) => new(ns + "Row", new XAttribute("T", type), new XAttribute("IX", index),
+            new XElement(ns + "Cell", new XAttribute("N", "X"), new XAttribute("V", x)), new XElement(ns + "Cell", new XAttribute("N", "Y"), new XAttribute("V", y)));
+        XElement Section(params XElement[] rows) => new(ns + "Section", new XAttribute("N", "Geometry"), new XAttribute("IX", 0), rows);
+        var master = new VisioShape("master") { WidthInches = 2, HeightInches = 1 };
+        master.PreservedGeometrySections.Add(Section(Row(1, "MoveTo", 0, 0), Row(3, "LineTo", 2, 0)));
+
+        VisioShape Complete(XElement own) {
+            var shape = new VisioShape("connector") { WidthInches = 2, HeightInches = 1 };
+            foreach (XElement section in VisioConnectorNativeGeometry.Complete(new[] { own }, master)!) shape.PreservedGeometrySections.Add(section);
+            return shape;
+        }
+
+        Assert.True(VisioShapeGeometry.TryGetPreservedClosedPaths(Complete(Section(Row(2, "LineTo", 1, 1))), out var paths));
+        Assert.Equal(new[] { 0D, 1D, 2D }, Assert.Single(paths).Points.Select(point => point.X));
+
+        XElement deleted = Section(Row(1, "MoveTo", 0, 0), Row(3, "LineTo", 2, 0));
+        deleted.SetAttributeValue("Del", "1");
+        Assert.False(VisioShapeGeometry.TryGetPreservedClosedPaths(Complete(deleted), out _));
+        Assert.False(VisioShapeGeometry.HasVisibleSectionLine(Complete(deleted)));
+    }
+
     [Theory]
     [InlineData(null, 128)]
     [InlineData("0.25", 191)]
     public void TransparencyComesFromTheThemeUnlessTheShapeHasItsOwn(string? own, int expectedAlpha) {
         using var file = new MemoryStream();
-        file.Write(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithShapes.vsdx")));
+        byte[] template = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithShapes.vsdx"));
+        file.Write(template, 0, template.Length);
         using (var package = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
             Edit(package, "visio/theme/theme1.xml", theme => {
                 foreach (XElement color in theme.Descendants().Where(item => item.Name.LocalName == "schemeClr" && item.Parent!.Name.LocalName == "solidFill" && (string?)item.Attribute("val") == "phClr"))

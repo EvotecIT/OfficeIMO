@@ -93,6 +93,7 @@ namespace OfficeIMO.Visio {
             paths = new List<VisioShapeGeometryPath>();
             bool handledGeometry = false;
             foreach (XElement section in shape.PreservedGeometrySections) {
+                if (IsDeleted(section)) continue;
                 if (!TryParseGeometrySection(shape, section, includeHidden, out List<VisioShapeGeometryPath> sectionPaths)) {
                     paths.Clear();
                     return false;

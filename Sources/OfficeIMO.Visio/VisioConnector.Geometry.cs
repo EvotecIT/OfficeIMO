@@ -113,8 +113,8 @@ internal sealed class VisioConnectorNativeGeometry {
         var sections = new List<XElement>();
         foreach (XElement inherited in master.PreservedGeometrySections) {
             XElement? local = own.FirstOrDefault(section => Key(section, "0") == Key(inherited, "0"));
-            if ((string?)local?.Attribute("Del") == "1") {
-                sections.Add(new XElement(local!));
+            if (local != null && VisioShapeGeometry.IsDeleted(local)) {
+                sections.Add(new XElement(local));
                 continue;
             }
             var complete = new XElement(ns + "Section", (local ?? inherited).Attributes());

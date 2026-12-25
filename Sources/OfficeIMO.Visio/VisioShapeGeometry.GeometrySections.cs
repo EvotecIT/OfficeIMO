@@ -380,14 +380,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Reads stroke suppression without requiring active, projectable path rows.</summary>
         internal static bool HasVisibleSectionLine(VisioShape shape) {
             foreach (XElement section in shape.PreservedGeometrySections) {
+                if (IsDeleted(section)) continue;
                 ReadGeometryFlags(shape, section, section.Name.Namespace, out _, out bool noLine, out bool noShow);
                 if (!noLine && !noShow) return true;
             }
             return false;
         }
 
-        internal static bool IsDeleted(XElement row) {
-            string? raw = row.Attribute("Del")?.Value;
+        internal static bool IsDeleted(XElement element) {
+            string? raw = element.Attribute("Del")?.Value;
             return string.Equals(raw, "1", StringComparison.OrdinalIgnoreCase) ||
                    string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase);
         }
