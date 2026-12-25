@@ -328,7 +328,14 @@ public class RtfFormattingConversionTests {
             data.CropLeft = "0.9999999999999999";
             data.CropRight = null;
         });
-        Assert.Contains(word.ConvertToRtfWithEvidence().Report.NativeDiagnostics, item => item.Code == "WordRtfPictureBulletsFlattened");
+        Assert.Contains(word.ConvertToRtfWithEvidence().Report.NativeDiagnostics, item => item.Code == "WordRtfPictureBulletsFlattened" && item.Count == 1);
+        WordPartXml.EditNumbering(word, numbering => {
+            W.Level level = numbering.Descendants<W.LevelPictureBulletId>().Single().Ancestors<W.Level>().Single();
+            var copy = (W.Level)level.CloneNode(true);
+            numbering.Elements<W.NumberingInstance>().First().AppendChild(new W.LevelOverride(copy) { LevelIndex = copy.LevelIndex!.Value });
+            level.RemoveAllChildren<W.LevelPictureBulletId>();
+        });
+        Assert.Contains(word.ConvertToRtfWithEvidence().Report.NativeDiagnostics, item => item.Code == "WordRtfPictureBulletsFlattened" && item.Count == 1);
 
         RtfDocument unusable = Create(@"\piccropl240");
         RtfConversionResult<WordDocument> converted = unusable.ConvertToWordWithEvidence();
@@ -338,8 +345,10 @@ public class RtfFormattingConversionTests {
         Assert.Contains("Item", PdfCore.PdfReadDocument.Open(unusable.ToPdf().ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void PictureBulletsThatRepeatALargePictureStayWithinATotalSize() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyDistinctPictureBulletsCountTowardsTheirTotalSize(bool distinct) {
         var noise = new byte[1024 * 1024 * 4];
         new Random(1).NextBytes(noise);
         RtfDocument source = RtfDocument.Create();
@@ -358,7 +367,7 @@ public class RtfFormattingConversionTests {
                 if (id > 0) {
                     var copy = (W.NumberingPictureBullet)bullet.CloneNode(true);
                     copy.NumberingPictureBulletId = id;
-                    copy.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single().Style = "width:" + (12 + id) + "pt;height:12pt";
+                    copy.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single().Style = "width:" + (distinct ? 12 + id : 12) + "pt;height:12pt";
                     numbering.InsertAfter(copy, numbering.Elements<W.NumberingPictureBullet>().Last());
                 }
                 level.RemoveAllChildren<W.LevelPictureBulletId>();
@@ -369,6 +378,10 @@ public class RtfFormattingConversionTests {
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 
         RtfImage[] pictures = result.Value.ListDefinitions.SelectMany(definition => definition.Levels).Select(level => level.Picture).OfType<RtfImage>().ToArray();
+        if (!distinct) {
+            Assert.Equal(27, pictures.Length);
+            return;
+        }
         Assert.InRange(pictures.Sum(picture => picture.Length), 32L * 1024 * 1024, 64L * 1024 * 1024);
         Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == "WordRtfPictureBulletsFlattened" && item.Count == 27 - pictures.Length);
     }
@@ -380,6 +393,17 @@ public class RtfFormattingConversionTests {
 {\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\trowd\cellx3000\intbl\cbpat1\ls1\ilvl0{\pict\pngblip\picwgoal600\pichgoal600 " + picture + @"}\cell\row\pard\par}");
 
         Assert.Contains("7.", PdfCore.PdfReadDocument.Open(document.ToPdf().ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEmptyListItemAfterANestedTableIsCounted() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\*\listtable{\list{\listlevel\levelnfc0\levelstartat7{\leveltext\'02\'00.;}{\levelnumbers\'01;}\fi-360\li720}\listid1}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\trowd\cellx5000\pard\intbl\itap2 Inner\nestcell{\*\nesttableprops\trowd\cellx2000\nestrow}\pard\intbl\itap1\ls1\ilvl0\cell\row\pard\ls1\ilvl0 Next\par}");
+
+        string text = PdfCore.PdfReadDocument.Open(document.ToPdf().ToBytes()).Pages[0].ExtractText();
+
+        Assert.Contains("7.", text, StringComparison.Ordinal);
+        Assert.Contains("8.", text, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -395,6 +419,31 @@ public class RtfFormattingConversionTests {
 
         Assert.Contains(result.Warnings, warning => warning.Code == "CellParagraphDecorationsOmitted");
         Assert.Contains("Shaded", PdfCore.PdfReadDocument.Open(result.ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(100, null)]
+    [InlineData(200, 6D)]
+    [InlineData(200, 0.5D)]
+    public void ShadedCellParagraphsExportInColumnsNarrowerThanTheCallersPadding(int width, double? callerWidth) {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}\trowd\cellx" + width + @"\cellx5000\intbl\cbpat1 X\cell\cbpat1 Shaded\cell\row\pard\par}");
+        RtfPdfExportOptions options = PortableOptions();
+        options.PdfOptions!.DefaultTableStyle = new PdfCore.PdfTableStyle {
+            ColumnWidths = callerWidth is { } points ? new List<OfficeLength?> { OfficeLength.Points(points), OfficeLength.Points(200) } : null
+        };
+
+        Assert.Contains("Shaded", PdfCore.PdfReadDocument.Open(document.ToPdf(options).ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShadingAddsNoSpaceBelowTheLastParagraphOfACell() {
+        double NextRow(string shading) {
+            RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}\trowd\cellx3000\pard\intbl\saauto1" + shading + @" First\cell\row\trowd\cellx3000\pard\intbl Second\cell\row\pard\par}");
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
+            return pdf.GetPage(1).GetWords().Single(word => word.Text == "Second").BoundingBox.Bottom;
+        }
+
+        Assert.Equal(NextRow(string.Empty), NextRow(@"\cbpat1"), 1);
     }
 
     [Fact]

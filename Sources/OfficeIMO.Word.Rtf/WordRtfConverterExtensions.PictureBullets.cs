@@ -6,7 +6,7 @@ public static partial class WordRtfConverterExtensions {
     // Far more than a picture beside a line of text needs, and small enough that a crafted document cannot exhaust memory.
     private const long MaxPictureBulletBytes = 16L * 1024 * 1024;
 
-    // For all bullets together. Bullets of one picture count separately, since RTF stores the picture again for each size.
+    // For all bullets together. A picture counts again for each size or crop, since RTF stores it once for each.
     private const long MaxPictureBulletTotalBytes = 64L * 1024 * 1024;
 
     // The largest picture size that RTF readers accept, 32767 twips.
@@ -16,20 +16,30 @@ public static partial class WordRtfConverterExtensions {
     private static IReadOnlyDictionary<int, (RtfImage Picture, int Index)> ReadWordPictureBullets(WordDocument document) {
         var pictures = new Dictionary<int, RtfImage>();
         var payloads = new Dictionary<string, (OfficeImageFormat Format, byte[] Data)?>(StringComparer.Ordinal);
+        var layouts = new HashSet<(string, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?)>();
+        var used = new HashSet<string>(StringComparer.Ordinal);
         long remaining = MaxPictureBulletTotalBytes;
         foreach (OfficeXmlNode bullet in document.NumberingNode().ModelChildren("numPicBullet")) {
             if (WordXml.ParseInt32(bullet.WAttr("numPicBulletId")) is not int id || pictures.ContainsKey(id)) continue;
             OfficeXmlNode shape = bullet.DescendantElements().FirstOrDefault(static node => node.Is(WordXml.V, "shape"));
             OfficeXmlNode data = shape.Exists ? shape.Child(WordXml.V, "imagedata") : default;
             string? relationship = data.Exists ? data.Attribute(WordXml.R, "id") : null;
-            if (relationship == null || ReadPayload(relationship) is not { } payload || payload.Data.LongLength > remaining) continue;
-            remaining -= payload.Data.LongLength;
+            if (relationship == null || ReadPayload(relationship) is not { } payload) continue;
             var picture = new RtfImage(payload.Format, payload.Data);
             string? style = shape.Attribute("style");
             if (!TryUncrop("width", "cropleft", "cropright", out (OfficeLength? Whole, OfficeLength? Near, OfficeLength? Far) across) ||
                 !TryUncrop("height", "croptop", "cropbottom", out (OfficeLength? Whole, OfficeLength? Near, OfficeLength? Far) down)) continue;
             (picture.DesiredWidth, picture.CropLeft, picture.CropRight) = across;
             (picture.DesiredHeight, picture.CropTop, picture.CropBottom) = down;
+            var layout = (relationship, picture.DesiredWidth, picture.CropLeft, picture.CropRight, picture.DesiredHeight, picture.CropTop, picture.CropBottom);
+            if (!layouts.Contains(layout)) {
+                // Reading the picture paid for its first layout.
+                long cost = used.Contains(relationship) ? payload.Data.LongLength : 0L;
+                if (cost > remaining) continue;
+                remaining -= cost;
+                used.Add(relationship);
+                layouts.Add(layout);
+            }
             pictures.Add(id, picture);
 
             // The shape has the visible size, while RTF states the whole picture and what is cut off, or added by a negative crop.
@@ -52,8 +62,10 @@ public static partial class WordRtfConverterExtensions {
             if (payloads.TryGetValue(relationship, out (OfficeImageFormat, byte[])? known)) return known;
             if (remaining <= 0L) return null;
             byte[]? bytes = document.ReadNumberingImage(relationship, MaxPictureBulletBytes, out string? fileName);
-            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _)) known = (format, data);
-            else if (fileName != null) remaining -= bytes?.LongLength ?? MaxPictureBulletBytes; // Reading an unusable picture costs as much.
+            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _)) {
+                if (data.LongLength <= remaining) known = (format, data);
+                remaining -= data.LongLength;
+            } else if (fileName != null) remaining -= bytes?.LongLength ?? MaxPictureBulletBytes; // Reading an unusable picture costs as much.
             payloads.Add(relationship, known);
             return known;
         }

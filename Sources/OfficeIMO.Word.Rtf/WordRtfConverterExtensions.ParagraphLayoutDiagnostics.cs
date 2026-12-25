@@ -33,6 +33,7 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode numbering = document.NumberingNode();
         IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(document);
         int pictureBullets = numbering.IsNone ? 0 : numbering.ModelChildren("abstractNum")
+            .Concat(numbering.ModelChildren("num").SelectMany(instance => instance.ModelChildren("lvlOverride")))
             .Sum(list => list.ModelChildren("lvl").Count(level => level.ModelChild("lvlPicBulletId") is { Exists: true } bullet &&
                 !(WordXml.ParseInt32(bullet.WVal()) is int id && pictures.ContainsKey(id))));
         if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfPictureBulletsFlattened",

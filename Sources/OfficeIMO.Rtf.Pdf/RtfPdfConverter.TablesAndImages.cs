@@ -80,8 +80,9 @@ internal static partial class RtfPdfConverter {
             if (cell.Blocks[index] is RtfTable nested) {
                 if (BuildTable(document, nested, options, state) is { } table) blocks.Add(table);
             } else if (cell.Blocks[index] is RtfParagraph paragraph) {
-                // The empty paragraph that has to end a cell after a nested table takes no line of its own.
-                if (previous is RtfTable && next == null && paragraph.Inlines.Count == 0 && !IsDecorated(document, paragraph)) continue;
+                // The empty paragraph that has to end a cell after a nested table takes no line of its own, unless it is a list item.
+                if (previous is RtfTable && next == null && paragraph.Inlines.Count == 0 && !IsDecorated(document, paragraph) &&
+                    document.ResolveListFormatting(paragraph) == null) continue;
                 RecordParagraphBarTabDiagnostic(document, paragraph, options);
                 var runs = new List<PdfCore.PdfTextRun>();
                 AppendParagraphRuns(document, paragraph, runs, options, state);
@@ -91,8 +92,7 @@ internal static partial class RtfPdfConverter {
                     bool hasText = runs.Count > 0;
                     EnsureParagraphLineBoxStrut(document, paragraph, runs, state);
                     (PdfCore.PdfParagraphStyle style, OfficeAlignment align, PdfCore.PdfPanelStyle? panel) =
-                        PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next);
-                    if (next == null) style.SpacingAfter ??= OfficeLength.Zero;
+                        PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next, endsCell: next == null);
                     var content = new List<PdfCore.IPdfBlock>();
                     if (images.Count == 0 || hasText) content.Add(new PdfCore.RichParagraphBlock(runs, align, null, style));
                     if (panel != null) {
