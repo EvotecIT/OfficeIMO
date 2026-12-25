@@ -45,7 +45,7 @@ public static partial class EmailComposer {
         EmailDocument draft = CreateMeetingDraft(CopyMeeting(appointment), OutlookMeetingCommunicationKind.RequestOrUpdate, options);
         draft.Subject = IcsCalendarCodec.GetSummary(request);
         var diagnostics = new List<EmailDiagnostic>();
-        CopyMeetingMessage(request, draft, text, options, diagnostics, includeAttachments: true);
+        CopyMeetingMessage(request, draft, text, options, diagnostics, isUpdate: true);
         // A received request is tentative until it is answered. That is not what the organizer intends.
         int? busyStatus = request.MeetingCommunication?.IntendedBusyStatus ?? appointment.BusyStatus;
         if (request.MeetingCommunication?.IntendedBusyStatus == null && busyStatus == TentativeBusyStatus &&
@@ -68,7 +68,7 @@ public static partial class EmailComposer {
         draft.MeetingCommunication!.IntendedBusyStatus = FreeBusyStatus;
         SetMeetingSubject(draft, "Canceled: ", request);
         var diagnostics = new List<EmailDiagnostic>();
-        CopyMeetingMessage(request, draft, text, options, diagnostics, includeAttachments: false);
+        CopyMeetingMessage(request, draft, text, options, diagnostics, isUpdate: false);
         return new EmailCompositionResult(draft, diagnostics.AsReadOnly());
     }
 
@@ -180,7 +180,7 @@ public static partial class EmailComposer {
 
     /// <summary>Takes over what the organizer sends again with a later version of the same meeting.</summary>
     private static void CopyMeetingMessage(EmailDocument request, EmailDocument draft, string? text, EmailCompositionOptions? options,
-        List<EmailDiagnostic> diagnostics, bool includeAttachments) {
+        List<EmailDiagnostic> diagnostics, bool isUpdate) {
         SetMeetingIdentity(request, draft);
         OutlookAppointment meeting = draft.Appointment!;
         int sequence = Math.Max(0, meeting.Sequence ?? 0);
@@ -193,20 +193,28 @@ public static partial class EmailComposer {
         draft.MessageMetadata.Priority = request.MessageMetadata.Priority;
         foreach (string category in request.MessageMetadata.Categories) draft.MessageMetadata.Categories.Add(category);
         IcsCalendarCodec.CopyAttendees(request, draft);
-        bool hasDescription = true;
+        IcsCalendarCodec.CalendarItem? calendar = IcsCalendarCodec.ReadMeeting(request);
+        bool keepsBody = false;
         if (text != null) draft.Body.Text = text;
-        else if (IcsCalendarCodec.HasOwnDescription(request, out string? description)) request.Body.CopyTo(draft.Body);
-        else {
-            draft.Body.Text = description;
-            hasDescription = false;
+        else if (!IcsCalendarCodec.TryUseCalendarDescription(request, calendar, draft.Body)) {
+            request.Body.CopyTo(draft.Body);
+            keepsBody = true;
+        }
+        // Nobody joins a meeting that is cancelled, so only an update needs the rest of the calendar.
+        if (isUpdate) {
+            HashSet<string>? kept = calendar == null ? null : IcsCalendarCodec.KeepCalendarLinks(calendar, draft);
+            string[] omitted = request.MimeSemanticProjectionLosses?.Where(name => kept?.Contains(name.Split(';')[0]) != true).ToArray() ?? Array.Empty<string>();
+            if (omitted.Length > 0) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED",
+                "An appointment has no field for this data of the calendar, so the update does not have it: " + string.Join(", ", omitted) + ".",
+                OfficeDiagnosticSeverity.Warning, "calendar"));
         }
         for (int index = 0; index < request.Attachments.Count; index++) {
             EmailAttachment attachment = request.Attachments[index];
-            // The calendar is written again. Its copy as a file, which Google adds, would still have the old times.
-            if (IcsCalendarCodec.IsCalendarFile(attachment)) continue;
             // A picture belongs to the text that shows it.
             bool isPicture = (attachment.IsInline || attachment.IsMimeRelated) && attachment.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
-            if (isPicture ? text != null || !hasDescription : !includeAttachments) continue;
+            if (isPicture ? !keepsBody : !isUpdate) continue;
+            // The calendar is written again. Its copy as a file, which Google adds, would still have the old times.
+            if (IcsCalendarCodec.IsCalendarOfMeeting(request, attachment)) continue;
             if (attachment.IsDetachedSignature || attachment.IsHidden && !isPicture) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_ATTACHMENT_OMITTED",
                     "A signature or an attachment that Outlook hides belongs to the original message and was not copied.",

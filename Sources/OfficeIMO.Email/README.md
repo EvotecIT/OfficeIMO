@@ -1033,12 +1033,16 @@ before you save them. Nothing is sent.
   The meeting gets an `OutlookAppointment.Uid` unless you set one. The appointment you pass in is copied.
 - `MeetingUpdate` and `MeetingCancellation` take the last request or update, also one loaded from EML, MSG or ICS, or the
   organizer's own calendar item. They keep the UID, organizer and attendees, raise `Sequence` by one, set a new time stamp and
-  ask everybody to answer again. An update keeps the attachments, except for the calendar of the old version.
+  ask everybody to answer again. An update keeps the attachments, except for the calendar of the old version. Calendars of
+  other events stay.
 - With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `MeetingRequest`.
 - `MeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
   request doesn't name the attendee.
 - An update keeps the description of the meeting. Text of the old mail that isn't in its calendar is left out, because services
   write the old time there. Pass `text` to replace the description.
+- An update made from a message with a calendar part adds the links that calendar has outside of its description, for example the
+  one to join an online meeting in `CONFERENCE`, to the text. This also applies when you pass `text`. An
+  `EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED` diagnostic names other calendar data that an appointment has no field for.
 - An EML without a body gets an English text that says when and where the meeting takes place, for mail programs that show no
   calendar. The text isn't the description of the meeting.
 - To cancel one occurrence of a series, add its date to `Recurrence.DeletedOccurrenceDates` in an update.

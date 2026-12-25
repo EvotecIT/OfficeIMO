@@ -1,3 +1,6 @@
+using System.Net;
+using OfficeIMO.Email.Store;
+
 namespace OfficeIMO.Email;
 
 /// <summary>What messages about a meeting that are made in code take from the calendar side.</summary>
@@ -30,28 +33,71 @@ internal static partial class IcsCalendarCodec {
         }
     }
 
-    /// <summary>
-    /// Tells whether the text of a message is the description of its meeting. A mail often says when the meeting takes place, which
-    /// is wrong in an update. <paramref name="description"/> is what the calendar in the mail says instead.
-    /// </summary>
-    internal static bool HasOwnDescription(EmailDocument document, out string? description) {
-        description = null;
-        if (FindSemanticAttachment(document) is not { } attachment || EmailAttachmentContent.ReadOrNull(attachment, long.MaxValue) is not { } content) return true;
+    /// <summary>Reads the calendar a message about a meeting came with. A message made in code or read from Outlook's format has none.</summary>
+    internal static CalendarItem? ReadMeeting(EmailDocument document) =>
+        FindSemanticAttachment(document) is { } attachment && ReadCalendar(attachment) is { } calendar ? CalendarItem.Find(calendar) : null;
+
+    private static IcsDocument? ReadCalendar(EmailAttachment attachment) {
+        if (EmailAttachmentContent.ReadOrNull(attachment, long.MaxValue) is not { } content) return null;
         attachment.ContentTypeParameters.TryGetValue("charset", out string? charset);
-        string text = MimeTextCodec.DecodeText(content, charset, new List<EmailDiagnostic>(), "calendar").TrimStart('\uFEFF');
         try {
-            if (CalendarItem.Find(IcsDocument.Parse(text)) is not { } item) return true;
-            description = UnescapeOrNull(GetValue(item.Properties, "DESCRIPTION"));
+            return IcsDocument.Parse(MimeTextCodec.DecodeText(content, charset, new List<EmailDiagnostic>(), "calendar").TrimStart('\uFEFF'));
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
-            return true;
+            return null;
         }
-        return description != null && string.Equals(CollapseWhitespace(description), CollapseWhitespace(document.Body.Text ?? string.Empty), StringComparison.Ordinal);
     }
 
-    internal static bool IsCalendarFile(EmailAttachment attachment) =>
-        string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(attachment.ContentType, "application/ics", StringComparison.OrdinalIgnoreCase) ||
-        attachment.FileName?.EndsWith(".ics", StringComparison.OrdinalIgnoreCase) == true;
+    /// <summary>
+    /// Takes the description from the calendar when the text of its message says something else. A mail often says when the meeting
+    /// takes place, which is wrong in an update. Returns false when the message has the description itself.
+    /// </summary>
+    internal static bool TryUseCalendarDescription(EmailDocument message, CalendarItem? item, EmailBody target) {
+        if (item == null) return false;
+        string? description = UnescapeOrNull(GetValue(item.Properties, "DESCRIPTION"));
+        if (description != null && string.Equals(CollapseWhitespace(description), CollapseWhitespace(message.Body.Text ?? string.Empty), StringComparison.Ordinal)) return false;
+        target.Html = GetHtmlDescription(item.Properties);
+        target.Text = description ?? (target.Html == null ? null : EmailStoreSearchText.HtmlToText(target.Html, int.MaxValue));
+        return true;
+    }
+
+    /// <summary>
+    /// Adds the links a calendar has outside of its description, like the one to join an online meeting. An appointment has no other
+    /// place for them.
+    /// </summary>
+    /// <returns>The names of the properties that are links only, so the text has all of them.</returns>
+    internal static HashSet<string> KeepCalendarLinks(CalendarItem item, EmailDocument target) {
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+        var others = new HashSet<string>(StringComparer.Ordinal);
+        foreach (IcsProperty property in item.Properties) {
+            string[] links = CalendarComparison.FindLinks(property).ToArray();
+            (links.Length > 0 ? kept : others).Add(property.Name);
+            foreach (string link in links) {
+                if (!CalendarComparison.IsLinkIn(target.Body.Text + "\n" + target.Appointment!.Location, link))
+                    target.Body.Text = string.IsNullOrWhiteSpace(target.Body.Text) ? link : target.Body.Text!.TrimEnd() + "\r\n\r\n" + link;
+                if (target.Body.Html is not { } html || CalendarComparison.IsLinkIn(WebUtility.HtmlDecode(html) + "\n" + target.Appointment!.Location, link)) continue;
+                string encoded = WebUtility.HtmlEncode(link);
+                int end = html.LastIndexOf("</body", StringComparison.OrdinalIgnoreCase);
+                target.Body.Html = html.Insert(end < 0 ? html.Length : end, string.Concat("<p><a href=\"", encoded, "\">", encoded, "</a></p>"));
+            }
+        }
+        kept.ExceptWith(others);
+        return kept;
+    }
+
+    /// <summary>Tells whether an attachment is the calendar of this meeting, or a copy of it, and not a calendar of something else.</summary>
+    internal static bool IsCalendarOfMeeting(EmailDocument message, EmailAttachment attachment) {
+        if (ReferenceEquals(attachment, FindSemanticAttachment(message))) return true;
+        if (!string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(attachment.ContentType, "application/ics", StringComparison.OrdinalIgnoreCase) &&
+            attachment.FileName?.EndsWith(".ics", StringComparison.OrdinalIgnoreCase) != true) return false;
+        ContentLineComponent[] items = ReadCalendar(attachment)?.Calendars.SelectMany(calendar => calendar.Components)
+            .Where(component => component.Name.ToUpperInvariant() is "VEVENT" or "VTODO").ToArray() ?? Array.Empty<ContentLineComponent>();
+        string uid = Normalize(GetUid(message))!;
+        return items.Length > 0 && items.All(component => Normalize(component.GetFirstProperty("UID")?.Value) == uid);
+
+        // An identifier made by Outlook can be written in more than one way.
+        static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : OutlookMeetingIdentity.GetUid(OutlookMeetingIdentity.Create(value!.Trim()));
+    }
 
     /// <summary>
     /// Says in words what a meeting message made in code is about, for people whose mail program shows no calendar. Returns null for

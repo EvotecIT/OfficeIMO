@@ -218,6 +218,9 @@ public sealed class CalendarOutlookLossTests {
     [InlineData(null, "", "DUE:20260801T000000Z\n", "=DUE;VALUE=DATE:20260801 ?EMAIL_CALENDAR_TASK_TIME_BECOMES_DATE", "", "")]
     [InlineData(null, "", "DUE:20260801T100000Z\n", "=DUE:20260801T100000Z", "", "")]
     [InlineData(null, "", "DTSTART:20260730T080000Z\nDUE;VALUE=DATE:20260801\n", "lost DUE;VALUE=DATE", "", "")]
+    // The end of a period is longer than the whole days of the event.
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-CDO-ALLDAYEVENT:TRUE\nRDATE;VALUE=PERIOD:20261224T000000Z/20261226T000000Z\n", "lost RDATE", "", "DTSTART:20261224T000000Z\nDTEND:20261225T000000Z\n")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-CDO-ALLDAYEVENT:TRUE\nRDATE;VALUE=PERIOD:20261224T000000Z/20261225T120000Z\n", "lost RDATE", "", "DTSTART:20261224T000000Z\nDTEND:20261225T000000Z\n")]
     public void CalendarValueIsKeptInMsgOrNamed(string? method, string headers, string lines, string expected, string zone = "",
         string start = "DTSTART:20260801T100000Z\nDTEND:20260801T110000Z\n") {
         string component = start.Length == 0 ? "VTODO" : "VEVENT";

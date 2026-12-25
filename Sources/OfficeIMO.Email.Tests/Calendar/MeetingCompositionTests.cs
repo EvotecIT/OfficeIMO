@@ -159,6 +159,75 @@ public sealed class MeetingCompositionTests {
         Assert.Contains("CLASS:PRIVATE", ToCalendar(update).ToIcs(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("CONFERENCE;VALUE=URI;LABEL=Join:https://example.com/meet?id=1&k=2", "https://example.com/meet?id=1&k=2")]
+    [InlineData("CONFERENCE;VALUE=URI;FEATURE=PHONE:tel:+1-412-555-0123", "tel:+1-412-555-0123")]
+    [InlineData("URL:https://example.com/event/", "https://example.com/event/")]
+    [InlineData("ATTACH;FILENAME=Agenda:https://example.com/file", "https://example.com/file")]
+    [InlineData("X-GOOGLE-CONFERENCE:https://example.com/abc", "https://example.com/abc")]
+    [InlineData("X-MICROSOFT-ONLINEMEETINGINFORMATION:{\\\"JoinUrl\\\":\\\"https:\\/\\/example.com\\/join\\\"}", "https://example.com/join")]
+    public void UpdateKeepsTheLinksOfTheCalendar(string line, string link) {
+        // The mail text has the link beside the old time, and the description does not have it.
+        EmailDocument invitation = Invitation("Agenda. Thursday 10am. Join: " + link, "DESCRIPTION:Agenda\n" + line + "\n");
+
+        EmailCompositionResult result = EmailComposer.MeetingUpdate(invitation);
+        EmailDocument update = Through(result.Document, "eml");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal("Agenda\n\n" + link, Text(update));
+        Assert.Contains("DESCRIPTION:Agenda\\n\\n" + link + " ", Describe(update), StringComparison.Ordinal);
+        Assert.Equal("New agenda\n\n" + link, Text(EmailComposer.MeetingUpdate(invitation, "New agenda").Document));
+        // It is there only once in the update after that, and nobody joins a cancelled meeting.
+        Assert.Equal(Text(update), Text(EmailComposer.MeetingUpdate(update).Document));
+        Assert.Equal("Agenda", Text(EmailComposer.MeetingCancellation(invitation).Document));
+    }
+
+    [Fact]
+    public void UpdateKeepsLinksThatOnlyTheCalendarHasAndNamesWhatItCannotKeep() {
+        EmailDocument invitation = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:https://example.com/meet\nLOCATION:https://example.com/room\nURL:https://example.com/room\nCONTACT:Eve\nATTACH:https://example.com/meet\nATTACH:cid:plan\n",
+            "<html><body><p>Agenda</p></body></html>");
+
+        EmailCompositionResult result = EmailComposer.MeetingUpdate(invitation);
+
+        Assert.Equal("Agenda\n\nhttps://example.com/meet", Text(result.Document));
+        Assert.Equal("<html><body><p>Agenda</p><p><a href=\"https://example.com/meet\">https://example.com/meet</a></p></body></html>", result.Document.Body.Html!.Trim());
+        EmailDiagnostic omitted = Assert.Single(result.Diagnostics);
+        Assert.Equal("EMAIL_COMPOSITION_CALENDAR_DATA_OMITTED", omitted.Code);
+        Assert.EndsWith(": CONTACT, ATTACH.", omitted.Message, StringComparison.Ordinal);
+        Assert.Empty(EmailComposer.MeetingCancellation(invitation).Diagnostics);
+    }
+
+    [Fact]
+    public void UpdateKeepsTheHtmlDescriptionOfTheCalendar() {
+        EmailDocument invitation = Invitation("Thursday 10am", "X-ALT-DESC;FMTTYPE=text/html:<p>Agenda <a href=\"https://example.com/a\">file</a></p>\n");
+
+        EmailDocument update = EmailComposer.MeetingUpdate(invitation).Document;
+
+        Assert.Equal("<p>Agenda <a href=\"https://example.com/a\">file</a></p>", update.Body.Html);
+        Assert.StartsWith("Agenda file", Text(update), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("event@example.com", false)]
+    [InlineData("holiday@example.com", true)]
+    [InlineData("event@example.com holiday@example.com", true)]
+    [InlineData("", true)]
+    public void UpdateLeavesOutOnlyTheCalendarOfItsMeeting(string uids, bool isKept) {
+        EmailDocument request = Request("Agenda", new OutlookAppointment { Uid = "event@example.com" });
+        string calendar = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//EN\r\n" + string.Concat(uids.Split(' ').Where(uid => uid.Length > 0).Select(uid =>
+            "BEGIN:VEVENT\r\nUID:" + uid + "\r\nDTSTAMP:20270101T080000Z\r\nDTSTART:20270201T090000Z\r\nSUMMARY:Day off\r\nEND:VEVENT\r\n")) + "END:VCALENDAR\r\n";
+        request.AddAttachment(new MemoryStream(Encoding.ASCII.GetBytes(calendar)), "schedule.ics");
+
+        foreach (string format in new[] { "eml", "msg" }) {
+            EmailDocument update = Through(EmailComposer.MeetingUpdate(Through(request, format)).Document, format);
+
+            EmailAttachment[] files = update.Attachments.Where(attachment => attachment.FileName == "schedule.ics").ToArray();
+            Assert.Equal(isKept ? 1 : 0, files.Length);
+            if (isKept) Assert.Equal(calendar, Encoding.ASCII.GetString(files[0].Content!));
+            Assert.Equal("event@example.com", update.Appointment!.Uid);
+        }
+    }
+
     [Fact]
     public void ComposerRefusesOrReportsWhatCannotWork() {
         EmailDocument request = Request();
@@ -240,6 +309,13 @@ public sealed class MeetingCompositionTests {
         request.AddRecipient(EmailRecipientKind.To, Bob);
         return request;
     }
+
+    /// <summary>An invitation the way a service sends it.</summary>
+    private static EmailDocument Invitation(string text, string lines, string? html = null) => new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes((
+        "From: Ann <ann@example.com>\nTo: bob@example.com\nSubject: Planning\nMIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=a\n\n--a\nContent-Type: text/plain\n\n" + text +
+        (html == null ? "" : "\n--a\nContent-Type: text/html\n\n" + html) + "\n--a\nContent-Type: text/calendar; method=REQUEST; charset=utf-8\n\n" +
+        "BEGIN:VCALENDAR\nPRODID:-//Example//EN\nVERSION:2.0\nMETHOD:REQUEST\nBEGIN:VEVENT\nUID:event@example.com\nDTSTAMP:20270101T080000Z\nDTSTART:20270107T090000Z\nDTEND:20270107T100000Z\n" +
+        "SUMMARY:Planning\n" + lines + "ORGANIZER;CN=Ann:mailto:ann@example.com\nATTENDEE;RSVP=TRUE;CN=Bob:mailto:bob@example.com\nEND:VEVENT\nEND:VCALENDAR\n--a--\n").Replace("\n", "\r\n"))).Document;
 
     private static EmailCompositionOptions At(int hours) => new EmailCompositionOptions { Date = Sent.AddHours(hours) };
 

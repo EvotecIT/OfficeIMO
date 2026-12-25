@@ -174,9 +174,12 @@ internal static partial class IcsCalendarCodec {
                         days = occurrence.Component.GetTemporalValue("DTEND")!.Value.Value - occurrence.Component.GetTemporalValue("DTSTART")!.Value.Value;
                     wholeDays.Add(occurrence.Component, days);
                 }
-                return days.HasValue && occurrence.Start.Value.TimeOfDay == TimeSpan.Zero
-                    ? new OccurrenceTime(true, occurrence.Start.Value.Ticks, occurrence.Start.Value.Ticks + days.Value.Ticks)
-                    : new OccurrenceTime(false, occurrence.StartInstant.UtcTicks, occurrence.EndInstant.UtcTicks);
+                if (days.HasValue && occurrence.Start.Value.TimeOfDay == TimeSpan.Zero) {
+                    // The end of an RDATE period counts instead of the length of the event.
+                    DateTime end = occurrence.HasPeriodEnd ? occurrence.End.Value : occurrence.Start.Value + days.Value;
+                    if (end.TimeOfDay == TimeSpan.Zero) return new OccurrenceTime(true, occurrence.Start.Value.Ticks, end.Ticks);
+                }
+                return new OccurrenceTime(false, occurrence.StartInstant.UtcTicks, occurrence.EndInstant.UtcTicks);
             }).OrderBy(time => time.Start).ThenBy(time => time.End).ToArray();
         }
 
