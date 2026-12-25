@@ -184,7 +184,7 @@ namespace OfficeIMO.Word {
                     removed ? null : HangingIndentTwips, MarkerFontFamily, MarkerBold, MarkerItalic, MarkerColorHex, MarkerFontSize,
                     Alignment, LevelSuffix, PictureBulletId, MarkerCharacterScale, MarkerCharacterSpacingTwips,
                     removed ? default : LevelTabStops, LegalNumbering, removed ? null : FirstLineIndentTwips, LegacySpacing, revision) {
-                    ParagraphJustification = removed ? null : ParagraphJustification
+                    ParagraphJustification = removed ? null : ParagraphJustification, MarkerUnderline = MarkerUnderline, MarkerStrike = MarkerStrike
                 };
             }
 
@@ -201,6 +201,10 @@ namespace OfficeIMO.Word {
 
             /// <summary>Justification that the numbering level gives its paragraphs, when defined.</summary>
             internal string? ParagraphJustification { get; init; }
+
+            /// <summary>Marker underline from the numbering level as the file spells it, when defined.</summary>
+            internal string? MarkerUnderline { get; init; }
+            internal bool? MarkerStrike { get; init; }
 
             /// <summary>Zero-based nesting level.</summary>
             public int Level { get; }
@@ -324,6 +328,8 @@ namespace OfficeIMO.Word {
             int? firstLineIndentTwips = null;
             (int Space, int Indent)? legacySpacing = null;
             string? paragraphJustification = null;
+            string? markerUnderline = null;
+            bool? markerStrike = null;
 
             ListNumberingDefinition? definition = null;
             definitions.TryGetValue(numbering.NumberId, out definition);
@@ -356,6 +362,8 @@ namespace OfficeIMO.Word {
                 firstLineIndentTwips = levelDefinition.FirstLineIndentTwips;
                 legacySpacing = levelDefinition.LegacySpacing;
                 paragraphJustification = levelDefinition.ParagraphJustification;
+                markerUnderline = levelDefinition.MarkerUnderline;
+                markerStrike = levelDefinition.MarkerStrike;
             }
 
             bool markerVisible = pictureBulletId.HasValue || numberFormat == WordNumberFormat.Bullet ||
@@ -368,7 +376,7 @@ namespace OfficeIMO.Word {
                     _ => true,
                 };
             return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing) {
-                ParagraphJustification = paragraphJustification
+                ParagraphJustification = paragraphJustification, MarkerUnderline = markerUnderline, MarkerStrike = markerStrike
             };
         }
 
@@ -510,7 +518,9 @@ namespace OfficeIMO.Word {
                 firstLineIndentTwips: indentation.WInt32("firstLine"),
                 legacySpacing: OfficeXmlViewValues.ParseOnOff(legacy.WAttr("legacy")) == true
                     ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null) {
-                ParagraphJustification = paragraphProperties.Child(W, "jc").WVal()
+                ParagraphJustification = paragraphProperties.Child(W, "jc").WVal(),
+                MarkerUnderline = markerProperties.Child(W, "u").WVal(),
+                MarkerStrike = markerProperties.Child(W, "strike").OnOff()
             };
         }
 
@@ -632,6 +642,8 @@ namespace OfficeIMO.Word {
             internal int? FirstLineIndentTwips { get; }
             internal (int Space, int Indent)? LegacySpacing { get; }
             internal string? ParagraphJustification { get; init; }
+            internal string? MarkerUnderline { get; init; }
+            internal bool? MarkerStrike { get; init; }
         }
 
         private static double? ResolveListMarkerFontSize(string? value) {

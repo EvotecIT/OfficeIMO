@@ -57,4 +57,18 @@ public partial class Word {
         Assert.Equal(72D + text, TextFlowWord(pdf, "TEXT").X, 1);
     }
 
+    // The list level underlines its number, not the gap after it, and leaves out an underline or strike of the paragraph's own text.
+    [Theory]
+    [InlineData("<w:rPr><w:u w:val=\"single\"/></w:rPr>", "", 90D)]
+    [InlineData("", "<w:rPr><w:u w:val=\"single\"/></w:rPr>", 108D)]
+    [InlineData("<w:rPr><w:strike w:val=\"0\"/></w:rPr>", "<w:rPr><w:strike/></w:rPr>", 108D)]
+    public void SaveAsPdf_ListLevelDecidesTheLinesOnItsNumber(string level, string run, double left) {
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>{run}</w:pPr><w:r>{run}<w:t>TEXT</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>" + level);
+
+        UglyToad.PdfPig.Core.PdfRectangle rule = Assert.Single(pdf.GetPage(1).Paths).GetBoundingRectangle()!.Value;
+        Assert.Equal(left, rule.Left, 1);
+        Assert.InRange(rule.Width, 5D, left == 90D ? 10D : 40D);
+    }
+
 }

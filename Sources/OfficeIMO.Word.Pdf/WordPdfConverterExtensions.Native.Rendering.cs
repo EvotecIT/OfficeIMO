@@ -1528,10 +1528,13 @@ namespace OfficeIMO.Word.Pdf {
                     : string.Empty;
         }
 
-        private static OfficeTextDecorationStyle? MapNativeUnderlineStyle(OfficeXmlNode underline) {
-            // Word draws no underline for a w:u without w:val (often written just to carry w:color).
-            if (underline.IsNone || underline.WVal() is not string value) return null;
+        // Word draws no underline for a w:u without w:val (often written just to carry w:color).
+        private static OfficeTextDecorationStyle? MapNativeUnderlineStyle(OfficeXmlNode underline) =>
+            underline.IsNone ? null : MapNativeUnderlineStyle(underline.WVal());
+
+        private static OfficeTextDecorationStyle? MapNativeUnderlineStyle(string? value) {
             switch (value) {
+                case null: return null;
                 case "none": return OfficeTextDecorationStyle.None;
                 case "words": return OfficeTextDecorationStyle.Words;
                 case "double":
