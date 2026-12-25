@@ -227,6 +227,18 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
 
+    // The text of a box or a nested content control is drawn in its own font also when nothing else in the document uses it.
+    [Theory]
+    [InlineData("<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"box\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:50pt;margin-top:20pt;width:200pt;height:40pt\"><v:textbox><w:txbxContent>{0}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>")]
+    [InlineData("<w:sdt><w:sdtContent><w:sdt><w:sdtContent>{0}</w:sdtContent></w:sdt></w:sdtContent></w:sdt>")]
+    public void SaveAsPdf_TextInABoxOrContentControlUsesItsOwnFont(string container) {
+        string? family = new[] { "Georgia", "DejaVu Serif" }.FirstOrDefault(name => OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem(name, out _));
+        if (family == null) return;
+        string paragraph = $"<w:p><w:r><w:rPr><w:rFonts w:ascii=\"{family}\" w:hAnsi=\"{family}\"/></w:rPr><w:t>Boxed</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>Plain</w:t></w:r></w:p>" + string.Format(container, paragraph), string.Format(TextFlowDefaults, string.Empty));
+        Assert.Contains(family.Replace(" ", string.Empty), pdf.GetPage(1).Letters.First(letter => letter.Value == "B").FontName!.Replace(" ", string.Empty));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("<w:r><w:rPr><w:b/></w:rPr></w:r>")]
