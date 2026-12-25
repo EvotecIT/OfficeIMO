@@ -61,4 +61,23 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(bottom, page.Height - Assert.Single(page.GetImages()).BoundingBox.Bottom, 1);
     }
 
+    // Header tables make room for the rules along their outer edges as body tables do: 3 points above and 1 below the row.
+    [Fact]
+    public void SaveAsPdf_HeaderTableReservesItsOuterRules() {
+        double After(string? borders) {
+            using PdfPigDocument pdf = Render(Exact("BODY", 20D), Table(500D, Row(Cell(500D, Exact("CELL", 20D))), borders) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(4D, After(null) - After("<w:tblBorders><w:top w:val=\"single\" w:sz=\"24\"/><w:bottom w:val=\"single\" w:sz=\"8\"/></w:tblBorders>"), 1);
+    }
+
+    // The rule under the first row ends inside the table, which leaves the header as tall as its rows and the outer rule.
+    [Fact]
+    public void SaveAsPdf_HeaderTableWithARuleInsideKeepsItsHeight() {
+        string ruled = "<w:tcBorders><w:top w:val=\"single\" w:sz=\"8\"/><w:bottom w:val=\"single\" w:sz=\"8\"/></w:tcBorders>";
+        string first = Row(Cell(500D, Exact("CELL", 20D), ruled)).Replace("<w:tr>", "<w:tr><w:trPr><w:tblHeader/></w:trPr>");
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), Table(500D, first + Row(Cell(500D, Exact(string.Empty, 20D)))));
+        Assert.InRange(Below(pdf.GetPage(1), "BODY") - Below(pdf.GetPage(1), "CELL"), 40D, 43D);
+    }
+
 }

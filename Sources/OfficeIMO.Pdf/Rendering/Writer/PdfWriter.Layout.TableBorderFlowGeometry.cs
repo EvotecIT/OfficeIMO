@@ -3,7 +3,8 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     /// <summary>Measures outward cell paint after the shared border preparation has resolved paired strokes.</summary>
     internal static (double[] Tops, double[] Bottoms) MeasureTableCellBorderFlowOutsets(TableBlock table) {
-        PdfTableStyle prepared = PreparePairedTableBorders(table, table.Style!);
+        if (table.Style == null) return (new double[table.Rows.Count], new double[table.Rows.Count]);
+        PdfTableStyle prepared = PreparePairedTableBorders(table, table.Style);
         int columns = GetTableColumnCount(table);
         var tops = new double[table.Rows.Count];
         var bottoms = new double[table.Rows.Count];

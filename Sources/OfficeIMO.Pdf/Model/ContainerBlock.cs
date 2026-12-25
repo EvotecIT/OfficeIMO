@@ -54,7 +54,7 @@ internal sealed class ContainerBlock : IPdfBlock {
             FrameTableTopOutsets = outsets.Tops;
             double first = outsets.Tops.Length == 0 ? 0D : outsets.Tops[0];
             double last = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms[outsets.Bottoms.Length - 1];
-            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms.Max();
+            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : frame.StaysOnPage ? last : outsets.Bottoms.Max();
             Style.PaddingTopOverride = first;
             Style.ContinuationPaddingTopOverride = first;
             Style.PaddingBottomOverride = last;
