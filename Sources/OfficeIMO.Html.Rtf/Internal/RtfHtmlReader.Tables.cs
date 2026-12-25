@@ -122,7 +122,8 @@ internal static partial class RtfHtmlReader {
             AddPendingRowSpanContinuations();
 
             int columnStart = _tableColumnIndex;
-            int columnSpan = ReadSpan(token, "colspan");
+            int columnSpan = ReadInt(RtfHtmlMetadataCodec.Decode(GetAttribute(token, "data-officeimo-rtf-cell")), "cell.sourceSpan") is int sourceSpan and > 0
+                ? Math.Min(sourceSpan, ReadSpan(token, "colspan")) : ReadSpan(token, "colspan");
             int rowSpan = ReadSpan(token, "rowspan");
             _cell = AddCellAtColumn(columnStart);
             if (columnSpan > 1) {

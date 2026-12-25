@@ -50,7 +50,7 @@ public sealed partial class RtfDocument {
             result.SnapToLineGrid ??= style.SnapToLineGrid;
             result.WidowControl ??= style.WidowControl;
             result.OutlineLevel ??= style.OutlineLevel;
-            if (!result.UseParsedParagraphDefaults && result.TabStops.Count == 0 && style.TabStops.Count > 0)
+            if (!result.UseParsedParagraphDefaults && !result.ClearStyleTabStops && result.TabStops.Count == 0 && style.TabStops.Count > 0)
                 result.ReplaceTabStops(style.TabStops);
             if (result.ShadingPattern == RtfShadingPattern.None) result.ShadingPattern = style.ShadingPattern;
             InheritBorder(result.TopBorder, style.TopBorder);
@@ -193,6 +193,7 @@ public sealed partial class RtfDocument {
         if (target.HasAnyValue || !source.HasAnyValue) return;
         target.DirectStyle = source.DirectStyle;
         target.Width = source.Width;
+        target.Space = source.Space;
         target.ColorIndex = source.ColorIndex;
     }
 }

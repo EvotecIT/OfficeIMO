@@ -38,11 +38,41 @@ internal static partial class RtfHtmlWriter {
         builder.Append('>');
     }
 
-    private static bool RequiresExplicitMarker(RtfParagraph paragraph, RtfListMarker marker) {
+    /// <summary>The marker takes the face and size of the text beside it, then its own formatting.</summary>
+    private static RtfRun ResolveMarkerFormat(RtfDocument document, RtfParagraph paragraph, RtfListMarker marker) {
+        RtfRun format = document.GetRunFormatting(paragraph, new RtfRun(string.Empty));
+        RtfRun? firstRun = paragraph.Inlines.OfType<RtfRun>().FirstOrDefault(static run => run.Text.Length > 0);
+        if (firstRun != null) {
+            RtfRun text = document.GetRunFormatting(paragraph, firstRun);
+            format.FontId = text.FontId;
+            format.FontSize = text.FontSize;
+        }
+        return RtfListMarkerFormatting.Resolve(document, paragraph, marker, format);
+    }
+
+    private static void AppendMarkerStyle(StringBuilder builder, RtfRun format, RtfDocument document) {
+        var style = new StringBuilder();
+        if (format.Bold) style.Append(";font-weight:bold");
+        if (format.Italic) style.Append(";font-style:italic");
+        if (format.UnderlineStyle != OfficeTextDecorationStyle.None) style.Append(";text-decoration:underline");
+        else if (format.Strikethrough) style.Append(";text-decoration:line-through");
+        if (TryGetFont(document, format.FontId, out RtfFont? font)) style.Append(";font-family:").Append(FormatFontFamily(font!.Name));
+        if (format.FontSizePoints.HasValue) style.Append(";font-size:").Append(FormatPoints(format.FontSizePoints.Value)).Append("pt");
+        if (TryGetColor(document, format.ForegroundColorIndex, out RtfColor? color)) style.Append(";color:").Append(FormatColor(color!));
+        if (TryGetColor(document, format.HighlightColorIndex, out RtfColor? highlight)) style.Append(";background-color:").Append(FormatColor(highlight!));
+        builder.Append(EncodeAttribute(style.ToString()));
+    }
+
+    /// <summary>A browser draws plain markers itself; any other text, number format or formatting needs its own element.</summary>
+    private static bool RequiresExplicitMarker(RtfParagraph paragraph, RtfListMarker marker, RtfRun format) {
         RtfListLevel level = marker.Formatting.Level;
-        if (!marker.IsNumberFormatSupported || (level.NumberFormatN ?? level.NumberFormat) is 5 or 22) return true;
+        if (!marker.IsNumberFormatSupported || (level.NumberFormatN ?? level.NumberFormat) is not (null or >= 0 and <= 4 or 23)) return true;
         if (!marker.Formatting.IsDefined && paragraph.ListText != null) return true;
-        string defaultText = level.Kind == RtfListKind.Bullet ? "\u2022" : "%" + (marker.Formatting.LevelIndex + 1).ToString(CultureInfo.InvariantCulture) + ".";
+        RtfRun own = level.MarkerFormat;
+        if (own.DirectBold == true || own.DirectItalic == true || own.UnderlineStyle != OfficeTextDecorationStyle.None || own.Strikethrough ||
+            own.ForegroundColorIndex is > 0 || own.HighlightColorIndex is > 0) return true;
+        if (level.Kind == RtfListKind.Bullet) return level.Text != null && format.Text != "\u2022";
+        string defaultText = "%" + (marker.Formatting.LevelIndex + 1).ToString(CultureInfo.InvariantCulture) + ".";
         return level.Text != null && level.Text != defaultText;
     }
 

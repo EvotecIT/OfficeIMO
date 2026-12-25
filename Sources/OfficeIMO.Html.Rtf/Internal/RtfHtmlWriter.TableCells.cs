@@ -3,10 +3,12 @@ using System.Globalization;
 namespace OfficeIMO.Html;
 
 internal static partial class RtfHtmlWriter {
-    private static void AppendTableCellMetadataAttributes(StringBuilder builder, RtfTableRow row, int cellIndex, int columnSpan) {
+    private static void AppendTableCellMetadataAttributes(StringBuilder builder, RtfTableRow row, int cellIndex, int columnSpan, int sourceSpan) {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         AddDirectTableCellMetadata(values, "cell", row.Cells[cellIndex], (cellIndex + 1) * 2400);
-        AddContinuationTableCellMetadata(values, "cell.continuation", row, cellIndex, columnSpan);
+        AddContinuationTableCellMetadata(values, "cell.continuation", row, cellIndex, sourceSpan);
+        // A wide cell is one RTF cell, unlike the merged cells that a column span otherwise stands for.
+        if (columnSpan != sourceSpan) AddInt(values, "cell.sourceSpan", sourceSpan);
 
         if (values.Count == 0) {
             return;

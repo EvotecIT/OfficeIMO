@@ -36,6 +36,9 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     /// </summary>
     internal bool UseParsedParagraphDefaults { get; set; }
 
+    /// <summary>Whether the paragraph drops its style's tab stops although it has none of its own.</summary>
+    internal bool ClearStyleTabStops { get; set; }
+
     /// <summary>Optional list id for paragraphs bound to an RTF list override.</summary>
     public int? ListId { get; set; }
 

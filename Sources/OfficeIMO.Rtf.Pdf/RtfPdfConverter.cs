@@ -107,8 +107,10 @@ internal static partial class RtfPdfConverter {
     }
 
     private static void RenderBlocks(RtfDocument document, IEnumerable<IRtfBlock> blocks, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
-        foreach (IRtfBlock block in blocks) {
-            RenderBlock(document, block, pdf, options, state);
+        IReadOnlyList<IRtfBlock> list = blocks as IReadOnlyList<IRtfBlock> ?? blocks.ToArray();
+        for (int index = 0; index < list.Count; index++) {
+            RenderBlock(document, list[index], pdf, options, state,
+                index > 0 ? list[index - 1] : null, index + 1 < list.Count ? list[index + 1] : null);
         }
     }
 
@@ -121,12 +123,13 @@ internal static partial class RtfPdfConverter {
         }
     }
 
-    private static void RenderBlock(RtfDocument document, IRtfBlock block, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
+    private static void RenderBlock(RtfDocument document, IRtfBlock block, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state,
+        IRtfBlock? previous = null, IRtfBlock? next = null) {
         options.CancellationToken.ThrowIfCancellationRequested();
         switch (block) {
             case RtfParagraph paragraph:
                 state.PreviousBodyParagraph = paragraph;
-                RenderParagraph(document, paragraph, pdf, options, state);
+                RenderParagraph(document, paragraph, pdf, options, state, previous, next);
                 break;
             case RtfTable table when options.Includes(RtfPdfContent.Tables):
                 RenderTable(document, table, pdf, options, state);

@@ -51,10 +51,11 @@ internal static partial class RtfPdfConverter {
             RenderBlocks(document, blocks, pdf, options, state);
             return;
         }
-        if (section.Columns.Count > 0 || count > 12 || section.ColumnSpaceTwips < 0 ||
+        IReadOnlyList<PdfCore.PdfFlowColumn>? definitions = GetColumnDefinitions(section, count);
+        if (section.Columns.Count > 0 && definitions == null || count > 12 || section.ColumnSpaceTwips < 0 ||
             (section.Direction ?? document.Settings.Direction) == RtfTextDirection.RightToLeft) {
             AddConversionWarning(options, "SectionColumnsFlattened", "Section/Columns",
-                "Unequal, right-to-left, or unsupported RTF section columns were flattened to ordinary flow.", RtfConversionAction.Flattened);
+                "Right-to-left RTF section columns, or columns without usable widths, were flattened to ordinary flow.", RtfConversionAction.Flattened);
             RenderBlocks(document, blocks, pdf, options, state);
             return;
         }
@@ -64,6 +65,7 @@ internal static partial class RtfPdfConverter {
             SeparatorColor = section.ColumnSeparator ? global::OfficeIMO.OfficeColor.FromNormalizedRgb(0, 0, 0) : null,
             SeparatorWidth = global::OfficeIMO.OfficeLength.Points(section.ColumnSeparator ? 0.5 : 0)
         };
+        if (definitions != null) columns.ColumnDefinitions = definitions;
         pdf.Columns(_ => {
             state.InColumns = true;
             try {
@@ -72,5 +74,13 @@ internal static partial class RtfPdfConverter {
                 state.InColumns = false;
             }
         }, columns);
+    }
+
+    private static IReadOnlyList<PdfCore.PdfFlowColumn>? GetColumnDefinitions(RtfSection section, int count) {
+        if (section.Columns.Count < count || count > 12 ||
+            section.Columns.Take(count).Any(static column => column.WidthTwips is not > 0 || column.SpaceAfterTwips < 0)) return null;
+        return section.Columns.Take(count).Select((column, index) => new PdfCore.PdfFlowColumn(
+            PdfCore.PdfColumnWidth.Fixed(column.Width!.Value),
+            index + 1 < count ? column.SpaceAfter ?? OfficeLength.Zero : OfficeLength.Zero)).ToArray();
     }
 }

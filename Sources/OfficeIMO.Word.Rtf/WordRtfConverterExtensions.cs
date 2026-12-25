@@ -10,6 +10,7 @@ public static partial class WordRtfConverterExtensions {
     internal static RtfDocument ConvertToRtfDocument(this WordDocument document) {
         ArgumentNullException.ThrowIfNull(document);
 
+        using IDisposable formatting = WordRunFormatting.BeginConversionScope();
         RtfDocument rtf = RtfDocument.Create();
         CopyDocumentInfo(document, rtf);
         CopyCustomMetadata(document, rtf);
@@ -78,15 +79,6 @@ public static partial class WordRtfConverterExtensions {
             RtfParagraph paragraph = destination.AddParagraph();
             CopyParagraphFormatting(wordParagraph, paragraph, rtf);
             AppendFormattedRuns(wordParagraph, paragraph, rtf, revisionAuthorIndexes);
-        }
-    }
-
-    private static void CopyTabStops(WordParagraph source, RtfParagraph destination) {
-        foreach (WordTabStop tabStop in source.TabStops) {
-            // This RTF model has no clear-stop declaration and no stops left of the margin;
-            // conversion diagnostics report both.
-            if (tabStop.Alignment == WordTabAlignment.Clear || tabStop.Position < OfficeLength.Zero) continue;
-            destination.AddTabStop(tabStop.Position, ToRtfTabAlignment(tabStop.Alignment.ToOpenXmlToken()), ToRtfTabLeader(tabStop.Leader.ToOpenXmlToken()));
         }
     }
 

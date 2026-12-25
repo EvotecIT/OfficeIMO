@@ -48,6 +48,9 @@ internal static partial class RtfSemanticReader {
                     case "deftab":
                         settings.DefaultTabWidthTwips = control.Parameter;
                         break;
+                    case "htmautsp":
+                        settings.CollapsesParagraphSpacing = control.Parameter != 0;
+                        break;
                     case "deflang":
                         settings.DefaultLanguageId = control.Parameter;
                         break;

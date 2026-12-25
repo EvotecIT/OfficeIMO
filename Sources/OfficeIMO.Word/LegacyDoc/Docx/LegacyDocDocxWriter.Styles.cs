@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             }
 
             if (!paragraphFormat.HasFormatting) return;
-            int properties = templateProperties != OfficeXmlTree.NoNode ? templateProperties : Append(styles, style, Element(styles, "pPr"));
+            int properties = templateProperties != OfficeXmlTree.NoNode ? templateProperties : GetOrAdd(styles, style, "pPr", WordXml.StyleOrder);
             string? alignment = ParagraphAlignmentToken(paragraphFormat.Alignment);
             if (alignment != null) ReplaceStyleProperty(properties, Element(styles, "jc", alignment));
             if (paragraphFormat.NumberingListIndex != null) {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Rtf.Writing;
+using OfficeIMO.Word.LegacyDoc.Model;
 
 namespace OfficeIMO.Word.Rtf;
 
@@ -24,7 +25,9 @@ public static partial class WordRtfConverterExtensions {
             foreach (OfficeXmlNode style in definitions) {
                 string styleId = style.WAttr("styleId")!;
                 RtfStyleKind kind = ToRtfStyleKind(style.WAttr("type"));
-                RtfStyle target = destination.AddStyle(ids[styleId], styleId, kind);
+                // The name is what Word matches its built-in styles by, so "heading 1" stays a heading in the RTF file.
+                RtfStyle target = destination.AddStyle(ids[styleId], style.ChildVal("name") ?? styleId, kind);
+                target.SourceId = styleId;
                 target.BasedOnStyleId = ResolveStyleReference(style.ChildVal("basedOn"), ids);
                 target.NextStyleId = ResolveStyleReference(style.ChildVal("next"), ids);
                 target.LinkedStyleId = ResolveStyleReference(style.ChildVal("link"), ids);
@@ -35,37 +38,78 @@ public static partial class WordRtfConverterExtensions {
                 target.UnhideWhenUsed = style.ModelChild("unhideWhenUsed").Exists;
                 target.QuickFormat = style.ModelChild("qFormat").Exists;
                 target.Priority = WordXml.ParseInt32(style.ChildVal("uiPriority"));
-                CopyWordStyleFormatting(style, target, destination);
+                CopyWordStyleFormatting(style, target, source, destination);
             }
+            CopyWordDocumentDefaults(source, styles.ModelChild("docDefaults"), destination);
         }
 
         CopyWordNumbering(source, destination);
     }
 
-    private static void CopyWordStyleFormatting(OfficeXmlNode source, RtfStyle destination, RtfDocument document) {
-        OfficeXmlNode run = source.ModelChild("rPr");
+    private static void CopyWordStyleFormatting(OfficeXmlNode source, RtfStyle destination, WordDocument word, RtfDocument document) {
+        CopyWordStyleRunFormatting(source.ModelChild("rPr"), destination, word, document);
+        CopyWordStyleParagraphFormatting(source.ModelChild("pPr"), destination, word, document);
+        if (destination.Kind == RtfStyleKind.Paragraph && source.ModelChild("pPr").ModelChild("tabs").Exists) {
+            destination.ReplaceTabStops(ReadEffectiveTabStops(StyleProperties(word, source.WAttr("styleId"), "paragraph", "pPr")));
+        }
+    }
+
+    // RTF has no document defaults, so they become part of the styles that are based on nothing.
+    private static void CopyWordDocumentDefaults(WordDocument source, OfficeXmlNode defaults, RtfDocument destination) {
+        OfficeXmlNode run = defaults.ModelChild("rPrDefault").ModelChild("rPr");
+        OfficeXmlNode paragraph = defaults.ModelChild("pPrDefault").ModelChild("pPr");
+        if (!run.HasChildren() && !paragraph.HasChildren()) return;
+        if (!destination.Styles.Any(style => style.Id == 0 && style.Kind == RtfStyleKind.Paragraph)) destination.AddStyle(0, "Normal");
+        var values = new RtfStyle(0, "Defaults");
+        CopyWordStyleRunFormatting(run, values, source, destination);
+        CopyWordStyleParagraphFormatting(paragraph, values, source, destination);
+        foreach (RtfStyle style in destination.Styles) {
+            if (style.Kind != RtfStyleKind.Paragraph || style.BasedOnStyleId.HasValue) continue;
+            style.Bold ??= values.Bold;
+            style.Italic ??= values.Italic;
+            style.FontSize ??= values.FontSize;
+            style.FontId ??= values.FontId;
+            style.ForegroundColorIndex ??= values.ForegroundColorIndex;
+            style.Alignment ??= values.Alignment;
+            style.LeftIndentTwips ??= values.LeftIndentTwips;
+            style.RightIndentTwips ??= values.RightIndentTwips;
+            style.FirstLineIndentTwips ??= values.FirstLineIndentTwips;
+            style.SpaceBeforeTwips ??= values.SpaceBeforeTwips;
+            style.SpaceAfterTwips ??= values.SpaceAfterTwips;
+            if (!style.LineSpacingTwips.HasValue) {
+                style.LineSpacingTwips = values.LineSpacingTwips;
+                style.LineSpacingMultiple = values.LineSpacingMultiple;
+            }
+            style.ContextualSpacing ??= values.ContextualSpacing;
+            style.WidowControl ??= values.WidowControl;
+            style.KeepWithNext ??= values.KeepWithNext;
+            style.KeepLinesTogether ??= values.KeepLinesTogether;
+        }
+    }
+
+    private static void CopyWordStyleRunFormatting(OfficeXmlNode run, RtfStyle destination, WordDocument word, RtfDocument document) {
         if (run.Exists) {
             destination.Bold = ReadToggle(run.ModelChild("b"));
             destination.Italic = ReadToggle(run.ModelChild("i"));
             destination.TextHidden = ReadToggle(run.ModelChild("vanish"));
             if (ParseUnderlineToken(run.ChildVal("u")) is WordUnderlineStyle underline) destination.UnderlineStyle = ToRtfUnderlineStyle(underline);
             if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(run.ChildVal("sz"), NumberStyles.Float, CultureInfo.InvariantCulture, out double halfPoints)) destination.FontSizePoints = halfPoints / 2d;
-            OfficeXmlNode runFonts = run.ModelChild("rFonts");
-            string? font = runFonts.WAttr("ascii") ?? runFonts.WAttr("hAnsi") ?? runFonts.WAttr("eastAsia");
+            string? font = WordEffectiveFormatting.ResolveFontFamily(new[] { run }, word) ?? run.ModelChild("rFonts").WAttr("eastAsia");
             if (!string.IsNullOrWhiteSpace(font)) destination.FontId = document.AddFont(font!);
-            string? color = run.ChildVal("color");
+            string? color = WordRunFormatting.ResolveColorHex(run.ModelChild("color"), word);
             if (string.Equals(color, "auto", StringComparison.OrdinalIgnoreCase)) destination.ForegroundColorIndex = 0;
             else if (color != null && TryParseHexColor(color, out byte red, out byte green, out byte blue)) destination.ForegroundColorIndex = GetOrAddColor(document, red, green, blue);
             OfficeXmlNode characterShading = run.ModelChild("shd");
-            string? fill = characterShading.WAttr("fill");
+            string? fill = WordRunFormatting.ResolveShadingBackgroundColorHex(characterShading, word) ?? characterShading.WAttr("fill");
             string? pattern = characterShading.WVal();
             if (pattern == "clear" || pattern == "solid") {
                 if (string.Equals(fill, "auto", StringComparison.OrdinalIgnoreCase)) destination.HighlightColorIndex = 0;
                 else if (fill != null && TryParseHexColor(fill, out byte fillRed, out byte fillGreen, out byte fillBlue)) destination.HighlightColorIndex = GetOrAddColor(document, fillRed, fillGreen, fillBlue);
             }
         }
+    }
 
-        OfficeXmlNode paragraph = source.ModelChild("pPr");
+    private static void CopyWordStyleParagraphFormatting(OfficeXmlNode paragraph, RtfStyle destination, WordDocument word, RtfDocument document) {
         if (paragraph.IsNone) return;
         destination.Alignment = ToRtfTextAlignment(paragraph.ChildVal("jc"));
         destination.ParagraphDirection = ReadParagraphDirection(paragraph);
@@ -73,8 +117,8 @@ public static partial class WordRtfConverterExtensions {
         destination.ListId = WordXml.ParseInt32(numberingProperties.ChildVal("numId"));
         destination.ListLevel = WordXml.ParseInt32(numberingProperties.ChildVal("ilvl"));
         OfficeXmlNode indentation = paragraph.ModelChild("ind");
-        destination.LeftIndentTwips = ParseInt(indentation.WAttr("left"));
-        destination.RightIndentTwips = ParseInt(indentation.WAttr("right"));
+        destination.LeftIndentTwips = ParseInt(indentation.WAttr("left") ?? indentation.WAttr("start"));
+        destination.RightIndentTwips = ParseInt(indentation.WAttr("right") ?? indentation.WAttr("end"));
         destination.FirstLineIndentTwips = ParseInt(indentation.WAttr("firstLine")) ?? Negate(ParseInt(indentation.WAttr("hanging")));
         OfficeXmlNode spacing = paragraph.ModelChild("spacing");
         destination.SpaceBeforeTwips = ParseInt(spacing.WAttr("before"));
@@ -83,21 +127,33 @@ public static partial class WordRtfConverterExtensions {
         string? lineSpacingRule = spacing.WAttr("lineRule");
         destination.LineSpacingTwips = ToRtfLineSpacingValue(lineSpacing, lineSpacingRule);
         destination.LineSpacingMultiple = ToRtfLineSpacingMultiple(lineSpacing, lineSpacingRule);
-        OfficeXmlNode tabs = paragraph.ModelChild("tabs");
-        if (tabs.Exists) {
-            foreach (OfficeXmlNode tabStop in tabs.ModelChildren("tab")) {
-                string? alignment = tabStop.WVal();
-                if (alignment == "clear") continue;
-                if (WordXml.ParseInt32(tabStop.WAttr("pos")) is int position && position >= 0) {
-                    destination.AddTabStop(RtfNativeUnits.FromTwips(position), ToRtfTabAlignment(alignment ?? "left"),
-                        ToRtfTabLeader(tabStop.WAttr("leader") ?? "none"));
-                }
-            }
+        destination.SpacingBeforeAuto = WordXml.ParseOnOff(spacing.WAttr("beforeAutospacing"));
+        destination.SpacingAfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing"));
+        destination.ContextualSpacing = ReadToggle(paragraph.ModelChild("contextualSpacing"));
+        destination.WidowControl = ReadToggle(paragraph.ModelChild("widowControl"));
+        destination.SuppressLineNumbers = ReadToggle(paragraph.ModelChild("suppressLineNumbers"));
+        destination.AutoHyphenation = paragraph.ModelChild("suppressAutoHyphens").IsNone ? null : !paragraph.ModelChild("suppressAutoHyphens").IsOn();
+        OfficeXmlNode shading = paragraph.ModelChild("shd");
+        if (WordRunFormatting.ResolveShadingFillColorHex(shading, word) is { } background && TryGetColorIndex(document, background, out int backgroundIndex)) {
+            destination.BackgroundColorIndex = backgroundIndex;
         }
+        OfficeXmlNode borders = paragraph.ModelChild("pBdr");
+        CopyStyleBorder(borders.ModelChild("top"), destination.TopBorder);
+        CopyStyleBorder(borders.ModelChild("left"), destination.LeftBorder);
+        CopyStyleBorder(borders.ModelChild("bottom"), destination.BottomBorder);
+        CopyStyleBorder(borders.ModelChild("right"), destination.RightBorder);
         destination.PageBreakBefore = ReadToggle(paragraph.ModelChild("pageBreakBefore"));
         destination.KeepWithNext = ReadToggle(paragraph.ModelChild("keepNext"));
         destination.KeepLinesTogether = ReadToggle(paragraph.ModelChild("keepLines"));
         destination.OutlineLevel = WordXml.ParseInt32(paragraph.ChildVal("outlineLvl"));
+
+        void CopyStyleBorder(OfficeXmlNode source, RtfParagraphBorder target) {
+            if (source.IsNone) return;
+            target.DirectStyle = ToRtfBorderStyle(source.WVal());
+            target.WidthTwips = ReadBorderWidth(source);
+            if (WordXml.ParseUInt32(source.WAttr("space")) is uint space) target.Space = OfficeLength.Points(space);
+            target.ColorIndex = ReadBorderColor(source, word, document);
+        }
     }
 
     private static void CopyWordNumbering(WordDocument source, RtfDocument destination) {
@@ -117,7 +173,7 @@ public static partial class WordRtfConverterExtensions {
                 while (definition.Levels.Count < levelIndex) {
                     definition.AddLevel();
                 }
-                definition.AddParsedLevel(ReadWordListLevel(wordLevel, levelIndex));
+                definition.AddParsedLevel(ReadWordListLevel(wordLevel, levelIndex, source, destination));
             }
         }
 
@@ -137,21 +193,21 @@ public static partial class WordRtfConverterExtensions {
                 OfficeXmlNode overrideLevel = wordOverride.ModelChild("lvl");
                 if (overrideLevel.Exists) {
                     levelOverride.OverrideFormat = true;
-                    levelOverride.Formatting = ReadWordListLevel(overrideLevel, effectiveLevelIndex);
+                    levelOverride.Formatting = ReadWordListLevel(overrideLevel, effectiveLevelIndex, source, destination);
                 }
                 overrideIndex++;
             }
         }
     }
 
-    private static RtfListLevel ReadWordListLevel(OfficeXmlNode source, int index) {
+    private static RtfListLevel ReadWordListLevel(OfficeXmlNode source, int index, WordDocument word, RtfDocument document) {
         string? format = source.ChildVal("numFmt");
         OfficeXmlNode indentation = source.ModelChild("pPr").ModelChild("ind");
-        return new RtfListLevel(index, format == "bullet" ? RtfListKind.Bullet : RtfListKind.Decimal) {
+        var level = new RtfListLevel(index, format == "bullet" ? RtfListKind.Bullet : RtfListKind.Decimal) {
             NumberFormat = ToRtfNumberFormat(format),
             StartAt = WordXml.ParseInt32(source.ChildVal("start")),
             Text = source.ChildVal("lvlText"),
-            LeftIndentTwips = ParseInt(indentation.WAttr("left")),
+            LeftIndentTwips = ParseInt(indentation.WAttr("left") ?? indentation.WAttr("start")),
             FirstLineIndentTwips = ParseInt(indentation.WAttr("firstLine"))
                 ?? Negate(ParseInt(indentation.WAttr("hanging"))),
             Alignment = ToRtfListAlignment(WordListLevel.ReadLevelJustification(source.ModelChild("lvlJc").WVal())),
@@ -159,10 +215,24 @@ public static partial class WordRtfConverterExtensions {
             NoRestart = WordXml.ParseInt32(source.ChildVal("lvlRestart")) == 0 ? true : (bool?)null,
             LegalNumbering = ReadToggle(source.ModelChild("isLgl"))
         };
+        OfficeXmlNode marker = source.ModelChild("rPr");
+        if (marker.IsNone) return level;
+        var formatting = new RtfStyle(0, "Marker", RtfStyleKind.Character);
+        CopyWordStyleRunFormatting(marker, formatting, word, document);
+        level.MarkerFormat.FontId = formatting.FontId;
+        level.MarkerFormat.FontSize = formatting.FontSize;
+        level.MarkerFormat.ForegroundColorIndex = formatting.ForegroundColorIndex;
+        level.MarkerFormat.DirectBold = formatting.Bold;
+        level.MarkerFormat.DirectItalic = formatting.Italic;
+        level.MarkerFormat.DirectUnderlineStyle = formatting.UnderlineStyle;
+        if (marker.ModelChild("strike") is { Exists: true } strike && strike.IsOn()) level.MarkerFormat.StrikethroughStyle = OfficeTextDecorationStyle.Single;
+        if (marker.ModelChild("caps") is { Exists: true } caps && caps.IsOn()) level.MarkerFormat.CapsStyle = RtfCapsStyle.Caps;
+        else if (marker.ModelChild("smallCaps") is { Exists: true } smallCaps && smallCaps.IsOn()) level.MarkerFormat.CapsStyle = RtfCapsStyle.SmallCaps;
+        return level;
     }
 
     /// <summary>A new <c>w:lvl</c> made for <paramref name="container"/> (a <c>w:abstractNum</c> or <c>w:lvlOverride</c>), not yet inserted.</summary>
-    private static OfficeXmlNode CreateWordListLevel(OfficeXmlNode container, RtfListLevel source) {
+    private static OfficeXmlNode CreateWordListLevel(OfficeXmlNode container, RtfListLevel source, RtfDocument document) {
         OfficeXmlNode level = container.CreateElement(WordXml.W, "lvl");
         level.SetAttribute(WordXml.W, "ilvl", FormatInt(source.LevelIndex));
         AppendValueChild(level, "start", FormatInt(source.StartAt ?? 1)!);
@@ -181,6 +251,12 @@ public static partial class WordRtfConverterExtensions {
             properties.Append(indentation);
             level.Append(properties);
         }
+        OfficeXmlNode marker = level.CreateElement(WordXml.W, "rPr");
+        RtfRun format = source.MarkerFormat;
+        WriteRunProperties(marker, document, format.DirectBold, format.DirectItalic, format.DirectUnderlineStyle, format.FontSize, format.FontId, format.ForegroundColorIndex);
+        if (format.StrikethroughStyle != OfficeTextDecorationStyle.None) marker.AddOrdered(WordXml.W, format.StrikethroughStyle == OfficeTextDecorationStyle.Double ? "dstrike" : "strike", WRPrView.Order);
+        if (format.CapsStyle != RtfCapsStyle.None) marker.AddOrdered(WordXml.W, format.CapsStyle == RtfCapsStyle.Caps ? "caps" : "smallCaps", WRPrView.Order);
+        if (marker.HasChildren()) level.Append(marker);
         return level;
     }
 
@@ -219,22 +295,8 @@ public static partial class WordRtfConverterExtensions {
         if (source.Priority.HasValue) style.AddOrdered(WordXml.W, "uiPriority", WordXml.StyleOrder).SetAttribute(WordXml.W, "val", FormatInt(source.Priority.Value));
 
         OfficeXmlNode run = style.CreateElement(WordXml.W, "rPr");
-        if (source.Bold.HasValue) run.AddOrdered(WordXml.W, "b", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.Bold.Value));
-        if (source.Italic.HasValue) run.AddOrdered(WordXml.W, "i", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.Italic.Value));
+        WriteRunProperties(run, document, source.Bold, source.Italic, source.UnderlineStyle, source.FontSize, source.FontId, source.ForegroundColorIndex);
         if (source.TextHidden.HasValue) run.AddOrdered(WordXml.W, "vanish", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.TextHidden.Value));
-        if (source.UnderlineStyle.HasValue) run.AddOrdered(WordXml.W, "u", WRPrView.Order).SetAttribute(WordXml.W, "val", ToUnderlineToken(ToWordUnderlineStyle(source.UnderlineStyle.Value)));
-        if (source.FontSize.HasValue) run.AddOrdered(WordXml.W, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val", (source.FontSizePoints!.Value * 2d).ToString("0.##", CultureInfo.InvariantCulture));
-        if (source.FontId.HasValue && TryGetFontName(document, source.FontId.Value, out string? fontName)) {
-            OfficeXmlNode fonts = run.AddOrdered(WordXml.W, "rFonts", WRPrView.Order);
-            fonts.SetAttribute(WordXml.W, "ascii", fontName);
-            fonts.SetAttribute(WordXml.W, "hAnsi", fontName);
-            fonts.SetAttribute(WordXml.W, "eastAsia", fontName);
-            fonts.SetAttribute(WordXml.W, "cs", fontName);
-        }
-        if (source.ForegroundColorIndex.HasValue) {
-            string? color = GetColorHex(document, source.ForegroundColorIndex.Value);
-            if (color != null || source.ForegroundColorIndex == 0) run.AddOrdered(WordXml.W, "color", WRPrView.Order).SetAttribute(WordXml.W, "val", color ?? "auto");
-        }
         if (source.HighlightColorIndex.HasValue) {
             string? fill = GetColorHex(document, source.HighlightColorIndex.Value);
             if (fill != null || source.HighlightColorIndex == 0) {
@@ -282,8 +344,61 @@ public static partial class WordRtfConverterExtensions {
         if (source.KeepWithNext.HasValue) paragraph.AddOrdered(WordXml.W, "keepNext", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.KeepWithNext.Value));
         if (source.KeepLinesTogether.HasValue) paragraph.AddOrdered(WordXml.W, "keepLines", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.KeepLinesTogether.Value));
         if (source.OutlineLevel.HasValue) paragraph.AddOrdered(WordXml.W, "outlineLvl", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatInt(source.OutlineLevel.Value));
+        ApplyStyleParagraphPaint(paragraph, source, document);
         if (paragraph.HasChildren()) style.InsertOrdered(paragraph, WordXml.StyleOrder);
         return style;
+    }
+
+    /// <summary>Writes the character formatting that styles and list markers share.</summary>
+    private static void WriteRunProperties(OfficeXmlNode run, RtfDocument document, bool? bold, bool? italic, OfficeTextDecorationStyle? underline, OfficeLength? size, int? fontId, int? colorIndex) {
+        if (bold.HasValue) run.AddOrdered(WordXml.W, "b", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(bold.Value));
+        if (italic.HasValue) run.AddOrdered(WordXml.W, "i", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(italic.Value));
+        if (underline.HasValue) run.AddOrdered(WordXml.W, "u", WRPrView.Order).SetAttribute(WordXml.W, "val", ToUnderlineToken(ToWordUnderlineStyle(underline.Value)));
+        if (size.HasValue) run.AddOrdered(WordXml.W, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val", (size.Value.ToPoints() * 2d).ToString("0.##", CultureInfo.InvariantCulture));
+        if (fontId.HasValue && TryGetFontName(document, fontId.Value, out string? fontName)) {
+            OfficeXmlNode fonts = run.AddOrdered(WordXml.W, "rFonts", WRPrView.Order);
+            fonts.SetAttribute(WordXml.W, "ascii", fontName);
+            fonts.SetAttribute(WordXml.W, "hAnsi", fontName);
+            fonts.SetAttribute(WordXml.W, "eastAsia", fontName);
+            fonts.SetAttribute(WordXml.W, "cs", fontName);
+        }
+        if (colorIndex.HasValue) {
+            string? color = GetColorHex(document, colorIndex.Value);
+            if (color != null || colorIndex == 0) run.AddOrdered(WordXml.W, "color", WRPrView.Order).SetAttribute(WordXml.W, "val", color ?? "auto");
+        }
+    }
+
+    private static void ApplyStyleParagraphPaint(OfficeXmlNode paragraph, RtfStyle source, RtfDocument document) {
+        SetOptional("contextualSpacing", source.ContextualSpacing);
+        SetOptional("widowControl", source.WidowControl);
+        SetOptional("suppressLineNumbers", source.SuppressLineNumbers);
+        SetOptional("suppressAutoHyphens", !source.AutoHyphenation);
+        if (source.SpacingBeforeAuto.HasValue || source.SpacingAfterAuto.HasValue) {
+            OfficeXmlNode spacing = paragraph.GetOrAddChild(WordXml.W, "spacing", WPPrView.Order);
+            if (source.SpacingBeforeAuto.HasValue) spacing.SetAttribute(WordXml.W, "beforeAutospacing", FormatOnOff(source.SpacingBeforeAuto.Value));
+            if (source.SpacingAfterAuto.HasValue) spacing.SetAttribute(WordXml.W, "afterAutospacing", FormatOnOff(source.SpacingAfterAuto.Value));
+        }
+        WriteShading(paragraph, WPPrView.Order, document, source.BackgroundColorIndex, source.ShadingForegroundColorIndex,
+            ToWordShadingPercent(source.ShadingPatternPercent) ?? ToWordShadingPattern(source.ShadingPattern));
+        if (source.TopBorder.HasAnyValue || source.LeftBorder.HasAnyValue || source.BottomBorder.HasAnyValue || source.RightBorder.HasAnyValue) {
+            OfficeXmlNode borders = paragraph.AddOrdered(WordXml.W, "pBdr", WPPrView.Order);
+            AppendBorder("top", source.TopBorder);
+            AppendBorder("left", source.LeftBorder);
+            AppendBorder("bottom", source.BottomBorder);
+            AppendBorder("right", source.RightBorder);
+
+            void AppendBorder(string side, RtfParagraphBorder border) {
+                if (!border.HasAnyValue) return;
+                OfficeXmlNode node = borders.CreateElement(WordXml.W, side);
+                WriteBorder(node, border.Style, border.WidthTwips, border.ColorIndex, document);
+                if (border.Space is { } space) node.SetAttribute(WordXml.W, "space", Math.Min(31D, Math.Max(0D, Math.Round(space.ToPoints()))).ToString(CultureInfo.InvariantCulture));
+                borders.Append(node);
+            }
+        }
+
+        void SetOptional(string name, bool? value) {
+            if (value.HasValue) SetParagraphToggle(paragraph, name, value);
+        }
     }
 
     private static void ApplyRtfNumbering(RtfDocument source, WordDocument destination) {
@@ -297,7 +412,7 @@ public static partial class WordRtfConverterExtensions {
                 ? new[] { new RtfListLevel(0, RtfListKind.Decimal) }
                 : definition.Levels;
             foreach (RtfListLevel sourceLevel in levels) {
-                abstractNum.Append(CreateWordListLevel(abstractNum, sourceLevel));
+                abstractNum.Append(CreateWordListLevel(abstractNum, sourceLevel, source));
             }
 
             numbering.Append(abstractNum);
@@ -316,7 +431,7 @@ public static partial class WordRtfConverterExtensions {
                 }
                 if (sourceOverride.OverrideFormat == true && sourceOverride.Formatting != null) {
                     RtfListLevel formatting = source.ResolveListFormatting(new RtfParagraph { ListId = item.Id, ListLevel = sourceOverride.LevelIndex ?? levelIndex })!.Level;
-                    levelOverride.Append(CreateWordListLevel(levelOverride, formatting));
+                    levelOverride.Append(CreateWordListLevel(levelOverride, formatting, source));
                 }
                 instance.Append(levelOverride);
             }
@@ -350,7 +465,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static int? FindRtfStyleId(RtfDocument document, string name, RtfStyleKind kind) =>
-        document.Styles.FirstOrDefault(style => style.Kind == kind && string.Equals(style.Name, name, StringComparison.Ordinal))?.Id;
+        document.Styles.FirstOrDefault(style => style.Kind == kind && string.Equals(style.SourceId, name, StringComparison.Ordinal))?.Id;
 
     private static bool HasRtfStyle(RtfDocument document, int id, RtfStyleKind kind) =>
         document.Styles.Any(style => style.Id == id && style.Kind == kind);
@@ -396,7 +511,16 @@ public static partial class WordRtfConverterExtensions {
     private static RtfListLevelFollowCharacter? ToRtfFollowCharacter(string? value) => value == "space" ? RtfListLevelFollowCharacter.Space : value == "nothing" ? RtfListLevelFollowCharacter.Nothing : value != null ? RtfListLevelFollowCharacter.Tab : null;
     private static string ToWordFollowCharacter(RtfListLevelFollowCharacter value) => value == RtfListLevelFollowCharacter.Space ? "space" : value == RtfListLevelFollowCharacter.Nothing ? "nothing" : "tab";
     // Number formats are w:numFmt tokens.
-    private static int? ToRtfNumberFormat(string? value) => value == "bullet" ? 23 : value == "upperRoman" ? 1 : value == "lowerRoman" ? 2 : value == "upperLetter" ? 3 : value == "lowerLetter" ? 4 : value != null ? 0 : null;
-    private static string ToWordNumberFormat(RtfListLevel level) => level.Kind == RtfListKind.Bullet || level.NumberFormat == 23 ? "bullet" : level.NumberFormat == 1 ? "upperRoman" : level.NumberFormat == 2 ? "lowerRoman" : level.NumberFormat == 3 ? "upperLetter" : level.NumberFormat == 4 ? "lowerLetter" : "decimal";
+    private static int? ToRtfNumberFormat(string? value) => value switch {
+        null => null,
+        "bullet" => 23,
+        "none" => 255,
+        _ => LegacyDocWordValues.TryParseXml<LegacyDocNumberFormat>(value) is { } format ? LegacyDocNumberFormatMapper.ToNfc(format) ?? 0 : 0
+    };
+    private static string ToWordNumberFormat(RtfListLevel level) {
+        if (level.Kind == RtfListKind.Bullet || level.NumberFormat == 23) return "bullet";
+        if (level.NumberFormat == 255) return "none";
+        return level.NumberFormat is >= 0 and < 255 && LegacyDocNumberFormatMapper.FromNfc((byte)level.NumberFormat.Value) is { } format ? format.ToXml() : "decimal";
+    }
     private static string DefaultLevelText(RtfListLevel level) => level.Kind == RtfListKind.Bullet ? "•" : "%" + (level.LevelIndex + 1).ToString(CultureInfo.InvariantCulture) + ".";
 }

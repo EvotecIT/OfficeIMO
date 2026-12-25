@@ -147,9 +147,16 @@ internal static partial class RtfHtmlWriter {
             // Let the browser choose its natural line box when the source has no \sl control.
             effective.LineSpacingTwips = null;
         }
+        bool writesDirectFormatting = options.IncludeRoundTripMetadata && (document.Styles.Count > 0 || paragraph.UseParsedParagraphDefaults);
         if (marker != null) {
             effective = effective.CopyFormattingView();
             effective.ListKind = marker.Formatting.Level.Kind;
+            if (!options.IncludeRoundTripMetadata || writesDirectFormatting) {
+                // The browser indents nested lists and hangs their markers itself. The RTF indents on top of that
+                // would move the text of each item over its marker.
+                effective.LeftIndentTwips = null;
+                effective.FirstLineIndentTwips = null;
+            }
         }
         string tagName = GetParagraphTagName(effective);
         builder.Append('<');
@@ -162,14 +169,17 @@ internal static partial class RtfHtmlWriter {
             AppendParagraphControlAttributes(builder, paragraph);
             AppendParagraphFrameAttributes(builder, paragraph);
         }
-        if (options.IncludeRoundTripMetadata && (document.Styles.Count > 0 || paragraph.UseParsedParagraphDefaults))
+        if (writesDirectFormatting)
             AppendParagraphDirectFormatting(builder, paragraph);
-        bool explicitMarker = marker != null && RequiresExplicitMarker(paragraph, marker);
+        RtfRun? markerFormat = marker == null ? null : ResolveMarkerFormat(document, paragraph, marker);
+        bool explicitMarker = marker != null && RequiresExplicitMarker(paragraph, marker, markerFormat!);
         AppendParagraphStyle(builder, effective, document, explicitMarker);
         builder.Append('>');
         if (explicitMarker) {
-            builder.Append("<span data-officeimo-rtf-list-marker=\"true\" style=\"position:absolute;inset-inline-end:100%;white-space:pre\">");
-            builder.Append(Encode(marker!.Text + marker.Separator));
+            builder.Append("<span data-officeimo-rtf-list-marker=\"true\" style=\"position:absolute;inset-inline-end:100%;white-space:pre");
+            AppendMarkerStyle(builder, markerFormat!, document);
+            builder.Append("\">");
+            builder.Append(Encode(markerFormat!.Text + (marker!.Separator.Length > 0 ? "\u00A0\u00A0" : string.Empty)));
             builder.Append("</span>");
         }
         AppendInlines(builder, paragraph.Inlines, options, document, paragraph);
@@ -285,6 +295,9 @@ internal static partial class RtfHtmlWriter {
         }
 
         builder.Append(';');
+        if (border.Style != RtfBorderStyle.None && border.SpaceTwips is > 0) {
+            AppendTwipStyle(builder, name.Replace("border", "padding"), border.SpaceTwips);
+        }
     }
 
     private static void AppendInlines(StringBuilder builder, IReadOnlyList<IRtfInline> inlines, RtfHtmlExportOptions options, RtfDocument document, RtfParagraph? paragraph = null) {

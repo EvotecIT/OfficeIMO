@@ -84,8 +84,37 @@ public sealed class RtfListNumbering {
             string result = roman.ToString();
             return format == 2 ? result.ToLowerInvariant() : result;
         }
+        // The digits between dashes and the English words follow Word; 255 numbers the level without showing it.
+        if (format == 57) return "- " + number.ToString(CultureInfo.InvariantCulture) + " -";
+        if ((format == 6 || format == 7) && number is > 0 and < 1_000_000) return EnglishWords((int)number, ordinal: format == 7);
+        if (format == 255) return string.Empty;
         supported = false;
         return number.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static readonly string[] SmallNumbers = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
+    private static readonly string[] Tens = { "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
+
+    private static string EnglishWords(int number, bool ordinal) {
+        string words = Cardinal(number);
+        if (ordinal) {
+            int start = Math.Max(words.LastIndexOf(' '), words.LastIndexOf('-')) + 1;
+            string last = words.Substring(start);
+            words = words.Substring(0, start) + last switch {
+                "one" => "first", "two" => "second", "three" => "third", "five" => "fifth",
+                "eight" => "eighth", "nine" => "ninth", "twelve" => "twelfth",
+                _ => last.EndsWith("y", StringComparison.Ordinal) ? last.Substring(0, last.Length - 1) + "ieth" : last + "th"
+            };
+        }
+        return char.ToUpperInvariant(words[0]) + words.Substring(1);
+
+        static string Cardinal(int value) {
+            if (value < 20) return SmallNumbers[value];
+            if (value < 100) return Tens[value / 10] + (value % 10 == 0 ? string.Empty : "-" + SmallNumbers[value % 10]);
+            int unit = value < 1000 ? 100 : 1000;
+            return Cardinal(value / unit) + (unit == 100 ? " hundred" : " thousand") + (value % unit == 0 ? string.Empty : " " + Cardinal(value % unit));
+        }
     }
 }
 
