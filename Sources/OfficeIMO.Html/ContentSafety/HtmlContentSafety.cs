@@ -164,6 +164,7 @@ public static partial class HtmlContentSafety {
                 ? string.Concat(element.ChildNodes.Where(node => node.NodeType == NodeType.Text).Select(node => node.TextContent))
                 : element.TextContent ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(text)) {
+                string readText = ReadLines(element, styles, directTextOnly: concealment.DescendantsMayOverride);
                 bool reportOnlyStylePayload = string.Equals(
                     element.LocalName,
                     "style",
@@ -185,7 +186,8 @@ public static partial class HtmlContentSafety {
                     concealment.Evidence,
                     text,
                     capability,
-                    inspectTextIntegrityEvidence: false);
+                    inspectTextIntegrityEvidence: false,
+                    readText);
                 if (targets != null && capability != OfficeContentCleanupCapability.ReportOnly) {
                     targets[finding.Id] = concealment.DescendantsMayOverride
                         ? HtmlCleanupTarget.ForDirectText(element)
@@ -265,7 +267,8 @@ public static partial class HtmlContentSafety {
                         lowContrast.Evidence,
                         directText,
                         capability,
-                        inspectTextIntegrityEvidence: false);
+                        inspectTextIntegrityEvidence: false,
+                        ReadLines(element, styles, directTextOnly: true));
                     if (targets != null && capability != OfficeContentCleanupCapability.ReportOnly) {
                         targets[finding.Id] = HtmlCleanupTarget.ForDirectText(element);
                     }
@@ -279,9 +282,8 @@ public static partial class HtmlContentSafety {
         if (HtmlResourcePipeline.IsHtmlNamespaceElement(element)
             && string.Equals(element.LocalName, "template", StringComparison.OrdinalIgnoreCase)) {
             bool isDeclarativeShadowRoot = element.HasAttribute("shadowrootmode");
-            string templateText = NormalizePayload(element is IHtmlTemplateElement template
-                ? template.Content.TextContent
-                : element.TextContent);
+            INode templateContent = element is IHtmlTemplateElement template ? template.Content : element;
+            string templateText = NormalizePayload(templateContent.TextContent);
             if (templateText.Length > 0 && builder.Options.IncludeNonPrimaryContent) {
                 AddAttributeOrNonPrimaryFinding(
                     builder,
@@ -293,7 +295,8 @@ public static partial class HtmlContentSafety {
                         ? "Declarative shadow-root template content may render as the host shadow tree and is preserved."
                         : "HTML template content is not part of the ordinary rendered document.",
                     templateText,
-                    reportOnly: isDeclarativeShadowRoot);
+                    reportOnly: isDeclarativeShadowRoot,
+                    NormalizePayload(ReadLines(templateContent, styles, directTextOnly: false)));
             }
             return;
         }
@@ -542,7 +545,8 @@ public static partial class HtmlContentSafety {
         string location,
         string evidence,
         string value,
-        bool reportOnly = false) {
+        bool reportOnly = false,
+        string? readText = null) {
         OfficeContentCleanupCapability capability = reportOnly
             ? OfficeContentCleanupCapability.ReportOnly
             : attribute == null
@@ -554,7 +558,8 @@ public static partial class HtmlContentSafety {
             location,
             evidence,
             NormalizePayload(value),
-            capability);
+            capability,
+            readText: readText);
         if (targets != null && capability != OfficeContentCleanupCapability.ReportOnly) targets[finding.Id] = attribute == null
             ? HtmlCleanupTarget.ForElement(element)
             : HtmlCleanupTarget.ForAttribute(element, attribute);

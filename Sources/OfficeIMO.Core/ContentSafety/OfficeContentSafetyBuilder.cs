@@ -34,6 +34,14 @@ internal sealed class OfficeContentSafetyBuilder {
     public OfficeContentSafetyOptions Options => _options;
 
     /// <summary>Adds exact format evidence and automatically evaluates Unicode and instruction-like content.</summary>
+    /// <param name="kind">Mechanism that conceals the text.</param>
+    /// <param name="risk">Risk of the finding without instruction-like content.</param>
+    /// <param name="location">Location in the source.</param>
+    /// <param name="evidence">Reason why the text counts as concealed.</param>
+    /// <param name="text">Exact text payload.</param>
+    /// <param name="cleanupCapability">What the adapter can remove.</param>
+    /// <param name="inspectTextIntegrityEvidence">Whether to look for non-printing characters as well.</param>
+    /// <param name="readText">The text with the line breaks a reader sees, when the source keeps them outside of its text.</param>
     public OfficeContentSafetyFinding Add(
         OfficeContentConcealmentKind kind,
         OfficeContentSafetyRisk risk,
@@ -41,12 +49,13 @@ internal sealed class OfficeContentSafetyBuilder {
         string evidence,
         string? text,
         OfficeContentCleanupCapability cleanupCapability = OfficeContentCleanupCapability.ReportOnly,
-        bool inspectTextIntegrityEvidence = true) {
+        bool inspectTextIntegrityEvidence = true,
+        string? readText = null) {
         text = ValidateFindingArguments(location, evidence, text);
         EnsureCanCharge(text.Length);
         EnsureFindingCapacity();
         OfficeContentInstructionAnalysis? analysis = _options.DetectInstructionLikeText
-            ? OfficeContentInstructionDetector.Analyze(text, _options.MaxCharacters, _instructionBudget) : null;
+            ? Analyze(text, readText ?? text) : null;
         if (analysis?.IsComplete == false && !_diagnostics.Contains("CONTENT_INSTRUCTION_SCAN_INCOMPLETE"))
             AddDiagnostic("CONTENT_INSTRUCTION_SCAN_INCOMPLETE");
         IReadOnlyList<string> instructionSignals = analysis?.Signals ?? Array.Empty<string>();
@@ -58,7 +67,17 @@ internal sealed class OfficeContentSafetyBuilder {
             text,
             instructionSignals,
             cleanupCapability,
-            inspectTextIntegrityEvidence);
+            inspectTextIntegrityEvidence,
+            readText);
+    }
+
+    // A program can join the lines that a reader sees apart, so the exact text counts too when the lines show nothing.
+    private OfficeContentInstructionAnalysis Analyze(string text, string readText) {
+        // The added line breaks are not part of the source, so they do not count towards its limit.
+        int maximum = (int)Math.Min(int.MaxValue, (long)_options.MaxCharacters + readText.Length - text.Length);
+        OfficeContentInstructionAnalysis analysis = OfficeContentInstructionDetector.Analyze(readText, maximum, _instructionBudget);
+        return analysis.Signals.Count > 0 || !analysis.IsComplete || readText == text
+            ? analysis : OfficeContentInstructionDetector.Analyze(text, _options.MaxCharacters, _instructionBudget);
     }
 
     internal OfficeContentSafetyFinding AddWithInstructionSignals(
@@ -92,7 +111,8 @@ internal sealed class OfficeContentSafetyBuilder {
         string? text,
         IReadOnlyList<string> instructionSignals,
         OfficeContentCleanupCapability cleanupCapability,
-        bool inspectTextIntegrityEvidence) {
+        bool inspectTextIntegrityEvidence,
+        string? readText = null) {
         text = ValidateFindingArguments(location, evidence, text);
         Charge(text.Length);
         EnsureFindingCapacity();
@@ -108,13 +128,14 @@ internal sealed class OfficeContentSafetyBuilder {
             risk,
             location,
             evidence,
-            Preview(text, _options.MaxPreviewCharacters),
+            Preview(readText ?? text, _options.MaxPreviewCharacters),
             text.Length,
             contentHash,
             instructionLike,
             instructionSignals,
             cleanupCapability);
-        if (text.Length <= MaxInspectedTextCharacters) finding.InspectedText = text;
+        readText ??= text;
+        if (readText.Length <= MaxInspectedTextCharacters) finding.InspectedText = readText;
         _findings.Add(finding);
 
         if (inspectTextIntegrityEvidence) InspectTextIntegrity(location, text, OfficeContentCleanupCapability.ReportOnly);

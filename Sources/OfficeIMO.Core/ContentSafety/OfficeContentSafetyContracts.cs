@@ -159,7 +159,8 @@ public sealed class OfficeContentSafetyFinding {
     public string TextPreview { get; }
     /// <summary>Gets the original UTF-16 text length.</summary>
     public int TextLength { get; }
-    // The exact text payload, kept in memory for readers that judge it beyond the preview. Null when it is long or not known.
+    // The text payload with the line breaks a reader sees, kept in memory for readers that judge it beyond the preview.
+    // Null when it is long or not known.
     internal string? InspectedText { get; set; }
     /// <summary>Gets the SHA-256 hash of the exact text payload.</summary>
     public string ContentHash { get; }
