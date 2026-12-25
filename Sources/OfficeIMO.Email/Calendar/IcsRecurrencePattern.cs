@@ -13,8 +13,10 @@ internal sealed class IcsExpansionBudget {
     internal long Used { get; private set; }
     internal bool IsExhausted { get; private set; }
 
+    internal void ThrowIfCancelled() => _cancellationToken.ThrowIfCancellationRequested();
+
     internal bool TrySpend(int amount = 1) {
-        _cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfCancelled();
         if (IsExhausted) return false;
         if (amount > _limit - Used) {
             IsExhausted = true;
@@ -62,7 +64,7 @@ internal sealed class IcsRecurrencePattern {
         _monthDays = ParseSet(rule, "BYMONTHDAY");
         _weekdays = rule.GetValue("BYDAY")?.Split(',').Select(item => new KeyValuePair<int, DayOfWeek>(
             item.Length == 2 ? 0 : ParseInteger(item.Substring(0, item.Length - 2)),
-            ParseWeekday(item.Substring(item.Length - 2)))).ToList();
+            ParseWeekday(item.Substring(item.Length - 2)))).Distinct().ToList();
         _hours = ParseList(rule, "BYHOUR");
         _minutes = ParseList(rule, "BYMINUTE");
         // A clock without leap seconds reads second 60 as second 59 (RFC 5545 section 3.3.5).
@@ -122,6 +124,7 @@ internal sealed class IcsRecurrencePattern {
             long timesPerDay = (long)hours.Length * minutes.Length * seconds.Length;
             long total = days.Length * timesPerDay;
             if (_positions != null) {
+                if (!budget.TrySpend(_positions.Length)) yield break;
                 foreach (long position in _positions.Select(value => value > 0 ? value - 1L : total + value)
                              .Where(value => value >= 0 && value < total).Distinct().OrderBy(value => value)) {
                     DateTime candidate = At(position);

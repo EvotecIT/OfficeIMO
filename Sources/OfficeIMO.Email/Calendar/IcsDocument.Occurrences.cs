@@ -149,6 +149,7 @@ public sealed partial class IcsDocument {
             var result = new List<Series>();
             var byIdentity = new Dictionary<(string Name, string Uid), Series>();
             for (int index = 0; index < calendar.Components.Count; index++) {
+                _budget.ThrowIfCancelled();
                 ContentLineComponent component = calendar.Components[index];
                 string name = component.Name.ToUpperInvariant();
                 if (name != "VEVENT" && name != "VTODO" && name != "VJOURNAL") continue;
@@ -191,10 +192,9 @@ public sealed partial class IcsDocument {
         }
 
         private void ExpandSeries(Series series) {
-            Schedule? main = series.Master == null ? null : ReadSchedule(series, series.Master, null);
+            Schedule? main = series.Master == null ? null : ReadSchedule(series, series.Master);
             var replaced = new HashSet<long>();
-            var replacedDates = new HashSet<DateTime>();
-            List<FutureChange> changes = ReadOverrides(series, main, replaced, replacedDates);
+            List<FutureChange> changes = ReadOverrides(series, main, replaced);
             if (main == null || _budget.IsExhausted) return;
             Schedule master = main;
 
@@ -204,11 +204,20 @@ public sealed partial class IcsDocument {
             ReadExceptionDates(series, master, excluded, excludedDates);
             var seen = new HashSet<long>();
 
-            // A period can give any occurrence its own length, DTSTART included, so all of them are read first.
-            var periods = new Dictionary<long, Span>();
+            // A period can give any occurrence its own end, DTSTART included, so all of them are read first.
+            var periodEnds = new Dictionary<long, long>();
+            long longest = master.Span.LongestTicks;
             var dates = new List<RecurrenceDate>();
             foreach (ContentLineProperty property in component.GetProperties("RDATE"))
                 ReadRecurrenceDates(property);
+            // A change to later occurrences can move them, and a long occurrence can reach into the window.
+            long earlier = 0;
+            long later = 0;
+            foreach (FutureChange change in changes) {
+                longest = Math.Max(longest, change.Schedule.Span.LongestTicks);
+                earlier = Math.Max(earlier, Slack - change.LocalShift);
+                later = Math.Max(later, Slack + change.LocalShift);
+            }
             Add(master.Start, master.StartLocal, master.StartInstant, null);
             foreach (RecurrenceDate date in dates)
                 Add(date.Value, date.Value.Value, date.Instant, date.Clock);
@@ -217,6 +226,7 @@ public sealed partial class IcsDocument {
                     "EXRULE was removed from iCalendar and is not applied, so excluded occurrences may be present.",
                     OfficeDiagnosticSeverity.Warning, master.Source.Location + "/EXRULE");
             foreach (ContentLineProperty property in component.GetProperties("RRULE")) {
+                if (!_budget.TrySpend()) return;
                 var issues = new List<ContentLineValidationIssue>();
                 IcsRecurrenceRule? rule = ReadExpandableRule(component, property, issues);
                 foreach (ContentLineValidationIssue issue in issues)
@@ -228,7 +238,10 @@ public sealed partial class IcsDocument {
 
             void ExpandRule(IcsRecurrenceRule rule) {
                 var pattern = new IcsRecurrencePattern(rule, master.StartLocal);
-                if (pattern.Count == 1) return;
+                // DTSTART counts as the first occurrence, unless it is left out.
+                bool omitsStart = IsOmitted(master.Start, master.StartInstant);
+                int count = omitsStart ? 0 : 1;
+                if (count >= pattern.Count) return;
                 long lastInstant = long.MaxValue;
                 DateTime lastDate = DateTime.MaxValue;
                 if (TryReadUntil(rule, out IcsTemporalValue until)) {
@@ -241,16 +254,6 @@ public sealed partial class IcsDocument {
                     else lastInstant = master.Clock.Resolve(until.Value).UtcTicks;
                 }
 
-                // A change to later occurrences can move them, and a long occurrence can reach into the window.
-                long longest = master.Span.LongestTicks;
-                foreach (Span period in periods.Values) longest = Math.Max(longest, period.LongestTicks);
-                long earlier = 0;
-                long later = 0;
-                foreach (FutureChange change in changes) {
-                    longest = Math.Max(longest, change.Schedule.Span.LongestTicks);
-                    earlier = Math.Max(earlier, Slack - change.LocalShift);
-                    later = Math.Max(later, Slack + change.LocalShift);
-                }
                 long before = AddBounded(_windowEnd, earlier);
                 var firstLocal = new DateTime(IcsClock.Clamp(_windowStart - Slack - longest - later));
                 var beforeLocal = new DateTime(IcsClock.Clamp(Math.Min(AddBounded(before, Slack),
@@ -258,8 +261,7 @@ public sealed partial class IcsDocument {
 
                 // Times skipped by the clock can land on a later member of the same rule, which then counts once.
                 var moved = new HashSet<long>();
-                if (master.StartInstant.IsSkipped) moved.Add(master.StartInstant.UtcTicks);
-                int count = 1;
+                if (master.StartInstant.IsSkipped && !omitsStart) moved.Add(master.StartInstant.UtcTicks);
                 foreach (DateTime local in pattern.Enumerate(firstLocal, beforeLocal, _budget)) {
                     IcsInstant instant = master.Clock.Resolve(local);
                     if (_budget.IsExhausted || local.Date > lastDate ||
@@ -267,7 +269,7 @@ public sealed partial class IcsDocument {
                         instant.EarliestUtcTicks > AddBounded(_collector.LatestUsefulStart, earlier)) break;
                     if (instant.UtcTicks > lastInstant) continue;
                     if (instant.IsSkipped) {
-                        if (IsOmitted(instant) || !moved.Add(instant.UtcTicks)) continue;
+                        if (IsOmitted(master.Start, instant) || !moved.Add(instant.UtcTicks)) continue;
                     } else if (moved.Contains(instant.UtcTicks)) {
                         continue;
                     }
@@ -303,14 +305,19 @@ public sealed partial class IcsDocument {
                     IcsInstant instant = clock.Resolve(value.Value);
                     if (isPeriod) {
                         string end = text.Substring(separator + 1);
-                        if (IcsTemporalValue.TryParseValue(end, null, timeZoneId, out IcsTemporalValue endValue)) {
-                            periods[instant.UtcTicks] = new Span(0, clock.Resolve(endValue.Value).UtcTicks - instant.UtcTicks);
-                        } else if (TryReadDuration(end, out Span duration)) {
-                            periods[instant.UtcTicks] = duration;
-                        } else {
+                        long endTicks = -1;
+                        if (IcsTemporalValue.TryParseValue(end, null, timeZoneId, out IcsTemporalValue endValue))
+                            endTicks = clock.Resolve(endValue.Value).UtcTicks;
+                        else if (TryReadDuration(end, out Span duration))
+                            endTicks = duration.GetEnd(clock, value.Value, instant.UtcTicks);
+                        if (_budget.IsExhausted) return;
+                        // A start the clock skipped moves forward, which can put it after the end.
+                        if (endTicks < instant.UtcTicks) {
                             ReportInvalidValue(location);
                             continue;
                         }
+                        periodEnds[instant.UtcTicks] = endTicks;
+                        longest = Math.Max(longest, endTicks - instant.UtcTicks);
                     }
                     if (value.Kind == IcsTemporalValueKind.FloatingDateTime) value = WithLocal(master.Start, value.Value);
                     dates.Add(new RecurrenceDate(value, instant, clock));
@@ -322,8 +329,8 @@ public sealed partial class IcsDocument {
                 long utcTicks = identity;
                 // The series date decides about date-only exceptions, whichever zone the value is written in.
                 DateTime seriesDate = dateClock == null ? local.Date : master.Clock.ToLocal(utcTicks).Date;
-                if (excluded.Contains(utcTicks) || replaced.Contains(utcTicks) ||
-                    excludedDates.Contains(seriesDate) || replacedDates.Contains(seriesDate)) return;
+                if (IsOmitted(original, instant) || excluded.Contains(utcTicks) || replaced.Contains(utcTicks) ||
+                    excludedDates.Contains(seriesDate)) return;
 
                 FutureChange? change = FindChange(changes, utcTicks);
                 Schedule schedule = change?.Schedule ?? master;
@@ -335,9 +342,9 @@ public sealed partial class IcsDocument {
                     utcTicks = instant.UtcTicks;
                     start = WithLocal(schedule.Start, local);
                 }
-                if (IsOmitted(instant)) return;
-                Span span = change == null && periods.TryGetValue(identity, out Span period) ? period : schedule.Span;
-                long endTicks = span.GetEnd(clock, local, utcTicks);
+                if (IsOmitted(start, instant)) return;
+                if (change != null || !periodEnds.TryGetValue(identity, out long endTicks))
+                    endTicks = schedule.Span.GetEnd(clock, local, utcTicks);
                 // Changes can move two occurrences to the same time, so the original start tells them apart.
                 if (!Overlaps(utcTicks, endTicks) || !seen.Add(identity)) return;
                 Emit(schedule, clock, original, start, utcTicks, endTicks, change != null);
@@ -345,9 +352,9 @@ public sealed partial class IcsDocument {
         }
 
         /// <summary>Adds changed occurrences and returns the changes that also apply to later ones, oldest first.</summary>
-        private List<FutureChange> ReadOverrides(Series series, Schedule? master, HashSet<long> replaced,
-            HashSet<DateTime> replacedDates) {
-            var latest = new Dictionary<(bool IsDate, long Ticks), (LocatedComponent Source, IcsTemporalValue Id, long UtcTicks)>();
+        private List<FutureChange> ReadOverrides(Series series, Schedule? master, HashSet<long> replaced) {
+            // Two forms of one RECURRENCE-ID are revisions of the same change, so the instant identifies it.
+            var latest = new Dictionary<long, (LocatedComponent Source, IcsTemporalValue Id, IcsTemporalValue Original)>();
             foreach (LocatedComponent source in series.Overrides) {
                 if (!_budget.TrySpend()) break;
                 string location = source.Location + "/RECURRENCE-ID";
@@ -358,34 +365,36 @@ public sealed partial class IcsDocument {
                 }
                 IcsClock? clock = series.Clocks.Get(id, master?.Clock ?? _floatingClock, location);
                 if (clock == null) continue;
-                bool isSeriesDate = id.Kind == IcsTemporalValueKind.Date && master != null &&
-                    master.Start.Kind != IcsTemporalValueKind.Date;
-                if (isSeriesDate)
+                IcsTemporalValue original = id;
+                if (master != null &&
+                    id.Kind == IcsTemporalValueKind.Date != (master.Start.Kind == IcsTemporalValueKind.Date)) {
                     Report("ICAL_RECURRENCE_ID_TYPE_MISMATCH",
-                        "RECURRENCE-ID is a date while DTSTART has a time; it was matched to the occurrence on that date.",
+                        "RECURRENCE-ID is a date while DTSTART has a time, or the reverse; it was matched to the series by its date.",
                         OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Recovered);
-                long utcTicks = isSeriesDate
-                    ? master!.Clock.Resolve(id.Value + master.StartLocal.TimeOfDay).UtcTicks
-                    : clock.Resolve(id.Value).UtcTicks;
-                var key = (isSeriesDate, isSeriesDate ? id.Value.Ticks : utcTicks);
-                if (latest.TryGetValue(key, out var existing) &&
+                    original = WithLocal(master.Start, id.Kind == IcsTemporalValueKind.Date
+                        ? id.Value + master.StartLocal.TimeOfDay
+                        : id.Kind == IcsTemporalValueKind.UtcDateTime
+                            ? master.Clock.ToLocal(id.Value.Ticks).Date
+                            : id.Value.Date);
+                    clock = master.Clock;
+                }
+                long utcTicks = clock.Resolve(original.Value).UtcTicks;
+                if (latest.TryGetValue(utcTicks, out var existing) &&
                     CompareRevision(source.Component, existing.Source.Component) < 0) continue;
-                latest[key] = (source, id, utcTicks);
+                latest[utcTicks] = (source, id, original);
             }
 
             var changes = new List<FutureChange>();
-            foreach (KeyValuePair<(bool IsDate, long Ticks), (LocatedComponent Source, IcsTemporalValue Id, long UtcTicks)> entry in latest) {
-                (LocatedComponent source, IcsTemporalValue id, long utcTicks) = entry.Value;
-                // A change without DTSTART happens when the series has it, also when only its date is given.
-                Schedule? schedule = ReadSchedule(series, source, entry.Key.IsDate
-                    ? WithLocal(master!.Start, id.Value + master.StartLocal.TimeOfDay)
-                    : id);
+            foreach (KeyValuePair<long, (LocatedComponent Source, IcsTemporalValue Id, IcsTemporalValue Original)> entry in latest) {
+                long utcTicks = entry.Key;
+                (LocatedComponent source, IcsTemporalValue id, IcsTemporalValue original) = entry.Value;
+                Schedule? schedule = ReadSchedule(series, source, original, master?.Span);
                 // An override that cannot be read must not hide the occurrence it belongs to.
                 if (schedule == null) continue;
-                if (entry.Key.IsDate) replacedDates.Add(id.Value.Date); else replaced.Add(utcTicks);
+                replaced.Add(utcTicks);
                 long startTicks = schedule.StartInstant.UtcTicks;
                 long endTicks = schedule.Span.GetEnd(schedule.Clock, schedule.StartLocal, startTicks);
-                if (!IsOmitted(schedule.StartInstant) && Overlaps(startTicks, endTicks))
+                if (!IsOmitted(schedule.Start, schedule.StartInstant) && Overlaps(startTicks, endTicks))
                     Emit(schedule, schedule.Clock, id, schedule.Start, startTicks, endTicks, isOverride: true);
 
                 string? range = source.Component.GetFirstProperty("RECURRENCE-ID")!.Parameters.FirstOrDefault(parameter =>
@@ -451,8 +460,12 @@ public sealed partial class IcsDocument {
             }
         }
 
-        /// <summary>Reads when a component starts and how long it lasts. A change without DTSTART keeps its original start.</summary>
-        private Schedule? ReadSchedule(Series series, LocatedComponent source, IcsTemporalValue? originalStart) {
+        /// <summary>
+        /// Reads when a component starts and how long it lasts. A change without DTSTART keeps its original start, and
+        /// also the length of the series when it gives no end.
+        /// </summary>
+        private Schedule? ReadSchedule(Series series, LocatedComponent source, IcsTemporalValue? originalStart = null,
+            Span? seriesSpan = null) {
             if (!_budget.TrySpend()) return null;
             ContentLineComponent component = source.Component;
             bool isTask = string.Equals(component.Name, "VTODO", StringComparison.OrdinalIgnoreCase);
@@ -486,7 +499,8 @@ public sealed partial class IcsDocument {
 
             bool isDate = start.Kind == IcsTemporalValueKind.Date;
             bool hasOnlyDue = ReferenceEquals(endProperty, startProperty) && endProperty != null;
-            Span span = isDate && !hasOnlyDue ? new Span(1, 0) : default;
+            Span span = startProperty == null && seriesSpan.HasValue ? seriesSpan.Value
+                : isDate && !hasOnlyDue ? new Span(1, 0) : default;
             IcsTemporalValue? endForm = null;
             IcsClock? endClock = null;
             if (endProperty != null && !hasOnlyDue) {
@@ -533,7 +547,9 @@ public sealed partial class IcsDocument {
             return true;
         }
 
-        private bool IsOmitted(IcsInstant instant) => instant.IsSkipped && _options.OmitSkippedLocalTimes;
+        /// <summary>A date has no time that a clock could skip, so it always stays.</summary>
+        private bool IsOmitted(IcsTemporalValue value, IcsInstant instant) =>
+            instant.IsSkipped && _options.OmitSkippedLocalTimes && value.Kind != IcsTemporalValueKind.Date;
 
         private bool Overlaps(long start, long end) => end > start
             ? end > _windowStart && start < _windowEnd
@@ -598,6 +614,7 @@ public sealed partial class IcsDocument {
             private readonly OccurrenceExpander _expander;
             private readonly ContentLineComponent _calendar;
             private readonly string _location;
+            private Dictionary<string, int>? _components;
             private readonly Dictionary<string, IcsClock?> _clocks =
                 new Dictionary<string, IcsClock?>(StringComparer.OrdinalIgnoreCase);
 
@@ -628,15 +645,12 @@ public sealed partial class IcsDocument {
             private static readonly IcsClock UtcClock = IcsClock.FromSystem(TimeZoneInfo.Utc);
 
             private IcsClock? Find(string id) {
-                for (int index = 0; index < _calendar.Components.Count; index++) {
-                    ContentLineComponent component = _calendar.Components[index];
-                    if (!string.Equals(component.Name, "VTIMEZONE", StringComparison.OrdinalIgnoreCase) ||
-                        !string.Equals(component.GetFirstProperty("TZID")?.Value, id, StringComparison.OrdinalIgnoreCase))
-                        continue;
+                _components ??= ReadComponents();
+                if (_components.TryGetValue(id, out int index)) {
                     string location = _location + "/VTIMEZONE[" + index.ToString(CultureInfo.InvariantCulture) + "]";
                     var issues = new List<ContentLineValidationIssue>();
                     try {
-                        IcsClock clock = IcsClock.FromComponent(component, _expander._budget, issues);
+                        IcsClock clock = IcsClock.FromComponent(_calendar.Components[index], _expander._budget, issues);
                         foreach (ContentLineValidationIssue issue in issues)
                             _expander.Report(issue.Code, issue.Message, issue.Severity, location,
                                 EmailDiagnosticDisposition.Recovered);
@@ -645,10 +659,22 @@ public sealed partial class IcsDocument {
                         _expander.Report("ICAL_TIMEZONE_INVALID",
                             exception.Message + " The system time zone of the same name is used when there is one.",
                             OfficeDiagnosticSeverity.Warning, location, EmailDiagnosticDisposition.Skipped);
-                        break;
                     }
                 }
                 return IcsSystemTimeZones.TryFind(id, out TimeZoneInfo zone) ? IcsClock.FromSystem(zone) : null;
+            }
+
+            /// <summary>Finds the first VTIMEZONE of every name in one pass.</summary>
+            private Dictionary<string, int> ReadComponents() {
+                var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int index = 0; index < _calendar.Components.Count; index++) {
+                    _expander._budget.ThrowIfCancelled();
+                    ContentLineComponent component = _calendar.Components[index];
+                    if (!string.Equals(component.Name, "VTIMEZONE", StringComparison.OrdinalIgnoreCase)) continue;
+                    string? id = component.GetFirstProperty("TZID")?.Value;
+                    if (id != null && !result.ContainsKey(id)) result.Add(id, index);
+                }
+                return result;
             }
         }
 
@@ -724,10 +750,12 @@ public sealed partial class IcsDocument {
                 Math.Min(Days, 3652059L) * TimeSpan.TicksPerDay + Math.Min(ExactTicks, DateTime.MaxValue.Ticks));
 
             internal long GetEnd(IcsClock clock, DateTime startLocal, long startTicks) {
+                long earliest = startTicks;
                 if (Days != 0)
                     startTicks = clock.Resolve(new DateTime(IcsClock.Clamp(
                         AddBounded(startLocal.Ticks, Days * TimeSpan.TicksPerDay)))).UtcTicks;
-                return IcsClock.Clamp(AddBounded(startTicks, ExactTicks));
+                // A zone that skips a whole day must not end an occurrence before it starts.
+                return Math.Max(earliest, IcsClock.Clamp(AddBounded(startTicks, ExactTicks)));
             }
         }
 

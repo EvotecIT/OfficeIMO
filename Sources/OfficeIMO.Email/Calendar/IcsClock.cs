@@ -82,6 +82,7 @@ internal abstract class IcsClock {
                 long onset = transition.UtcTicks + transition.OffsetFrom.Ticks;
                 long gap = Math.Max(0, (transition.OffsetTo - transition.OffsetFrom).Ticks);
                 if (local.Ticks >= onset + gap) break;
+                if (!_budget.TrySpend()) break;
                 if (local.Ticks < onset) continue;
                 beforeGap = transition.OffsetFrom;
                 afterGap = transition.OffsetTo;
@@ -157,6 +158,7 @@ internal abstract class IcsClock {
                 OffsetTo = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETTO")?.Value,
                     allowSeconds: true);
                 foreach (ContentLineProperty property in component.GetProperties("RRULE")) {
+                    if (!budget.TrySpend()) return;
                     var found = new List<ContentLineValidationIssue>();
                     IcsRecurrenceRule? rule = IcsDocument.ReadExpandableRule(component, property, found);
                     if (rule == null)

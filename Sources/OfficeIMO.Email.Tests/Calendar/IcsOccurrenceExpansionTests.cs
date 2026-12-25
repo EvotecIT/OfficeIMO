@@ -234,6 +234,26 @@ public sealed class IcsOccurrenceExpansionTests {
     }
 
     [Fact]
+    public void NominalPeriodFollowsTheClockItIsWrittenIn() {
+        // One New York day across the change to daylight time is 23 hours, although the series is in UTC.
+        IcsOccurrence occurrence = Assert.Single(Expand(Event("DTSTART:20260307T140000Z",
+            "RDATE;VALUE=PERIOD;TZID=America/New_York:20260307T090000/P1D"), "20260301", "20260401").Occurrences);
+
+        Assert.Equal(new DateTimeOffset(2026, 3, 8, 13, 0, 0, TimeSpan.Zero), occurrence.EndInstant);
+    }
+
+    [Fact]
+    public void PeriodThatEndsBeforeItsMovedStartIsReportedAndIgnored() {
+        // 02:30 does not exist and moves to 03:30, after the end of the period.
+        IcsOccurrenceExpansionResult result = Expand(Event("DTSTART;TZID=America/New_York:20260308T023000", "DURATION:PT1H",
+            "RDATE;VALUE=PERIOD;TZID=America/New_York:20260308T023000/20260308T030000"), "20260301", "20260401");
+
+        IcsOccurrence occurrence = Assert.Single(result.Occurrences);
+        Assert.Equal(TimeSpan.FromHours(1), occurrence.EndInstant - occurrence.StartInstant);
+        Assert.Equal("ICAL_TEMPORAL_VALUE_INVALID", Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Fact]
     public void ChangesThatMoveTwoOccurrencesToOneTimeKeepBoth() {
         string content = Component("VEVENT", "UID:s\r\nDTSTART:20260101T090000Z\r\nRRULE:FREQ=DAILY;COUNT=6\r\n") +
             Component("VEVENT", "UID:s\r\nRECURRENCE-ID;RANGE=THISANDFUTURE:20260102T090000Z\r\nDTSTART:20260101T090000Z\r\n") +
@@ -256,6 +276,69 @@ public sealed class IcsOccurrenceExpansionTests {
         Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCancelled));
         Assert.Equal(IcsTemporalValueKind.Date, result.Occurrences[1].RecurrenceId.Kind);
         Assert.Equal("ICAL_RECURRENCE_ID_TYPE_MISMATCH", Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void DateOnlyChangeReplacesOneOccurrenceOfTheDay() {
+        IcsOccurrenceExpansionResult result = Expand(Event("UID:h", "DTSTART:20260601T090000Z", "RRULE:FREQ=HOURLY;COUNT=4") +
+            Event("UID:h", "RECURRENCE-ID;VALUE=DATE:20260601", "DTSTART:20260601T200000Z"), "20260601", "20260701");
+
+        Assert.Equal("20260601T100000,20260601T110000,20260601T120000,20260601T200000", Starts(result));
+    }
+
+    [Fact]
+    public void DateAndTimeFormsOfOneRecurrenceIdAreRevisionsOfOneChange() {
+        IcsOccurrenceExpansionResult result = Expand(Event("UID:r", "DTSTART:20260601T090000Z", "RRULE:FREQ=DAILY;COUNT=2") +
+            Event("UID:r", "RECURRENCE-ID:20260602T090000Z", "SEQUENCE:2", "DTSTART:20260602T150000Z") +
+            Event("UID:r", "RECURRENCE-ID;VALUE=DATE:20260602", "SEQUENCE:1", "DTSTART:20260602T120000Z"), "20260601", "20260701");
+
+        Assert.Equal("20260601T090000,20260602T150000", Starts(result));
+    }
+
+    [Theory]
+    [InlineData("20260602T000000Z")]
+    [InlineData("20260602T150000")]
+    public void TimedChangeOfADateSeriesIsMatchedByItsDate(string recurrenceId) {
+        IcsOccurrenceExpansionResult result = Expand(Event("UID:d", "DTSTART;VALUE=DATE:20260601", "RRULE:FREQ=DAILY;COUNT=3") +
+            Event("UID:d", "RECURRENCE-ID:" + recurrenceId, "STATUS:CANCELLED"), "20260601", "20260701");
+
+        Assert.Equal("20260601T000000,20260602T000000,20260603T000000", Starts(result));
+        Assert.Equal(new[] { false, true, false }, result.Occurrences.Select(item => item.IsCancelled));
+        Assert.Equal("ICAL_RECURRENCE_ID_TYPE_MISMATCH", Assert.Single(result.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void ChangeWithoutStartOrEndKeepsTheLengthOfTheSeries() {
+        // The cancelled occurrence starts before the window and lasts into it, as the others do.
+        IcsOccurrence occurrence = Assert.Single(Expand(Event("UID:n", "DTSTART:20260601T220000Z", "DURATION:PT4H",
+                "RRULE:FREQ=DAILY;COUNT=1") + Event("UID:n", "RECURRENCE-ID:20260601T220000Z", "STATUS:CANCELLED"),
+            "20260602", "20260603").Occurrences);
+
+        Assert.True(occurrence.IsCancelled);
+        Assert.Equal(TimeSpan.FromHours(4), occurrence.EndInstant - occurrence.StartInstant);
+    }
+
+    [Fact]
+    public void OmittedStartNeitherCountsNorHidesTheTimeItWouldMoveTo() {
+        IcsOccurrenceExpansionResult result = Expand(NewYork + Event("DTSTART;TZID=America/New_York:20260308T023000",
+            "RRULE:FREQ=HOURLY;COUNT=2"), "20260301", "20260401", new IcsOccurrenceExpansionOptions { OmitSkippedLocalTimes = true });
+
+        Assert.Equal("20260308T033000,20260308T043000", Starts(result));
+    }
+
+    [Fact]
+    public void OmittingSkippedTimesKeepsDatesWhoseMidnightIsSkipped() {
+        TimeZoneInfo.AdjustmentRule rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(new DateTime(2026, 1, 1),
+            new DateTime(2026, 12, 31), TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 0, 0, 0), 6, 2),
+            TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 0, 0, 0), 10, 1));
+        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("Midnight", TimeSpan.Zero, "Midnight", "Standard", "Daylight",
+            new[] { rule });
+
+        IcsOccurrenceExpansionResult result = Expand(Event("DTSTART;VALUE=DATE:20260601", "RRULE:FREQ=DAILY;COUNT=3"),
+            "20260501", "20260701", new IcsOccurrenceExpansionOptions { OmitSkippedLocalTimes = true, FloatingTimeZone = zone });
+
+        Assert.Equal("20260601T000000,20260602T000000,20260603T000000", Starts(result));
     }
 
     [Fact]
