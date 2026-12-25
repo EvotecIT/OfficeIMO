@@ -82,7 +82,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // creating an in-flow line box or contributing a font strut.
         internal static bool ContributesFlowContent(HtmlInlineRun run) =>
             run.RunningStringElement == null && run.RunningElementAssignment == null
-            && run.PositionedMarkerElement == null && !run.IsFlowMarker;
+            && run.PositionedMarkerElement == null && !run.IsFlowMarker && !run.IsBidiBoundary;
 
         internal void SetSegmentWidth(int index, double width) {
             double normalized = Math.Max(0D, width);
