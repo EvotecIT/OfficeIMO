@@ -5,7 +5,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write;
 internal sealed partial class LegacyXlsExternSheetTable {
     internal static LegacyXlsExternSheetTable CreatePreserving(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets,
         IReadOnlyList<BiffRecord> source, IReadOnlyDictionary<string, int> nativeSheets) {
-        var generated = Create(document, sheets);
+        // An edited workbook keeps its own name records, so new add-in functions have no name to call.
+        var generated = Create(document, sheets, addInFunctions: false);
         var old = source.Where(record => record.Type == 0x0017).ToArray();
         if (old.Length > 1) throw new NotSupportedException("Multiple native ExternSheet records require consolidation.");
         byte[] original = old.Length == 0 ? new byte[2] : old[0].Payload;

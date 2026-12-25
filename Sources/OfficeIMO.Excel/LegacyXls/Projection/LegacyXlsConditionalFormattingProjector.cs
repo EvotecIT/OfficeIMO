@@ -46,11 +46,22 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             OfficeXmlNode format = OfficeXmlNode.None.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "dxf");
             if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)
-                || differentialFormat.FontBold == true || differentialFormat.FontItalic == true) {
+                || differentialFormat.FontBold == true || differentialFormat.FontItalic == true
+                || differentialFormat.FontStrikethrough == true || differentialFormat.FontUnderline.HasValue) {
                 OfficeXmlNode font = Add(format, "font");
                 if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)) Add(font, "color").SetAttribute("rgb", differentialFormat.FontColor);
                 if (differentialFormat.FontBold == true) Add(font, "b");
                 if (differentialFormat.FontItalic == true) Add(font, "i");
+                if (differentialFormat.FontStrikethrough == true) Add(font, "strike");
+                if (differentialFormat.FontUnderline is byte underline) {
+                    Add(font, "u").SetAttribute("val", underline switch {
+                        0 => "none",
+                        2 => "double",
+                        0x21 => "singleAccounting",
+                        0x22 => "doubleAccounting",
+                        _ => "single"
+                    });
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(differentialFormat.NumberFormatCode)) {

@@ -955,7 +955,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            stack.Push(functionName.Join("(", arguments, 4).Wrap(string.Empty, ")"));
+            string spreadsheetName = BiffNamedFunctions.ToSpreadsheetName(functionName.Text);
+            stack.Push(new FormulaExpression(spreadsheetName, 4).Join("(", arguments, 4).Wrap(string.Empty, ")"));
             return true;
         }
 

@@ -1254,6 +1254,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (!workbook.PreserveExternalWorkbookLinks && ReferencesExternalWorkbook(workbook, definedName.Reference)) {
                     continue;
                 }
+                // BIFF8 calls a newer function through a hidden name; SpreadsheetML has the function name in the formula.
+                if (BiffNamedFunctions.IsFutureFunctionName(definedName)) continue;
+
                 ExcelSheet? scope = definedName.LocalSheetIndex.HasValue
                     && worksheetIndexByProjectedSheetIndex.TryGetValue(definedName.LocalSheetIndex.Value, out int worksheetIndex)
                     && worksheetIndex < document.Sheets.Count

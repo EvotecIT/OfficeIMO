@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelSheet sheet,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
+            LegacyXlsFontTable fontTable,
             out string? reason) {
             string? failure = null;
             bool supported = sheet.ReadWorksheetObject(worksheet => {
@@ -25,7 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
-                    if (!TryCreateBlock(formatting, headerId: 0, sheetIndex, formulaNameIndex, out _, out _, out _, out failure)) {
+                    if (!TryCreateBlocks(formatting, firstHeaderId: 0, sheetIndex, formulaNameIndex, fontTable, out _, out failure)) {
                         return false;
                     }
                 }
@@ -38,31 +39,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal static IReadOnlyList<ConditionalFormattingBlock> CreateBlocks(
             ExcelSheet sheet,
             int sheetIndex,
-            LegacyXlsFormulaNameIndex formulaNameIndex) =>
+            LegacyXlsFormulaNameIndex formulaNameIndex,
+            LegacyXlsFontTable fontTable) =>
             sheet.ReadWorksheetObject(worksheet => {
                 var blocks = new List<ConditionalFormattingBlock>();
                 ushort headerId = 1;
                 foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
-                    if (TryCreateBlock(formatting, headerId, sheetIndex, formulaNameIndex, out byte[]? headerPayload, out IReadOnlyList<byte[]> rulePayloads, out IReadOnlyList<byte[]> extensionPayloads, out _)) {
-                        blocks.Add(new ConditionalFormattingBlock(headerPayload!, rulePayloads, extensionPayloads));
-                        headerId++;
+                    if (TryCreateBlocks(formatting, headerId, sheetIndex, formulaNameIndex, fontTable, out List<ConditionalFormattingBlock> created, out _)) {
+                        blocks.AddRange(created);
+                        headerId = checked((ushort)(headerId + created.Count));
                     }
                 }
                 return blocks;
             });
 
-        private static bool TryCreateBlock(
+        /// <summary>Encodes one range's rules. A BIFF8 header takes three rules, so more of them repeat the header for the same range.</summary>
+        private static bool TryCreateBlocks(
             OfficeXmlNode conditionalFormatting,
-            ushort headerId,
+            ushort firstHeaderId,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
-            out byte[]? headerPayload,
-            out IReadOnlyList<byte[]> rulePayloads,
-            out IReadOnlyList<byte[]> extensionPayloads,
+            LegacyXlsFontTable fontTable,
+            out List<ConditionalFormattingBlock> blocks,
             out string? reason) {
-            headerPayload = null;
-            rulePayloads = Array.Empty<byte[]>();
-            extensionPayloads = Array.Empty<byte[]>();
+            const int maximumRules = 3;
+            blocks = new List<ConditionalFormattingBlock>();
             reason = null;
 
             if (conditionalFormatting.BooleanAttribute("pivot") == true) {
@@ -86,9 +87,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var payloads = new List<byte[]>();
             var extensionPayloadList = new List<byte[]>();
-            ushort ruleIndex = 0;
+            int ruleCount = 0;
             foreach (OfficeXmlNode rule in conditionalFormatting.Children(Spreadsheet, "cfRule")) {
-                if (!TryCreateRulePayload(rule, ranges, headerId, ruleIndex, sheetIndex, formulaNameIndex, out byte[]? rulePayload, out byte[]? extensionPayload, out reason)) {
+                if (payloads.Count == maximumRules) {
+                    blocks.Add(CreateBlock(firstHeaderId + blocks.Count, ranges, payloads, extensionPayloadList));
+                    payloads = new List<byte[]>();
+                    extensionPayloadList = new List<byte[]>();
+                }
+
+                if (!TryCreateRulePayload(rule, ranges, checked((ushort)(firstHeaderId + blocks.Count)), checked((ushort)payloads.Count), sheetIndex, formulaNameIndex, fontTable, out byte[]? rulePayload, out byte[]? extensionPayload, out reason)) {
                     return false;
                 }
 
@@ -97,14 +104,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     extensionPayloadList.Add(extensionPayload);
                 }
 
-                ruleIndex++;
+                ruleCount++;
             }
 
-            if (payloads.Count == 0 || payloads.Count > ushort.MaxValue) {
+            if (ruleCount == 0 || ruleCount > ushort.MaxValue) {
                 reason = "conditional formatting rule counts outside BIFF8 limits";
                 return false;
             }
 
+            blocks.Add(CreateBlock(firstHeaderId + blocks.Count, ranges, payloads, extensionPayloadList));
+            return true;
+        }
+
+        private static ConditionalFormattingBlock CreateBlock(int headerId, IReadOnlyList<CellRange> ranges, List<byte[]> payloads, List<byte[]> extensionPayloads) {
             CellRange enclosingRange = GetEnclosingRange(ranges);
             using var stream = new MemoryStream();
             WriteUInt16(stream, checked((ushort)payloads.Count));
@@ -115,10 +127,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteCellRange(stream, range);
             }
 
-            headerPayload = stream.ToArray();
-            rulePayloads = payloads;
-            extensionPayloads = extensionPayloadList.Count == 0 ? Array.Empty<byte[]>() : extensionPayloadList;
-            return true;
+            return new ConditionalFormattingBlock(stream.ToArray(), payloads, extensionPayloads);
         }
 
         private static bool TryCreateRulePayload(
@@ -128,6 +137,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ushort ruleIndex,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
+            LegacyXlsFontTable fontTable,
             out byte[]? payload,
             out byte[]? extensionPayload,
             out string? reason) {
@@ -135,10 +145,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             extensionPayload = null;
             reason = null;
 
+            OfficeXmlNode format = default;
             if (rule.HasAttribute("dxfId")) {
-                reason = "conditional formatting differential formats";
-                return false;
+                if (rule.UInt32Attribute("dxfId") is not uint formatId || formatId >= fontTable.DifferentialFormats.Count) {
+                    reason = "conditional formatting differential formats";
+                    return false;
+                }
+                format = fontTable.DifferentialFormats[(int)formatId];
             }
+            if (!LegacyXlsDifferentialFormatWriter.TryCreatePayload(format, fontTable, out byte[] formatPayload, out reason)) return false;
 
             if (!SupportsConditionalFormattingRuleMetadata(rule)) {
                 reason = "conditional formatting rule metadata";
@@ -206,6 +221,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.WriteByte(comparisonOperator);
             WriteUInt16(stream, checked((ushort)formula1Tokens.Length));
             WriteUInt16(stream, checked((ushort)formula2Tokens.Length));
+            stream.Write(formatPayload, 0, formatPayload.Length);
             stream.Write(formula1Tokens, 0, formula1Tokens.Length);
             stream.Write(formula2Tokens, 0, formula2Tokens.Length);
             payload = stream.ToArray();
@@ -467,6 +483,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsConditionalFormattingMetadata(OfficeXmlNode conditionalFormatting) {
             foreach (OfficeXmlAttribute attribute in conditionalFormatting.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -482,6 +499,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsConditionalFormattingRuleMetadata(OfficeXmlNode rule) {
             foreach (OfficeXmlAttribute attribute in rule.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
