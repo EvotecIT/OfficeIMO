@@ -1,13 +1,26 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>A bitmap color glyph and its placement in font units, y up, relative to the glyph origin.</summary>
+/// <summary>
+/// The picture of a color glyph and its placement in font units, y up, relative to the glyph origin: a PNG strike, or a
+/// vector drawing of an SVG glyph or a COLR v1 paint graph.
+/// </summary>
 internal sealed class OfficeBitmapGlyphImage {
-    internal OfficeBitmapGlyphImage(byte[] png, double left, double bottom, double width, double height) {
-        Png = png; Left = left; Bottom = bottom; Width = width; Height = height;
+    private const double DrawingPngPixels = 512D;
+    private byte[]? _png;
+
+    internal OfficeBitmapGlyphImage(OfficeDrawing drawing, double left, double bottom, double width, double height) {
+        Drawing = drawing; Left = left; Bottom = bottom; Width = width; Height = height;
     }
 
-    /// <summary>The PNG image data.</summary>
-    internal byte[] Png { get; }
+    internal OfficeBitmapGlyphImage(byte[] png, double left, double bottom, double width, double height) {
+        _png = png; Left = left; Bottom = bottom; Width = width; Height = height;
+    }
+
+    /// <summary>The vector drawing that fills the box, or null for a PNG strike.</summary>
+    internal OfficeDrawing? Drawing { get; }
+    /// <summary>The PNG image data. A drawing is rendered on first use, for painters that only place images.</summary>
+    internal byte[] Png => _png ??= OfficeDrawingRasterRenderer.ToPng(Drawing!,
+        DrawingPngPixels / Math.Max(Drawing!.Width, Drawing.Height), OfficeColor.Transparent);
     internal double Left { get; }
     internal double Bottom { get; }
     internal double Width { get; }

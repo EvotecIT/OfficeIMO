@@ -164,4 +164,25 @@ public sealed class DrawingColorEmojiGlyphTests {
         Assert.InRange(red, 3744 * 0.93D, 3744 * 1.07D);
         Assert.InRange(right - left + 1, 76, 80);
     }
+
+    // COLR v1 compositing: a red box of 600 units over, inside, outside or blended with a blue one of 400 units.
+    [Theory]
+    [InlineData(5, "FF0000FF", "00000000")]
+    [InlineData(7, "00000000", "FF0000FF")]
+    [InlineData(23, "000000FF", "FF0000FF")]
+    public void CompositeColorGlyphCombinesItsLayers(byte mode, string overlap, string sourceOnly) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1CompositeFont(0x1F600, mode))!;
+        Assert.True(font.TryGetGlyphMetrics(0x1F600, out int glyph, out _));
+
+        Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
+        string At(double x, double y) {
+            OfficeColor color = picture.GetPixel((int)((x - image.Left) / image.Width * picture.Width),
+                (int)((image.Bottom + image.Height - y) / image.Height * picture.Height));
+            return color.A == 0 ? "00000000" : $"{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2}";
+        }
+
+        Assert.Equal((overlap, sourceOnly), (At(200D, 350D), At(500D, 350D)));
+        Assert.False(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(glyph));
+    }
 }

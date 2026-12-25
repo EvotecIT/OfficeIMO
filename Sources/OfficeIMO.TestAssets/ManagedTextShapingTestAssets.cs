@@ -206,7 +206,7 @@ internal static partial class ManagedTextShapingTestAssets {
             baseGlyphHeight: baseGlyphHeight);
     }
 
-    /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a red-to-blue gradient.</summary>
+    /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a gradient from red at its left edge to blue at x = 500.</summary>
     internal static byte[] CreateColrV1Font(int scalar) {
         var table = new byte[117];
         WriteUInt16(table, 0, 1);
@@ -229,6 +229,8 @@ internal static partial class ManagedTextShapingTestAssets {
         WritePaintGlyph(table, 80, 6, 3);
         table[86] = 4; // PaintLinearGradient
         table[89] = 16;
+        WriteUInt16(table, 94, 500); // x1
+        WriteUInt16(table, 100, 500); // y2
         WriteUInt16(table, 103, 2); // ColorLine stops
         WriteUInt16(table, 109, 0x4000);
         WriteUInt16(table, 111, 0x4000);

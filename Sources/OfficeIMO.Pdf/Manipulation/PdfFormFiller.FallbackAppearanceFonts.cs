@@ -220,7 +220,7 @@ internal static partial class PdfFormFiller {
             PdfGlyphRun run = font.ShapeText(text, PdfTextShapingMode.OpenTypeLigatures);
             if (run.Glyphs.Any(glyph => font.IsUnpaintableColorGlyph(glyph.GlyphId))) return false;
             command = font.ToTextShowCommand(text, run);
-            return command.ColorArt?.Any(static art => art?.Bitmap != null) != true;
+            return command.ColorArt?.Any(static art => art?.Picture != null) != true;
         }
 
         public string EncodeTextAsGlyphHex(string text) {

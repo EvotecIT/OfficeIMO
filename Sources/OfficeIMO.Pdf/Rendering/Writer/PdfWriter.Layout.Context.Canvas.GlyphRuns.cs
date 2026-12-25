@@ -31,6 +31,8 @@ internal static partial class PdfWriter {
             content.FillColor(ToPdfColor(color) ?? OfficeColor.Black).BeginText();
             bool scaled = Math.Abs(item.HorizontalScale - 1D) > 0.00001D;
             if (scaled) content.HorizontalTextScaling(item.HorizontalScale * 100D);
+            // Color artwork replaces the alpha of the graphics state, so it needs the product.
+            using IDisposable alpha = ContentStreamBuilder.ScaleColorGlyphAlpha(opacityState == null ? 1D : color.A / 255D);
             foreach (PdfCanvasGlyphRun run in item.Runs) {
                 cancellationToken.ThrowIfCancellationRequested();
                 content.Font(run.Face.ResourceName, item.FontSize, syntheticBold: run.SyntheticBold);
@@ -45,7 +47,7 @@ internal static partial class PdfWriter {
         private PdfTextShowCommand CreateGlyphRunCommand(PdfCanvasGlyphRun run) {
             if (currentOpts.TryGetNamedFontProgram(run.Face, out PdfTrueTypeFontProgram? trueType) && trueType != null)
                 return trueType.ToPlacedTextShowCommand(BuildPlacedGlyphRun(run, trueType.GlyphCount, trueType.GetGlyphWidth1000,
-                    trueType.RecordGlyphUsage, trueType.RecordClusterGlyphText));
+                    trueType.RecordGlyphUsage, trueType.RecordClusterGlyphText), run.Palette);
             if (currentOpts.TryGetNamedOpenTypeCffFontProgram(run.Face, out PdfOpenTypeCffFontProgram? cff) && cff != null)
                 return cff.ToTextShowCommand(BuildPlacedGlyphRun(run, cff.GlyphCount, cff.GetGlyphWidth1000,
                     cff.RecordGlyphUsage, cff.RecordClusterGlyphText));

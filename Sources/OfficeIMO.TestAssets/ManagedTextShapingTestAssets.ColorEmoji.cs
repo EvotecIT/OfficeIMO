@@ -230,6 +230,55 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     /// <summary>
+    /// A COLR v1 glyph that combines a red box, 600 units wide, with a blue one, 400 units wide, by a compositing mode.
+    /// Both start at the origin and are 700 units high.
+    /// </summary>
+    internal static byte[] CreateColrV1CompositeFont(int scalar, byte mode) {
+        var table = new byte[74];
+        WriteUInt16(table, 0, 1);
+        WriteUInt32(table, 14, 34); // BaseGlyphList
+        WriteUInt32(table, 34, 1);
+        WriteUInt16(table, 38, 1);
+        WriteUInt32(table, 40, 10); // PaintComposite at 44
+        table[44] = 32;
+        table[47] = 8;  // source at 52
+        table[48] = mode;
+        table[51] = 19; // backdrop at 63
+        for (int layer = 0; layer < 2; layer++) {
+            int paint = 52 + layer * 11;
+            WritePaintGlyph(table, paint, 6, 2 + layer);
+            table[paint + 6] = 2; // PaintSolid
+            WriteUInt16(table, paint + 7, (ushort)layer);
+            WriteUInt16(table, paint + 9, 0x4000);
+        }
+        return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 4, distinctSecondGlyph: true,
+            colr: table, cpal: CreateCpalV1());
+    }
+
+    /// <summary>
+    /// A blank glyph whose only artwork is an SVG document, compressed as in real fonts: a red box, 800 units wide and
+    /// high on the baseline, through a gradient that the document defines outside the glyph element.
+    /// </summary>
+    internal static byte[] CreateSvgColorFont(int scalar) {
+        const string source = "<svg xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='fill'><stop stop-color='#f00'/><stop offset='1' stop-color='#e00000'/>"
+            + "</linearGradient></defs><g id='glyph1'><rect y='-800' width='800' height='800' fill='url(#fill)'/></g></svg>";
+        byte[] text = System.Text.Encoding.UTF8.GetBytes(source);
+        using var output = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(output, System.IO.Compression.CompressionMode.Compress, leaveOpen: true)) gzip.Write(text, 0, text.Length);
+        byte[] document = output.ToArray();
+        var table = new byte[24 + document.Length];
+        WriteUInt32(table, 2, 10); // document list
+        WriteUInt16(table, 10, 1);
+        WriteUInt16(table, 12, 1); // glyph 1 only
+        WriteUInt16(table, 14, 1);
+        WriteUInt32(table, 16, 14);
+        WriteUInt32(table, 20, (uint)document.Length);
+        document.CopyTo(table, 24);
+        return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 3, blankGlyphIds: new[] { 1 },
+            additionalTables: new[] { ("SVG ", table) });
+    }
+
+    /// <summary>
     /// The <see cref="CreateColrV1Font"/> glyph with its first layer painted in the text color at half alpha and its
     /// gradient layer fully transparent, so the only ink is the half-transparent foreground layer.
     /// </summary>

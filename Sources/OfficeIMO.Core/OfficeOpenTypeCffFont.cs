@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 /// <summary>First-party managed CFF1/CFF2 measurement and outline program.</summary>
-internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeGlyphRunFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
+internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeGlyphRunFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
     private readonly byte[] _data;
     private readonly OfficeOpenTypeReader _reader;
     private readonly OfficeCffFontData _cff;
@@ -257,12 +257,6 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
                 : glyphs[index].AdvanceWidth));
         }
         return advance;
-    }
-
-    // A CFF2 or variable program has no static file that a PDF can embed.
-    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data) {
-        data = _data;
-        return !IsVariable;
     }
 
     bool IOfficeGlyphRunFontProgram.TryPlaceGlyphs(string text, OfficeTextShapingResult? result, double fontSize,

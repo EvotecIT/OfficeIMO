@@ -11,14 +11,16 @@ namespace OfficeIMO.Html.Tests;
 public sealed class HtmlPdfColorEmojiTests {
     private const string Text = "\U0001F600\U0001F600";
 
-    // HTML paints color fonts as vector outlines: COLR layers as filled paths, PNG glyphs as drawing images.
+    // Color artwork covers embedded text, so it needs no outlines and the text stays selectable.
     [Theory]
     [InlineData("colr")]
     [InlineData("cbdt")]
     [InlineData("sbix")]
+    [InlineData("svg")]
     public void HtmlColorGlyphIsPaintedInColorWithItsText(string kind) {
         byte[] font = kind switch {
             "colr" => ManagedTextShapingTestAssets.CreateColorFont(0x1F600),
+            "svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600),
             "cbdt" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false),
             _ => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: true)
         };

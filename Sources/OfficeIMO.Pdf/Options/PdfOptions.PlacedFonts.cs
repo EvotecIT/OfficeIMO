@@ -6,13 +6,13 @@ public sealed partial class PdfCreateOptions {
     internal bool HasNamedFontData(PdfNamedFontFace face) => TryGetNamedFontData(face, out _, out _);
 
     /// <summary>
-    /// Tells whether the writer can embed this font file. An instance of a variable font exists only as a subset, so its
-    /// license must also permit subsetting.
+    /// Tells whether the writer can embed this font file. A partial file, such as an instance of a variable
+    /// font, exists only as a subset, so its license must also permit subsetting.
     /// </summary>
-    internal static bool CanEmbedPlacedFont(byte[] data, bool isInstance) {
+    internal static bool CanEmbedPlacedFont(byte[] data, bool isPartial) {
         try {
-            if (IsOpenTypeCffFontData(data)) return PdfFontProgramCache.GetOpenTypeCff(data, null) != null;
-            return !(PdfFontProgramCache.GetTrueType(data, null).SubsettingForbidden && isInstance);
+            if (IsOpenTypeCffFontData(data)) return !(PdfFontProgramCache.GetOpenTypeCff(data, null).SubsettingForbidden && isPartial);
+            return !(PdfFontProgramCache.GetTrueType(data, null).SubsettingForbidden && isPartial);
         } catch (Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             return false;
         }

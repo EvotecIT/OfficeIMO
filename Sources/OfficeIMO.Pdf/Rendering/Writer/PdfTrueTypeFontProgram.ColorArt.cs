@@ -12,13 +12,17 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private static Lazy<ColorGlyphSource> CreateColorGlyphSource(byte[] data, IReadOnlyDictionary<int, int> cmap) =>
         new(() => new ColorGlyphSource(data, cmap), LazyThreadSafetyMode.ExecutionAndPublication);
 
-    // COLR layers, PNG glyphs and unreadable color artwork come from the Core reader of the same font bytes.
+    // COLR layers, glyph pictures and unreadable color artwork come from the Core reader of the same font bytes,
+    // or from the font that wrote them without its color tables.
     private sealed class ColorGlyphSource {
-        private readonly Dictionary<int, PdfColorGlyphArt?> _art = new();
+        private readonly Dictionary<(int Glyph, string? Palette), PdfColorGlyphArt?> _art = new();
 
         internal ColorGlyphSource(byte[] data, IReadOnlyDictionary<int, int> cmap) {
-            if (!HasAnyTable(data, "COLR", "CBDT", "sbix", "SVG ")) return;
-            Program = OfficeTrueTypeFont.LoadOrNull(data);
+            if (OfficeTrueTypeFont.TryGetStaticFontSource(data, out OfficeTrueTypeFont? source)) {
+                if (source!.HasPaintedColorGlyphs || source.HasUnreadColorTable) Program = source;
+            } else if (HasAnyTable(data, "COLR", "CBDT", "sbix", "SVG ")) {
+                Program = OfficeTrueTypeFont.LoadOrNull(data);
+            }
             if (Program == null) return;
             BlankGlyphs = new HashSet<int>();
             foreach (KeyValuePair<int, int> mapping in cmap) {
@@ -32,23 +36,25 @@ internal sealed partial class PdfTrueTypeFontProgram {
         /// <summary>Glyphs that whitespace and nonpainting controls map to: blank by design.</summary>
         internal HashSet<int>? BlankGlyphs { get; }
 
-        internal bool HasPaintedArt => Program != null && (Program.HasColorGlyphs || Program.HasBitmapGlyphs);
+        internal bool HasPaintedArt => Program?.HasPaintedColorGlyphs == true;
 
-        internal PdfColorGlyphArt? GetColorArt(int glyphId) {
+        internal PdfColorGlyphArt? GetColorArt(int glyphId, string? palette) {
+            (int, string?) key = (glyphId, palette);
             lock (_art) {
-                if (_art.TryGetValue(glyphId, out PdfColorGlyphArt? cached)) return cached;
+                if (_art.TryGetValue(key, out PdfColorGlyphArt? cached)) return cached;
             }
             PdfColorGlyphArt? art = null;
             OfficeTrueTypeFont program = Program!;
-            if (program.TryGetGlyphColorLayers(glyphId, OfficeColor.Black, MaximumColorGlyphPoints, default, out var layers)) {
+            if (program.TryGetGlyphColorLayers(glyphId, palette, OfficeColor.Black, MaximumColorGlyphPoints, default, out var layers)) {
                 art = new PdfColorGlyphArt(program.UnitsPerEm, layers.Select(layer =>
                     new PdfColorGlyphLayer(PdfColorGlyphArt.ToPathOperators(layer.Contours), layer.Color, layer.Foreground)).ToArray());
-            } else if (program.TryGetBitmapGlyph(glyphId, out OfficeBitmapGlyphImage? bitmap)) {
-                art = new PdfColorGlyphArt(program.UnitsPerEm, Array.Empty<PdfColorGlyphLayer>(), bitmap);
+            } else if (program.TryGetBitmapGlyph(glyphId, palette, OfficeColor.Black, out _)) {
+                art = new PdfColorGlyphArt(program.UnitsPerEm, Array.Empty<PdfColorGlyphLayer>(), fill =>
+                    program.TryGetBitmapGlyph(glyphId, palette, fill, out OfficeBitmapGlyphImage? image) ? image : null);
             }
             lock (_art) {
                 if (_art.Count >= MaximumCachedColorGlyphs) _art.Clear();
-                _art[glyphId] = art;
+                _art[key] = art;
             }
             return art;
         }
@@ -71,20 +77,20 @@ internal sealed partial class PdfTrueTypeFontProgram {
         }
     }
 
-    /// <summary>Whether the font has COLR layers or PNG glyphs, so its runs need glyph positions for their artwork.</summary>
+    /// <summary>Whether the font has color glyphs that can be painted, so its runs need glyph positions for their artwork.</summary>
     internal bool HasPaintedColorArt => _colorGlyphSource.Value.HasPaintedArt;
 
     /// <summary>
-    /// Attaches the painted artwork of every glyph when the run shows a COLR or PNG color glyph. PDF text
+    /// Attaches the painted artwork of every glyph when the run shows a color glyph. PDF text
     /// embeds outlines only, so the writer paints this artwork over the invisible, extractable text.
     /// </summary>
-    private PdfTextShowCommand WithColorGlyphArt(PdfTextShowCommand command, PdfGlyphRun run) {
+    private PdfTextShowCommand WithColorGlyphArt(PdfTextShowCommand command, PdfGlyphRun run, string? palette = null) {
         ColorGlyphSource source = _colorGlyphSource.Value;
         if (!source.HasPaintedArt || run.Glyphs.Count == 0) return command;
         var art = new PdfColorGlyphArt?[run.Glyphs.Count];
         bool color = false;
         for (int index = 0; index < art.Length; index++) {
-            art[index] = source.GetColorArt(run.Glyphs[index].GlyphId);
+            art[index] = source.GetColorArt(run.Glyphs[index].GlyphId, palette);
             color |= art[index] != null;
         }
         if (!color) return command;
@@ -95,7 +101,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     }
 
     /// <summary>
-    /// Whether a painted glyph has no artwork the writer can draw, such as an SVG or unreadable color glyph.
+    /// Whether a painted glyph has no artwork the writer can draw, such as one with unreadable color data.
     /// PDF text paints outlines only, so such a glyph would leave a silent blank. The blank glyphs of
     /// whitespace and nonpainting controls are intentional and excluded.
     /// </summary>
@@ -108,7 +114,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     internal bool HasBitmapColorGlyphs {
         get {
             OfficeTrueTypeFont? program = _colorGlyphSource.Value.Program;
-            return program != null && (program.HasBitmapGlyphs || program.HasUnreadColorTable);
+            return program?.HasUnreadColorTable == true;
         }
     }
 }

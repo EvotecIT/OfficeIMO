@@ -74,18 +74,23 @@ public sealed class HtmlPdfFontCoverageTests {
     }
 
     [Fact]
-    public void HtmlPdf_ColrV1GlyphPaintsItsLayersAndReportsFlattenedGradient() {
+    public void HtmlPdf_ColrV1GlyphPaintsItsGradientOverEmbeddedText() {
         byte[] font = ManagedTextShapingTestAssets.CreateColrV1Font('A');
 
         HtmlPdfRenderRequestResult result = RenderWithWebFont(font, "A");
 
-        OfficeColor[] fills = DrawingTestTraversal.Elements(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes())).Render.Drawing(1))
-            .OfType<OfficeDrawingShape>()
-            .Select(shape => shape.Shape.FillColor ?? OfficeColor.Transparent)
-            .ToArray();
-        Assert.Contains(fills, color => color.R == 255 && color.G == 0 && color.B == 0);
-        Assert.Contains(fills, color => color.R is > 120 and < 135 && color.G == 0 && color.B is > 120 and < 135);
-        Assert.Contains(result.Output.Report.Warnings, item => item.Code == HtmlPdfDiagnosticCodes.ColorGlyphApproximated);
+        byte[] pdf = result.Value.ToBytes();
+        OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Drawing(1), 4D, OfficeColor.White);
+        bool PaintsBlend(Func<OfficeColor, bool> matches) {
+            for (int y = 0; y < page.Height; y++)
+                for (int x = 0; x < page.Width; x++)
+                    if (matches(page.GetPixel(x, y))) return true;
+            return false;
+        }
+        Assert.True(PaintsBlend(color => color.R > 200 && color.G < 20 && color.B is > 20 and < 60), "The gradient starts red.");
+        Assert.True(PaintsBlend(color => color.R is > 45 and < 90 && color.G < 20 && color.B > 165), "The gradient ends blue.");
+        Assert.DoesNotContain(result.Output.Report.Warnings, item => item.Code == HtmlPdfDiagnosticCodes.ColorGlyphApproximated);
+        Assert.Equal("A", PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
     }
 
     [Fact]

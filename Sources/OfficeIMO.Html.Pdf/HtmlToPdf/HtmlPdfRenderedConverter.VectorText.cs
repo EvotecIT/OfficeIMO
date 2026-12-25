@@ -61,11 +61,11 @@ internal static partial class HtmlPdfRenderedConverter {
                 !face.CanEmbedAsStaticPdfFont ||
                 (!visual.FeatureSettings.IsDefault &&
                     (simulateBold || simulateItalic || webFonts.TextShapingProvider != null ||
-                        (face.Program is OfficeTrueTypeFont colorFont && colorFont.HasColorGlyphs) ||
+                        face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true } ||
                         !webFonts.Slots.ContainsKey(run.FamilyName))) ||
                 ContainsColorGlyph(face.Program, run.Text) ||
                 // Substitution selects the color glyph of a sequence whose components may be plain.
-                face.Program is OfficeTrueTypeFont { HasColorGlyphs: true } or OfficeTrueTypeFont { HasBitmapGlyphs: true }
+                face.Program is OfficeTrueTypeFont { HasPaintedColorGlyphs: true }
                     && OfficeTextElements.ContainsJoinerOrEmojiSequence(run.Text);
             ReportApproximatedColorGlyphs(webFonts, visual, face.Program, run.Text);
         }
@@ -350,7 +350,10 @@ internal static partial class HtmlPdfRenderedConverter {
         foreach (OutlinedPaintContours group in paintGroups) {
             if (group.Bitmap != null) {
                 double width = group.BottomRight.X - group.TopLeft.X, height = group.BottomRight.Y - group.TopLeft.Y;
-                if (width > 0D && height > 0D) {
+                if (width > 0D && height > 0D && group.Bitmap.Drawing is OfficeDrawing picture) {
+                    drawing.AddEffectDrawing(picture, OfficeTransform.Scale(width / picture.Width, height / picture.Height)
+                        .Then(OfficeTransform.Translate(group.TopLeft.X + outlineOffsetX, group.TopLeft.Y + outlineOffsetY)));
+                } else if (width > 0D && height > 0D) {
                     drawing.AddImage(group.Bitmap.Png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(
                         group.TopLeft.X + outlineOffsetX, group.TopLeft.Y + outlineOffsetY, width, height)));
                 }
@@ -443,7 +446,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 scalar = first;
             }
             if (program.TryGetGlyphMetrics(scalar, out int glyphId, out _) && (colorProgram.HasColorGlyph(glyphId)
-                || program is OfficeTrueTypeFont trueType && trueType.IsBitmapColorGlyph(glyphId))) return true;
+                || program is OfficeTrueTypeFont trueType && trueType.IsPaintedColorGlyph(glyphId))) return true;
         }
         return false;
     }
@@ -462,7 +465,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 webFonts.Diagnostics.Add(
                     "OfficeIMO.Html.Pdf",
                     HtmlPdfDiagnosticCodes.ColorGlyphApproximated,
-                    "A COLR v1 glyph used gradients or blend modes; its layers were painted in flat colors.",
+                    "A COLR v1 glyph combined layers in a way that drawings do not support; they were painted over each other.",
                     OfficeDiagnosticSeverity.Warning,
                     visual.Source ?? "html-text",
                     family,

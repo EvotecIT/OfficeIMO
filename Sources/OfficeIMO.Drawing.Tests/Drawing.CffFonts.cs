@@ -280,11 +280,11 @@ public sealed class DrawingCffFontTests {
     }
 
     [Fact]
-    public void Cff2BlendAppliesRegionMajorDeltasToEachValue() {
+    public void Cff2BlendAppliesTheDeltasOfEachValueInEveryRegion() {
         var stack = new List<double> {
             10D, 20D,
-            1D, 2D,
-            3D, 4D
+            1D, 3D,
+            2D, 4D
         };
 
         OfficeType2CharStringInterpreter.ApplyBlendDeltas(
