@@ -55,11 +55,10 @@ internal static partial class PdfWriter {
              options.IsCleanDiagnosedText(text, verifiedProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false)) &&
             verifiedProgram.TryShapeVerifiedText(text, CreateRenderingShapingOptions(verifiedProgram, text, options, featureSettings,
                 textDirection, preservesPaintedGlyphs, paragraphBidiLevels), options, font, out PdfGlyphRun verifiedRun)) {
-            // Every word space in a font shows the same command, so a document builds it once per font.
-            if (text.Length != 1 || text[0] != ' ') return verifiedProgram.ToTextShowCommand(text, verifiedRun, fontMetricScale);
-            if (options.TryGetSpaceShowCommand(verifiedRun, font, fontMetricScale, out PdfTextShowCommand? space)) return space!;
+            // A repeated word shows the same command, so a document builds it once per font.
+            if (options.TryGetShowCommand(verifiedRun, font, fontMetricScale, out PdfTextShowCommand? shown)) return shown!;
             PdfTextShowCommand created = verifiedProgram.ToTextShowCommand(text, verifiedRun, fontMetricScale);
-            options.RememberSpaceShowCommand(verifiedRun, font, fontMetricScale, created);
+            options.RememberShowCommand(verifiedRun, font, created);
             return created;
         }
         PdfTextEncodingDiagnostic? diagnostic = RestoreOptionalBreakDiagnosticIndex(sourceText, GetFirstTextEncodingDiagnostic(text, font, options, featureSettings, textDirection, preservesPaintedGlyphs));
