@@ -61,15 +61,21 @@ public static partial class WordOdtConverterExtensions {
         if (frame.Name != OdfNamespaces.Draw + "frame" || frame.Element(OdfNamespaces.Draw + "object") is not XElement holder) return false;
         XElement? math = holder.Elements().FirstOrDefault();
         string href = (string?)holder.Attribute(OdfNamespaces.XLink + "href") ?? string.Empty;
-        if (math == null && href.Length > 0 && !href.Contains(':') && !href.Contains("..") && href[0] != '/')
-            math = context.Document.GetExistingXml(OdfPackagePath.NormalizeHref(href).TrimEnd('/') + "/content.xml")?.Root;
+        if (math == null && href.Length > 0 && !href.Contains(':') && !href.Contains("..") && href[0] != '/') {
+            try {
+                math = context.Document.GetExistingXml(OdfPackagePath.NormalizeHref(href).TrimEnd('/') + "/content.xml")?.Root;
+            } catch (Exception exception) when (exception is OfficeInvalidFileException or OfficeLimitExceededException or InvalidDataException) {
+                // A damaged object is left out alone. It stays among the embedded objects the report lists as not converted.
+                return false;
+            }
+        }
         if (math?.Name.LocalName != "math") return false;
         try {
             target.AddEquation(OfficeMathMarkup.FromMathMl(math.ToString(SaveOptions.DisableFormatting)));
             context.Equations++;
             context.EquationObjects.Add(OdtDocument.SourceOf(holder));
         } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or NotSupportedException
-            or InvalidDataException or System.Xml.XmlException) {
+            or InvalidDataException or System.Xml.XmlException or OfficeInvalidFileException or OfficeLimitExceededException) {
             string text = string.Join(" ", math.Descendants().Where(part => !part.HasElements && part.Name.LocalName is not ("annotation" or "annotation-xml"))
                 .Select(part => part.Value.Trim()).Where(part => part.Length > 0));
             if (text.Length == 0) return false;
@@ -92,6 +98,7 @@ public static partial class WordOdtConverterExtensions {
         comment.Created = DateTimeOffset.TryParse((string?)source.Element(OdfNamespaces.Dc + "date"), CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal, out DateTimeOffset created) ? created : null;
         context.Comments++;
+        context.CommentElements.Add(OdtDocument.SourceOf(source));
     }
 
     /// <summary>The text an inline node shows, before any change of case.</summary>
@@ -109,12 +116,15 @@ public static partial class WordOdtConverterExtensions {
 
     /// <summary>Puts the text of a shape on lines of its own, so it does not run into the paragraph's words.</summary>
     private static void SeparateShapeText(OdtInlineLeaf[] leaves, string[] texts) {
-        for (int index = 0; index < texts.Length; index++) {
-            if (texts[index].Length == 0 || leaves[index].Node.Element is not { } element || element.Name.Namespace != OdfNamespaces.Draw ||
-                element.Name == OdfNamespaces.Draw + "control") continue;
-            string before = texts.Take(index).LastOrDefault(text => text.Length > 0) ?? "\n";
-            if (!before.EndsWith("\n", StringComparison.Ordinal)) texts[index] = "\n" + texts[index];
-            if (texts.Skip(index + 1).Any(text => text.Length > 0)) texts[index] += "\n";
+        int last = Array.FindLastIndex(texts, text => text.Length > 0);
+        string before = "\n";
+        for (int index = 0; index <= last; index++) {
+            if (texts[index].Length == 0) continue;
+            if (leaves[index].Node.Element is { } element && element.Name.Namespace == OdfNamespaces.Draw && element.Name != OdfNamespaces.Draw + "control") {
+                if (!before.EndsWith("\n", StringComparison.Ordinal)) texts[index] = "\n" + texts[index];
+                if (index < last) texts[index] += "\n";
+            }
+            before = texts[index];
         }
     }
 
@@ -123,12 +133,13 @@ public static partial class WordOdtConverterExtensions {
     /// the two is dropped, and Word would show the words joined.
     /// </summary>
     private static void KeepSpacesAroundObjects(OdtInlineLeaf[] leaves, string[] texts) {
+        int before = -1, after = 0;
         for (int index = 0; index < texts.Length; index++) {
+            if (index > 0 && texts[index - 1].Length > 0) before = index - 1;
             XElement? element = leaves[index].Node.Element ?? leaves[index].Node.Image?.Element;
             bool isControl = element?.Name == OdfNamespaces.Draw + "control" && texts[index].Length > 0;
             if (!isControl && element?.Element(OdfNamespaces.Draw + "object") == null) continue;
-            int before = index - 1, after = index + 1;
-            while (before >= 0 && texts[before].Length == 0) before--;
+            after = Math.Max(after, index + 1);
             while (after < texts.Length && texts[after].Length == 0) after++;
             if (before >= 0 && element!.PreviousNode is XText previous && EndsWithSpace(previous.Value) &&
                 !EndsWithSpace(texts[before]) && !StartsWithSpace(texts[index])) texts[before] += " ";
@@ -147,7 +158,8 @@ public static partial class WordOdtConverterExtensions {
 
     private static string ReadShownText(XElement container, OdtImportContext context, ref int remaining) => OdfTextCodec.ReadJoined(container.Descendants()
         .Where(element => OdfTextTraversal.IsParagraph(element) && !HasNestedOwner(element, container) && !HasHiddenParagraphField(element) &&
-            !IsInHiddenSection(element, container))
+            !IsInHiddenSection(element, container) &&
+            !new OdtParagraph(context.Document, element, context.Document.GetPartPath(element)).HidesText)
         .Select(element => WithoutHiddenText(element, context)), ref remaining);
 
     // Text of a shape inside a paragraph is read with that paragraph; a comment or note there is a story of its own.
@@ -156,11 +168,12 @@ public static partial class WordOdtConverterExtensions {
 
     private static XElement WithoutHiddenText(XElement paragraph, OdtImportContext context) {
         bool IsLeftOut(XElement element) => element.Name == OdfNamespaces.Text + "script" || IsHiddenText(element) ||
-            element.Name == OdfNamespaces.Text + "span" && OdfInlineStyleResolver.Resolve(context.Document.Styles, element,
+            (element.Name == OdfNamespaces.Text + "span" || element.Name == OdfNamespaces.Text + "a") && OdfInlineStyleResolver.Resolve(context.Document.Styles, element,
                 context.Document.GetPartPath(OdtDocument.SourceOf(element)), style => style.HidesText) == true;
         if (!paragraph.Descendants().Any(IsLeftOut)) return paragraph;
         context.Scripts.UnionWith(paragraph.Descendants(OdfNamespaces.Text + "script").Select(OdtDocument.SourceOf));
-        var copy = new XElement(paragraph);
+        // Styles of the same name can differ between the body and a header, so the copy keeps track of where it came from.
+        XElement copy = OdtDocument.Copy(paragraph);
         copy.Descendants().Where(IsLeftOut).ToList().ForEach(element => element.Remove());
         return copy;
     }
@@ -193,7 +206,7 @@ public static partial class WordOdtConverterExtensions {
                     CultureInfo.InvariantCulture, out int start) ? start : count + 1;
                 marker = new string(' ', 2 * block.ListLevel) + (block.IsOrderedList == true ? count.ToString(CultureInfo.InvariantCulture) + ". " : "\u2022 ");
             }
-            if (HasHiddenParagraphField(paragraph)) continue;
+            if (HasHiddenParagraphField(paragraph) || block.Paragraph.HidesText) continue;
             Charge(marker.Length + 1);
             lines.Add(marker + OdfTextCodec.ReadJoined([WithoutHiddenText(paragraph, context)], ref remaining));
         }

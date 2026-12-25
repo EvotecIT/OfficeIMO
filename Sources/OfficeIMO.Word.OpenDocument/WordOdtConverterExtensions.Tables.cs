@@ -91,8 +91,8 @@ public static partial class WordOdtConverterExtensions {
         OdtPageLayout layout = source.PageLayout;
         // A default header or footer that also fills a first-page or even-page slot is written once for each slot.
         IEnumerable<XElement> stories = EnumerateOdtHeaderFooterVariants(layout)
-            .Select(variant => variant.Story ?? (options.IncludeHeadersAndFooters ? ResolveOdtHeaderFooterFallback(layout, variant.Kind, variant.IsHeader) : null))
-            .Where(part => part?.IsDisplayed == true).Select(part => part!.Element);
+            .Select(variant => variant.Story ?? ResolveOdtHeaderFooterFallback(layout, variant.Kind, variant.IsHeader))
+            .Where(part => options.IncludeHeadersAndFooters && part?.IsDisplayed == true).Select(part => part!.Element);
         foreach (XElement story in stories.Prepend(source.TextBody)) foreach (OdtContentBlock block in source.EnumerateStoryBlocks(story)) {
             if (block.Table != null) Inspect(block.Table.Element, 1, 1);
         }

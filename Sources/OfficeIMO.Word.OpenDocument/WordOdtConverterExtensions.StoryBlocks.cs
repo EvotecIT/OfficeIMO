@@ -28,6 +28,7 @@ public static partial class WordOdtConverterExtensions {
         internal HashSet<XElement> Scripts { get; } = new();
         /// <summary>The stored objects behind the equations. A repeated table cell writes one object several times.</summary>
         internal HashSet<XElement> EquationObjects { get; } = new();
+        internal HashSet<XElement> CommentElements { get; } = new();
         /// <summary>Frames whose picture only previews an equation that Word now holds itself.</summary>
         internal int ReplacedImages;
 

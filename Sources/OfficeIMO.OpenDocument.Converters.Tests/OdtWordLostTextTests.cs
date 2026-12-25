@@ -81,6 +81,7 @@ public sealed class OdtWordLostTextTests {
 
         Assert.Throws<OfficeLimitExceededException>(() => source.ToWord(new OdtWordExportOptions { MaxTableCells = inNote ? 1 : 3 }));
         source.ToWord(new OdtWordExportOptions { MaxTableCells = inNote ? 2 : 4 }).Dispose();
+        if (!inNote) source.ToWord(new OdtWordExportOptions { MaxTableCells = 1, IncludeHeadersAndFooters = false }).Dispose();
     }
 
     [Fact]
@@ -113,6 +114,51 @@ public sealed class OdtWordLostTextTests {
         Assert.Equal("Base", ruby.Element(w + "rubyBase")!.Value);
         foreach (string text in new[] { "Name Ada \u2612 Agree", "Sum ab total", "Caption" }) Assert.Contains(text, body.Value);
         Assert.Empty(word.ValidateDocument());
+    }
+
+    [Fact]
+    public void TextHiddenByAStyleOrSectionStaysOutOfShapes() {
+        OdtDocument source = Read("<text:section text:name=\"s\" text:display=\"none\"><draw:custom-shape><text:p>in-section</text:p></draw:custom-shape></text:section>");
+        AddTextStyle("content.xml", "text", "true");
+        AddTextStyle("styles.xml", "text", "none");
+        AddTextStyle("styles.xml", "paragraph", "none");
+        Add(source.PageLayout.Header.Element, "<text:p>Top<draw:custom-shape><text:p>Shape<text:span text:style-name=\"T1\">secret</text:span>" +
+            "<text:a xlink:href=\"#x\" text:style-name=\"T1\">secret</text:a></text:p><text:p text:style-name=\"P1\">secret</text:p></draw:custom-shape></text:p>");
+
+        using WordDocument word = source.ToWord();
+
+        string header = string.Concat(word.Sections[0].PageSetup.Header.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.Contains("Shape", header);
+        Assert.DoesNotContain("secret", header);
+        Assert.True(Assert.Single(word.Paragraphs, paragraph => paragraph.Text.Contains("in-section")).Hidden);
+
+        void AddTextStyle(string part, string family, string display) {
+            XElement root = source.Package.GetXml(part).Root!;
+            XElement? styles = root.Element(OdfNamespaces.Office + "automatic-styles");
+            if (styles == null) root.AddFirst(styles = new XElement(OdfNamespaces.Office + "automatic-styles"));
+            styles.Add(new XElement(OdfNamespaces.Style + "style", new XAttribute(OdfNamespaces.Style + "name", family == "text" ? "T1" : "P1"),
+                new XAttribute(OdfNamespaces.Style + "family", family),
+                new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Text + "display", display))));
+        }
+    }
+
+    [Fact]
+    public void ADamagedFormulaIsReportedAndTheRestIsConverted() {
+        byte[] file = Read("<text:p>Before<draw:frame><draw:object xlink:href=\"./Object 1\"/></draw:frame>after</text:p>").ToBytes();
+        using var stream = new MemoryStream();
+        stream.Write(file, 0, file.Length);
+        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            using var writer = new StreamWriter(archive.CreateEntry("Object 1/content.xml").Open());
+            writer.Write("<math><broken");
+        }
+        stream.Position = 0;
+        OdtDocument source = OdtDocument.Load(stream);
+
+        OdfConversionResult<WordDocument> result = source.ConvertToWordWithEvidence(null);
+        using WordDocument word = result.Value;
+
+        Assert.Equal("Beforeafter", string.Concat(word.Paragraphs.Select(paragraph => paragraph.Text)));
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects");
     }
 
     [Fact]

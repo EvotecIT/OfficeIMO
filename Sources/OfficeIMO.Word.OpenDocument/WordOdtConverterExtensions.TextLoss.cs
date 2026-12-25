@@ -3,18 +3,18 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    private static int CountNonSolidTextDecorations(OdtDocument document) {
+    private static int CountNonSolidTextDecorations(OdtDocument document, OdtWordExportOptions options) {
         int count = EnumerateStoryParagraphs(document, document.TextBody).Sum(CountNonSolidTextDecorations);
         count += EnumerateOdtHeaderFooters(document.PageLayout)
-            .Where(part => part.IsDisplayed)
+            .Where(part => part.IsDisplayed && options.IncludeHeadersAndFooters)
             .Sum(part => EnumerateStoryParagraphs(document, part.Element).Sum(CountNonSolidTextDecorations));
         return count;
     }
 
-    private static int CountUnsupportedWritingModes(OdtDocument document) {
+    private static int CountUnsupportedWritingModes(OdtDocument document, OdtWordExportOptions options) {
         int count = EnumerateStoryParagraphs(document, document.TextBody).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode));
         count += EnumerateOdtHeaderFooters(document.PageLayout)
-            .Where(part => part.IsDisplayed)
+            .Where(part => part.IsDisplayed && options.IncludeHeadersAndFooters)
             .Sum(part => EnumerateStoryParagraphs(document, part.Element).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
         return count;
     }

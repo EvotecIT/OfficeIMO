@@ -7,7 +7,7 @@ public sealed partial class OdtDocument {
     /// </summary>
     /// <remarks>Some of these blocks are copies. <see cref="SourceOf"/> finds the element a copy was made from.</remarks>
     internal IEnumerable<OdtContentBlock> EnumerateStoryBlocks(XElement container) =>
-        EnumerateStoryBlocks(container, GetPartPath(container), null, 0, null, new Dictionary<string, string>(StringComparer.Ordinal));
+        EnumerateStoryBlocks(container, GetPartPath(container), null, 0, null, new Dictionary<string, (string ListId, string? Style)>(StringComparer.Ordinal));
 
     /// <summary>The element of this document that a copy from <see cref="EnumerateStoryBlocks(XElement)"/> stands for.</summary>
     internal static XElement SourceOf(XElement element) => element.Annotation<CopiedFrom>()?.Element ?? element;
@@ -30,18 +30,19 @@ public sealed partial class OdtDocument {
         internal XElement Element { get; } = element;
     }
 
-    private static XElement Copy(XElement source) {
+    /// <summary>Copies an element so that <see cref="SourceOf"/> finds the original of each part.</summary>
+    internal static XElement Copy(XElement source) {
         var copy = new XElement(source);
         using IEnumerator<XElement> originals = source.DescendantsAndSelf().GetEnumerator();
         foreach (XElement element in copy.DescendantsAndSelf()) {
             originals.MoveNext();
-            element.AddAnnotation(new CopiedFrom(originals.Current));
+            element.AddAnnotation(new CopiedFrom(SourceOf(originals.Current)));
         }
         return copy;
     }
 
     private IEnumerable<OdtContentBlock> EnumerateStoryBlocks(XElement container, string partPath, bool? orderedList, int listLevel,
-        string? inheritedListStyleName, Dictionary<string, string> numberedLists) {
+        string? inheritedListStyleName, Dictionary<string, (string ListId, string? Style)> numberedLists) {
         XElement? handled = null;
         foreach (XElement element in container.Elements()) {
             if (handled != null) {
@@ -61,9 +62,9 @@ public sealed partial class OdtDocument {
             } else if (name == OdfNamespaces.Text + "numbered-paragraph") {
                 XElement list = ReadNumberedParagraphs(element, numberedLists, out XElement last);
                 if (last != element) handled = last;
-                var holder = new XElement(OdfNamespaces.Text + "section", list);
-                holder.AddAnnotation(new CopiedFrom(element));
-                foreach (OdtContentBlock block in EnumerateStoryBlocks(holder, partPath, null, 0, null, numberedLists))
+                var section = new XElement(OdfNamespaces.Text + "section", list);
+                section.AddAnnotation(new CopiedFrom(element));
+                foreach (OdtContentBlock block in EnumerateStoryBlocks(section, partPath, null, 0, null, numberedLists))
                     yield return block;
             } else if (name == OdfNamespaces.Text + "section" || name == OdfNamespaces.Text + "list-item" || name == OdfNamespaces.Text + "list-header" ||
                        name == OdfNamespaces.Text + "index-body" || name == OdfNamespaces.Text + "index-title" || name == OdfNamespaces.Draw + "text-box" ||
@@ -73,26 +74,33 @@ public sealed partial class OdtDocument {
                     yield return block;
             } else if (name.Namespace == OdfNamespaces.Draw && name.LocalName is "frame" or "custom-shape" or "rect" or "line" or "polyline" or
                            "polygon" or "regular-polygon" or "path" or "circle" or "ellipse" or "connector" or "caption" or "measure" or "control") {
-                yield return OdtContentBlock.FromParagraph(new OdtParagraph(this, new XElement(OdfNamespaces.Text + "p", Copy(element)), partPath));
+                var holder = new XElement(OdfNamespaces.Text + "p", Copy(element));
+                holder.AddAnnotation(new CopiedFrom(element));
+                yield return OdtContentBlock.FromParagraph(new OdtParagraph(this, holder, partPath));
             }
         }
     }
 
     /// <summary>Writes adjacent numbered paragraphs of one list as the nested list they stand for.</summary>
-    private static XElement ReadNumberedParagraphs(XElement first, Dictionary<string, string> numberedLists, out XElement last) {
+    private static XElement ReadNumberedParagraphs(XElement first, Dictionary<string, (string ListId, string? Style)> numberedLists, out XElement last) {
         XNamespace text = OdfNamespaces.Text;
-        string? id = (string?)first.Attribute(text + "list-id"), style = (string?)first.Attribute(text + "style-name");
+        string? id = (string?)first.Attribute(text + "list-id"), statedStyle = (string?)first.Attribute(text + "style-name"), style = statedStyle;
+        string? continued = null;
+        if (id != null && numberedLists.TryGetValue(id, out (string ListId, string? Style) previous)) {
+            continued = previous.ListId;
+            style ??= previous.Style;
+        }
         string listId = "numbered-paragraphs-" + Guid.NewGuid().ToString("N");
         XElement root = CreateList();
         root.SetAttributeValue(XNamespace.Xml + "id", listId);
         if (id != null) {
-            if (numberedLists.TryGetValue(id, out string? previous)) root.SetAttributeValue(text + "continue-list", previous);
-            numberedLists[id] = listId;
+            root.SetAttributeValue(text + "continue-list", continued);
+            numberedLists[id] = (listId, style);
         }
         var open = new List<XElement> { root };
         last = first;
         for (XElement? item = first; item != null && item.Name == text + "numbered-paragraph" &&
-             (string?)item.Attribute(text + "list-id") == id && (string?)item.Attribute(text + "style-name") == style;
+             (string?)item.Attribute(text + "list-id") == id && (string?)item.Attribute(text + "style-name") == statedStyle;
              item = item.ElementsAfterSelf().FirstOrDefault()) {
             last = item;
             int level = int.TryParse((string?)item.Attribute(text + "level"), NumberStyles.None, CultureInfo.InvariantCulture, out int value)

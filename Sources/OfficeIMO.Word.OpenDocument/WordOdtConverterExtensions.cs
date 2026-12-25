@@ -174,12 +174,12 @@ public static partial class WordOdtConverterExtensions {
             HasOdtDefaultNoteReferenceFormatting = HasOdtDefaultNoteReferenceFormatting(source)
         };
         var context = new OdtImportContext(source, effective, OdfTextCultureResolver.Resolve(source.Properties.Language), report, notes) { ForRendering = forRendering };
-        int approximatedTextDecorations = CountNonSolidTextDecorations(source);
-        int unsupportedWritingModes = CountUnsupportedWritingModes(source);
+        int approximatedTextDecorations = CountNonSolidTextDecorations(source, effective);
+        int unsupportedWritingModes = CountUnsupportedWritingModes(source, effective);
         OdtPageLayout sourcePageLayout = source.PageLayout;
         OdtHeaderFooter[] sourceHeaderFooters = EnumerateOdtHeaderFooters(sourcePageLayout).ToArray();
         int sourceImages = EnumerateStoryParagraphs(source, source.TextBody).Sum(paragraph => paragraph.Images.Count) +
-            sourceHeaderFooters.Where(part => part.IsDisplayed)
+            sourceHeaderFooters.Where(part => part.IsDisplayed && effective.IncludeHeadersAndFooters)
                 .Sum(part => EnumerateStoryParagraphs(source, part.Element).Sum(paragraph => paragraph.Images.Count));
         OdtListConversionState.ReportUnsupportedItems(source, report);
         CopyBlocks(source.TextBody, OdtWordTarget.For(target), context);
@@ -760,7 +760,7 @@ public static partial class WordOdtConverterExtensions {
         }
         var remainingByFeature = new Dictionary<string, int>(StringComparer.Ordinal) {
             ["external-links"] = context.ExternalHyperlinks, ["text-bookmarks"] = context.Bookmarks, ["master-pages"] = pageLayouts,
-            ["text-notes"] = context.Notes.SeenOdtNotes, ["annotations"] = context.Comments, ["embedded-objects"] = context.EquationObjects.Count,
+            ["text-notes"] = context.Notes.SeenOdtNotes, ["annotations"] = context.CommentElements.Count, ["embedded-objects"] = context.EquationObjects.Count,
             ["text-tables-of-content"] = context.TablesOfContents
         };
         foreach (OdfFeatureFinding finding in features.Findings) {
