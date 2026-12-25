@@ -30,6 +30,18 @@ public static partial class WordOdtConverterExtensions {
                 _styleProperties.Add(styleId!, properties = FindStyleNode(Target, styleId!).WChild("pPr"));
             return properties;
         }
+
+        internal void ForgetStyle(string? styleId) => _styleProperties.Remove(styleId ?? string.Empty);
+
+        private HashSet<int>? _mixedHeadingLevels;
+
+        /// <summary>Whether headings of one level use different styles, so that the Word style of the level can look like none of them.</summary>
+        internal bool HasSeveralHeadingStyles(int level) {
+            _mixedHeadingLevels ??= new HashSet<int>(Document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "h")
+                .Select(element => new OdtParagraph(Document, element)).GroupBy(heading => heading.HeadingLevel ?? 1)
+                .Where(group => group.Select(heading => Styles.NamedStyleOf(heading)?.Name).Distinct().Skip(1).Any()).Select(group => group.Key));
+            return _mixedHeadingLevels.Contains(level);
+        }
         internal OdtWordExportOptions Options { get; } = options;
         internal CultureInfo TextCaseCulture { get; } = textCaseCulture;
         internal OdfConversionReport Report { get; } = report;

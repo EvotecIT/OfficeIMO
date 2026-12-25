@@ -31,7 +31,7 @@ public static partial class WordOdtConverterExtensions {
                         if (first) targetCell.Element.RemoveNodes();
                         ConvertTable(nested, context, ref hyperlinks, ref images,
                             ref unsupportedImages, ref bookmarks, notes, targetCell.Element,
-                            Math.Max(36D, widths.Skip(column).Take(cell.ColumnSpan).Sum() - 10.8D));
+                            Math.Max(36D, widths.Skip(column).Take(cell.ColumnSpan).Sum() - Padding(cell, "left") - Padding(cell, "right")));
                     } else {
                         CopyParagraph((WordParagraphInfo)block, first ? targetCell.Paragraphs[0] : targetCell.AddParagraph(), context, ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
                     }
@@ -46,6 +46,9 @@ public static partial class WordOdtConverterExtensions {
                 }
             }
         }
+
+        double Padding(WordTableCellInfo cell, string side) => cell.Source == null ? 5.4D
+            : WordRunFormatting.ResolveTableCellMarginTwips(cell.Source, source.Source!, side) / 20D;
     }
 
     private static void ConvertTable(OdtTable source, OdtWordTarget container, OdtImportContext context, double available) {

@@ -149,6 +149,8 @@ public static partial class WordOdtConverterExtensions {
             "Section content is retained in order, but section-specific layout is collapsed to one ODT page layout.");
         if (paragraphFormatting > 0) report.Add("paragraph-formatting", OdfConversionMappingStatus.Approximated, paragraphFormatting,
             "Distributed and kashida alignment is written as justified text, and shading patterns as a plain color.");
+        if (context.Styles.BarTabs > 0) report.Add("paragraph-formatting", OdfConversionMappingStatus.Approximated, context.Styles.BarTabs,
+            "The vertical lines of bar tab stops are not written.");
         if (runFormatting > 0) report.Add("run-formatting", OdfConversionMappingStatus.Approximated, runFormatting,
             "Shading patterns behind text are written as a plain color.");
         if (tableFormatting > 0) report.Add("table-formatting", OdfConversionMappingStatus.Approximated, tableFormatting,

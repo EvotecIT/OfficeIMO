@@ -94,10 +94,13 @@ public static partial class WordOdtConverterExtensions {
                     foreach (OpenField field in open) field.HasOtherContent = true;
                 }
             }
+            if (open.Count > 0 && run.Ancestor(WordXml.W, "fldSimple").Exists) foreach (OpenField field in open) field.HasOtherContent = true;
             if (shown == null) continue;
             if (other) shown.HasOtherContent = true;
             results[run] = shown;
         }
+        // The rest of the result is in another paragraph.
+        foreach (OpenField field in open) field.HasOtherContent = true;
         for (int index = 0; index < paragraph.Runs.Count; index++) {
             WordRunInfo run = paragraph.Runs[index];
             if (run.Source == null || !results.TryGetValue(run.Source.RunNode(), out OpenField? field)) continue;

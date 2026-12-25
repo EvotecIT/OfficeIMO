@@ -183,11 +183,12 @@ public sealed class WordOdtAppearanceConversionTests {
     [Fact]
     public void AnOdtStyleCanTurnOffWhatItsParentShows() {
         OdtDocument source = OdtDocument.Create();
-        source.Styles.CreateNamed("Standard", OdfStyleFamily.Paragraph);
-        source.Styles.CreateNamed("Normal", OdfStyleFamily.Paragraph).GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "border", "1pt solid #ff0000");
-        OdfStyle open = source.Styles.CreateAutomatic(OdfStyleFamily.Paragraph, "P", "Normal");
+        source.Styles.CreateNamed("Normal", OdfStyleFamily.Paragraph).GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "border", "1pt solid #0000ff");
+        source.AddParagraph("Own").StyleName = "Normal";
+        source.Styles.CreateNamed("Box", OdfStyleFamily.Paragraph).GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "border", "1pt solid #ff0000");
+        OdfStyle open = source.Styles.CreateAutomatic(OdfStyleFamily.Paragraph, "P", "Box");
         open.GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "border", "none");
-        source.AddParagraph("Framed").StyleName = "Normal";
+        source.AddParagraph("Framed").StyleName = "Box";
         source.AddParagraph("Open").StyleName = open.Name;
         source.AddParagraph("Plain");
 
@@ -197,6 +198,7 @@ public sealed class WordOdtAppearanceConversionTests {
         W.Paragraph[] paragraphs = package.MainDocumentPart!.Document!.Descendants<W.Paragraph>().ToArray();
         Assert.All(paragraphs.Single(paragraph => paragraph.InnerText == "Open").Descendants<W.ParagraphBorders>().Single().Elements<W.BorderType>(),
             border => Assert.Equal(W.BorderValues.Nil, border.Val!.Value));
+        Assert.Single(paragraphs.Single(paragraph => paragraph.InnerText == "Own").Descendants<W.ParagraphBorders>());
         // Text without a style does not take the frame of a style that is only called Normal.
         Assert.Empty(package.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<W.Style>().Single(style => style.StyleId == "Normal").Descendants<W.ParagraphBorders>());
     }

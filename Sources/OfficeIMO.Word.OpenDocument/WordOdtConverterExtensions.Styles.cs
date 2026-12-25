@@ -40,6 +40,9 @@ public static partial class WordOdtConverterExtensions {
 
         private ParagraphState Defaults { get; }
 
+        /// <summary>Paragraphs with a vertical line at a tab stop, which ODF does not have.</summary>
+        internal int BarTabs { get; private set; }
+
         /// <summary>The ODF style of a Word paragraph style, written with the styles it is based on when it is first used.</summary>
         private StyleState? StyleFor(string? styleId) {
             OfficeXmlNode[] chain = WordRunFormatting.GetStyleChain(_styles, styleId, "paragraph").ToArray();
@@ -92,7 +95,10 @@ public static partial class WordOdtConverterExtensions {
             StyleState? named = StyleFor(source.StyleId);
             if (named != null) target.StyleName = named.Name;
             bool inTable = source.Source.Ancestor(WordXml.W, "tbl").Exists;
-            if (!inTable && source.NumberingLevel == null && source.Runs.Count > 0 && !direct.Elements().Any(child => child.LocalName is not ("pStyle" or "rPr"))) return;
+            if (!inTable && source.NumberingLevel == null && source.Runs.Count > 0 && !direct.Elements().Any(child => child.LocalName is not ("pStyle" or "rPr"))) {
+                CountBarTabs(named?.Paragraph ?? Defaults);
+                return;
+            }
             string part = _target.GetPartPath(target.Element);
             OdfStyle style = _target.Styles.CreateAutomaticIn(part, OdfStyleFamily.Paragraph, "ofP", named?.Name);
             ParagraphState inherited = named?.Paragraph ?? Defaults, state = inherited.Copy();
@@ -117,9 +123,14 @@ public static partial class WordOdtConverterExtensions {
             }
             WriteParagraph(direct, style, state);
             WriteTabs(style, state, inherited);
+            CountBarTabs(state);
             // An empty paragraph is as high as the text its mark would start.
             if (source.Runs.Count == 0) WriteRun(direct.WChild("rPr"), style);
             target.StyleName = Share(style, part) ?? named?.Name;
+        }
+
+        private void CountBarTabs(ParagraphState state) {
+            if (state.Tabs.Values.Any(tab => tab.Kind == "bar")) BarTabs++;
         }
 
         /// <summary>
@@ -306,8 +317,9 @@ public static partial class WordOdtConverterExtensions {
             OfficeXmlNode underline = properties.WChild("u");
             if (underline.WVal() is string line) {
                 (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapWordUnderline(line);
-                if (line.IndexOf("heavy", StringComparison.OrdinalIgnoreCase) >= 0 || line == "thick") Set("text-underline-width", "bold", OdfNamespaces.Style);
-                if (line == "words") Set("text-underline-mode", "skip-white-space", OdfNamespaces.Style);
+                // Both are stated each time because a style may have set them for another kind of underline.
+                if (line != "none") Set("text-underline-width", line.IndexOf("heavy", StringComparison.OrdinalIgnoreCase) >= 0 || line == "thick" ? "bold" : "auto", OdfNamespaces.Style);
+                if (line != "none") Set("text-underline-mode", line == "words" ? "skip-white-space" : "continuous", OdfNamespaces.Style);
                 if (line != "none") Set("text-underline-color", underline.WAttr("color") is null or "auto" ? "font-color"
                     : OdfColor.TryParse(underline.WAttr("color"), out OdfColor ink) ? ink.ToString() : null, OdfNamespaces.Style);
             }

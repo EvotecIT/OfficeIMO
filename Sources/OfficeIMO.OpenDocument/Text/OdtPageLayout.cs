@@ -177,11 +177,15 @@ public sealed class OdtPageLayout {
 
     /// <summary>The height a header or footer takes between the page margin and the text, in points; 0 without one.</summary>
     internal double StoryHeight(bool header) {
-        if (!(header ? HasHeader && Header.IsDisplayed : HasFooter && Footer.IsDisplayed)) return 0D;
+        // The stories of the first and of left pages use the same area.
+        OdtHeaderFooter? story = new[] { header ? HasHeader ? Header : null : HasFooter ? Footer : null, header ? FirstHeader : FirstFooter, header ? LeftHeader : LeftFooter }
+            .FirstOrDefault(static candidate => candidate?.IsDisplayed == true);
+        if (story == null) return 0D;
         XElement? area = StoryArea(header, create: false);
-        double stated = Math.Max(Read("height", OdfNamespaces.Svg), Read("min-height", OdfNamespaces.Fo));
+        double stated = Read("min-height", OdfNamespaces.Fo), exact = Read("height", OdfNamespaces.Svg);
+        if (exact > 0D) return exact;
         // The stated height covers the gap to the text. A story without one is as high as its lines.
-        return Math.Max(stated, 14D * Math.Max(1, (header ? Header : Footer).Paragraphs.Count) + Read(header ? "margin-bottom" : "margin-top", OdfNamespaces.Fo));
+        return Math.Max(stated, 14D * Math.Max(1, story.Paragraphs.Count) + Read(header ? "margin-bottom" : "margin-top", OdfNamespaces.Fo));
 
         double Read(string name, XNamespace space) => Math.Max(0D, OdfLength.ReadPoints((string?)area?.Attribute(space + name)) ?? 0D);
     }

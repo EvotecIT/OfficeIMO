@@ -112,20 +112,21 @@ public static partial class WordOdtConverterExtensions {
                 context.WordStyles.Add("\nheading " + id, id);
                 int level = WordBuiltInStyleNames.GetHeadingLevel(id);
                 bool own = WordBuiltInStyleNames.GetHeadingLevel(WordBuiltInStyleNames.GetId(display)) == level;
-                FillStyle(FindWordStyle(context, id, null), own ? named : null, context);
+                FillStyle(FindWordStyle(context, id, null), own && !context.HasSeveralHeadingStyles(level) ? named : null, context);
             }
             return;
         }
-        if (display.Equals("Standard", StringComparison.OrdinalIgnoreCase) || display.Equals("Default Paragraph Style", StringComparison.OrdinalIgnoreCase)) {
+        if (display.Equals("Standard", StringComparison.OrdinalIgnoreCase) || display.Equals("Default Paragraph Style", StringComparison.OrdinalIgnoreCase) ||
+            display.Equals("Normal", StringComparison.OrdinalIgnoreCase)) {
+            // Word's Normal is under all other text and styles, so the look of these goes to the paragraphs that use them.
             if (listItem) SetStyleId(target, null);
             return;
         }
         if (!context.WordStyles.TryGetValue(display, out string? styleId)) {
             string? builtIn = WordBuiltInStyleNames.GetId(display);
             // A paragraph that is no heading must not look like one in Word's outline, and Word uses some names for tables
-            // or for text. Its own Normal applies to all text, which here a style named Standard does.
-            if (WordBuiltInStyleNames.GetHeadingLevel(builtIn) > 0 || builtIn != null && WordBuiltInStyleNames.GetStyleType(builtIn) != "paragraph" ||
-                builtIn == "Normal" && context.Document.Styles.Find(OdfStyleFamily.Paragraph, "Standard") != null) {
+            // or for text.
+            if (WordBuiltInStyleNames.GetHeadingLevel(builtIn) > 0 || builtIn != null && WordBuiltInStyleNames.GetStyleType(builtIn) != "paragraph") {
                 builtIn = null;
                 display += " Text";
             }
@@ -176,6 +177,7 @@ public static partial class WordOdtConverterExtensions {
     /// <summary>Makes a Word style look like an ODT style, or plain when there is none.</summary>
     private static void FillStyle(OfficeXmlNode style, OdfStyle? source, OdtImportContext context) {
         string? outline = style.WChild("pPr").WChild("outlineLvl").WVal();
+        context.ForgetStyle(style.WAttr("styleId"));
         WordXmlEdits.RemoveChild(style, "pPr");
         WordXmlEdits.RemoveChild(style, "rPr");
         if (source != null) {
