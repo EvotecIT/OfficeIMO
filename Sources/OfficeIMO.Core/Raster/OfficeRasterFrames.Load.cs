@@ -6,7 +6,7 @@ public sealed partial class OfficeRasterFrames {
     /// <summary>Loads every frame of an animation or every page of a multi-page image file.</summary>
     /// <remarks>
     /// <see cref="OfficeRasterDecodeOptions.MaxFrames"/> limits the frame or page count and <see cref="OfficeRasterDecodeOptions.MaxDecodedPixels"/>
-    /// the whole sequence. GIF and APNG frames are fully composed canvases. A single-frame file loads as one frame. Unsupported or
+    /// the whole sequence. GIF, APNG and WebP frames are fully composed canvases. A single-frame file loads as one frame. Unsupported or
     /// malformed input throws <see cref="InvalidDataException"/>; input over a limit in the options throws <see cref="OfficeLimitExceededException"/>. <see cref="DecodeInfo"/> describes the source.
     /// </remarks>
     /// <param name="path">Image file to read.</param>
@@ -87,8 +87,10 @@ public sealed partial class OfficeRasterFrames {
 
     /// <summary>Encodes the frames in the format named by the file extension and writes the file.</summary>
     /// <remarks>
-    /// Several frames are written as TIFF pages or icon entries; other formats throw <see cref="NotSupportedException"/> for more than one
-    /// frame. A single frame is written as a still image in any raster format. The file replaces an existing file in one step.
+    /// GIF and WebP store several frames as an animation with their durations and <see cref="PlayCount"/>; the frames must have the same
+    /// size, otherwise an <see cref="ArgumentException"/> is thrown. GIF rounds durations to hundredths of a second and WebP to milliseconds,
+    /// keeping the total time. TIFF stores frames as pages and icons as entries. Other formats throw <see cref="NotSupportedException"/> for more than
+    /// one frame. A single frame is written as a still image in any raster format. The file replaces an existing file in one step.
     /// </remarks>
     /// <param name="path">Destination file. Its extension selects the format.</param>
     /// <param name="options">Format settings, output limit and metadata for the first page.</param>
@@ -125,9 +127,7 @@ public sealed partial class OfficeRasterFrames {
     /// <param name="cancellationToken">Cancels encoding.</param>
     public byte[] ToBytes(OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeRasterImage.EnsureEncodable(format);
-        var images = new OfficeRasterImage[Count];
-        for (int index = 0; index < images.Length; index++) images[index] = _frames[index].Image;
-        return OfficeRasterImageEncoder.EncodeFrames(images, format, options, cancellationToken);
+        return OfficeRasterImageEncoder.EncodeFrames(this, format, options, cancellationToken);
     }
 
     /// <summary>Encodes the frames in the format named by the file extension and writes the file asynchronously.</summary>

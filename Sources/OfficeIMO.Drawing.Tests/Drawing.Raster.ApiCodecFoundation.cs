@@ -207,9 +207,8 @@ namespace OfficeIMO.Tests {
             });
             var metadata = new OfficeImageMetadata { Resolution = new OfficeImageResolution(60D, 50D, OfficeImageResolutionUnit.PixelsPerCentimeter) };
             metadata.SetExifValue(OfficeExifTag.Artist, "Primary image");
-            OfficeRasterImage[] images = { frames[0].Image, frames[1].Image };
             var options = new OfficeRasterEncodingOptions { Metadata = metadata };
-            byte[] encoded = OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff, options);
+            byte[] encoded = OfficeRasterImageEncoder.EncodeFrames(frames, OfficeImageExportFormat.Tiff, options);
             OfficeRasterFrames decoded = OfficeRasterImageDecoder.DecodeFrames(encoded);
             OfficeRasterDecodeInfo info = decoded.DecodeInfo!;
             Assert.True(info.DecodedAllFrames); Assert.False(info.FramesOrPagesDiscarded);
@@ -221,7 +220,7 @@ namespace OfficeIMO.Tests {
             Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(encoded, out OfficeRasterFrames? rejected, oneFrame));
             Assert.Null(rejected);
             Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded, oneFrame));
-            Assert.Throws<NotSupportedException>(() => OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Png, options));
+            Assert.Throws<NotSupportedException>(() => OfficeRasterImageEncoder.EncodeFrames(frames, OfficeImageExportFormat.Png, options));
         }
 
         [Theory]
@@ -253,8 +252,8 @@ namespace OfficeIMO.Tests {
             foreach (OfficeImageFormat format in Enum.GetValues(typeof(OfficeImageFormat))) Assert.Equal(format, OfficeRasterImageFormats.GetCapabilities(format).Format);
             Assert.False(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Jpeg2000).CanDecode);
             Assert.True(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Jpeg2000).CanIdentify);
-            Assert.False(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Webp).CanDecodeMultipleFrames);
-            Assert.False(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Gif).CanEncode);
+            Assert.True(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Webp).CanDecodeMultipleFrames);
+            Assert.True(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Gif).CanEncode);
             foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Icon, OfficeImageExportFormat.Pbm, OfficeImageExportFormat.Tga }) {
                 byte[] bytes = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(3, 2, OfficeColor.Blue), format);
                 OfficeRasterFrames decoded = OfficeRasterImageDecoder.DecodeFrames(bytes);
