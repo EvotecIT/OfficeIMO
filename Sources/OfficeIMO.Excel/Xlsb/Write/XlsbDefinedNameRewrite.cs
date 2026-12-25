@@ -109,10 +109,12 @@ internal sealed class XlsbDefinedNameRewrite {
             int[] keptSource = _changed.Where(item => !Write(item.Value)).Select(static item => item.Key).ToArray();
             foreach (int index in keptSource) _changed.Remove(index);
             // A name that falls back to its source formula needs the names in it.
-            bool restored = keptSource.Length != 0 && KeepUsed();
-            if (restored) bind();
+            if (keptSource.Length != 0 && KeepUsed()) {
+                bind();
+                continue;
+            }
             Name[] failed = _added.Where(name => !Write(name)).ToArray();
-            if (failed.Length == 0 && !restored) return;
+            if (failed.Length == 0) return;
             // Later names move up, so what was encoded against the old positions is encoded again.
             _added.RemoveAll(failed.Contains);
             _leftOut.AddRange(failed);

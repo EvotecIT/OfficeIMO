@@ -74,6 +74,40 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return notes == (_source.Comments != null);
         }
 
+        /// <summary>Whether the tables of a worksheet can be written as they are now. A new worksheet has no <paramref name="source"/>.</summary>
+        internal static bool CanWriteTables(ExcelDocument document, ExcelSheet sheet, XlsbSheet? source, XlsbWorkbook workbook, XlsbFormulaWriteContext formulas) {
+            var context = new XlsbWorksheetFeatureContext(document, sheet, formulas,
+                new XlsbWorksheetPackageParts("xl/worksheets/sheet1.bin", new XlsbPartNameAllocator(), Array.Empty<string>()));
+            try {
+                HashSet<string>? keptIds = null;
+                if (source != null) {
+                    XlsbWorksheetTableWriter.Rewrite(context, XlsbWorksheetTableProjector.Pair(sheet, source), new Dictionary<string, byte[]>(), new HashSet<string>());
+                    if (!ChangesTableList(document, sheet, source, workbook, formulas, out keptIds, out _)) return true;
+                }
+                XlsbWorksheetTableWriter.Create(context, keptIds);
+                return true;
+            } catch (NotSupportedException) {
+                return false;
+            }
+        }
+
+        // Whether tables were added or removed, after checking that they can be.
+        private static bool ChangesTableList(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook workbook, XlsbFormulaWriteContext formulas,
+            out HashSet<string> keptIds, out string[] removed) {
+            var kept = new HashSet<string>(XlsbWorksheetTableProjector.Pair(sheet, source).Select(static pair => pair.Source.RelationshipId), StringComparer.Ordinal);
+            keptIds = kept;
+            removed = Array.Empty<string>();
+            int present = ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table).Count();
+            bool projected = !source.HasUnreadableTables;
+            if (present == kept.Count && (kept.Count == source.Tables.Count || !projected && present == 0)) return false;
+            if (!projected) {
+                throw new NotSupportedException($"Native XLSB rewriting cannot add or remove tables on worksheet '{sheet.Name}', which holds a table that could not be read; save as .xlsx to retain that change.");
+            }
+            removed = source.Tables.Keys.Where(id => !kept.Contains(id)).ToArray();
+            foreach (string id in removed) XlsbWorksheetTableWriter.EnsureRemovable(source.Tables[id], document, workbook, formulas.Names, sheet.Name);
+            return true;
+        }
+
         private void ApplyTables(IDictionary<string, byte[]> replacements, ISet<string> generatedTables) {
             XlsbWorksheetPackageParts? parts = null;
             string[] removed = Array.Empty<string>();
@@ -81,17 +115,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var tableParts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var tablePartNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Table, _sheet, () => {
-                var kept = XlsbWorksheetTableProjector.Pair(_sheet, _source);
-                XlsbWorksheetTableWriter.Rewrite(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, parts: null), kept, tableParts, tablePartNames);
-                int present = ExcelPartRef.Worksheet(_sheet).PartsOfKind(ExcelPartKind.Table).Count();
-                bool projected = !_source.HasUnreadableTables;
-                if (present == kept.Count && (kept.Count == _source.Tables.Count || !projected && present == 0)) return;
-                if (!projected) {
-                    throw new NotSupportedException($"Native XLSB rewriting cannot add or remove tables on worksheet '{_sheet.Name}', which holds a table that could not be read; save as .xlsx to retain that change.");
-                }
-                var keptIds = new HashSet<string>(kept.Select(static pair => pair.Source.RelationshipId), StringComparer.Ordinal);
-                removed = _source.Tables.Keys.Where(id => !keptIds.Contains(id)).ToArray();
-                foreach (string id in removed) XlsbWorksheetTableWriter.EnsureRemovable(_source.Tables[id], _document, _workbook, _formulas.Names, _sheet.Name);
+                XlsbWorksheetTableWriter.Rewrite(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, parts: null),
+                    XlsbWorksheetTableProjector.Pair(_sheet, _source), tableParts, tablePartNames);
+                if (!ChangesTableList(_document, _sheet, _source, _workbook, _formulas, out HashSet<string> keptIds, out removed)) return;
                 XlsbWorksheetPackageParts opened = _package.Open(_source.PartName!, _usedIds, removed);
                 list = XlsbWorksheetTableWriter.Create(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, opened), keptIds);
                 parts = opened;

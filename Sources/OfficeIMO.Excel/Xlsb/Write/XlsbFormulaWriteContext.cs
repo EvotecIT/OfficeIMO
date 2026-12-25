@@ -12,6 +12,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private LegacyXlsExternSheetTable? _links;
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
+    private readonly HashSet<string> _sourceTableSheets = new(StringComparer.Ordinal);
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
     private readonly XlsbExternalReferences _otherWorkbooks;
@@ -60,10 +61,35 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
             _names = new LegacyXlsFormulaNameIndex(global, local, _links);
         }
         int sheetIndex = Array.FindIndex(sheets, sheet => sheet.Name == sheetName);
-        _tables ??= XlsbTableReferenceIndex.Create(sheets);
+        _tables ??= CreateTableIndex(sheets);
         bool result = XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex,
             MapReference, out payload, out reason, arrayFormula, resultClass, ResolveFutureFunction, _tables, _otherWorkbooks);
         return result;
+    }
+
+    private XlsbSheet? SourceSheet(ExcelSheet sheet) =>
+        _structure.Bindings.First(binding => binding.Name == sheet.Name).Original is { } original ? _source.Sheets[original.NativeIndex] : null;
+
+    private XlsbTableReferenceIndex CreateTableIndex(IReadOnlyList<ExcelSheet> sheets) {
+        XlsbTableReferenceIndex index = XlsbTableReferenceIndex.Create(sheets.Where(sheet => !_sourceTableSheets.Contains(sheet.Name)));
+        foreach (ExcelSheet sheet in sheets.Where(sheet => _sourceTableSheets.Contains(sheet.Name))) {
+            foreach (XlsbTable table in SourceSheet(sheet)?.Tables.Values.Where(static table => table.IsProjected) ?? Enumerable.Empty<XlsbTable>()) index.Add(table, sheet.Name);
+        }
+        return index;
+    }
+
+    /// <summary>
+    /// Finds the worksheets whose table changes a collecting save will leave out, so that formulas refer to the tables the
+    /// file really gets. Returns whether there are more of them than before, which formulas encoded so far don't know.
+    /// </summary>
+    internal bool KeepSourceTables() {
+        if (!XlsbWriteLoss.Collecting) return false;
+        string[] failed = _document.Sheets.Where(sheet => !_sourceTableSheets.Contains(sheet.Name)
+            && !XlsbWorksheetPartsRewrite.CanWriteTables(_document, sheet, SourceSheet(sheet), _source, this)).Select(static sheet => sheet.Name).ToArray();
+        if (failed.Length == 0) return false;
+        _sourceTableSheets.UnionWith(failed);
+        _tables = null;
+        return true;
     }
 
     private uint KeptNames => (uint)_structure.NameIndexes.Count(static item => item.Value.HasValue);

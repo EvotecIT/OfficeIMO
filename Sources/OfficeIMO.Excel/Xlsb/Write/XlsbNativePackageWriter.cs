@@ -29,7 +29,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ThrowIfUnsupportedWorkbookMutation(document, sourceWorkbook, sourcePackageBytes, structure);
             ExcelSheet[] sheets = document.Sheets.ToArray();
             var formulas = new XlsbFormulaWriteContext(document, sourceWorkbook, structure);
-            structure.Names.Encode(formulas, structure.BindNames);
+            // A name can need a table and a table can need a name, so both are settled before other formulas refer to them.
+            do structure.Names.Encode(formulas, structure.BindNames);
+            while (formulas.KeepSourceTables());
             var replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var deletions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var generatedTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

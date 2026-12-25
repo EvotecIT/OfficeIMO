@@ -116,6 +116,25 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
     }
 
     [Fact]
+    public void Formulas_do_not_refer_to_a_table_that_is_left_out() {
+        using ExcelDocument document = Load(CreateSource());
+        ExcelSheet data = document["Data"];
+        AddContent(data, "Codes");
+        data.Table("Codes").CalculatedColumn("Count", "LET(x,1,x+4)");
+        document.SetNamedFormula("Size", "ROWS(Codes[Count])", save: false);
+        data.Cell(1, 2).Formula("SUM(Codes[Count])");
+        data.Cell(1, 3).Formula("Size*2");
+        data.Cell(1, 4).Formula("A1*2");
+
+        using ExcelDocument saved = Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
+        ExcelSheet sheet = saved["Data"];
+        Assert.Empty(sheet.GetTables());
+        Assert.Null(sheet.GetFormulaText(1, 2));
+        Assert.Null(sheet.GetFormulaText(1, 3));
+        Assert.Equal("A1*2", sheet.GetFormulaText(1, 4));
+    }
+
+    [Fact]
     public void Notes_that_a_loaded_xlsb_cannot_take_are_reported() {
         using ExcelDocument created = Load(CreateSource());
         created["Data"].AddComment("B2", "Note", "Alice");
