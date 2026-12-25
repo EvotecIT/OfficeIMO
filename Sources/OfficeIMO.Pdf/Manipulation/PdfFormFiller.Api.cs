@@ -112,7 +112,7 @@ internal static partial class PdfFormFiller {
         IReadOnlyDictionary<string, PdfFormFieldValue> fieldValues, PdfFormFillerOptions? options, CancellationToken cancellationToken) {
         if (options is null || !options.SkipUnknownFields && options.ReadOnlyFields == PdfReadOnlyFieldHandling.Fill) return fieldValues;
         var readOnlyByName = new Dictionary<string, bool>(StringComparer.Ordinal);
-        foreach (PdfFormField field in source.UncheckedFormFields) {
+        foreach (PdfFormField field in source.GetFormFields(cancellationToken)) {
             if (field.Name is { Length: > 0 } name) readOnlyByName[name] = field.IsReadOnly;
         }
 
