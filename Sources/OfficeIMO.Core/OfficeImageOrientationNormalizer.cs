@@ -37,6 +37,11 @@ internal static class OfficeImageOrientationNormalizer {
         if (imageBytes[0] == 0xFF && imageBytes[1] == 0xD8) {
             return TryReadJpeg(imageBytes, cancellationToken, out orientation);
         }
+        if (OfficeTiffCodec.IsBigTiff(imageBytes)) {
+            byte[]? classic = OfficeTiffCodec.CreateClassicMetadata(imageBytes, cancellationToken);
+            if (classic == null) return false;
+            imageBytes = classic;
+        }
         return TryReadTiffOrientation(new OfficeByteView(imageBytes), cancellationToken, out orientation);
     }
 
@@ -131,7 +136,9 @@ internal static class OfficeImageOrientationNormalizer {
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length < 8) return false;
         if (data[0] != 0xFF || data[1] != 0xD8) {
-            return TryWriteTiffOrientation(data, 0, data.Length);
+            return OfficeTiffCodec.IsBigTiff(data)
+                ? OfficeTiffCodec.TryResetBigTiffOrientation(data, cancellationToken)
+                : TryWriteTiffOrientation(data, 0, data.Length);
         }
         int offset = 2;
         bool inScan = false;

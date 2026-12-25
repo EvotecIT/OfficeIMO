@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "BigTIFF images open like ordinary TIFF files: all pages, strips and tiles, with uncompressed, LZW, PackBits, Deflate, fax or JPEG data in either byte order. Their ICC, Exif, XMP and IPTC profiles, density and orientation are read as well. Editing profiles inside a BigTIFF file is refused; saving the image writes an ordinary TIFF."
+}

@@ -20,6 +20,11 @@ internal static partial class OfficeImageMetadataInspector {
         ArgumentOutOfRangeException.ThrowIfLessThan(retainedManagedBytes, 0L);
         cancellationToken.ThrowIfCancellationRequested();
         var snapshot = new OfficeImageMetadataSnapshot();
+        if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsBigTiff(data)) {
+            byte[]? classic = OfficeTiffCodec.CreateClassicMetadata(data, cancellationToken);
+            if (classic == null) return snapshot;
+            data = classic;
+        }
         if (OfficeImageOrientationNormalizer.TryRead(data, cancellationToken, out OfficeImageOrientation orientation)) {
             snapshot.Orientation = orientation;
             if (orientation != OfficeImageOrientation.Normal) snapshot.Kinds |= OfficeImageMetadataKinds.Orientation;
@@ -544,7 +549,7 @@ internal static partial class OfficeImageMetadataInspector {
         return hasSrgbColorSpace;
     }
 
-    private static bool IsUnappliedTiffColorTag(int tag) =>
+    internal static bool IsUnappliedTiffColorTag(int tag) =>
         tag == 301 || tag == 318 || tag == 319 || tag == 529 || tag == 532 || tag == 34675 || tag == 42240;
 
     private static void MarkResolution(OfficeImageMetadataSnapshot snapshot, bool isPhysical) {

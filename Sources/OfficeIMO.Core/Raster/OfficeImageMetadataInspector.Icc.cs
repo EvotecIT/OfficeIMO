@@ -39,6 +39,9 @@ internal static partial class OfficeImageMetadataInspector {
                 }
                 offset += length + 12;
             }
+        } else if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsBigTiff(data)) {
+            byte[]? classic = OfficeTiffCodec.CreateClassicMetadata(data, token);
+            if (classic != null) return ReadIccProfile(classic, format, maximumBytes, token, out hasProfile);
         } else if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsTiff(data) && data.Length >= 8) {
             bool little = data[0] == (byte)'I';
             int ifd = ReadUInt32(data, 4, little);
