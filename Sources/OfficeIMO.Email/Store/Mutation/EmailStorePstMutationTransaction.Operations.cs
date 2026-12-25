@@ -249,32 +249,24 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>
-    /// Applies one reusable typed patch to every row selected by a bounded table query. Selection completes before
-    /// any item is changed, and a scan-limit result is rejected rather than partially mutating the transaction.
+    /// Applies one reusable typed patch to every item that a query selects. Selection completes before any item
+    /// is changed. It throws when it reaches <see cref="EmailStoreQuery.MaxItemsScanned"/> or finds an item it cannot read,
+    /// instead of patching a part of the matches. <see cref="EmailStoreQuery.MaxResults"/> and
+    /// <see cref="EmailStoreQuery.ContinueOnError"/> are ignored.
     /// </summary>
-    public EmailStorePstMutationSelectionReport PatchItems(EmailStoreTableQuery query,
+    public EmailStorePstMutationSelectionReport PatchItems(EmailStoreQuery query,
         EmailStoreItemPatch patch, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(patch);
         ThrowIfUnavailable();
-        if (query.ContinuationToken != null)
-            throw new ArgumentException("A mutation selection query must start without a continuation token.", nameof(query));
-        var selected = new List<EmailStoreItemId>();
-        EmailStoreTableQuery pageQuery = query;
-        int itemsScanned = 0;
-        while (true) {
-            cancellationToken.ThrowIfCancellationRequested();
-            EmailStoreTablePage page = _source!.SearchPage(pageQuery, cancellationToken);
-            itemsScanned = Math.Max(itemsScanned, page.ItemsScanned);
-            if (page.ScanLimitReached) {
-                throw new InvalidOperationException(
-                    "The bounded mutation query reached MaxItemsScanned; no selected item was patched.");
-            }
-            selected.AddRange(page.Rows.Select(row => row.Reference.Id));
-            if (page.NextToken == null) break;
-            pageQuery = query.ContinueFrom(page.NextToken);
+        if (query.ContinueFrom != null)
+            throw new ArgumentException("A mutation selection query must start at the beginning, without ContinueFrom.", nameof(query));
+        EmailStoreItemId[] selected = _source!.SelectAll(query, out int itemsScanned, out bool stoppedAtItemLimit, cancellationToken)
+            .Select(match => match.Reference.Id).ToArray();
+        if (stoppedAtItemLimit) {
+            throw new InvalidOperationException("The mutation query reached MaxItemsScanned; no selected item was patched.");
         }
-        var targets = new List<Tuple<ItemState, EmailDocument>>(selected.Count);
+        var targets = new List<Tuple<ItemState, EmailDocument>>(selected.Length);
         foreach (EmailStoreItemId itemId in selected) {
             cancellationToken.ThrowIfCancellationRequested();
             ItemState item = GetItem(itemId, cancellationToken);
@@ -289,7 +281,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             target.Item1.AttachmentPatchChanges = checked(target.Item1.AttachmentPatchChanges +
                 patch.Attachments.Changes.Count);
         }
-        return new EmailStorePstMutationSelectionReport(selected.AsReadOnly(), itemsScanned);
+        return new EmailStorePstMutationSelectionReport(Array.AsReadOnly(selected), itemsScanned);
     }
 
     /// <summary>

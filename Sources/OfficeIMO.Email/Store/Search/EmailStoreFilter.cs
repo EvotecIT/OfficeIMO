@@ -1,15 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Node kind in an immutable Store query expression tree.</summary>
-public enum EmailStoreFilterKind {
-    /// <summary>Matches every row.</summary>
-    All,
-    /// <summary>Typed scalar comparison.</summary>
-    Comparison,
-    /// <summary>Case-insensitive string operation.</summary>
-    String,
-    /// <summary>Set membership.</summary>
-    In,
+internal enum EmailStoreFilterKind {
     /// <summary>Every child must match.</summary>
     And,
     /// <summary>At least one child must match.</summary>
@@ -19,7 +11,7 @@ public enum EmailStoreFilterKind {
 }
 
 /// <summary>Typed scalar comparison operation.</summary>
-public enum EmailStoreComparisonOperator {
+internal enum EmailStoreComparisonOperator {
     /// <summary>Values compare equal.</summary>
     Equal,
     /// <summary>Values do not compare equal.</summary>
@@ -39,7 +31,7 @@ public enum EmailStoreComparisonOperator {
 }
 
 /// <summary>Case-insensitive string-match operation.</summary>
-public enum EmailStoreStringOperator {
+internal enum EmailStoreStringOperator {
     /// <summary>Substring match.</summary>
     Contains,
     /// <summary>Prefix match.</summary>
@@ -48,30 +40,9 @@ public enum EmailStoreStringOperator {
     EndsWith
 }
 
-/// <summary>Immutable, composable Store query expression.</summary>
+/// <summary>Condition over <see cref="EmailStoreFields"/> that can be combined with And, Or and Not.</summary>
 public abstract class EmailStoreFilter {
-    private static readonly IReadOnlyList<EmailStoreFilter> NoChildren = Array.Empty<EmailStoreFilter>();
-    private static readonly IReadOnlyList<object?> NoOperands = Array.Empty<object?>();
-
-    /// <summary>Expression node kind.</summary>
-    public abstract EmailStoreFilterKind Kind { get; }
-
-    /// <summary>Canonical field for a leaf node, or null for a logical node.</summary>
-    public virtual EmailStoreField? Field => null;
-
-    /// <summary>Logical child nodes.</summary>
-    public virtual IReadOnlyList<EmailStoreFilter> Children => NoChildren;
-
-    /// <summary>Scalar operands for a comparison, string, or membership node.</summary>
-    public virtual IReadOnlyList<object?> Operands => NoOperands;
-
-    /// <summary>Comparison operation for a comparison node.</summary>
-    public virtual EmailStoreComparisonOperator? ComparisonOperator => null;
-
-    /// <summary>String operation for a string node.</summary>
-    public virtual EmailStoreStringOperator? StringOperator => null;
-
-    /// <summary>A filter that matches every row.</summary>
+    /// <summary>A filter that matches every item.</summary>
     public static EmailStoreFilter All { get; } = new AllFilter();
 
     /// <summary>Combines filters with logical AND.</summary>
@@ -113,7 +84,6 @@ public abstract class EmailStoreFilter {
     }
 
     private sealed class AllFilter : EmailStoreFilter {
-        public override EmailStoreFilterKind Kind => EmailStoreFilterKind.All;
         internal override bool Evaluate(EmailStoreQueryRow row) => true;
         internal override string Signature => "all";
     }
@@ -128,11 +98,6 @@ public abstract class EmailStoreFilter {
             _operation = operation;
             _value = value;
         }
-
-        public override EmailStoreFilterKind Kind => EmailStoreFilterKind.Comparison;
-        public override EmailStoreField Field => _field;
-        public override IReadOnlyList<object?> Operands => new[] { _value };
-        public override EmailStoreComparisonOperator? ComparisonOperator => _operation;
 
         internal override bool Evaluate(EmailStoreQueryRow row) {
             object? actual = _field.Read(row);
@@ -170,11 +135,6 @@ public abstract class EmailStoreFilter {
             _value = value;
         }
 
-        public override EmailStoreFilterKind Kind => EmailStoreFilterKind.String;
-        public override EmailStoreField Field => _field;
-        public override IReadOnlyList<object?> Operands => new object?[] { _value };
-        public override EmailStoreStringOperator? StringOperator => _operation;
-
         internal override bool Evaluate(EmailStoreQueryRow row) {
             string? actual = (string?)_field.Read(row);
             if (actual == null) return false;
@@ -197,10 +157,6 @@ public abstract class EmailStoreFilter {
             _field = field ?? throw new ArgumentNullException(nameof(field));
             _values = values ?? throw new ArgumentNullException(nameof(values));
         }
-
-        public override EmailStoreFilterKind Kind => EmailStoreFilterKind.In;
-        public override EmailStoreField Field => _field;
-        public override IReadOnlyList<object?> Operands => _values;
 
         internal override bool Evaluate(EmailStoreQueryRow row) {
             object? actual = _field.Read(row);
@@ -226,9 +182,6 @@ public abstract class EmailStoreFilter {
             _kind = kind;
             _children = children;
         }
-
-        public override EmailStoreFilterKind Kind => _kind;
-        public override IReadOnlyList<EmailStoreFilter> Children => _children;
 
         internal override bool Evaluate(EmailStoreQueryRow row) {
             if (_kind == EmailStoreFilterKind.Not) return !_children[0].Evaluate(row);

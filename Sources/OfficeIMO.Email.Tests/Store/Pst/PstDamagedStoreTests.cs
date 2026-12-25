@@ -69,7 +69,7 @@ public sealed class PstDamagedStoreTests {
             Assert.Equal(new[] { "First", "Last" }, session.Search(new EmailStoreQuery()).Results.Select(match => match.Summary.Subject));
             Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT" &&
                 diagnostic.HasEstablishedLoss);
-            Assert.Equal(2, session.SearchPage(new EmailStoreTableQuery()).Rows.Count);
+            Assert.Equal(2, session.Search(new EmailStoreQuery()).Results.Count);
             Assert.Equal(2, session.SaveAsMbox(Path.Combine(root, "out.mbox")).SucceededCount);
             Assert.Equal(2, session.SaveAsMessages(Path.Combine(root, "out")).SucceededCount);
             Assert.Equal(2, session.SaveAsPst(Path.Combine(root, "out.pst"),

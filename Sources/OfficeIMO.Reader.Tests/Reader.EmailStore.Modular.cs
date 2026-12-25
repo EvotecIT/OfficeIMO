@@ -163,7 +163,7 @@ public sealed class ReaderEmailStoreModularTests {
             ["Local/com.microsoft.__Messages/Inbox/messages.xml"] = Encoding.UTF8.GetBytes(xml)
         });
         var adapterOptions = new ReaderEmailStoreOptions {
-            Query = new EmailStoreQuery(subjectContains: "keep"),
+            Query = new EmailStoreQuery { SubjectContains = "keep" },
             MaxItems = 10
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
@@ -392,7 +392,7 @@ public sealed class ReaderEmailStoreModularTests {
             Assert.Equal(result.LogicalPath, streamed.Single(item => item.Reference.Id == selected.Id).LogicalPath);
             Assert.Equal(second.LogicalPath, streamed.Single(item => item.Reference.Id == other.Id).LogicalPath);
             ReaderEmailStoreItemResult matched = Assert.Single(reader.ReadEmailStoreItems(folder,
-                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery(subjectContains: "Second") }));
+                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery { SubjectContains = "Second" } }));
             Assert.Equal(second.LogicalPath, matched.LogicalPath);
             Assert.All(second.Chunks, chunk => Assert.Equal(second.LogicalPath, chunk.Location.Path));
             Assert.Contains(second.Chunks, chunk => chunk.Text.Contains("Second unrelated body", StringComparison.Ordinal));

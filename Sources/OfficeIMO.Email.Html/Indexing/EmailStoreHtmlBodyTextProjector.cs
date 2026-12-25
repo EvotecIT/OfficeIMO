@@ -19,16 +19,16 @@ public sealed class EmailStoreHtmlBodyTextProjector : IEmailStoreBodyTextProject
     public string Identity => "OfficeIMO.Email.Html.body-text.v1:" + _policy;
 
     /// <inheritdoc />
-    public string Project(EmailDocument document, EmailStoreContentSearchFields bodyField, int maxCharacters,
+    public string Project(EmailDocument document, EmailStoreTextFields bodyField, int maxCharacters,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCharacters);
         cancellationToken.ThrowIfCancellationRequested();
         var view = EmailDocument.Create();
         switch (bodyField) {
-            case EmailStoreContentSearchFields.TextBody: view.Body.Text = document.Body.Text; break;
-            case EmailStoreContentSearchFields.HtmlBody: view.Body.Html = document.Body.Html; break;
-            case EmailStoreContentSearchFields.RtfBody: view.Body.Rtf = document.Body.Rtf; break;
+            case EmailStoreTextFields.TextBody: view.Body.Text = document.Body.Text; break;
+            case EmailStoreTextFields.HtmlBody: view.Body.Html = document.Body.Html; break;
+            case EmailStoreTextFields.RtfBody: view.Body.Rtf = document.Body.Rtf; break;
             default: throw new ArgumentOutOfRangeException(nameof(bodyField));
         }
         if (string.IsNullOrEmpty(view.Body.Text) && string.IsNullOrEmpty(view.Body.Html) && string.IsNullOrEmpty(view.Body.Rtf)) return string.Empty;

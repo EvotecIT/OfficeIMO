@@ -18,29 +18,35 @@ internal sealed partial class OfficeImoAgentService {
         if (maxItemsScanned < 1 || maxItemsScanned > 10_000 || maxDecodedBytes < 1 || maxDecodedBytes > 64L * 1024 * 1024 ||
             maxSearchableCharacters < 1 || maxSearchableCharacters > 2_000_000)
             throw new AgentUsageException("Email search bounds are 1-10000 scanned items, 1-67108864 decoded bytes and 1-2000000 searchable characters per item.");
-        if (!Enum.TryParse(fields, ignoreCase: true, out EmailStoreContentSearchFields selectedFields) ||
-            selectedFields == EmailStoreContentSearchFields.None || (selectedFields & ~EmailStoreContentSearchFields.All) != 0)
+        if (!Enum.TryParse(fields, ignoreCase: true, out EmailStoreTextFields selectedFields) ||
+            selectedFields == EmailStoreTextFields.None || (selectedFields & ~EmailStoreTextFields.All) != 0)
             throw new AgentUsageException("Email search fields must name one or more supported semantic fields.");
-        EmailStoreContentSearchCheckpoint? resume = null;
-        if (checkpoint != null && !EmailStoreContentSearchCheckpoint.TryParse(checkpoint, out resume))
-            throw new AgentUsageException("The email search checkpoint is invalid.");
+        EmailStoreSearchCheckpoint? resume = null;
+        if (checkpoint != null) {
+            try {
+                resume = EmailStoreSearchCheckpoint.Parse(checkpoint);
+            } catch (Exception exception) when (exception is ArgumentException or InvalidDataException) {
+                throw new AgentUsageException("The email search checkpoint is invalid. " + exception.Message);
+            }
+        }
         string inputPath = _pathPolicy.ResolveInput(path);
         var storeOptions = CreateEmailStoreOptions(maxDecodedBytes);
         var source = _registry.RegisterEmailStore(inputPath, storeOptions, cancellationToken);
         if (!IsEmailStoreSource(source)) throw new AgentUsageException("Email content search requires a mailbox file or directory.");
         using var session = EmailStore.Open(source.Path, storeOptions, cancellationToken);
         ValidateReadStateFilter(session, isRead);
-        EmailStoreContentSearchReport report;
+        EmailStoreSearchReport report;
         var safety = new AgentContentSafetySummary();
         try {
-            report = session.SearchContent(new EmailStoreContentQuery(new[] { query }, fields: selectedFields,
-                metadataFilter: new EmailStoreQuery(folderId: FolderScope(folderId), includeDescendants: includeDescendants,
-                    subjectContains: subject, senderContains: sender, since: since, before: before,
-                    hasAttachments: hasAttachments, isRead: isRead),
-                maxItemsScanned: maxItemsScanned, maxResults: take,
-                maxDecodedPropertyBytesPerItem: maxDecodedBytes, maxSearchableCharactersPerItem: maxSearchableCharacters,
-                resumeFrom: resume, bodyTextProjector: new EmailStoreHtmlBodyTextProjector(
-                    EmailConcealedTextPolicy.ExcludeRemovable, safety.Include)), cancellationToken: cancellationToken);
+            report = session.Search(new EmailStoreQuery {
+                Terms = { query }, TextFields = selectedFields,
+                Scope = { FolderId = FolderScope(folderId), IncludeDescendants = includeDescendants },
+                SubjectContains = subject, SenderContains = sender, Since = since, Before = before,
+                HasAttachments = hasAttachments, IsRead = isRead, MaxItemsScanned = maxItemsScanned, MaxResults = take,
+                MaxDecodedPropertyBytesPerItem = maxDecodedBytes, MaxSearchableCharactersPerItem = maxSearchableCharacters,
+                ContinueFrom = resume,
+                BodyTextProjector = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable, safety.Include)
+            }, cancellationToken: cancellationToken);
         } catch (ArgumentException exception) {
             throw new AgentUsageException(exception.Message);
         }
@@ -70,7 +76,7 @@ internal sealed partial class OfficeImoAgentService {
             } else if (diagnostics.Count > 0) diagnostics.RemoveAt(diagnostics.Count - 1);
             else if (hits.Count > 1) {
                 hits.RemoveAt(hits.Count - 1); result.Returned = hits.Count; result.IsComplete = false;
-                result.NextCheckpoint = report.Results[hits.Count - 1].ResumeAfter.Value;
+                result.NextCheckpoint = report.Results[hits.Count - 1].ResumeAfter?.Value;
             } else if (hits.Count == 1) {
                 // Keep the input position: this match was scanned but never delivered.
                 hits.Clear(); result.Returned = 0; result.IsComplete = false; result.NextCheckpoint = checkpoint;

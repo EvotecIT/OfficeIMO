@@ -197,11 +197,7 @@ public sealed class EmailStoreSessionTests {
         };
         using EmailStore session = EmailStore.Open(source, "archive.pst", options);
 
-        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery(
-            subjectContains: "synthetic pst",
-            itemKind: OfficeIMO.Email.OutlookItemKind.Message,
-            maxItemsScanned: 1,
-            maxResults: 1)).Results);
+        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery { SubjectContains = "synthetic pst", ItemKind = OfficeIMO.Email.OutlookItemKind.Message, MaxItemsScanned = 1, MaxResults = 1 }).Results);
 
         Assert.Equal("Synthetic PST message", result.Summary.Subject);
         Assert.Equal("IPM.Note", result.Summary.MessageClass);
@@ -214,17 +210,15 @@ public sealed class EmailStoreSessionTests {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
         using EmailStore session = EmailStore.Open(source, "archive.pst");
 
-        Assert.Empty(session.Search(new EmailStoreQuery(hasAttachments: false)).Results);
-        Assert.Empty(session.Search(new EmailStoreQuery(isRead: true)).Results);
+        Assert.Empty(session.Search(new EmailStoreQuery { HasAttachments = false }).Results);
+        Assert.Empty(session.Search(new EmailStoreQuery { IsRead = true }).Results);
     }
 
     [Fact]
     public void Query_rejects_unbounded_or_inverted_ranges() {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery(maxItemsScanned: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery(maxResults: 0));
-        Assert.Throws<ArgumentException>(() => new EmailStoreQuery(
-            since: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
-            before: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery { MaxItemsScanned = 0 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery { MaxResults = 0 });
+        Assert.Throws<ArgumentException>(() => new EmailStoreQuery { Since = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Before = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
     }
 
     [Fact]

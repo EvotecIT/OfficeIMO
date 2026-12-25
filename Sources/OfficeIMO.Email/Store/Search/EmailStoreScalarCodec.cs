@@ -25,7 +25,7 @@ internal static class EmailStoreScalarCodec {
             return string.Concat("e", EncodeText(type.FullName ?? type.Name), ":",
                 Convert.ToInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture));
         }
-        throw new NotSupportedException(string.Concat("Store query tokens do not support scalar type ", type.FullName, "."));
+        throw new NotSupportedException(string.Concat("Search checkpoints do not support scalar type ", type.FullName, "."));
     }
 
     internal static byte[] Serialize(object? value) {
@@ -59,7 +59,7 @@ internal static class EmailStoreScalarCodec {
                 writer.Write(EnumMarker);
                 writer.Write(Convert.ToInt64(value, CultureInfo.InvariantCulture));
             } else {
-                throw new NotSupportedException(string.Concat("Store continuation tokens do not support scalar type ", value.GetType().FullName, "."));
+                throw new NotSupportedException(string.Concat("Search checkpoints do not support scalar type ", value.GetType().FullName, "."));
             }
             writer.Flush();
             return stream.ToArray();
@@ -99,12 +99,12 @@ internal static class EmailStoreScalarCodec {
                     long ticks = reader.ReadInt64();
                     short offsetMinutes = reader.ReadInt16();
                     if (offsetMinutes < -14 * 60 || offsetMinutes > 14 * 60) {
-                        throw new InvalidDataException("A continuation token contains an invalid UTC offset.");
+                        throw new InvalidDataException("A search checkpoint contains an invalid UTC offset.");
                     }
                     try {
                         value = new DateTimeOffset(ticks, TimeSpan.FromMinutes(offsetMinutes));
                     } catch (ArgumentOutOfRangeException exception) {
-                        throw new InvalidDataException("A continuation token contains an invalid date-time value.", exception);
+                        throw new InvalidDataException("A search checkpoint contains an invalid date-time value.", exception);
                     }
                     break;
                 case FolderIdMarker:
@@ -116,15 +116,15 @@ internal static class EmailStoreScalarCodec {
                     value = new EmailStoreItemId(ReadString(reader, 65_536));
                     break;
                 case EnumMarker:
-                    if (!targetType.IsEnum) throw new InvalidDataException("A continuation token enum does not match the query field type.");
+                    if (!targetType.IsEnum) throw new InvalidDataException("A search checkpoint enum does not match the query field type.");
                     value = Enum.ToObject(targetType, reader.ReadInt64());
                     break;
                 default:
-                    throw new InvalidDataException("The continuation token contains an unsupported scalar marker.");
+                    throw new InvalidDataException("The search checkpoint contains an unsupported scalar marker.");
             }
-            if (stream.Position != stream.Length) throw new InvalidDataException("The continuation token scalar contains trailing data.");
+            if (stream.Position != stream.Length) throw new InvalidDataException("The search checkpoint scalar contains trailing data.");
             if (value == null && targetType.IsValueType && Nullable.GetUnderlyingType(declaredType) == null) {
-                throw new InvalidDataException("A continuation token contains null for a non-nullable query field.");
+                throw new InvalidDataException("A search checkpoint contains null for a non-nullable query field.");
             }
             return value;
         }
@@ -139,7 +139,7 @@ internal static class EmailStoreScalarCodec {
     internal static string ReadString(BinaryReader reader, int maxBytes) {
         int length = reader.ReadInt32();
         if (length < 0 || length > maxBytes || length > reader.BaseStream.Length - reader.BaseStream.Position) {
-            throw new InvalidDataException("A Store token string length is invalid.");
+            throw new InvalidDataException("A search checkpoint string length is invalid.");
         }
         byte[] bytes = reader.ReadBytes(length);
         if (bytes.Length != length) throw new EndOfStreamException();
@@ -149,6 +149,6 @@ internal static class EmailStoreScalarCodec {
     private static string EncodeText(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
 
     private static void RequireType(Type actual, Type expected) {
-        if (actual != expected) throw new InvalidDataException("A continuation token scalar does not match the query field type.");
+        if (actual != expected) throw new InvalidDataException("A search checkpoint scalar does not match the query field type.");
     }
 }

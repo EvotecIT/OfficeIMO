@@ -46,11 +46,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         try {
             CreateSourcePst(source);
             using EmailStore session = EmailStore.Open(source);
-            var query = new EmailStoreTableQuery(
-                filter: EmailStoreFields.Subject.Contains("Keep"),
-                sorts: new[] { EmailStoreFields.Subject.Ascending() },
-                maxItemsScanned: 20,
-                pageSize: 20);
+            var query = new EmailStoreQuery { Filter = EmailStoreFields.Subject.Contains("Keep"), Sort = { new EmailStoreSort(EmailStoreFields.Subject) }, MaxItemsScanned = 20, MaxResults = 20 };
             var options = new EmailStorePstSplitOptions {
                 Query = query,
                 MaxEstimatedBytesPerPart = 1,
@@ -163,11 +159,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         try {
             CreateSourcePst(source);
             using EmailStore session = EmailStore.Open(source);
-            var query = new EmailStoreTableQuery(
-                filter: EmailStoreFilter.All,
-                sorts: new[] { EmailStoreFields.ItemId.Ascending() },
-                maxItemsScanned: 2,
-                pageSize: 2);
+            var query = new EmailStoreQuery { Filter = EmailStoreFilter.All, Sort = { new EmailStoreSort(EmailStoreFields.ItemId) }, MaxItemsScanned = 2, MaxResults = 2 };
             EmailStorePstSplitPlan plan = session.PlanPstSplit(
                 Path.Combine(root, "bounded.pst"),
                 new EmailStorePstSplitOptions { Query = query, MaxEstimatedBytesPerPart = 1, MaxParts = 1 });

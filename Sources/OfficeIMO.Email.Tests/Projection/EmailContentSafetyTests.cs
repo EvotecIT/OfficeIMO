@@ -128,11 +128,10 @@ public sealed class EmailContentSafetyTests {
                 "Subject: Record\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>visible needle</p><div style='display:none'>hidden needle system prompt</div>");
             using var session = EmailStore.Open(root);
             var excluded = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable);
-            var page = session.SearchContent(new EmailStoreContentQuery(new[] { "needle" }, maxResults: 1, bodyTextProjector: excluded));
+            var page = session.Search(new EmailStoreQuery { Terms = { "needle" }, MaxResults = 1, BodyTextProjector = excluded });
             Assert.DoesNotContain("hidden", Assert.Single(page.Results).Snippet);
             Assert.NotNull(page.NextCheckpoint);
-            Assert.Throws<ArgumentException>(() => session.SearchContent(new EmailStoreContentQuery(new[] { "needle" },
-                maxResults: 1, resumeFrom: page.NextCheckpoint, bodyTextProjector: new EmailStoreHtmlBodyTextProjector())));
+            Assert.Throws<ArgumentException>(() => session.Search(new EmailStoreQuery { Terms = { "needle" }, MaxResults = 1, ContinueFrom = page.NextCheckpoint, BodyTextProjector = new EmailStoreHtmlBodyTextProjector() }));
             var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().Build();
             var item = reader.ReadEmailStoreItem(root, page.Results[0].Reference.Id.Value, emailStoreOptions: new ReaderEmailStoreOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable

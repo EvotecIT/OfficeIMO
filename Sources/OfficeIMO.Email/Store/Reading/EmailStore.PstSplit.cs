@@ -14,29 +14,14 @@ public sealed partial class EmailStore {
         ThrowIfDisposed();
         EmailStorePstSplitOptions effective = (options ?? new EmailStorePstSplitOptions()).Validated();
         string outputBase = Path.GetFullPath(outputBasePath);
-        EmailStoreTableQuery sourceQuery = effective.Query ?? new EmailStoreTableQuery(
-            includeAssociatedItems: true,
-            includeOrphanedItems: true,
-            sorts: new[] {
-                EmailStoreFields.ReceivedAt.Ascending(),
-                EmailStoreFields.SentAt.Ascending()
-            },
-            maxItemsScanned: 1_000_000,
-            pageSize: 1000);
-        var query = new EmailStoreTableQuery(
-            sourceQuery.FolderId,
-            sourceQuery.IncludeDescendants,
-            sourceQuery.IncludeAssociatedItems,
-            sourceQuery.IncludeOrphanedItems,
-            sourceQuery.Filter,
-            sourceQuery.Sorts,
-            sourceQuery.Projection,
-            continuationToken: null,
-            sourceQuery.MaxItemsScanned,
-            pageSize: int.MaxValue);
-        EmailStoreTablePage page = SearchPage(query, cancellationToken);
+        EmailStoreQuery query = effective.Query ?? new EmailStoreQuery {
+            Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
+            Sort = { new EmailStoreSort(EmailStoreFields.ReceivedAt), new EmailStoreSort(EmailStoreFields.SentAt) }
+        };
+        IReadOnlyList<EmailStoreSearchResult> matches = SelectAll(query, out int itemsScanned, out bool scanLimitReached,
+            cancellationToken);
         var diagnostics = new List<EmailDiagnostic>();
-        if (page.ScanLimitReached) {
+        if (scanLimitReached) {
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_QUERY_LIMIT",
                 "The query scan bound was reached; execution is blocked because the selected set is incomplete.",
@@ -48,9 +33,9 @@ public sealed partial class EmailStore {
             ? new HashSet<string>(StringComparer.Ordinal)
             : new HashSet<string>(Folders.Where(folder => folder.IsSearchFolder)
                 .Select(folder => folder.Id.Value), StringComparer.Ordinal);
-        EmailStoreTableRow[] eligibleRows = page.Rows.Where(row =>
+        EmailStoreSearchResult[] eligibleRows = matches.Where(row =>
             !excludedSearchFolderIds.Contains(row.Reference.FolderId.Value)).ToArray();
-        int excludedSearchItems = page.Rows.Count - eligibleRows.Length;
+        int excludedSearchItems = matches.Count - eligibleRows.Length;
         if (excludedSearchItems > 0) {
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_SPLIT_SEARCH_ITEMS_EXCLUDED",
@@ -65,7 +50,7 @@ public sealed partial class EmailStore {
         long currentBytes = 0;
         bool currentOversized = false;
         int unknownSizeItems = 0;
-        foreach (EmailStoreTableRow row in eligibleRows) {
+        foreach (EmailStoreSearchResult row in eligibleRows) {
             cancellationToken.ThrowIfCancellationRequested();
             long itemBytes = EstimateSplitItemBytes(row.Summary, effective, out bool unknown);
             if (unknown) unknownSizeItems++;
@@ -106,8 +91,8 @@ public sealed partial class EmailStore {
                     part.DestinationPath));
             }
         }
-        return new EmailStorePstSplitPlan(this, outputBase, effective, query.Explain(),
-            page.ItemsScanned, eligibleRows.Length, page.ScanLimitReached, unknownSizeItems,
+        return new EmailStorePstSplitPlan(this, outputBase, effective,
+            itemsScanned, eligibleRows.Length, scanLimitReached, unknownSizeItems,
             parts.AsReadOnly(), diagnostics.AsReadOnly());
     }
 

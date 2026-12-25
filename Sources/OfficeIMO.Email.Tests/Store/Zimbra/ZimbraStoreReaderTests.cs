@@ -53,7 +53,7 @@ public sealed class ZimbraStoreReaderTests {
         Assert.True(Flag(second, "Forwarded"));
         Assert.Equal(new[] { "Work: urgent" }, documents["Batch"].MessageMetadata.Categories);
 
-        Assert.Equal("First", Assert.Single(session.Search(new EmailStoreQuery(subjectContains: "fir")).Results).Summary.Subject);
+        Assert.Equal("First", Assert.Single(session.Search(new EmailStoreQuery { SubjectContains = "fir" }).Results).Summary.Subject);
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_ITEMS_UNSUPPORTED" &&
             diagnostic.Message.Contains("1 documents", StringComparison.Ordinal));
     }
@@ -393,7 +393,7 @@ public sealed class ZimbraStoreReaderTests {
 
         using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
 
-        Assert.Equal(new[] { "One", "Two" }, session.Search(new EmailStoreQuery(itemKind: OutlookItemKind.Message))
+        Assert.Equal(new[] { "One", "Two" }, session.Search(new EmailStoreQuery { ItemKind = OutlookItemKind.Message })
             .Results.Select(match => match.Summary.Subject));
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_CONTENT_INVALID" &&
             diagnostic.Location == path);

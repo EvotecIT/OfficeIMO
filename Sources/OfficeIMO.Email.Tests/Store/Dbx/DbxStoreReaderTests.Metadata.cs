@@ -61,8 +61,7 @@ public sealed partial class DbxStoreReaderTests {
         Assert.Equal("Body\r\n", document.Body.Text);
         if (subjectBytes == 12288) {
             Assert.Equal(subject, session.ReadAll().Store.Folders.Single().Items.Last().Document.MessageMetadata.NormalizedSubject);
-            Assert.Equal(subject, Assert.Single(session.SearchContent(new EmailStoreContentQuery(new[] { "Other message" },
-                fields: EmailStoreContentSearchFields.Subject)).Results).Summary.NormalizedSubject);
+            Assert.Equal(subject, Assert.Single(session.Search(new EmailStoreQuery { Terms = { "Other message" }, TextFields = EmailStoreTextFields.Subject }).Results).Summary.NormalizedSubject);
             using EmailReadResult exported = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(document));
             Assert.Equal(document.Subject, exported.Document.Subject);
             Assert.Equal(document.Body.Text, exported.Document.Body.Text);
@@ -234,7 +233,7 @@ public sealed partial class DbxStoreReaderTests {
         EmailStoreItem item = session.ReadItem(reference);
         Assert.Equal(expected, item.Document.ReceivedDate);
         Assert.Equal(new DateTimeOffset(2020, 2, 1, 2, 3, 4, TimeSpan.Zero), item.Document.Date);
-        EmailStoreSearchResult[] recent = session.Search(new EmailStoreQuery(since: nativeReceived.AddDays(-1))).Results.ToArray();
+        EmailStoreSearchResult[] recent = session.Search(new EmailStoreQuery { Since = nativeReceived.AddDays(-1) }).Results.ToArray();
         Assert.Equal(hasMimeReceived ? 0 : 1, recent.Length);
 
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-metadata-" + Guid.NewGuid().ToString("N"));

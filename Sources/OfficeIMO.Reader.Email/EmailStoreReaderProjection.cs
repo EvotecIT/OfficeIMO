@@ -301,21 +301,11 @@ internal static class EmailStoreReaderProjection {
                 : OfficeDiagnosticSeverity.Error,
             string.Concat("item/", reference.Id.Value));
 
-    internal static EmailStoreQuery CopyQuery(EmailStoreQuery query, int maxResults) =>
-        new EmailStoreQuery(
-            query.FolderId,
-            query.IncludeDescendants,
-            query.IncludeAssociatedItems,
-            query.IncludeOrphanedItems,
-            query.ItemKind,
-            query.SubjectContains,
-            query.SenderContains,
-            query.Since,
-            query.Before,
-            query.HasAttachments,
-            query.IsRead,
-            query.MaxItemsScanned,
-            maxResults);
+    internal static EmailStoreQuery CopyQuery(EmailStoreQuery query, int maxResults) {
+        EmailStoreQuery copy = query.Clone();
+        copy.MaxResults = maxResults;
+        return copy;
+    }
 
     internal static EmailStoreReaderOptions GetStoreOptions(ReaderEmailStoreOptions options) =>
         options.StoreOptions ?? EmailStoreReaderOptions.Defaults;

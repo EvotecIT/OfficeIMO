@@ -280,7 +280,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             using EmailStore session = EmailStore.Open(root);
 
             EmailStoreSearchResult search = Assert.Single(session.Search(
-                new EmailStoreQuery(subjectContains: "maildir", maxResults: 1)).Results);
+                new EmailStoreQuery { SubjectContains = "maildir", MaxResults = 1 }).Results);
             EmailStoreReadResult materialized = EmailStore.ReadAll(root);
 
             Assert.Equal("Maildir message", search.Summary.Subject);

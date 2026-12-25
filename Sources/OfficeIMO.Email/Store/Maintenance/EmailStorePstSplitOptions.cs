@@ -7,10 +7,10 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStorePstSplitOptions {
 
     /// <summary>
-    /// Optional typed table query. Null selects all normal, associated, and source-index orphan items.
-    /// Query sorting defines deterministic part order.
+    /// Items to write and their order over the parts. Null selects all normal, associated and orphaned items by received and
+    /// sent time. MaxResults and ContinueOnError are ignored: a split takes every match and fails when one cannot be tested.
     /// </summary>
-    public EmailStoreTableQuery? Query { get; set; }
+    public EmailStoreQuery? Query { get; set; }
     /// <summary>
     /// Estimated partition target. Final PST index/allocation overhead is reported after write and can differ.
     /// </summary>
@@ -45,8 +45,8 @@ public sealed class EmailStorePstSplitOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxParts);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxVerificationIssues);
-        if (Query?.ContinuationToken != null) throw new ArgumentException(
-            "A split Query must start at the beginning; continuation tokens are not accepted.", nameof(Query));
+        if (Query?.ContinueFrom != null) throw new ArgumentException(
+            "A split Query must start at the beginning; ContinueFrom is not accepted.", nameof(Query));
         if (FileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
             throw new ArgumentOutOfRangeException(nameof(FileConflict), FileConflict, "Use Fail or Replace; this output keeps the names it was given.");
         return this;

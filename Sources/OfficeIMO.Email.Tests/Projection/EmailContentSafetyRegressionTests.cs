@@ -87,14 +87,13 @@ public sealed class EmailContentSafetyRegressionTests {
             using var session = EmailStore.Open(root);
             var evidence = new List<EmailBodyContentSafetyReport>();
             var projector = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable, evidence.Add);
-            var result = session.SearchContent(new EmailStoreContentQuery(new[] { "needle" }, projector, fields: EmailStoreContentSearchFields.TextBody));
+            var result = session.Search(new EmailStoreQuery { Terms = { "needle" }, BodyTextProjector = projector, TextFields = EmailStoreTextFields.TextBody });
             Assert.Equal(2, result.ItemsScanned);
             Assert.Equal(1, result.ItemsSkipped);
             Assert.Equal("Small", Assert.Single(result.Results).Summary.Subject);
             Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED");
             Assert.Contains(evidence, value => value.InspectionStatus == "BodyLimitExceeded");
-            Assert.Throws<InvalidDataException>(() => session.SearchContent(new EmailStoreContentQuery(new[] { "needle" }, projector,
-                fields: EmailStoreContentSearchFields.TextBody, continueOnItemError: false)));
+            Assert.Throws<InvalidDataException>(() => session.Search(new EmailStoreQuery { Terms = { "needle" }, BodyTextProjector = projector, TextFields = EmailStoreTextFields.TextBody, ContinueOnError = false }));
         } finally { Directory.Delete(root, true); }
     }
 }

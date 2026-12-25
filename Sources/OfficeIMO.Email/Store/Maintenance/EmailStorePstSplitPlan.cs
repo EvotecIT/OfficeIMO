@@ -31,14 +31,13 @@ public sealed class EmailStorePstSplitPlanPart {
 public sealed class EmailStorePstSplitPlan {
     private readonly EmailStore _owner;
     internal EmailStorePstSplitPlan(EmailStore owner, string outputBasePath,
-        EmailStorePstSplitOptions options, EmailStoreQueryPlan queryPlan,
+        EmailStorePstSplitOptions options,
         int itemsScanned, int matchedItems, bool scanLimitReached, int unknownSizeItems,
         IReadOnlyList<EmailStorePstSplitPlanPart> parts,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         _owner = owner;
         OutputBasePath = outputBasePath;
         Options = options;
-        QueryPlan = queryPlan;
         ItemsScanned = itemsScanned;
         MatchedItems = matchedItems;
         ScanLimitReached = scanLimitReached;
@@ -51,8 +50,6 @@ public sealed class EmailStorePstSplitPlan {
     public string OutputBasePath { get; }
     /// <summary>Immutable split policy.</summary>
     public EmailStorePstSplitOptions Options { get; }
-    /// <summary>Typed selection and ordering plan.</summary>
-    public EmailStoreQueryPlan QueryPlan { get; }
     /// <summary>Lightweight references scanned by the query.</summary>
     public int ItemsScanned { get; }
     /// <summary>Total query matches after applying the search-folder policy and before the part-count bound.</summary>

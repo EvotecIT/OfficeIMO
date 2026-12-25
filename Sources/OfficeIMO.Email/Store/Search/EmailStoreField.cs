@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Typed field that can participate in Store filters, sorting, and table projections.</summary>
+/// <summary>Typed field that can participate in the filter and the order of an <see cref="EmailStoreQuery"/>.</summary>
 public abstract class EmailStoreField {
     internal EmailStoreField(string key, string displayName, Type valueType) {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -9,32 +9,24 @@ public abstract class EmailStoreField {
         ValueType = valueType ?? throw new ArgumentNullException(nameof(valueType));
     }
 
-    /// <summary>Stable vocabulary key used by query plans and continuation tokens.</summary>
+    /// <summary>Stable vocabulary key used in search checkpoints.</summary>
     public string Key { get; }
 
-    /// <summary>Human-readable column name.</summary>
+    /// <summary>Human-readable name.</summary>
     public string DisplayName { get; }
 
-    /// <summary>Projected CLR value type.</summary>
+    /// <summary>CLR type of the value.</summary>
     public Type ValueType { get; }
 
     internal abstract object? Read(EmailStoreQueryRow row);
     internal abstract int CompareNonNull(object left, object right);
-
-    /// <summary>Creates an ascending sort with explicit null placement.</summary>
-    public EmailStoreSort Ascending(EmailStoreNullOrder nullOrder = EmailStoreNullOrder.Last) =>
-        new EmailStoreSort(this, EmailStoreSortDirection.Ascending, nullOrder);
-
-    /// <summary>Creates a descending sort with explicit null placement.</summary>
-    public EmailStoreSort Descending(EmailStoreNullOrder nullOrder = EmailStoreNullOrder.Last) =>
-        new EmailStoreSort(this, EmailStoreSortDirection.Descending, nullOrder);
 
     /// <inheritdoc />
     public override string ToString() => Key;
 }
 
 /// <summary>Typed Store field with comparison-filter helpers.</summary>
-/// <typeparam name="T">Projected field type.</typeparam>
+/// <typeparam name="T">Type of the value.</typeparam>
 public class EmailStoreField<T> : EmailStoreField {
     private readonly Func<EmailStoreQueryRow, T> _selector;
     private readonly IComparer<T> _comparer;
@@ -95,11 +87,16 @@ public sealed class EmailStoreStringField : EmailStoreField<string?> {
 }
 
 internal sealed class EmailStoreQueryRow {
-    internal EmailStoreQueryRow(EmailStoreItemReference reference, EmailStoreItemSummary summary) {
+    internal EmailStoreQueryRow(EmailStoreItemReference reference, EmailStoreItemSummary summary,
+        EmailStoreTextFields matchedFields = EmailStoreTextFields.None, string? snippet = null) {
         Reference = reference;
         Summary = summary;
+        MatchedFields = matchedFields;
+        Snippet = snippet;
     }
 
     internal EmailStoreItemReference Reference { get; }
     internal EmailStoreItemSummary Summary { get; }
+    internal EmailStoreTextFields MatchedFields { get; }
+    internal string? Snippet { get; }
 }

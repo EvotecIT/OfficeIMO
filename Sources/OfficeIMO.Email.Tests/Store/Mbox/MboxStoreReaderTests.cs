@@ -12,7 +12,7 @@ public sealed class MboxStoreReaderTests {
         using EmailStore session = EmailStore.Open(stream, "archive.mbox");
 
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
-        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery(subjectContains: "Second")).Results);
+        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery { SubjectContains = "Second" }).Results);
         EmailStoreItem first = session.ReadItem(references[0]);
 
         Assert.Equal(EmailStoreFormat.Mbox, EmailStore.DetectFormat(stream, "renamed.bin"));

@@ -97,7 +97,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             case "analysis": Assert.Equal(MessageCount, session.AnalyzeArchive().ItemsProjected); break;
             case "conversations": Assert.Equal(MessageCount, session.BuildConversationGraph().Nodes.Count); break;
             case "reminders": Assert.True(session.GetReminders().IsComplete); break;
-            case "search": Assert.Equal(MessageCount, session.SearchContent(new EmailStoreContentQuery(new[] { "body" })).Results.Count); break;
+            case "search": Assert.Equal(MessageCount, session.Search(new EmailStoreQuery { Terms = { "body" } }).Results.Count); break;
             case "validation":
                 Assert.Equal(MessageCount, session.Validate(
                     new EmailStoreValidationOptions { Mode = EmailStoreValidationMode.FullItems }).ItemsExamined);

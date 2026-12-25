@@ -361,26 +361,4 @@ public sealed partial class EmailStore : IDisposable {
     private void ThrowIfDisposed() {
         if (_disposed) throw new ObjectDisposedException(nameof(EmailStore));
     }
-
-    private static bool Matches(EmailStoreQuery query, EmailStoreItemSummary summary) {
-        if (query.ItemKind.HasValue && summary.OutlookItemKind != query.ItemKind.Value) return false;
-        if (query.SubjectContains != null && !Contains(summary.Subject, query.SubjectContains)) return false;
-        if (query.SenderContains != null &&
-            !AddressContains(summary.From, query.SenderContains) &&
-            !AddressContains(summary.Sender, query.SenderContains)) return false;
-        DateTimeOffset? timestamp = summary.ReceivedAt ?? summary.SentAt;
-        if (query.Since.HasValue && (!timestamp.HasValue || timestamp.Value < query.Since.Value)) return false;
-        if (query.Before.HasValue && (!timestamp.HasValue || timestamp.Value >= query.Before.Value)) return false;
-        if (query.HasAttachments.HasValue && summary.HasAttachments != query.HasAttachments) return false;
-        if (query.IsRead.HasValue && summary.IsRead != query.IsRead) return false;
-        return true;
-    }
-
-    private static bool AddressContains(OfficeIMO.Email.EmailAddress? address, string value) =>
-        address != null && (Contains(address.Address, value) ||
-            Contains(address.DisplayName, value) || Contains(address.RawValue, value));
-
-    private static bool Contains(string? text, string value) =>
-        text != null && text.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
-
 }

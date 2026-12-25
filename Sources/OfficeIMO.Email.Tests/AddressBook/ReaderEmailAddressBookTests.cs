@@ -75,10 +75,7 @@ public sealed class ReaderEmailAddressBookTests {
     [Fact]
     public void MembershipValuesAreExplicitlyOptIn() {
         byte[] oab = new OabV4Fixture().Build();
-        var query = new OfflineAddressBookSearchQuery(
-            new[] { "All Example" },
-            fields: OfflineAddressBookSearchFields.Names,
-            objectType: OfflineAddressBookObjectType.DistributionList);
+        var query = new OfflineAddressBookSearchQuery { Terms = { "All Example" }, Fields = OfflineAddressBookSearchFields.Names, ObjectType = OfflineAddressBookObjectType.DistributionList };
 
         using (var stream = new MemoryStream(oab, writable: false)) {
             ReaderChunk chunk = Assert.Single(Assert.Single(EmailAddressBookEntryReader.Read(

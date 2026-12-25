@@ -76,10 +76,14 @@ public sealed partial class DbxStoreReaderTests {
         Assert.True(matches.MoveNext());
         Assert.Equal("Archived receipt", matches.Current.Summary.Subject);
         Assert.Throws<InvalidDataException>(() => matches.MoveNext());
-        Assert.Throws<InvalidDataException>(() => session.Search(new EmailStoreQuery()));
+        Assert.Throws<InvalidDataException>(() => session.Search(new EmailStoreQuery { ContinueOnError = false }));
+        EmailStoreSearchReport report = session.Search(new EmailStoreQuery());
+        Assert.Equal("Archived receipt", Assert.Single(report.Results).Summary.Subject);
+        Assert.Equal(1, report.ItemsSkipped);
+        Assert.Equal("EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED", Assert.Single(report.Diagnostics).Code);
 
-        Assert.Single(session.EnumerateMatches(new EmailStoreQuery(maxResults: 1)));
-        Assert.Single(session.EnumerateMatches(new EmailStoreQuery(maxItemsScanned: 1)));
+        Assert.Single(session.EnumerateMatches(new EmailStoreQuery { MaxResults = 1 }));
+        Assert.Single(session.EnumerateMatches(new EmailStoreQuery { MaxItemsScanned = 1 }));
     }
 
     [Fact]
@@ -239,36 +243,44 @@ public sealed partial class DbxStoreReaderTests {
                 new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             IEmailContentSource retained = Assert.IsAssignableFrom<IEmailContentSource>(
                 Assert.Single(first.Document.Attachments).ContentSource);
-            EmailStoreContentQuery Query(EmailStoreContentSearchCheckpoint? resume = null) => new(
-                new[] { "aaa", "Body" }, fields: EmailStoreContentSearchFields.TextBody,
-                matchMode: EmailStoreContentMatchMode.AnyTerm, maxItemsScanned: 10, maxResults: 10,
-                progressInterval: 1, resumeFrom: resume);
-            EmailStoreContentQuery query = Query();
-            if (exhaustedResume) query = Query(EmailStoreContentSearchCheckpoint.Create(
-                3, session.GetDurableSourceFingerprint(), query.Signature));
+            int tested = 0;
+            Action? secondItemTested = null;
+            var observed = new EmailStoreField<bool>("test.observed", "Observed", _ => {
+                if (++tested == 2) secondItemTested?.Invoke();
+                return true;
+            });
+            var query = new EmailStoreQuery {
+                Terms = { "aaa", "Body" }, TextFields = EmailStoreTextFields.TextBody, MatchMode = EmailSearchMatchMode.AnyTerm,
+                MaxItemsScanned = 10, MaxResults = 10, Filter = observed.EqualTo(true)
+            };
+            EmailStoreQuery retryQuery = query.Clone();
+            if (exhaustedResume) query.ContinueFrom = EmailStoreSearchCheckpoint.AfterItem(
+                new EmailStoreSearchPlan(query), 3, session.GetDurableSourceFingerprint());
             using var cancellation = new CancellationTokenSource();
             bool triggered = false;
-            var progress = new DbxContentSearchProgress(value => {
-                if (triggered || !exhaustedResume && value.ItemsScanned != 2) return;
+            void Trigger() {
                 triggered = true;
                 if (cancel) cancellation.Cancel();
                 else if (catalog) {
                     empty[empty.Length - 1] ^= 1;
                     File.WriteAllBytes(emptyPath, empty);
                 } else database[database.Length - 1] ^= 1;
-            });
+            }
+            IProgress<OfficeProgress>? progress = null;
+            if (exhaustedResume) progress = new ObservedSearchProgress(Trigger);
+            else secondItemTested = Trigger;
 
             if (cancel) {
-                Assert.Throws<OperationCanceledException>(() => session.SearchContent(query, progress, cancellation.Token));
+                Assert.Throws<OperationCanceledException>(() => session.Search(query, progress, cancellation.Token));
                 Assert.True(triggered);
-                EmailStoreContentSearchReport retry = session.SearchContent(Query());
+                EmailStoreSearchReport retry = session.Search(retryQuery);
                 Assert.True(retry.IsComplete);
                 Assert.Equal(new[] { "Archived receipt", "Other message" }, retry.Results.Select(result => result.Summary.Subject));
                 using Stream content = retained.OpenRead();
                 using var text = new StreamReader(content, Encoding.ASCII);
                 Assert.Equal("proof bytes", text.ReadToEnd());
             } else {
-                Assert.Throws<InvalidDataException>(() => session.SearchContent(query, progress));
+                Assert.Throws<InvalidDataException>(() => session.Search(query, progress));
                 Assert.True(triggered);
                 Assert.Throws<ObjectDisposedException>(() => retained.OpenRead());
                 Assert.Throws<InvalidDataException>(() => session.ReadAll());
@@ -278,10 +290,10 @@ public sealed partial class DbxStoreReaderTests {
         }
     }
 
-    private sealed class DbxContentSearchProgress : IProgress<EmailStoreContentSearchProgress> {
-        private readonly Action<EmailStoreContentSearchProgress> _report;
-        internal DbxContentSearchProgress(Action<EmailStoreContentSearchProgress> report) => _report = report;
-        public void Report(EmailStoreContentSearchProgress value) => _report(value);
+    private sealed class ObservedSearchProgress : IProgress<OfficeProgress> {
+        private readonly Action _report;
+        internal ObservedSearchProgress(Action report) => _report = report;
+        public void Report(OfficeProgress value) => _report();
     }
 
     private sealed class ObservedDbxStream : Stream {

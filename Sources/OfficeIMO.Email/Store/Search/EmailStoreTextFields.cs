@@ -1,8 +1,8 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Semantic fields considered by bounded content search.</summary>
+/// <summary>Item fields that <see cref="EmailStoreQuery.Terms"/> are looked up in.</summary>
 [Flags]
-public enum EmailStoreContentSearchFields {
+public enum EmailStoreTextFields {
     /// <summary>No fields.</summary>
     None = 0,
     /// <summary>Item subject.</summary>
@@ -21,6 +21,6 @@ public enum EmailStoreContentSearchFields {
     AttachmentNames = 64,
     /// <summary>All body alternatives.</summary>
     Bodies = TextBody | HtmlBody | RtfBody,
-    /// <summary>All supported content-search fields.</summary>
+    /// <summary>All searchable text fields.</summary>
     All = Subject | Sender | Recipients | Bodies | AttachmentNames
 }

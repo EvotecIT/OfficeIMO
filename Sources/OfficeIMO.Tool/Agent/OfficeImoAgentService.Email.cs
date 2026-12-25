@@ -75,18 +75,13 @@ internal sealed partial class OfficeImoAgentService {
             cancellationToken);
         ValidateReadStateFilter(session, isRead);
         int requested = checked(cursor + take + 1);
-        var emailQuery = new EmailStoreQuery(
-            folderId: FolderScope(folderId),
-            includeDescendants: includeDescendants,
-            subjectContains: subjectFilter,
-            senderContains: sender,
-            since: since,
-            before: before,
-            hasAttachments: hasAttachments,
-            isRead: isRead,
-            maxItemsScanned: 10_000,
-            maxResults: requested);
-        EmailStoreSearchReport report = session.Search(emailQuery, cancellationToken);
+        var emailQuery = new EmailStoreQuery {
+            Scope = { FolderId = FolderScope(folderId), IncludeDescendants = includeDescendants },
+            SubjectContains = subjectFilter, SenderContains = sender, Since = since, Before = before,
+            HasAttachments = hasAttachments, IsRead = isRead, MaxItemsScanned = 10_000, MaxResults = requested,
+            Resumable = false, ContinueOnError = false
+        };
+        EmailStoreSearchReport report = session.Search(emailQuery, cancellationToken: cancellationToken);
         EmailStoreSearchResult[] page = report.Results
             .Skip(cursor)
             .Take(take + 1)

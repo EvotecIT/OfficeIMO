@@ -4,20 +4,24 @@ namespace OfficeIMO.Email.AddressBook;
 
 public sealed partial class OfflineAddressBook {
     /// <summary>
-    /// Searches semantic address-entry fields with explicit record, character, result, progress, cancellation, and
-    /// exact-position resume bounds.
+    /// Returns one page of the entries whose names, addresses or other fields contain the terms of a query, with what
+    /// stopped the search, the entries it could not read and the position of the next page.
     /// </summary>
+    /// <param name="query">Terms, conditions and bounds.</param>
+    /// <param name="progress">Receives the number of entries read so far as <see cref="OfficeProgress.CompletedCount"/>, every 1,000 entries and at the end.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
     public OfflineAddressBookSearchReport Search(
         OfflineAddressBookSearchQuery query,
-        IProgress<OfflineAddressBookSearchProgress>? progress = null,
+        IProgress<OfficeProgress>? progress = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(query);
+        query = query.Validated();
         ThrowIfDisposed();
         string durableSourceFingerprint = GetDurableSourceFingerprint(cancellationToken);
-        query.ResumeFrom?.Validate(durableSourceFingerprint, query.Signature);
+        query.ContinueFrom?.Validate(durableSourceFingerprint, query.Signature);
 
         IReadOnlyList<OabAddressListSource> selectedSources = SelectSearchSources(query);
-        SearchPosition position = GetSearchStart(selectedSources, query.ResumeFrom);
+        SearchPosition position = GetSearchStart(selectedSources, query.ContinueFrom);
         var results = new List<OfflineAddressBookSearchResult>();
         var diagnostics = new List<EmailDiagnostic>();
         int scanned = 0;
@@ -51,12 +55,12 @@ public sealed partial class OfflineAddressBook {
                     try {
                         envelope = OabV4RecordReader.ReadEnvelope(selected.Source, stream, _options, location);
                     } catch (Exception exception) when (
-                        query.ContinueOnEntryError && IsRecoverableReadException(exception)) {
+                        query.ContinueOnError && IsRecoverableReadException(exception)) {
                         skipped++;
                         scanned++;
                         diagnostics.Add(SearchDiagnostic("OAB_SEARCH_FRAMING_STOPPED", exception, location));
                         entryIndex = selected.Info.DeclaredEntryCount;
-                        ReportSearchProgressIfDue(query, progress, scanned, results.Count, skipped);
+                        ReportSearchProgressIfDue(progress, scanned);
                         break;
                     }
 
@@ -85,17 +89,17 @@ public sealed partial class OfflineAddressBook {
                             }
                         }
                     } catch (Exception exception) when (
-                        query.ContinueOnEntryError && IsRecoverableReadException(exception)) {
+                        query.ContinueOnError && IsRecoverableReadException(exception)) {
                         skipped++;
                         diagnostics.Add(SearchDiagnostic("OAB_SEARCH_ENTRY_SKIPPED", exception, reference.Id));
                     }
-                    ReportSearchProgressIfDue(query, progress, scanned, results.Count, skipped);
+                    ReportSearchProgressIfDue(progress, scanned);
                 }
             }
             if (nextCheckpoint != null) break;
         }
 
-        ReportSearchProgress(progress, scanned, results.Count, skipped);
+        ReportSearchProgress(progress, scanned);
         EnsureDurableSourceFingerprintUnchanged(durableSourceFingerprint, cancellationToken);
         return new OfflineAddressBookSearchReport(
             results, diagnostics, scanned, skipped,
@@ -106,8 +110,8 @@ public sealed partial class OfflineAddressBook {
         IReadOnlyList<OabAddressListSource> sources = query.AddressListId == null
             ? _sources
             : SelectSources(query.AddressListId).ToArray();
-        if (query.ResumeFrom != null && query.AddressListId != null &&
-            !string.Equals(query.AddressListId, query.ResumeFrom.AddressListId, StringComparison.Ordinal)) {
+        if (query.ContinueFrom != null && query.AddressListId != null &&
+            !string.Equals(query.AddressListId, query.ContinueFrom.AddressListId, StringComparison.Ordinal)) {
             throw new ArgumentException("The search checkpoint is outside the selected address list.", nameof(query));
         }
         return sources;
@@ -222,13 +226,13 @@ public sealed partial class OfflineAddressBook {
                 entry.MemberOfDistinguishedNames, ref remaining);
         }
 
-        var matchedTerms = new bool[query.Terms.Count];
+        var matchedTerms = new bool[query.TermList.Count];
         matchedFields = OfflineAddressBookSearchFields.None;
         string? snippetSource = null;
         foreach (SearchFieldText field in fields) {
             bool fieldMatched = false;
-            for (int termIndex = 0; termIndex < query.Terms.Count; termIndex++) {
-                if (field.Text.IndexOf(query.Terms[termIndex], StringComparison.OrdinalIgnoreCase) < 0) continue;
+            for (int termIndex = 0; termIndex < query.TermList.Count; termIndex++) {
+                if (field.Text.IndexOf(query.TermList[termIndex], StringComparison.OrdinalIgnoreCase) < 0) continue;
                 matchedTerms[termIndex] = true;
                 fieldMatched = true;
             }
@@ -236,11 +240,11 @@ public sealed partial class OfflineAddressBook {
             matchedFields |= field.Field;
             if (snippetSource == null) snippetSource = field.Text;
         }
-        bool match = query.MatchMode == OfflineAddressBookSearchMatchMode.AnyTerm
+        bool match = query.MatchMode == EmailSearchMatchMode.AnyTerm
             ? matchedTerms.Any(value => value)
             : matchedTerms.All(value => value);
         snippet = match && snippetSource != null
-            ? OabSearchText.CreateSnippet(snippetSource, query.Terms, query.SnippetCharacters)
+            ? OabSearchText.CreateSnippet(snippetSource, query.TermList, query.SnippetCharacters)
             : null;
         return match;
     }
@@ -259,17 +263,12 @@ public sealed partial class OfflineAddressBook {
         remaining -= normalized.Length;
     }
 
-    private static void ReportSearchProgressIfDue(OfflineAddressBookSearchQuery query,
-        IProgress<OfflineAddressBookSearchProgress>? progress,
-        int scanned, int matches, int skipped) {
-        if (scanned % query.ProgressInterval == 0) {
-            ReportSearchProgress(progress, scanned, matches, skipped);
-        }
+    private static void ReportSearchProgressIfDue(IProgress<OfficeProgress>? progress, int scanned) {
+        if (scanned % 1_000 == 0) ReportSearchProgress(progress, scanned);
     }
 
-    private static void ReportSearchProgress(IProgress<OfflineAddressBookSearchProgress>? progress,
-        int scanned, int matches, int skipped) =>
-        progress?.Report(new OfflineAddressBookSearchProgress(scanned, matches, skipped));
+    private static void ReportSearchProgress(IProgress<OfficeProgress>? progress, int scanned) =>
+        progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, scanned));
 
     private void EnsureDurableSourceFingerprintUnchanged(string expected, CancellationToken cancellationToken) {
         string actual = GetDurableSourceFingerprint(cancellationToken);

@@ -163,7 +163,7 @@ OfficeIMO.Email.EmailRemoteResourcePolicy.Block = 0 -> OfficeIMO.Email.EmailRemo
 OfficeIMO.Email.EmailStoreHtmlBodyTextProjector
 OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.EmailStoreHtmlBodyTextProjector(OfficeIMO.Email.EmailConcealedTextPolicy policy = OfficeIMO.Email.EmailConcealedTextPolicy.Preserve, System.Action<OfficeIMO.Email.EmailBodyContentSafetyReport!>? inspectionObserver = null) -> void
 OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.Identity.get -> string!
-OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.Project(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.Store.EmailStoreContentSearchFields bodyField, int maxCharacters, System.Threading.CancellationToken cancellationToken) -> string!
+OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.Project(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.Store.EmailStoreTextFields bodyField, int maxCharacters, System.Threading.CancellationToken cancellationToken) -> string!
 static OfficeIMO.Email.EmailBodyProjection.Create(OfficeIMO.Email.EmailDocument! source, OfficeIMO.Email.EmailBodyProjectionOptions? options = null) -> OfficeIMO.Email.EmailBodyProjectionResult!
 static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.BaseUri(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, System.Uri? value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
 static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.ConcealedTextPolicy(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, OfficeIMO.Email.EmailConcealedTextPolicy value) -> OfficeIMO.Email.EmailBodyProjectionOptions!

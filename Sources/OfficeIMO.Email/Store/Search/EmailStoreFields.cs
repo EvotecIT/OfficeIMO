@@ -2,7 +2,7 @@ using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Canonical fields available to Store query, sort, and projection contracts.</summary>
+/// <summary>Fields that <see cref="EmailStoreQuery.Filter"/> and <see cref="EmailStoreQuery.Sort"/> can use.</summary>
 public static class EmailStoreFields {
     /// <summary>Stable item identifier.</summary>
     public static EmailStoreField<EmailStoreItemId> ItemId { get; } =

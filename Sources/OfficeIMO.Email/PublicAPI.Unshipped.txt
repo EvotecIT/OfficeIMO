@@ -10,7 +10,7 @@ OfficeIMO.Email.AddressBook.OfflineAddressBook.EnumerateEntryReferences(OfficeIM
 OfficeIMO.Email.AddressBook.OfflineAddressBook.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.AddressBook.OfflineAddressBookFileInfo!>!
 OfficeIMO.Email.AddressBook.OfflineAddressBook.GetDurableSourceFingerprint(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Email.AddressBook.OfflineAddressBook.ReadEntry(OfficeIMO.Email.AddressBook.OfflineAddressBookEntryReference! reference, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBookEntry!
-OfficeIMO.Email.AddressBook.OfflineAddressBook.Search(OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! query, System.IProgress<OfficeIMO.Email.AddressBook.OfflineAddressBookSearchProgress!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchReport!
+OfficeIMO.Email.AddressBook.OfflineAddressBook.Search(OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! query, System.IProgress<OfficeIMO.OfficeProgress!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchReport!
 OfficeIMO.Email.AddressBook.OfflineAddressBook.SourceFingerprint.get -> string!
 OfficeIMO.Email.AddressBook.OfflineAddressBook.SourcePath.get -> string!
 OfficeIMO.Email.AddressBook.OfflineAddressBook.Validate(OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions? options = null, System.IProgress<OfficeIMO.Email.AddressBook.OfflineAddressBookValidationProgress!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBookValidationReport!
@@ -250,27 +250,31 @@ OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields.None = 0 -> OfficeIMO
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields.Organization = 4 -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields.Phones = 8 -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields.PostalAddress = 16 -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode.AllTerms = 1 -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode.AnyTerm = 0 -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchProgress
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchProgress.EntriesScanned.get -> int
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchProgress.EntriesSkipped.get -> int
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchProgress.Matches.get -> int
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.AddressListId.get -> string?
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ContinueOnEntryError.get -> bool
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.AddressListId.set -> void
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.Clone() -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ContinueFrom.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint?
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ContinueFrom.set -> void
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ContinueOnError.get -> bool
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ContinueOnError.set -> void
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.Fields.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MatchMode.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.Fields.set -> void
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MatchMode.get -> OfficeIMO.Email.EmailSearchMatchMode
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MatchMode.set -> void
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MaxEntriesScanned.get -> int
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MaxEntriesScanned.set -> void
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MaxResults.get -> int
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MaxResults.set -> void
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MaxSearchableCharactersPerEntry.get -> int
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.MaxSearchableCharactersPerEntry.set -> void
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ObjectType.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookObjectType?
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.OfflineAddressBookSearchQuery(System.Collections.Generic.IEnumerable<string!>! terms, OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields fields = OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields.All, OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode matchMode = OfficeIMO.Email.AddressBook.OfflineAddressBookSearchMatchMode.AllTerms, string? addressListId = null, OfficeIMO.Email.AddressBook.OfflineAddressBookObjectType? objectType = null, int maxEntriesScanned = 100000, int maxResults = 100, int maxSearchableCharactersPerEntry = 1000000, int snippetCharacters = 240, int progressInterval = 1000, bool continueOnEntryError = true, OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint? resumeFrom = null) -> void
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ProgressInterval.get -> int
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ResumeFrom.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint?
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.ObjectType.set -> void
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.OfflineAddressBookSearchQuery() -> void
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.SnippetCharacters.get -> int
-OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.Terms.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.SnippetCharacters.set -> void
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery.Terms.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchReport
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.AddressBook.OfflineAddressBookSearchReport.EntriesScanned.get -> int
@@ -1508,6 +1512,9 @@ OfficeIMO.Email.EmailSaveReport.SourceFormat.get -> OfficeIMO.Email.EmailFileFor
 OfficeIMO.Email.EmailSaveReport.SourceSelection.get -> OfficeIMO.Email.EmailArtifactSourceSelection
 OfficeIMO.Email.EmailSaveReport.TargetFormat.get -> OfficeIMO.Email.EmailFileFormat
 OfficeIMO.Email.EmailSaveReport.UsedPreservedSource.get -> bool
+OfficeIMO.Email.EmailSearchMatchMode
+OfficeIMO.Email.EmailSearchMatchMode.AllTerms = 1 -> OfficeIMO.Email.EmailSearchMatchMode
+OfficeIMO.Email.EmailSearchMatchMode.AnyTerm = 0 -> OfficeIMO.Email.EmailSearchMatchMode
 OfficeIMO.Email.EmailSemanticComparer
 OfficeIMO.Email.EmailSemanticComparisonOptions
 OfficeIMO.Email.EmailSemanticComparisonOptions.DigestKey.get -> byte[]?
@@ -2926,9 +2933,7 @@ OfficeIMO.Email.Store.EmailStore.SaveAsMessages(string! destinationDirectory, Of
 OfficeIMO.Email.Store.EmailStore.SaveAsPst(string! destinationPath, OfficeIMO.Email.Store.EmailStorePstConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstConversionReport!
 OfficeIMO.Email.Store.EmailStore.SaveAsZimbraArchive(string! path, OfficeIMO.Email.Store.EmailStoreMailboxConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreMailboxConversionReport!
 OfficeIMO.Email.Store.EmailStore.SaveRecoverableItemsAsDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportReport!
-OfficeIMO.Email.Store.EmailStore.Search(OfficeIMO.Email.Store.EmailStoreQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSearchReport!
-OfficeIMO.Email.Store.EmailStore.SearchContent(OfficeIMO.Email.Store.EmailStoreContentQuery! query, System.IProgress<OfficeIMO.Email.Store.EmailStoreContentSearchProgress!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreContentSearchReport!
-OfficeIMO.Email.Store.EmailStore.SearchPage(OfficeIMO.Email.Store.EmailStoreTableQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreTablePage!
+OfficeIMO.Email.Store.EmailStore.Search(OfficeIMO.Email.Store.EmailStoreQuery! query, System.IProgress<OfficeIMO.OfficeProgress!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSearchReport!
 OfficeIMO.Email.Store.EmailStore.SourceLength.get -> long
 OfficeIMO.Email.Store.EmailStore.SplitToPst(string! outputBasePath, OfficeIMO.Email.Store.EmailStorePstSplitOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstSplitReport!
 OfficeIMO.Email.Store.EmailStore.Validate(OfficeIMO.Email.Store.EmailStoreValidationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreValidationReport!
@@ -3007,15 +3012,6 @@ OfficeIMO.Email.Store.EmailStoreCategoryList.Remove(string! name) -> bool
 OfficeIMO.Email.Store.EmailStoreCategoryList.Set(string! name, int color = -1, uint keyboardShortcut = 0, System.Guid? id = null, uint? usageCount = null, System.DateTimeOffset? lastUsed = null, bool renameOnFirstUse = false) -> OfficeIMO.Email.Store.EmailStoreCategoryDefinition!
 OfficeIMO.Email.Store.EmailStoreCategoryList.ToAssociatedDocument(System.DateTimeOffset? savedAt = null) -> OfficeIMO.Email.EmailDocument!
 OfficeIMO.Email.Store.EmailStoreCategoryList.ToXml(System.DateTimeOffset? savedAt = null) -> byte[]!
-OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.Equal = 0 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.GreaterThan = 2 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.GreaterThanOrEqual = 3 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.IsNotNull = 7 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.IsNull = 6 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.LessThan = 4 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.LessThanOrEqual = 5 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
-OfficeIMO.Email.Store.EmailStoreComparisonOperator.NotEqual = 1 -> OfficeIMO.Email.Store.EmailStoreComparisonOperator
 OfficeIMO.Email.Store.EmailStoreConfigurationData
 OfficeIMO.Email.Store.EmailStoreConfigurationData.Dictionary.get -> OfficeIMO.Email.Store.EmailStoreConfigurationDictionary?
 OfficeIMO.Email.Store.EmailStoreConfigurationData.DictionaryBytes.get -> byte[]?
@@ -3045,63 +3041,6 @@ OfficeIMO.Email.Store.EmailStoreConfigurationValueKind.Boolean = 3 -> OfficeIMO.
 OfficeIMO.Email.Store.EmailStoreConfigurationValueKind.Integer = 9 -> OfficeIMO.Email.Store.EmailStoreConfigurationValueKind
 OfficeIMO.Email.Store.EmailStoreConfigurationValueKind.String = 18 -> OfficeIMO.Email.Store.EmailStoreConfigurationValueKind
 OfficeIMO.Email.Store.EmailStoreConfigurationValueKind.Unknown = 0 -> OfficeIMO.Email.Store.EmailStoreConfigurationValueKind
-OfficeIMO.Email.Store.EmailStoreContentMatchMode
-OfficeIMO.Email.Store.EmailStoreContentMatchMode.AllTerms = 1 -> OfficeIMO.Email.Store.EmailStoreContentMatchMode
-OfficeIMO.Email.Store.EmailStoreContentMatchMode.AnyTerm = 0 -> OfficeIMO.Email.Store.EmailStoreContentMatchMode
-OfficeIMO.Email.Store.EmailStoreContentQuery
-OfficeIMO.Email.Store.EmailStoreContentQuery.BodyTextProjector.get -> OfficeIMO.Email.Store.IEmailStoreBodyTextProjector?
-OfficeIMO.Email.Store.EmailStoreContentQuery.ContinueOnItemError.get -> bool
-OfficeIMO.Email.Store.EmailStoreContentQuery.EmailStoreContentQuery(System.Collections.Generic.IEnumerable<string!>! terms, OfficeIMO.Email.Store.EmailStoreContentSearchFields fields = OfficeIMO.Email.Store.EmailStoreContentSearchFields.All, OfficeIMO.Email.Store.EmailStoreContentMatchMode matchMode = OfficeIMO.Email.Store.EmailStoreContentMatchMode.AllTerms, OfficeIMO.Email.Store.EmailStoreQuery? metadataFilter = null, int maxItemsScanned = 10000, int maxResults = 100, long maxDecodedPropertyBytesPerItem = 16777216, int maxSearchableCharactersPerItem = 2000000, int snippetCharacters = 240, int progressInterval = 100, bool continueOnItemError = true, OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint? resumeFrom = null) -> void
-OfficeIMO.Email.Store.EmailStoreContentQuery.EmailStoreContentQuery(System.Collections.Generic.IEnumerable<string!>! terms, OfficeIMO.Email.Store.IEmailStoreBodyTextProjector? bodyTextProjector, OfficeIMO.Email.Store.EmailStoreContentSearchFields fields = OfficeIMO.Email.Store.EmailStoreContentSearchFields.All, OfficeIMO.Email.Store.EmailStoreContentMatchMode matchMode = OfficeIMO.Email.Store.EmailStoreContentMatchMode.AllTerms, OfficeIMO.Email.Store.EmailStoreQuery? metadataFilter = null, int maxItemsScanned = 10000, int maxResults = 100, long maxDecodedPropertyBytesPerItem = 16777216, int maxSearchableCharactersPerItem = 2000000, int snippetCharacters = 240, int progressInterval = 100, bool continueOnItemError = true, OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint? resumeFrom = null) -> void
-OfficeIMO.Email.Store.EmailStoreContentQuery.Fields.get -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentQuery.MatchMode.get -> OfficeIMO.Email.Store.EmailStoreContentMatchMode
-OfficeIMO.Email.Store.EmailStoreContentQuery.MaxDecodedPropertyBytesPerItem.get -> long
-OfficeIMO.Email.Store.EmailStoreContentQuery.MaxItemsScanned.get -> int
-OfficeIMO.Email.Store.EmailStoreContentQuery.MaxResults.get -> int
-OfficeIMO.Email.Store.EmailStoreContentQuery.MaxSearchableCharactersPerItem.get -> int
-OfficeIMO.Email.Store.EmailStoreContentQuery.MetadataFilter.get -> OfficeIMO.Email.Store.EmailStoreQuery?
-OfficeIMO.Email.Store.EmailStoreContentQuery.ProgressInterval.get -> int
-OfficeIMO.Email.Store.EmailStoreContentQuery.ResumeFrom.get -> OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint?
-OfficeIMO.Email.Store.EmailStoreContentQuery.SnippetCharacters.get -> int
-OfficeIMO.Email.Store.EmailStoreContentQuery.Terms.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint
-OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint.ItemOffset.get -> long
-OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint.SourceFingerprint.get -> string!
-OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint.Value.get -> string!
-OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.All = OfficeIMO.Email.Store.EmailStoreContentSearchFields.Subject | OfficeIMO.Email.Store.EmailStoreContentSearchFields.Sender | OfficeIMO.Email.Store.EmailStoreContentSearchFields.Recipients | OfficeIMO.Email.Store.EmailStoreContentSearchFields.Bodies | OfficeIMO.Email.Store.EmailStoreContentSearchFields.AttachmentNames -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.AttachmentNames = 64 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.Bodies = OfficeIMO.Email.Store.EmailStoreContentSearchFields.TextBody | OfficeIMO.Email.Store.EmailStoreContentSearchFields.HtmlBody | OfficeIMO.Email.Store.EmailStoreContentSearchFields.RtfBody -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.HtmlBody = 16 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.None = 0 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.Recipients = 4 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.RtfBody = 32 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.Sender = 2 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.Subject = 1 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchFields.TextBody = 8 -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchProgress
-OfficeIMO.Email.Store.EmailStoreContentSearchProgress.ItemsScanned.get -> int
-OfficeIMO.Email.Store.EmailStoreContentSearchProgress.ItemsSkipped.get -> int
-OfficeIMO.Email.Store.EmailStoreContentSearchProgress.Matches.get -> int
-OfficeIMO.Email.Store.EmailStoreContentSearchReport
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.IsComplete.get -> bool
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.ItemsScanned.get -> int
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.ItemsSkipped.get -> int
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.NextCheckpoint.get -> OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint?
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.Results.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreContentSearchResult!>!
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.StoppedAtItemLimit.get -> bool
-OfficeIMO.Email.Store.EmailStoreContentSearchReport.StoppedAtResultLimit.get -> bool
-OfficeIMO.Email.Store.EmailStoreContentSearchResult
-OfficeIMO.Email.Store.EmailStoreContentSearchResult.MatchedFields.get -> OfficeIMO.Email.Store.EmailStoreContentSearchFields
-OfficeIMO.Email.Store.EmailStoreContentSearchResult.Reference.get -> OfficeIMO.Email.Store.EmailStoreItemReference!
-OfficeIMO.Email.Store.EmailStoreContentSearchResult.ResumeAfter.get -> OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint!
-OfficeIMO.Email.Store.EmailStoreContentSearchResult.Snippet.get -> string?
-OfficeIMO.Email.Store.EmailStoreContentSearchResult.Summary.get -> OfficeIMO.Email.Store.EmailStoreItemSummary!
-OfficeIMO.Email.Store.EmailStoreContinuationToken
-OfficeIMO.Email.Store.EmailStoreContinuationToken.Equals(OfficeIMO.Email.Store.EmailStoreContinuationToken? other) -> bool
-OfficeIMO.Email.Store.EmailStoreContinuationToken.SourceFingerprint.get -> string!
-OfficeIMO.Email.Store.EmailStoreContinuationToken.Value.get -> string!
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.EmailStoreEnumerationOptions() -> void
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.FolderId.set -> void
@@ -3146,8 +3085,6 @@ OfficeIMO.Email.Store.EmailStoreExportReport.NativeDiagnostics.get -> System.Col
 OfficeIMO.Email.Store.EmailStoreExportReport.SucceededCount.get -> int
 OfficeIMO.Email.Store.EmailStoreExportReport.WasTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStoreField
-OfficeIMO.Email.Store.EmailStoreField.Ascending(OfficeIMO.Email.Store.EmailStoreNullOrder nullOrder = OfficeIMO.Email.Store.EmailStoreNullOrder.Last) -> OfficeIMO.Email.Store.EmailStoreSort!
-OfficeIMO.Email.Store.EmailStoreField.Descending(OfficeIMO.Email.Store.EmailStoreNullOrder nullOrder = OfficeIMO.Email.Store.EmailStoreNullOrder.Last) -> OfficeIMO.Email.Store.EmailStoreSort!
 OfficeIMO.Email.Store.EmailStoreField.DisplayName.get -> string!
 OfficeIMO.Email.Store.EmailStoreField.Key.get -> string!
 OfficeIMO.Email.Store.EmailStoreField.ValueType.get -> System.Type!
@@ -3164,14 +3101,6 @@ OfficeIMO.Email.Store.EmailStoreField<T>.NotEqualTo(T value) -> OfficeIMO.Email.
 OfficeIMO.Email.Store.EmailStoreFields
 OfficeIMO.Email.Store.EmailStoreFilter
 OfficeIMO.Email.Store.EmailStoreFilter.EmailStoreFilter() -> void
-OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.All = 0 -> OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.And = 4 -> OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.Comparison = 1 -> OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.In = 3 -> OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.Not = 6 -> OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.Or = 5 -> OfficeIMO.Email.Store.EmailStoreFilterKind
-OfficeIMO.Email.Store.EmailStoreFilterKind.String = 2 -> OfficeIMO.Email.Store.EmailStoreFilterKind
 OfficeIMO.Email.Store.EmailStoreFolderCatalog
 OfficeIMO.Email.Store.EmailStoreFolderCatalog.All.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreFolderInfo!>!
 OfficeIMO.Email.Store.EmailStoreFolderCatalog.FindSpecialFolder(OfficeIMO.Email.Store.EmailStoreSpecialFolderKind kind) -> OfficeIMO.Email.Store.EmailStoreFolderInfo?
@@ -3493,9 +3422,6 @@ OfficeIMO.Email.Store.EmailStoreNativeDirectoryExportOptionsFluent
 OfficeIMO.Email.Store.EmailStoreNativeDirectoryFormat
 OfficeIMO.Email.Store.EmailStoreNativeDirectoryFormat.Emlx = 1 -> OfficeIMO.Email.Store.EmailStoreNativeDirectoryFormat
 OfficeIMO.Email.Store.EmailStoreNativeDirectoryFormat.Maildir = 0 -> OfficeIMO.Email.Store.EmailStoreNativeDirectoryFormat
-OfficeIMO.Email.Store.EmailStoreNullOrder
-OfficeIMO.Email.Store.EmailStoreNullOrder.First = 0 -> OfficeIMO.Email.Store.EmailStoreNullOrder
-OfficeIMO.Email.Store.EmailStoreNullOrder.Last = 1 -> OfficeIMO.Email.Store.EmailStoreNullOrder
 OfficeIMO.Email.Store.EmailStoreOutput
 OfficeIMO.Email.Store.EmailStoreOutput.Clone() -> OfficeIMO.Email.Store.EmailStoreOutput!
 OfficeIMO.Email.Store.EmailStoreOutput.ContinueOnError.get -> bool
@@ -3509,9 +3435,6 @@ OfficeIMO.Email.Store.EmailStoreOutputFluent
 OfficeIMO.Email.Store.EmailStorePartialResultPolicy
 OfficeIMO.Email.Store.EmailStorePartialResultPolicy.DiscardIncompleteState = 1 -> OfficeIMO.Email.Store.EmailStorePartialResultPolicy
 OfficeIMO.Email.Store.EmailStorePartialResultPolicy.RetainResumableState = 0 -> OfficeIMO.Email.Store.EmailStorePartialResultPolicy
-OfficeIMO.Email.Store.EmailStoreProjection
-OfficeIMO.Email.Store.EmailStoreProjection.EmailStoreProjection(params OfficeIMO.Email.Store.EmailStoreField![]! fields) -> void
-OfficeIMO.Email.Store.EmailStoreProjection.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreField!>!
 OfficeIMO.Email.Store.EmailStorePstCompactionOptions
 OfficeIMO.Email.Store.EmailStorePstCompactionOptions.ContinueOnItemError.get -> bool
 OfficeIMO.Email.Store.EmailStorePstCompactionOptions.ContinueOnItemError.set -> void
@@ -3772,7 +3695,7 @@ OfficeIMO.Email.Store.EmailStorePstMutationTransaction.MoveItem(OfficeIMO.Email.
 OfficeIMO.Email.Store.EmailStorePstMutationTransaction.PatchItem(OfficeIMO.Email.Store.EmailStoreItemId itemId, OfficeIMO.Email.Store.EmailStoreItemPatch! patch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Email.Store.EmailStorePstMutationTransaction.PatchItemAttachments(OfficeIMO.Email.Store.EmailStoreItemId itemId, OfficeIMO.Email.EmailAttachmentPatch! patch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Email.Store.EmailStorePstMutationTransaction.PatchItemProperties(OfficeIMO.Email.Store.EmailStoreItemId itemId, OfficeIMO.Email.MapiPropertyPatch! patch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Email.Store.EmailStorePstMutationTransaction.PatchItems(OfficeIMO.Email.Store.EmailStoreTableQuery! query, OfficeIMO.Email.Store.EmailStoreItemPatch! patch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstMutationSelectionReport!
+OfficeIMO.Email.Store.EmailStorePstMutationTransaction.PatchItems(OfficeIMO.Email.Store.EmailStoreQuery! query, OfficeIMO.Email.Store.EmailStoreItemPatch! patch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstMutationSelectionReport!
 OfficeIMO.Email.Store.EmailStorePstMutationTransaction.ReadItem(OfficeIMO.Email.Store.EmailStoreItemId itemId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreItem!
 OfficeIMO.Email.Store.EmailStorePstMutationTransaction.RenameFolder(OfficeIMO.Email.Store.EmailStoreFolderId folderId, string! name) -> void
 OfficeIMO.Email.Store.EmailStorePstMutationTransaction.ReplaceItem(OfficeIMO.Email.Store.EmailStoreItemId itemId, OfficeIMO.Email.EmailDocument! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
@@ -3821,7 +3744,7 @@ OfficeIMO.Email.Store.EmailStorePstSplitOptions.MaxVerificationIssues.get -> int
 OfficeIMO.Email.Store.EmailStorePstSplitOptions.MaxVerificationIssues.set -> void
 OfficeIMO.Email.Store.EmailStorePstSplitOptions.PerItemOverheadBytes.get -> long
 OfficeIMO.Email.Store.EmailStorePstSplitOptions.PerItemOverheadBytes.set -> void
-OfficeIMO.Email.Store.EmailStorePstSplitOptions.Query.get -> OfficeIMO.Email.Store.EmailStoreTableQuery?
+OfficeIMO.Email.Store.EmailStorePstSplitOptions.Query.get -> OfficeIMO.Email.Store.EmailStoreQuery?
 OfficeIMO.Email.Store.EmailStorePstSplitOptions.Query.set -> void
 OfficeIMO.Email.Store.EmailStorePstSplitOptions.UnknownItemEstimateBytes.get -> long
 OfficeIMO.Email.Store.EmailStorePstSplitOptions.UnknownItemEstimateBytes.set -> void
@@ -3846,7 +3769,6 @@ OfficeIMO.Email.Store.EmailStorePstSplitPlan.MatchedItems.get -> int
 OfficeIMO.Email.Store.EmailStorePstSplitPlan.Options.get -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
 OfficeIMO.Email.Store.EmailStorePstSplitPlan.OutputBasePath.get -> string!
 OfficeIMO.Email.Store.EmailStorePstSplitPlan.Parts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStorePstSplitPlanPart!>!
-OfficeIMO.Email.Store.EmailStorePstSplitPlan.QueryPlan.get -> OfficeIMO.Email.Store.EmailStoreQueryPlan!
 OfficeIMO.Email.Store.EmailStorePstSplitPlan.ScanLimitReached.get -> bool
 OfficeIMO.Email.Store.EmailStorePstSplitPlan.SelectedItems.get -> int
 OfficeIMO.Email.Store.EmailStorePstSplitPlan.UnknownSizeItems.get -> int
@@ -3925,25 +3847,50 @@ OfficeIMO.Email.Store.EmailStorePstWriterOptions.RetainCheckpointOnDispose.set -
 OfficeIMO.Email.Store.EmailStorePstWriterOptionsFluent
 OfficeIMO.Email.Store.EmailStoreQuery
 OfficeIMO.Email.Store.EmailStoreQuery.Before.get -> System.DateTimeOffset?
+OfficeIMO.Email.Store.EmailStoreQuery.Before.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.BodyTextProjector.get -> OfficeIMO.Email.Store.IEmailStoreBodyTextProjector?
+OfficeIMO.Email.Store.EmailStoreQuery.BodyTextProjector.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Clone() -> OfficeIMO.Email.Store.EmailStoreQuery!
+OfficeIMO.Email.Store.EmailStoreQuery.ContinueFrom.get -> OfficeIMO.Email.Store.EmailStoreSearchCheckpoint?
+OfficeIMO.Email.Store.EmailStoreQuery.ContinueFrom.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.ContinueOnError.get -> bool
+OfficeIMO.Email.Store.EmailStoreQuery.ContinueOnError.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.EmailStoreQuery() -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Filter.get -> OfficeIMO.Email.Store.EmailStoreFilter?
+OfficeIMO.Email.Store.EmailStoreQuery.Filter.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.HasAttachments.get -> bool?
-OfficeIMO.Email.Store.EmailStoreQuery.IncludeAssociatedItems.get -> bool
-OfficeIMO.Email.Store.EmailStoreQuery.IncludeDescendants.get -> bool
-OfficeIMO.Email.Store.EmailStoreQuery.IncludeOrphanedItems.get -> bool
+OfficeIMO.Email.Store.EmailStoreQuery.HasAttachments.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.IsRead.get -> bool?
+OfficeIMO.Email.Store.EmailStoreQuery.IsRead.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.ItemKind.get -> OfficeIMO.Email.OutlookItemKind?
+OfficeIMO.Email.Store.EmailStoreQuery.ItemKind.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.MatchMode.get -> OfficeIMO.Email.EmailSearchMatchMode
+OfficeIMO.Email.Store.EmailStoreQuery.MatchMode.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.MaxDecodedPropertyBytesPerItem.get -> long
+OfficeIMO.Email.Store.EmailStoreQuery.MaxDecodedPropertyBytesPerItem.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.MaxItemsScanned.get -> int
+OfficeIMO.Email.Store.EmailStoreQuery.MaxItemsScanned.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.MaxResults.get -> int
+OfficeIMO.Email.Store.EmailStoreQuery.MaxResults.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.MaxSearchableCharactersPerItem.get -> int
+OfficeIMO.Email.Store.EmailStoreQuery.MaxSearchableCharactersPerItem.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Resumable.get -> bool
+OfficeIMO.Email.Store.EmailStoreQuery.Resumable.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Scope.get -> OfficeIMO.Email.Store.EmailStoreScope!
+OfficeIMO.Email.Store.EmailStoreQuery.Scope.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.SenderContains.get -> string?
+OfficeIMO.Email.Store.EmailStoreQuery.SenderContains.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.Since.get -> System.DateTimeOffset?
+OfficeIMO.Email.Store.EmailStoreQuery.Since.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.SnippetCharacters.get -> int
+OfficeIMO.Email.Store.EmailStoreQuery.SnippetCharacters.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Sort.get -> System.Collections.Generic.IList<OfficeIMO.Email.Store.EmailStoreSort!>!
 OfficeIMO.Email.Store.EmailStoreQuery.SubjectContains.get -> string?
-OfficeIMO.Email.Store.EmailStoreQueryPlan
-OfficeIMO.Email.Store.EmailStoreQueryPlan.EffectiveSorts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreSort!>!
-OfficeIMO.Email.Store.EmailStoreQueryPlan.Filter.get -> OfficeIMO.Email.Store.EmailStoreFilter!
-OfficeIMO.Email.Store.EmailStoreQueryPlan.MaterializesMatchesForSort.get -> bool
-OfficeIMO.Email.Store.EmailStoreQueryPlan.MaxItemsScanned.get -> int
-OfficeIMO.Email.Store.EmailStoreQueryPlan.PageSize.get -> int
-OfficeIMO.Email.Store.EmailStoreQueryPlan.Projection.get -> OfficeIMO.Email.Store.EmailStoreProjection!
-OfficeIMO.Email.Store.EmailStoreQueryPlan.ReadsItemPayloads.get -> bool
+OfficeIMO.Email.Store.EmailStoreQuery.SubjectContains.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Terms.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Email.Store.EmailStoreQuery.TextFields.get -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreQuery.TextFields.set -> void
+OfficeIMO.Email.Store.EmailStoreQueryFluent
 OfficeIMO.Email.Store.EmailStoreReaderOptions
 OfficeIMO.Email.Store.EmailStoreReaderOptions.Clone() -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 OfficeIMO.Email.Store.EmailStoreReaderOptions.EmailStoreReaderOptions() -> void
@@ -4145,6 +4092,11 @@ OfficeIMO.Email.Store.EmailStoreSalvageStatus
 OfficeIMO.Email.Store.EmailStoreSalvageStatus.NotRecovered = 2 -> OfficeIMO.Email.Store.EmailStoreSalvageStatus
 OfficeIMO.Email.Store.EmailStoreSalvageStatus.Partial = 1 -> OfficeIMO.Email.Store.EmailStoreSalvageStatus
 OfficeIMO.Email.Store.EmailStoreSalvageStatus.Recovered = 0 -> OfficeIMO.Email.Store.EmailStoreSalvageStatus
+OfficeIMO.Email.Store.EmailStoreSearchCheckpoint
+OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.Equals(OfficeIMO.Email.Store.EmailStoreSearchCheckpoint? other) -> bool
+OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.ItemOffset.get -> long
+OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.SourceFingerprint.get -> string!
+OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.Value.get -> string!
 OfficeIMO.Email.Store.EmailStoreSearchFolderContainer
 OfficeIMO.Email.Store.EmailStoreSearchFolderContainer.ExtendedFolderFlags.get -> byte[]?
 OfficeIMO.Email.Store.EmailStoreSearchFolderContainer.Folder.get -> OfficeIMO.Email.Store.EmailStoreFolderInfo!
@@ -4175,13 +4127,20 @@ OfficeIMO.Email.Store.EmailStoreSearchFolderDefinition.SynchronizationTag.get ->
 OfficeIMO.Email.Store.EmailStoreSearchFolderDefinition.TemplateId.get -> int?
 OfficeIMO.Email.Store.EmailStoreSearchFolderDefinition.UsesNumericalSearch.get -> bool
 OfficeIMO.Email.Store.EmailStoreSearchReport
+OfficeIMO.Email.Store.EmailStoreSearchReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStoreSearchReport.IsComplete.get -> bool
 OfficeIMO.Email.Store.EmailStoreSearchReport.ItemsScanned.get -> int
+OfficeIMO.Email.Store.EmailStoreSearchReport.ItemsSkipped.get -> int
+OfficeIMO.Email.Store.EmailStoreSearchReport.NextCheckpoint.get -> OfficeIMO.Email.Store.EmailStoreSearchCheckpoint?
 OfficeIMO.Email.Store.EmailStoreSearchReport.Results.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreSearchResult!>!
 OfficeIMO.Email.Store.EmailStoreSearchReport.StoppedAtItemLimit.get -> bool
 OfficeIMO.Email.Store.EmailStoreSearchReport.StoppedAtResultLimit.get -> bool
+OfficeIMO.Email.Store.EmailStoreSearchReport.TotalMatches.get -> int?
 OfficeIMO.Email.Store.EmailStoreSearchResult
+OfficeIMO.Email.Store.EmailStoreSearchResult.MatchedFields.get -> OfficeIMO.Email.Store.EmailStoreTextFields
 OfficeIMO.Email.Store.EmailStoreSearchResult.Reference.get -> OfficeIMO.Email.Store.EmailStoreItemReference!
+OfficeIMO.Email.Store.EmailStoreSearchResult.ResumeAfter.get -> OfficeIMO.Email.Store.EmailStoreSearchCheckpoint?
+OfficeIMO.Email.Store.EmailStoreSearchResult.Snippet.get -> string?
 OfficeIMO.Email.Store.EmailStoreSearchResult.Summary.get -> OfficeIMO.Email.Store.EmailStoreItemSummary!
 OfficeIMO.Email.Store.EmailStoreSelection
 OfficeIMO.Email.Store.EmailStoreSelection.Clone() -> OfficeIMO.Email.Store.EmailStoreSelection!
@@ -4197,13 +4156,10 @@ OfficeIMO.Email.Store.EmailStoreSelection.MaxItems.get -> int
 OfficeIMO.Email.Store.EmailStoreSelection.MaxItems.set -> void
 OfficeIMO.Email.Store.EmailStoreSelectionFluent
 OfficeIMO.Email.Store.EmailStoreSort
-OfficeIMO.Email.Store.EmailStoreSort.Direction.get -> OfficeIMO.Email.Store.EmailStoreSortDirection
-OfficeIMO.Email.Store.EmailStoreSort.EmailStoreSort(OfficeIMO.Email.Store.EmailStoreField! field, OfficeIMO.Email.Store.EmailStoreSortDirection direction = OfficeIMO.Email.Store.EmailStoreSortDirection.Ascending, OfficeIMO.Email.Store.EmailStoreNullOrder nullOrder = OfficeIMO.Email.Store.EmailStoreNullOrder.Last) -> void
+OfficeIMO.Email.Store.EmailStoreSort.Descending.get -> bool
+OfficeIMO.Email.Store.EmailStoreSort.EmailStoreSort(OfficeIMO.Email.Store.EmailStoreField! field, bool descending = false, bool nullsFirst = false) -> void
 OfficeIMO.Email.Store.EmailStoreSort.Field.get -> OfficeIMO.Email.Store.EmailStoreField!
-OfficeIMO.Email.Store.EmailStoreSort.NullOrder.get -> OfficeIMO.Email.Store.EmailStoreNullOrder
-OfficeIMO.Email.Store.EmailStoreSortDirection
-OfficeIMO.Email.Store.EmailStoreSortDirection.Ascending = 0 -> OfficeIMO.Email.Store.EmailStoreSortDirection
-OfficeIMO.Email.Store.EmailStoreSortDirection.Descending = 1 -> OfficeIMO.Email.Store.EmailStoreSortDirection
+OfficeIMO.Email.Store.EmailStoreSort.NullsFirst.get -> bool
 OfficeIMO.Email.Store.EmailStoreSourceIdentity
 OfficeIMO.Email.Store.EmailStoreSourceIdentity.CatalogFingerprint.get -> string!
 OfficeIMO.Email.Store.EmailStoreSourceIdentity.DurableFingerprint.get -> string!
@@ -4239,41 +4195,6 @@ OfficeIMO.Email.Store.EmailStoreStringField
 OfficeIMO.Email.Store.EmailStoreStringField.Contains(string! value) -> OfficeIMO.Email.Store.EmailStoreFilter!
 OfficeIMO.Email.Store.EmailStoreStringField.EndsWith(string! value) -> OfficeIMO.Email.Store.EmailStoreFilter!
 OfficeIMO.Email.Store.EmailStoreStringField.StartsWith(string! value) -> OfficeIMO.Email.Store.EmailStoreFilter!
-OfficeIMO.Email.Store.EmailStoreStringOperator
-OfficeIMO.Email.Store.EmailStoreStringOperator.Contains = 0 -> OfficeIMO.Email.Store.EmailStoreStringOperator
-OfficeIMO.Email.Store.EmailStoreStringOperator.EndsWith = 2 -> OfficeIMO.Email.Store.EmailStoreStringOperator
-OfficeIMO.Email.Store.EmailStoreStringOperator.StartsWith = 1 -> OfficeIMO.Email.Store.EmailStoreStringOperator
-OfficeIMO.Email.Store.EmailStoreTablePage
-OfficeIMO.Email.Store.EmailStoreTablePage.ItemsScanned.get -> int
-OfficeIMO.Email.Store.EmailStoreTablePage.MatchesInScan.get -> int
-OfficeIMO.Email.Store.EmailStoreTablePage.NextToken.get -> OfficeIMO.Email.Store.EmailStoreContinuationToken?
-OfficeIMO.Email.Store.EmailStoreTablePage.Plan.get -> OfficeIMO.Email.Store.EmailStoreQueryPlan!
-OfficeIMO.Email.Store.EmailStoreTablePage.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreTableRow!>!
-OfficeIMO.Email.Store.EmailStoreTablePage.ScanLimitReached.get -> bool
-OfficeIMO.Email.Store.EmailStoreTableQuery
-OfficeIMO.Email.Store.EmailStoreTableQuery.ContinuationToken.get -> OfficeIMO.Email.Store.EmailStoreContinuationToken?
-OfficeIMO.Email.Store.EmailStoreTableQuery.ContinueFrom(OfficeIMO.Email.Store.EmailStoreContinuationToken? token) -> OfficeIMO.Email.Store.EmailStoreTableQuery!
-OfficeIMO.Email.Store.EmailStoreTableQuery.EmailStoreTableQuery(OfficeIMO.Email.Store.EmailStoreFolderId? folderId = null, bool includeDescendants = false, bool includeAssociatedItems = false, bool includeOrphanedItems = false, OfficeIMO.Email.Store.EmailStoreFilter? filter = null, System.Collections.Generic.IEnumerable<OfficeIMO.Email.Store.EmailStoreSort!>? sorts = null, OfficeIMO.Email.Store.EmailStoreProjection? projection = null, OfficeIMO.Email.Store.EmailStoreContinuationToken? continuationToken = null, int maxItemsScanned = 1000000, int pageSize = 100) -> void
-OfficeIMO.Email.Store.EmailStoreTableQuery.Explain() -> OfficeIMO.Email.Store.EmailStoreQueryPlan!
-OfficeIMO.Email.Store.EmailStoreTableQuery.Filter.get -> OfficeIMO.Email.Store.EmailStoreFilter!
-OfficeIMO.Email.Store.EmailStoreTableQuery.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
-OfficeIMO.Email.Store.EmailStoreTableQuery.IncludeAssociatedItems.get -> bool
-OfficeIMO.Email.Store.EmailStoreTableQuery.IncludeDescendants.get -> bool
-OfficeIMO.Email.Store.EmailStoreTableQuery.IncludeOrphanedItems.get -> bool
-OfficeIMO.Email.Store.EmailStoreTableQuery.MaxItemsScanned.get -> int
-OfficeIMO.Email.Store.EmailStoreTableQuery.OrderBy(params OfficeIMO.Email.Store.EmailStoreSort![]! sorts) -> OfficeIMO.Email.Store.EmailStoreTableQuery!
-OfficeIMO.Email.Store.EmailStoreTableQuery.PageSize.get -> int
-OfficeIMO.Email.Store.EmailStoreTableQuery.Projection.get -> OfficeIMO.Email.Store.EmailStoreProjection!
-OfficeIMO.Email.Store.EmailStoreTableQuery.Select(params OfficeIMO.Email.Store.EmailStoreField![]! fields) -> OfficeIMO.Email.Store.EmailStoreTableQuery!
-OfficeIMO.Email.Store.EmailStoreTableQuery.Sorts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreSort!>!
-OfficeIMO.Email.Store.EmailStoreTableQuery.Where(OfficeIMO.Email.Store.EmailStoreFilter! filter) -> OfficeIMO.Email.Store.EmailStoreTableQuery!
-OfficeIMO.Email.Store.EmailStoreTableRow
-OfficeIMO.Email.Store.EmailStoreTableRow.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreField!>!
-OfficeIMO.Email.Store.EmailStoreTableRow.Get<T>(OfficeIMO.Email.Store.EmailStoreField<T>! field) -> T
-OfficeIMO.Email.Store.EmailStoreTableRow.Reference.get -> OfficeIMO.Email.Store.EmailStoreItemReference!
-OfficeIMO.Email.Store.EmailStoreTableRow.Summary.get -> OfficeIMO.Email.Store.EmailStoreItemSummary!
-OfficeIMO.Email.Store.EmailStoreTableRow.Values.get -> System.Collections.Generic.IReadOnlyList<object?>!
-OfficeIMO.Email.Store.EmailStoreTableRow.this[OfficeIMO.Email.Store.EmailStoreField! field].get -> object?
 OfficeIMO.Email.Store.EmailStoreValidationMode
 OfficeIMO.Email.Store.EmailStoreValidationMode.FullItems = 2 -> OfficeIMO.Email.Store.EmailStoreValidationMode
 OfficeIMO.Email.Store.EmailStoreValidationMode.Shallow = 0 -> OfficeIMO.Email.Store.EmailStoreValidationMode
@@ -4334,7 +4255,7 @@ OfficeIMO.Email.Store.EmailStoreViewDefinition.Strings.get -> byte[]?
 OfficeIMO.Email.Store.EmailStoreViewDefinition.ViewFolder.get -> byte[]?
 OfficeIMO.Email.Store.IEmailStoreBodyTextProjector
 OfficeIMO.Email.Store.IEmailStoreBodyTextProjector.Identity.get -> string!
-OfficeIMO.Email.Store.IEmailStoreBodyTextProjector.Project(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.Store.EmailStoreContentSearchFields bodyField, int maxCharacters, System.Threading.CancellationToken cancellationToken) -> string!
+OfficeIMO.Email.Store.IEmailStoreBodyTextProjector.Project(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.Store.EmailStoreTextFields bodyField, int maxCharacters, System.Threading.CancellationToken cancellationToken) -> string!
 OfficeIMO.Email.Store.ThunderbirdMessageFlags
 OfficeIMO.Email.Store.ThunderbirdMessageFlags.Elided = 32 -> OfficeIMO.Email.Store.ThunderbirdMessageFlags
 OfficeIMO.Email.Store.ThunderbirdMessageFlags.Expunged = 8 -> OfficeIMO.Email.Store.ThunderbirdMessageFlags
@@ -4446,7 +4367,6 @@ OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V2_1 = 21 -> OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V3_0 = 30 -> OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V4_0 = 40 -> OfficeIMO.Email.VCardVersion
-abstract OfficeIMO.Email.Store.EmailStoreFilter.Kind.get -> OfficeIMO.Email.Store.EmailStoreFilterKind
 const OfficeIMO.Email.EmailDiagnosticCodes.BccRecipientsOmitted = "EMAIL_BCC_RECIPIENTS_OMITTED" -> string!
 const OfficeIMO.Email.EmailDiagnosticCodes.MergeMalformedField = "EMAIL_MERGE_MALFORMED_FIELD" -> string!
 const OfficeIMO.Email.EmailDiagnosticCodes.MergeMismatchedSectionEnd = "EMAIL_MERGE_MISMATCHED_SECTION_END" -> string!
@@ -4490,10 +4410,6 @@ override OfficeIMO.Email.MapiPropertyKey<T>.ValueType.get -> System.Type!
 override OfficeIMO.Email.OutlookRecurrenceIcsConversionReport.HasLoss.get -> bool
 override OfficeIMO.Email.OutlookTimeZoneTransition.Equals(object? obj) -> bool
 override OfficeIMO.Email.OutlookTimeZoneTransition.GetHashCode() -> int
-override OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint.ToString() -> string!
-override OfficeIMO.Email.Store.EmailStoreContinuationToken.Equals(object? obj) -> bool
-override OfficeIMO.Email.Store.EmailStoreContinuationToken.GetHashCode() -> int
-override OfficeIMO.Email.Store.EmailStoreContinuationToken.ToString() -> string!
 override OfficeIMO.Email.Store.EmailStoreExportReport.HasLoss.get -> bool
 override OfficeIMO.Email.Store.EmailStoreField.ToString() -> string!
 override OfficeIMO.Email.Store.EmailStoreFolderId.Equals(object? obj) -> bool
@@ -4513,6 +4429,9 @@ override OfficeIMO.Email.Store.EmailStorePstSplitReport.HasLoss.get -> bool
 override OfficeIMO.Email.Store.EmailStorePstWriteReport.HasLoss.get -> bool
 override OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.HasLoss.get -> bool
 override OfficeIMO.Email.Store.EmailStoreSalvageReport.HasLoss.get -> bool
+override OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.Equals(object? obj) -> bool
+override OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.GetHashCode() -> int
+override OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.ToString() -> string!
 static OfficeIMO.Email.AddressBook.OfflineAddressBook.Discover(string! path, OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBookDiscoveryReport!
 static OfficeIMO.Email.AddressBook.OfflineAddressBook.InspectFile(System.IO.Stream! stream, string! sourceName, OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBookFileInfo!
 static OfficeIMO.Email.AddressBook.OfflineAddressBook.Open(System.IO.Stream! stream, OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.AddressBook.OfflineAddressBook!
@@ -4545,6 +4464,18 @@ static OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptionsFluent.SourceN
 static OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptionsFluent.String8CodePage(this OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions! offlineAddressBookReaderOptions, int value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions!
 static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint.Parse(string! value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint!
 static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint.TryParse(string? value, out OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint? checkpoint) -> bool
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.AddressListId(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, string? value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.ContinueFrom(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint? value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.ContinueOnError(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, bool value = true) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.Fields(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, OfficeIMO.Email.AddressBook.OfflineAddressBookSearchFields value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.MatchMode(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, OfficeIMO.Email.EmailSearchMatchMode value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.MaxEntriesScanned(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, int value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.MaxResults(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, int value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.MaxSearchableCharactersPerEntry(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, int value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.ObjectType(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, OfficeIMO.Email.AddressBook.OfflineAddressBookObjectType? value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.SnippetCharacters(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, int value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.Term(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, string! item) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
+static OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQueryFluent.Terms(this OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery! offlineAddressBookSearchQuery, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery!
 static OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptionsFluent.AddressListId(this OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions! offlineAddressBookValidationOptions, string? value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions!
 static OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptionsFluent.ContinueOnEntryError(this OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions! offlineAddressBookValidationOptions, bool value = true) -> OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions!
 static OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptionsFluent.MaxChecksumBytesPerFile(this OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions! offlineAddressBookValidationOptions, long value) -> OfficeIMO.Email.AddressBook.OfflineAddressBookValidationOptions!
@@ -5290,10 +5221,6 @@ static OfficeIMO.Email.Store.EmailStoreCategoryList.Create() -> OfficeIMO.Email.
 static OfficeIMO.Email.Store.EmailStoreCategoryList.Parse(OfficeIMO.Email.EmailDocument! document, int maxXmlBytes = 4194304) -> OfficeIMO.Email.Store.EmailStoreCategoryList!
 static OfficeIMO.Email.Store.EmailStoreConfigurationDictionary.Create(string! producerVersion = "OfficeIMO.1") -> OfficeIMO.Email.Store.EmailStoreConfigurationDictionary!
 static OfficeIMO.Email.Store.EmailStoreConfigurationDictionary.Parse(byte[]! bytes, int maxXmlBytes = 4194304) -> OfficeIMO.Email.Store.EmailStoreConfigurationDictionary!
-static OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint.Parse(string! value) -> OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint!
-static OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint.TryParse(string? value, out OfficeIMO.Email.Store.EmailStoreContentSearchCheckpoint? checkpoint) -> bool
-static OfficeIMO.Email.Store.EmailStoreContinuationToken.Parse(string! value) -> OfficeIMO.Email.Store.EmailStoreContinuationToken!
-static OfficeIMO.Email.Store.EmailStoreContinuationToken.TryParse(string? value, out OfficeIMO.Email.Store.EmailStoreContinuationToken? token) -> bool
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptions.ForAssociated(OfficeIMO.Email.Store.EmailStoreFolderId? folderId = null, bool includeDescendants = false, int maxItems = 2147483647) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptions.ForFolder(OfficeIMO.Email.Store.EmailStoreFolderId folderId, bool includeDescendants = false, bool includeAssociatedItems = false, int maxItems = 2147483647) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.IncludeAssociatedItems(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
@@ -5397,7 +5324,6 @@ static OfficeIMO.Email.Store.EmailStoreNativeDirectoryExportOptionsFluent.Select
 static OfficeIMO.Email.Store.EmailStoreOutputFluent.ContinueOnError(this OfficeIMO.Email.Store.EmailStoreOutput! emailStoreOutput, bool value = true) -> OfficeIMO.Email.Store.EmailStoreOutput!
 static OfficeIMO.Email.Store.EmailStoreOutputFluent.PreserveFolderHierarchy(this OfficeIMO.Email.Store.EmailStoreOutput! emailStoreOutput, bool value = true) -> OfficeIMO.Email.Store.EmailStoreOutput!
 static OfficeIMO.Email.Store.EmailStoreOutputFluent.WriteManifest(this OfficeIMO.Email.Store.EmailStoreOutput! emailStoreOutput, bool value = true) -> OfficeIMO.Email.Store.EmailStoreOutput!
-static OfficeIMO.Email.Store.EmailStoreProjection.Default.get -> OfficeIMO.Email.Store.EmailStoreProjection!
 static OfficeIMO.Email.Store.EmailStorePstCompactionOptionsFluent.ContinueOnItemError(this OfficeIMO.Email.Store.EmailStorePstCompactionOptions! emailStorePstCompactionOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStorePstCompactionOptions!
 static OfficeIMO.Email.Store.EmailStorePstCompactionOptionsFluent.DisplayName(this OfficeIMO.Email.Store.EmailStorePstCompactionOptions! emailStorePstCompactionOptions, string? value) -> OfficeIMO.Email.Store.EmailStorePstCompactionOptions!
 static OfficeIMO.Email.Store.EmailStorePstCompactionOptionsFluent.FileConflict(this OfficeIMO.Email.Store.EmailStorePstCompactionOptions! emailStorePstCompactionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Email.Store.EmailStorePstCompactionOptions!
@@ -5474,7 +5400,8 @@ static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.MaxNestedMessageDep
 static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.MaxParts(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, int value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
 static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.MaxVerificationIssues(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, int value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
 static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.PerItemOverheadBytes(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, long value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
-static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.Query(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, OfficeIMO.Email.Store.EmailStoreTableQuery? value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
+static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.Query(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, OfficeIMO.Email.Store.EmailStoreQuery? value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
+static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.Query(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, System.Action<OfficeIMO.Email.Store.EmailStoreQuery!>! configure) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
 static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.UnknownItemEstimateBytes(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, long value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
 static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.VerificationOptions(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, OfficeIMO.Email.EmailSemanticComparisonOptions? value) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
 static OfficeIMO.Email.Store.EmailStorePstSplitOptionsFluent.VerificationOptions(this OfficeIMO.Email.Store.EmailStorePstSplitOptions! emailStorePstSplitOptions, System.Action<OfficeIMO.Email.EmailSemanticComparisonOptions!>! configure) -> OfficeIMO.Email.Store.EmailStorePstSplitOptions!
@@ -6006,11 +5933,6 @@ static readonly OfficeIMO.Email.MapiPropertySets.Reactions -> System.Guid
 static readonly OfficeIMO.Email.MapiPropertySets.Sharing -> System.Guid
 static readonly OfficeIMO.Email.MapiPropertySets.Task -> System.Guid
 virtual OfficeIMO.Email.MapiPropertyKey.ValueType.get -> System.Type!
-virtual OfficeIMO.Email.Store.EmailStoreFilter.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreFilter!>!
-virtual OfficeIMO.Email.Store.EmailStoreFilter.ComparisonOperator.get -> OfficeIMO.Email.Store.EmailStoreComparisonOperator?
-virtual OfficeIMO.Email.Store.EmailStoreFilter.Field.get -> OfficeIMO.Email.Store.EmailStoreField?
-virtual OfficeIMO.Email.Store.EmailStoreFilter.Operands.get -> System.Collections.Generic.IReadOnlyList<object?>!
-virtual OfficeIMO.Email.Store.EmailStoreFilter.StringOperator.get -> OfficeIMO.Email.Store.EmailStoreStringOperator?
 OfficeIMO.Email.EmailCreateOptions
 OfficeIMO.Email.EmailCreateOptions.EmailCreateOptions() -> void
 OfficeIMO.Email.EmailMailboxCreateOptions
@@ -6027,10 +5949,33 @@ static OfficeIMO.Email.EmailMailbox.WriteMessages(System.Collections.Generic.IEn
 static OfficeIMO.Email.EmailMailbox.WriteMessages(System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailMailboxEntry!>! messages, string! path, OfficeIMO.Email.EmailMailboxSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailSaveReport!
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
 OfficeIMO.Email.Store.EmailStoreFolderInfo.MapiProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.MapiProperty!>!
-OfficeIMO.Email.Store.EmailStoreQuery.EmailStoreQuery(OfficeIMO.Email.Store.EmailStoreFolderId? folderId = null, bool includeDescendants = false, bool includeAssociatedItems = false, bool includeOrphanedItems = false, OfficeIMO.Email.OutlookItemKind? itemKind = null, string? subjectContains = null, string? senderContains = null, System.DateTimeOffset? since = null, System.DateTimeOffset? before = null, bool? hasAttachments = null, bool? isRead = null, int maxItemsScanned = 1000000, int maxResults = 1000) -> void
-OfficeIMO.Email.Store.EmailStoreQuery.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreScope
+OfficeIMO.Email.Store.EmailStoreScope.Clone() -> OfficeIMO.Email.Store.EmailStoreScope!
+OfficeIMO.Email.Store.EmailStoreScope.EmailStoreScope() -> void
+OfficeIMO.Email.Store.EmailStoreScope.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreScope.FolderId.set -> void
+OfficeIMO.Email.Store.EmailStoreScope.IncludeAssociatedItems.get -> bool
+OfficeIMO.Email.Store.EmailStoreScope.IncludeAssociatedItems.set -> void
+OfficeIMO.Email.Store.EmailStoreScope.IncludeDescendants.get -> bool
+OfficeIMO.Email.Store.EmailStoreScope.IncludeDescendants.set -> void
+OfficeIMO.Email.Store.EmailStoreScope.IncludeOrphanedItems.get -> bool
+OfficeIMO.Email.Store.EmailStoreScope.IncludeOrphanedItems.set -> void
+OfficeIMO.Email.Store.EmailStoreScope.IncludeRegularItems.get -> bool
+OfficeIMO.Email.Store.EmailStoreScope.IncludeRegularItems.set -> void
+OfficeIMO.Email.Store.EmailStoreScopeFluent
 OfficeIMO.Email.Store.EmailStoreSelection.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.All = OfficeIMO.Email.Store.EmailStoreTextFields.Subject | OfficeIMO.Email.Store.EmailStoreTextFields.Sender | OfficeIMO.Email.Store.EmailStoreTextFields.Recipients | OfficeIMO.Email.Store.EmailStoreTextFields.Bodies | OfficeIMO.Email.Store.EmailStoreTextFields.AttachmentNames -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.AttachmentNames = 64 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.Bodies = OfficeIMO.Email.Store.EmailStoreTextFields.TextBody | OfficeIMO.Email.Store.EmailStoreTextFields.HtmlBody | OfficeIMO.Email.Store.EmailStoreTextFields.RtfBody -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.HtmlBody = 16 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.None = 0 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.Recipients = 4 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.RtfBody = 32 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.Sender = 2 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.Subject = 1 -> OfficeIMO.Email.Store.EmailStoreTextFields
+OfficeIMO.Email.Store.EmailStoreTextFields.TextBody = 8 -> OfficeIMO.Email.Store.EmailStoreTextFields
 OfficeIMO.Email.Store.EmailStoreValidationOptions.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
 static OfficeIMO.Email.Store.EmailStore.DetectFormat(System.IO.Stream! stream, string? sourceName = null) -> OfficeIMO.Email.Store.EmailStoreFormat
 static OfficeIMO.Email.Store.EmailStore.DetectFormat(string! path) -> OfficeIMO.Email.Store.EmailStoreFormat
@@ -6045,7 +5990,39 @@ static OfficeIMO.Email.Store.EmailStore.Salvage(System.IO.Stream! stream, string
 static OfficeIMO.Email.Store.EmailStore.Salvage(string! path, string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreSalvageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSalvageReport!
 static OfficeIMO.Email.Store.EmailStore.VerifyThunderbirdMigration(string! destinationDirectory, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Before(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, System.DateTimeOffset? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.BodyTextProjector(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.Store.IEmailStoreBodyTextProjector? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.ContinueFrom(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.Store.EmailStoreSearchCheckpoint? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.ContinueOnError(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, bool value = true) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Filter(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.Store.EmailStoreFilter? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.HasAttachments(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, bool? value = true) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.ItemKind(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.OutlookItemKind? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.MatchMode(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.EmailSearchMatchMode value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.MaxDecodedPropertyBytesPerItem(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, long value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.MaxItemsScanned(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, int value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.MaxResults(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, int value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.MaxSearchableCharactersPerItem(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, int value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Read(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, bool? value = true) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Resumable(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, bool value = true) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Scope(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.Store.EmailStoreScope! value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Scope(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, System.Action<OfficeIMO.Email.Store.EmailStoreScope!>! configure) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.SenderContains(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, string? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Since(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, System.DateTimeOffset? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.SnippetCharacters(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, int value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Sort(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.Store.EmailStoreSort! item) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Sort(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, System.Collections.Generic.IEnumerable<OfficeIMO.Email.Store.EmailStoreSort!>! items) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.SubjectContains(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, string? value) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Term(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, string! item) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.Terms(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Email.Store.EmailStoreQuery!
+static OfficeIMO.Email.Store.EmailStoreQueryFluent.TextFields(this OfficeIMO.Email.Store.EmailStoreQuery! emailStoreQuery, OfficeIMO.Email.Store.EmailStoreTextFields value) -> OfficeIMO.Email.Store.EmailStoreQuery!
 static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
+static OfficeIMO.Email.Store.EmailStoreScopeFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreScope! emailStoreScope, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreScope!
+static OfficeIMO.Email.Store.EmailStoreScopeFluent.IncludeAssociatedItems(this OfficeIMO.Email.Store.EmailStoreScope! emailStoreScope, bool value = true) -> OfficeIMO.Email.Store.EmailStoreScope!
+static OfficeIMO.Email.Store.EmailStoreScopeFluent.IncludeDescendants(this OfficeIMO.Email.Store.EmailStoreScope! emailStoreScope, bool value = true) -> OfficeIMO.Email.Store.EmailStoreScope!
+static OfficeIMO.Email.Store.EmailStoreScopeFluent.IncludeOrphanedItems(this OfficeIMO.Email.Store.EmailStoreScope! emailStoreScope, bool value = true) -> OfficeIMO.Email.Store.EmailStoreScope!
+static OfficeIMO.Email.Store.EmailStoreScopeFluent.IncludeRegularItems(this OfficeIMO.Email.Store.EmailStoreScope! emailStoreScope, bool value = true) -> OfficeIMO.Email.Store.EmailStoreScope!
+static OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.Parse(string! value) -> OfficeIMO.Email.Store.EmailStoreSearchCheckpoint!
+static OfficeIMO.Email.Store.EmailStoreSearchCheckpoint.TryParse(string? value, out OfficeIMO.Email.Store.EmailStoreSearchCheckpoint? checkpoint) -> bool
 static OfficeIMO.Email.Store.EmailStoreSelectionFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreSelection!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
 OfficeIMO.Email.OutlookAppointment.Organizer.get -> OfficeIMO.Email.EmailAddress?

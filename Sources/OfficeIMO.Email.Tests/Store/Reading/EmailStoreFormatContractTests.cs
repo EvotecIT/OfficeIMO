@@ -64,7 +64,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
             var folder = new EmailStoreFolderId(id);
             var item = new EmailStoreItemReference(id, known.FolderId.Value, isAssociated: false, isOrphaned: false);
             Assert.Throws<KeyNotFoundException>(() => session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder)).Any());
-            Assert.Throws<KeyNotFoundException>(() => session.SearchPage(new EmailStoreTableQuery(folderId: folder)));
+            Assert.Throws<KeyNotFoundException>(() => session.Search(new EmailStoreQuery { Scope = { FolderId = folder } }));
             Assert.Throws<KeyNotFoundException>(() => session.ReadSummary(item));
             Assert.Throws<KeyNotFoundException>(() => session.ReadItem(item));
         }

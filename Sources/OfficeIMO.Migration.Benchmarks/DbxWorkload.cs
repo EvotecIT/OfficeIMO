@@ -16,7 +16,7 @@ internal sealed class DbxWorkload : MigrationWorkload {
     private MemoryStream? _source;
     private EmailStore? _session;
     private List<EmailStoreItem>? _read;
-    private EmailStoreContentSearchReport? _search;
+    private EmailStoreSearchReport? _search;
     private List<byte[]>? _messages;
 
     public DbxWorkload(int units) : this(CreateInput(units), units) { }
@@ -35,9 +35,10 @@ internal sealed class DbxWorkload : MigrationWorkload {
         _source = new MemoryStream(Input, writable: false);
         _session = EmailStore.Open(_source, new EmailStoreReaderOptions { SourceName = "Migration.dbx" });
         if (operation == "SearchContent") {
-            _search = _session.SearchContent(new EmailStoreContentQuery(new[] { SearchNeedle },
-                fields: EmailStoreContentSearchFields.TextBody,
-                maxItemsScanned: Units, maxResults: Units + 1, continueOnItemError: false));
+            _search = _session.Search(new EmailStoreQuery {
+                Terms = { SearchNeedle }, TextFields = EmailStoreTextFields.TextBody,
+                MaxItemsScanned = Units, MaxResults = Units + 1, ContinueOnError = false
+            });
             return;
         }
 
@@ -65,10 +66,10 @@ internal sealed class DbxWorkload : MigrationWorkload {
                 !_search.IsComplete || _search.StoppedAtItemLimit || _search.StoppedAtResultLimit)
                 throw new InvalidDataException("The DBX search did not exhaust the complete input.");
             for (int index = 0; index < Units; index++) {
-                EmailStoreContentSearchResult result = _search.Results[index];
+                EmailStoreSearchResult result = _search.Results[index];
                 ValidateReference(result.Reference.Id.Value, result.Reference.FolderId.Value, index);
                 ValidateSummary(result.Summary, index);
-                if (result.MatchedFields != EmailStoreContentSearchFields.TextBody ||
+                if (result.MatchedFields != EmailStoreTextFields.TextBody ||
                     result.Snippet?.Contains(SearchNeedle, StringComparison.Ordinal) != true)
                     throw new InvalidDataException("The DBX search did not match the requested message body.");
                 // This selected read is outside measurement and verifies all content behind every result.

@@ -446,7 +446,7 @@ public sealed class NsfStoreReaderTests {
         Assert.Equal(new bool?[] { true, false, true, true, false },
             references.Select(reference => session.ReadSummary(reference).HasAttachments));
         Assert.Equal(new[] { 1, 0, 1, 1, 0 }, references.Select(reference => session.ReadItem(reference).Document.Attachments.Count));
-        Assert.Equal(3, session.Search(new EmailStoreQuery(hasAttachments: true)).Results.Count);
+        Assert.Equal(3, session.Search(new EmailStoreQuery { HasAttachments = true }).Results.Count);
     }
 
     [Fact]
@@ -627,7 +627,7 @@ public sealed class NsfStoreReaderTests {
 
         using EmailStore session = EmailStore.Open(new MemoryStream(database), "mail.nsf");
 
-        EmailStoreItemSummary found = Assert.Single(session.Search(new EmailStoreQuery(subjectContains: "Plan")).Results).Summary;
+        EmailStoreItemSummary found = Assert.Single(session.Search(new EmailStoreQuery { SubjectContains = "Plan" }).Results).Summary;
         Assert.Equal("Plan", found.Subject);
         Assert.Null(found.HasAttachments);
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");

@@ -229,7 +229,7 @@ public sealed class PstMutationPlanTests {
                     .Importance(EmailMessageImportance.High)
                     .Categories(new[] { "Automation", "Premium" });
                 EmailStorePstMutationSelectionReport selection = transaction.PatchItems(
-                    new EmailStoreTableQuery(filter: EmailStoreFields.Subject.StartsWith("Batch"), pageSize: 1),
+                    new EmailStoreQuery { Filter = EmailStoreFields.Subject.StartsWith("Batch"), MaxResults = 1 },
                     patch);
 
                 Assert.Equal(2, copy.FolderIdMap.Count);
