@@ -35,7 +35,8 @@ internal sealed class EmailStoreReadResources : IDisposable {
         }
         long itemBytes = EmailStoreAttachmentBudget.Measure(result.Document, _options.MaxTotalAttachmentBytes);
         long maximum = Math.Max(_options.MaxTotalAttachmentBytes, SourceBytes);
-        long keptBytes = stream?.AttachmentBytes ?? _attachmentBytes;
+        // All files that exist now share the limit, whoever deletes them.
+        long keptBytes = _attachmentBytes + _streams.Sum(static open => open.AttachmentBytes);
         if (itemBytes > maximum - keptBytes) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
                 keptBytes + itemBytes, maximum);

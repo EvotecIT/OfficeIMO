@@ -37,6 +37,23 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         });
     }
 
+    [Fact]
+    public void AnExportSharesTheAttachmentLimitWithTheItemsReadBefore() {
+        string path = CreateStore("mbox");
+        var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
+        // The size of the source is the larger limit, so this many reads leave no room for one more attachment.
+        using EmailStoreSession session = EmailStoreSession.Open(path,
+            new EmailStoreReaderOptions { MaxAttachmentBytes = 8, MaxTotalAttachmentBytes = 8 });
+        EmailStoreItemReference first = session.EnumerateItems().First();
+        for (long left = new FileInfo(path).Length; left >= Payload.Length; left -= Payload.Length) session.ReadItem(first, streaming);
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(first, streaming)).LimitName);
+
+        EmailStorePstConversionReport report = session.SaveAsPst(Path.Combine(_root, "out.pst"),
+            new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+        Assert.Equal((0, 2), (report.ConvertedItems, report.SkippedItems));
+    }
+
     [Theory]
     [MemberData(nameof(Formats))]
     public void IdentifiersOfAnotherStoreAreNotFound(string format) {

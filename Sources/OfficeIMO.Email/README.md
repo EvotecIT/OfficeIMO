@@ -1023,7 +1023,7 @@ also the list of items that opening the store makes.
 
 One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
 temporary files until the session closes, also when a progress callback of an export reads them. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
-source, whichever is larger, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
+source, whichever is larger, together with the item that a running export reads, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
 new session.
 
 Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around
