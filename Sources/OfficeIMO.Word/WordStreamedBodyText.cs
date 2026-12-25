@@ -752,7 +752,9 @@ internal static class WordStreamedBodyText {
     private static bool IsChartOrDiagram(OfficeXmlPullReader reader) =>
         reader.NamespaceId == OfficeXmlNamespaces.DrawingML && reader.LocalNameEquals("graphicData") &&
         reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri) && uri is "http://schemas.openxmlformats.org/drawingml/2006/chart"
-            or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace;
+            or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace
+            // Strict files keep their own spelling here, since only the names of elements are folded while streaming.
+            or "http://purl.oclc.org/ooxml/drawingml/chart" or "http://purl.oclc.org/ooxml/drawingml/diagram";
 
     // Skips an element whose text is not the paragraph's; the words of a chart or SmartArt in it still need the model.
     private static bool SkipWithoutWords(OfficeXmlPullReader reader, Context context) {

@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.IO.Compression;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Reader;
@@ -64,10 +66,12 @@ public sealed class ReaderWordTextProjectionTests {
     // One graphic per document: the streamed pass leaves the whole document to the model when it meets one.
     [Theory]
     [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
     // Word 2016 charts sit in a compatibility choice with an empty fallback.
     [InlineData(OfficeChartType.Waterfall)]
     [InlineData(null)]
-    public void ChartAndSmartArtWordsAreInEveryProjection(OfficeChartType? chart) {
+    [InlineData(null, true)]
+    public void ChartAndSmartArtWordsAreInEveryProjection(OfficeChartType? chart, bool strict = false) {
         using var saved = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("Body");
@@ -79,12 +83,28 @@ public sealed class ReaderWordTextProjectionTests {
             }
             document.Save(saved);
         }
+        if (strict) SaveAsStrict(saved);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
 
         foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata, ReaderProjection.Text }) {
             string[] chunks = reader.ReadDocument(saved.ToArray(), "report.docx", new ReaderOptions { Projection = projection }).Chunks.Select(chunk => chunk.Text).ToArray();
 
             Assert.Equal(new[] { "Body", chart == null ? "Plan" : "Sales\nSeries: Orders\nCategories: North; South" }, chunks);
+        }
+    }
+
+    // Strict files spell the namespaces, relationship types and graphic kinds differently.
+    private static void SaveAsStrict(MemoryStream package) {
+        using var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true);
+        foreach (ZipArchiveEntry entry in archive.Entries.Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal) || entry.FullName.EndsWith(".rels", StringComparison.Ordinal)).ToArray()) {
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            xml = Regex.Replace(xml, "http://schemas\\.openxmlformats\\.org/(wordprocessingml|drawingml|officeDocument)/2006/(main|chart|diagram|wordprocessingDrawing|relationships)",
+                "http://purl.oclc.org/ooxml/$1/$2");
+            using Stream target = entry.Open();
+            target.SetLength(0);
+            using var writer = new StreamWriter(target);
+            writer.Write(xml);
         }
     }
 
