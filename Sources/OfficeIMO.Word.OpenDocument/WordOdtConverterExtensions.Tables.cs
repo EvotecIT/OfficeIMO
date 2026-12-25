@@ -44,60 +44,18 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static void ConvertTable(OdtTable source, WordDocument targetDocument,
-        OdtWordExportOptions options, CultureInfo textCaseCulture,
-        ref int hyperlinks, ref int externalHyperlinks, ref int images,
-        ref int bookmarks, ref int approximatedRuns, ref int approximatedBookmarkRanges, ref int unsupportedMeasurements,
-        ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies,
-        ref int mappedFields, ref int unsupportedFields,
-        HashSet<System.Xml.Linq.XElement> handledFieldElements, NoteMappingStats notes,
-        OdfConversionReport report, WordTableCell? parentCell = null) {
-        int rows = Math.Max(1, source.Rows.Count);
-        int columns = Math.Max(1, source.Rows.Select(row => row.Cells.Count).DefaultIfEmpty(1).Max());
-        WordTable target = parentCell == null ? targetDocument.AddTable(rows, columns) : parentCell.AddTable(rows, columns);
+    private static void ConvertTable(OdtTable source, OdtWordTarget container, OdtImportContext context) {
+        IReadOnlyList<OdtTableRow> sourceRows = source.Rows;
+        int rows = Math.Max(1, sourceRows.Count);
+        int columns = Math.Max(1, sourceRows.Select(row => row.Cells.Count).DefaultIfEmpty(1).Max());
+        WordTable target = container.AddTable(rows, columns);
         var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
-        for (int row = 0; row < source.Rows.Count; row++) {
-            IReadOnlyList<OdtTableCell> cells = source.Rows[row].Cells;
+        for (int row = 0; row < sourceRows.Count; row++) {
+            IReadOnlyList<OdtTableCell> cells = sourceRows[row].Cells;
             for (int column = 0; column < cells.Count && column < columns; column++) {
                 OdtTableCell cell = cells[column];
                 if (cell.IsCovered) continue;
-                WordTableCell targetCell = target.Rows[row].Cells[column];
-                bool firstBlock = true;
-                var listState = new OdtListConversionState();
-                foreach (OdtContentBlock block in cell.ReadContentBlocks()) {
-                    if (block.Table != null) {
-                        ConvertTable(block.Table, targetDocument, options, textCaseCulture, ref hyperlinks, ref externalHyperlinks,
-                            ref images, ref bookmarks, ref approximatedRuns, ref approximatedBookmarkRanges,
-                            ref unsupportedMeasurements, ref approximatedFontFamilyLists, ref unsupportedFontFamilies,
-                            ref mappedFields, ref unsupportedFields, handledFieldElements, notes, report, targetCell);
-                        report.Add("nested-tables", OdfConversionMappingStatus.Converted, 1);
-                    } else {
-                        WordParagraph targetParagraph;
-                        if (block.IsListItem) {
-                            targetParagraph = listState.AddParagraph(block,
-                                ordered => targetCell.AddList(ordered ? WordListStyle.Numbered : WordListStyle.Bulleted),
-                                () => targetCell.AddParagraph(removeExistingParagraphs: firstBlock), paragraph => {
-                                    paragraph.Detach();
-                                    targetCell.AddParagraph(paragraph);
-                                }, report, out bool createdList);
-                            if (createdList) {
-                                report.Add("table-cell-lists", OdfConversionMappingStatus.Converted, 1);
-                            }
-                        } else {
-                            targetParagraph = targetCell.AddParagraph(removeExistingParagraphs: firstBlock);
-                        }
-                        if (block.Paragraph!.IsHeading) {
-                            if (block.Paragraph.HeadingLevel > 9) report.Add("heading-levels", OdfConversionMappingStatus.Approximated, 1);
-                            targetParagraph.Style = HeadingStyle(block.Paragraph.HeadingLevel ?? 1);
-                        }
-                        CopyParagraph(block.Paragraph!, targetParagraph, options, textCaseCulture, ref hyperlinks,
-                            ref externalHyperlinks, ref images, ref bookmarks, ref approximatedRuns,
-                            ref approximatedBookmarkRanges, ref unsupportedMeasurements,
-                            ref approximatedFontFamilyLists, ref unsupportedFontFamilies,
-                            ref mappedFields, ref unsupportedFields, handledFieldElements, notes);
-                    }
-                    firstBlock = false;
-                }
+                CopyBlocks(cell.Element, OdtWordTarget.For(target.Rows[row].Cells[column], container.AllowsNotes), context);
                 if (cell.RowSpan > 1 || cell.ColumnSpan > 1) merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
             }
         }
@@ -106,6 +64,7 @@ public static partial class WordOdtConverterExtensions {
             int columnSpan = Math.Min(merge.ColumnSpan, columns - merge.Column);
             target.MergeCells(merge.Row, merge.Column, rowSpan, columnSpan);
         }
+        if (IsInHiddenSection(source.Element)) HideContent(target.Node());
     }
 
     private static IEnumerable<WordParagraphInfo> EnumerateTableParagraphs(WordTableInfo table) =>
@@ -115,12 +74,12 @@ public static partial class WordOdtConverterExtensions {
         table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Content).OfType<WordTableInfo>()
             .SelectMany(nested => EnumerateNestedTables(nested).Prepend(nested));
 
-    private static IEnumerable<OdtParagraph> EnumerateTableParagraphs(OdtTable table) {
-        foreach (OdtTableRow row in table.Rows) foreach (OdtTableCell cell in row.Cells) {
-            foreach (OdtContentBlock block in cell.ReadContentBlocks()) {
-                if (block.Paragraph != null) yield return block.Paragraph;
-                else foreach (OdtParagraph paragraph in EnumerateTableParagraphs(block.Table!)) yield return paragraph;
-            }
+    /// <summary>All paragraphs of a story, including those in table cells.</summary>
+    private static IEnumerable<OdtParagraph> EnumerateStoryParagraphs(OdtDocument document, XElement container) {
+        foreach (OdtContentBlock block in document.EnumerateStoryBlocks(container)) {
+            if (block.Paragraph != null) yield return block.Paragraph;
+            else foreach (OdtTableRow row in block.Table!.Rows) foreach (OdtTableCell cell in row.Cells)
+                foreach (OdtParagraph paragraph in EnumerateStoryParagraphs(document, cell.Element)) yield return paragraph;
         }
     }
 
@@ -129,7 +88,8 @@ public static partial class WordOdtConverterExtensions {
     private static void ValidateOdtTableExpansion(OdtDocument source, OdtWordExportOptions options) {
         long remaining = options.MaxTableCells;
         long remainingCharacters = options.MaxTableTextCharacters;
-        foreach (OdtContentBlock block in source.ContentBlocks) {
+        IEnumerable<XElement> stories = EnumerateOdtHeaderFooters(source.PageLayout).Where(part => part.IsDisplayed).Select(part => part.Element);
+        foreach (XElement story in stories.Prepend(source.TextBody)) foreach (OdtContentBlock block in source.EnumerateStoryBlocks(story)) {
             if (block.Table != null) Inspect(block.Table.Element, 1, 1);
         }
 

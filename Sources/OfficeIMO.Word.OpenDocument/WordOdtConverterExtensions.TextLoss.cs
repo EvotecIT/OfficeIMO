@@ -4,22 +4,18 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
     private static int CountNonSolidTextDecorations(OdtDocument document) {
-        int count = document.ContentBlocks.Sum(block => block.Paragraph != null
-            ? CountNonSolidTextDecorations(block.Paragraph)
-            : EnumerateTableParagraphs(block.Table!).Sum(CountNonSolidTextDecorations));
+        int count = EnumerateStoryParagraphs(document, document.TextBody).Sum(CountNonSolidTextDecorations);
         count += EnumerateOdtHeaderFooters(document.PageLayout)
             .Where(part => part.IsDisplayed)
-            .Sum(part => part.Paragraphs.Sum(CountNonSolidTextDecorations));
+            .Sum(part => EnumerateStoryParagraphs(document, part.Element).Sum(CountNonSolidTextDecorations));
         return count;
     }
 
     private static int CountUnsupportedWritingModes(OdtDocument document) {
-        int count = document.ContentBlocks.Sum(block => block.Paragraph != null
-            ? IsUnsupportedWritingMode(block.Paragraph.WritingMode) ? 1 : 0
-            : EnumerateTableParagraphs(block.Table!).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
+        int count = EnumerateStoryParagraphs(document, document.TextBody).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode));
         count += EnumerateOdtHeaderFooters(document.PageLayout)
             .Where(part => part.IsDisplayed)
-            .Sum(part => part.Paragraphs.Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
+            .Sum(part => EnumerateStoryParagraphs(document, part.Element).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
         return count;
     }
 

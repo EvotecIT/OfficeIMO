@@ -1,0 +1,124 @@
+using System.Xml.Linq;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenDocument;
+using Xunit;
+
+namespace OfficeIMO.OpenDocument.Converters.Tests;
+
+public sealed class OdtWordLostTextTests {
+    [Fact]
+    public void IndexesNumberedParagraphsAndPageAnchoredShapesKeepTheirWordsInOrder() {
+        using WordDocument word = Read(
+            "<text:table-of-content><text:table-of-content-source><text:index-title-template>template</text:index-title-template></text:table-of-content-source>" +
+            "<text:index-body><text:index-title><text:p>Contents</text:p></text:index-title><text:p>Chapter 1</text:p></text:index-body></text:table-of-content>" +
+            "<draw:frame text:anchor-type=\"page\"><draw:text-box><text:p>Boxed</text:p></draw:text-box></draw:frame>" +
+            "<text:numbered-paragraph text:list-id=\"n\"><text:p>First</text:p></text:numbered-paragraph>" +
+            "<text:p>Between</text:p>" +
+            "<text:numbered-paragraph text:list-id=\"n\"><text:p>Second</text:p></text:numbered-paragraph>").ToWord();
+
+        Assert.Equal(new[] { "Contents", "Chapter 1", "Boxed", "First", "Between", "Second" }, Texts(word.Paragraphs));
+        Assert.Equal(new[] { "First", "Second" }, Texts(word.Paragraphs.Where(paragraph => paragraph.IsListItem)));
+    }
+
+    [Fact]
+    public void HeadersKeepTablesListsAndSections() {
+        OdtDocument source = Read("<text:p>Body</text:p>");
+        Add(source.PageLayout.Header.Element, "<text:p>Top</text:p>" +
+            "<table:table><table:table-row><table:table-cell><text:p>Cell</text:p></table:table-cell></table:table-row></table:table>" +
+            "<text:list><text:list-item><text:p>Item</text:p></text:list-item></text:list><text:section text:name=\"s\"><text:p>Last</text:p></text:section>");
+
+        using WordDocument word = source.ToWord();
+        WordHeaderFooter header = word.Sections[0].PageSetup.Header;
+
+        Assert.Equal(new[] { "Top", "Item", "Last" }, Texts(header.Paragraphs));
+        Assert.Equal("Cell", Assert.Single(header.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
+        Assert.Empty(word.ValidateDocument());
+    }
+
+    [Fact]
+    public void FootnotesKeepListsAndTables() {
+        using WordDocument word = Read("<text:p>Body<text:note text:note-class=\"footnote\"><text:note-citation>1</text:note-citation><text:note-body>" +
+            "<text:p>Intro</text:p><text:list><text:list-item><text:p>Item</text:p></text:list-item></text:list>" +
+            "<table:table><table:table-row><table:table-cell><text:p>Left</text:p></table:table-cell><table:table-cell><text:p>Right</text:p></table:table-cell></table:table-row></table:table>" +
+            "</text:note-body></text:note></text:p>").ToWord();
+
+        string note = string.Concat(Assert.Single(word.Footnotes).Paragraphs!.Select(paragraph => paragraph.Text));
+        foreach (string text in new[] { "Intro", "Item", "Left", "Right" }) Assert.Contains(text, note);
+    }
+
+    [Fact]
+    public void ACommentBecomesAWordCommentInsteadOfTextInTheParagraph() {
+        using WordDocument word = Read("<text:p>Before<office:annotation><dc:creator>Ada Byron</dc:creator><dc:date>2024-03-02T10:20:30</dc:date>" +
+            "<text:p>First line</text:p><text:p>Second line</text:p></office:annotation> after</text:p>").ToWord();
+
+        Assert.Equal("Before after", string.Concat(word.Paragraphs.Select(paragraph => paragraph.Text)));
+        WordComment comment = Assert.Single(word.Comments);
+        Assert.Equal("Ada Byron", comment.Author);
+        Assert.Equal("AB", comment.Initials);
+        Assert.Equal(new DateTime(2024, 3, 2, 10, 20, 30), comment.Created?.UtcDateTime);
+        Assert.Matches("First line\\s+Second line", comment.Text);
+    }
+
+    [Fact]
+    public void FormulasRubyTextFormValuesAndTextUnderImagesAreKept() {
+        using WordDocument word = Read(
+            "<office:forms><form:form><form:text form:id=\"name\" form:current-value=\"Ada\"/><form:checkbox form:id=\"agree\" form:label=\"Agree\" form:current-state=\"checked\"/></form:form></office:forms>" +
+            "<text:p>Sum <draw:frame><draw:object><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mi>b</mi></mfrac></math></draw:object></draw:frame> total</text:p>" +
+            "<text:p><text:ruby><text:ruby-base>Base</text:ruby-base><text:ruby-text>reading</text:ruby-text></text:ruby></text:p>" +
+            "<text:p>Name <draw:control draw:control=\"name\"/> <draw:control draw:control=\"agree\"/></text:p>" +
+            "<text:p><draw:frame><draw:image xlink:href=\"Pictures/gone.png\"><text:p>Caption</text:p></draw:image></draw:frame></text:p>").ToWord();
+
+        Assert.Single(word.Equations);
+        XElement body = XElement.Parse(OfficeIMO.TestSupport.OpenXml.WordPartXml.Body(word).OuterXml, LoadOptions.PreserveWhitespace);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XElement ruby = Assert.Single(body.Descendants(w + "ruby"));
+        Assert.Equal("reading", ruby.Element(w + "rt")!.Value);
+        Assert.Equal("Base", ruby.Element(w + "rubyBase")!.Value);
+        foreach (string text in new[] { "Name Ada \u2612 Agree", "Sum ab total", "Caption" }) Assert.Contains(text, body.Value);
+        Assert.Empty(word.ValidateDocument());
+    }
+
+    [Fact]
+    public void PdfConversionWritesRubyTextAfterItsBase() {
+        using WordDocument word = Read("<text:p><text:ruby><text:ruby-base>Base</text:ruby-base><text:ruby-text>reading</text:ruby-text></text:ruby></text:p>")
+            .ConvertToWordWithEvidence(null, rubyAsText: true).Value;
+
+        Assert.Equal("Base (reading)", string.Concat(word.Paragraphs.Select(paragraph => paragraph.Text)));
+    }
+
+    [Fact]
+    public void HiddenContentStaysHiddenAndScriptsAreLeftOut() {
+        OdtDocument source = Read("<text:section text:name=\"s\" text:display=\"none\"><text:p>secret-section</text:p>" +
+            "<table:table><table:table-row><table:table-cell><text:p>secret-cell</text:p></table:table-cell></table:table-row></table:table></text:section>" +
+            "<text:p>Shown <text:hidden-text text:is-hidden=\"true\" text:string-value=\"secret-text\"/>end<text:script>alert()</text:script></text:p>" +
+            "<text:p>secret-paragraph<text:hidden-paragraph text:is-hidden=\"true\"/></text:p>");
+        OdtSpan styled = source.AddParagraph("Styled ").AddRun("secret-span");
+        styled.Bold = true;
+        source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Style + "text-properties").Single().SetAttributeValue(OdfNamespaces.Text + "display", "none");
+
+        using WordDocument word = source.ToWord();
+        List<WordParagraph> runs = word.Paragraphs.Concat(word.Tables[0].Rows[0].Cells[0].Paragraphs).ToList();
+
+        foreach (string secret in new[] { "secret-section", "secret-cell", "secret-text", "secret-paragraph", "secret-span" })
+            Assert.True(Assert.Single(runs, run => run.Text == secret).Hidden, secret);
+        Assert.All(runs.Where(run => run.Text is "Shown " or "end" or "Styled "), run => Assert.NotEqual(true, run.Hidden));
+        Assert.DoesNotContain(runs, run => run.Text.Contains("alert"));
+    }
+
+    private static IEnumerable<string> Texts(IEnumerable<WordParagraph> paragraphs) =>
+        paragraphs.Select(paragraph => paragraph.Text).Where(text => text.Length > 0);
+
+    private static OdtDocument Read(string blocks) {
+        OdtDocument source = OdtDocument.Create();
+        Add(source.TextBody, blocks);
+        return source;
+    }
+
+    private static void Add(XElement story, string blocks) {
+        XElement root = XElement.Parse("<x xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" " +
+            "xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +
+            "xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">" +
+            blocks + "</x>", LoadOptions.PreserveWhitespace);
+        story.Add(root.Elements());
+    }
+}

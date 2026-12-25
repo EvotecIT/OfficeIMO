@@ -1,0 +1,229 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
+using System.Xml.Linq;
+
+namespace OfficeIMO.Word.OpenDocument;
+
+public static partial class WordOdtConverterExtensions {
+    private static bool IsAnnotation(XElement element) => element.Name == OdfNamespaces.Office + "annotation";
+
+    /// <summary>Copies an inline element that has its own form in Word, or that shows nothing.</summary>
+    private static bool CopyOdtElement(XElement element, WordParagraph target, OdtImportContext context) {
+        if (IsAnnotation(element) || element.Name == OdfNamespaces.Office + "annotation-end" ||
+            element.Name == OdfNamespaces.Text + "hidden-paragraph") return true;
+        if (element.Name == OdfNamespaces.Text + "script") {
+            context.Scripts++;
+            return true;
+        }
+        return CopyOdtEquation(element, target, context);
+    }
+
+    private static void CopyOdtImage(OdtImage image, WordParagraph target, OdtImportContext context) {
+        if (!context.Options.IncludeImages || context.Notes.Images.Exhausted || context.Notes.Images.Used >= context.Notes.Images.Limit) return;
+        int reservedImageBytes = 0;
+        try {
+            byte[] bytes = image.ToBytes();
+            string fileName = Path.GetFileName(image.Path);
+            if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo imageInfo) &&
+                imageInfo.Format == OfficeImageFormat.Webp) {
+                if (!OfficeImagePngConverter.TryConvertToPng(bytes,
+                    new OfficeRasterDecodeOptions { FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames },
+                    out byte[] pngBytes, out _))
+                    throw new InvalidDataException("The WebP image could not be decoded as a static frame for Word.");
+                bytes = pngBytes;
+                fileName = Path.ChangeExtension(fileName, ".png");
+            }
+            if (!context.Notes.Images.TryReserve(bytes.Length)) return;
+            reservedImageBytes = bytes.Length;
+            using var stream = new MemoryStream(bytes, writable: false);
+            // A frame without a usable size shows the image at its own size.
+            OfficeLength? imageWidth = ReadImageSize(image.WidthValue), imageHeight = ReadImageSize(image.HeightValue);
+            if (imageWidth == null || imageHeight == null) context.UnsupportedMeasurements++;
+            target.AddImage(stream, imageWidth, imageHeight, new OfficeIMO.Word.WordImageOptions {
+                FileName = fileName,
+                AltTextTitle = (string?)image.Element.Element(OdfNamespaces.Svg + "title"),
+                AltText = (string?)image.Element.Element(OdfNamespaces.Svg + "desc") ?? string.Empty
+            });
+            context.Images++;
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or NotSupportedException || exception is InvalidDataException ||
+            exception is ArgumentException) {
+            if (reservedImageBytes > 0) context.Notes.Images.Refund(reservedImageBytes);
+            // The loss report compares sourceImages with context.Images and records the skipped media.
+        }
+    }
+
+    /// <summary>Adds the formula of an embedded math object as a Word equation.</summary>
+    private static bool CopyOdtEquation(XElement frame, WordParagraph target, OdtImportContext context) {
+        if (frame.Name != OdfNamespaces.Draw + "frame" || frame.Element(OdfNamespaces.Draw + "object") is not XElement holder) return false;
+        XElement? math = holder.Elements().FirstOrDefault();
+        string href = (string?)holder.Attribute(OdfNamespaces.XLink + "href") ?? string.Empty;
+        if (math == null && href.Length > 0 && !href.Contains(':') && !href.Contains("..") && href[0] != '/')
+            math = context.Document.GetExistingXml(OdfPackagePath.NormalizeHref(href).TrimEnd('/') + "/content.xml")?.Root;
+        if (math?.Name.LocalName != "math") return false;
+        try {
+            target.AddEquation(OfficeMathMarkup.FromMathMl(math.ToString(SaveOptions.DisableFormatting)));
+            context.Equations++;
+        } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or NotSupportedException
+            or InvalidDataException or System.Xml.XmlException) {
+            string text = string.Join(" ", math.Descendants().Where(part => !part.HasElements && part.Name.LocalName is not ("annotation" or "annotation-xml"))
+                .Select(part => part.Value.Trim()).Where(part => part.Length > 0));
+            if (text.Length == 0) return false;
+            target.AddText(text);
+            context.ApproximatedRuns++;
+        }
+        return true;
+    }
+
+    private static void CollectComments(XElement element, List<XElement> comments) =>
+        comments.AddRange(element.DescendantsAndSelf().Where(IsAnnotation));
+
+    private static void CopyOdtComment(XElement source, WordParagraph target, OdtImportContext context) {
+        XNamespace meta = OdfNamespaces.Meta;
+        string author = ((string?)source.Element(OdfNamespaces.Dc + "creator") ?? string.Empty).Trim();
+        string initials = ((string?)source.Element(meta + "creator-initials") ??
+            string.Concat(author.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word => word.Substring(0, 1)))).Trim();
+        WordComment comment = target.AddComment(string.Empty, author, initials);
+        comment.Text = ReadShownText(source, context);
+        comment.Created = DateTimeOffset.TryParse((string?)source.Element(OdfNamespaces.Dc + "date"), CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal, out DateTimeOffset created) ? created : null;
+        context.Comments++;
+    }
+
+    /// <summary>The text an inline node shows, before any change of case.</summary>
+    private static string ReadInlineText(OdtInlineNode node, OdtImportContext context) {
+        if (node.Element is not XElement element) return node.Text;
+        if (element.Name == OdfNamespaces.Text + "hidden-text")
+            return node.Text.Length > 0 ? node.Text : (string?)element.Attribute(OdfNamespaces.Text + "string-value") ?? string.Empty;
+        if (element.Name == OdfNamespaces.Draw + "control") {
+            string value = context.FindControl((string?)element.Attribute(OdfNamespaces.Draw + "control")) is XElement control ? ReadControlText(control) : string.Empty;
+            if (value.Length > 0) context.FormControls++;
+            return value;
+        }
+        return element.Name.Namespace == OdfNamespaces.Draw ? ReadShownText(element, context) : node.Text;
+    }
+
+    /// <summary>Puts the text of a shape on lines of its own, so it does not run into the paragraph's words.</summary>
+    private static void SeparateShapeText(OdtInlineLeaf[] leaves, string[] texts) {
+        for (int index = 0; index < texts.Length; index++) {
+            if (texts[index].Length == 0 || leaves[index].Node.Element is not { } element || element.Name.Namespace != OdfNamespaces.Draw ||
+                element.Name == OdfNamespaces.Draw + "control") continue;
+            string before = texts.Take(index).LastOrDefault(text => text.Length > 0) ?? "\n";
+            if (!before.EndsWith("\n", StringComparison.Ordinal)) texts[index] = "\n" + texts[index];
+            if (texts.Skip(index + 1).Any(text => text.Length > 0)) texts[index] += "\n";
+        }
+    }
+
+    /// <summary>
+    /// Restores the spaces beside form controls and formulas. Text is read as if nothing stood between them, so one of
+    /// the two is dropped, and Word would show the words joined.
+    /// </summary>
+    private static void KeepSpacesAroundObjects(OdtInlineLeaf[] leaves, string[] texts) {
+        for (int index = 0; index < texts.Length; index++) {
+            XElement? element = leaves[index].Node.Element ?? leaves[index].Node.Image?.Element;
+            bool isControl = element?.Name == OdfNamespaces.Draw + "control" && texts[index].Length > 0;
+            if (!isControl && element?.Element(OdfNamespaces.Draw + "object") == null) continue;
+            int before = index - 1, after = index + 1;
+            while (before >= 0 && texts[before].Length == 0) before--;
+            while (after < texts.Length && texts[after].Length == 0) after++;
+            if (before >= 0 && element!.PreviousNode is XText previous && EndsWithSpace(previous.Value) &&
+                !EndsWithSpace(texts[before]) && !StartsWithSpace(texts[index])) texts[before] += " ";
+            if (after < texts.Length && element!.NextNode is XText next && StartsWithSpace(next.Value) && !StartsWithSpace(texts[after])) texts[after] = " " + texts[after];
+        }
+
+        static bool StartsWithSpace(string text) => text.Length > 0 && char.IsWhiteSpace(text[0]);
+        static bool EndsWithSpace(string text) => text.Length > 0 && char.IsWhiteSpace(text[text.Length - 1]);
+    }
+
+    /// <summary>Reads the paragraphs inside a shape, comment or note, one per line, without scripts and hidden text.</summary>
+    private static string ReadShownText(XElement container, OdtImportContext context) => OdfTextCodec.ReadJoined(container.Descendants()
+        .Where(element => OdfTextTraversal.IsParagraph(element) && !HasNestedOwner(element, container) && !HasHiddenParagraphField(element))
+        .Select(element => WithoutHiddenText(element, context)));
+
+    // Text of a shape inside a paragraph is read with that paragraph; a comment or note there is a story of its own.
+    private static bool HasNestedOwner(XElement paragraph, XElement container) => paragraph.Ancestors().TakeWhile(ancestor => ancestor != container)
+        .Any(ancestor => OdfTextTraversal.IsParagraph(ancestor) || OdfTextCodec.IsNonVisibleTextElement(ancestor));
+
+    private static XElement WithoutHiddenText(XElement paragraph, OdtImportContext context) {
+        bool IsLeftOut(XElement element) => element.Name == OdfNamespaces.Text + "script" || IsHiddenText(element) ||
+            element.Name == OdfNamespaces.Text + "span" && OdfInlineStyleResolver.Resolve(context.Document.Styles, element,
+                context.Document.GetPartPath(OdtDocument.SourceOf(element)), style => style.HidesText) == true;
+        if (!paragraph.Descendants().Any(IsLeftOut)) return paragraph;
+        var copy = new XElement(paragraph);
+        copy.Descendants().Where(IsLeftOut).ToList().ForEach(element => element.Remove());
+        return copy;
+    }
+
+    /// <summary>Reads the body of a note as lines: list items with their marker and table rows with their cells side by side.</summary>
+    private static string ReadNoteText(XElement body, OdtImportContext context) {
+        var counters = new Dictionary<XElement, int>();
+        var lines = new List<string>();
+        foreach (OdtContentBlock block in context.Document.EnumerateStoryBlocks(body)) {
+            if (block.Table != null) {
+                foreach (XElement row in OdfTableRowElements.Enumerate(block.Table.Element))
+                    lines.Add(string.Join("\t", row.Elements(OdfNamespaces.Table + "table-cell")
+                        .Select(cell => ReadShownText(cell, context).Replace('\n', ' '))));
+                continue;
+            }
+            XElement paragraph = block.Paragraph!.Element;
+            string marker = string.Empty;
+            if (block.IsListItem && paragraph.Parent?.Name == OdfNamespaces.Text + "list-item" && !paragraph.ElementsBeforeSelf().Any()) {
+                XElement list = paragraph.Ancestors(OdfNamespaces.Text + "list").First();
+                counters.TryGetValue(list, out int count);
+                counters[list] = ++count;
+                marker = new string(' ', 2 * block.ListLevel) + (block.IsOrderedList == true ? count.ToString(CultureInfo.InvariantCulture) + ". " : "\u2022 ");
+            }
+            if (!HasHiddenParagraphField(paragraph)) lines.Add(marker + OdfTextCodec.Read(WithoutHiddenText(paragraph, context)));
+        }
+        return OdfTextCodec.JoinBounded(lines);
+    }
+
+    private static string ReadRubyText(XElement ruby) => ruby.Element(OdfNamespaces.Text + "ruby-text")?.Value.Trim() ?? string.Empty;
+
+    /// <summary>Wraps a formatted run in a Word ruby run that shows the reading above it.</summary>
+    private static void AddRubyText(WordParagraph output, XElement source) {
+        string reading = ReadRubyText(source);
+        OfficeXmlNode run = output.RunNode();
+        if (reading.Length == 0 || run.IsNone) return;
+        int size = (int)Math.Round((output.FontSize?.ToPoints() ?? 11D) * 2D);
+        OfficeXmlNode container = run.Parent.InsertBefore(run.CreateElement(WordXml.W, "r"), run);
+        OfficeXmlNode ruby = container.Append(container.CreateElement(WordXml.W, "ruby"));
+        OfficeXmlNode properties = ruby.Append(ruby.CreateElement(WordXml.W, "rubyPr"));
+        AddValue(properties, "rubyAlign", "center");
+        AddValue(properties, "hps", Math.Max(2, size / 2).ToString(CultureInfo.InvariantCulture));
+        AddValue(properties, "hpsRaise", Math.Max(2, size - 2).ToString(CultureInfo.InvariantCulture));
+        AddValue(properties, "hpsBaseText", size.ToString(CultureInfo.InvariantCulture));
+        AddValue(properties, "lid", "ja-JP");
+        OfficeXmlNode readingRun = ruby.Append(ruby.CreateElement(WordXml.W, "rt")).Append(ruby.CreateElement(WordXml.W, "r"));
+        AddValue(readingRun.Append(readingRun.CreateElement(WordXml.W, "rPr")), "sz", Math.Max(2, size / 2).ToString(CultureInfo.InvariantCulture));
+        readingRun.Append(WordConverterNodes.CreateDetachedPreservedText(reading));
+        OfficeXmlNode rubyBase = ruby.Append(ruby.CreateElement(WordXml.W, "rubyBase"));
+        run.Remove();
+        rubyBase.Append(run);
+
+        static void AddValue(OfficeXmlNode parent, string name, string value) =>
+            parent.Append(parent.CreateElement(WordXml.W, name)).SetAttribute(WordXml.W, "val", value);
+    }
+
+    /// <summary>Reads what a form control shows on the page.</summary>
+    private static string ReadControlText(XElement control) {
+        XNamespace form = OdfNamespaces.Form;
+        string? Value(string name) => (string?)control.Attribute(form + name);
+        bool Is(XElement element, string name) => OdfBoolean.ReadCompatible((string?)element.Attribute(form + name), false);
+        string? text = control.Name.LocalName switch {
+            "text" or "textarea" or "formatted-text" or "number" or "date" or "time" or "combobox" or "file" => Value("current-value") ?? Value("value") ??
+                (control.Elements(OdfNamespaces.Text + "p").Any() ? OdfTextCodec.ReadJoined(control.Elements(OdfNamespaces.Text + "p")) : null),
+            "button" or "fixed-text" or "frame" => Value("label"),
+            "checkbox" => ((Value("current-state") ?? Value("state")) == "checked" ? "\u2612 " : "\u2610 ") + Value("label"),
+            "radio" => (Is(control, control.Attribute(form + "current-selected") != null ? "current-selected" : "selected") ? "\u25C9 " : "\u25CB ") + Value("label"),
+            "listbox" => string.Join(", ", control.Elements(form + "option")
+                .Where(option => Is(option, option.Attribute(form + "current-selected") != null ? "current-selected" : "selected"))
+                .Select(option => (string?)option.Attribute(form + "label") ?? (string?)option.Attribute(form + "value"))),
+            _ => null
+        };
+        return text?.Trim() ?? string.Empty;
+    }
+}

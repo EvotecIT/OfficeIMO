@@ -2,6 +2,8 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml.Linq;
 using System.Globalization;
 
 namespace OfficeIMO.Word.OpenDocument;
@@ -155,21 +157,15 @@ public static partial class WordOdtConverterExtensions {
     }
 
     internal static OdfConversionResult<WordDocument> ConvertToWordWithEvidence(this OdtDocument source,
-        OdtWordExportOptions? options = null) =>
-        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToWordWithEvidenceCore(source, options));
+        OdtWordExportOptions? options = null, bool rubyAsText = false) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToWordWithEvidenceCore(source, options, rubyAsText));
 
-    private static OdfConversionResult<WordDocument> ConvertToWordWithEvidenceCore(OdtDocument source, OdtWordExportOptions? options) {
+    private static OdfConversionResult<WordDocument> ConvertToWordWithEvidenceCore(OdtDocument source, OdtWordExportOptions? options, bool rubyAsText) {
         ArgumentNullException.ThrowIfNull(source);
         OdtWordExportOptions effective = OdtWordExportOptions.CreateEffective(options);
         ValidateOdtTableExpansion(source, effective);
         WordDocument target = WordDocument.Create();
         var report = new OdfConversionReport("ODT", "DOCX");
-        int paragraphs = 0, headings = 0, lists = 0, tables = 0, hyperlinks = 0, externalHyperlinks = 0, images = 0, bookmarks = 0;
-        int approximatedHeadingLevels = 0;
-        int approximatedRuns = 0, approximatedBookmarkRanges = 0, unsupportedMeasurements = 0;
-        int mappedFields = 0, unsupportedFields = 0;
-        var handledFieldElements = new HashSet<System.Xml.Linq.XElement>();
-        int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         var notes = new NoteMappingStats {
             Images = new NoteMappingStats.ImageCopyBudget {
                 Limit = effective.MaxTotalImageBytes
@@ -177,79 +173,31 @@ public static partial class WordOdtConverterExtensions {
             HasOdtDefaultNoteBodyFormatting = HasOdtDefaultNoteBodyFormatting(source),
             HasOdtDefaultNoteReferenceFormatting = HasOdtDefaultNoteReferenceFormatting(source)
         };
-        CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
+        var context = new OdtImportContext(source, effective, OdfTextCultureResolver.Resolve(source.Properties.Language), report, notes) { RubyAsText = rubyAsText };
         int approximatedTextDecorations = CountNonSolidTextDecorations(source);
         int unsupportedWritingModes = CountUnsupportedWritingModes(source);
         OdtPageLayout sourcePageLayout = source.PageLayout;
         OdtHeaderFooter[] sourceHeaderFooters = EnumerateOdtHeaderFooters(sourcePageLayout).ToArray();
-        int sourceImages = source.ContentBlocks.Where(block => block.Paragraph != null).Sum(block => block.Paragraph!.Images.Count) +
-            source.ContentBlocks.Where(block => block.Table != null).Sum(block => EnumerateTableParagraphs(block.Table!).Sum(paragraph => paragraph.Images.Count)) +
+        int sourceImages = EnumerateStoryParagraphs(source, source.TextBody).Sum(paragraph => paragraph.Images.Count) +
             sourceHeaderFooters.Where(part => part.IsDisplayed)
-                .Sum(part => part.Paragraphs.Sum(paragraph => paragraph.Images.Count));
+                .Sum(part => EnumerateStoryParagraphs(source, part.Element).Sum(paragraph => paragraph.Images.Count));
         OdtListConversionState.ReportUnsupportedItems(source, report);
-        var listState = new OdtListConversionState();
-
-        foreach (OdtContentBlock block in source.ContentBlocks) {
-            if (block.Table != null) {
-                ConvertTable(block.Table, target, effective, textCaseCulture, ref hyperlinks, ref externalHyperlinks, ref images,
-                    ref bookmarks, ref approximatedRuns, ref approximatedBookmarkRanges, ref unsupportedMeasurements,
-                    ref approximatedFontFamilyLists, ref unsupportedFontFamilies, ref mappedFields, ref unsupportedFields,
-                    handledFieldElements, notes, report);
-                tables++;
-                continue;
-            }
-
-            OdtParagraph paragraph = block.Paragraph!;
-            WordParagraph converted;
-            if (block.IsListItem) {
-                converted = listState.AddParagraph(block,
-                    ordered => ordered ? target.AddList(WordListStyle.Numbered) : target.AddList(WordListStyle.Bulleted),
-                    () => target.AddParagraph(), paragraph => {
-                        paragraph.ParagraphNode.Remove();
-                        target.AddParagraph(paragraph);
-                    }, report, out bool createdList);
-                if (createdList) lists++;
-                if (paragraph.IsHeading) {
-                    if (paragraph.HeadingLevel > 9) approximatedHeadingLevels++;
-                    converted.Style = HeadingStyle(paragraph.HeadingLevel ?? 1);
-                    headings++;
-                }
-                paragraphs++;
-            } else {
-                converted = target.AddParagraph();
-                if (block.Kind == OdtContentBlockKind.Heading) {
-                    if (paragraph.HeadingLevel > 9) approximatedHeadingLevels++;
-                    converted.Style = HeadingStyle(paragraph.HeadingLevel ?? 1);
-                    headings++;
-                } else {
-                    paragraphs++;
-                }
-            }
-
-            CopyParagraph(paragraph, converted, effective, textCaseCulture, ref hyperlinks, ref externalHyperlinks, ref images, ref bookmarks,
-                ref approximatedRuns, ref approximatedBookmarkRanges, ref unsupportedMeasurements,
-                ref approximatedFontFamilyLists, ref unsupportedFontFamilies, ref mappedFields, ref unsupportedFields,
-                handledFieldElements, notes);
-        }
+        CopyBlocks(source.TextBody, OdtWordTarget.For(target), context);
 
         int unsupportedPageMeasurements = ApplyOdtPageLayout(sourcePageLayout, target.Sections[0]);
-        unsupportedMeasurements += unsupportedPageMeasurements;
+        context.UnsupportedMeasurements += unsupportedPageMeasurements;
         report.Add("page-layout", unsupportedPageMeasurements == 0
             ? OdfConversionMappingStatus.Converted
             : OdfConversionMappingStatus.Approximated, 1,
             unsupportedPageMeasurements == 0 ? null : "Relative or unreadable page measurements were replaced by defaults while absolute layout values were retained.");
 
-        int headerFooterParagraphs = sourceHeaderFooters.Sum(part => part.Paragraphs.Count);
-        int displayedHeaderFooterParagraphs = sourceHeaderFooters.Where(part => part.IsDisplayed).Sum(part => part.Paragraphs.Count);
-        int unsupportedHeaderFooterBlocks = sourceHeaderFooters.Where(part => part.IsDisplayed).Sum(part => part.NonParagraphBlockCount);
-        if (effective.IncludeHeadersAndFooters) approximatedHeadingLevels += sourceHeaderFooters.Where(part => part.IsDisplayed)
-            .Sum(part => part.Paragraphs.Count(paragraph => paragraph.HeadingLevel > 9));
+        int displayedHeaderFooterBlocks = sourceHeaderFooters.Where(part => part.IsDisplayed).Sum(part => source.EnumerateStoryBlocks(part.Element).Count());
         int hiddenHeaderFooterBlocks = sourceHeaderFooters.Where(part => !part.IsDisplayed)
             .Sum(part => part.Paragraphs.Count + part.NonParagraphBlockCount);
         bool hasAlternateHeaderFooter = sourcePageLayout.FirstHeader != null || sourcePageLayout.FirstFooter != null ||
             sourcePageLayout.LeftHeader != null || sourcePageLayout.LeftFooter != null;
         int skippedFallbackImages = 0;
-        if (effective.IncludeHeadersAndFooters && (headerFooterParagraphs > 0 || unsupportedHeaderFooterBlocks > 0 || hiddenHeaderFooterBlocks > 0 || hasAlternateHeaderFooter)) {
+        if (effective.IncludeHeadersAndFooters && (displayedHeaderFooterBlocks > 0 || hiddenHeaderFooterBlocks > 0 || hasAlternateHeaderFooter)) {
             WordSection firstSection = target.Sections[0];
             // Create the default stories before the first-page and even-page variants.
             _ = firstSection.PageSetup.Header;
@@ -268,61 +216,55 @@ public static partial class WordOdtConverterExtensions {
                     : firstSection.PageSetup.GetOrCreateFooter(kind);
                 if (!effectiveStory.IsDisplayed) continue;
                 if (story == null) {
-                    skippedFallbackImages += CopyOdtHeaderFooterFallback(effectiveStory, destination, effective, textCaseCulture,
-                        handledFieldElements, notes);
+                    skippedFallbackImages += CopyOdtHeaderFooterFallback(effectiveStory, destination, context);
                 } else {
-                    CopyOdtHeaderFooter(effectiveStory, destination, effective, textCaseCulture, ref hyperlinks, ref externalHyperlinks,
-                        ref images, ref bookmarks, ref approximatedRuns, ref approximatedBookmarkRanges, ref unsupportedMeasurements,
-                        ref approximatedFontFamilyLists, ref unsupportedFontFamilies, ref mappedFields, ref unsupportedFields,
-                        handledFieldElements, notes);
+                    CopyBlocks(effectiveStory.Element, OdtWordTarget.For(destination), context);
                 }
             }
-            AddCount(report, "headers-footers", displayedHeaderFooterParagraphs);
+            AddCount(report, "headers-footers", displayedHeaderFooterBlocks);
             if (hiddenHeaderFooterBlocks > 0) report.Add("hidden-header-footer-content", OdfConversionMappingStatus.Skipped,
                 hiddenHeaderFooterBlocks, "Header and footer content marked style:display='false' is omitted from the Word story.");
-            if (unsupportedHeaderFooterBlocks > 0) report.Add("header-footer-blocks", OdfConversionMappingStatus.Unsupported,
-                unsupportedHeaderFooterBlocks, "Header and footer blocks other than paragraphs and headings are omitted.");
-        } else if (!effective.IncludeHeadersAndFooters && (headerFooterParagraphs > 0 || unsupportedHeaderFooterBlocks > 0 || hiddenHeaderFooterBlocks > 0 || hasAlternateHeaderFooter)) {
+        } else if (!effective.IncludeHeadersAndFooters && (displayedHeaderFooterBlocks > 0 || hiddenHeaderFooterBlocks > 0 || hasAlternateHeaderFooter)) {
             report.Add("headers-footers", OdfConversionMappingStatus.Skipped,
-                Math.Max(1, displayedHeaderFooterParagraphs + unsupportedHeaderFooterBlocks + hiddenHeaderFooterBlocks),
+                Math.Max(1, displayedHeaderFooterBlocks + hiddenHeaderFooterBlocks),
                 "Header and footer content was omitted because IncludeHeadersAndFooters is disabled.");
         }
 
-        AddCount(report, "paragraphs", paragraphs);
-        AddCount(report, "headings", headings);
-        if (approximatedHeadingLevels > 0) report.Add("heading-levels", OdfConversionMappingStatus.Approximated,
-            approximatedHeadingLevels, "ODF outline level 10 was mapped to Word Heading9.");
-        AddCount(report, "lists", lists);
-        AddCount(report, "tables", tables);
-        AddCount(report, "hyperlinks", hyperlinks);
-        AddCount(report, "images", images);
-        AddCount(report, "bookmarks", bookmarks);
-        AddCount(report, "fields", mappedFields);
-        if (unsupportedFields > 0) report.Add("fields", OdfConversionMappingStatus.Unsupported, unsupportedFields,
+        AddCount(report, "paragraphs", context.Paragraphs);
+        AddCount(report, "headings", context.Headings);
+        if (context.ApproximatedHeadingLevels > 0) report.Add("heading-levels", OdfConversionMappingStatus.Approximated,
+            context.ApproximatedHeadingLevels, "ODF outline level 10 was mapped to Word Heading9.");
+        AddCount(report, "lists", context.Lists);
+        AddCount(report, "tables", context.Tables);
+        AddCount(report, "hyperlinks", context.Hyperlinks);
+        AddCount(report, "images", context.Images);
+        AddCount(report, "bookmarks", context.Bookmarks);
+        AddCount(report, "fields", context.MappedFields);
+        if (context.UnsupportedFields > 0) report.Add("fields", OdfConversionMappingStatus.Unsupported, context.UnsupportedFields,
             "ODT fields with format, adjustment, fixed-value, or other unsupported properties retain only displayed text.");
         CountOdtNoteConfigurationLoss(source, notes);
         AddNoteMappings(report, notes);
-        if (approximatedRuns > 0) report.Add("inline-formatting", OdfConversionMappingStatus.Approximated, approximatedRuns,
+        if (context.ApproximatedRuns > 0) report.Add("inline-formatting", OdfConversionMappingStatus.Approximated, context.ApproximatedRuns,
             "Inline elements outside the typed ODT text, span, hyperlink, image, and bookmark syntax were flattened to text.");
         if (approximatedTextDecorations > 0) report.Add("text-decorations", OdfConversionMappingStatus.Approximated,
             approximatedTextDecorations, "Patterned ODF line-through and non-wave patterned double underline variants are simplified to Word's nearest native decoration.");
-        if (approximatedFontFamilyLists > 0) report.Add("font-family-fallbacks", OdfConversionMappingStatus.Approximated,
-            approximatedFontFamilyLists, "Word run properties retain the first ODF font family but cannot retain the authored fallback list.");
-        if (unsupportedFontFamilies > 0) report.Add("font-families", OdfConversionMappingStatus.Unsupported,
-            unsupportedFontFamilies,
+        if (context.ApproximatedFontFamilyLists > 0) report.Add("font-family-fallbacks", OdfConversionMappingStatus.Approximated,
+            context.ApproximatedFontFamilyLists, "Word run properties retain the first ODF font family but cannot retain the authored fallback list.");
+        if (context.UnsupportedFontFamilies > 0) report.Add("font-families", OdfConversionMappingStatus.Unsupported,
+            context.UnsupportedFontFamilies,
             "Malformed ODF font-family syntax was omitted instead of being emitted as an invalid Word typeface name.");
         if (unsupportedWritingModes > 0) report.Add("writing-mode", OdfConversionMappingStatus.Unsupported,
             unsupportedWritingModes, "Vertical and page-relative ODF writing modes are not represented by the current Word paragraph surface.");
-        if (approximatedBookmarkRanges > 0) report.Add("bookmark-ranges", OdfConversionMappingStatus.Approximated,
-            approximatedBookmarkRanges, "ODT bookmark ranges were retained as collapsed Word bookmark targets at their start position.");
-        int skippedImages = Math.Max(0, sourceImages - images) + skippedFallbackImages;
+        if (context.ApproximatedBookmarkRanges > 0) report.Add("bookmark-ranges", OdfConversionMappingStatus.Approximated,
+            context.ApproximatedBookmarkRanges, "ODT bookmark ranges were retained as collapsed Word bookmark targets at their start position.");
+        int skippedImages = Math.Max(0, sourceImages - context.Images - context.ReplacedImages) + skippedFallbackImages;
         if (skippedImages > 0) report.Add("images", OdfConversionMappingStatus.Skipped, skippedImages,
             "Images were omitted because IncludeImages is disabled, the source bytes were unavailable, or MaxTotalImageBytes was reached.");
-        if (unsupportedMeasurements > 0) report.Add("relative-measurements", OdfConversionMappingStatus.Unsupported,
-            unsupportedMeasurements,
+        if (context.UnsupportedMeasurements > 0) report.Add("relative-measurements", OdfConversionMappingStatus.Unsupported,
+            context.UnsupportedMeasurements,
             "Relative or unsupported ODF lengths could not be projected to fixed Word point measurements and were omitted.");
-        AddUnmappedOdfFindings(source, source.InspectFeatures(), report, externalHyperlinks, bookmarks, pageLayouts: 1,
-            handledFieldElements, notes);
+        AddImportedContentMappings(context, sourceHeaderFooters);
+        AddUnmappedOdfFindings(source, source.InspectFeatures(), context, pageLayouts: 1);
         int omittedLabels = WordDocumentTraversal.LimitConvertedListMarkers(target);
         if (omittedLabels > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, omittedLabels,
             "The remaining list items retain their text without numbering because the document reached the Word marker limit.");
@@ -330,18 +272,14 @@ public static partial class WordOdtConverterExtensions {
         return new OdfConversionResult<WordDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
-    private static void CopyParagraph(OdtParagraph source, WordParagraph target,
-        OdtWordExportOptions options, CultureInfo textCaseCulture,
-        ref int hyperlinks, ref int externalHyperlinks, ref int images, ref int bookmarks,
-        ref int approximatedRuns, ref int approximatedBookmarkRanges, ref int unsupportedMeasurements,
-        ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies,
-        ref int mappedFields, ref int unsupportedFields,
-        HashSet<System.Xml.Linq.XElement> handledFieldElements, NoteMappingStats notes,
+    private static void CopyParagraph(OdtParagraph source, WordParagraph target, OdtImportContext context,
         bool allowNotes = true) {
         OdtInlineLeaf[] leaves = FlattenOdtInlineNodes(source.InlineNodes).ToArray();
         OfficeTextCase?[] transforms = leaves.Select(leaf =>
             leaf.Span?.TextCase ?? leaf.StyleLink?.TextCase ?? source.TextCase).ToArray();
-        string[] displayTexts = leaves.Select(leaf => leaf.Node.Text).ToArray();
+        string[] displayTexts = leaves.Select(leaf => ReadInlineText(leaf.Node, context)).ToArray();
+        SeparateShapeText(leaves, displayTexts);
+        KeepSpacesAroundObjects(leaves, displayTexts);
         for (int start = 0; start < transforms.Length;) {
             OfficeTextCase? transform = transforms[start];
             int end = start + 1;
@@ -355,25 +293,39 @@ public static partial class WordOdtConverterExtensions {
                 IReadOnlyList<string> transformed = OfficeTextCaseTransformer.ApplySegments(
                     displayTexts.Skip(start).Take(end - start).ToArray(),
                     textCase.Value,
-                    textCaseCulture);
+                    context.TextCaseCulture);
                 for (int index = start; index < end; index++) {
                     displayTexts[index] = transformed[index - start];
                 }
             }
             start = end;
         }
+        bool hidden = source.HidesText || IsInHiddenSection(source.Element) || HasHiddenParagraphField(source.Element);
+        bool hiddenContent = hidden;
+        var comments = new List<XElement>();
         var convertedLinks = new HashSet<OdtHyperlink>();
         for (int nodeIndex = 0; nodeIndex < leaves.Length; nodeIndex++) {
             OdtInlineLeaf leaf = leaves[nodeIndex];
             OdtInlineNode node = leaf.Node;
             string displayText = displayTexts[nodeIndex];
+            bool hiddenLeaf = hidden || leaf.Span?.HidesText == true || leaf.StyleLink?.HidesText == true || IsHiddenText(node.Element);
+            OfficeXmlNode previous = hiddenLeaf ? target.Node().Children().Last() : default;
+            if (node.Element != null) CollectComments(node.Element, comments);
             switch (node.Kind) {
+                case OdtInlineNodeKind.Other when CopyOdtElement(node.Element!, target, context):
+                    break;
                 case OdtInlineNodeKind.Text:
                 case OdtInlineNodeKind.Span:
                 case OdtInlineNodeKind.Hyperlink:
                 case OdtInlineNodeKind.Other:
                     WordParagraph? output = null;
                     OdtHyperlink? link = leaf.TargetLink;
+                    XElement? ruby = node.Element?.Name == OdfNamespaces.Text + "ruby" ? node.Element : null;
+                    if (ruby != null && (link != null || context.RubyAsText)) {
+                        string reading = ReadRubyText(ruby);
+                        if (reading.Length > 0) displayText += " (" + reading + ")";
+                        ruby = null;
+                    }
                     if (link != null) {
                         if (OdfUriReference.TryDecodeFragment(link.Href, out string fragment)) {
                             output = target.AddBookmarkLink(displayText, fragment, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
@@ -382,66 +334,48 @@ public static partial class WordOdtConverterExtensions {
                             output = target.AddHyperlink(displayText, uri, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                         }
                         if (output != null && convertedLinks.Add(link)) {
-                            hyperlinks++;
-                            if (IsExternalOdfHref(link.Href)) externalHyperlinks++;
+                            context.Hyperlinks++;
+                            if (IsExternalOdfHref(link.Href)) context.ExternalHyperlinks++;
                         }
-                        if (output == null) approximatedRuns++;
+                        if (output == null) context.ApproximatedRuns++;
                     }
                     output ??= target.AddText(displayText);
                     if (leaf.Span != null) {
-                        unsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, output,
-                            ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                        context.UnsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, output,
+                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                     } else if (leaf.StyleLink != null) {
-                        unsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, output,
-                            ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                        context.UnsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, output,
+                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                     } else {
-                        unsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, output,
-                            ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                        context.UnsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, output,
+                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                     }
-                    if (node.Kind == OdtInlineNodeKind.Other) approximatedRuns++;
+                    if (ruby != null) AddRubyText(output, ruby);
+                    else if (node.Kind == OdtInlineNodeKind.Other) context.ApproximatedRuns++;
+                    break;
+                case OdtInlineNodeKind.Image when CopyOdtEquation(node.Image!.Element, target, context):
+                    context.ReplacedImages++;
                     break;
                 case OdtInlineNodeKind.Image:
-                    if (leaf.TargetLink != null) approximatedRuns++;
-                    if (!options.IncludeImages || notes.Images.Exhausted || notes.Images.Used >= notes.Images.Limit) break;
-                    int reservedImageBytes = 0;
-                    try {
-                        OdtImage image = node.Image!;
-                        byte[] bytes = image.ToBytes();
-                        string fileName = Path.GetFileName(image.Path);
-                        if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo imageInfo) &&
-                            imageInfo.Format == OfficeImageFormat.Webp) {
-                            if (!OfficeImagePngConverter.TryConvertToPng(bytes,
-                                new OfficeRasterDecodeOptions { FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames },
-                                out byte[] pngBytes, out _))
-                                throw new InvalidDataException("The WebP image could not be decoded as a static frame for Word.");
-                            bytes = pngBytes;
-                            fileName = Path.ChangeExtension(fileName, ".png");
-                        }
-                        if (!notes.Images.TryReserve(bytes.Length)) break;
-                        reservedImageBytes = bytes.Length;
-                        using var stream = new MemoryStream(bytes, writable: false);
-                        // A frame without a usable size shows the image at its own size.
-                        OfficeLength? imageWidth = ReadImageSize(image.WidthValue), imageHeight = ReadImageSize(image.HeightValue);
-                        if (imageWidth == null || imageHeight == null) unsupportedMeasurements++;
-                        target.AddImage(stream, imageWidth, imageHeight, new OfficeIMO.Word.WordImageOptions { FileName = fileName });
-                        images++;
-                    } catch (Exception exception) when (exception is OfficeLimitExceededException or NotSupportedException || exception is InvalidDataException ||
-                        exception is ArgumentException) {
-                        if (reservedImageBytes > 0) notes.Images.Refund(reservedImageBytes);
-                        // The loss report compares sourceImages with images and records the skipped media.
+                    if (leaf.TargetLink != null) context.ApproximatedRuns++;
+                    CopyOdtImage(node.Image!, target, context);
+                    string imageText = ReadShownText(node.Image!.Element.Element(OdfNamespaces.Draw + "image")!, context);
+                    if (imageText.Length > 0) {
+                        target.AddText("\n" + imageText);
+                        context.ApproximatedRuns++;
                     }
                     break;
                 case OdtInlineNodeKind.Bookmark:
                     if (!string.IsNullOrWhiteSpace(node.Name)) {
                         target.AddBookmark(node.Name!);
-                        bookmarks++;
+                        context.Bookmarks++;
                     }
                     break;
                 case OdtInlineNodeKind.BookmarkStart:
                     if (!string.IsNullOrWhiteSpace(node.Name)) {
                         target.AddBookmark(node.Name!);
-                        bookmarks++;
-                        approximatedBookmarkRanges++;
+                        context.Bookmarks++;
+                        context.ApproximatedBookmarkRanges++;
                     }
                     break;
                 case OdtInlineNodeKind.BookmarkEnd:
@@ -458,21 +392,21 @@ public static partial class WordOdtConverterExtensions {
                         }
                         if (wordField.GetSimpleFieldResultRun() is WordParagraph result) {
                             if (leaf.Span != null) {
-                                unsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, result,
-                                    ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                                context.UnsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, result,
+                                    ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                             } else if (leaf.StyleLink != null) {
-                                unsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, result,
-                                    ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                                context.UnsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, result,
+                                    ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                             } else {
-                                unsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, result,
-                                    ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                                context.UnsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, result,
+                                    ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                             }
                         }
-                        mappedFields++;
-                        handledFieldElements.Add(field.Element);
-                        if (leaf.Span != null || leaf.StyleLink != null) approximatedRuns++;
+                        context.MappedFields++;
+                        context.HandledFieldElements.Add(field.Element);
+                        if (leaf.Span != null || leaf.StyleLink != null) context.ApproximatedRuns++;
                         if (transforms[nodeIndex] is OfficeTextCase.Lowercase or OfficeTextCase.Capitalize)
-                            approximatedRuns++;
+                            context.ApproximatedRuns++;
                     } else {
                         WordParagraph? result = null;
                         OdtHyperlink? fieldLink = leaf.TargetLink;
@@ -484,41 +418,47 @@ public static partial class WordOdtConverterExtensions {
                                 result = target.AddHyperlink(displayText, uri, new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                             }
                             if (result != null && convertedLinks.Add(fieldLink)) {
-                                hyperlinks++;
-                                if (IsExternalOdfHref(fieldLink.Href)) externalHyperlinks++;
+                                context.Hyperlinks++;
+                                if (IsExternalOdfHref(fieldLink.Href)) context.ExternalHyperlinks++;
                             }
-                            if (result == null) approximatedRuns++;
+                            if (result == null) context.ApproximatedRuns++;
                         }
                         result ??= target.AddText(displayText);
                         if (leaf.Span != null) {
-                            unsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, result,
-                                ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                            context.UnsupportedMeasurements += ApplyOdtSpanFormatting(leaf.Span, source, result,
+                                ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                         } else if (leaf.StyleLink != null) {
-                            unsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, result,
-                                ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                            context.UnsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, result,
+                                ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                         } else {
-                            unsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, result,
-                                ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
+                            context.UnsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, result,
+                                ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                         }
-                        unsupportedFields++;
-                        handledFieldElements.Add(field.Element);
+                        context.UnsupportedFields++;
+                        context.HandledFieldElements.Add(field.Element);
                     }
                     break;
                 case OdtInlineNodeKind.Note:
                     if (allowNotes) {
                         if (leaf.Span?.StyleName != null || leaf.StyleLink != null || leaf.TargetLink != null ||
                             HasOdtParagraphNoteReferenceFormatting(source) ||
-                            notes.HasOdtDefaultNoteReferenceFormatting)
-                            notes.ApproximatedReferenceFormatting++;
-                        CopyOdtNote(node.Note!, target, notes);
+                            context.Notes.HasOdtDefaultNoteReferenceFormatting)
+                            context.Notes.ApproximatedReferenceFormatting++;
+                        CopyOdtNote(node.Note!, target, context);
                     }
-                    else CountUnsupportedHeaderFooterNote(notes);
+                    else CountUnsupportedHeaderFooterNote(context.Notes);
                     break;
+            }
+            if (hiddenLeaf) {
+                HideContentAfter(target.Node(), previous);
+                hiddenContent = true;
             }
         }
 
+        if (allowNotes) foreach (XElement comment in comments) CopyOdtComment(comment, target, context);
+        if (hiddenContent) HideEmptyParagraphMark(target, hidden);
         target.PageBreakBefore = source.PageBreakBefore;
-        unsupportedMeasurements += ApplyOdtParagraphFormatting(source, target);
+        context.UnsupportedMeasurements += ApplyOdtParagraphFormatting(source, target);
     }
 
     private readonly record struct OdtInlineLeaf(OdtInlineNode Node, OdtSpan? Span,
@@ -804,11 +744,10 @@ public static partial class WordOdtConverterExtensions {
         .Sum(run => run.EquationCount + CountEquations(run.Footnote?.Paragraphs ?? Array.Empty<WordParagraphInfo>())
             + CountEquations(run.Endnote?.Paragraphs ?? Array.Empty<WordParagraphInfo>()));
 
-    private static void AddUnmappedOdfFindings(OdtDocument source, OdfFeatureReport features, OdfConversionReport report,
-        int hyperlinks, int bookmarks, int pageLayouts,
-        HashSet<System.Xml.Linq.XElement> handledFieldElements, NoteMappingStats notes) {
+    private static void AddUnmappedOdfFindings(OdtDocument source, OdfFeatureReport features, OdtImportContext context, int pageLayouts) {
+        OdfConversionReport report = context.Report;
         var handledFieldsByDocument = new Dictionary<System.Xml.Linq.XDocument, List<System.Xml.Linq.XElement>>();
-        foreach (System.Xml.Linq.XElement element in handledFieldElements) {
+        foreach (System.Xml.Linq.XElement element in context.HandledFieldElements.Select(OdtDocument.SourceOf)) {
             if (element.Document is not System.Xml.Linq.XDocument document) continue;
             if (!handledFieldsByDocument.TryGetValue(document, out List<System.Xml.Linq.XElement>? fields))
                 handledFieldsByDocument.Add(document, fields = new List<System.Xml.Linq.XElement>());
@@ -819,8 +758,11 @@ public static partial class WordOdtConverterExtensions {
             report.Add("source-inspection", OdfConversionMappingStatus.Unsupported, 1,
                 diagnostic.Code + " in " + diagnostic.PartPath + ": " + diagnostic.Message);
         }
-        int remainingHyperlinks = hyperlinks, remainingBookmarks = bookmarks,
-            remainingPageLayouts = pageLayouts, remainingNotes = notes.SeenOdtNotes;
+        var remainingByFeature = new Dictionary<string, int>(StringComparer.Ordinal) {
+            ["external-links"] = context.ExternalHyperlinks, ["text-bookmarks"] = context.Bookmarks, ["master-pages"] = pageLayouts,
+            ["text-notes"] = context.Notes.SeenOdtNotes, ["annotations"] = context.Comments, ["embedded-objects"] = context.Equations,
+            ["text-tables-of-content"] = context.TablesOfContents
+        };
         foreach (OdfFeatureFinding finding in features.Findings) {
             if (finding.Name == "text-fields" && finding.Support == OdfFeatureSupport.Editable) continue;
             int handled = 0;
@@ -833,18 +775,9 @@ public static partial class WordOdtConverterExtensions {
                             OdfFeatureInspector.IsEditableOdtField(source.Package.Kind, partPath, element))) : 0;
                     handledFieldCountsByPart.Add(partPath, handled);
                 }
-            } else if (finding.Name == "external-links") {
-                handled = Math.Min(remainingHyperlinks, finding.Count);
-                remainingHyperlinks -= handled;
-            } else if (finding.Name == "text-bookmarks") {
-                handled = Math.Min(remainingBookmarks, finding.Count);
-                remainingBookmarks -= handled;
-            } else if (finding.Name == "master-pages") {
-                handled = Math.Min(remainingPageLayouts, finding.Count);
-                remainingPageLayouts -= handled;
-            } else if (finding.Name == "text-notes") {
-                handled = Math.Min(remainingNotes, finding.Count);
-                remainingNotes -= handled;
+            } else if (remainingByFeature.TryGetValue(finding.Name, out int available)) {
+                handled = Math.Min(available, finding.Count);
+                remainingByFeature[finding.Name] = available - handled;
             }
             int remaining = Math.Max(0, finding.Count - handled);
             if (remaining > 0) report.Add("source-" + finding.Name, OdfConversionMappingStatus.Unsupported, remaining,
