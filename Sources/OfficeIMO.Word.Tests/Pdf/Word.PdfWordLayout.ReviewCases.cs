@@ -178,4 +178,21 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(new[] { "R1", "R2", "NEXT" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
     }
+
+    // Word stretches watermark text over its shape: one em is as tall as the shape and the text as wide. The watermark can
+    // stand in the choice of alternate content or lack Word's name for it, and a deleted one shows while the markup does.
+    [Theory]
+    [InlineData(0, "<w:r>{0}</w:r>")]
+    [InlineData(315, "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><mc:Choice Requires=\"v\">{0}</mc:Choice></mc:AlternateContent></w:r>")]
+    [InlineData(315, "<w:del w:id=\"7\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:r>{0}</w:r></w:del>")]
+    public void SaveAsPdf_WatermarkTextFillsItsShape(int degrees, string content) {
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p>" + string.Format(content, $"<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"{(degrees == 0 ? "_x0000_s1026" : "PowerPlusWaterMarkObject1")}\" type=\"#_x0000_t136\" " +
+            $"style=\"position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:{degrees};z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Arial&quot;;font-size:1pt\" string=\"DRAFT\"/></v:shape></w:pict>") + "</w:p>");
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.PointSize > 50D).ToList();
+        Assert.Equal("DRAFT", string.Concat(letters.Select(letter => letter.Value)));
+        double across = letters[4].EndBaseLine.X - letters[0].StartBaseLine.X, up = letters[4].EndBaseLine.Y - letters[0].StartBaseLine.Y;
+        Assert.Equal(400D, Math.Sqrt(across * across + up * up), 0);
+        Assert.Equal(degrees == 0 ? 0D : 45D, Math.Atan2(up, across) * 180D / Math.PI, 1);
+    }
 }

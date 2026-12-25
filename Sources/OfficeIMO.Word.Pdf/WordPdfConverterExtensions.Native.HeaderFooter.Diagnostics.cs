@@ -52,7 +52,7 @@ namespace OfficeIMO.Word.Pdf {
                 RecordNativeHeaderFooterDiagnostics(section.ResolveFirstFooter(), options, "first footer");
             if (hasEvenPageStory)
                 RecordNativeHeaderFooterDiagnostics(section.ResolveEvenFooter(), options, "even footer");
-            ApplyNativeSectionWatermark(page, section, options);
+            ApplyNativeSectionWatermark(page, section, options, nativeFontMap);
             page.Options.PageSetup.UseVisiblePageNumberParity = true;
 
             // Flat projections still supply field-numbering metadata. Their

@@ -149,7 +149,7 @@ public partial class Word {
             "fillcolor=\"silver\" stroked=\"f\"><v:fill opacity=\".5\"/>" +
             "<v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"DRAFTCOPY\"/></v:shape></w:pict></w:r></w:p></w:hdr>";
 
-        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header);
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header, inDrawingOrder: true);
 
         Assert.Contains("DRAFTCOPY", text, StringComparison.Ordinal);
     }
@@ -176,7 +176,7 @@ public partial class Word {
         }
         string header = "<w:hdr " + SilentOmissionNamespaces + ">" + paragraph + "</w:hdr>";
 
-        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header);
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header, inDrawingOrder: true);
 
         Assert.Equal(drawn, text.Contains("DRAFTCOPY", StringComparison.Ordinal));
     }
@@ -333,11 +333,11 @@ public partial class Word {
 
     /// <summary>Converts the document and returns its first page's words joined without spaces.</summary>
     private static string ConvertSilentOmissionDocument(string bodyXml, out OfficeConversionReport report,
-        string sectionProperties = "", string? headerXml = null, string? footnotesXml = null) {
+        string sectionProperties = "", string? headerXml = null, string? footnotesXml = null, bool inDrawingOrder = false) {
         using WordDocument document = LoadSilentOmissionDocument(bodyXml, sectionProperties, headerXml, footnotesXml);
         using var output = document.ToPdf(null, out report);
         using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        return string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text));
+        return inDrawingOrder ? pdf.GetPage(1).Text : string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
     private static WordDocument LoadSilentOmissionDocument(string bodyXml, string sectionProperties, string? headerXml, string? footnotesXml) {
