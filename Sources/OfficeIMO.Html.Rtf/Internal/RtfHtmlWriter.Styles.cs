@@ -128,6 +128,7 @@ internal static partial class RtfHtmlWriter {
 
         AddEnum(values, prefix + ".style", border.DirectStyle);
         AddNullableInt(values, prefix + ".width", border.WidthTwips);
+        AddNullableInt(values, prefix + ".space", border.SpaceTwips);
         AddNullableInt(values, prefix + ".color", border.ColorIndex);
     }
 

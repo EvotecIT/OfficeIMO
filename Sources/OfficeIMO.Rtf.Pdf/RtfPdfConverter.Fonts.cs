@@ -262,11 +262,10 @@ internal static partial class RtfPdfConverter {
                     CollectFlattenedTableText(table, text);
                     continue;
                 }
-                foreach (RtfTableRow row in table.Rows) {
-                    foreach (RtfTableCell cell in row.Cells) {
-                        if (cell.HorizontalMerge == RtfTableCellMerge.Continue ||
-                            cell.VerticalMerge == RtfTableCellMerge.Continue) continue;
-                        CollectReferencedFontIds(document, cell.Blocks, options, fontIds, text, numbering, referencedNotes,
+                foreach (IReadOnlyList<RtfTableGridCell> row in RtfTableGrid.Create(table).Rows) {
+                    foreach (RtfTableGridCell cell in row) {
+                        if (cell.IsCovered) continue;
+                        CollectReferencedFontIds(document, cell.Source.Blocks, options, fontIds, text, numbering, referencedNotes,
                             inTableCell: true);
                     }
                 }
@@ -296,7 +295,11 @@ internal static partial class RtfPdfConverter {
         var runs = parentRuns ?? new List<PdfCore.PdfTextRun>();
         bool emitted = false;
         RtfListMarker? marker = numbering.Next(paragraph);
-        if (marker != null) AddPlain(marker.Text + marker.Separator);
+        if (marker != null && marker.Text.Length > 0) {
+            RtfRun format = ResolveListMarkerFormat(document, paragraph, marker);
+            if (format.FontId.HasValue) fontIds.Add(format.FontId.Value);
+            AddPlain(format.Text + marker.Separator);
+        }
         for (int inlineIndex = 0; inlineIndex < paragraph.Inlines.Count; inlineIndex++) {
             IRtfInline inline = paragraph.Inlines[inlineIndex];
             switch (inline) {
@@ -306,7 +309,7 @@ internal static partial class RtfPdfConverter {
                     if (run.Hidden && !options.Includes(RtfPdfContent.HiddenText)) continue;
                     if (!string.IsNullOrEmpty(run.Text)) {
                         if (run.FontId.HasValue) fontIds.Add(run.FontId.Value);
-                        text.Add(run.Text!);
+                        text.Add(run.CapsStyle == RtfCapsStyle.None ? run.Text! : run.Text!.ToUpperInvariant());
                         runs.Add(new PdfCore.PdfTextRun(run.Text!, fontSize: run.FontSize));
                     }
                     if (run.Note != null) referencedNotes?.Add(run.Note);
@@ -342,7 +345,6 @@ internal static partial class RtfPdfConverter {
                 case RtfBreak rtfBreak when splitBodyParagraph &&
                     rtfBreak.Kind is RtfBreakKind.Page or RtfBreakKind.SoftPage or RtfBreakKind.Column:
                 case RtfImage when splitBodyParagraph:
-                case RtfBookmarkMarker { Kind: RtfBookmarkMarkerKind.Start } when splitBodyParagraph:
                     AdmitInheritedStrut();
                     runs.Clear();
                     emitted = true;

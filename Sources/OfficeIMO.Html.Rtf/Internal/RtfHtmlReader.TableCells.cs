@@ -4,14 +4,14 @@ namespace OfficeIMO.Html;
 
 internal static partial class RtfHtmlReader {
     private sealed partial class ReadContext {
-        private void ApplyTableCellMetadataAttributes(IElement token, int columnStart, int columnSpan) {
+        private void ApplyTableCellMetadataAttributes(IElement token, int cellIndex, int cellCount) {
             Dictionary<string, string> values = RtfHtmlMetadataCodec.Decode(GetAttribute(token, "data-officeimo-rtf-cell"));
             if (values.Count == 0 || _cell == null) {
                 return;
             }
 
             ApplyDirectTableCellMetadata(values, "cell", _cell);
-            ApplyContinuationTableCellMetadata(values, "cell.continuation", columnStart, columnSpan);
+            ApplyContinuationTableCellMetadata(values, "cell.continuation", cellIndex, cellCount);
         }
 
         private static void ApplyDirectTableCellMetadata(Dictionary<string, string> values, string prefix, RtfTableCell cell) {
@@ -20,15 +20,15 @@ internal static partial class RtfHtmlReader {
             ApplyDirectTableCellBorder(values, prefix + ".border.diagonalUp", cell.TopRightToBottomLeftBorder);
         }
 
-        private void ApplyContinuationTableCellMetadata(Dictionary<string, string> values, string prefix, int columnStart, int columnSpan) {
+        private void ApplyContinuationTableCellMetadata(Dictionary<string, string> values, string prefix, int cellIndex, int cellCount) {
             if (_row == null) {
                 return;
             }
 
-            for (int offset = 1; offset < columnSpan && columnStart + offset < _row.Cells.Count; offset++) {
+            for (int offset = 1; offset < cellCount && cellIndex + offset < _row.Cells.Count; offset++) {
                 string continuationPrefix = prefix + "." + offset.ToString(CultureInfo.InvariantCulture);
                 if (HasTableCellMetadata(values, continuationPrefix)) {
-                    ApplyMergedContinuationTableCellMetadata(values, continuationPrefix, _row.Cells[columnStart + offset]);
+                    ApplyMergedContinuationTableCellMetadata(values, continuationPrefix, _row.Cells[cellIndex + offset]);
                 }
             }
         }

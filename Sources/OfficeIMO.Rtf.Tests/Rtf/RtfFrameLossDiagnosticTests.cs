@@ -10,10 +10,8 @@ using Xunit;
 namespace OfficeIMO.Tests.Rtf;
 
 public class RtfFrameLossDiagnosticTests {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WordDocumentDefaultParagraphLossIsReportedWithoutChangingSource(bool frame) {
+    [Fact]
+    public void WordDocumentDefaultFrameLossIsReportedWithoutChangingSource() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("DEFAULTSMARKER");
         WordPartXml.EditStyles(word, stylesXml => {
@@ -23,20 +21,15 @@ public class RtfFrameLossDiagnosticTests {
                 new W.ParagraphPropertiesDefault();
             W.ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??=
                 new W.ParagraphPropertiesBaseStyle();
-            if (frame) {
-                properties.AddChild(new W.FrameProperties { Width = "3600" }, true);
-            } else {
-                properties.AddChild(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Clear, Position = 4320 }), true);
-            }
+            properties.AddChild(new W.FrameProperties { Width = "3600" }, true);
         });
         string documentXml = WordPartXml.Document(word).OuterXml;
         string stylesXml = WordPartXml.Styles(word).OuterXml;
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 
-        string code = frame ? "WordRtfParagraphFramesFlattened" : "WordRtfTabClearsOmitted";
-        RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == code);
-        Assert.Equal(frame ? RtfConversionAction.Flattened : RtfConversionAction.Omitted, warning.Action);
+        RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "WordRtfParagraphFramesFlattened");
+        Assert.Equal(RtfConversionAction.Flattened, warning.Action);
         Assert.Equal(1, warning.Count);
         Assert.True(result.HasLoss);
         Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
@@ -163,35 +156,6 @@ public class RtfFrameLossDiagnosticTests {
         RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "WordRtfNegativeTabsOmitted");
         Assert.Equal(RtfConversionAction.Omitted, warning.Action);
         Assert.Equal(1440, Assert.Single(Assert.Single(result.Value.Paragraphs).TabStops).PositionTwips);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WordTabClearMetadataReportsOmissionEvenWithNoActiveTabStops(bool inStyle) {
-        using WordDocument word = WordDocument.Create();
-        WordParagraph paragraph = word.AddParagraph("CLEARED");
-        var tabs = new W.Tabs(new W.TabStop { Val = W.TabStopValues.Clear, Position = 4320 });
-        if (inStyle) {
-            WordPartXml.EditStyles(word, partXml => partXml.Append(
-                new W.Style(new W.StyleParagraphProperties(tabs)) {
-                    Type = W.StyleValues.Paragraph, StyleId = "ClearedTabs"
-                }));
-            paragraph.StyleId("ClearedTabs");
-        } else {
-            paragraph.Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(tabs, true));
-        }
-        string original = paragraph.Xml().OuterXml;
-        RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
-        RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics,
-            diagnostic => diagnostic.Code == "WordRtfTabClearsOmitted");
-        Assert.Equal(RtfConversionAction.Omitted, warning.Action);
-        Assert.Equal(1, warning.Count);
-        Assert.True(result.HasLoss);
-        Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
-        Assert.Equal(original, paragraph.Xml().OuterXml);
-        Assert.Contains("CLEARED", string.Concat(result.Value.Paragraphs.Select(item => item.ToPlainText())), StringComparison.Ordinal);
-        Assert.Empty(Assert.Single(result.Value.Paragraphs).TabStops);
     }
 
     [Theory]

@@ -33,10 +33,11 @@ internal static partial class RtfPdfConverter {
         // Body section controls remain active until a later body paragraph resets them.
         public RtfParagraph? PreviousBodyParagraph { get; set; }
 
-        public RtfParagraph CreateImplicitBodyParagraph(RtfDocument document) {
-            RtfParagraph paragraph = PreviousBodyParagraph == null
+        public RtfParagraph CreateImplicitBodyParagraph(RtfDocument document, RtfParagraph? after = null) {
+            after ??= PreviousBodyParagraph;
+            RtfParagraph paragraph = after == null
                 ? new RtfParagraph()
-                : document.GetParagraphFormatting(PreviousBodyParagraph).CopyEmptyFormattingView();
+                : document.GetParagraphFormatting(after).CopyEmptyFormattingView();
             paragraph.UseParsedParagraphDefaults = true;
             return paragraph;
         }

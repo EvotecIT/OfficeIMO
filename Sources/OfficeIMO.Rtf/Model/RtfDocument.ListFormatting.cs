@@ -28,7 +28,8 @@ public sealed partial class RtfDocument {
             ? new RtfListLevel(levelIndex, kind)
             : new RtfCloneContext().Clone(source)!;
         if (source == null && paragraph.LegacyNumbering.HasAnyValue) {
-            RtfLegacyNumbering legacy = paragraph.LegacyNumbering;
+            RtfLegacyNumbering legacy = new RtfCloneContext().Clone(paragraph.LegacyNumbering)!;
+            ((IRtfColorElement)legacy).BindColors(this);
             level.NumberFormat = legacy.NumberStyle switch {
                 RtfLegacyNumberingStyle.UpperRoman => 1, RtfLegacyNumberingStyle.LowerRoman => 2,
                 RtfLegacyNumberingStyle.UpperLetter => 3, RtfLegacyNumberingStyle.LowerLetter => 4,
@@ -39,9 +40,15 @@ public sealed partial class RtfDocument {
                 level.Text = (legacy.TextBefore ?? string.Empty) + (level.Kind == RtfListKind.Bullet ? string.Empty : "%" + (levelIndex + 1).ToString(CultureInfo.InvariantCulture)) + (legacy.TextAfter ?? string.Empty);
             }
             level.LeftIndentTwips = legacy.IndentTwips;
+            level.MarkerFormat.FontId = legacy.FontId;
+            level.MarkerFormat.FontSize = legacy.FontSize;
+            level.MarkerFormat.ForegroundColorIndex = legacy.ForegroundColorIndex;
+            level.MarkerFormat.DirectBold = legacy.Bold;
+            level.MarkerFormat.DirectItalic = legacy.Italic;
         }
         if (levelOverride?.OverrideFormat == true && levelOverride.Formatting != null) level.StartAt = originalStart;
         if (levelOverride?.OverrideStartAt == true) level.StartAt = levelOverride.StartAt ?? levelOverride.Formatting?.StartAt ?? level.StartAt;
+        ((IRtfColorElement)level.MarkerFormat).BindColors(this);
         level.StartAt ??= paragraph.LegacyNumbering.StartAt ?? 1;
         return new RtfListFormatting(paragraph.ListId, definitionId, levelIndex, level, source != null, levelOverride?.OverrideStartAt == true);
     }
