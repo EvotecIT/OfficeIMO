@@ -61,4 +61,23 @@ public sealed partial class WordPdfWordLayoutTests {
         if (lines == 1) Assert.Equal(0D, added, 2);
         else Assert.InRange(added, 11D, 16D);
     }
+
+    // A picture fills a shape without text as it fills the box of a picture; here it ends a quarter before the right edge.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_PictureFillsAShape(bool floating) {
+        const string shape = "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr/><wps:spPr>" +
+            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:blipFill><a:blip r:embed=\"{image}\"/><a:stretch><a:fillRect r=\"25000\"/></a:stretch></a:blipFill><a:ln><a:noFill/></a:ln></wps:spPr>" +
+            "<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>";
+        string drawing = Inline(0D, shape);
+        if (floating) drawing = drawing.Replace("<wp:inline ", "<wp:anchor simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\" ").Replace("</wp:inline>", "</wp:anchor>")
+            .Replace("<wp:extent", "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"margin\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent")
+            .Replace("<wp:docPr", "<wp:wrapNone/><wp:docPr");
+        using PdfPigDocument pdf = Render(Paragraph("TEXT", 240) + Paragraph(null, 240, drawing));
+        var picture = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
+        Assert.Equal(75D, picture.Width, 0.1D);
+        Assert.Equal(BoxHeight, picture.Height, 0.1D);
+        Assert.Equal(Margin, picture.Left, 0.1D);
+    }
 }

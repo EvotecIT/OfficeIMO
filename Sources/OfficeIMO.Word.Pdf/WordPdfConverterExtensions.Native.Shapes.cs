@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                 !double.IsInfinity(nativeShape.Width) && !double.IsInfinity(nativeShape.Height)) {
                 // A flow shape wider than its column is scaled to the column, as a drawing scene, instead of failing layout.
                 // A straight line has no extent across it, so its scene keeps a minimal one.
-                OfficeDrawing scene = new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
+                OfficeDrawing scene = CreateNativePictureFilledShape(shape, nativeShape, null) ?? new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
                     Math.Max(nativeShape.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                 RenderNativeFlowObject(pdf, paragraphSpacing,
                     flow => flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
@@ -58,10 +58,15 @@ namespace OfficeIMO.Word.Pdf {
             ReportNativeLineRelativeApproximation(shape._document, drawing, layout, options, "body shape", "shape");
 
             (double Width, double Height) size = GetNativeShapeDimensions(shape) ?? (nativeShape!.Width, nativeShape.Height);
+            OfficeDrawing? filled = CreateNativePictureFilledShape(shape, nativeShape!, options);
+            void Paint(PdfCore.PdfPageCanvas target) {
+                if (filled == null) target.Shape(nativeShape!, OfficeLength.Zero, OfficeLength.Zero);
+                else target.Drawing(filled, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(filled.Width), OfficeLength.Points(filled.Height));
+            }
             var canvas = new PdfCore.PdfPageCanvas();
             if (exclusion != null) {
                 // The shared picture route places the shape once and keeps the text out of its room.
-                canvas.Effect(OfficeTransform.Identity, 1D, content => content.Shape(nativeShape!, OfficeLength.Zero, OfficeLength.Zero));
+                canvas.Effect(OfficeTransform.Identity, 1D, Paint);
                 var item = new PdfCore.PdfCanvasAnchoredImageItem(drawing,
                     new PdfCore.PdfCanvasBlock(new PdfCore.PdfCanvasItem[] { IsNativeBehindText(layout)
                         ? new PdfCore.PdfCanvasBehindTextItem(canvas.Items, layout.RelativeHeight) : new PdfCore.PdfCanvasInFrontOfTextItem(canvas.Items, layout.RelativeHeight) }),
@@ -74,7 +79,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             // An anchor may sit above or left of its origin or reach past the page edge, so the offset is a transform.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
-            content.Shape(nativeShape!, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
+            Paint(content);
             canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height,
                     GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
                 nested => nested.AddItems(content.Items));

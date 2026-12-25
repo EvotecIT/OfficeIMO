@@ -37,8 +37,8 @@ namespace OfficeIMO.Word.Pdf {
                     // A straight line has no extent across it, and still sits on its text line.
                     if (GetNativeShapeDimensions(shape) is not { } size || size.Width <= 0D && size.Height <= 0D) continue;
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
-                    var drawing = new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent));
-                    drawing.AddShape(nativeShape, 0D, 0D);
+                    OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options) ??
+                        new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                     objects[key] = CreateNativeInlineDrawingRun(drawing);
                     ReportNativeLineEnds(shape, options);
                 }
