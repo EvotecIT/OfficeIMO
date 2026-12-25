@@ -365,12 +365,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
             && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
         // A grid or a flex row on body places its children beside each other, which separate root blocks cannot do.
-        // Separate blocks remain where they carry page breaks or adapt to pages of different widths.
         bool arrangedBody = _options.Mode == HtmlRenderMode.Paged
             && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
-            && !HasDescendantPageDirective(root)
-            && Enumerable.Range(1, 3).All(page =>
-                Math.Abs(_pageRules.ResolveGeometry(page, null, _options).ContentWidth - contentWidth) <= 0.0001D);
+            && !RequiresSeparateRootBlocks(root, rootStyle);
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.
         bool layeredBody = !ReferenceEquals(_surfaceRootElement, root)
@@ -417,15 +414,41 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return LayoutRootBox(root, contentWidth, resolved, continuationTarget, continuationLogicalCharacters, pageBoundary);
     }
 
+    /// <summary>Whether the content of a grid or flex row body relies on blocks that break and adapt to each page on their own.</summary>
+    private bool RequiresSeparateRootBlocks(IElement root, HtmlRenderBoxStyle rootStyle) {
+        if (HasDescendantPageDirective(root)) return true;
+        HtmlCssPageGeometry first = _pageRules.ResolveGeometry(1, null, _options);
+        for (int page = 2; page <= 3; page++) {
+            HtmlCssPageGeometry next = _pageRules.ResolveGeometry(page, null, _options);
+            // Viewport units follow the page size and text wraps at the content width; other margins may differ.
+            if (Math.Abs(first.Width - next.Width) > 0.0001D || Math.Abs(first.Height - next.Height) > 0.0001D
+                || Math.Abs(first.ContentWidth - next.ContentWidth) > 0.0001D) return true;
+        }
+        // Container items have no generated images.
+        if (new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
+            _generatedContent.TryGetContent(root, kind, out HtmlGeneratedContent generated)
+            && generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image))) return true;
+        // Grid rows do not keep a heading with the row after it.
+        return rootStyle.Display == "grid" && root.Children.Any(child =>
+            _computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)
+            && new[] { "break-before", "page-break-before", "break-after", "page-break-after" }.Any(property =>
+                computed.GetValue(property).Trim().ToLowerInvariant() is "avoid" or "avoid-page"));
+    }
+
     private bool HasDescendantPageDirective(IElement root) {
+        bool HasDirective(HtmlComputedStyle computed) => IsPageDirective(computed.GetValue("page"), namedPage: true)
+            || IsPageDirective(computed.GetValue("break-before"))
+            || IsPageDirective(computed.GetValue("page-break-before"))
+            || IsPageDirective(computed.GetValue("break-after"))
+            || IsPageDirective(computed.GetValue("page-break-after"));
+        bool HasGeneratedDirective(IElement element) => _computedStyles.HasPseudoElements
+            && (_computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.Before, out HtmlComputedStyle before) && HasDirective(before)
+                || _computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.After, out HtmlComputedStyle after) && HasDirective(after));
+        if (HasGeneratedDirective(root)) return true;
         foreach (IElement element in root.QuerySelectorAll("*")) {
             CheckCancellation();
-            if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) continue;
-            if (IsPageDirective(computed.GetValue("page"), namedPage: true)
-                || IsPageDirective(computed.GetValue("break-before"))
-                || IsPageDirective(computed.GetValue("page-break-before"))
-                || IsPageDirective(computed.GetValue("break-after"))
-                || IsPageDirective(computed.GetValue("page-break-after"))) return true;
+            if (_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed) && HasDirective(computed)
+                || HasGeneratedDirective(element)) return true;
         }
         return false;
     }

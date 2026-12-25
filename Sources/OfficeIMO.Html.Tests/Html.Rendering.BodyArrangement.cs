@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using Xunit;
 
@@ -22,13 +23,26 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(mainX, FindBodyText(rendered, 1, "Line12").X, 1);
     }
 
-    [Fact]
-    public void HtmlPagedBody_GridKeepsThePageBreaksBetweenItsSections() {
-        HtmlRenderDocument rendered = RenderArrangedBody("display:grid",
-            "<section><p>One</p></section><section style='break-before:page'><p>Two</p></section>");
+    /// <summary>Content that needs separate blocks keeps them: forced breaks, headings, page sizes and generated images.</summary>
+    [Theory]
+    [InlineData("", "<p>One</p><section style='break-before:page'><p>Two</p></section>")]
+    [InlineData("div::before{content:'x';display:block;break-before:page}", "<p>One</p><div><p>Two</p></div>")]
+    [InlineData("", "<div style='height:170px'>One</div><h2 style='break-after:avoid;margin:0;font-size:14px;line-height:20px'>Two</h2><p>Three</p>")]
+    [InlineData("div{height:100vh}@page:first{size:400px 100px}", "<div>One</div><div>Two</div>")]
+    public void HtmlPagedBody_GridKeepsWhatNeedsSeparateBlocks(string rules, string content) {
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid", "<style>" + rules + "</style>" + content);
 
         Assert.Equal(2, rendered.Pages.Count);
+        Assert.Equal(0D, FindBodyText(rendered, 0, "One").Y, 0);
         FindBodyText(rendered, 1, "Two");
+    }
+
+    [Fact]
+    public void HtmlPagedBody_GridKeepsAnImageGeneratedBeforeItsContent() {
+        string image = Convert.ToBase64String(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red)));
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid",
+            "<style>body::before{content:url(data:image/png;base64," + image + ")}</style><p>One</p>");
+        Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderImage>());
     }
 
     private static HtmlRenderDocument RenderArrangedBody(string style, string content) =>
