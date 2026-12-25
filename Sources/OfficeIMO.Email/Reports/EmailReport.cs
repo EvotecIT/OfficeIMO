@@ -54,12 +54,6 @@ public sealed class EmailReport {
     /// <summary>Report kind. It selects which of the typed properties is set.</summary>
     public EmailReportKind Kind { get; }
 
-    /// <summary>
-    /// True when the message header declares <c>multipart/report</c>. Some systems send the machine-readable part in another
-    /// container, which is still read.
-    /// </summary>
-    public bool IsReportContainer { get; internal set; }
-
     /// <summary>Human-readable explanation from the message's plain-text body.</summary>
     public string? Explanation { get; internal set; }
 

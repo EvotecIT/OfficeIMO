@@ -1563,6 +1563,23 @@ Each new `PdfWatermarkOptions` has its own identifier. Reusing that identifier r
 
 For an image watermark, set `ImageBytes = System.IO.File.ReadAllBytes("logo.png")` instead of text. `Width` and `Height` set its size in points. `X` and `Y` use the visual page's top-left origin; leaving either unset centers that axis. Rotation is clockwise around the watermark's center, and opacity ranges from 0 to 1.
 
+Number the pages of an existing document with `Stamp.PageNumbers`:
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Pdf;
+
+using PdfDocument contract = PdfDocument.Load("contract.pdf");
+contract.Stamp.PageNumbers(new PdfPageNumberOptions {
+    Text = "Page {n} of {total}",
+    Alignment = OfficeAlignment.Right,
+    TargetPages = OfficePageSelector.Parse("all,!1") // Leave the cover without a number.
+});
+contract.Save("contract-numbered.pdf");
+```
+
+The wording stays on one line and gets smaller, down to 6 points, when a page is too narrow for it. Set `RenderingOptions` with an embedded font for wording the standard fonts can't write.
+
 Import a complete source page above or below selected target pages without rasterizing it:
 
 ```csharp

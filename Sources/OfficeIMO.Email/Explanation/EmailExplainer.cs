@@ -48,7 +48,7 @@ public static class EmailExplainer {
         }
         string? reason = options.HtmlInspector == null ? "The HTML body was not checked because no HtmlInspector was supplied."
             : document.Body.UndecodedHtml != null ? "The HTML body could not be decoded and was not checked."
-            : body!.Length > options.MaxBodyCharacters ? "The HTML body is longer than the configured limit and was not checked." : null;
+            : body!.Length > options.MaxBodyChars ? "The HTML body is longer than the configured limit and was not checked." : null;
         if (reason != null) {
             findings.NotChecked(EmailExplanationArea.HiddenText, reason);
             findings.Gap(EmailExplanationArea.Links, reason);
