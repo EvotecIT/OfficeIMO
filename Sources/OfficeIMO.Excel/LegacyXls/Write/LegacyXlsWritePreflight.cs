@@ -295,6 +295,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal const string Comment = "xls-write-comment";
             internal const string Drawing = "xls-write-drawing";
             internal const string Picture = "xls-write-picture";
+            internal const string Chart = "xls-write-chart";
             internal const string Formula = "xls-write-formula";
             internal const string FormulaResult = "xls-write-formula-result";
             internal const string CellValue = "xls-write-cell-value";

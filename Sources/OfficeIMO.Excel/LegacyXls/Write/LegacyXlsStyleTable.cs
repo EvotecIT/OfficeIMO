@@ -17,12 +17,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IReadOnlyList<byte[]> cellFormatRecords,
             IReadOnlyList<byte[]> styleRecords) {
             _styleIndexMap = styleIndexMap;
-            FormatRecords = formatRecords;
+            _formatRecords = formatRecords.ToList();
             CellFormatRecords = cellFormatRecords;
             StyleRecords = styleRecords;
         }
 
-        internal IReadOnlyList<byte[]> FormatRecords { get; }
+        private readonly List<byte[]> _formatRecords;
+
+        internal IReadOnlyList<byte[]> FormatRecords => _formatRecords;
+
+        /// <summary>The number of a format code, which charts use beside the formats of the cells.</summary>
+        internal ushort GetOrAddNumberFormatId(string formatCode) {
+            for (ushort id = 0; id < 50; id++) {
+                if (BiffBuiltInNumberFormat.TryGetCode(id, out string? code) && string.Equals(code, formatCode, StringComparison.OrdinalIgnoreCase)) return id;
+            }
+            int last = 163;
+            foreach (byte[] record in _formatRecords) {
+                int id = record[0] | record[1] << 8;
+                if (FormatRecordMatches(record, (ushort)id, formatCode)) return (ushort)id;
+                last = Math.Max(last, id);
+            }
+            if (last == ushort.MaxValue) return 0;
+            _formatRecords.Add(BuildFormatPayload((ushort)(last + 1), formatCode));
+            return (ushort)(last + 1);
+        }
 
         internal IReadOnlyList<byte[]> CellFormatRecords { get; }
 

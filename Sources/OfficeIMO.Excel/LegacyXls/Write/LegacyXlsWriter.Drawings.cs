@@ -2,14 +2,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
         private static void WriteDrawing(Stream stream, LegacyXlsDrawingTable.SheetDrawing drawing) {
             byte[] prefix = drawing.ContainerPrefix;
-            void WriteShape(byte[] shape) {
-                WriteContinuedRecord(stream, 0x00ec, prefix.Length == 0 ? shape : LegacyXlsOfficeArt.Combine(prefix, shape));
+            void WriteShape(byte[] payload) {
+                WriteContinuedRecord(stream, 0x00ec, prefix.Length == 0 ? payload : LegacyXlsOfficeArt.Combine(prefix, payload));
                 prefix = Array.Empty<byte>();
             }
 
-            foreach (LegacyXlsPictureWriter.PictureRecordSet picture in drawing.Pictures) {
-                WriteShape(picture.DrawingPayload);
-                WriteRecord(stream, 0x005d, picture.ObjectPayload);
+            foreach (LegacyXlsPictureWriter.ShapeRecordSet shape in drawing.Shapes) {
+                WriteShape(shape.DrawingPayload);
+                WriteRecord(stream, 0x005d, shape.ObjectPayload);
+                stream.Write(shape.ChartRecords, 0, shape.ChartRecords.Length);
             }
             foreach (LegacyXlsCommentWriter.CommentRecordSet comment in drawing.Comments) {
                 WriteShape(comment.DrawingPayload);

@@ -1,4 +1,8 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using OfficeIMO.Pdf;
+using OfficeIMO.Security;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Agent;
@@ -35,16 +39,44 @@ internal sealed partial class OfficeImoAgentService {
         CancellationToken cancellationToken = default) =>
         EditPdfAsync("repair-plan", OfficeWorkflowOperation.RepairPlan, path, null, settings, maxOutputCharacters, static _ => { }, cancellationToken);
 
+    internal async Task<AgentPdfWorkflowResult> SignPdfAsync(string path, string outputPath, PdfSigningSettings signing,
+        PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) {
+        signing.Validate();
+        string certificatePath = _pathPolicy.ResolveInput(signing.Certificate);
+        if (!File.Exists(certificatePath)) throw new AgentUsageException("Select one local certificate file (.pfx or .p12).");
+        X509Certificate2Collection certificates = LoadCertificates(certificatePath,
+            PdfPassword(signing.CertificatePasswordEnvironmentVariable, "certificatePasswordEnvironmentVariable"));
+        try {
+            X509Certificate2 certificate = SigningCertificate(certificates);
+            using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate,
+                certificateChain: certificates.Where(item => !ReferenceEquals(item, certificate)));
+            return await EditPdfAsync("sign", OfficeWorkflowOperation.SignPdf, path, outputPath, settings, maxOutputCharacters, request => {
+                request.OutputSigner = signer;
+                request.OutputSignatureValidator = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default);
+                request.OutputSignatureOptions = new PdfExternalSignatureOptions {
+                    // A PDF can be signed more than once, and every signature needs a field of its own.
+                    FieldName = "Signature_" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture),
+                    Name = certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false),
+                    Reason = string.IsNullOrWhiteSpace(signing.Reason) ? null : signing.Reason.Trim(),
+                    Location = string.IsNullOrWhiteSpace(signing.Location) ? null : signing.Location.Trim()
+                };
+            }, cancellationToken, certificatePath).ConfigureAwait(false);
+        } finally {
+            foreach (X509Certificate2 item in certificates) item.Dispose();
+        }
+    }
+
     private async Task<AgentPdfWorkflowResult> EditPdfAsync(string operation, OfficeWorkflowOperation kind, string path, string? outputPath,
         PdfWorkflowSettings settings, int maxOutputCharacters, Action<OfficeWorkflowRequest> configure,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, params string[] otherSources) {
         settings.Validate();
         maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         string input = ResolvePdfInput(path);
+        string[] sources = [input, .. otherSources];
         var request = new OfficeWorkflowRequest {
             Operation = kind, InputPath = input, InputStream = PdfInput(input), PdfPassword = PdfPassword(settings),
-            OutputPath = outputPath is null ? null : PreparePdfOutput(outputPath, [input], isDirectory: false, settings.Overwrite, operation, maxOutputCharacters),
-            FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
+            OutputPath = outputPath is null ? null : PreparePdfOutput(outputPath, sources, isDirectory: false, settings.Overwrite, operation, maxOutputCharacters),
+            FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, sources)
         };
         configure(request);
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -65,5 +97,22 @@ internal sealed partial class OfficeImoAgentService {
         return type is nameof(NotSupportedException) or nameof(ArgumentException) ? failure!.Message : Reason(result.Failure)
             ?? (result.Operation == OfficeWorkflowOperation.Repair && type == nameof(InvalidOperationException)
                 ? "This PDF has damage that can't be repaired safely. Nothing was written." : null);
+    }
+
+    private static X509Certificate2Collection LoadCertificates(string path, string? password) {
+        // The key stays out of the key stores. macOS has no ephemeral keys and uses a temporary keychain instead.
+        X509KeyStorageFlags storage = OperatingSystem.IsMacOS() ? X509KeyStorageFlags.Exportable : X509KeyStorageFlags.EphemeralKeySet;
+        try { return X509CertificateLoader.LoadPkcs12CollectionFromFile(path, password, storage); }
+        catch (CryptographicException exception) {
+            throw new AgentUsageException("The certificate can't be opened. Check that it is a .pfx or .p12 file and that the environment variable holds its password.", exception);
+        }
+    }
+
+    private static X509Certificate2 SigningCertificate(X509Certificate2Collection certificates) {
+        X509Certificate2[] withKey = certificates.Where(static item => item.HasPrivateKey).ToArray();
+        if (withKey.Length != 1) throw new AgentUsageException("The certificate file must hold exactly one certificate with a private key.");
+        DateTime now = DateTime.Now;
+        if (withKey[0].NotBefore > now || withKey[0].NotAfter < now) throw new AgentUsageException("The certificate isn't valid today.");
+        return withKey[0];
     }
 }

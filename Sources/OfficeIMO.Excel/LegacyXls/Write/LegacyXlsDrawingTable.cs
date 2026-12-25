@@ -2,8 +2,8 @@ using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>
-    /// The pictures and comments of a workbook as BIFF8 drawings: one image store for the workbook, and for each worksheet
-    /// one drawing whose shapes are its pictures followed by its comments.
+    /// The pictures, charts and comments of a workbook as BIFF8 drawings: one image store for the workbook, and for each worksheet
+    /// one drawing whose shapes are its pictures and charts followed by its comments.
     /// </summary>
     internal sealed class LegacyXlsDrawingTable {
         private readonly SheetDrawing[] _sheets;
@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal SheetDrawing this[int sheetIndex] => _sheets[sheetIndex];
 
-        internal static LegacyXlsDrawingTable Create(IReadOnlyList<ExcelSheet> sheets, LegacyXlsFontTable fontTable) {
+        internal static LegacyXlsDrawingTable Create(IReadOnlyList<ExcelSheet> sheets, LegacyXlsChartWriter.Resources resources) {
             var images = new LegacyXlsImageStore();
             var drawings = new SheetDrawing[sheets.Count];
             for (int index = 0; index < drawings.Length; index++) {
@@ -28,10 +28,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
                 uint shapeIdBase = checked((uint)(index + 1) << 10);
-                IReadOnlyList<LegacyXlsPictureWriter.PictureRecordSet> pictures = LegacyXlsPictureWriter.CreatePictureRecordSets(sheets[index], images, shapeIdBase);
+                IReadOnlyList<LegacyXlsPictureWriter.ShapeRecordSet> shapes = LegacyXlsPictureWriter.CreateShapeRecordSets(sheets[index], index, images, resources, shapeIdBase);
                 IReadOnlyList<LegacyXlsCommentWriter.CommentRecordSet> comments =
-                    LegacyXlsCommentWriter.CreateCommentRecordSets(sheets[index], fontTable, shapeIdBase, pictures.Count);
-                drawings[index] = new SheetDrawing(pictures, comments);
+                    LegacyXlsCommentWriter.CreateCommentRecordSets(sheets[index], resources.Fonts, shapeIdBase, shapes.Count);
+                drawings[index] = new SheetDrawing(shapes, comments);
                 drawings[index].AddContainer(checked((ushort)(index + 1)), shapeIdBase);
             }
             return new LegacyXlsDrawingTable(drawings, BuildGroupPayload(drawings, images));
@@ -72,16 +72,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>The records of one worksheet's drawing, in the order Excel writes them.</summary>
         internal sealed class SheetDrawing {
-            internal static readonly SheetDrawing Empty = new(Array.Empty<LegacyXlsPictureWriter.PictureRecordSet>(), Array.Empty<LegacyXlsCommentWriter.CommentRecordSet>());
+            internal static readonly SheetDrawing Empty = new(Array.Empty<LegacyXlsPictureWriter.ShapeRecordSet>(), Array.Empty<LegacyXlsCommentWriter.CommentRecordSet>());
 
-            internal SheetDrawing(IReadOnlyList<LegacyXlsPictureWriter.PictureRecordSet> pictures, IReadOnlyList<LegacyXlsCommentWriter.CommentRecordSet> comments) {
-                Pictures = pictures;
+            internal SheetDrawing(IReadOnlyList<LegacyXlsPictureWriter.ShapeRecordSet> shapes, IReadOnlyList<LegacyXlsCommentWriter.CommentRecordSet> comments) {
+                Shapes = shapes;
                 Comments = comments;
             }
 
-            internal IReadOnlyList<LegacyXlsPictureWriter.PictureRecordSet> Pictures { get; }
+            internal IReadOnlyList<LegacyXlsPictureWriter.ShapeRecordSet> Shapes { get; }
             internal IReadOnlyList<LegacyXlsCommentWriter.CommentRecordSet> Comments { get; }
-            internal int ShapeCount => Pictures.Count + Comments.Count;
+            internal int ShapeCount => Shapes.Count + Comments.Count;
 
             /// <summary>What the first drawing record holds before its shape: the headers of the containers all shapes belong to.</summary>
             internal byte[] ContainerPrefix { get; private set; } = Array.Empty<byte>();
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 byte[] group = BuildOfficeArtRecord(0xf004, instance: 0, version: 0x0f, Combine(
                     BuildOfficeArtRecord(0xf009, instance: 0, version: 0x01, new byte[16]),
                     BuildOfficeArtRecord(0xf00a, instance: 0, version: 0x02, BuildShapePayload(shapeIdBase, 0x00000005))));
-                int shapesLength = checked(group.Length + Pictures.Sum(picture => picture.DrawingPayload.Length)
+                int shapesLength = checked(group.Length + Shapes.Sum(shape => shape.DrawingPayload.Length)
                     + Comments.Count * LegacyXlsCommentWriter.CommentShapeContainerLength);
                 ContainerPrefix = Combine(
                     BuildOfficeArtHeader(0xf002, instance: 0, version: 0x0f, checked(info.Length + 8 + shapesLength)),

@@ -105,6 +105,7 @@ File-writing operations create output in authorized folders. OCR providers are s
 | `officeimo_add_pdf_watermark` | Write words across the pages of a copy |
 | `officeimo_crop_pdf` | Crop the pages of a copy; cropped content is hidden, not removed |
 | `officeimo_protect_pdf` | Write an encrypted copy with passwords the host admitted |
+| `officeimo_sign_pdf` | Write a copy signed with a certificate file |
 | `officeimo_repair_pdf` | Write a repaired copy of a damaged PDF |
 | `officeimo_plan_pdf_repair` | Report whether a repair is needed and possible, without writing a file |
 | `officeimo_convert_pdf_to_pdfa` | Convert to PDF/A in a separate file, reporting its changes or violations with exact counts |

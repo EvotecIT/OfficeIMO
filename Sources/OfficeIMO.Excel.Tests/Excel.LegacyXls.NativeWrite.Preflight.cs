@@ -1978,19 +1978,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyXls_NativeSave_BlocksChartsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("drawings, images, or charts", (document, sheet) => {
-                sheet.Cell(1, 1).Value("Month");
-                sheet.Cell(1, 2).Value("Value");
-                sheet.Cell(2, 1).Value("Jan");
-                sheet.Cell(2, 2).Value(10d);
-                sheet.Cell(3, 1).Value("Feb");
-                sheet.Cell(3, 2).Value(15d);
-                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, HasHeaders = true, Title = "Chart" });
-            });
-        }
-
-        [Fact]
         public void LegacyXls_NativeSave_BlocksNonCommentVmlShapesBeforeWriting() {
             PreflightPackageEdits.AssertSaveNotSupported("legacy VML drawings or shapes", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Comment plus shape");

@@ -344,6 +344,7 @@
         "msg",
         "mts",
         "ndjson",
+        "nsf",
         "numbers",
         "oab",
         "odg",
@@ -2149,6 +2150,7 @@
         "mpx",
         "msg",
         "mts",
+        "nsf",
         "numbers",
         "oab",
         "odg",
@@ -2453,6 +2455,7 @@
         "mpx",
         "msg",
         "mts",
+        "nsf",
         "numbers",
         "oab",
         "odg",
@@ -3177,6 +3180,7 @@
         "mpx",
         "msg",
         "mts",
+        "nsf",
         "numbers",
         "oab",
         "odg",
@@ -5021,7 +5025,7 @@
     {
       "id": "pdf",
       "title": "PDF",
-      "summary": "Export PDF assets, extract pages, split, decrypt, flatten, optimize, sanitize, number, watermark, crop, protect, repair, run OCR, convert to PDF/A and redact PDFs.",
+      "summary": "Export PDF assets, extract pages, split, decrypt, flatten, optimize, sanitize, number, watermark, crop, protect, sign, repair, run OCR, convert to PDF/A and redact PDFs.",
       "docsUrl": "/docs/cli/pdf/",
       "aliases": [],
       "shortcutFor": null,
@@ -5487,6 +5491,46 @@
           ]
         },
         {
+          "name": "sign",
+          "names": [
+            "sign"
+          ],
+          "summary": "Write a copy signed with a certificate from a .pfx or .p12 file.",
+          "usage": [
+            "officeimo pdf sign <input.pdf> --output <copy.pdf> --certificate <file.pfx> [--certificate-password-env <name>] [--reason <text>] [--location <text>] [--password-env <name>] [--force]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--certificate",
+              "value": "<file.pfx>"
+            },
+            {
+              "name": "--certificate-password-env",
+              "value": "<name>"
+            },
+            {
+              "name": "--reason",
+              "value": "<text>"
+            },
+            {
+              "name": "--location",
+              "value": "<text>"
+            },
+            {
+              "name": "--password-env",
+              "value": "<name>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            }
+          ]
+        },
+        {
           "name": "repair",
           "names": [
             "repair"
@@ -5731,6 +5775,16 @@
           "name": "--permissions-password-env",
           "value": "<name>",
           "description": "Name of the environment variable that holds the password guarding the restrictions."
+        },
+        {
+          "name": "--certificate",
+          "value": "<file.pfx>",
+          "description": "Certificate file to sign with (.pfx or .p12)."
+        },
+        {
+          "name": "--certificate-password-env",
+          "value": "<name>",
+          "description": "Name of the environment variable that holds the certificate password."
         },
         {
           "name": "--deny",
@@ -7078,6 +7132,7 @@
         "mpx",
         "msg",
         "mts",
+        "nsf",
         "numbers",
         "oab",
         "odg",

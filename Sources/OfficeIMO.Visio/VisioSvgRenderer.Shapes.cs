@@ -12,28 +12,14 @@ namespace OfficeIMO.Visio {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             string? fillPaint = WriteFillGradient(writer, page, shape, projection);
             if (VisioShapeGeometry.TryGetRenderClosedPaths(shape, out List<VisioShapeGeometryPath> preservedPaths)) {
-                for (int i = 0; i < preservedPaths.Count;) {
-                    VisioShapeGeometryPath preservedPath = preservedPaths[i];
-                    int fillGroup = preservedPath.FillGroup;
-                    List<VisioShapeGeometryPath> contours = new() { preservedPath };
-                    int end = i + 1;
-                    while (end < preservedPaths.Count &&
-                           preservedPaths[end].FillGroup == fillGroup) {
-                        contours.Add(preservedPaths[end]);
-                        end++;
+                List<VisioShapeGeometryPath> fillContours = preservedPaths.FindAll(contour => contour.CanFill);
+                if (preservedPaths.Count == 1 || fillContours.Count == 0 || shape.FillPattern == 0 || shape.FillColor.A == 0) {
+                    foreach (VisioShapeGeometryPath contour in preservedPaths) {
+                        WritePreservedGeometryContour(writer, page, shape, contour, projection, fillPaint);
                     }
-
-                    List<VisioShapeGeometryPath> fillContours = contours.FindAll(contour => contour.CanFill);
-                    if (contours.Count == 1 || fillContours.Count == 0 || shape.FillPattern == 0 || shape.FillColor.A == 0) {
-                        foreach (VisioShapeGeometryPath contour in contours) {
-                            WritePreservedGeometryContour(writer, page, shape, contour, projection, fillPaint);
-                        }
-                    } else {
-                        WritePreservedGeometryFillPath(writer, page, shape, fillContours, projection, fillPaint);
-                        WritePreservedGeometryStrokePaths(writer, page, shape, contours, projection);
-                    }
-
-                    i = end;
+                } else {
+                    WritePreservedGeometryFillPath(writer, page, shape, fillContours, projection, fillPaint);
+                    WritePreservedGeometryStrokePaths(writer, page, shape, preservedPaths, projection);
                 }
 
                 return;

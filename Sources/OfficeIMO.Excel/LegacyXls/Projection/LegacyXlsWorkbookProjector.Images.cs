@@ -162,7 +162,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if (startRow >= ExcelA1.MaxRows || startColumn >= ExcelA1.MaxColumns) return;
             int endRow = Math.Min(Math.Max(startRow, anchor.EndRow + 1), ExcelA1.MaxRows - 1);
             int endColumn = Math.Min(Math.Max(startColumn, anchor.EndColumn + 1), ExcelA1.MaxColumns - 1);
-            string name = PictureText(drawing, 0x0380) ?? $"Legacy XLS Picture {drawing.RecordOffset}";
+            string name = PictureText(drawing, 0x0380) is { Length: > 0 } storedName ? storedName : $"Legacy XLS Picture {drawing.RecordOffset}";
             ExcelWorksheetGeometryIndex geometry = OpenXml.ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
             OfficeLength Column(int column, ushort offset) => Fraction(geometry.GetColumnLength(column), offset, 1024);
             OfficeLength Row(int row, ushort offset) => Fraction(geometry.GetRowLength(row), offset, 256);
@@ -180,6 +180,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 },
                 LockAspectRatio = PictureValue(drawing, 0x007f) is not uint protection || (protection & 0x00800080U) != 0x00800000U
             });
+            // Adding a picture trims its name, and the file may hold spaces around it.
+            picture.Name = name;
             if ((PictureValue(drawing, 0x03bf) & 0x00020002U) == 0x00020002U) {
                 picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
             }

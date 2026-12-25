@@ -38,6 +38,8 @@ Usage:
              [--margin-right <points>] [--margin-bottom <points>] [--pages <selection>] [--force]
   officeimo pdf protect <input.pdf> --output <copy.pdf> [--open-password-env <name>]
              [--permissions-password-env <name>] [--deny printing,copying,changes] [--password-env <name>] [--force]
+  officeimo pdf sign <input.pdf> --output <copy.pdf> --certificate <file.pfx> [--certificate-password-env <name>]
+             [--reason <text>] [--location <text>] [--password-env <name>] [--force]
   officeimo pdf repair <input.pdf> --output <copy.pdf> [--force]
   officeimo pdf repair <input.pdf> --plan
   officeimo pdf providers [--ocr-provider-assembly <provider.dll>]
@@ -54,6 +56,7 @@ Numbering counts from the first page of the document, also when --pages leaves s
 Crop margins are distances from the page edges as displayed. Cropped content is hidden, not removed; use redact to remove it.
 Page numbers, watermark, crop, protect and repair refuse a signed PDF, because the change would break its signature.
 Restrictions (--deny) need --permissions-password-env. Without --open-password-env, anybody can open the copy.
+Signing adds an invisible signature; earlier signatures stay valid. The certificate is a .pfx or .p12 file.
 repair --plan reports whether a repair is needed and possible, without writing a file.
 OCR adds searchable text to the source pages; recognition confidence is provider evidence, not a correctness guarantee.
 Optimization is lossless unless --image-quality or --target-size allows photos and scans to lose detail. A target size keeps
@@ -95,6 +98,7 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
                 "watermark" => await service.AddPdfWatermarkAsync(parsed.Input!, parsed.Output!, parsed.Watermark, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "crop" => await service.CropPdfAsync(parsed.Input!, parsed.Output!, parsed.Crop, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "protect" => await service.ProtectPdfAsync(parsed.Input!, parsed.Output!, parsed.Protection, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "sign" => await service.SignPdfAsync(parsed.Input!, parsed.Output!, parsed.Signing, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "repair" when parsed.PlanOnly => await service.PlanPdfRepairAsync(parsed.Input!, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "repair" => await service.RepairPdfAsync(parsed.Input!, parsed.Output!, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "optimize" when parsed.Estimate => service.EstimatePdfOptimization(parsed.Input!, parsed.Optimization!, parsed.Settings, cancellationToken: cancellationToken),

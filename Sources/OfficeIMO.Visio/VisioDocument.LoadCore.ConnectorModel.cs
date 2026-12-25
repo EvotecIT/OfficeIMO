@@ -226,7 +226,8 @@ public partial class VisioDocument {
             Angle = GetCellValue(connectorElement, vNs, "Angle")
         };
         connector.NativeGeometry = new VisioConnectorNativeGeometry(frame, startPoint ?? connector.StartPoint, endPoint ?? connector.EndPoint,
-            connector.RoutingKind, TryGetTruthyCellValue(connectorElement, "FlipX"), TryGetTruthyCellValue(connectorElement, "FlipY"));
+            connector.RoutingKind, TryGetTruthyCellValue(connectorElement, "FlipX"), TryGetTruthyCellValue(connectorElement, "FlipY"),
+            VisioConnectorNativeGeometry.Complete(connector.PreservedGeometrySections, inheritedPaint));
         if (connector.LabelPlacement is VisioConnectorLabelPlacement placement && placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue) {
             (double x, double y) = connector.NativeGeometry.SourceToPage(placement.AbsolutePinX.Value, placement.AbsolutePinY.Value);
             placement.SetAbsolutePin(x, y);

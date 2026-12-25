@@ -81,6 +81,7 @@ officeimo pdf page-numbers report.pdf --output numbered.pdf --text "Page {n} of 
 officeimo pdf watermark report.pdf --output draft.pdf --text DRAFT --color red
 officeimo pdf crop report.pdf --output cropped.pdf --margin 36
 officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD --permissions-password-env PDF_OWNER_PASSWORD --deny printing,copying
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --reason Approved
 officeimo pdf repair damaged.pdf --plan
 officeimo pdf repair damaged.pdf --output repaired.pdf
 officeimo pdf convert-to-pdfa report.pdf --output report-archive.pdf --profile 3b --attachments refuse
@@ -122,8 +123,12 @@ remove something for good.
 `protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying`
 and `changes` and needs a permissions password of its own; without
 `--open-password-env`, anybody can open the copy. Screen readers keep access to the text, also when
-copying is denied. Page numbers, watermarks,
-cropping, protection and repair refuse a signed PDF, because the change would break its signature.
+copying is denied.
+
+`sign` adds an invisible signature with a `.pfx` or `.p12` certificate and keeps
+earlier signatures valid, so sign last: page numbers, watermarks, cropping,
+protection and repair refuse a signed PDF, because the change would break its signature.
+
 `repair` refuses a PDF that isn't damaged; `repair --plan` reports whether a repair
 is needed and possible without writing a file.
 
@@ -804,6 +809,7 @@ The server exposes:
 - `officeimo_add_pdf_watermark` — a copy with words across its pages
 - `officeimo_crop_pdf` — a copy with cropped pages; cropped content is hidden, not removed
 - `officeimo_protect_pdf` — an encrypted copy with passwords from environment variables the host admitted
+- `officeimo_sign_pdf` — a copy signed with a certificate file
 - `officeimo_repair_pdf` — a repaired copy of a damaged PDF
 - `officeimo_plan_pdf_repair` — whether a repair is needed and possible, without writing a file
 - `officeimo_convert_pdf_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Visio {
     internal static partial class VisioShapeGeometry {
 
-        private static bool TryParseGeometrySection(VisioShape shape, XElement section, int fillGroup, bool includeHidden, out List<VisioShapeGeometryPath> paths) {
+        private static bool TryParseGeometrySection(VisioShape shape, XElement section, bool includeHidden, out List<VisioShapeGeometryPath> paths) {
             paths = new List<VisioShapeGeometryPath>();
             List<(double X, double Y)> points = new();
             XNamespace ns = section.Name.Namespace;
@@ -271,7 +271,7 @@ namespace OfficeIMO.Visio {
 
                 if (isMove && points.Count > 0) {
                     recorder.Sync(points);
-                    if (!TryAddGeometryPath(paths, points, currentNoFill, currentNoLine, closedPrimitive, fillGroup, recorder)) {
+                    if (!TryAddGeometryPath(paths, points, currentNoFill, currentNoLine, closedPrimitive, recorder)) {
                         return false;
                     }
 
@@ -296,7 +296,7 @@ namespace OfficeIMO.Visio {
             }
 
             recorder.Sync(points);
-            return TryAddGeometryPath(paths, points, currentNoFill, currentNoLine, closedPrimitive, fillGroup, recorder);
+            return TryAddGeometryPath(paths, points, currentNoFill, currentNoLine, closedPrimitive, recorder);
         }
 
         private static bool TryAddGeometryPath(
@@ -305,7 +305,6 @@ namespace OfficeIMO.Visio {
             bool noFill,
             bool noLine,
             bool closedPrimitive,
-            int fillGroup,
             SegmentRecorder? recorder = null) {
             bool explicitlyClosed = points.Count > 1 && NearlyEqual(points[0], points[points.Count - 1]);
             // Fill closes implicitly; only native closure may join the stroke's endpoints.
@@ -335,14 +334,14 @@ namespace OfficeIMO.Visio {
             if (points.Count < minimumPointCount) {
                 // An out-and-back contour encloses no area: keep it as the open stroke Visio draws.
                 if (points.Count == 2) {
-                    paths.Add(new VisioShapeGeometryPath(points, true, noLine, false, fillGroup));
+                    paths.Add(new VisioShapeGeometryPath(points, true, noLine, false));
                     return true;
                 }
 
                 return false;
             }
 
-            paths.Add(new VisioShapeGeometryPath(points, noFill, noLine, renderClosedPath, fillGroup, segments, recorder?.Flattened == true));
+            paths.Add(new VisioShapeGeometryPath(points, noFill, noLine, renderClosedPath, segments, recorder?.Flattened == true));
             return true;
         }
 
@@ -381,14 +380,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Reads stroke suppression without requiring active, projectable path rows.</summary>
         internal static bool HasVisibleSectionLine(VisioShape shape) {
             foreach (XElement section in shape.PreservedGeometrySections) {
+                if (IsDeleted(section)) continue;
                 ReadGeometryFlags(shape, section, section.Name.Namespace, out _, out bool noLine, out bool noShow);
                 if (!noLine && !noShow) return true;
             }
             return false;
         }
 
-        internal static bool IsDeleted(XElement row) {
-            string? raw = row.Attribute("Del")?.Value;
+        internal static bool IsDeleted(XElement element) {
+            string? raw = element.Attribute("Del")?.Value;
             return string.Equals(raw, "1", StringComparison.OrdinalIgnoreCase) ||
                    string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase);
         }

@@ -128,11 +128,11 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.AddImage(3, 2, CreateImage(20, 10), new ExcelImageOptions { Name = "First", AltText = text });
-            sheet.AddImage(9, 4, CreateImage(10, 20), new ExcelImageOptions { Name = "Second" });
+            sheet.AddImage(9, 4, CreateImage(10, 20), null).Name = " Second ";
             sheet.AddComment(6, 1, "Beside the pictures");
 
             using ExcelDocument saved = SaveAsXls(document);
-            Assert.Equal(new[] { ("First", text, 3, 2), ("Second", "", 9, 4) },
+            Assert.Equal(new[] { ("First", text, 3, 2), (" Second ", "", 9, 4) },
                 saved.Sheets[0].Images.Select(image => (image.Name, image.AltText, image.RowIndex, image.ColumnIndex)));
             ExcelCommentInfo comment = Assert.Single(saved.Sheets[0].GetComments());
             Assert.Equal((6, 1), (comment.Row, comment.Column));
