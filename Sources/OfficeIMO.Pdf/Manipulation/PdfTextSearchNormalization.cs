@@ -34,17 +34,34 @@ internal static class PdfTextSearchNormalization {
     }
 
     /// <summary>Enumerates source ranges without collecting dense occurrences before a caller can stop.</summary>
-    internal static IEnumerable<(int Start, int End)> FindSourceRanges(string text, string value, StringComparison comparison) {
+    internal static IEnumerable<(int Start, int End)> FindSourceRanges(string text, string value, StringComparison comparison) =>
+        EnumerateSpellings(text, value, comparison).SelectMany(static ranges => ranges);
+
+    /// <summary>Enumerates source ranges by start, longest first, holding only the next range of each spelling.</summary>
+    internal static IEnumerable<(int Start, int End)> FindSourceRangesInOrder(string text, string value, StringComparison comparison) {
+        List<IEnumerator<(int Start, int End)>> pending = EnumerateSpellings(text, value, comparison).Select(static ranges => ranges.GetEnumerator()).ToList();
+        pending.RemoveAll(static ranges => !ranges.MoveNext());
+        while (pending.Count > 0) {
+            IEnumerator<(int Start, int End)> next = pending[0];
+            foreach (IEnumerator<(int Start, int End)> other in pending) {
+                if (other.Current.Start < next.Current.Start || other.Current.Start == next.Current.Start && other.Current.End > next.Current.End) next = other;
+            }
+            yield return next.Current;
+            if (!next.MoveNext()) pending.Remove(next);
+        }
+    }
+
+    private static IEnumerable<IEnumerable<(int Start, int End)>> EnumerateSpellings(string text, string value, StringComparison comparison) {
         string[] queries = NormalizeQueries(value);
         if (queries[0].Length == 0 || text.Length == 0) yield break;
         int[] lineBreaks = GetLineBreakCounts(text);
         PdfNormalizedSearchText joined = PdfNormalizedSearchText.Create(text, lineBreaks, removeLineEndHyphens: false, out bool hasHyphenJunction);
         foreach (string query in queries)
-            foreach ((int Start, int End) range in EnumerateSourceRanges(joined, query, comparison)) yield return range;
+            yield return EnumerateSourceRanges(joined, query, comparison);
         if (hasHyphenJunction) {
             PdfNormalizedSearchText dehyphenated = PdfNormalizedSearchText.Create(text, lineBreaks, removeLineEndHyphens: true, out _);
             foreach (string query in queries)
-                foreach ((int Start, int End) range in EnumerateSourceRanges(dehyphenated, query, comparison)) yield return range;
+                yield return EnumerateSourceRanges(dehyphenated, query, comparison);
         }
     }
 

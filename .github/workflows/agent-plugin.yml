@@ -54,7 +54,18 @@ jobs:
       run:
         working-directory: officeimo
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: officeimo
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -68,12 +79,23 @@ jobs:
           [[ "$RELEASE_TAG" =~ ^OfficeIMO-v[0-9]{14}$ || "$RELEASE_TAG" == "OfficeIMO-v$version" || "$RELEASE_TAG" == "OfficeIMO.Tool-v$version" ]]
           git merge-base --is-ancestor HEAD origin/master
       - name: Check out the shared packer
+        id: packer-checkout
         uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
         with:
           repository: EvotecIT/PSPublishModule
           ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
           # Keep the two repositories as siblings so OfficeIMO build targets
           # cannot change the shared packer's locked dependency graph.
+          path: .powerforge-agent-plugin-build
+          persist-credentials: false
+      - name: Retry checkout of the shared packer
+        if: steps.packer-checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        with:
+          repository: EvotecIT/PSPublishModule
+          ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
           path: .powerforge-agent-plugin-build
           persist-credentials: false
       - uses: actions/setup-dotnet@v6

@@ -27,7 +27,16 @@ jobs:
     outputs:
       selected: ${{ steps.select.outputs.selected }}
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: select
@@ -37,7 +46,7 @@ jobs:
   website-build:
     needs: changes
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.changes.outputs.selected == 'true'
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@98aa3d16c6a5b309beec1968c17630fe72b546ed
     with:
       website_root: Website
       authenticate_public_github_data: true
@@ -51,7 +60,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with this one.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+      powerforge_ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
       report_artifact_name: powerforge-website-reports
 
   website-build-manual:
@@ -63,7 +72,7 @@ jobs:
       actions: read
       contents: read
       packages: read
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-run.yml@98aa3d16c6a5b309beec1968c17630fe72b546ed
     with:
       website_root: Website
       pipeline_config: Website/pipeline.json
@@ -75,7 +84,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with this one.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+      powerforge_ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
       report_artifact_name: powerforge-website-reports
       pipeline_mode: ci
       credential_mode: standard
@@ -93,7 +102,16 @@ jobs:
       actions: write
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: .github/actions
