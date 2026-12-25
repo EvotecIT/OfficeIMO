@@ -72,8 +72,8 @@ public static class EmailAttachmentTextReader {
             }
         }
         string text = MimeTextCodec.DecodeText(payload, charset, diagnostics, location);
-        string effectiveCharset = diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED") ? "utf-8" :
-            diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_GUESSED") ? "windows-1252" : charset ?? "utf-8";
+        string effectiveCharset = diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_GUESSED") ? "windows-1252" :
+            diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED") ? "utf-8" : charset ?? "utf-8";
         return new EmailAttachmentTextResult(text, effectiveCharset, bytes.LongLength, diagnostics.AsReadOnly());
     }
 }

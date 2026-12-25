@@ -18,7 +18,7 @@ internal static class MboxSelectedMessageReader {
         long bodyEnd = MboxFraming.UsesLength(options.Variant)
             ? FindBodyEnd(buffered, options.MessageOptions.MaxHeaderBytes, cancellationToken) : -1;
         // Indexing already reported an unusable Content-Length for this entry.
-        long end = bodyEnd >= 0 ? bodyEnd : buffered.Length;
+        long end = bodyEnd >= 0 ? bodyEnd : FindEntryEnd(buffered, start);
         buffered.Position = start;
         MboxVariant variant = options.Variant == MboxVariant.Auto
             ? DetectVariant(buffered, end - start, framed: bodyEnd >= 0, cancellationToken) : options.Variant;
@@ -34,6 +34,19 @@ internal static class MboxSelectedMessageReader {
             entry = new EmailMailboxEntry(result.Document) { EnvelopeSender = sender, EnvelopeDate = date, RawFromLine = envelope };
             return result;
         }
+    }
+
+    private static long FindEntryEnd(Stream input, long start) {
+        // Two line endings are enough to recognize the blank line.
+        var tail = new byte[(int)Math.Min(4, input.Length - start)];
+        input.Position = input.Length - tail.Length;
+        int read = 0;
+        while (read < tail.Length) {
+            int count = input.Read(tail, read, tail.Length - read);
+            if (count == 0) return input.Length;
+            read += count;
+        }
+        return input.Length - tail.Length + MboxFraming.TrimSeparatingLine(tail, 0, tail.Length);
     }
 
     private static string ReadEnvelope(Stream input, int maximum, CancellationToken cancellationToken) {
