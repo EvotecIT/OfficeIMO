@@ -80,7 +80,8 @@ internal static partial class MarkdownReader {
 
             // The content of an HTML block is literal, except for a details element, whose body is Markdown
             // and may follow its summary directly.
-            bool isDetailsTag = options.HtmlBlocks && first == '<' && StartsAt("<details");
+            bool isDetailsTag = options.HtmlBlocks && first == '<' && StartsAt("<details")
+                && (leading + "<details".Length == lineEnd || lineText[leading + "<details".Length] is ' ' or '\t' or '\r' or '>' or '/');
             if (isDetailsTag) {
                 allDetailsEnds ??= HtmlBlockParser.FindDetailsEnds(lines);
                 if (allDetailsEnds.TryGetValue(idx, out int end)) (detailsEnds ??= new Stack<int>()).Push(end);

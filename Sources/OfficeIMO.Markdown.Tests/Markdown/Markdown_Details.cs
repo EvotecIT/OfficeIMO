@@ -33,6 +33,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Reader_Finds_Link_Definitions_Inside_A_Tag_Whose_Name_Only_Starts_With_Details() {
+            string html = OfficeIMO.Markdown.MarkdownDocument.Parse("[x]\n\n<details-widget><summary>\n\n[x]: /right\n\n</summary>\n</details-widget>\n").ToHtml();
+
+            Assert.Contains("<a href=\"/right\">x</a>", html);
+        }
+
+        [Fact]
         public void Reader_Finds_Link_Definitions_In_A_Summary_That_Is_Text() {
             var options = MarkdownLoadOptions.CreateOfficeIMOProfile();
             options.HtmlBlocks = false;
