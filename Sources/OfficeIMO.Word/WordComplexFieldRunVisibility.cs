@@ -179,6 +179,8 @@ namespace OfficeIMO.Word {
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
             foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                 if (node.Is(W, "fldChar")) {
+                    // A form field without a result is drawn from the state its begin mark holds.
+                    if (visibility.IsVisible && node.Child(W, "ffData").Exists) runs.Add(node.Parent);
                     if (IsObservedFieldMarker(node, paragraph, includeRevisionContent: true)) visibility.Observe(node);
                 } else if (visibility.IsVisible && node.Parent.Is(W, "r") && !node.Is(W, "rPr") && !node.Is(W, "instrText") && !node.Is(W, "delInstrText")) {
                     runs.Add(node.Parent);

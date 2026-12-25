@@ -155,6 +155,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "R2", "X2", "R3", "X3", "R4", "X4", "END" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
     }
 
+    // A row's first paragraph can be in a content control; the ones behind it do not keep the row.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_TableRowIsKeptWithNextByTheFirstParagraphItShows(bool kept) {
+        string Line(string text, bool keep) => Exact(text, 20D, keep ? "<w:keepNext/>" : string.Empty);
+        string first = "<w:sdt><w:sdtContent>" + Line("R1", kept) + "</w:sdtContent></w:sdt>";
+        using PdfPigDocument pdf = Render(Exact("FILLER", 720D) + Table(400D, Row(Cell(400D, first + Line("X1", !kept))) + Row(Cell(400D, Exact("R2", 20D)))) + Exact("END", 20D));
+
+        int PageOf(string text) => pdf.GetPages().Single(item => item.GetWords().Any(word => word.Text == text)).Number;
+        Assert.Equal(new[] { kept ? 2 : 1, 2 }, new[] { PageOf("R1"), PageOf("R2") });
+    }
+
     // The first row's part of a table style decides for that row, over the rest of the style.
     [Theory]
     [InlineData(" w:val=\"0\"", "<w:keepNext/>", 1)]

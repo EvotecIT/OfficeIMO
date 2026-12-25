@@ -601,9 +601,10 @@ namespace OfficeIMO.Word.Pdf {
                 if (element.IsW("r")) {
                     bool visibleBeforeRun = fieldVisibility.IsVisible;
                     OfficeXmlNode visibleRun = fieldVisibility.GetVisibleRunNode(element, out var visibleSourceChildren);
-                    OfficeXmlNode markupRun = visibleRun.IsNone ? element : ApplyNativeTrackedChangeMarkup(element);
-                    if (visibleRun == element && markupRun == element && element.WChild("ruby").Exists)
-                        AddNativeRubyBaseRuns(runs, paragraph, element, frame.Hyperlink);
+                    bool ruby = visibleRun == element && element.WChild("ruby").Exists;
+                    OfficeXmlNode markupRun = visibleRun.IsNone || ruby ? element : ApplyNativeTrackedChangeMarkup(element);
+                    if (ruby)
+                        AddNativeRubyBaseRuns(runs, paragraph, element, frame.Hyperlink, markupRunSources);
                     else if (visibleRun.Exists && markupRun != element) {
                         if (markupRunSources != null) markupRunSources[markupRun] = element;
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, markupRun, frame.Hyperlink));

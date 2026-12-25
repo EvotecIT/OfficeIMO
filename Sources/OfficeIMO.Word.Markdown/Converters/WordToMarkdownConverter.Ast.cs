@@ -939,7 +939,7 @@ namespace OfficeIMO.Word.Markdown {
                 : 0;
 
             if (pendingLabel != null) {
-                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(pendingLabel) }.Concat(inlines.Nodes).ToArray());
+                inlines.ReplaceItems(new[] { CreateLabelInline(pendingLabel) }.Concat(inlines.Nodes).ToArray());
                 pendingLabel = null;
             }
 

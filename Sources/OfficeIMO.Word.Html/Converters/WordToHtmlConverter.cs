@@ -2212,6 +2212,8 @@ namespace OfficeIMO.Word.Html {
                 var escaped = marker
                     .Replace("\\", "\\\\")
                     .Replace("'", "\\'")
+                    // A style element's text ends at "</style", also inside a CSS string.
+                    .Replace("<", "\\3c ")
                     .Replace("\r", "\\d ")
                     .Replace("\n", "\\a ")
                     .Replace("\t", "\\9 ");
