@@ -418,10 +418,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles"
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "calcChain"
                     || carriesRelatedParts && XlsbWorkbookRelatedPartWriter.Carries(part)) continue;
-                if (carriesRelatedParts && part.RelationshipType == "http://schemas.microsoft.com/office/2017/10/relationships/person") {
-                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ThreadedComment, null, "Native XLSB generation does not support threaded comments; legacy notes (SetComment) are supported.");
-                    continue;
-                }
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.PackagePart, null, $"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
             }
         }

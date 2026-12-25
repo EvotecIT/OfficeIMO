@@ -108,6 +108,11 @@ internal sealed class XlsbRelatedPartProjector {
         foreach (string partName in _workbook.CustomXmlParts) Copy(workbook, partName, Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType, null);
     }
 
+    internal void ProjectPeople() {
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        foreach ((_, string partName) in _workbook.PersonParts) Copy(workbook, partName, Write.XlsbThreadedCommentParts.PersonRelationshipType, null);
+    }
+
     /// <summary>Copies a worksheet-related native part and its own part graph under <paramref name="id"/>.</summary>
     internal void ProjectWorksheetPart(ExcelPartRef owner, string sourceName, string relationshipType, string id) =>
         Copy(owner, sourceName, relationshipType, id);
@@ -146,6 +151,8 @@ internal sealed class XlsbRelatedPartProjector {
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartStyle" && contentType == "application/vnd.ms-office.chartstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartStyle, id);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle" && contentType == "application/vnd.ms-office.chartcolorstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartColorStyle, id);
         if (type == OfficeRelationships + "themeOverride" && contentType == "application/vnd.openxmlformats-officedocument.themeOverride+xml") return owner.AddNewPart(ExcelPartKind.ThemeOverride, id);
+        if (type == Write.XlsbThreadedCommentParts.CommentRelationshipType && contentType == Write.XlsbThreadedCommentParts.CommentContentType) return owner.AddNewPart(ExcelPartKind.ThreadedComments, id);
+        if (type == Write.XlsbThreadedCommentParts.PersonRelationshipType && contentType == Write.XlsbThreadedCommentParts.PersonContentType) return owner.AddNewPart(ExcelPartKind.WorkbookPeople, id);
         if (type == OfficeRelationships + "image") return owner.AddBinaryPart(ExcelPartKind.Image, contentType, id!);
         if (type == OfficeRelationships + "package") return owner.AddBinaryPart(ExcelPartKind.EmbeddedPackage, contentType, id!);
         return owner.AddExtendedPart(type, contentType, string.IsNullOrEmpty(extension) ? ".bin" : extension, id);

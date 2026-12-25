@@ -182,11 +182,15 @@ namespace OfficeIMO.Excel.Xlsb {
                 ReadWorksheetDrawingGraph(parts, sheetPartName, worksheet, resolved, workbook);
                 ReadPrinterSettings(parts, sheetPartName, worksheet, resolved, workbook);
                 ReadHeaderPictures(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadLinkedParts(parts, sheetPartName, worksheetRelationships, Write.XlsbThreadedCommentParts.CommentRelationshipType,
+                    worksheet.ThreadedCommentParts, resolved, workbook);
             }
 
             ReadVbaProjectGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadThemeGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadCustomXmlGraphs(parts, workbookPartName!, relationships, resolved, workbook);
+            ReadLinkedParts(parts, workbookPartName!, relationships, Write.XlsbThreadedCommentParts.PersonRelationshipType,
+                workbook.PersonParts, resolved, workbook);
             ReadDocumentPropertyParts(parts, resolved, workbook);
             workbook.SharedStringCount = sharedStrings.Count;
             if (workbook.PreservedRecords.Count > 0) {

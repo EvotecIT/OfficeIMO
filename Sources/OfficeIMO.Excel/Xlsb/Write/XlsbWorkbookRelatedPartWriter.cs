@@ -3,7 +3,7 @@ using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
-    /// <summary>Workbook parts whose bytes are the same in both formats: the VBA project and the custom XML data store.</summary>
+    /// <summary>Workbook parts that are the same in both formats: the VBA project, the custom XML data store and the people behind threaded comments.</summary>
     internal static class XlsbWorkbookRelatedPartWriter {
         internal const string CustomXmlRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
         internal const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
@@ -27,16 +27,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private static bool IsCopied(ExcelPartRef part) => part.NormalizedRelationshipType is VbaProjectRelationshipType or CustomXmlRelationshipType;
+        private static bool IsCopied(ExcelPartRef part) => part.NormalizedRelationshipType is VbaProjectRelationshipType or CustomXmlRelationshipType
+            or XlsbThreadedCommentParts.PersonRelationshipType;
 
         internal static void Append(ExcelPartRef workbook, XlsbWorksheetPackageParts parts) {
             foreach (var (id, part) in workbook.Parts) {
                 if (!IsCopied(part)) continue;
                 XlsbWorksheetPackageParts.Snapshot before = parts.Mark();
-                bool written = XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => {
+                string type = part.NormalizedRelationshipType!;
+                bool people = type == XlsbThreadedCommentParts.PersonRelationshipType;
+                bool written = XlsbWriteLoss.TryWrite(people ? XlsbWriteLoss.Codes.ThreadedComment : XlsbWriteLoss.Codes.PackagePart, null, () => {
                     string name = new XlsbPartGraphCopier(parts, ChildTypes, new HashSet<string>(),
-                        part.NormalizedRelationshipType == VbaProjectRelationshipType ? "VBA project" : "custom XML", string.Empty, asStored: true).Copy(part);
-                    parts.AddRelationship(part.NormalizedRelationshipType!, name, id);
+                        people ? "threaded comment author" : type == VbaProjectRelationshipType ? "VBA project" : "custom XML", string.Empty, asStored: !people).Copy(part);
+                    parts.AddRelationship(type, name, id);
                 });
                 if (!written) parts.Restore(before);
             }

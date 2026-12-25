@@ -73,6 +73,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                         XlsbWorksheetCommentProjector.Apply(package, nameInPackage, layout, source.Comments,
                             native.Stylesheet, related, ++commentsIndex);
                     }
+                    foreach ((string id, string partName) in source.ThreadedCommentParts)
+                        related.Link(nameInPackage, partName, OfficeIMO.Excel.Xlsb.Write.XlsbThreadedCommentParts.CommentRelationshipType, id);
                     XlsbOwnedWorksheetMarkup.WriteHeaderPictures(layout, source, nameInPackage, related);
                     XlsbWorksheetTableProjector.Apply(package, nameInPackage, layout, source, ref tableIndex);
                     foreach (XlsbCell cell in source.Cells) {
@@ -102,6 +104,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 related.Link(WorkbookPart, native.VbaProjectPartName, "http://schemas.microsoft.com/office/2006/relationships/vbaProject");
             foreach (string partName in native.CustomXmlParts)
                 related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType);
+            foreach ((_, string partName) in native.PersonParts)
+                related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbThreadedCommentParts.PersonRelationshipType);
             if (native.HasDynamicArrays) {
                 byte[] metadata = ExcelSheet.CreateDynamicArrayMetadata();
                 package.CreateBinaryPart("/xl/metadata.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml", metadata);

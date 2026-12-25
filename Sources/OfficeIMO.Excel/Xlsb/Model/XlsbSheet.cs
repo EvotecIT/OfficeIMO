@@ -29,6 +29,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The worksheet's legacy comments, or null when it has no Comments part.</summary>
         internal XlsbComments? Comments { get; set; }
 
+        /// <summary>The threaded comment parts, with their worksheet relationship ids.</summary>
+        internal List<(string Id, string PartName)> ThreadedCommentParts { get; } = new();
+
         /// <summary>The printer-settings part BrtPageSetup refers to.</summary>
         internal string? PrinterSettingsPartName { get; set; }
 

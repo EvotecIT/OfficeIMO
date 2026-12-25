@@ -93,6 +93,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // BrtDrawing precedes the comments' BrtLegacyDrawing in the WORKSHEET grammar.
             records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetDrawingWriter.Append);
             records.Append(XlsbWriteLoss.Codes.Comment, context, XlsbWorksheetCommentWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.ThreadedComment, context, XlsbThreadedCommentParts.Append);
             records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetHeaderPictures.Append);
             records.Append(XlsbWriteLoss.Codes.Table, context, XlsbWorksheetTableWriter.Append);
             return records;

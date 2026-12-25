@@ -83,6 +83,17 @@ internal static partial class XlsbWorkbookReader {
         }
     }
 
+    /// <summary>Reads the related parts that are the same XML in both formats and that no record names.</summary>
+    private static void ReadLinkedParts(XlsbPackagePartReader parts, string ownerPartName, IReadOnlyDictionary<string, XlsbPackageRelationship> relationships,
+        string relationshipType, List<(string Id, string PartName)> found, XlsbImportOptions options, XlsbWorkbook workbook) {
+        foreach (XlsbPackageRelationship relationship in relationships.Values) {
+            if (relationship.Type != relationshipType || relationship.IsExternal) continue;
+            string partName = XlsbPackagePartReader.ResolveTarget(ownerPartName, relationship.Target);
+            ReadRelatedGraph(parts, partName, options, workbook, 0);
+            found.Add((relationship.Id, partName));
+        }
+    }
+
     private static void ReadPrinterSettings(XlsbPackagePartReader parts, string sheetPartName, XlsbSheet sheet, XlsbImportOptions options, XlsbWorkbook workbook) {
         if (sheet.PageSetup?.PrinterSettingsRelationshipId is not string id) return;
         sheet.PrinterSettingsPartName = XlsbPackagePartReader.ResolveTarget(sheetPartName, sheet.Relationships[id].Target);

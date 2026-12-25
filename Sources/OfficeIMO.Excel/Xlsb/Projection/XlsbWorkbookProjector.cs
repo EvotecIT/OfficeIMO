@@ -61,6 +61,10 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     XlsbWorksheetCommentProjector.Apply(targetSheet, sourceSheet, workbook.Stylesheet, relatedParts);
                     XlsbWorksheetTableProjector.Apply(targetSheet, sourceSheet);
                     relatedParts.ProjectWorksheetDrawing(targetSheet, sourceSheet);
+                    foreach ((string id, string partName) in sourceSheet.ThreadedCommentParts) {
+                        relatedParts.ProjectWorksheetPart(OpenXml.ExcelPartRef.Worksheet(targetSheet), partName,
+                            Write.XlsbThreadedCommentParts.CommentRelationshipType, id);
+                    }
                     if (sourceSheet.PrinterSettingsPartName != null) {
                         relatedParts.ProjectWorksheetPart(OpenXml.ExcelPartRef.Worksheet(targetSheet), sourceSheet.PrinterSettingsPartName,
                             Write.XlsbWorksheetPrinterSettings.RelationshipType, sourceSheet.PageSetup!.PrinterSettingsRelationshipId!);
@@ -84,6 +88,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 relatedParts.ProjectTheme();
                 relatedParts.ProjectVba();
                 relatedParts.ProjectCustomXml();
+                relatedParts.ProjectPeople();
                 XlsbDefinedNameProjector.Apply(XlsbWorkbookMarkup.Root(document), workbook.DefinedNames);
 
                 if (workbook.CalculationProperties != null) {

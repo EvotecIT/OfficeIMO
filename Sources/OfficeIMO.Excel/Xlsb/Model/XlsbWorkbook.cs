@@ -52,6 +52,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The custom XML data parts.</summary>
         internal List<string> CustomXmlParts { get; } = new();
 
+        /// <summary>The parts listing the people who wrote threaded comments, with their workbook relationship ids.</summary>
+        internal List<(string Id, string PartName)> PersonParts { get; } = new();
+
         /// <summary>The one-based cell-metadata blocks that mark an array formula as dynamic.</summary>
         internal HashSet<uint> DynamicArrayBlocks { get; set; } = new();
 

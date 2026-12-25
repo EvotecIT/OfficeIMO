@@ -62,13 +62,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     case ExcelPartKind.Table:
                     case ExcelPartKind.Drawings:
                     case ExcelPartKind.PrinterSettings:
+                    case ExcelPartKind.ThreadedComments:
                         continue;
                     case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
                         continue;
                     case ExcelPartKind.VmlDrawing when headerId != null && relationshipId == headerId:
                         continue;
-                    case ExcelPartKind.ThreadedComments:
-                        return "threaded comments; legacy notes (SetComment) are supported";
                     default:
                         return "relationship-backed content";
                 }
