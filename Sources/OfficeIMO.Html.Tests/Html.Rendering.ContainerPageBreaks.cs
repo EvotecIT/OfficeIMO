@@ -19,6 +19,10 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:grid'><div><p>A</p><div style='break-before:page;break-after:page'></div><p>B</p></div></div>", "A||B")]
     // The side that the lower row asks for wins, in any source order.
     [InlineData("<div style='display:grid'><p style='grid-row:2;break-before:left'>B</p><p style='grid-row:1;break-after:right'>A</p></div>", "A|B")]
+    // A page that ends at the gap before a forced break does not add an empty page.
+    [InlineData("<div style='display:grid;row-gap:20px'><p style='height:200px'>A</p><p style='break-before:page'>B</p></div>", "A|B")]
+    [InlineData("<div style='display:flex;flex-wrap:wrap;row-gap:20px'><p style='width:100%;height:190px'>A</p><p style='width:100%;break-before:page'>B</p></div>", "A|B")]
+    [InlineData("<div style='display:grid;row-gap:20px'><p style='height:200px'>A</p><p>B</p></div>", "A|B")]
     // The item beside the break continues past it, so both stay whole.
     [InlineData("<div style='display:flex'><p>A<br>B</p><div><p>C</p><p class='b'>D</p></div></div>", "A C B D")]
     public void HtmlPagedContainers_BreakPagesBetweenAndInsideItems(string content, string expected) {
@@ -144,6 +148,16 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(Enumerable.Range(1, 9).Select(line => "S" + line), rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene)
             .OfType<HtmlRenderText>().Where(text => text.Text.StartsWith("S", StringComparison.Ordinal)).OrderBy(text => text.Y).Select(text => text.Text)));
+    }
+
+    [Theory]
+    [InlineData("display:grid")]
+    [InlineData("display:flex")]
+    public void HtmlPagedContainers_UseTheNamedPageOfContentInsideAnItem(string container) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<!DOCTYPE html><style>@page{size:200px 200px;margin:0}@page report{size:200px 120px}body{margin:0}</style>"
+            + "<div style='" + container + "'><div><p>A</p><p style='page:report'>B</p></div></div>", new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+
+        Assert.Equal(new[] { 200D, 120D }, rendered.Pages.Select(page => page.Height));
     }
 
     /// <summary>A column break in one flex item splits the row where the item beside it can split too.</summary>

@@ -62,7 +62,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ignored = true;
                 continue;
             }
-            AddInterior(rows[row].Start, null, new HtmlRenderForcedBreak(rows[row].Start, boundaries[row]));
+            AddInterior(rows[row].Start, null, new HtmlRenderForcedBreak(rows[row].Start, boundaries[row],
+                gapBefore: Math.Max(0D, rows[row].Start - rows[row - 1].End)));
         }
         var result = new List<HtmlRenderForcedBreak>();
         if (boundaries[0] != HtmlPageBreakTarget.None)
@@ -82,14 +83,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         void AddInterior(double offset, HtmlRenderFlowBlock? owner, HtmlRenderForcedBreak cut) {
             HtmlPageBreakTarget target = ApplicableForcedFlowBreak(cut.Target);
             if (target == HtmlPageBreakTarget.None) return;
-            var added = new HtmlRenderForcedBreak(offset, target, boundary: cut.Boundary, isAfter: cut.IsAfter);
+            var added = new HtmlRenderForcedBreak(offset, target, cut.PageName, cut.ChangesPageName, cut.Boundary, isAfter: cut.IsAfter, gapBefore: cut.GapBefore);
             if (!interior.TryGetValue(offset, out var known)) {
                 interior[offset] = (owner, new List<HtmlRenderForcedBreak> { added });
             } else if (owner != null && ReferenceEquals(known.Owner, owner)) {
                 known.Breaks.Add(added);
             } else {
                 HtmlRenderForcedBreak first = known.Breaks[0];
-                known.Breaks[0] = new HtmlRenderForcedBreak(offset, Combine(first.Target, target), boundary: first.Boundary, isAfter: first.IsAfter);
+                HtmlRenderForcedBreak named = first.ChangesPageName ? first : added;
+                known.Breaks[0] = new HtmlRenderForcedBreak(offset, Combine(first.Target, target), named.PageName, named.ChangesPageName,
+                    first.Boundary, isAfter: first.IsAfter, gapBefore: Math.Min(first.GapBefore, added.GapBefore));
             }
         }
 

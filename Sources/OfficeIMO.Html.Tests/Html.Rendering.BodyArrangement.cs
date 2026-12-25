@@ -66,9 +66,12 @@ public sealed partial class HtmlRenderingTests {
     }
 
     /// <summary>Children are stacked where a grid would lose a repeated header, with nothing left over from the grid.</summary>
-    [Fact]
-    public void HtmlPagedBody_StacksAGridThatCannotRepeatItsTableHeader() {
-        HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr",
+    [Theory]
+    [InlineData("")]
+    [InlineData(";padding:10px")]
+    [InlineData(";margin:5px auto;max-width:350px")]
+    public void HtmlPagedBody_StacksAGridThatCannotRepeatItsTableHeader(string box) {
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr" + box,
             "<p>Top</p><div style='position:absolute'>Loose</div><p>Next</p><p>Side</p><div style='display:table'>"
             + "<div style='display:table-header-group'><div style='display:table-row'><div style='display:table-cell'>Header</div></div></div>"
             + string.Concat(Enumerable.Repeat("<div style='display:table-row'><div style='display:table-cell'>Row</div></div>", 20)) + "</div>");

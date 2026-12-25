@@ -630,7 +630,7 @@ internal readonly record struct HtmlRenderAvoidBreakRange(double Start, double E
 internal sealed class HtmlRenderForcedBreak {
     internal HtmlRenderForcedBreak(double offset, HtmlPageBreakTarget target, string? pageName = null, bool changesPageName = false,
         object? boundary = null, HtmlRenderBreakEdge edge = HtmlRenderBreakEdge.Interior,
-        bool isAfter = false, bool projected = false, bool advancesFollowingFlow = false) {
+        bool isAfter = false, bool projected = false, bool advancesFollowingFlow = false, double gapBefore = 0D) {
         Offset = offset;
         Target = target;
         PageName = pageName;
@@ -640,6 +640,7 @@ internal sealed class HtmlRenderForcedBreak {
         IsAfter = isAfter;
         Projected = projected;
         AdvancesFollowingFlow = advancesFollowingFlow;
+        GapBefore = gapBefore;
     }
 
     internal double Offset { get; }
@@ -655,10 +656,12 @@ internal sealed class HtmlRenderForcedBreak {
     internal bool Projected { get; }
     /// <summary>A realized after boundary must advance constrained following flow.</summary>
     internal bool AdvancesFollowingFlow { get; }
+    /// <summary>The empty gap between rows that ends at this break.</summary>
+    internal double GapBefore { get; }
 
-    internal HtmlRenderForcedBreak Translate(double offset) => new HtmlRenderForcedBreak(Offset + offset, Target, PageName, ChangesPageName, Boundary, Edge, IsAfter, Projected, AdvancesFollowingFlow);
+    internal HtmlRenderForcedBreak Translate(double offset) => new HtmlRenderForcedBreak(Offset + offset, Target, PageName, ChangesPageName, Boundary, Edge, IsAfter, Projected, AdvancesFollowingFlow, GapBefore);
     internal HtmlRenderForcedBreak AtBoundary(double offset, object boundary, HtmlRenderBreakEdge edge) =>
-        new HtmlRenderForcedBreak(offset, Target, PageName, ChangesPageName, boundary, edge, IsAfter, Projected, AdvancesFollowingFlow);
+        new HtmlRenderForcedBreak(offset, Target, PageName, ChangesPageName, boundary, edge, IsAfter, Projected, AdvancesFollowingFlow, GapBefore);
     /// <summary>Marks an authored boundary whose destination spacing is now represented in the retained source.</summary>
     internal HtmlRenderForcedBreak ProjectAt(double offset, bool forceFollowingFlow = false) =>
         new HtmlRenderForcedBreak(offset, Target, PageName, ChangesPageName, Boundary, Edge, IsAfter, projected: true,
