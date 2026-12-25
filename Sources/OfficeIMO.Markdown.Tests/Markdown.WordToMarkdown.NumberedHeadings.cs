@@ -124,6 +124,20 @@ namespace OfficeIMO.Tests {
             Assert.Equal(whole, chunks);
         }
 
+        // Levels 0 and 2 show no number, so their paragraphs belong to the visible item above them.
+        [Fact]
+        public void WordToMarkdown_ParagraphsWithoutAMarkerStayUnderTheirVisibleParent() {
+            using WordDocument document = WordDocument.Create();
+            WordList list = document.AddList(WordListStyle.Numbered);
+            list.Numbering.Levels[0].LevelText = "%2";
+            list.Numbering.Levels[2].LevelText = "%4";
+            foreach ((string text, int level) in new[] { ("Root", 0), ("A", 1), ("Group", 2), ("B", 3), ("Other", 2) }) list.AddItem(text, level);
+
+            string[] lines = MarkdownLines(document.ToMarkdown().ToMarkdown());
+
+            Assert.Equal(new[] { "Root", "1. A", "   Group", "     1. B", "   Other" }, lines);
+        }
+
         private static void AddNumberedMarkdownHeadings(WordList headings) {
             headings.AddItem("Introduction", 0).Style = WordParagraphStyle.Heading1;
             headings.AddItem("Scope", 1).Style = WordParagraphStyle.Heading2;
