@@ -25,10 +25,15 @@ internal static class HtmlCssCustomPropertyResolver {
     internal static bool TryResolve(string value, Func<string, string?> lookup, out string resolved,
         bool enforceLimits = true) {
         ArgumentNullException.ThrowIfNull(lookup);
+        var budget = new ResolutionBudget(enforceLimits);
         if (!TryResolve(value ?? string.Empty, lookup, new HashSet<string>(StringComparer.Ordinal),
-            new ResolutionBudget(enforceLimits), enforceLimits, 0, out resolved)) return false;
-        if (HtmlCssValueFunctions.ContainsLightDark(resolved)
-            && !HtmlCssValueFunctions.TryResolveLightDark(resolved, HtmlCssValueFunctions.IsDarkScheme(lookup("color-scheme")), out resolved)) return false;
+            budget, enforceLimits, 0, out resolved)) return false;
+        if (HtmlCssValueFunctions.ContainsLightDark(resolved)) {
+            // The scheme itself may come from a custom property. An invalid one leaves the light default.
+            if (!TryResolve(lookup("color-scheme") ?? string.Empty, lookup, new HashSet<string>(StringComparer.Ordinal),
+                budget, enforceLimits, 0, out string scheme)) scheme = string.Empty;
+            if (!HtmlCssValueFunctions.TryResolveLightDark(resolved, HtmlCssValueFunctions.IsDarkScheme(scheme), out resolved)) return false;
+        }
         resolved = HtmlCssValueFunctions.FoldNumericMath(resolved);
         return true;
     }

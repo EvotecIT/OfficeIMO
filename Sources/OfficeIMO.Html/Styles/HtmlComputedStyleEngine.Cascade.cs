@@ -3,12 +3,12 @@ namespace OfficeIMO.Html;
 public static partial class HtmlComputedStyleEngine {
     // Authored layer indices start at zero. This slot ranks normal presentation hints
     // before the first authored layer.
-    private static readonly CascadeLayerOrder PresentationalHintLayerOrder = new CascadeLayerOrder(new[] { -1 });
+    private static readonly CascadeLayerOrder PresentationalHintLayerOrder = new CascadeLayerOrder(new[] { -2 });
 
     private static readonly OfficeIMO.Html.Css.HtmlCssTokenizationOptions UnboundedPropertyTokenization =
         new OfficeIMO.Html.Css.HtmlCssTokenizationOptions { MaxInputCharacters = null, MaxTokens = null };
 
-    private static IReadOnlyList<KeyValuePair<string, string>>? ApplyInlineDeclarations(
+    private static IReadOnlyList<IgnoredDeclaration>? ApplyInlineDeclarations(
         IDictionary<string, CascadedProperty> properties,
         IReadOnlyDictionary<string, string>? parentProperties,
         string? styleText,

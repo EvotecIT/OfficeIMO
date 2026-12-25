@@ -99,7 +99,7 @@ public static partial class HtmlComputedStyleEngine {
 
     private static bool MatchesSelector(IElement element, StyleRule rule, HtmlCssProcessingBudget budget) =>
         rule.OwnedSelector != null
-            ? rule.OwnedSelector.Matches(budget.SelectorElements.Get(element), budget.SelectorMatchContext)
+            ? rule.OwnedSelector.Matches((rule.MatchesComposedTree ? budget.SelectorElements : budget.TreeSelectorElements).Get(element), budget.SelectorMatchContext)
             : rule.ProviderSelector != null
                 ? rule.ProviderSelector.Match(element, element)
                 : MatchesSelector(element, TryParsePseudoElementSelector(rule.Selector, out string host, out _) ? host : rule.Selector);

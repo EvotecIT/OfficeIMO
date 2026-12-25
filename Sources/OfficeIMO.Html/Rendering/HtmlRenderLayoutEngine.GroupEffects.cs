@@ -129,7 +129,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var image = new List<HtmlRenderVisual>();
             AddBackgroundImageLayer(image, maskStyle, layer.Image, 0, boxX, boxY, boxWidth, boxHeight, boxStyle.BorderInsets, default, source, source, layerSource);
             if (layer.Luminance) {
-                paint.AddRange(image);
+                // PDF weighs the channels of a mask differently from CSS; both agree on grays.
+                static OfficeColor Luminance(OfficeColor color) {
+                    byte value = (byte)Math.Round(0.2126D * color.R + 0.7152D * color.G + 0.0722D * color.B);
+                    return OfficeColor.FromRgba(value, value, value, color.A);
+                }
+                paint.AddRange(new HtmlRenderColorMap(Luminance, bytes => MapImagePixels(bytes, Luminance, layerSource)).Apply(image));
             } else {
                 // Shapes of one gradient never overlap, so their alpha becomes an opaque gray. A drawing may stack
                 // translucent paint and keeps its alpha in white instead.

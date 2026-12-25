@@ -35,7 +35,7 @@ internal static class HtmlRenderStylesheetApplier {
                 if (!IsApplicableStyleElement(inlineStyle, options, preferredSet)) continue;
                 string css = HtmlStyleElementText.Read(inlineStyle) ?? string.Empty;
                 if (!HtmlResourcePipeline.HasCssImportAtRule(css)) continue;
-                inlineStyle.TextContent = ExpandImports(
+                string expanded = ExpandImports(
                     css,
                     documentBaseUri,
                     resources,
@@ -45,6 +45,9 @@ internal static class HtmlRenderStylesheetApplier {
                     new HashSet<string>(HtmlResourceIdentityComparer.Instance),
                     reportedCycles,
                     cssBudget);
+                // Imported rules of a shadow tree name its host and slots like the rules that import them.
+                inlineStyle.TextContent = inlineStyle.GetAttribute(HtmlShadowScope.TreeAttribute) is { } tree
+                    ? HtmlShadowScope.RewriteSelectors(expanded, tree) : expanded;
             }
         }
         foreach (IElement link in document.QuerySelectorAll("link[href]")) {

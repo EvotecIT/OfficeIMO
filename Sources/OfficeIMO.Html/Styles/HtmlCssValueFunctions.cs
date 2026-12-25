@@ -8,8 +8,29 @@ internal static class HtmlCssValueFunctions {
     private const string LightDark = "light-dark(";
     private const int MaximumLightDarkFunctions = 64;
 
-    internal static bool ContainsLightDark(string value) =>
-        value.Length >= LightDark.Length && value.IndexOf(LightDark, StringComparison.OrdinalIgnoreCase) >= 0;
+    internal static bool ContainsLightDark(string value) => FindLightDark(value) >= 0;
+
+    /// <summary>Finds the next <c>light-dark()</c> that is not part of a quoted string or an address.</summary>
+    private static int FindLightDark(string value) {
+        if (value.Length < LightDark.Length || value.IndexOf(LightDark, StringComparison.OrdinalIgnoreCase) < 0) return -1;
+        char quote = '\0';
+        for (int index = 0; index < value.Length; index++) {
+            char current = value[index];
+            if (quote != '\0') {
+                if (current == '\\') index++;
+                else if (current == quote) quote = '\0';
+                continue;
+            }
+            if (current is '"' or '\'') quote = current;
+            if (current != '(') continue;
+            string name = FunctionName(value, index, out int start);
+            if (name.Equals("light-dark", StringComparison.OrdinalIgnoreCase)) return start;
+            if (!name.Equals("url", StringComparison.OrdinalIgnoreCase)) continue;
+            index = HtmlRenderCssValues.FindMatchingParenthesis(value, index);
+            if (index < 0) return -1;
+        }
+        return -1;
+    }
 
     /// <summary>Whether the used color scheme is dark. Light wins when a document supports both, as on paper.</summary>
     internal static bool IsDarkScheme(string? colorScheme) {
@@ -22,7 +43,7 @@ internal static class HtmlCssValueFunctions {
     internal static bool TryResolveLightDark(string value, bool dark, out string resolved) {
         resolved = value;
         for (int count = 0; ; count++) {
-            int start = resolved.IndexOf(LightDark, StringComparison.OrdinalIgnoreCase);
+            int start = FindLightDark(resolved);
             if (start < 0) return true;
             int open = start + LightDark.Length - 1;
             int close = count == MaximumLightDarkFunctions ? -1 : HtmlRenderCssValues.FindMatchingParenthesis(resolved, open);

@@ -95,7 +95,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         bool hasOpacity = style.OpacityWasSpecified && style.UnsupportedOpacity.Length == 0 && style.Opacity < 1D;
         HtmlRenderGroupEffects? groupEffects = ResolveGroupEffects(element, parent, style, spatial, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, source);
-        createsStackingContext = hasTransform || hasOpacity || hasClipPath || style.HasGroupEffects;
+        createsStackingContext = hasTransform || hasOpacity || hasClipPath || style.HasGroupEffects || groupEffects?.ThreeD?.BackfaceHidden == true;
         if ((!createsStackingContext && legacyClip == null) || (block.Visuals.Count == 0 && legacyClip == null)) return block;
         IReadOnlyList<HtmlRenderVisual> effectVisuals = createsStackingContext || legacyClip != null
             ? ReplaceDescendantFormFieldsForPaintEffect(
@@ -248,8 +248,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         bool hasOpacity = style.OpacityWasSpecified && style.UnsupportedOpacity.Length == 0 && style.Opacity < 1D;
-        if (!hasTransform && !hasOpacity && !hasClipPath && !style.HasGroupEffects) return decoratedVisuals;
         HtmlRenderGroupEffects? groupEffects = ResolveGroupEffects(element, element.ParentElement, style, spatial, bounds.X, bounds.Y, bounds.Width, bounds.Height, source);
+        if (!hasTransform && !hasOpacity && !hasClipPath && !style.HasGroupEffects && groupEffects?.ThreeD?.BackfaceHidden != true) return decoratedVisuals;
         IReadOnlyList<HtmlRenderVisual> effectVisuals = ReplaceDescendantFormFieldsForPaintEffect(
             decoratedVisuals,
             hasTransform ? "ancestor-transform=" + source

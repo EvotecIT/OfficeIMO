@@ -21,17 +21,24 @@ public sealed class HtmlPaintEffectTests {
         30, 40, "#f00", 50, 40, "#fff")]
     [InlineData("<table style='border-spacing:0'><tr style='mask-image:linear-gradient(to right,#000 50%,transparent 50%)'><td style='width:38px;height:40px;background:red'><td style='width:38px;background:red'></table>",
         20, 20, "#f00", 60, 20, "#fff")]
+    // An address with slashes, and coloured luminance, which PDF weighs differently.
+    [InlineData(Box + "mask:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc4MCcgaGVpZ2h0PSc4MCc+PHJlY3Qgd2lkdGg9JzQwJyBoZWlnaHQ9JzgwJy8+PC9zdmc+) 0 0/80px 80px no-repeat'></div>", 20, 40, "#f00", 60, 40, "#fff")]
+    [InlineData(Box + "mask-image:linear-gradient(#0f0,#0f0);mask-mode:luminance'></div>", 20, 40, "#ff4949", 60, 40, "#ff4949")]
     // Blending with the page, inside an isolated group, and between background layers.
     [InlineData("<div style='background:#ff0;height:80px'><div style='background:#0ff;height:40px;mix-blend-mode:multiply'></div></div>", 40, 20, "#0f0", 40, 60, "#ff0")]
     [InlineData("<div style='background:#ff0;height:80px'><div style='position:relative;z-index:1'><div style='background:#0ff;height:40px;mix-blend-mode:multiply'></div></div></div>",
         40, 20, "#0ff", 40, 60, "#ff0")]
     [InlineData("<div style='height:80px;background:linear-gradient(#ff0,#ff0) 0 0/40px 100% no-repeat,#0ff;background-blend-mode:multiply'></div>", 20, 40, "#0f0", 60, 40, "#0ff")]
+    [InlineData("<div style='height:80px;background-image:none,linear-gradient(#ff0,#ff0);background-color:#0ff;background-blend-mode:normal,multiply'></div>", 20, 40, "#0f0", 60, 40, "#0f0")]
+    [InlineData("<div style='background:#ff0;height:80px'><div style='background:#0ff;height:80px;mix-blend-mode:multiply;transform:perspective(400px) rotateY(20deg)'></div></div>",
+        30, 40, "#0f0", 45, 40, "#0f0")]
     // Filters.
     [InlineData(Box + "filter:grayscale(1)'></div>", 20, 40, "#363636", 60, 40, "#363636")]
     [InlineData("<div style='width:30px;height:80px;background:red;filter:drop-shadow(40px 0 0 blue)'></div>", 15, 40, "#f00", 55, 40, "#00f")]
     [InlineData(InnerBox + "filter:blur(4px)'></div>", 40, 40, "#f00", 3, 40, "#fff")]
     // Colour and math functions.
     [InlineData(Box + "background:light-dark(lime,red)'></div>", 20, 40, "#0f0", 60, 40, "#0f0")]
+    [InlineData(Box + "--scheme:dark;color-scheme:var(--scheme);background:light-dark(red,lime)'></div>", 20, 40, "#0f0", 60, 40, "#0f0")]
     [InlineData(Box + "background:color-mix(in oklch,white,black)'></div>", 20, 40, "#636363", 60, 40, "#636363")]
     [InlineData(Box + "width:calc(1px*sqrt(1600))'></div>", 35, 40, "#f00", 45, 40, "#fff")]
     [InlineData(Box + "width:round(43px,20px)'></div>", 35, 40, "#f00", 45, 40, "#fff")]
@@ -40,7 +47,14 @@ public sealed class HtmlPaintEffectTests {
     // A turned plane is narrower, and in perspective its near edge is taller than its far edge.
     [InlineData(InnerBox + "transform:rotateY(60deg)'></div>", 25, 40, "#fff", 40, 40, "#f00")]
     [InlineData(InnerBox + "transform:perspective(60px) rotateY(45deg)'></div>", 24, 17, "#f00", 53, 17, "#fff")]
-    // Shadow styles reach the shadow tree only.
+    // The front of a turned card is hidden although it has no transform of its own.
+    [InlineData("<div style='height:80px;transform-style:preserve-3d;transform:rotateY(180deg)'><div style='height:80px;background:red;backface-visibility:hidden'></div></div>",
+        20, 40, "#fff", 60, 40, "#fff")]
+    // Shadow styles reach the shadow tree only, and cannot depend on the page around the host.
+    [InlineData("<div style='height:40px;background:lime'></div><div><template shadowrootmode='open'><style>:not(:host){visibility:hidden}b,body b{height:40px}b{visibility:visible!important;display:block;background:blue}body b{display:none}</style><b></b></template></div>",
+        40, 20, "#0f0", 40, 60, "#00f")]
+    [InlineData("<div class='on'><template shadowrootmode='open'><style>:host(.on){background:lime}:host{background:red;height:80px}</style></template></div>",
+        20, 40, "#0f0", 60, 40, "#0f0")]
     [InlineData("<div><template shadowrootmode='open'><style>div{height:40px;background:lime}</style><div></div><slot></slot></template><div style='height:40px'></div></div>",
         40, 20, "#0f0", 40, 60, "#fff")]
     public void EffectPaintsTheSamePixelsInPdfAndRaster(string html, int x1, int y1, string color1, int x2, int y2, string color2) {
@@ -61,6 +75,7 @@ public sealed class HtmlPaintEffectTests {
     [Theory]
     [InlineData("-webkit-text-stroke:2px red;color:transparent")]
     [InlineData("color:transparent;text-emphasis:filled circle red")]
+    [InlineData("color:transparent;text-emphasis:\"X\" red")]
     [InlineData("color:red;mask-image:linear-gradient(#000,#000)")]
     [InlineData("color:red;filter:blur(1px)")]
     [InlineData("color:red;transform:perspective(300px) rotateY(30deg)")]
@@ -86,8 +101,26 @@ public sealed class HtmlPaintEffectTests {
             .Where(item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported).ToList();
 
         Assert.Contains(property, Assert.Single(Report(declaration)).Message, StringComparison.Ordinal);
+        Assert.Single(Report("width:9px;" + declaration));
         // Motion and interaction leave no trace on a page.
         Assert.Empty(Report("transition:color 1s;cursor:pointer;animation:none"));
+    }
+
+    [Theory]
+    [InlineData("width:anchor-size(width);width:9px")]
+    [InlineData("width:9px!important;width:anchor-size(width)")]
+    [InlineData("width:anchor-size(width)}p{width:9px")]
+    public void OverriddenDeclarationsAreNotReported(string css) =>
+        Assert.DoesNotContain(HtmlRenderTestDriver.Render("<style>p{" + css + "}</style><p>Text</p>").Diagnostics,
+            item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported);
+
+    [Fact]
+    public void ThinPlanesStayWithinTheBitmapLimit() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<div style='width:500px;height:20px;overflow:hidden'><div style='width:900000px;height:1px;background:red;transform:perspective(100000000px) rotateY(1deg)'></div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1000D, MaxRasterPixels = 1_000_000 });
+
+        Assert.Single(rendered.Pages);
     }
 
     [Fact]

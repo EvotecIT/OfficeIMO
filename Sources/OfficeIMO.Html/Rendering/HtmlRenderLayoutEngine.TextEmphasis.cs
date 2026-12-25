@@ -68,11 +68,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Most marks are symbols whose shape is centred on the middle of a capital letter.
             double top = middle + size * (EstimatedCapHeightRatio / 2D - 1D);
             if (vertical) top = middle - size / 2D;
+            var marks = new List<HtmlRenderVisual>(centers.Count);
             foreach (double center in centers) {
-                Add(new HtmlRenderText(mark.Text, center - width / 2D, top, width, size, font, color, OfficeAlignment.Left, size,
-                    visuals.Count, null, EmphasisSource(), null, layoutY: text.LayoutY, semanticNodeId: null, textAdvanceWidth: width, layoutHeight: text.LayoutHeight,
+                marks.Add(new HtmlRenderText(mark.Text, center - width / 2D, top, width, size, font, color, OfficeAlignment.Left, size,
+                    marks.Count, null, EmphasisSource(), null, layoutY: text.LayoutY, semanticNodeId: null, textAdvanceWidth: width, layoutHeight: text.LayoutHeight,
                     fontDescriptor: style.FontDescriptor, paintOnly: true));
             }
+            // Marks are decoration: copied and searched text consists of the marked characters only.
+            double left = marks.Min(item => item.X);
+            Add(new HtmlRenderSemanticGroup(HtmlRenderSemanticGroupRole.Artifact, left, top, marks.Max(item => item.X + item.Width) - left, size,
+                marks, visuals.Count, EmphasisSource()));
         }
 
         void AddShapeMarks(HtmlRenderText text, List<double> centers, double middle) {

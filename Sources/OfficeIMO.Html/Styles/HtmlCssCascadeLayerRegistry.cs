@@ -55,6 +55,11 @@ internal sealed class CascadeLayerOrder : IEquatable<CascadeLayerOrder> {
         _components = components.ToArray();
     }
 
+    /// <summary>Order of what a shadow tree says about its host and slotted nodes: above presentational hints, below every page rule.</summary>
+    internal static CascadeLayerOrder ShadowTree { get; } = new CascadeLayerOrder(new[] { -1 });
+
+    internal CascadeLayerOrder InsideShadowTree() => new CascadeLayerOrder(ShadowTree._components.Concat(_components));
+
     internal int CompareTo(CascadeLayerOrder other) {
         int shared = Math.Min(_components.Length, other._components.Length);
         for (int index = 0; index < shared; index++) {

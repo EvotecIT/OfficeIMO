@@ -16,6 +16,7 @@ internal sealed class HtmlCssProcessingBudget {
         _hasConfiguredLimits = limits != null;
         _limits = (limits ?? new HtmlConversionLimits()).Clone();
         _selectorPresence = selectorPresence;
+        TreeSelectorElements = SelectorElements;
         SelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(
             RecordSelectorEvaluation, default, providerMatcher);
     }
@@ -23,6 +24,11 @@ internal sealed class HtmlCssProcessingBudget {
     internal OfficeIMO.Html.Css.HtmlCssSelectorMatchContext SelectorMatchContext { get; }
 
     internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache SelectorElements { get; } = new();
+
+    /// <summary>Elements whose ancestors stay inside their shadow tree; the same as <see cref="SelectorElements"/> without shadow trees.</summary>
+    internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache TreeSelectorElements { get; private set; }
+
+    internal void SeparateShadowTrees() => TreeSelectorElements = new HtmlComputedStyleEngine.AngleSharpSelectorElementCache { FollowsShadowTrees = true };
 
     internal HtmlComputedStyleEngine.ProviderDeclarationQueryCache ProviderDeclarationQueries { get; } = new();
 

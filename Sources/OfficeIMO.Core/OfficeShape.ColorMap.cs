@@ -5,19 +5,25 @@ public sealed partial class OfficeShape {
     internal void MapColors(Func<OfficeColor, OfficeColor> map) {
         if (FillColor is { A: > 0 } fill) FillColor = map(fill);
         if (StrokeColor is { A: > 0 } stroke) StrokeColor = map(stroke);
-        FillGradient = FillGradient?.WithStops(MapStops(FillGradient.Stops, map));
-        StrokeGradient = StrokeGradient?.WithStops(MapStops(StrokeGradient.Stops, map));
-        FillRadialGradient = FillRadialGradient?.WithStops(MapStops(FillRadialGradient.Stops, map));
-        StrokeRadialGradient = StrokeRadialGradient?.WithStops(MapStops(StrokeRadialGradient.Stops, map));
+        FillGradient = MapLinear(FillGradient);
+        StrokeGradient = MapLinear(StrokeGradient);
+        FillRadialGradient = MapRadial(FillRadialGradient);
+        StrokeRadialGradient = MapRadial(StrokeRadialGradient);
         if (Shadow is { } shadow) Shadow = new OfficeShadow(map(shadow.Color), shadow.Opacity, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
         if (Glow is { } glow) Glow = new OfficeGlow(map(glow.Color), glow.Opacity, glow.Radius);
+
+        OfficeLinearGradient? MapLinear(OfficeLinearGradient? gradient) => gradient?.WithStops(MapStops(gradient.Stops, map,
+            (from, to, ratio) => OfficeGradientColors.Interpolate(from, to, ratio, gradient.ColorInterpolation, gradient.InterpolateAlphaSeparately)));
+        OfficeRadialGradient? MapRadial(OfficeRadialGradient? gradient) => gradient?.WithStops(MapStops(gradient.Stops, map,
+            (from, to, ratio) => OfficeGradientColors.Interpolate(from, to, ratio, gradient.ColorInterpolation, gradient.InterpolateAlphaSeparately)));
     }
 
     /// <summary>
     /// Maps the stops, and points between two stops where the mapped colours do not run in a straight line, because a
     /// channel reaches its limit on the way.
     /// </summary>
-    private static List<OfficeGradientStop> MapStops(IReadOnlyList<OfficeGradientStop> stops, Func<OfficeColor, OfficeColor> map) {
+    private static List<OfficeGradientStop> MapStops(IReadOnlyList<OfficeGradientStop> stops, Func<OfficeColor, OfficeColor> map,
+        Func<OfficeColor, OfficeColor, double, OfficeColor> mix) {
         const int parts = 8;
         var mapped = new List<OfficeGradientStop>(stops.Count);
         for (int index = 0; index < stops.Count; index++) {
@@ -30,7 +36,7 @@ public sealed partial class OfficeShape {
                 bool straight = true;
                 for (int part = 1; part < parts; part++) {
                     double ratio = part / (double)parts;
-                    OfficeColor value = map(Mix(previous.Color, stop.Color, ratio)), line = Mix(start, color, ratio);
+                    OfficeColor value = map(mix(previous.Color, stop.Color, ratio)), line = mix(start, color, ratio);
                     straight &= Math.Abs(value.R - line.R) <= 3 && Math.Abs(value.G - line.G) <= 3 && Math.Abs(value.B - line.B) <= 3;
                     between[part - 1] = new OfficeGradientStop(previous.Offset + (stop.Offset - previous.Offset) * ratio, value);
                 }
@@ -39,10 +45,5 @@ public sealed partial class OfficeShape {
             mapped.Add(new OfficeGradientStop(stop.Offset, color));
         }
         return mapped;
-    }
-
-    private static OfficeColor Mix(OfficeColor from, OfficeColor to, double ratio) {
-        byte Channel(byte left, byte right) => (byte)Math.Round(left + (right - left) * ratio);
-        return OfficeColor.FromRgba(Channel(from.R, to.R), Channel(from.G, to.G), Channel(from.B, to.B), Channel(from.A, to.A));
     }
 }

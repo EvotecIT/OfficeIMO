@@ -95,7 +95,11 @@ public readonly partial struct OfficeColor {
         if (tokens.Length != 3) return false;
         for (int index = 0; index < tokens.Length; index++) {
             int channel = Array.IndexOf(keywords, tokens[index].ToLowerInvariant());
-            if (channel < 0) continue;
+            if (channel < 0) {
+                // Saturation, lightness, whiteness and blackness may leave out their percent sign.
+                if (index > 0 && space is "hsl" or "hwb" && double.TryParse(tokens[index], NumberStyles.Float, CultureInfo.InvariantCulture, out _)) tokens[index] += "%";
+                continue;
+            }
             double number = double.IsNaN(channels[channel]) ? 0D : channels[channel];
             bool percentage = space is "hsl" or "hwb" && channel > 0;
             if (space == "srgb") number *= 255D;

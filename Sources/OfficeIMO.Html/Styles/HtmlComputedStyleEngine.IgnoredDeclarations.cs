@@ -17,37 +17,74 @@ public static partial class HtmlComputedStyleEngine {
         "timeline-", "transition", "view-timeline", "view-transition", "voice-"
     };
 
+    /// <summary>An authored declaration that has no effect here, although a browser may honour it.</summary>
+    private readonly record struct IgnoredDeclaration(string Property, string Value, bool IsImportant);
+
     /// <summary>
     /// Finds the authored declarations of a rule that the style engine drops although a browser may honour them: properties
-    /// it does not know, and function values of known properties that it does not understand.
+    /// it does not know, and function values of known properties that it does not understand. A declaration that another
+    /// one of the same rule overrides is left out.
     /// </summary>
-    private static IReadOnlyList<KeyValuePair<string, string>>? FindIgnoredDeclarations(
-        IEnumerable<OfficeIMO.Html.Css.HtmlCssDeclaration> declarations) {
-        List<KeyValuePair<string, string>>? ignored = null;
-        foreach (OfficeIMO.Html.Css.HtmlCssDeclaration declaration in declarations) {
-            string name = RestoreManagedDeclarationName(declaration.Name);
-            if (name.Length == 0 || name.StartsWith("--", StringComparison.Ordinal)) continue;
-            bool supported = SupportedProperties.Contains(name);
-            if (!supported && IsSilentlyIgnoredProperty(name)) continue;
-            if (supported && declaration.ValueText.IndexOf('(') < 0) continue;
-            string value = RestoreProtectedDeclarationValue(StripCssCommentsOutsideStrings(declaration.ValueText)).Trim();
-            if (value.Length == 0 || HasNoEffectAsUnsupportedValue(value)
-                || supported && (!UsesStandardFunction(value) || HtmlCssValueFunctions.UsesOnlySizeFunctions(value) || HtmlCssCustomPropertyResolver.ContainsVarFunction(value)
-                    || IsSupportedDeclarationValue(name, HtmlCssValueFunctions.FoldNumericMath(value)))) continue;
-            ignored ??= new List<KeyValuePair<string, string>>();
-            ignored.Add(new KeyValuePair<string, string>(name.ToLowerInvariant(),
-                value.Length <= MaximumIgnoredValueLength ? value : value.Substring(0, MaximumIgnoredValueLength)));
-            if (ignored.Count >= MaximumIgnoredDeclarations) break;
+    private static IReadOnlyList<IgnoredDeclaration>? FindIgnoredDeclarations(
+        IReadOnlyList<OfficeIMO.Html.Css.HtmlCssDeclaration> declarations) {
+        Dictionary<string, (IgnoredDeclaration Declaration, int Index)>? ignored = null;
+        for (int index = 0; index < declarations.Count; index++) {
+            OfficeIMO.Html.Css.HtmlCssDeclaration declaration = declarations[index];
+            if (!IsIgnoredDeclaration(declaration, out string name, out string value)) continue;
+            ignored ??= new Dictionary<string, (IgnoredDeclaration, int)>(StringComparer.Ordinal);
+            if (ignored.TryGetValue(name, out var earlier) ? earlier.Declaration.IsImportant && !declaration.IsImportant
+                : ignored.Count >= MaximumIgnoredDeclarations) continue;
+            ignored[name] = (new IgnoredDeclaration(name, value.Length <= MaximumIgnoredValueLength ? value : value.Substring(0, MaximumIgnoredValueLength),
+                declaration.IsImportant), index);
         }
-        return ignored;
+        if (ignored == null) return null;
+        for (int index = 0; index < declarations.Count && ignored.Count > 0; index++) {
+            OfficeIMO.Html.Css.HtmlCssDeclaration declaration = declarations[index];
+            string name = RestoreManagedDeclarationName(declaration.Name).ToLowerInvariant();
+            if (!ignored.TryGetValue(name, out var dropped) || dropped.Index == index
+                || (declaration.IsImportant == dropped.Declaration.IsImportant ? index < dropped.Index : !declaration.IsImportant)) continue;
+            string value = RestoreProtectedDeclarationValue(StripCssCommentsOutsideStrings(declaration.ValueText)).Trim();
+            if (HasNoEffectAsUnsupportedValue(value) || SupportedProperties.Contains(name) && (HtmlCssCustomPropertyResolver.ContainsVarFunction(value)
+                || IsSupportedDeclarationValue(name, HtmlCssValueFunctions.FoldNumericMath(value)))) ignored.Remove(name);
+        }
+        return ignored.Count == 0 ? null : ignored.Values.Select(item => item.Declaration).ToArray();
     }
 
-    /// <summary>Combines the dropped declarations of all rules that match one element. The last declaration of a property counts.</summary>
-    private static IReadOnlyList<KeyValuePair<string, string>>? MergeIgnoredDeclarations(
-        IReadOnlyList<KeyValuePair<string, string>>? first, IReadOnlyList<KeyValuePair<string, string>>? second) {
-        if (first == null || second == null) return first ?? second;
-        if (first.Count >= MaximumIgnoredDeclarations) return first;
-        return first.Where(item => !second.Any(later => later.Key == item.Key)).Concat(second).Take(MaximumIgnoredDeclarations).ToArray();
+    private static bool IsIgnoredDeclaration(OfficeIMO.Html.Css.HtmlCssDeclaration declaration, out string name, out string value) {
+        name = RestoreManagedDeclarationName(declaration.Name);
+        value = string.Empty;
+        if (name.Length == 0 || name.StartsWith("--", StringComparison.Ordinal)) return false;
+        bool supported = SupportedProperties.Contains(name);
+        if (!supported && IsSilentlyIgnoredProperty(name) || supported && declaration.ValueText.IndexOf('(') < 0) return false;
+        value = RestoreProtectedDeclarationValue(StripCssCommentsOutsideStrings(declaration.ValueText)).Trim();
+        if (value.Length == 0 || HasNoEffectAsUnsupportedValue(value)
+            || supported && (!UsesStandardFunction(value) || HtmlCssValueFunctions.UsesOnlySizeFunctions(value) || HtmlCssCustomPropertyResolver.ContainsVarFunction(value)
+                || IsSupportedDeclarationValue(name, HtmlCssValueFunctions.FoldNumericMath(value)))) return false;
+        name = name.ToLowerInvariant();
+        return true;
+    }
+
+    /// <summary>
+    /// Keeps the dropped declarations of all rules that match one element, unless a declaration that has an effect wins
+    /// the cascade over them.
+    /// </summary>
+    private static IReadOnlyList<KeyValuePair<string, string>>? ResolveIgnoredDeclarations(IReadOnlyList<StyleRule> matchedRules,
+        IReadOnlyList<IgnoredDeclaration>? inline, IReadOnlyDictionary<string, CascadedProperty> properties) {
+        Dictionary<string, string>? effective = null;
+        foreach (StyleRule rule in matchedRules) Add(rule.IgnoredDeclarations, rule.Specificity, rule.Order, rule.LayerOrder);
+        Add(inline, Specificity.Inline, int.MaxValue, null);
+        return effective?.ToArray();
+
+        void Add(IReadOnlyList<IgnoredDeclaration>? declarations, Specificity specificity, int order, CascadeLayerOrder? layerOrder) {
+            if (declarations == null) return;
+            foreach (IgnoredDeclaration declaration in declarations) {
+                // Declarations of the same rule were compared before, so the dropped one counts as the last of its rule.
+                if (properties.TryGetValue(GetCanonicalPropertyName(declaration.Property), out CascadedProperty? winner)
+                    && !ShouldReplace(winner, declaration.IsImportant, specificity, order, layerOrder, int.MaxValue)) continue;
+                effective ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                if (effective.Count < MaximumIgnoredDeclarations || effective.ContainsKey(declaration.Property)) effective[declaration.Property] = declaration.Value;
+            }
+        }
     }
 
     internal static bool IsSupportedProperty(string name) => SupportedProperties.Contains(name);

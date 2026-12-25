@@ -9,7 +9,7 @@ namespace OfficeIMO.Html;
 internal static class HtmlShadowScope {
     /// <summary>The shadow tree an element or a style element belongs to.</summary>
     internal const string TreeAttribute = "data-officeimo-shadow-tree";
-    private const string HostAttribute = "data-officeimo-shadow-host";
+    internal const string HostAttribute = "data-officeimo-shadow-host";
     private const string SlottedAttribute = "data-officeimo-shadow-slotted";
 
     internal static void MarkHost(IElement host, string scope) => host.SetAttribute(HostAttribute, scope);
@@ -17,13 +17,33 @@ internal static class HtmlShadowScope {
     internal static void MarkSlotted(IElement element, string scope) =>
         element.SetAttribute(SlottedAttribute, element.GetAttribute(SlottedAttribute) is { Length: > 0 } existing ? existing + " " + scope : scope);
 
-    /// <summary>Whether a rule may select elements of another tree: the host or nodes placed into its slots.</summary>
-    internal static bool SelectsAcrossTrees(string selector) =>
-        selector.IndexOf(HostAttribute, StringComparison.OrdinalIgnoreCase) >= 0 || selector.IndexOf(SlottedAttribute, StringComparison.OrdinalIgnoreCase) >= 0;
+    /// <summary>
+    /// Finds the parent an element has in its own tree. A shadow tree ends at its host, and composed content of other
+    /// trees between an element and its parent does not count.
+    /// </summary>
+    internal static IElement? FindParentInTree(IElement element) {
+        string? tree = element.GetAttribute(TreeAttribute);
+        for (IElement? parent = element.ParentElement; parent != null; parent = parent.ParentElement) {
+            if (tree != null && parent.GetAttribute(HostAttribute) == tree) return null;
+            if (parent.GetAttribute(TreeAttribute) == tree) return parent;
+        }
+        return null;
+    }
+
+    /// <summary>Whether a selector mentions the host or slotted nodes, wherever it does.</summary>
+    internal static bool MentionsHostOrSlotted(string selector) =>
+        selector.IndexOf(HostAttribute, StringComparison.Ordinal) >= 0 || selector.IndexOf(SlottedAttribute, StringComparison.Ordinal) >= 0;
 
     /// <summary>
-    /// Rewrites the shadow selectors of a stylesheet to the marks. They get no specificity, because page rules override
-    /// what a shadow tree says about its host and slotted nodes.
+    /// Whether the elements a rewritten selector styles are the host or nodes placed into its slots, which belong to
+    /// another tree. In <c>:host .item</c> or <c>:not(:host)</c> they are elements of the shadow tree itself.
+    /// </summary>
+    internal static bool SelectsAcrossTrees(string subject) =>
+        subject.StartsWith(":is([" + HostAttribute, StringComparison.Ordinal) || subject.StartsWith(":is([" + SlottedAttribute, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Rewrites the shadow selectors of a stylesheet to the marks. A rewritten selector starts with the mark, so that
+    /// <see cref="SelectsAcrossTrees"/> recognizes it. Rewriting the result again changes nothing.
     /// </summary>
     internal static string RewriteSelectors(string css, string scope) {
         string host = "[" + HostAttribute + "~=\"" + scope + "\"]", slotted = "[" + SlottedAttribute + "~=\"" + scope + "\"]";
@@ -41,16 +61,16 @@ internal static class HtmlShadowScope {
                 int length = result.Length;
                 while (length > 0 && !char.IsWhiteSpace(result[length - 1]) && ",{}>+~;/".IndexOf(result[length - 1]) < 0) length--;
                 result.Length = length;
-                result.Append(":where(").Append(slotted).Append(":is(").Append(argument).Append("))");
+                result.Append(":is(").Append(slotted).Append(":is(").Append(argument).Append("))");
                 index = end;
             } else if (current == ':' && TryReadFunction(css, index, ":host-context", out argument, out end)) {
-                result.Append(":where(:is(").Append(argument).Append(") ").Append(host).Append(',').Append(host).Append(":is(").Append(argument).Append("))");
+                result.Append(":is(").Append(host).Append(":is(").Append(argument).Append("),:is(").Append(argument).Append(") ").Append(host).Append(')');
                 index = end;
             } else if (current == ':' && TryReadFunction(css, index, ":host", out argument, out end)) {
-                result.Append(":where(").Append(host).Append(":is(").Append(argument).Append("))");
+                result.Append(":is(").Append(host).Append(":is(").Append(argument).Append("))");
                 index = end;
             } else if (current == ':' && StartsWithName(css, index, ":host")) {
-                result.Append(":where(").Append(host).Append(')');
+                result.Append(":is(").Append(host).Append(')');
                 index += 5;
             } else {
                 result.Append(current);
@@ -66,7 +86,9 @@ internal static class HtmlShadowScope {
         int open = start + name.Length;
         if (open >= css.Length || css[open] != '(' || string.Compare(css, start, name, 0, name.Length, StringComparison.OrdinalIgnoreCase) != 0) return false;
         int depth = 0;
-        for (int index = open; index < css.Length; index++) {
+        // Selectors are short. The limit keeps many unclosed functions from scanning the stylesheet again and again.
+        int limit = Math.Min(css.Length, open + 2048);
+        for (int index = open; index < limit; index++) {
             char current = css[index];
             if (current is '"' or '\'') index = EndOfString(css, index) - 1;
             else if (current is '{' or '}') return false;

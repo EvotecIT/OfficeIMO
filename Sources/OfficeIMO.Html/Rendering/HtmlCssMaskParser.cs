@@ -27,7 +27,7 @@ internal static class HtmlCssMaskParser {
         var repeat = new List<string>();
         var boxes = new List<string>();
         bool afterSlash = false, imageSet = false;
-        foreach (string token in HtmlRenderCssValues.SplitWhitespace(layer.Replace("/", " / "))) {
+        foreach (string token in HtmlRenderCssValues.SplitWhitespace(layer).SelectMany(SplitSlashes)) {
             string lower = token.ToLowerInvariant();
             if (token == "/") {
                 if (afterSlash || position.Count == 0) return null;
@@ -52,6 +52,27 @@ internal static class HtmlCssMaskParser {
             result[5] = boxes[boxes.Count - 1];
         }
         return result;
+    }
+
+    /// <summary>Splits a token such as <c>center/cover</c> at its slash, but not the address of an image.</summary>
+    private static IEnumerable<string> SplitSlashes(string value) {
+        int depth = 0, start = 0;
+        char quote = '\0';
+        for (int index = 0; index < value.Length; index++) {
+            char current = value[index];
+            if (quote != '\0') {
+                if (current == '\\') index++;
+                else if (current == quote) quote = '\0';
+            } else if (current is '"' or '\'') quote = current;
+            else if (current == '(') depth++;
+            else if (current == ')') depth--;
+            else if (current == '/' && depth == 0) {
+                if (index > start) yield return value.Substring(start, index - start);
+                yield return "/";
+                start = index + 1;
+            }
+        }
+        if (start < value.Length) yield return value.Substring(start);
     }
 
     internal static bool IsSupportedLonghand(string name, string value) {

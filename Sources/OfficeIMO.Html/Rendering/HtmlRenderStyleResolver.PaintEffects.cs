@@ -51,7 +51,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 Longhand(2, index, "auto"), ResolveMaskBox(box), ResolveMaskBox(clip));
             // An image that cannot be drawn is transparent black, which hides the box; "none" is the same by definition.
             string? undrawn = image == null && !images[index].Trim().Equals("none", StringComparison.OrdinalIgnoreCase) ? "mask-image=" + images[index].Trim()
-                : clip == "text" ? "mask-clip=text"
+                : clip is "text" or "no-clip" ? "mask-clip=" + clip
                 : index == _options.MaxBackgroundImageLayers - 1 && images.Count > _options.MaxBackgroundImageLayers ? "mask-image layers=" + images.Count
                 : null;
             layers.Add(new HtmlRenderMaskLayer(image, Longhand(6, index, "add"), Longhand(7, index, "match-source") == "luminance", undrawn));
@@ -89,7 +89,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         string order = computed.GetValue("paint-order").Trim().ToLowerInvariant();
         string position = computed.GetValue("text-emphasis-position").Trim().ToLowerInvariant();
         bool vertical = style.WritingMode is "vertical-rl" or "vertical-lr";
-        HtmlCssTextEmphasisParser.TryParseStyle(NormalizeCssValue(computed.GetValue("text-emphasis-style"), "none"), vertical, out HtmlTextEmphasisMark? emphasis);
+        HtmlCssTextEmphasisParser.TryParseStyle(computed.GetValue("text-emphasis-style"), vertical, out HtmlTextEmphasisMark? emphasis);
         var paint = new HtmlRenderTextPaint {
             Fill = fill,
             StrokeWidth = inherited != null && computed.IsInheritedValue("-webkit-text-stroke-width")

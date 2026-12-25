@@ -499,8 +499,9 @@ public static partial class HtmlComputedStyleEngine {
         StylesheetSyntaxCache? syntaxCache = null) {
         ArgumentNullException.ThrowIfNull(document);
 
-        var budget = new HtmlCssProcessingBudget(limits, MatchProviderSelectorFragment,
-            new DocumentSelectorPresence(document).CanMatch);
+        var presence = new DocumentSelectorPresence(document);
+        var budget = new HtmlCssProcessingBudget(limits, MatchProviderSelectorFragment, presence.CanMatch);
+        if (presence.HasShadowTrees) budget.SeparateShadowTrees();
         IReadOnlyDictionary<string, CustomPropertyRegistration> customPropertyRegistrations =
             ParseCustomPropertyRegistrations(document, environment, budget);
         budget.ValidateRegistrationFanout(customPropertyRegistrations.Count, document.QuerySelectorAll("*").Length);
@@ -701,9 +702,7 @@ public static partial class HtmlComputedStyleEngine {
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);
         if (environment.IncludesLegacyMarkup) ApplyLegacyMarkupHints(element, parentProperties, properties, budget);
 
-        IReadOnlyList<KeyValuePair<string, string>>? ignored = null;
         foreach (StyleRule rule in matchedRules) {
-            ignored = MergeIgnoredDeclarations(ignored, rule.IgnoredDeclarations);
             foreach (var declaration in rule.Declarations) {
                 if (declaration.Value.IsSupported) {
                     ApplyDeclaration(properties, parentProperties, declaration.Key, declaration.Value.Value,
@@ -718,8 +717,9 @@ public static partial class HtmlComputedStyleEngine {
             }
         }
 
-        ignored = MergeIgnoredDeclarations(ignored, ApplyInlineDeclarations(properties, parentProperties, element.GetAttribute("style"),
-            rules.CustomPropertyRegistrations, budget, rules.DeclarationSyntaxReuse));
+        IReadOnlyList<IgnoredDeclaration>? inlineIgnored = ApplyInlineDeclarations(properties, parentProperties, element.GetAttribute("style"),
+            rules.CustomPropertyRegistrations, budget, rules.DeclarationSyntaxReuse);
+        IReadOnlyList<KeyValuePair<string, string>>? ignored = ResolveIgnoredDeclarations(matchedRules, inlineIgnored, properties);
         HtmlComputedStyle style = ResolveElementComputedStyle(element, properties, parentProperties, rules,
             environment, includeCascadeTraces, budget.HasDeclarationLimit);
         style.IgnoredDeclarations = ignored;
@@ -832,9 +832,7 @@ public static partial class HtmlComputedStyleEngine {
         IReadOnlyDictionary<string, string>? originatingProperties =
             GetParentPropertiesWithEffectiveDisplay(originatingStyle, element);
 
-        IReadOnlyList<KeyValuePair<string, string>>? ignored = null;
         foreach (StyleRule rule in matchedRules) {
-            ignored = MergeIgnoredDeclarations(ignored, rule.IgnoredDeclarations);
             foreach (KeyValuePair<string, StyleDeclaration> declaration in rule.Declarations) {
                 if (!declaration.Value.IsSupported) continue;
                 ApplyDeclaration(
@@ -855,6 +853,7 @@ public static partial class HtmlComputedStyleEngine {
             }
         }
 
+        IReadOnlyList<KeyValuePair<string, string>>? ignored = ResolveIgnoredDeclarations(matchedRules, null, properties);
         Dictionary<string, string> resolvedProperties = ResolveComputedProperties(properties, originatingProperties,
             out HashSet<string> inheritedProperties, out HashSet<string> resetProperties,
             out HashSet<string> originRevertedProperties,

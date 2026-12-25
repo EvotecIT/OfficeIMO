@@ -239,13 +239,20 @@ public static partial class HtmlComputedStyleEngine {
         }
 
         /// <summary>Authored declarations that the style engine does not support, kept only for the conversion report.</summary>
-        internal IReadOnlyList<KeyValuePair<string, string>>? IgnoredDeclarations { get; init; }
+        internal IReadOnlyList<IgnoredDeclaration>? IgnoredDeclarations { get; init; }
 
         /// <summary>Limits the rule to the shadow tree of its stylesheet, or to the page outside every shadow tree.</summary>
         internal void SetTree(string? tree) {
             _tree = tree;
-            _selectsAnyTree = tree != null && HtmlShadowScope.SelectsAcrossTrees(Selector);
+            if (tree == null) return;
+            MatchesComposedTree = HtmlShadowScope.MentionsHostOrSlotted(Selector);
+            _selectsAnyTree = MatchesComposedTree && HtmlShadowScope.SelectsAcrossTrees(Selector.Substring(FindRightmostCompoundStart(Selector.TrimEnd())));
+            // The page decides over what a shadow tree says about its host and slotted nodes, whatever the specificity.
+            if (_selectsAnyTree) LayerOrder = LayerOrder?.InsideShadowTree() ?? CascadeLayerOrder.ShadowTree;
         }
+
+        /// <summary>Whether the selector names the host or slotted nodes, so that its ancestors reach beyond the shadow tree.</summary>
+        internal bool MatchesComposedTree { get; private set; }
 
         internal bool AppliesInTree(string? tree) => _selectsAnyTree || Order < 0 || string.Equals(_tree, tree, StringComparison.Ordinal);
 
@@ -257,7 +264,7 @@ public static partial class HtmlComputedStyleEngine {
         internal Specificity Specificity { get; }
         internal int Order { get; }
         internal IReadOnlyDictionary<string, StyleDeclaration> Declarations { get; }
-        internal CascadeLayerOrder? LayerOrder { get; }
+        internal CascadeLayerOrder? LayerOrder { get; private set; }
         internal string? LayerName { get; }
         internal IReadOnlyList<ContainerRuleCondition> ContainerConditions { get; }
         internal SelectorCandidateKey CandidateKey { get; }

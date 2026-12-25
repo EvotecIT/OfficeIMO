@@ -17,6 +17,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    private double EffectRasterLimit => Math.Min(MaximumEffectRasterPixels, _options.MaxRasterPixels);
+
+    // A long and thin bitmap grows past the limit when its short side is rounded up to whole pixels.
+    private bool FitsEffectRaster(double width, double height) =>
+        width > 0D && height > 0D && Math.Ceiling(width) * Math.Ceiling(height) <= EffectRasterLimit;
+
     /// <summary>Draws paint on a transparent bitmap that also covers <paramref name="margin"/> CSS pixels around it.</summary>
     private PaintRaster? RasterizePaint(IReadOnlyList<HtmlRenderVisual> visuals, double scale, double margin) {
         CheckCancellation();
@@ -24,9 +30,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double left = Math.Floor(bounds.Left - margin), top = Math.Floor(bounds.Top - margin);
         double width = Math.Ceiling(bounds.Right + margin) - left, height = Math.Ceiling(bounds.Bottom + margin) - top;
         if (!(width > 0D && height > 0D) || double.IsInfinity(width) || double.IsInfinity(height)) return null;
-        double limit = Math.Min(MaximumEffectRasterPixels, _options.MaxRasterPixels);
-        scale = Math.Min(scale, Math.Sqrt(limit / width / height) * 0.99D);
-        if (width * scale < 1D || height * scale < 1D || !TryReserveEffectPixels(width * scale * height * scale)) return null;
+        scale = Math.Min(scale, Math.Sqrt(EffectRasterLimit / width / height) * 0.99D);
+        if (width * scale < 1D || height * scale < 1D || !FitsEffectRaster(width * scale, height * scale) || !TryReserveEffectPixels(width * scale * height * scale)) return null;
         var page = new HtmlRenderPage(1, width, height, visuals.Select((visual, index) => visual.Translate(-left, -top, index)), fonts: _fonts);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(page.CreateDrawing(_cancellationToken), new OfficeDrawingRasterRenderOptions {
             Scale = scale,
@@ -62,11 +67,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Replaces the pixels of an image, or returns null when it cannot be decoded within the limits.</summary>
     private byte[]? MapImagePixels(byte[] bytes, Func<OfficeColor, OfficeColor> map, string source) {
         CheckCancellation();
-        var options = new OfficeRasterDecodeOptions {
-            ImageCodec = _options.ImageCodec,
-            MaxDecodedPixels = Math.Min(_options.MaxRasterPixels, (long)(MaximumEffectDocumentPixels / 4D))
-        };
-        if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, options, _cancellationToken) || image == null
+        // What is left of the document's allowance is checked before the pixels are decoded.
+        long allowance = (long)Math.Min(_options.MaxRasterPixels, Math.Min(MaximumEffectDocumentPixels / 4D, MaximumEffectDocumentPixels - _effectPixels));
+        var options = new OfficeRasterDecodeOptions { ImageCodec = _options.ImageCodec, MaxDecodedPixels = Math.Max(1L, allowance) };
+        if (allowance < 1L || !OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, options, _cancellationToken) || image == null
             || !TryReserveEffectPixels((double)image.Width * image.Height)) {
             ReportUndrawnEffect("An image could not be decoded for a CSS mask or filter and was used unchanged.", source, "image");
             return null;

@@ -435,7 +435,7 @@ internal sealed class HtmlRenderBoxStyle {
     internal HtmlRenderTextPaint? TextPaint { get => _effects.TextPaint; set { if (!ReferenceEquals(_effects.TextPaint, value)) MutableEffects().TextPaint = value; } }
     /// <summary>Colour that fills the glyphs, which <c>-webkit-text-fill-color</c> separates from the text colour.</summary>
     internal OfficeColor TextFillColor => TextPaint?.Fill ?? Color;
-    internal HtmlRenderTextOutline? TextOutline => TextPaint is { HasStroke: true } paint
+    internal HtmlRenderTextOutline? TextOutline => TextPaint is { HasStroke: true } paint && (paint.StrokeColor ?? Color).A > 0
         ? new HtmlRenderTextOutline(paint.StrokeColor ?? Color, paint.StrokeWidth, paint.StrokeFirst) : null;
     /// <summary>Superellipse curvature of the corners from the top left clockwise; null for round corners.</summary>
     internal double[]? CornerCurvatures { get => _effects.CornerCurvatures; set { if (!ReferenceEquals(_effects.CornerCurvatures, value)) MutableEffects().CornerCurvatures = value; } }

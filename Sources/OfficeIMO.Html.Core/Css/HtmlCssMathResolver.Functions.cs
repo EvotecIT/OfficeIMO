@@ -30,7 +30,7 @@ public static partial class HtmlCssMathResolver {
         double first = values[0];
         double second = values.Length > 1 ? values[1] : 1D;
         double resolved = expression.FunctionName switch {
-            "round" or "round nearest" => Math.Floor(first / second + 0.5D) * second,
+            "round" or "round nearest" => Math.Floor(first / Math.Abs(second) + 0.5D) * Math.Abs(second),
             "round up" => Math.Ceiling(first / Math.Abs(second)) * Math.Abs(second),
             "round down" => Math.Floor(first / Math.Abs(second)) * Math.Abs(second),
             "round to-zero" => Math.Truncate(first / second) * second,
@@ -53,7 +53,7 @@ public static partial class HtmlCssMathResolver {
             _ => double.NaN
         };
         // Exact multiples of a step or a quarter turn should not carry binary noise such as 1.2E-16.
-        if (Math.Abs(resolved) < 1E-14D) resolved = 0D;
+        if (Math.Abs(resolved) < 1E-14D && expression.FunctionName is "sin" or "cos" or "tan" or "mod" or "rem") resolved = 0D;
         return IsFinite(resolved) ? Evaluation.Success(resolved) : Evaluation.Fail(HtmlCssLengthResolutionStatus.NonFiniteValue);
     }
 

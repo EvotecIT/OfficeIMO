@@ -40,9 +40,9 @@ public static partial class OfficeSvgDrawingReader {
 
     private static bool TryGetSvgElementBounds(OfficeDrawingElement element, out SvgInteractiveBounds bounds) {
         if (element is OfficeDrawingShape drawingShape) {
-            bounds = new SvgInteractiveBounds(drawingShape.X, drawingShape.Y,
-                drawingShape.X + drawingShape.Shape.Width, drawingShape.Y + drawingShape.Shape.Height);
-            if (drawingShape.Shape.Transform.HasValue) bounds = bounds.Transform(drawingShape.Shape.Transform.Value);
+            // The transform of a shape works on its own coordinates, before the shape is placed.
+            bounds = new SvgInteractiveBounds(0D, 0D, drawingShape.Shape.Width, drawingShape.Shape.Height)
+                .Transform((drawingShape.Shape.Transform ?? OfficeTransform.Identity).Then(OfficeTransform.Translate(drawingShape.X, drawingShape.Y)));
             return true;
         }
         if (element is OfficeDrawingText text) {

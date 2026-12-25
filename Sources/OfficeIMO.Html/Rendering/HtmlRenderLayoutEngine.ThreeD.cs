@@ -77,8 +77,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return flat;
         }
         // Text follows the plane closely enough for selection and search with the projection at its centre.
-        return RasterWithText(CreateRasterVisual(warped, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, warped.X, warped.Y,
+        IReadOnlyList<HtmlRenderVisual> painted = RasterWithText(CreateRasterVisual(warped, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, warped.X, warped.Y,
             CollectAlternativeText(flat), source), visuals, LinearizeAt(matrix, group.X + group.Width / 2D, group.Y + group.Height / 2D), source);
+        // The bitmap holds the box on its own, so it still has to blend with the paint below it.
+        return effects is not { BlendMode: not OfficeBlendMode.Normal } ? painted : new[] {
+            new HtmlRenderEffectGroup(warped.X, warped.Y, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, OfficeTransform.Identity, 1D,
+                painted, 0, source, effects: new HtmlRenderGroupEffects { BlendMode = effects.BlendMode })
+        };
 
         HtmlRenderEffectGroup Group(OfficeTransform transform) => new(group.X, group.Y, group.Width, group.Height, transform, group.Opacity, visuals,
             group.PaintOrder, group.Source, group.LayoutY, effects);
@@ -103,9 +108,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         left = Math.Floor(left) - 1D; top = Math.Floor(top) - 1D;
         double width = Math.Ceiling(right) + 1D - left, height = Math.Ceiling(bottom) + 1D - top;
-        double scale = Math.Min(raster.Scale, Math.Sqrt(MaximumEffectRasterPixels / width / height));
+        double scale = Math.Min(raster.Scale, Math.Sqrt(EffectRasterLimit / width / height) * 0.99D);
+        if (!FitsEffectRaster(width * scale, height * scale) || !TryReserveEffectPixels(Math.Ceiling(width * scale) * Math.Ceiling(height * scale))) return null;
         int pixelWidth = (int)Math.Ceiling(width * scale), pixelHeight = (int)Math.Ceiling(height * scale);
-        if (pixelWidth < 1 || pixelHeight < 1 || !TryReserveEffectPixels((double)pixelWidth * pixelHeight)) return null;
 
         // The plane z = 0 maps to the page through a 3x3 matrix; its adjugate maps page pixels back.
         double a = matrix[0, 0], b = matrix[0, 1], c = matrix[0, 3], d = matrix[1, 0], e = matrix[1, 1], f = matrix[1, 3],

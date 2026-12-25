@@ -26,8 +26,11 @@ internal sealed class HtmlMatrix3D {
         value.M11, value.M21, 0, value.OffsetX, value.M12, value.M22, 0, value.OffsetY, 0, 0, 1, 0, 0, 0, 0, 1);
 
     internal static HtmlMatrix3D Rotate(double x, double y, double z, double degrees) {
+        double largest = Math.Max(Math.Abs(x), Math.Max(Math.Abs(y), Math.Abs(z)));
+        if (largest <= 0D) return Identity;
+        // The square of a very long axis is not a finite number.
+        x /= largest; y /= largest; z /= largest;
         double length = Math.Sqrt(x * x + y * y + z * z);
-        if (length <= 0D) return Identity;
         x /= length; y /= length; z /= length;
         double angle = degrees * Math.PI / 180D, sin = Math.Sin(angle), cos = Math.Cos(angle), rest = 1D - cos;
         return new HtmlMatrix3D(

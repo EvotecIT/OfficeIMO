@@ -334,7 +334,7 @@ public static partial class HtmlComputedStyleEngine {
             AddRetainedUnknownDeclarations(providerCssText, declarations);
         }
 
-        IReadOnlyList<KeyValuePair<string, string>>? ignored = ownedDeclarations == null && ownedRule != null
+        IReadOnlyList<IgnoredDeclaration>? ignored = ownedDeclarations == null && ownedRule != null
             ? FindIgnoredDeclarations(ownedRule.Declarations) : null;
         int declarationOrder = 0;
         foreach (StyleDeclaration declaration in declarations.Values.OrderBy(item => item.DeclarationOrder)) declaration.DeclarationOrder = declarationOrder++;

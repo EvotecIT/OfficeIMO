@@ -45,11 +45,11 @@ internal static class HtmlSerializedShadowRootProjector {
         }
 
         if (projected > 0) diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated,
-            "Shadow-root content was composed for static rendering with its scoped styles; script-driven behavior is not reproduced.",
+            "Shadow-root content was composed for static rendering without its own styles; script-driven behavior is not reproduced.",
             detail: "hosts=" + projected, lossKind: OfficeConversionLossKind.Approximation);
         if (omittedStylesheets > 0) {
             diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.SerializedShadowStyleOmitted,
-                "Linked stylesheets of a shadow tree were omitted rather than applied to unrelated document content.",
+                "Linked stylesheets of a shadow tree, and all styles of a serialized shadow snapshot, were omitted rather than applied to unrelated document content.",
                 detail: "stylesheets=" + omittedStylesheets, lossKind: OfficeConversionLossKind.Omission);
         }
     }

@@ -88,8 +88,8 @@ public static class HtmlDiagnosticCatalog {
             OfficeDiagnosticSeverity.Warning,
             "A document-internal hyperlink referenced a fragment target that does not exist.",
             "Add an element with the referenced id, update the fragment, or remove the broken link."),
-        [HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated] = RenderDefinition(HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated, "LayoutFidelity", OfficeDiagnosticSeverity.Warning, "Shadow-root content was composed into the static render tree with its scoped styles; script-driven behavior is not reproduced.", "Use a browser-backed renderer when exact shadow DOM styling or interactivity is required."),
-        [HtmlRenderDiagnosticCodes.SerializedShadowStyleOmitted] = RenderDefinition(HtmlRenderDiagnosticCodes.SerializedShadowStyleOmitted, "CssFidelity", OfficeDiagnosticSeverity.Warning, "Linked stylesheets of a shadow tree were omitted to prevent their rules from changing unrelated document content.", "Place the styles in a style element inside the shadow tree."),
+        [HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated] = RenderDefinition(HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated, "LayoutFidelity", OfficeDiagnosticSeverity.Warning, "Shadow-root content was composed into the static render tree without its own styles; script-driven behavior is not reproduced.", "Use a browser-backed renderer when exact shadow DOM styling or interactivity is required."),
+        [HtmlRenderDiagnosticCodes.SerializedShadowStyleOmitted] = RenderDefinition(HtmlRenderDiagnosticCodes.SerializedShadowStyleOmitted, "CssFidelity", OfficeDiagnosticSeverity.Warning, "Linked stylesheets of a shadow tree, and all styles of a serialized shadow snapshot, were omitted to prevent their rules from changing unrelated document content.", "Use a declarative shadow root (shadowrootmode) with its styles in a style element."),
         ["ScriptResourceRejectedByPolicy"] = new HtmlDiagnosticDefinition(
             "ScriptResourceRejectedByPolicy",
             "ResourcePolicy",

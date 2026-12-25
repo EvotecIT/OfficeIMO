@@ -218,7 +218,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 IReadOnlyList<OfficeBlendMode> modes = style.BoxEffects!.BackgroundBlendModes;
                 var layer = new List<HtmlRenderVisual>();
                 visuals = layer;
-                blended.Add((layer, modes[layerIndex % modes.Count]));
+                blended.Add((layer, modes[style.BackgroundImageLayers[layerIndex].AuthoredIndex % modes.Count]));
             }
             List<HtmlRenderVisual>? paint = style.BackgroundImageLayers[layerIndex].Clip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
             AddBackgroundImageLayer(

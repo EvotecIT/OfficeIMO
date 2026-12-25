@@ -108,7 +108,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ordinaryLineCarrier = false;
             }
             double lineY = current.HasExplicitPlacement ? current.Y + emphasisSpace : flowY;
-            if (textLineMetrics || aligned != null) {
+            if (textLineMetrics || aligned != null || alignTextBaseline || current.SharesAtomicBaseline) {
                 (double above, double below) = ResolveEmphasisSpace(current, paragraphStyle, lineHeight, baseline);
                 lineY += above;
                 lineHeight += below;

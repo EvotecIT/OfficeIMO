@@ -114,9 +114,10 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
 
     internal OfficeDrawing InnerDrawing => _drawing;
 
+    /// <summary>Maps the painted colours. The encoded source stays for documents that embed the picture itself.</summary>
     internal HtmlRenderDrawing MapColors(Func<OfficeColor, OfficeColor> color, Func<byte[], byte[]?> image) =>
         CopyStackingContextTo(new HtmlRenderDrawing(_drawing.MapColors(color, image), X, Y, Width, Height, PaintOrder, AltText, LinkUri, Source, LayoutY,
-            clone: false, imageData: null, imageContentType: null, sourceCrop: default, imageX: null, imageY: null, imageWidth: null, imageHeight: null) {
+            clone: false, _imageData, ImageContentType, SourceCrop, _imageX, _imageY, _imageWidth, _imageHeight) {
             BlendsWithBackdrop = BlendsWithBackdrop
         });
 
