@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4794,
+  "packages": ["OfficeIMO.Html.Pdf"],
+  "description": "HTML to PDF no longer fails with \"Parameter 'text' cannot be empty or whitespace\" when a link inside the document contains a separately styled space, as entries in a table of contents often do."
+}
