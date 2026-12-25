@@ -9,6 +9,9 @@ internal static class SqliteSnapshot {
     private const int SharingViolation = unchecked((int)0x80070020), LockViolation = unchecked((int)0x80070021);
     private const string Changing = "kept changing while it was read. Close the browser and try again.";
 
+    /// <summary>Runs in every attempt once the files are copied and before they are checked; tests use it to write to the database there.</summary>
+    internal static readonly AsyncLocal<Action?> CopiedForTests = new();
+
     /// <exception cref="IOException">The program keeps the file locked, or kept changing it.</exception>
     internal static SqliteDatabase Open(string path, long maximumBytes, CancellationToken cancellationToken) {
         for (int attempt = 1; ; attempt++) {
@@ -54,11 +57,13 @@ internal static class SqliteSnapshot {
             } catch (FileNotFoundException) {
                 return Changing;
             }
+            CopiedForTests.Value?.Invoke();
             var after = new byte[SqliteLog.HeaderLength];
             log.Position = 0;
             return SqliteDatabase.Fill(log, after, after.Length) == after.Length && after.SequenceEqual(before)
                 && Start(path + "-wal", SqliteLog.HeaderLength).SequenceEqual(before) ? null : Changing;
         }
+        CopiedForTests.Value?.Invoke();
         // SQLite clears or removes the journal when a change is complete.
         if (Start(path + "-journal", 1) is { Length: 1 } journal && journal[0] != 0)
             return "holds an unfinished change. Start the browser and close it again, so that it can repair the file, and try again.";

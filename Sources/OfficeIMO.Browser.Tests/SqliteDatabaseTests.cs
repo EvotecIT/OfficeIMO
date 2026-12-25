@@ -167,6 +167,31 @@ public sealed class SqliteDatabaseTests {
     [Theory]
     [InlineData("WAL")]
     [InlineData("DELETE")]
+    public void AChangeBetweenCopyingAndCheckingMakesANewCopy(string mode) {
+        using var folder = new TemporaryFolder();
+        using var engine = new SqliteEngine(folder.At("test.db"));
+        engine.Run($"PRAGMA journal_mode={mode}").Run("CREATE TABLE t(a)").Run("INSERT INTO t VALUES('old')");
+        int copies = 0;
+        bool keepsChanging = false;
+        SqliteSnapshot.CopiedForTests.Value = () => {
+            // The checkpoint moves the log's pages into the database, and the next change starts the log anew.
+            if (copies++ == 0 || keepsChanging) engine.Run("PRAGMA wal_checkpoint(RESTART)").Run("UPDATE t SET a=$1", "new " + copies);
+        };
+        try {
+            using (SqliteDatabase database = SqliteSnapshot.Open(engine.Path, long.MaxValue, default))
+                Assert.Equal(new[] { "tnew 1" }, SqliteEngine.Read(database, "t"));
+            Assert.Equal(2, copies);
+
+            keepsChanging = true;
+            Assert.Contains("kept changing", Assert.Throws<IOException>(() => SqliteSnapshot.Open(engine.Path, long.MaxValue, default)).Message);
+        } finally {
+            SqliteSnapshot.CopiedForTests.Value = null;
+        }
+    }
+
+    [Theory]
+    [InlineData("WAL")]
+    [InlineData("DELETE")]
     [InlineData("TRUNCATE")]
     [InlineData("PERSIST")]
     public void ADatabaseAnotherProgramWritesIsCopiedWholeAndUndisturbed(string mode) {
