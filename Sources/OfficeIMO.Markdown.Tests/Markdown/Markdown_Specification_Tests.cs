@@ -242,6 +242,7 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("a~~!b~~c\n")]
     [InlineData("a@b.com{.foo}&copy;\n")]
     [InlineData("&copy;https://b.com{.foo} c\n")]
+    [InlineData("&copy;https://b.com&copy; https://c.com&copy;\n")]
     [InlineData("<span title=\"`\"> `x`{.foo}</span>\n")]
     [InlineData("a ![&#94;a^^](/x) ![&#61;&#61;a===](/x)\n")]
     public void Reading_What_Was_Written_Gives_The_Same_Document(string markdown) {

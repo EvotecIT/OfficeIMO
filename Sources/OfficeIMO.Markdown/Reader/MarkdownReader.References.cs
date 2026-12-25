@@ -94,20 +94,15 @@ internal static partial class MarkdownReader {
 
             inDetails = (inDetails || isDetailsTag) && !lines.LineContains(idx, "</details>");
 
+            // The end of the element also ends HTML inside it.
+            if (inDetails && first == '<' && detailsEnd < idx) detailsEnd = FindLine("</details>");
             if (first == '<'
                 && (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[idx], options)
                     || (HtmlBlockParser.IsHtmlBlockStart(lines[idx], options) && !openParagraph.IsOpen()))
                 && !isDetailsTag
-                && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount)) {
-                int htmlEnd = idx + htmlLineCount - 1;
-                while (idx < htmlEnd && inDetails) {
-                    // The end of the element also ends HTML inside it.
-                    idx++;
-                    inDetails = !lines.LineContains(idx, "</details>");
-                    if (!inDetails) htmlEnd = idx;
-                }
-
-                idx = htmlEnd;
+                && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount, inDetails ? detailsEnd : int.MaxValue)) {
+                idx += htmlLineCount - 1;
+                inDetails = inDetails && idx < detailsEnd;
                 openParagraph.Clear();
                 continue;
             }

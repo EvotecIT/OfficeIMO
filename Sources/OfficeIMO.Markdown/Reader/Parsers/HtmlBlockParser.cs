@@ -161,7 +161,8 @@ internal static partial class MarkdownReader {
             MarkdownSourceLines lines,
             int startIndex,
             MarkdownLoadOptions options,
-            out int lineCount) {
+            out int lineCount,
+            int lastLine = int.MaxValue) {
             lineCount = 0;
             if (options?.HtmlBlocks != true || lines == null || startIndex < 0 || startIndex >= lines.Length) {
                 return false;
@@ -204,7 +205,7 @@ internal static partial class MarkdownReader {
                 bool completed = blockState.IsSatisfiedBy(normalized);
                 j++;
 
-                if (completed) {
+                if (completed || j > lastLine) {
                     break;
                 }
 

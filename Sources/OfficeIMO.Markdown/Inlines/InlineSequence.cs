@@ -198,6 +198,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         LinkInline? bareAddress = null;
         int bareAddressStart = 0;
         int bareAddressLength = 0;
+        bool isDelimited = false;
         var backticks = new OpenBacktickRuns(sequenceStart);
         for (int i = 0; i < NodeCount; i++) {
             MarkdownRenderContext.ThrowIfCancellationRequested();
@@ -232,8 +233,10 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                     if (node is not MarkdownTextRun { IsEscapedCharacter: true }) DropUnneededLeadingParenthesisEscape(sb, start, i > 0 ? NodeAt(i - 1) : null);
                 } else {
                     start = SeparateFromPrecedingText(sb, sequenceStart, start, node, ref backticks);
+                    isDelimited = false;
                     if (node is LinkInline { IsWrittenAsBareAddress: true } link && i > 0 && NodeAt(i - 1) is DecodedHtmlEntityTextRun) {
                         sb.Remove(start, link.BareAddressLength).Insert(start, link.RenderDelimitedAddress());
+                        isDelimited = true;
                     }
                     if (node is ItalicSequenceInline or ItalicInline) ChooseItalicDelimiter(sb, start, i + 1 < NodeCount ? NodeAt(i + 1) : null, AutoSpacing);
                     if (node is BoldSequenceInline or BoldInline or ItalicSequenceInline or ItalicInline or StrikethroughSequenceInline or StrikethroughInline) {
@@ -248,7 +251,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
                     bareAddress = null;
                 }
 
-                if (node is LinkInline { IsWrittenAsBareAddress: true } address) {
+                if (!isDelimited && node is LinkInline { IsWrittenAsBareAddress: true } address) {
                     bareAddress = address;
                     bareAddressStart = start;
                     bareAddressLength = address.BareAddressLength;

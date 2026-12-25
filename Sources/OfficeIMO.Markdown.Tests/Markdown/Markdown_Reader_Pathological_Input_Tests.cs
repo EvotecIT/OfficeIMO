@@ -58,6 +58,15 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
         RunOnWorkerStack(() => Assert.Throws<InsufficientExecutionStackException>(() => document.ToMarkdown()));
     }
 
+    [Fact]
+    public void ManyDetailsElementsWithHtmlDirectlyInsideAreRead() {
+        string markdown = "[x]\n\n" + Repeat("<details>\n<div></div>\n</details>\n", 100_000) + "\n[x]: /target\n";
+
+        string html = RunOnWorkerStack(() => MarkdownDocument.Parse(markdown).ToHtml());
+
+        Assert.Contains("<a href=\"/target\">x</a>", html, StringComparison.Ordinal);
+    }
+
     // The time to write marks and code spans must follow their number, not its square.
     [Fact]
     public void LongRunsOfMarksAndManyCodeSpansAreWritten() {
