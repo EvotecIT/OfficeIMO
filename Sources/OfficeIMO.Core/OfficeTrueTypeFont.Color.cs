@@ -38,6 +38,8 @@ public sealed partial class OfficeTrueTypeFont {
 
     private const int MaximumDrawingPoints = 1_000_000;
     private const int MaximumCachedDrawings = 1024;
+    private const long MaximumCachedDrawingCommands = 1_000_000;
+    private long _glyphDrawingCommands;
     private readonly OfficeOpenTypeSvgGlyphs? _svgGlyphs;
     private readonly Dictionary<(int Glyph, string? Palette, OfficeColor Foreground), OfficeBitmapGlyphImage?> _glyphDrawings = new();
 
@@ -81,8 +83,13 @@ public sealed partial class OfficeTrueTypeFont {
         lock (_glyphDrawings) {
             // One drawing for every use of a glyph lets the PDF writer store it once.
             if (_glyphDrawings.TryGetValue(key, out OfficeBitmapGlyphImage? raced)) return raced;
-            if (_glyphDrawings.Count >= MaximumCachedDrawings) _glyphDrawings.Clear();
+            long commands = image?.Drawing is OfficeDrawing drawing ? OfficeBitmapGlyphImage.CountPathCommands(drawing) : 0;
+            if (_glyphDrawings.Count >= MaximumCachedDrawings || _glyphDrawingCommands + commands > MaximumCachedDrawingCommands) {
+                _glyphDrawings.Clear();
+                _glyphDrawingCommands = 0;
+            }
             _glyphDrawings[key] = image;
+            _glyphDrawingCommands += commands;
         }
         return image;
     }

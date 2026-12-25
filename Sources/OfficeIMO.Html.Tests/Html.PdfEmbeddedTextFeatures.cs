@@ -187,6 +187,19 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         Assert.Equal("A", PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
     }
 
+    [Theory]
+    [InlineData(".5", 120, 135)]
+    [InlineData("0", 255, 255)]
+    public void TextOpacityAppliesToOutlinedColorGlyphs(string alpha, int minimum, int maximum) {
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false };
+        options.Fonts.Add("Color", ManagedTextShapingTestAssets.ForbidEmbedding(ManagedTextShapingTestAssets.CreateColrV1Font('A', withOs2: true)));
+        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse("<p style='margin:0;font:64px Color;color:rgba(0,0,0," + alpha + ")'>A</p>").ConvertToPdfWithEvidence(options);
+
+        Assert.Contains(result.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
+        Assert.True(CountPixels(result.ToBytes(), color => color.R == 255 && color.G == color.B && color.G >= minimum && color.G <= maximum) > 300);
+        Assert.Equal(0, CountPixels(result.ToBytes(), color => color.G < minimum && color.B < minimum));
+    }
+
     [Fact]
     public void VariableColorFontKeepsItsColors() {
         byte[] data = ReadFont("RobotoFlex.ttf");

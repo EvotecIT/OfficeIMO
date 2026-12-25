@@ -233,6 +233,28 @@ public sealed class DrawingColorEmojiGlyphTests {
         Assert.False(font.TryGetBitmapGlyph(1, out _));
     }
 
+    // Reading an element recurses into its children, and a stack overflow cannot be caught.
+    [Fact]
+    public void DeeplyNestedSvgGlyphHasNoPicture() {
+        const int levels = 100_000;
+        string document = "<svg xmlns='http://www.w3.org/2000/svg'><g id='glyph1'>" + string.Concat(Enumerable.Repeat("<g>", levels))
+            + "<rect width='800' height='800'/>" + string.Concat(Enumerable.Repeat("</g>", levels)) + "</g></svg>";
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
+
+        Assert.False(font.TryGetBitmapGlyph(1, out _));
+    }
+
+    // One sweep gradient becomes hundreds of regions, so fewer of them fit.
+    [Theory]
+    [InlineData(1, true, true)]
+    [InlineData(12, false, true)]
+    [InlineData(12, true, false)]
+    public void SweepGradientsCountTowardsTheDrawingLimitByTheirRegions(int levels, bool sweeps, bool drawn) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateNestedColrV1CompositeFont(0x1F600, levels, sweeps))!;
+
+        Assert.Equal(drawn, font.TryGetBitmapGlyph(1, out _));
+    }
+
     [Theory]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg' transform='translate(0 -800)'><rect id='glyph1' width='800' height='800' fill='currentColor'/></svg>", "0000FF80")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='context-fill'/></svg>", "0000FF80")]

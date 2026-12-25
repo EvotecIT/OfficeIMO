@@ -267,9 +267,9 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     /// <summary>A COLR v1 glyph of nested exclusive-or paints: each level paints one box and the next level.</summary>
-    internal static byte[] CreateNestedColrV1CompositeFont(int scalar, int levels) {
+    internal static byte[] CreateNestedColrV1CompositeFont(int scalar, int levels, bool sweeps = false) {
         int leaf = 44 + levels * 8;
-        var table = new byte[leaf + 11];
+        var table = new byte[leaf + (sweeps ? 33 : 11)];
         WriteUInt16(table, 0, 1);
         WriteUInt32(table, 14, 34); // BaseGlyphList
         WriteUInt32(table, 34, 1);
@@ -285,6 +285,20 @@ internal static partial class ManagedTextShapingTestAssets {
         WritePaintGlyph(table, leaf, 6, 2);
         table[leaf + 6] = 2; // PaintSolid
         WriteUInt16(table, leaf + 9, 0x4000);
+        if (sweeps) {
+            // PaintSweepGradient over a full turn, from the first palette color to the second.
+            table[leaf + 6] = 8;
+            WriteUInt16(table, leaf + 7, 0);
+            table[leaf + 9] = 12;
+            table[leaf + 10] = 0;
+            WriteUInt16(table, leaf + 14, 0xC000);
+            WriteUInt16(table, leaf + 16, 0x4000);
+            WriteUInt16(table, leaf + 19, 2);
+            WriteUInt16(table, leaf + 25, 0x4000);
+            WriteUInt16(table, leaf + 27, 0x4000);
+            WriteUInt16(table, leaf + 29, 1);
+            WriteUInt16(table, leaf + 31, 0x4000);
+        }
         return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 4, colr: table, cpal: CreateCpalV1());
     }
 

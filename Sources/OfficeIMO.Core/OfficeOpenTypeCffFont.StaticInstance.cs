@@ -49,8 +49,15 @@ internal sealed partial class OfficeOpenTypeCffFont {
     internal static bool TryGetStaticFontSource(byte[] staticData, out OfficeOpenTypeCffFont? source) =>
         StaticFontSources.TryGetValue(staticData, out source);
 
-    /// <summary>Tells whether <see cref="BuildInstanceWithGlyphs"/> can write this glyph.</summary>
-    internal bool CanEmbedGlyph(int glyph) => !IsVariable || GetInstanceOutline(0) != null && GetInstanceOutline(glyph) != null;
+    /// <summary>What the glyphs of one document may take. A glyph of a real font takes some hundred operations.</summary>
+    internal const int MaximumDocumentOperations = 64 * 1024 * 1024;
+
+    /// <summary>
+    /// Tells whether <see cref="BuildInstanceWithGlyphs"/> can write this glyph. Glyphs that were not read before are charged to
+    /// the budget, and none of them can be embedded once it is used up.
+    /// </summary>
+    internal bool CanEmbedGlyph(int glyph, OfficeCffOperationBudget budget, CancellationToken cancellationToken = default) => !IsVariable
+        || GetInstanceOutline(0, budget, cancellationToken) != null && GetInstanceOutline(glyph, budget, cancellationToken) != null;
 
     /// <summary>Writes the same file with the outlines of the requested glyphs.</summary>
     internal byte[] BuildInstanceWithGlyphs(IEnumerable<int> glyphIds) => BuildInstance(new HashSet<int>(glyphIds) { 0 });
@@ -58,17 +65,20 @@ internal sealed partial class OfficeOpenTypeCffFont {
     private static bool IsUnsupportedOutline(Exception exception) => exception is InvalidDataException or NotSupportedException
         or OverflowException or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException;
 
-    private InstanceOutline? GetInstanceOutline(int glyph) {
+    private InstanceOutline? GetInstanceOutline(int glyph, OfficeCffOperationBudget budget, CancellationToken cancellationToken) {
         lock (_instanceOutlines) {
             if (_instanceOutlines.TryGetValue(glyph, out InstanceOutline? known)) return known;
+            if (budget.RemainingOperations <= 0) return null;
             InstanceOutline? outline = null;
             try {
                 var sink = new InstanceOutline();
-                new OfficeType2CharStringInterpreter(_cff, glyph, sink, default, new OfficeCffOperationBudget()).Render(_cff.GetCharString(glyph));
+                new OfficeType2CharStringInterpreter(_cff, glyph, sink, cancellationToken, budget).Render(_cff.GetCharString(glyph));
                 outline = sink;
             } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
                 // The caller paints this glyph as an outline instead.
             }
+            // The glyph itself may be fine, so another document can still read it.
+            if (outline == null && budget.RemainingOperations <= 0) return null;
             int size = outline?.Size ?? 0;
             if (_instanceOutlineBytes + size > MaximumInstanceOutlineBytes) {
                 _instanceOutlines.Clear();
@@ -96,7 +106,7 @@ internal sealed partial class OfficeOpenTypeCffFont {
             OfficeTrueTypeFont.PutUInt16(metrics, glyph * 4, advance);
             InstanceOutline? outline = null;
             if (glyphIds?.Contains(glyph) == true) {
-                outline = GetInstanceOutline(glyph) ?? throw new InvalidDataException("A glyph of the CFF2 font cannot be written as a CFF outline.");
+                outline = GetInstanceOutline(glyph, new OfficeCffOperationBudget(MaximumDocumentOperations), CancellationToken.None) ?? throw new InvalidDataException("A glyph of the CFF2 font cannot be written as a CFF outline.");
                 OfficeTrueTypeFont.PutUInt16(metrics, glyph * 4 + 2, outline.Left);
             }
             // The width is an operand of the first path operator, or of endchar.

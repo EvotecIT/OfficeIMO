@@ -250,6 +250,20 @@ public sealed class DrawingCffFontTests {
     }
 
     [Fact]
+    public void EmbeddedCff2GlyphsShareTheDocumentAllowance() {
+        var fonts = new OfficeFontFaceCollection { FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 700F } };
+        fonts.Add("Variable", ReadAsset("AdobeVFPrototype-Subset.otf"));
+        var font = Assert.IsType<OfficeOpenTypeCffFont>(Assert.Single(fonts.Faces).Program);
+        var used = new OfficeCffOperationBudget(1);
+
+        Assert.False(font.CanEmbedGlyph(1, used));
+        Assert.True(used.RemainingOperations <= 0);
+        // Another document reads the same glyph, and what is known costs nothing.
+        Assert.True(font.CanEmbedGlyph(1, new OfficeCffOperationBudget()));
+        Assert.True(font.CanEmbedGlyph(1, used));
+    }
+
+    [Fact]
     public void Cff2VariationStoreAllowsNullSelectionsUntilReferenced() {
         byte[] source = ReadAsset("AdobeVFPrototype-Subset.otf");
         int storeLength = 16 + 2 * 6;

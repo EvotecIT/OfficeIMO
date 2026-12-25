@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 internal interface IOfficeColorFontProgram {
     bool HasColorGlyph(int glyphId);
-    bool IsColorGlyphApproximated(int glyphId);
+    bool IsColorGlyphApproximated(int glyphId, CancellationToken cancellationToken = default);
     bool TryGetColorLayers(int glyphId, string? palette, OfficeColor foreground, out IReadOnlyList<OfficeColorGlyphLayer> layers);
 }
 

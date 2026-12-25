@@ -291,7 +291,9 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
 
         private void FillOutline(PaintNode node, List<OfficePathCommand> outline, OfficeDrawing target) {
             if (node.Gradient is { Kind: PaintGradientKind.Sweep } sweep && ResolveSweep(sweep) is OfficeConicGradient conic) {
-                target.AddClippedDrawing(conic.CreateDrawing(DrawingSize, DrawingSize), 0D, 0D, OfficeClipPath.Path(DrawingSize, DrawingSize, outline, OfficeFillRule.NonZero));
+                OfficeDrawing regions = conic.CreateDrawing(DrawingSize, DrawingSize);
+                Charge(checked((int)OfficeBitmapGlyphImage.CountPathCommands(regions)));
+                target.AddClippedDrawing(regions, 0D, 0D, OfficeClipPath.Path(DrawingSize, DrawingSize, outline, OfficeFillRule.NonZero));
                 return;
             }
             OfficeShape shape = OfficeShape.Path(DrawingSize, DrawingSize, outline);

@@ -709,6 +709,9 @@ internal static partial class HtmlPdfRenderedConverter {
 
         internal OfficeCffOperationBudget CffOperationBudget { get; }
 
+        /// <summary>Reading a glyph to embed it happens once, so a document may use far more of them than it may outline.</summary>
+        internal OfficeCffOperationBudget EmbeddedCffOperationBudget { get; } = new(OfficeOpenTypeCffFont.MaximumDocumentOperations);
+
         internal int RemainingPointAllowance {
             get {
                 if (_remainingPathCommands <= 0) {
