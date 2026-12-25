@@ -180,7 +180,7 @@ internal static class HtmlGenericDocumentProjector {
         string? text = (element.GetAttribute("type") ?? string.Empty).Trim().ToLowerInvariant() switch {
             "hidden" or "password" or "checkbox" or "radio" or "file" or "range" or "color"
                 or "button" or "submit" or "reset" or "image" => null,
-            _ => element.GetAttribute("value")
+            _ => NativeFormState.Get(element)?.Value ?? element.GetAttribute("value")
         };
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }

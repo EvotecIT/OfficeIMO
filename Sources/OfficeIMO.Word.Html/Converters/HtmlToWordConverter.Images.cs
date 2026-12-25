@@ -1497,12 +1497,14 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        // The accessible name of a drawing, or the words drawn in it.
-        private static string GetSvgDescription(IElement svg) {
+        // The accessible name of a drawing, or the words it shows.
+        private string GetSvgDescription(IElement svg) {
             string? name = svg.GetAttribute("aria-label");
             if (string.IsNullOrWhiteSpace(name)) name = svg.Children.FirstOrDefault(child => child.LocalName == "title")?.TextContent;
             if (string.IsNullOrWhiteSpace(name)) {
-                name = string.Join(" ", svg.QuerySelectorAll("*").Where(child => child.LocalName is "text" or "foreignObject").Select(child => child.TextContent));
+                name = string.Join(" ", svg.QuerySelectorAll("*").Where(child => child.LocalName is "text" or "foreignObject")
+                    .Select(child => string.Concat(child.Descendants<IText>()
+                        .Where(text => text.ParentElement is { } parent && !_hiddenElements.Contains(parent)).Select(text => text.Data))));
             }
             return CollapseWhiteSpace(name!, noWrap: false).Trim();
         }

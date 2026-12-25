@@ -66,6 +66,7 @@ namespace OfficeIMO.Word.Html {
             int itemIndex = 0;
             WordParagraph? insertionAnchor = null;
             WordParagraph? looseParagraph = null;
+            OfficeXmlNode looseTable = default;
             foreach (INode child in element.ChildNodes) {
                 if (child is not IHtmlListItemElement li) {
                     // Text, nested lists and other blocks placed directly in the list are shown between its items.
@@ -76,6 +77,11 @@ namespace OfficeIMO.Word.Html {
                     WordParagraph? added = GetLastGeneratedParagraph(section, cell, headerFooter, mark);
                     looseParagraph = startsOwnParagraph ? null : added ?? looseParagraph;
                     insertionAnchor = added ?? insertionAnchor;
+                    if (added != null) looseTable = default;
+                    // A table that ends the loose content has no paragraph of its own for the next item to follow.
+                    if (insertionAnchor != null && child is IElement container && (container.LocalName == "table" || container.QuerySelector("table") != null)) {
+                        for (OfficeXmlNode next = insertionAnchor.ParagraphNode.NextSibling; next.IsW("tbl"); next = next.NextSibling) looseTable = next;
+                    }
                     continue;
                 }
 
@@ -95,7 +101,8 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
 
-                insertionAnchor = ProcessListItem(li, doc, section, options, listStack, formatting, cell, headerFooter, insertionAnchor);
+                insertionAnchor = ProcessListItem(li, doc, section, options, listStack, formatting, cell, headerFooter, insertionAnchor, looseTable);
+                looseTable = default;
                 itemIndex++;
             }
 
@@ -379,12 +386,17 @@ namespace OfficeIMO.Word.Html {
 
         private WordParagraph ProcessListItem(IHtmlListItemElement element, WordDocument doc, WordSection section, HtmlWordExportOptions options,
             Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter,
-            WordParagraph? insertionAnchor) {
+            WordParagraph? insertionAnchor, OfficeXmlNode precedingTable = default) {
             var list = listStack.Peek();
             int level = listStack.Count - 1;
             var paragraph = insertionAnchor == null
                 ? list.AddItem("", level)
                 : list.AddItemAfter("", level, insertionAnchor);
+            if (precedingTable.Exists) {
+                OfficeXmlNode item = paragraph.ParagraphNode;
+                item.Remove();
+                precedingTable.InsertAfterSelf(item);
+            }
             WordParagraph? blockAnchor = paragraph;
 
             ApplyParagraphStyleFromCss(paragraph, element);

@@ -8,11 +8,11 @@ namespace OfficeIMO.Tests;
 public class HtmlPowerPointLostText {
     [Fact]
     public void SlidesShowTheWordsABrowserShows() {
-        string text = ToSlideText("<style>.n::before{content:'Note: '}</style><nav><a href=\"#x\">Menu link</a></nav>" +
-            "<p class=\"n\">Body</p><p>Name <input value=\"Ada\"></p><ul>Loose<li>Item</li></ul>" +
+        string text = ToSlideText("<style>.n::before{content:'Note: '}.n::after{content:'secret';visibility:hidden}ul::before{content:'Introduction'}</style><nav><a href=\"#x\">Menu link</a></nav>" +
+            "<p class=\"n\">Body</p><p>Name <input value=\"Ada\"></p><ul><span>one</span> <span>two</span>Loose<li>Item</li><li hidden>secret</li>Between<li>Last</li></ul>" +
             "<p style=\"display:none\">secret</p><dialog>secret</dialog><noscript>No script</noscript>");
 
-        foreach (string shown in new[] { "Menu link", "Note: Body", "Ada", "Loose", "Item", "No script" }) Assert.Contains(shown, text);
+        foreach (string shown in new[] { "Menu link", "Note: Body", "Ada", "Introduction", "one two", "Loose", "Item", "Between", "No script" }) Assert.Contains(shown, text);
         Assert.DoesNotContain("secret", text);
     }
 

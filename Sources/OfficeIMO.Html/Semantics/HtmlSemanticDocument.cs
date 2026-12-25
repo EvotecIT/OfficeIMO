@@ -381,9 +381,10 @@ public sealed class HtmlSemanticTableCell {
 public sealed class HtmlSemanticResource {
     internal HtmlSemanticResource(HtmlResourceKind kind, string source, string alternateText,
         string mediaType, double? widthPixels, double? heightPixels,
-        HtmlSemanticSourceLocation? sourceLocation, string? hyperlink = null) {
+        HtmlSemanticSourceLocation? sourceLocation, string? hyperlink = null, string? fallbackText = null) {
         Kind = kind;
         Source = source;
+        FallbackText = fallbackText;
         AlternateText = alternateText;
         MediaType = mediaType;
         WidthPixels = widthPixels;
@@ -408,4 +409,6 @@ public sealed class HtmlSemanticResource {
     public HtmlSemanticSourceLocation? SourceLocation { get; }
     /// <summary>Policy-normalized hyperlink on the nearest enclosing HTML anchor, when present.</summary>
     public string? Hyperlink { get; }
+    /// <summary>The words a browser shows in place of an image it cannot load: its <c>alt</c>, not its accessible name.</summary>
+    internal string? FallbackText { get; }
 }

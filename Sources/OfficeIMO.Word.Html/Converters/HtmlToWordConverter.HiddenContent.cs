@@ -50,7 +50,8 @@ namespace OfficeIMO.Word.Html {
                     if (visibility.Equals("hidden", StringComparison.OrdinalIgnoreCase)
                         || visibility.Equals("collapse", StringComparison.OrdinalIgnoreCase)) {
                         hidden = true;
-                    } else if (visibility.Equals("visible", StringComparison.OrdinalIgnoreCase) && hidden) {
+                    } else if (hidden && (visibility.Equals("visible", StringComparison.OrdinalIgnoreCase)
+                        || visibility.Equals("initial", StringComparison.OrdinalIgnoreCase))) {
                         hidden = false;
                         for (IElement? up = parent; up != null && _hiddenElements.Contains(up) && _partlyHiddenElements.Add(up);) up = up.ParentElement;
                     }

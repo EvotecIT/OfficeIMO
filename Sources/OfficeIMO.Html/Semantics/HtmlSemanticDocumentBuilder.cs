@@ -425,7 +425,8 @@ internal static class HtmlSemanticDocumentBuilder {
             ReadPixels(element.GetAttribute("width") ?? style?.GetValue("width")),
             ReadPixels(element.GetAttribute("height") ?? style?.GetValue("height")),
             location,
-            FindEnclosingHyperlink(element));
+            FindEnclosingHyperlink(element),
+            element.GetAttribute("alt"));
     }
 
     private static string? FindEnclosingHyperlink(IElement element) {

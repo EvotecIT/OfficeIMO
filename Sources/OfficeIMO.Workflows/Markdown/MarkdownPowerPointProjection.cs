@@ -57,24 +57,32 @@ internal static partial class MarkdownPowerPointProjection {
         IList<OfficeMarkupDiagnostic> diagnostics, MarkdownLoadOptions reading, List<OfficeDiagnostic> findings, CancellationToken token) {
         foreach (IMarkdownBlock block in blocks) {
             token.ThrowIfCancellationRequested();
-            if (ExpandToSlideBlocks(block) is { } content) {
+            if (ExpandToSlideBlocks(block, findings) is { } content) {
                 MapVisibleBlocks(content, target, diagnostics, reading, findings, token);
             } else {
                 int start = target.Count;
-                OfficeMarkupParser.MapMarkdownBlocks(new[] { block }, target, OfficeMarkupProfile.Presentation, diagnostics, reading, ExpandToSlideBlocks);
+                OfficeMarkupParser.MapMarkdownBlocks(new[] { block }, target, OfficeMarkupProfile.Presentation, diagnostics, reading,
+                    nested => ExpandToSlideBlocks(nested, findings));
                 if (block is MarkdownObject source && target.Count > start) InspectInlines(source, target[start], findings, token);
             }
         }
     }
 
+    private static readonly HashSet<string> InvisibleTags = new(StringComparer.OrdinalIgnoreCase) { "!--", "script", "style", "template", "link", "meta" };
+    private static readonly HashSet<string> EmbeddedTags = new(StringComparer.OrdinalIgnoreCase) { "video", "audio", "iframe", "object", "embed", "canvas" };
+    private static readonly System.Text.RegularExpressions.Regex HiddenStyle = new("(^|;)\\s*display\\s*:\\s*none\\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     /// <summary>The headings, paragraphs, lists and tables that show the words of a block slides have no equivalent for.</summary>
-    private static IReadOnlyList<IMarkdownBlock>? ExpandToSlideBlocks(IMarkdownBlock block) {
+    private static IReadOnlyList<IMarkdownBlock>? ExpandToSlideBlocks(IMarkdownBlock block, List<OfficeDiagnostic> findings) {
         switch (block) {
             case QuoteBlock quote:
                 return quote.ChildBlocks.Count > 0 ? quote.ChildBlocks : [Paragraph(string.Join("\n", quote.Lines))];
             case CalloutBlock callout:
-                return [new ParagraphBlock(new InlineSequence().Bold(callout.Title.Length > 0 ? callout.Title
-                    : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(callout.Kind.ToLowerInvariant()))), .. callout.ChildBlocks];
+                // A title with links or other formatting keeps it, so that what slides cannot show is still reported.
+                return [new ParagraphBlock(callout.TitleInlines.Nodes.Any(node => node is not MarkdownTextRun) ? callout.TitleInlines
+                    : new InlineSequence().Bold(callout.Title.Length > 0 ? callout.Title
+                        : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(callout.Kind.ToLowerInvariant()))), .. callout.ChildBlocks];
             case FootnoteDefinitionBlock note:
                 return [Paragraph(note.Label + "."), .. note.ChildBlocks];
             case CustomContainerBlock container:
@@ -89,13 +97,42 @@ internal static partial class MarkdownPowerPointProjection {
             case HtmlCommentBlock:
                 return [];
             case HtmlRawBlock html:
-                // Markup the Markdown converter keeps as HTML has no words of its own to show.
-                return HtmlConversionDocument.Parse(html.Html).ToMarkdown().Blocks.Where(item => item is not HtmlRawBlock).ToArray();
+                return ExpandHtml(html.Html, MarkdownHtmlUnknownTagHandling.Preserve, findings);
             default:
                 return null;
         }
 
         static ParagraphBlock Paragraph(string text) => new(new InlineSequence().Text(text));
+    }
+
+    private static IReadOnlyList<IMarkdownBlock> ExpandHtml(string html, MarkdownHtmlUnknownTagHandling unknown, List<OfficeDiagnostic> findings) {
+        HtmlConversionDocument visible = HtmlConversionDocument.Parse(html).Edit(document => {
+            foreach (OfficeIMO.Html.Dom.HtmlElement hidden in document.QuerySelectorAll("[hidden], [popover], dialog:not([open]), [style*='display']")) {
+                if (!hidden.HasAttribute("style") || hidden.HasAttribute("hidden") || HiddenStyle.IsMatch(hidden.GetAttribute("style")!)) hidden.Remove();
+            }
+        });
+        var blocks = new List<IMarkdownBlock>();
+        foreach (IMarkdownBlock block in visible.ToMarkdown(new HtmlMarkdownExportOptions {
+            UnknownBlockHandling = unknown, OnReport = report => findings.AddRange(report.Diagnostics)
+        }).Blocks) {
+            if (block is not HtmlRawBlock left) {
+                blocks.Add(block);
+                continue;
+            }
+            string markup = left.Html.Trim();
+            string tag = new(markup.Skip(1).TakeWhile(character => char.IsLetterOrDigit(character) || character is '-' or '!').ToArray());
+            // Comments, scripts and the like never show anything.
+            if (InvisibleTags.Contains(tag)) continue;
+            // An element Markdown has no form for, such as a custom one, still shows the words inside it.
+            if (unknown == MarkdownHtmlUnknownTagHandling.Preserve && !EmbeddedTags.Contains(tag)) {
+                blocks.AddRange(ExpandHtml(markup, MarkdownHtmlUnknownTagHandling.Bypass, findings));
+                continue;
+            }
+            findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.SimplifiedBlock, OfficeDiagnosticSeverity.Warning,
+                "HTML content that slides cannot hold, such as a video or an embedded page, is omitted.",
+                markup.Length > 80 ? markup.Substring(0, 80) : markup, "Markdown", OfficeConversionLossKind.Omission));
+        }
+        return blocks;
     }
 
     // Markup text blocks have one style, not an inline-run model. Keep common formatting

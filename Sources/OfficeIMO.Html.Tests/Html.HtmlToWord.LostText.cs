@@ -17,6 +17,16 @@ public class HtmlToWordLostText {
     }
 
     [Fact]
+    public void ATableBetweenListItemsStaysBetweenThem() {
+        using WordDocument document = HtmlConversionDocument.Parse(
+            "<ul><li>first</li><table><tr><td>middle</td></tr></table><li>second</li><li>third</li></ul>").ToWord();
+
+        string html = document.ToHtml();
+        int[] positions = new[] { "first", "middle", "second", "third" }.Select(word => html.IndexOf(word, StringComparison.Ordinal)).ToArray();
+        Assert.Equal(positions.OrderBy(position => position), positions);
+    }
+
+    [Fact]
     public void ContentABrowserHidesBecomesHiddenWordTextThatHtmlExportLeavesOut() {
         using WordDocument document = HtmlConversionDocument.Parse(
             "<p>shown <span style=\"display:none\">secret-run</span>text</p>" +
@@ -36,9 +46,18 @@ public class HtmlToWordLostText {
     }
 
     [Fact]
+    public void AHiddenChoiceDoesNotHideTheOtherChoicesOfItsGroup() {
+        using WordDocument document = HtmlConversionDocument.Parse(
+            "<p><input type=\"radio\" name=\"size\" value=\"Unset\" style=\"display:none\"><input type=\"radio\" name=\"size\" value=\"Large\" checked></p>").ToWord();
+
+        Assert.Contains("Large", document.ToHtml());
+        Assert.DoesNotContain("Unset", document.ToHtml());
+    }
+
+    [Fact]
     public void InlineDrawingsKeepTheirWords() {
         using WordDocument document = HtmlConversionDocument.Parse(
-            "<svg width=\"40\" height=\"20\"><text x=\"1\" y=\"10\">Chart label</text></svg>").ToWord();
+            "<svg width=\"40\" height=\"20\"><text x=\"1\" y=\"10\">Chart label</text><text style=\"display:none\">secret</text></svg>").ToWord();
 
         Assert.Equal("Chart label", Assert.Single(document.Images).AltText);
     }

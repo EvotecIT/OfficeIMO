@@ -171,7 +171,10 @@ public static partial class HtmlPowerPointConverterExtensions {
                         if (block.Resource != null && !HtmlImageDataUri.TryParse(block.Resource.Source, out _)) {
                             ReportGenericPictureNotEmbedded(block.Resource, result);
                         }
-                        pictureTop = ImportPictureAlternative(block.SourceElement.GetAttribute("alt"), slide, pictureTop, result, budget, options);
+                        if (!TryImportPictureAlternative(block.SourceElement.GetAttribute("alt"), presentation, ref slide, ref pictureTop, slideBottom, result, budget, options)) {
+                            slideLimitReached = true;
+                            break;
+                        }
                     }
                     contentTop = Math.Max(contentTop, pictureTop);
                 }
@@ -192,7 +195,10 @@ public static partial class HtmlPowerPointConverterExtensions {
                         int previousPictures = result.Pictures;
                         ImportSemanticResourcePicture(resource, slide, presentation, result, budget, options, ref pictureTop);
                         if (result.Pictures == previousPictures) {
-                            pictureTop = ImportPictureAlternative(resource.AlternateText, slide, pictureTop, result, budget, options);
+                            if (!TryImportPictureAlternative(resource.FallbackText, presentation, ref slide, ref pictureTop, slideBottom, result, budget, options)) {
+                                slideLimitReached = true;
+                                break;
+                            }
                         }
                         contentTop = Math.Max(contentTop, pictureTop);
                     }
@@ -733,11 +739,21 @@ public static partial class HtmlPowerPointConverterExtensions {
             lossKind: OfficeConversionLossKind.Omission, source: resource.Source);
 
     /// <summary>Writes the words that stand in for a picture that could not be placed, as a browser shows them.</summary>
-    private static double ImportPictureAlternative(string? alternative, PptCore.PowerPointSlide slide, double top,
-        HtmlToPowerPointResult result, HtmlImportBudget budget, HtmlPowerPointExportOptions options) {
+    private static bool TryImportPictureAlternative(string? alternative, PptCore.PowerPointDocument presentation, ref PptCore.PowerPointSlide slide,
+        ref double top, double slideBottom, HtmlToPowerPointResult result, HtmlImportBudget budget, HtmlPowerPointExportOptions options) {
         string text = NormalizeText(alternative);
-        return text.Length == 0 ? top
-            : ImportTextBox(null, text, slide, top, result, budget, MeasureGenericTitleHeight(text), options);
+        if (text.Length == 0) return true;
+        double height = MeasureGenericTitleHeight(text);
+        IEnumerable<string> parts = height > slideBottom - 30D ? SplitGenericTableText(text) : [text];
+        foreach (string part in parts) {
+            height = MeasureGenericTitleHeight(part);
+            if (NeedsGenericContinuation(top, height, slideBottom)) {
+                if (!TryAddGenericSlide(presentation, result, budget, out slide)) return false;
+                top = 30D;
+            }
+            top = ImportTextBox(null, part, slide, top, result, budget, height, options);
+        }
+        return true;
     }
 
     private static bool IsGenericTextBlock(HtmlSemanticBlockKind kind) =>

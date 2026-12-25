@@ -50,23 +50,8 @@ public partial class WordDocument {
         return hidden;
     }
 
-    private static bool Hides(OfficeXmlNode styles, bool stylesHide, OfficeXmlNode properties, OfficeXmlNode paragraph) {
-        OfficeXmlNode direct = properties.WChild("vanish");
-        if (direct.Exists) return direct.IsOn();
-        if (!stylesHide) return false;
-        // Hiding is a toggle: the character and paragraph styles combine, as in Word.
-        bool character = FromStyle(properties.WChild("rStyle").WVal(), "character");
-        bool block = FromStyle(paragraph.WChild("pPr").WChild("pStyle").WVal(), "paragraph");
-        return character != block || styles.WChild("docDefaults").WChild("rPrDefault").WChild("rPr").WChild("vanish").OnOff() == true;
-
-        bool FromStyle(string? styleId, string type) {
-            foreach (OfficeXmlNode style in WordRunFormatting.GetStyleChain(styles, styleId, type)) {
-                OfficeXmlNode vanish = style.WChild("rPr").WChild("vanish");
-                if (vanish.Exists) return vanish.IsOn();
-            }
-            return false;
-        }
-    }
+    private static bool Hides(OfficeXmlNode styles, bool stylesHide, OfficeXmlNode properties, OfficeXmlNode paragraph) =>
+        stylesHide ? WordEffectiveFormatting.IsHidden(styles, properties, paragraph) : properties.WChild("vanish").OnOff() == true;
 
     private static bool HidesParagraphMark(WordDocument document, OfficeXmlNode paragraph) {
         OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(document);

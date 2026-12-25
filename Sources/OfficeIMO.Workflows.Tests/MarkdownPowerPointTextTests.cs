@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.PowerPoint;
 
@@ -17,7 +18,9 @@ public sealed class MarkdownPowerPointTextTests {
             > [!WARNING]
             > Callout body
 
-            <div><p>Block <b>markup</b></p></div>
+            <div><p>Block <b>markup</b></p><p hidden>Hidden words</p></div>
+
+            <x-panel>Custom element</x-panel>
 
             - Item
 
@@ -34,9 +37,16 @@ public sealed class MarkdownPowerPointTextTests {
         output.Position = 0;
         using PowerPointDocument deck = PowerPointDocument.Load(output);
         string text = string.Join("\n", deck.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text));
-        foreach (string shown in new[] { "if (ready)", "    Run();", "Warning", "Callout body", "Block markup", "Quote in item", "Note body" }) {
+        foreach (string shown in new[] { "if (ready)", "    Run();", "Warning", "Callout body", "Block markup", "Custom element", "Quote in item", "Note body" }) {
             Assert.Contains(shown, text, StringComparison.Ordinal);
         }
-        foreach (string placeholder in new[] { "RawMarkdown", "<div>", "[!WARNING]" }) Assert.DoesNotContain(placeholder, text, StringComparison.Ordinal);
+        foreach (string placeholder in new[] { "RawMarkdown", "<div>", "Hidden words", "[!WARNING]" }) Assert.DoesNotContain(placeholder, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AVideoInRawHtmlIsReportedAsLoss() {
+        using MarkdownDocument source = MarkdownDocument.Parse("# Title\n\n<video controls src=\"clip.mp4\">Fallback</video>\n");
+
+        await Assert.ThrowsAsync<OfficeConversionException>(() => source.ToPowerPointAsync(new MarkdownPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

@@ -20,14 +20,19 @@ internal static class HtmlSemanticVisibleDocument {
                 HtmlCounterStyleRegistry.Parse(document, new HtmlRenderOptions()), new HtmlDisclosureState())
             : null;
         var changes = new List<(int Index, Action<IElement> Apply)>();
+        var removals = new List<int>();
         for (int index = 0; index < elements.Count; index++) {
             IElement element = elements[index];
             if (!document.Body.Contains(element)) continue;
             // Generated text goes in first: a stray list child may move together with it.
-            if (generated != null) CollectGeneratedText(element, generated, text => changes.Add((index, text)));
-            CollectChange(element, styles, change => changes.Add((index, change)));
+            int generatedFrom = changes.Count;
+            if (generated != null) CollectGeneratedText(element, generated, computed, text => changes.Add((index, text)));
+            bool hasGeneratedText = changes.Count > generatedFrom;
+            if (HasNoBox(element, styles) || IsInvisible(element, styles) && element.QuerySelectorAll("*").All(child => IsInvisible(child, styles)))
+                removals.Add(index);
+            else CollectChange(element, styles, hasGeneratedText, change => changes.Add((index, change)));
         }
-        if (changes.Count == 0) return (document, styles);
+        if (changes.Count == 0 && removals.Count == 0) return (document, styles);
 
         IHtmlDocument visible = HtmlDocumentParser.CloneDocument(document);
         List<IElement> copies = visible.All.ToList();
@@ -35,18 +40,16 @@ internal static class HtmlSemanticVisibleDocument {
         for (int index = 0; index < elements.Count; index++) {
             if (styles.TryGetValue(elements[index], out HtmlComputedStyle? style)) visibleStyles[copies[index]] = style;
         }
+        // Hidden elements go first, so that text moved into the list item before it never lands in one of them.
+        foreach (int index in removals) copies[index].Remove();
         foreach ((int index, Action<IElement> apply) in changes) apply(copies[index]);
         return (visible, visibleStyles);
     }
 
-    private static void CollectChange(IElement element, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles, Action<Action<IElement>> add) {
-        if (HasNoBox(element, styles)) {
-            add(copy => copy.Remove());
-            return;
-        }
+    private static void CollectChange(IElement element, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles, bool hasGeneratedText,
+        Action<Action<IElement>> add) {
         if (IsInvisible(element, styles)) {
-            if (element.QuerySelectorAll("*").All(child => IsInvisible(child, styles))) add(copy => copy.Remove());
-            else add(copy => RemoveWhere(copy.ChildNodes, node => node is IText));
+            add(copy => RemoveWhere(copy.ChildNodes, node => node is IText));
             return;
         }
 
@@ -73,18 +76,23 @@ internal static class HtmlSemanticVisibleDocument {
             case "ul":
             case "ol":
             case "dl":
-                if (element.ChildNodes.Any(IsLooseListContent)) add(MoveLooseListContent);
+                if (hasGeneratedText || element.ChildNodes.Any(IsLooseListContent)) add(MoveLooseListContent);
                 break;
         }
     }
 
-    private static void CollectGeneratedText(IElement element, HtmlGeneratedContentSet generated, Action<Action<IElement>> add) {
-        if (generated.TryGet(element, HtmlPseudoElementKind.Before, out string before) && IsReadable(before)) {
+    private static void CollectGeneratedText(IElement element, HtmlGeneratedContentSet generated, HtmlComputedStyleSet computed,
+        Action<Action<IElement>> add) {
+        if (generated.TryGet(element, HtmlPseudoElementKind.Before, out string before) && IsReadable(before)
+            && IsShown(HtmlPseudoElementKind.Before)) {
             add(copy => copy.InsertBefore(copy.Owner!.CreateTextNode(before), copy.FirstChild));
         }
-        if (generated.TryGet(element, HtmlPseudoElementKind.After, out string after) && IsReadable(after)) {
+        if (generated.TryGet(element, HtmlPseudoElementKind.After, out string after) && IsReadable(after)
+            && IsShown(HtmlPseudoElementKind.After)) {
             add(copy => copy.AppendChild(copy.Owner!.CreateTextNode(after)));
         }
+
+        bool IsShown(HtmlPseudoElementKind kind) => !computed.TryGetPseudoStyle(element, kind, out HtmlComputedStyle style) || !IsInvisible(style);
     }
 
     // Icon fonts draw their pictures with private-use characters, which no other font can show.
@@ -102,8 +110,11 @@ internal static class HtmlSemanticVisibleDocument {
         return hiddenByMarkup && (style == null || !(style.IsSpecifiedValue("display") || style.IsInheritedValue("display")));
     }
 
-    private static bool IsInvisible(IElement element, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles) {
-        string visibility = (styles.TryGetValue(element, out HtmlComputedStyle? style) ? style.GetValue("visibility") : string.Empty).Trim();
+    private static bool IsInvisible(IElement element, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles) =>
+        styles.TryGetValue(element, out HtmlComputedStyle? style) && IsInvisible(style);
+
+    private static bool IsInvisible(HtmlComputedStyle style) {
+        string visibility = style.GetValue("visibility").Trim();
         return visibility.Equals("hidden", StringComparison.OrdinalIgnoreCase) || visibility.Equals("collapse", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -122,11 +133,16 @@ internal static class HtmlSemanticVisibleDocument {
     private static void MoveLooseListContent(IElement list) {
         IElement? item = null;
         IElement? holder = null;
+        // Spaces and line breaks move only when they separate content that moves.
+        var separators = new List<INode>();
         foreach (INode node in list.ChildNodes.ToArray()) {
             if (!IsLooseListContent(node)) {
                 if (node is IElement element && element.LocalName is "li" or "dt" or "dd" or "div") {
                     item = (IElement)node;
                     holder = null;
+                    separators.Clear();
+                } else if (holder != null && node is IText or IElement { LocalName: "br" }) {
+                    separators.Add(node);
                 }
                 continue;
             }
@@ -135,6 +151,8 @@ internal static class HtmlSemanticVisibleDocument {
                 if (item != null) item.AppendChild(holder);
                 else list.Parent!.InsertBefore(holder, list);
             }
+            foreach (INode separator in separators) holder.AppendChild(separator);
+            separators.Clear();
             holder.AppendChild(node);
         }
     }
