@@ -282,6 +282,18 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
 
+    // A document without a theme part takes its theme colours from Word's own current theme, whatever value it states beside them.
+    [Theory]
+    [InlineData("w:themeColor=\"text2\"", 0x0E2841)]
+    [InlineData("w:val=\"112233\" w:themeColor=\"hyperlink\"", 0x467886)]
+    [InlineData("w:themeColor=\"accent1\"", 0x156082)]
+    public void SaveAsPdf_ThemeColorsWithoutAThemePartComeFromTheDefaultTheme(string color, int expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:rPr><w:color {color}/></w:rPr><w:t>Text</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var (red, green, blue) = pdf.GetPage(1).Letters[0].Color!.ToRGBValues();
+        Assert.Equal(expected, (int)Math.Round(red * 255D) << 16 | (int)Math.Round(green * 255D) << 8 | (int)Math.Round(blue * 255D));
+    }
+
     // Wide spaces at a line end hang past it, as ordinary ones do. A thin space keeps the words around it together.
     [Theory]
     [InlineData("\u2003", true)]
