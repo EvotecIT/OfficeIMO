@@ -106,6 +106,8 @@ namespace OfficeIMO.Word.Pdf {
             if (info.Value.LevelSuffix is WordListLevelSuffix.Space or WordListLevelSuffix.Nothing) return false;
             // A level with empty text numbers nothing, where a list block would fall back to its own marker.
             if (string.IsNullOrEmpty(marker.Marker)) return false;
+            // A list block cannot rule its label and the tab after it.
+            if (GetNativeListMarkerRevision(paragraph) != null) return false;
             // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
             if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
 
@@ -164,6 +166,9 @@ namespace OfficeIMO.Word.Pdf {
             if (string.IsNullOrWhiteSpace(content)) {
                 return false;
             }
+
+            // List blocks have no tab stops of their own; text with tabs is laid out as a paragraph.
+            if (content.IndexOf('\t') >= 0) return false;
 
             bool itemOrdered = info.Value.Ordered;
             string displayMarker = itemOrdered
@@ -370,8 +375,11 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap? nativeFontMap,
             bool includeSuffix = true) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
+            NativeListMarkerRevision? revision = GetNativeListMarkerRevision(paragraph);
+            bool struck = textStyle.Strike || revision?.Deleted == true;
             if (info == null) {
-                return textStyle.ApplyTo(new PdfCore.PdfTextRun(marker + (includeSuffix ? " " : string.Empty), bold: textStyle.Bold, color: textStyle.MarkerColor,
+                return textStyle.ApplyTo(new PdfCore.PdfTextRun(marker + (includeSuffix ? " " : string.Empty), bold: textStyle.Bold,
+                    underline: revision?.Deleted == false, strikethrough: struck, color: revision?.Color ?? textStyle.MarkerColor,
                     italic: textStyle.Italic, fontSize: ((double?)(textStyle.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null), standardFont: textStyle.Font,
                     fontFamily: textStyle.FontFamily));
             }
@@ -379,15 +387,22 @@ namespace OfficeIMO.Word.Pdf {
             return ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing).ApplyTo(new PdfCore.PdfTextRun(
                 marker + (includeSuffix ? ResolveNativeInlineListMarkerSuffix(info.Value.LevelSuffix) : string.Empty),
                 bold: info.Value.MarkerBold ?? textStyle.Bold,
-                color: ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
+                underline: revision?.Deleted == false,
+                color: revision?.Color ?? ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
                 italic: info.Value.MarkerItalic ?? textStyle.Italic,
-                strikethrough: textStyle.Strike,
+                strikethrough: struck,
                 fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.EffectiveFontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
                 fontFamily: nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
-                    : textStyle.FontFamily, strikethroughStyle: textStyle.StrikeStyle) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
+                    : textStyle.FontFamily, strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : textStyle.StrikeStyle,
+                underlineStyle: revision?.Deleted == false ? revision.Value.Style : global::OfficeIMO.OfficeTextDecorationStyle.None) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize);
         }
+
+        /// <summary>The gap a tab leaves between a list label and its text, ruled like a label whose change covers it.</summary>
+        private static PdfCore.PdfTextRun CreateNativeListMarkerGap(PdfCore.PdfInlineBox gap, WordParagraph paragraph, PdfCore.PdfTextRun marker) =>
+            GetNativeListMarkerRevision(paragraph) is { CoversSuffix: true }
+                ? PdfCore.PdfTextRun.Inline(gap, marker) : PdfCore.PdfTextRun.Inline(gap);
 
         // Word sizes the marker's line from the numbering level's font even when the
         // marker paints as a Unicode bullet in the text font, as Symbol and picture
@@ -586,9 +601,10 @@ namespace OfficeIMO.Word.Pdf {
                 if (element.IsW("r")) {
                     bool visibleBeforeRun = fieldVisibility.IsVisible;
                     OfficeXmlNode visibleRun = fieldVisibility.GetVisibleRunNode(element, out var visibleSourceChildren);
-                    OfficeXmlNode markupRun = visibleRun.IsNone ? element : ApplyNativeTrackedChangeMarkup(element);
-                    if (visibleRun == element && markupRun == element && element.WChild("ruby").Exists)
-                        AddNativeRubyBaseRuns(runs, paragraph, element, frame.Hyperlink);
+                    bool ruby = visibleRun == element && element.WChild("ruby").Exists;
+                    OfficeXmlNode markupRun = visibleRun.IsNone || ruby ? element : ApplyNativeTrackedChangeMarkup(element);
+                    if (ruby)
+                        AddNativeRubyBaseRuns(runs, paragraph, element, frame.Hyperlink, markupRunSources);
                     else if (visibleRun.Exists && markupRun != element) {
                         if (markupRunSources != null) markupRunSources[markupRun] = element;
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, markupRun, frame.Hyperlink));
@@ -630,7 +646,7 @@ namespace OfficeIMO.Word.Pdf {
                             nested = element.WChild("sdtContent");
                         }
                     }
-                } else if (element.IsW("customXml") || element.IsW("smartTag")) {
+                } else if (IsNativeInlineWrapper(element)) {
                     nested = element;
                 } else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) {
                     nested = revision;
@@ -641,6 +657,10 @@ namespace OfficeIMO.Word.Pdf {
                 pending.Push((nested.FirstChild, nestedHyperlink, frame.Depth + 1));
             }
         }
+
+        // Elements that mark the runs in them, for example with a direction, without changing what is shown.
+        private static bool IsNativeInlineWrapper(OfficeXmlNode element) =>
+            element.IsW("customXml") || element.IsW("smartTag") || element.IsW("bdo") || element.IsW("dir");
 
         private static bool TryGetNativeSdtRunPropertyValue(WordDocument document, OfficeXmlNode sdtRun, out string? value) {
             OfficeXmlNode properties = sdtRun.WChild("sdtPr");

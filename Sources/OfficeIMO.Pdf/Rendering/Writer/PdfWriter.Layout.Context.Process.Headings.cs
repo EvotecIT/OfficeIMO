@@ -14,9 +14,9 @@ internal static partial class PdfWriter {
             var headingFont = GetHeadingFont(currentOpts, headingStyle);
             global::OfficeIMO.OfficeColor? headingColor = hb.Color ?? headingStyle?.Color;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(hb, headingStyle, headingColor);
-            // Paragraph indents narrow the heading's text frame, so an indented heading lines up with its body.
-            double headingIndentLeft = Math.Max(0D, headingStyle?.LeftIndent ?? 0D);
-            double headingIndentRight = Math.Max(0D, headingStyle?.RightIndent ?? 0D);
+            // Paragraph indents narrow (or, when negative, widen) the heading's text frame, so an indented heading lines up with its body.
+            double headingIndentLeft = headingStyle?.LeftIndent ?? 0D;
+            double headingIndentRight = headingStyle?.RightIndent ?? 0D;
             if (headingIndentLeft + headingIndentRight > width - 36D) {
                 headingIndentLeft = 0D;
                 headingIndentRight = 0D;
@@ -81,7 +81,7 @@ internal static partial class PdfWriter {
             }
 
             double fitNeeded = spacingBefore + MeasureRichLinesFrameFitHeight(lines, lineHeights, leading, lineGaps) + spacingAfter;
-            if (y < frameStart - 0.001 && y - fitNeeded < FootnoteBodyBottom) {
+            if (headingStyle?.LinePagination == null && y < frameStart - 0.001 && y - fitNeeded < FootnoteBodyBottom) {
                 NewHeadingFrame();
                 spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
                 needed = spacingBefore + textHeight + spacingAfter;
@@ -114,7 +114,9 @@ internal static partial class PdfWriter {
                     heightSum += lineHeight;
                     take++;
                 }
-                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
+                    headingStyle?.LinePagination is { } split ? ResolveMinimumOrphanLines(split) : 1,
+                    headingStyle?.LinePagination is { } end ? ResolveMinimumWidowLines(end) : 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
                 if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The heading reference and first footnote fragment exceed the available page body height.");
@@ -127,6 +129,10 @@ internal static partial class PdfWriter {
                             preserve => NewHeadingFrame(preserve))) continue;
                         throw new ArgumentException("Heading line height exceeds the available page content height.");
                     }
+                    NewHeadingFrame();
+                    continue;
+                }
+                if (TryApplyWidowControl(headingStyle?.LinePagination, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewHeadingFrame();
                     continue;
                 }

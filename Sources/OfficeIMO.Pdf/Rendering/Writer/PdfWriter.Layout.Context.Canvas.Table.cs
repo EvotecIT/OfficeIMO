@@ -422,7 +422,7 @@ internal static partial class PdfWriter {
                     inkClip.Width + 2D * textClipBleed, inkClip.Height + 2D * textClipBleed),
                 alignments: visibleAlignments, offsets: visibleXOffsets, widths: visibleWidths, baselineFont: cellFont,
                 localTransform: CreateCanvasRotationTransform(item.X, currentOpts.PageHeight.ToPoints() - item.Y - item.Height, item.Width, item.Height, item.RotationAngle));
-            if (cell.Viewport != null || style.PreservePartialCellLines)
+            if (cell.Viewport != null || style.PreservesPartialLinesInRow(rowIndex))
                 OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
                     paragraph.Alignment, firstBaseline, contentFrame.Left + padLeft, innerWidth,
                     inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, leading, fontSize, currentOpts, cellFont);

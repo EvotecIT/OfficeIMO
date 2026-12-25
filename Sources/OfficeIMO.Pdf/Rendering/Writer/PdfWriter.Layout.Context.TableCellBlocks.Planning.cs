@@ -41,13 +41,13 @@ internal static partial class PdfWriter {
 
         /// <summary>Ordinary body tables use the same accepted nested-table plans as note stories.</summary>
         private void RenderContainedCellTable(TableBlock table, PdfTableStyle style, IList<IPdfBlock> blocks, int index, IPdfBlock? nextBlock) {
-            if (isRunningContent || activeColumnFlow != null || HasFloatingTables || HasOwnPictureExclusions)
+            if (activeColumnFlow != null)
                 throw new NotSupportedException("Ordered table cell content requires an ordinary stable-width single-column frame.");
             double frameWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
             // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
-            if (GetTableRowPageBreakBefore(style, 0) && y < GetCurrentFramePageStartY() - .001D) NewPage();
-            if (style.KeepWithNext && nextBlock != null && !TableSplitsAtRowPageBreak(style, table.Rows.Count)) {
+            if (!isRunningContent && GetTableRowPageBreakBefore(style, 0) && y < GetCurrentFramePageStartY() - .001D) NewPage();
+            if (!isRunningContent && style.KeepWithNext && nextBlock != null && !TableSplitsAtRowPageBreak(style, table.Rows.Count)) {
                 double tableHeight = style.SpacingBefore.ToPoints() + GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap) + style.SpacingAfter.ToPoints();
                 double next = MeasureKeepWithNextChainHeight(blocks, index + 1, currentOpts.MarginLeft.ToPoints(), frameWidth,
                     currentOpts.DefaultFontSize.ToPoints(), tableHeight);
@@ -67,12 +67,12 @@ internal static partial class PdfWriter {
                 // The table keeps its place in the frame, so it goes below a header picture even when it would fit beside it.
                 ClearTableOfPictures(0D, frameWidth, rowHeight, rowHeight, FootnoteBodyBottom + closing, 0D, _ => 0D);
                 TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
-                    honorsRowPageBreaks: true);
+                    honorsRowPageBreaks: !isRunningContent);
                 if (fragment == null && y < flowTop && flowTop >= GetCurrentFramePageStartY() - .001D) {
                     // The next page can hold the same header picture, so a table that needs the room keeps the top of this one.
                     y = flowTop;
                     fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
-                        honorsRowPageBreaks: true);
+                        honorsRowPageBreaks: !isRunningContent);
                 }
                 if (fragment == null) {
                     if (y >= GetCurrentFramePageStartY() - .001D)

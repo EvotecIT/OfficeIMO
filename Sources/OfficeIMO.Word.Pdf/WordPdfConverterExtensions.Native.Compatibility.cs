@@ -4,10 +4,14 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private static bool AreNativeOpenTypeFeaturesEnabled(WordDocument? document) {
+    private static bool AreNativeOpenTypeFeaturesEnabled(WordDocument? document) =>
+        IsNativeWordSettingEnabled(document, "enableOpenTypeFeatures");
+
+    /// <summary>A setting of Word 2010 and later. Documents that leave it out have it on from the layout of Word 2013.</summary>
+    private static bool IsNativeWordSettingEnabled(WordDocument? document, string name) {
         OfficeXmlNode settings = document.SettingsNode();
         string? value = settings.WChild("compat").WElements("compatSetting")
-            .LastOrDefault(setting => setting.WAttr("name") == "enableOpenTypeFeatures" &&
+            .LastOrDefault(setting => setting.WAttr("name") == name &&
                 setting.WAttr("uri") == "http://schemas.microsoft.com/office/word").WAttr("val");
         if (value == "0" || value == "false" || value == "off") return false;
         if (value == "1" || value == "true" || value == "on") return true;

@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private static void AppendPageBorderFrame(StringBuilder sb, PdfCreateOptions options, PdfPageBorderFrame frame) {
+        if (frame.Inner != null) AppendPageBorderFrame(sb, options, frame.Inner);
         double pageWidth = options.PageWidth.ToPoints(), pageHeight = options.PageHeight.ToPoints();
         // A pair is placed by its outer line. The page measures to the outside of the border, text to the inside.
         double Inset(PdfCellBorderSide? side, double space, double textEdge) {

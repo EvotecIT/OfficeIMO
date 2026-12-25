@@ -55,6 +55,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.HorizontalTextScaling = style.TextSpacing.WidthPercentage ?? 100D;
             builder.RunDefaults.BaselineShift = style.TextSpacing.Position ?? 0D;
             builder.RunDefaults.Hyphenation = style.TextSpacing.Hyphenation;
+            builder.RunDefaults.LineBreakRules = style.TextSpacing.LineBreakRules;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
             builder.RunDefaults.Bold = style.Bold;
@@ -84,7 +85,7 @@ namespace OfficeIMO.Word.Pdf {
         private static NativeResolvedTextStyle ResolveNativeTextRunStyle(WordParagraph paragraph, WordParagraph? fallback = null, NativeTableRunStyleDefaults tableRunStyleDefaults = default, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null) {
             WordParagraph styleSource = fallback ?? paragraph;
             NativeDocumentDefaults resolvedNativeDefaults = nativeDefaults ?? GetNativeDocumentDefaults(styleSource._document);
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(styleSource);
+            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(styleSource, tableRunStyleDefaults);
             OfficeXmlNode runProperties = GetNativeRunProperties(paragraph);
             NativeCharacterStyleDefaults characterStyleDefaults = GetNativeCharacterStyleDefaults(paragraph._document, runProperties);
             OfficeXmlNode markerProperties = styleSource.Node().WChild("pPr").WChild("rPr");
@@ -161,10 +162,15 @@ namespace OfficeIMO.Word.Pdf {
             if (resolvedNativeDefaults.Hyphenation != null)
                 textSpacing = textSpacing with { Hyphenation = resolvedNativeDefaults.Hyphenation.For(textSpacing, paragraph, styleSource, styleDefaults,
                     tableRunStyleDefaults.SuppressAutoHyphens) };
+            NativeRunFontFamilies fontFamilies = ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults);
+            if (resolvedNativeDefaults.LineBreaks?.For(paragraph.Text, textSpacing.EastAsianLanguage, fontFamilies.EastAsia, nativeFontMap,
+                    () => ResolveNativeParagraphSpacing(styleSource, styleDefaults, resolvedNativeDefaults, NativeTableStyleDefaults.Empty with {
+                        ParagraphSpacing = new NativeParagraphSpacing { Kinsoku = tableRunStyleDefaults.Kinsoku }
+                    }).Kinsoku != false) is { } lineBreakRules)
+                textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
-                ScriptFonts = ResolveNativeScriptFonts(paragraph, ResolveNativeEffectiveFontFamilies(paragraph,
-                    characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults), nativeFontMap),
+                ScriptFonts = ResolveNativeScriptFonts(paragraph, fontFamilies, fontFamily, font, bold, italic, nativeFontMap),
                 MarkerColor = markerColor,
                 EffectiveFontSize = fontSize ?? nativeFontMap?.DefaultFontSize ?? resolvedNativeDefaults.FontSize,
                 TextSpacing = textSpacing,
@@ -186,6 +192,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(0D);
             builder.RunDefaults.BaselineShift = 0D;
             builder.RunDefaults.Hyphenation = null;
+            builder.RunDefaults.LineBreakRules = null;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;

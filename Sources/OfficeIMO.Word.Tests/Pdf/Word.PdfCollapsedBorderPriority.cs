@@ -104,6 +104,7 @@ public partial class Word {
 
     [Theory]
     [InlineData("header-nil")]
+    [InlineData("header-and-body-nil")]
     [InlineData("body-cell")]
     [InlineData("no-repeat-top")]
     [InlineData("no-repeat-bottom")]
@@ -112,7 +113,8 @@ public partial class Word {
         var table = document.AddTable(16, 1, WordTableStyle.TableGrid);
         table.ConditionalFormattingFirstRow = false;
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
-        table.Rows[0].RepeatHeaderRow = profile == "header-nil" || profile == "body-cell";
+        bool nilHeader = profile is "header-nil" or "header-and-body-nil";
+        table.Rows[0].RepeatHeaderRow = nilHeader || profile == "body-cell";
         for (int row = 0; row < table.Rows.Count; row++) {
             var cell = table.Rows[row].Cells[0];
             cell.Paragraphs[0].Text = row == 0 ? "Header" : "Body" + row;
@@ -120,9 +122,11 @@ public partial class Word {
                 cell.Borders.BottomStyle = WordBorderStyle.Single; cell.Borders.BottomColor = OfficeColor.Parse("FF0000"); cell.Borders.BottomSize = OfficeLength.Points((8U) / 8d);
             } else if ((profile == "body-cell" && row > 1) || (profile == "no-repeat-bottom" && row > 0)) {
                 cell.Borders.TopStyle = WordBorderStyle.Single; cell.Borders.TopColor = OfficeColor.Parse("FF0000"); cell.Borders.TopSize = OfficeLength.Points((8U) / 8d);
+            } else if (profile == "header-and-body-nil" && row > 0) {
+                cell.Borders.TopStyle = WordBorderStyle.Nil;
             }
         }
-        if (profile == "header-nil") table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Nil;
+        if (nilHeader) table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Nil;
         using var converted = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(180)),
             Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
@@ -139,11 +143,12 @@ public partial class Word {
                 Assert.NotEmpty(winners);
                 foreach (var winner in winners)
                     Assert.DoesNotContain(strokes, other => other.Color != winner.Color && SharedLineOverlap(winner.Box, other.Box));
-            } else if (profile == "header-nil") {
+            } else if (nilHeader) {
                 var header = Assert.Single(page.GetWords(), word => word.Text == "Header").BoundingBox;
                 var body = page.GetWords().Where(word => word.Text.StartsWith("Body", StringComparison.Ordinal))
                     .OrderByDescending(word => word.BoundingBox.Top).First().BoundingBox;
-                Assert.DoesNotContain(strokes, stroke => stroke.Box.Height < .01D && stroke.Box.Top > body.Top && stroke.Box.Top < header.Bottom);
+                // Word draws the body's line under a header without one, on every page the header repeats.
+                Assert.Equal(profile == "header-nil", strokes.Any(stroke => stroke.Box.Height < .01D && stroke.Box.Top > body.Top && stroke.Box.Top < header.Bottom));
             } else if ((profile == "no-repeat-top" && page.Number > 1) || (profile == "no-repeat-bottom" && page.Number < pdf.NumberOfPages)) {
                 var vertical = strokes.Where(stroke => stroke.Box.Width < .01D && stroke.Box.Height > .01D).ToArray();
                 double boundary = profile == "no-repeat-top" ? vertical.Max(stroke => stroke.Box.Top) : vertical.Min(stroke => stroke.Box.Bottom);

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4780,
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML with list definitions keeps a bullet or list label that contains `</style>` inside the style sheet, where such text used to end the style element and become part of the page. Lists whose labels differ only in their punctuation, such as \"Note:\" and \"Note!\", keep their own labels."
+}

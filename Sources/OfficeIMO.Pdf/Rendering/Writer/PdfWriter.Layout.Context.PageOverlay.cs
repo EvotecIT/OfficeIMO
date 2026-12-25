@@ -17,7 +17,8 @@ internal static partial class PdfWriter {
                 LinkAnnotation annotation = page.Annotations[index];
                 if (annotation.LayoutAnchor == null) continue;
                 page.LayoutAnchors.Add(new PdfLayoutAnchorRectangle(annotation.LayoutAnchor,
-                    annotation.X1, pageHeight - annotation.Y2, annotation.X2, pageHeight - annotation.Y1));
+                    annotation.X1, pageHeight - annotation.Y2, annotation.X2, pageHeight - annotation.Y1,
+                    pageHeight - annotation.Y2 - annotation.LineAbove, pageHeight - annotation.Y1 + annotation.LineBelow));
             }
             if (page.LayoutAnchors.Count > 0) page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
 
