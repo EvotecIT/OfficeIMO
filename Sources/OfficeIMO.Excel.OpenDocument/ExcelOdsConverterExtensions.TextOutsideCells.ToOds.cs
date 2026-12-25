@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel.OpenDocument;
@@ -13,7 +14,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelOdsExportOptions options, Dictionary<string, string> styles, HashSet<(int Row, int Column)> cells,
         ref long materializedCells, ref bool truncated, OdfConversionReport report) {
         int written = 0, skipped = 0;
-        foreach ((ExcelWorksheetDrawingObjectInfo shape, string text) in source.GetPlacedShapeTexts()) {
+        foreach ((ExcelWorksheetDrawingObjectInfo shape, string text, ExcelRichTextRun format) in source.GetPlacedShapeTexts()) {
             XElement container;
             (int X, int Y) position = shape.Absolute ?? (shape.OffsetXPixels, shape.OffsetYPixels);
             if (shape.Absolute.HasValue) {
@@ -32,7 +33,7 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 container = sheet.Cell(shape.Row - 1L, shape.Column - 1L).Element;
             }
-            container.Add(CreateTextShape(target, shape, position, text, styles));
+            container.Add(CreateTextShape(target, shape, position, text, format, styles));
             written++;
         }
         if (written > 0) report.Add("drawing-objects", OdfConversionMappingStatus.Approximated, written,
@@ -42,7 +43,10 @@ public static partial class ExcelOdsConverterExtensions {
 
         int headers = ConvertExcelHeadersFooters(source, ordinal, target, sheet);
         if (headers > 0) report.Add("headers-footers", OdfConversionMappingStatus.Approximated, headers,
-            "Headers and footers of worksheet '" + source.Name + "' keep their text and their page, date, time, sheet and file name fields. Their text formatting and pictures are omitted.");
+            "Headers and footers of worksheet '" + source.Name + "' keep their text and their page, date, time, sheet and file name fields. Their text formatting is omitted.");
+        ExcelSheet.ExcelHeaderFooterInfo info = source.GetHeaderFooter();
+        AddUnsupported(report, "headers-footers", (info.HeaderHasPicturePlaceholder ? 1 : 0) + (info.FooterHasPicturePlaceholder ? 1 : 0),
+            "Pictures in the header or footer of worksheet '" + source.Name + "' are not carried into the ODS file.");
         AddUnsupported(report, "form-controls", source.CountFormControls(),
             "Form and ActiveX controls on worksheet '" + source.Name + "', including their captions, are not carried into the ODS file.");
     }
@@ -60,20 +64,21 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static XElement CreateTextShape(OdsDocument target, ExcelWorksheetDrawingObjectInfo shape, (int X, int Y) position,
-        string text, Dictionary<string, string> styles) {
-        OfficeColor? fill = ReadVisibleColor(shape.FillColorArgb), stroke = ReadVisibleColor(shape.StrokeColorArgb), color = ReadVisibleColor(shape.TextColorArgb);
+        string text, ExcelRichTextRun format, Dictionary<string, string> styles) {
+        OfficeColor? fill = ReadVisibleColor(shape.FillColorArgb), stroke = ReadVisibleColor(shape.StrokeColorArgb), color = ReadVisibleColor(format.Color?.ToArgbHex());
         // Text without a color of its own takes the one that the shape's style names, which is white in Excel's default shapes.
         if (color == null && shape.Source.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "style").Child(OfficeXmlNamespaces.DrawingML, "fontRef")
             .Child(OfficeXmlNamespaces.DrawingML, "schemeClr").Attribute("val") is "lt1" or "bg1") color = OfficeColor.White;
         // Light text needs the fill it was written for.
         if (fill == null && color is OfficeColor light && light.R + light.G + light.B > 600) color = null;
-        string horizontal = shape.TextAlignment switch {
+        OfficeXmlNode body = shape.Source.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "txBody");
+        string horizontal = ExcelDrawingShapeReader.ReadTextAlignment(body) switch {
             OfficeAlignment.Center => "center",
             OfficeAlignment.Right => "end",
             OfficeAlignment.Justify => "justify",
             _ => "start"
         };
-        string vertical = shape.TextVerticalAlignment switch {
+        string vertical = ExcelDrawingShapeReader.ReadVerticalAlignment(body.Child(OfficeXmlNamespaces.DrawingML, "bodyPr")) switch {
             OfficeTextVerticalAlignment.Center => "middle",
             OfficeTextVerticalAlignment.Bottom => "bottom",
             _ => "top"
@@ -86,20 +91,22 @@ public static partial class ExcelOdsConverterExtensions {
             Set(OdfNamespaces.Draw + "stroke", stroke == null ? "none" : "solid");
             if (stroke != null) {
                 Set(OdfNamespaces.Svg + "stroke-color", OdfColor.Format(stroke)!);
-                if (shape.StrokeWidth > 0) Set(OdfNamespaces.Svg + "stroke-width", OdfLength.From(OfficeLength.Points(shape.StrokeWidth)).ToString());
+                if (shape.StrokeWidth > 0) Set(OdfNamespaces.Svg + "stroke-width", OdfLength.From(OfficeLength.Pixels(shape.StrokeWidth)).ToString());
             }
             Set(OdfNamespaces.Draw + "textarea-vertical-align", vertical);
             return style.Name;
         });
         string paragraph = GetSharedStyle(styles, FormattableString.Invariant(
-            $"p|{color}|{horizontal}|{shape.TextFontFamily}|{shape.TextFontSize}|{shape.TextFontStyle}"), () => {
+            $"p|{color}|{horizontal}|{format.FontFamily}|{format.FontSize?.ToPoints()}|{format.Bold}|{format.Italic}|{format.Underline}|{format.Strikethrough}"), () => {
             OdfStyle style = target.Styles.CreateAutomatic(OdfStyleFamily.Paragraph, "ofP");
             style.TextAlign = horizontal;
             if (color != null) style.Color = color;
-            if (!string.IsNullOrWhiteSpace(shape.TextFontFamily)) style.FontFamily = shape.TextFontFamily;
-            if (shape.TextFontSize > 0) style.FontSize = OfficeLength.Points(shape.TextFontSize.Value);
-            if ((shape.TextFontStyle & OfficeFontStyle.Bold) != 0) style.Bold = true;
-            if ((shape.TextFontStyle & OfficeFontStyle.Italic) != 0) style.Italic = true;
+            if (!string.IsNullOrWhiteSpace(format.FontFamily)) style.FontFamily = format.FontFamily;
+            if (format.FontSize != null) style.FontSize = format.FontSize;
+            if (format.Bold) style.Bold = true;
+            if (format.Italic) style.Italic = true;
+            if (format.Underline) style.Underline = true;
+            if (format.Strikethrough) style.Strikethrough = true;
             return style.Name;
         });
 

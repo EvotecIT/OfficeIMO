@@ -31,23 +31,27 @@ public sealed class ExcelOdsTextFormatTests {
             TextBox = true, Name = "Note", Text = "First\nSecond", OffsetX = OfficeLength.Pixels(6),
             Width = OfficeLength.Points(90), Height = OfficeLength.Points(30)
         });
-        sheet.AddShape(OfficeLength.Points(75), OfficeLength.Points(150), new ExcelShapeOptions { TextBox = true, Text = "Placed", Fill = OfficeColor.Navy });
+        sheet.AddShape(OfficeLength.Points(75), OfficeLength.Points(150), new ExcelShapeOptions { TextBox = true, Text = "Placed\n\nBelow", Fill = OfficeColor.Navy, StrokeColor = OfficeColor.Red, StrokeWidth = OfficeLength.Points(3),
+            TextAlignment = OfficeAlignment.Justify });
         ExcelSheetPageSetup setup = sheet.PageSetup;
         setup.Header.Left.Text = "&\"Arial,Bold\"R&&D &A";
-        setup.Footer.Center.Text = "Page &P of &N\nPrinted &D &T";
-        setup.Footer.Right.Text = "&Z&F";
+        setup.Footer.Center.Text = "Page &[Page] of &N\nPrinted &D &T";
+        setup.Footer.Right.Text = "&Z&F&G";
         setup.DifferentFirstPage = true;
         setup.FirstPageFooter.Center.Text = "Cover";
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
-        Assert.Contains(reopened.Styles.Automatic, style => style.Family == OdfStyleFamily.Graphic && style.Element.ToString().Contains("fill-color=\"#000080\""));
+        Assert.Contains(reopened.Styles.Automatic, style => style.Family == OdfStyleFamily.Graphic && style.Element.ToString().Contains("fill-color=\"#000080\"") &&
+            style.Element.ToString().Contains("stroke-width=\"3pt\""));
+        Assert.Contains(reopened.Styles.Automatic, style => style.TextAlign == "justify");
+        Assert.Contains(reopened.Sheets[1].Element.Descendants(OdfNamespaces.Table + "shapes"), shapes => shapes.Descendants(OdfNamespaces.Text + "p").Count() == 3);
         using ExcelDocument back = reopened.ToExcel();
 
         Assert.Equal("Two", reopened.Sheets[1].Cell(0, 0).Text);
         Assert.Empty(back.Sheets[0].PageSetup.Footer.Center.Text);
         ExcelSheet target = back.Sheets[1];
-        Assert.Equal(new[] { "First\nSecond", "Placed" }, target.Shapes.Select(shape => shape.Text.Replace("\r\n", "\n")).OrderBy(text => text));
+        Assert.Equal(new[] { "First\nSecond", "Placed\nBelow" }, target.Shapes.Select(shape => shape.Text.Replace("\r\n", "\n")).OrderBy(text => text));
         ExcelShape note = target.Shapes.Single(shape => shape.Name == "Note");
         Assert.Contains(target.GetPlacedShapeTexts(), item => (item.Shape.Name, item.Shape.Row, item.Shape.Column, item.Shape.OffsetXPixels) == ("Note", 4, 2, 6));
         Assert.Equal(90D, note.Width.ToPoints(), 1);
@@ -57,6 +61,7 @@ public sealed class ExcelOdsTextFormatTests {
         Assert.Equal("&Z&F", copied.Footer.Right.Text);
         Assert.True(copied.DifferentFirstPage);
         Assert.Equal("Cover", copied.FirstPageFooter.Center.Text);
-        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+        OdfConversionMapping omitted = Assert.Single(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Equal(("headers-footers", 1), (omitted.Feature, omitted.Count));
     }
 }

@@ -343,7 +343,7 @@ namespace OfficeIMO.Excel.Utilities {
                 textInsetBottom: 0D,
                 glow: null,
                 shadow: null,
-                unsupportedReason: unsupportedReason) { Source = element };
+                unsupportedReason: unsupportedReason) { Source = element, Absolute = position.Absolute };
         }
 
         // The exporter centers text whose alignment it cannot place exactly, as it always has.

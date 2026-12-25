@@ -86,23 +86,32 @@ public partial class ExcelSheet {
         return diagram.Exists ? ReadParagraphs(drawings.GetPartById(diagram.Attribute(OfficeXmlNamespaces.Relationships, "dm")).Root) : string.Empty;
     }
 
-    /// <summary>The texts of <see cref="GetShapeTexts"/> with the place, size and look of the shape that shows each.</summary>
-    internal IReadOnlyList<(ExcelWorksheetDrawingObjectInfo Shape, string Text)> GetPlacedShapeTexts() {
+    /// <summary>
+    /// The texts of <see cref="GetShapeTexts"/> with their empty paragraphs, the place and look of the shape that shows
+    /// each, and the formatting of its first characters.
+    /// </summary>
+    internal IReadOnlyList<(ExcelWorksheetDrawingObjectInfo Shape, string Text, ExcelRichTextRun Format)> GetPlacedShapeTexts() {
         // Placing a drawing measures the rows and columns before it, so a sheet without such text skips that.
-        if (GetShapeTexts().Count == 0) return Array.Empty<(ExcelWorksheetDrawingObjectInfo, string)>();
-        ExcelPartRef drawings = ExcelPartRef.Worksheet(this).Drawings;
-        var texts = new List<(ExcelWorksheetDrawingObjectInfo Shape, string Text)>();
+        if (GetShapeTexts().Count == 0) return Array.Empty<(ExcelWorksheetDrawingObjectInfo, string, ExcelRichTextRun)>();
+        ExcelPartRef worksheet = ExcelPartRef.Worksheet(this), drawings = worksheet.Drawings;
+        ExcelPartRef workbook = worksheet.ParentParts().FirstOrDefault(static parent => parent.Kind == ExcelPartKind.Workbook);
+        var texts = new List<(ExcelWorksheetDrawingObjectInfo Shape, string Text, ExcelRichTextRun Format)>();
         foreach (ExcelWorksheetDrawingObjectInfo shape in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
             string text;
+            var format = new ExcelRichTextRun(string.Empty);
             if (shape.Source.LocalName == "grpSp") {
                 // A group that cannot be measured is listed as one drawing.
                 var members = new List<(string? Cell, string Name, string Text)>();
                 AddShapeTexts(ExcelDrawingMarkup.Children(shape.Source), drawings, null, members);
                 text = string.Join("\n", members.Select(static member => member.Text));
+            } else if (shape.Source.LocalName == "sp") {
+                OfficeXmlNode body = shape.Source.Child(Xdr, "txBody");
+                text = string.Join("\n", body.Children(OfficeXmlNamespaces.DrawingML, "p").ToList().Select(static paragraph => ExcelDrawingShapeReader.GetParagraphText(paragraph, "\n")));
+                format = ExcelDrawingShapeReader.ReadRuns(body, workbook).FirstOrDefault(static run => !string.IsNullOrWhiteSpace(run.Text)) ?? format;
             } else {
                 text = ReadDrawingText(shape.Source, drawings);
             }
-            if (text.Length > 0) texts.Add((shape, text));
+            if (!string.IsNullOrWhiteSpace(text)) texts.Add((shape, text, format));
         }
         return texts;
     }
@@ -170,6 +179,15 @@ public partial class ExcelSheet {
             if (char.ToUpperInvariant(code) is 'P' or 'N' or 'D' or 'T' or 'A' or 'F' or 'Z') {
                 EndText();
                 parts.Add((char.ToUpperInvariant(code), string.Empty));
+            } else if (code == '[' && section.IndexOf(']', index) is var close and > 0 &&
+                section.Substring(index + 1, close - index - 1).ToUpperInvariant() is
+                    "PAGE" or "PAGES" or "DATE" or "TIME" or "TAB" or "FILE" or "PATH" or "PICTURE") {
+                // The names that Excel's header box shows are accepted as well as its codes.
+                string name = section.Substring(index + 1, close - index - 1).ToUpperInvariant();
+                index = close;
+                if (name == "PICTURE") continue;
+                EndText();
+                parts.Add((name switch { "PAGES" => 'N', "TAB" => 'A', "PATH" => 'Z', _ => name[0] }, string.Empty));
             } else if (code == '&') {
                 text.Append('&');
             } else if (code == '"') {
