@@ -17,7 +17,9 @@ internal enum CalendarAdjustments {
     /// <summary>A task time at midnight UTC is a date.</summary>
     TaskTime = 4,
     /// <summary>Occurrences during which the clocks change end at the usual clock time, an hour earlier or later.</summary>
-    SeriesEnd = 8
+    SeriesEnd = 8,
+    /// <summary>The reminder of some occurrences comes an hour earlier or later, because the clocks change after it.</summary>
+    ReminderTime = 16
 }
 
 internal static partial class IcsCalendarCodec {
@@ -57,7 +59,7 @@ internal static partial class IcsCalendarCodec {
         // appointment that says it is no meeting does not invite anybody either.
         bool isCalendarCopy = document.OutlookItemKind != OutlookItemKind.Task && (IsForwardNotification(document) ||
             document.Appointment?.MeetingStatus is int status && ((status & MeetingFlag) != 0 || IsStoredItem(document)));
-        return isCalendarCopy || !HasCalendarRecipients(document) ? "PUBLISH" : "REQUEST";
+        return isCalendarCopy || IsUnassignedTask(document) || !HasCalendarRecipients(document) ? "PUBLISH" : "REQUEST";
     }
 
     private static bool IsResponse(string method) => method == "REPLY" || method == "COUNTER";
@@ -69,10 +71,13 @@ internal static partial class IcsCalendarCodec {
         document.MeetingCommunication?.Kind == OutlookMeetingCommunicationKind.ForwardNotification ||
         document.MessageClass?.StartsWith("IPM.Schedule.Meeting.Notification", StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>Tells whether a task says that it is nobody else's. A mail that only carries such a task also has recipients.</summary>
+    private static bool IsUnassignedTask(EmailDocument document) => document.OutlookItemKind == OutlookItemKind.Task && document.Task?.Ownership == 0;
+
     /// <summary>
     /// Tells whether the recipients take part in a meeting. A mail that only carries a published event also has recipients.
     /// </summary>
-    private static bool HasAttendees(EmailDocument document) => HasCalendarRecipients(document) &&
+    private static bool HasAttendees(EmailDocument document) => HasCalendarRecipients(document) && !IsUnassignedTask(document) &&
         (document.OutlookItemKind == OutlookItemKind.Task || GetMethod(document) != "PUBLISH" ||
          !(document.Appointment?.MeetingStatus is int status) || (status & MeetingFlag) != 0);
 
@@ -120,8 +125,9 @@ internal static partial class IcsCalendarCodec {
     /// </summary>
     internal static void SeparateSenderFromOrganizer(EmailDocument document, EmailAddress? headerFrom) {
         if (document.Appointment == null || document.From == null || headerFrom == null || IsResponse(GetMethod(document)) ||
-            EmailSmtpAddress.Normalize(headerFrom) == null || EmailSmtpAddress.Normalize(document.From) == null ||
-            !string.Equals(document.From.AddressType ?? "SMTP", "SMTP", StringComparison.OrdinalIgnoreCase)) return;
+            EmailSmtpAddress.Normalize(headerFrom) == null || string.IsNullOrWhiteSpace(document.From.Address)) return;
+        // An Exchange server names its own people by a directory name. The header says who that is, unless a relay wrote it.
+        if (EmailSmtpAddress.Normalize(document.From) == null && (IsPlaceholder(document.From) || !IsRelayed(document, headerFrom))) return;
         if (IsSameMailbox(document.From, headerFrom) && TryShareName(document.From, headerFrom)) return;
         document.Appointment.Organizer = document.From;
         document.From = headerFrom;
@@ -130,9 +136,20 @@ internal static partial class IcsCalendarCodec {
             !document.Headers.Any(header => string.Equals(header.Name, "Sender", StringComparison.OrdinalIgnoreCase))) document.Sender = null;
     }
 
+    /// <summary>
+    /// Tells whether somebody outside the server sent the meeting of one of its people. Otherwise both names are its own, or they
+    /// are of one person.
+    /// </summary>
+    private static bool IsRelayed(EmailDocument document, EmailAddress headerFrom) => EmailSmtpAddress.Normalize(document.Sender) != null &&
+        !string.Equals(document.From!.DisplayName, headerFrom.DisplayName, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Outlook takes the organizer of a meeting from the represented sender, and the responder from it in a response.</summary>
     internal static EmailAddress? GetRepresentedSender(EmailDocument document) =>
         document.Appointment?.Organizer is EmailAddress organizer && !IsResponse(GetMethod(document)) ? organizer : document.From;
+
+    /// <summary>Tells whether only the retained headers can say who wrote the message, because Outlook has the organizer in that place.</summary>
+    internal static bool HidesAuthor(EmailDocument document) => HasSeparateOrganizer(document) && !IsResponse(GetMethod(document)) &&
+        EmailSmtpAddress.Normalize(document.From) != null;
 
     private static string MessageClassForMethod(string method, IEnumerable<IcsProperty> properties) {
         if (method == "REQUEST") return "IPM.Schedule.Meeting.Request";
@@ -314,7 +331,18 @@ internal static partial class IcsCalendarCodec {
     private static bool AsksForReply(IcsProperty attendee) =>
         attendee.Parameters.TryGetValue("RSVP", out string? value) && ParseBoolean(value) == true;
 
+    /// <summary>An organizer who also gets the message is not one of the attendees unless the calendar says so.</summary>
+    private static void MarkOrganizer(IReadOnlyList<IcsProperty> properties, EmailDocument document, string method) {
+        EmailAddress?[] attendees = properties.Where(property => property.Name == "ATTENDEE").Select(ToAddress).ToArray();
+        if (attendees.Length == 0 && method != "REQUEST" && method != "CANCEL") return;
+        EmailAddress? organizer = ToAddress(GetProperty(properties, "ORGANIZER"));
+        foreach (EmailRecipient recipient in document.Recipients.Where(recipient => IsCalendarRecipient(recipient) &&
+                     IsSameMailbox(organizer, recipient.Address) && !attendees.Any(attendee => IsSameMailbox(attendee, recipient.Address))))
+            recipient.Mapi.Set(RecipientFlags, SendableRecipient | OrganizerRecipient);
+    }
+
     private static void AddAttendeeRecipients(IReadOnlyList<IcsProperty> properties, EmailDocument document, string method) {
+        MarkOrganizer(properties, document, method);
         bool? stated = ParseBoolean(GetValue(properties, "X-MICROSOFT-ISRESPONSEREQUESTED"));
         bool asksForReply = stated ?? properties.Any(property => property.Name == "ATTENDEE" && AsksForReply(property));
         if (stated.HasValue || asksForReply || method == "REQUEST") document.Mapi.Set(ResponseRequested, asksForReply);
@@ -345,9 +373,6 @@ internal static partial class IcsCalendarCodec {
                 string? current = recipient.Address.DisplayName;
                 if (string.IsNullOrWhiteSpace(current) || string.Equals(current, address, StringComparison.OrdinalIgnoreCase)) {
                     recipient.Address.DisplayName = name ?? current;
-                } else if (!string.IsNullOrWhiteSpace(name) && !string.Equals(current, name, StringComparison.Ordinal) &&
-                    !string.Equals(name, address, StringComparison.OrdinalIgnoreCase)) {
-                    Lose(document, "ATTENDEE;CN");
                 }
             }
             if (property.Parameters.TryGetValue("PARTSTAT", out string? participation) && ParseParticipation(participation) is int trackStatus)

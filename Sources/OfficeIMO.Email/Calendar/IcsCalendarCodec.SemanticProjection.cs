@@ -9,7 +9,10 @@ internal static partial class IcsCalendarCodec {
     private const int BusyBusyStatus = 2;
     private const int WorkingElsewhereBusyStatus = 4;
 
-    /// <summary>Reads a calendar as the appointment or task of the document. The text comes from a message unless limits are given.</summary>
+    /// <summary>
+    /// Reads a calendar as the appointment or task of the document. The text comes from a message unless limits are given. What
+    /// the item does not keep is known after <see cref="CompleteProjection"/>.
+    /// </summary>
     internal static bool TryProject(string text, EmailDocument document, IList<EmailDiagnostic> diagnostics,
         string location, string? mimeMethod = null, ContentLineLoadOptions? limits = null) {
         IcsDocument calendar;
@@ -27,21 +30,15 @@ internal static partial class IcsCalendarCodec {
             document.MimeSemanticProjectionIsIncomplete = true;
             return false;
         }
-        int projectionDiagnosticStart = diagnostics.Count;
         string? calendarMethod = GetValue(ToProperties(item.Root), "METHOD");
         string method = (string.IsNullOrWhiteSpace(calendarMethod) ? mimeMethod : calendarMethod)?.Trim().ToUpperInvariant() ?? string.Empty;
-        if (!string.IsNullOrWhiteSpace(calendarMethod) && !string.IsNullOrWhiteSpace(mimeMethod) &&
-            !string.Equals(calendarMethod!.Trim(), mimeMethod!.Trim(), StringComparison.OrdinalIgnoreCase)) Lose(document, "METHOD");
-        ReportLosses(calendar, item, method, document);
+        bool hasOtherMethod = !string.IsNullOrWhiteSpace(calendarMethod) && !string.IsNullOrWhiteSpace(mimeMethod) &&
+            !string.Equals(calendarMethod!.Trim(), mimeMethod!.Trim(), StringComparison.OrdinalIgnoreCase);
         var zones = new IcsCalendarZones(calendar);
+        document.CalendarSource = new CalendarSource(calendar, item, method, hasOtherMethod, zones);
         if (item.IsEvent) ProjectEvent(item, document, zones, diagnostics, location, method);
-        else ProjectTask(item, document, zones, diagnostics, location);
+        else ProjectTask(item, document, zones, diagnostics, location, method);
         ProjectRecurrence(item, document, zones, diagnostics, location);
-        foreach (EmailDiagnostic diagnostic in diagnostics.Skip(projectionDiagnosticStart)) {
-            if (diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED") Lose(document, "TZID");
-            else if (diagnostic.Code == "EMAIL_ICALENDAR_FLOATING_TIME") Lose(document, "a time without a time zone");
-            else if (diagnostic.Code == "EMAIL_ICALENDAR_DATE_INVALID") Lose(document, "an invalid date");
-        }
         return true;
     }
 
@@ -85,28 +82,24 @@ internal static partial class IcsCalendarCodec {
         appointment.DurationMinutes = effectiveDuration.HasValue
             ? IcsDurationCodec.ToWholeMinutes(effectiveDuration.Value, diagnostics, location, ref incompleteDuration)
             : null;
-        if (incompleteDuration) Lose(document, "DURATION");
+        if (incompleteDuration) Explain(document, "DURATION");
         ApplyTimeZones(item, document, zones, diagnostics, location);
 
         string? status = GetValue(properties, "STATUS")?.Trim();
-        bool isTentative = string.Equals(status, "TENTATIVE", StringComparison.OrdinalIgnoreCase);
         appointment.BusyStatus = ReadBusyStatus(properties);
-        if (isTentative && appointment.BusyStatus != TentativeBusyStatus) Lose(document, "STATUS");
         appointment.NotAllowPropose = ParseBoolean(GetValue(properties, "X-MICROSOFT-DISALLOW-COUNTER"));
         appointment.MeetingStatus = ParseInt(GetValue(properties, "X-OFFICEIMO-MEETING-STATUS")) ??
             GetMeetingStatus(method, status, properties.Any(property => property.Name == "ATTENDEE"));
         appointment.ResponseStatus = ParseInt(GetValue(properties, "X-OFFICEIMO-RESPONSE-STATUS"));
         appointment.ClientIntentFlags = ParseInt(GetValue(properties, "X-OFFICEIMO-CLIENT-INTENT"));
         appointment.TimeZoneDescription = UnescapeOrNull(GetValue(properties, "X-OFFICEIMO-TIMEZONE-DESCRIPTION"));
-        ApplyReminder(item, appointment.Reminder, appointment.Start, appointment.End, document, diagnostics, location);
+        ApplyReminder(item, appointment.Reminder, appointment.Start, appointment.End, zones, diagnostics, location);
         ProjectMeetingCommunication(properties, document, zones, diagnostics, location, method);
 
         if (isResponse) {
             ApplyResponder(properties, document);
             return;
         }
-        if (GetProperty(properties, "ORGANIZER") == null && document.From != null && (appointment.MeetingStatus & MeetingFlag) != 0)
-            Lose(document, "a meeting without ORGANIZER");
         string[] required = GetAttendees(properties, optional: false).ToArray();
         string[] optional = GetAttendees(properties, optional: true).ToArray();
         appointment.RequiredAttendees = required.Length == 0 ? null : string.Join("; ", required);
@@ -160,7 +153,7 @@ internal static partial class IcsCalendarCodec {
             }
             OutlookTimeZoneDefinition? definition = OutlookTimeZoneRules.TryCreate(clock, id!, first, latest);
             if (definition != null) return definition;
-            Lose(document, "VTIMEZONE");
+            Explain(document, "VTIMEZONE");
             if (diagnostics.All(diagnostic => diagnostic.Code != "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED")) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED",
                     "The time zone changes its offset in a way that Outlook's yearly rules cannot express; the times are kept in UTC.",
@@ -244,18 +237,19 @@ internal static partial class IcsCalendarCodec {
         EmailAddress? responder = ToAddress(attendee);
         if (responder != null) {
             if (document.From == null) document.From = responder;
-            else if (!IsSameMailbox(document.From, responder)) Lose(document, "ATTENDEE");
-            else if (!TryShareName(document.From, responder)) Lose(document, "ATTENDEE;CN");
+            else if (IsSameMailbox(document.From, responder)) TryShareName(document.From, responder);
         }
         EmailAddress? organizer = ToAddress(GetProperty(properties, "ORGANIZER"));
         if (organizer == null) return;
-        EmailRecipient? addressee = document.Recipients.FirstOrDefault(recipient => IsSameMailbox(recipient.Address, organizer));
-        if (addressee == null && document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.To)) Lose(document, "ORGANIZER");
-        else if (addressee == null) document.RecipientList.Add(new EmailRecipient(EmailRecipientKind.To, organizer));
-        else {
-            if (!TryShareName(addressee.Address, organizer)) Lose(document, "ORGANIZER;CN");
-            if (addressee != document.Recipients.FirstOrDefault(recipient => recipient.Kind == EmailRecipientKind.To))
-                document.Mapi.Set(OrganizerAlias, organizer.Address!);
+        // An address to reply to is no recipient, and Outlook keeps only its name.
+        EmailRecipient? addressee = document.Recipients.FirstOrDefault(recipient => recipient.Kind != EmailRecipientKind.ReplyTo &&
+            IsSameMailbox(recipient.Address, organizer));
+        EmailRecipient? first = document.Recipients.FirstOrDefault(recipient => recipient.Kind == EmailRecipientKind.To);
+        if (addressee != null) {
+            TryShareName(addressee.Address, organizer);
+            if (addressee != first) document.Mapi.Set(OrganizerAlias, organizer.Address!);
+        } else if (first == null) {
+            document.RecipientList.Add(new EmailRecipient(EmailRecipientKind.To, organizer));
         }
     }
 
@@ -287,9 +281,8 @@ internal static partial class IcsCalendarCodec {
             return;
         }
         EmailAddress? sentBy = StripMailTo(value) is string address ? new EmailAddress(address) : null;
-        if (sentBy == null || isFromOther && !IsSameMailbox(document.From, sentBy)) Lose(document, "ORGANIZER;SENT-BY");
-        else if (document.Sender == null) document.Sender = isFromOther ? document.From : sentBy;
-        else if (!IsSameMailbox(document.Sender, sentBy)) Lose(document, "ORGANIZER;SENT-BY");
+        if (sentBy != null && document.Sender == null && (!isFromOther || IsSameMailbox(document.From, sentBy)))
+            document.Sender = isFromOther ? document.From : sentBy;
     }
 
     private static EmailAddress? ToAddress(IcsProperty? property) {
@@ -304,17 +297,14 @@ internal static partial class IcsCalendarCodec {
             StringComparison.OrdinalIgnoreCase);
 
     private static void ProjectTask(CalendarItem item, EmailDocument document, IcsCalendarZones zones,
-        IList<EmailDiagnostic> diagnostics, string location) {
+        IList<EmailDiagnostic> diagnostics, string location, string method) {
         IReadOnlyList<IcsProperty> properties = item.Properties;
         OutlookTask task = document.Task ??= new OutlookTask();
         document.OutlookItemKind = OutlookItemKind.Task;
         document.MessageClass = "IPM.Task";
         ApplyCommon(properties, document);
         string? uid = GetUid(properties);
-        if (uid != null) {
-            if (document.MessageId == null) document.MessageId = uid;
-            else if (!string.Equals(document.MessageId.Trim().Trim('<', '>'), uid, StringComparison.Ordinal)) Lose(document, "UID");
-        }
+        document.MessageId ??= uid;
         task.Start = ParseDate(GetProperty(properties, "DTSTART"), diagnostics, location, out _, zones);
         task.Due = ParseDate(GetProperty(properties, "DUE"), diagnostics, location, out _, zones);
         task.CompletedAt = ParseDate(GetProperty(properties, "COMPLETED"), diagnostics, location, out _, zones);
@@ -326,16 +316,15 @@ internal static partial class IcsCalendarCodec {
         task.Owner = UnescapeOrNull(GetValue(properties, "X-OFFICEIMO-TASK-OWNER")) ?? organizer?.Address;
         if (organizer != null) {
             if (document.From == null) document.From = organizer;
-            else if (!IsSameMailbox(document.From, organizer)) Lose(document, "ORGANIZER");
-            else if (string.IsNullOrWhiteSpace(document.From.DisplayName)) document.From.DisplayName = organizer.DisplayName;
-            else if (!string.IsNullOrWhiteSpace(organizer.DisplayName) &&
-                !string.Equals(document.From.DisplayName, organizer.DisplayName, StringComparison.Ordinal)) Lose(document, "ORGANIZER;CN");
+            else if (IsSameMailbox(document.From, organizer)) TryShareName(document.From, organizer);
         }
         task.IsRecurring = GetProperty(properties, "RRULE") != null;
-        TimeSpan? standardDuration = IcsDurationCodec.Parse(GetValue(properties, "DURATION"));
+        string? durationText = GetValue(properties, "DURATION");
+        TimeSpan? standardDuration = IcsDurationCodec.Parse(durationText);
         task.EstimatedEffort = IcsDurationCodec.Parse(GetValue(properties, "X-OFFICEIMO-ESTIMATED-EFFORT"));
         task.ActualEffort = IcsDurationCodec.Parse(GetValue(properties, "X-OFFICEIMO-ACTUAL-EFFORT"));
         bool incompleteEffort = false;
+        // The efforts are whole minutes in Outlook, which this reports.
         if (task.EstimatedEffort.HasValue) IcsDurationCodec.ToWholeMinutes(task.EstimatedEffort.Value,
             diagnostics, location, ref incompleteEffort);
         if (task.ActualEffort.HasValue) IcsDurationCodec.ToWholeMinutes(task.ActualEffort.Value,
@@ -343,19 +332,17 @@ internal static partial class IcsCalendarCodec {
         if (!task.Due.HasValue && standardDuration.HasValue) {
             if (task.Start.HasValue) {
                 try {
-                    task.Due = task.Start.Value.Add(standardDuration.Value);
+                    task.Due = AddDuration(task.Start.Value, durationText!, standardDuration.Value,
+                        zones.FindClock(item.Component.GetTemporalValue("DTSTART")?.TimeZoneId));
                 } catch (ArgumentOutOfRangeException) {
                     IcsDurationCodec.ReportOutOfRange(diagnostics, location);
-                    incompleteEffort = true;
                 }
             } else {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TASK_DURATION_START_REQUIRED",
                     "A VTODO duration cannot be projected to a due date without DTSTART.",
                     OfficeDiagnosticSeverity.Warning, location));
-                incompleteEffort = true;
             }
         }
-        if (incompleteEffort) Lose(document, "DURATION");
         task.SendUpdates = ParseBoolean(GetValue(properties, "X-OFFICEIMO-SEND-UPDATES"));
         task.SendStatusOnComplete = ParseBoolean(GetValue(properties, "X-OFFICEIMO-SEND-STATUS-ON-COMPLETE"));
         task.Ownership = ParseInt(GetValue(properties, "X-OFFICEIMO-OWNERSHIP"));
@@ -379,19 +366,9 @@ internal static partial class IcsCalendarCodec {
         foreach (IcsProperty property in properties.Where(property => property.Name == "X-OFFICEIMO-COMPANY")) {
             task.Companies.Add(Unescape(property.Value));
         }
-        ReportTaskDateLosses(properties, task, document);
-        AddAttendeeRecipients(properties, document, GetValue(ToProperties(item.Root), "METHOD")?.Trim().ToUpperInvariant() ?? string.Empty);
-        ApplyReminder(item, task.Reminder, task.Start, task.Due, document, diagnostics, location);
-    }
-
-    /// <summary>Outlook keeps the dates of a task as midnight UTC, so a time at midnight looks like a date.</summary>
-    private static void ReportTaskDateLosses(IReadOnlyList<IcsProperty> properties, OutlookTask task, EmailDocument document) {
-        bool isDate = HasOnlyDates(task) && !properties.Any(property => property.Name == "RRULE");
-        foreach (IcsProperty property in properties.Where(property => property.Name is "DTSTART" or "DUE")) {
-            if (IsDateOnly(property) == isDate) continue;
-            if (isDate) document.CalendarAdjustments |= CalendarAdjustments.TaskTime;
-            else Lose(document, property.Name + ";VALUE=DATE");
-        }
+        if (!task.Ownership.HasValue && method != "REQUEST" && HasCalendarRecipients(document) && GetProperty(properties, "ATTENDEE") == null) task.Ownership = 0;
+        AddAttendeeRecipients(properties, document, method);
+        ApplyReminder(item, task.Reminder, task.Start, task.Due, zones, diagnostics, location);
     }
 
     private static bool HasOnlyDates(OutlookTask task) => IsMidnight(task.Start) && IsMidnight(task.Due);
@@ -402,20 +379,12 @@ internal static partial class IcsCalendarCodec {
         ApplySummary(UnescapeOrNull(GetValue(properties, "SUMMARY")), document);
         string? description = UnescapeOrNull(GetValue(properties, "DESCRIPTION"));
         document.MimeSemanticSourceHasTextBody |= description != null;
-        string? text = document.Body.Text;
-        if (description != null) {
-            if (document.Body.Text == null) document.Body.Text = description;
-            else if (!ContainsText(document.Body.Text, description)) Lose(document, "DESCRIPTION");
-        }
-        if (!string.IsNullOrWhiteSpace(text) && (description == null || ContainsText(text!, description) &&
-            CollapseWhitespace(text!) != CollapseWhitespace(description))) document.CalendarAdjustments |= CalendarAdjustments.Description;
+        document.Body.Text ??= description;
         int? calendarSensitivity = ParseCalendarSensitivity(GetValue(properties, "CLASS"));
         if (calendarSensitivity.HasValue) document.MessageMetadata.Sensitivity = calendarSensitivity;
         EmailMessageImportance? importance = ParseImportance(properties);
-        if (importance.HasValue) {
-            if (document.MessageMetadata.Importance is null or EmailMessageImportance.Normal) document.MessageMetadata.Importance = importance;
-            else if (importance != EmailMessageImportance.Normal && importance != document.MessageMetadata.Importance) Lose(document, "PRIORITY");
-        }
+        if (importance.HasValue && document.MessageMetadata.Importance is null or EmailMessageImportance.Normal)
+            document.MessageMetadata.Importance = importance;
         if (document.Date == null || !IsMeetingMessage(document)) {
             // A meeting message is as old as its mail. Any other item is as old as its calendar entry says.
             document.MessageMetadata.CreatedDate ??= ReadTimestamp("CREATED");
@@ -444,7 +413,6 @@ internal static partial class IcsCalendarCodec {
     /// without the prefix as well, so nothing is lost while the subject has that form.
     /// </summary>
     private static void ApplySummary(string? summary, EmailDocument document) {
-        if (summary == null && !string.IsNullOrWhiteSpace(document.Subject)) document.CalendarAdjustments |= CalendarAdjustments.Summary;
         if (summary == null || string.Equals(document.Subject, summary, StringComparison.Ordinal)) return;
         if (string.IsNullOrWhiteSpace(document.Subject)) {
             document.Subject = summary;
@@ -454,7 +422,6 @@ internal static partial class IcsCalendarCodec {
         document.MessageMetadata.NormalizedSubject = summary;
         if (string.Equals(GetSummary(document), summary, StringComparison.Ordinal)) return;
         document.MessageMetadata.NormalizedSubject = previous;
-        Lose(document, "SUMMARY");
     }
 
     /// <summary>Gets the subject of the meeting from the subject of a message about it.</summary>

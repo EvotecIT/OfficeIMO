@@ -512,7 +512,7 @@ public sealed class EmailCalendarConversionTests {
     }
 
     [Fact]
-    public void MarksEndRelativeAlarmsIncompleteForStoreConversion() {
+    public void ResolvesAlarmsBeforeTheEndForStoreConversion() {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Content-Type: text/calendar; charset=utf-8\r\n\r\nBEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
             "BEGIN:VEVENT\r\nUID:end-alarm@example.com\r\nDTSTART:20260801T100000Z\r\n" +
@@ -523,9 +523,9 @@ public sealed class EmailCalendarConversionTests {
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.OutlookMsg);
 
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
+        // A quarter before the end is 45 minutes after the start.
+        Assert.True(report.CanWrite);
+        Assert.Equal(-45, document.Appointment!.ReminderDeltaMinutes);
     }
 
     [Theory]

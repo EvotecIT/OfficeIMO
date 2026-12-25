@@ -148,6 +148,9 @@ public sealed partial class EmailDocument {
 
     internal CalendarAdjustments CalendarAdjustments { get; set; }
 
+    /// <summary>The calendar the item was read from, until it is known what the item keeps of it.</summary>
+    internal IcsCalendarCodec.CalendarSource? CalendarSource { get; set; }
+
     private CalendarItemIdentity? _calendarIdentity;
     internal CalendarItemIdentity CalendarIdentity => LazyInitializer.EnsureInitialized(ref _calendarIdentity, static () => new CalendarItemIdentity())!;
 

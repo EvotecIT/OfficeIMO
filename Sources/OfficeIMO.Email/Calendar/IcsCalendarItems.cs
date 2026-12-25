@@ -41,7 +41,7 @@ internal static class IcsCalendarItems {
             if (!string.Equals(property.Name, "PRODID", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(property.Name, "VERSION", StringComparison.OrdinalIgnoreCase)) calendar.Properties.Add(property);
         }
-        foreach (string id in series.SelectMany(static component => component.Properties)
+        foreach (string id in series.SelectMany(GetComponents).SelectMany(static component => component.Properties)
                      .SelectMany(static property => property.GetParameter("TZID")?.Values ?? Array.Empty<string>())
                      .Distinct(StringComparer.OrdinalIgnoreCase)) {
             if (zones.TryGetValue(id, out ContentLineComponent? zone)) calendar.Components.Add(zone);
@@ -51,6 +51,9 @@ internal static class IcsCalendarItems {
         // The calendar is in memory already, so its size was accepted when it was read or built.
         return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
     }
+
+    private static IEnumerable<ContentLineComponent> GetComponents(ContentLineComponent component) =>
+        new[] { component }.Concat(component.Components.SelectMany(GetComponents));
 
     internal static bool IsItem(ContentLineComponent component) =>
         string.Equals(component.Name, "VEVENT", StringComparison.OrdinalIgnoreCase) ||

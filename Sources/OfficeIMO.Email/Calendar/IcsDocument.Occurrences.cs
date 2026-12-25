@@ -15,7 +15,12 @@ public sealed partial class IcsDocument {
     /// <param name="options">Limits and interpretation settings, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the expansion.</param>
     public IcsOccurrenceExpansionResult ExpandOccurrences(DateTimeOffset windowStart, DateTimeOffset windowEnd,
-        IcsOccurrenceExpansionOptions? options = null, CancellationToken cancellationToken = default) {
+        IcsOccurrenceExpansionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ExpandWithZones(windowStart, windowEnd, options, null, cancellationToken);
+
+    /// <summary>Uses the time zones that were already read from this calendar, because reading one takes most of the time.</summary>
+    internal IcsOccurrenceExpansionResult ExpandWithZones(DateTimeOffset windowStart, DateTimeOffset windowEnd,
+        IcsOccurrenceExpansionOptions? options, IcsCalendarZones? zones, CancellationToken cancellationToken) {
         options ??= new IcsOccurrenceExpansionOptions();
         if (windowEnd <= windowStart)
             throw new ArgumentException("The window must end after it starts.", nameof(windowEnd));
@@ -24,7 +29,7 @@ public sealed partial class IcsDocument {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxOccurrences, nameof(options.MaxOccurrences));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxCandidates, nameof(options.MaxCandidates));
         cancellationToken.ThrowIfCancellationRequested();
-        return new OccurrenceExpander(windowStart.UtcTicks, windowEnd.UtcTicks, options, cancellationToken)
+        return new OccurrenceExpander(windowStart.UtcTicks, windowEnd.UtcTicks, options, zones, cancellationToken)
             .Expand(_calendars);
     }
 
@@ -96,6 +101,18 @@ public sealed partial class IcsDocument {
         return value != null && TryParseRecurrenceUntil(value, out until);
     }
 
+    /// <summary>Tells which of two versions of one component is the later one.</summary>
+    internal static int CompareRevision(ContentLineComponent left, ContentLineComponent right) {
+        int comparison = ReadSequence(left).CompareTo(ReadSequence(right));
+        return comparison != 0 ? comparison : ReadStamp(left).CompareTo(ReadStamp(right));
+
+        static int ReadSequence(ContentLineComponent component) => int.TryParse(
+            component.GetFirstProperty("SEQUENCE")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture,
+            out int value) ? value : 0;
+        static DateTime ReadStamp(ContentLineComponent component) =>
+            component.GetTemporalValue("DTSTAMP")?.Value ?? DateTime.MinValue;
+    }
+
     private sealed class OccurrenceExpander {
         // More than the largest difference between two UTC offsets, so a local bound never cuts off a UTC one.
         private const long Slack = 2 * TimeSpan.TicksPerDay;
@@ -105,12 +122,14 @@ public sealed partial class IcsDocument {
         private readonly IcsOccurrenceExpansionOptions _options;
         private readonly IcsExpansionBudget _budget;
         private readonly IcsClock _floatingClock;
+        private readonly IcsCalendarZones? _zones;
         private readonly OccurrenceCollector _collector;
         private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
         private readonly HashSet<(string Code, string Location)> _reported = new HashSet<(string, string)>();
 
         internal OccurrenceExpander(long windowStart, long windowEnd, IcsOccurrenceExpansionOptions options,
-            CancellationToken cancellationToken) {
+            IcsCalendarZones? zones, CancellationToken cancellationToken) {
+            _zones = zones;
             _windowStart = windowStart;
             _windowEnd = windowEnd;
             _options = options;
@@ -178,17 +197,6 @@ public sealed partial class IcsDocument {
                 }
             }
             return result;
-        }
-
-        private static int CompareRevision(ContentLineComponent left, ContentLineComponent right) {
-            int comparison = ReadSequence(left).CompareTo(ReadSequence(right));
-            return comparison != 0 ? comparison : ReadStamp(left).CompareTo(ReadStamp(right));
-
-            static int ReadSequence(ContentLineComponent component) => int.TryParse(
-                component.GetFirstProperty("SEQUENCE")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture,
-                out int value) ? value : 0;
-            static DateTime ReadStamp(ContentLineComponent component) =>
-                component.GetTemporalValue("DTSTAMP")?.Value ?? DateTime.MinValue;
         }
 
         private void ExpandSeries(Series series) {
@@ -636,6 +644,7 @@ public sealed partial class IcsDocument {
             private static readonly IcsClock UtcClock = IcsClock.FromSystem(TimeZoneInfo.Utc);
 
             private IcsClock? Find(string id) {
+                if (_expander._zones != null) return _expander._zones.FindClock(id);
                 _components ??= ReadComponents();
                 if (_components.TryGetValue(id, out int index)) {
                     string location = _location + "/VTIMEZONE[" + index.ToString(CultureInfo.InvariantCulture) + "]";

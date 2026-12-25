@@ -37,6 +37,7 @@ public static class EmailPortableContentImport {
                     OfficeDiagnosticSeverity.Warning, "calendar", OfficeConversionLossKind.Omission));
                 continue;
             }
+            IcsCalendarCodec.CompleteProjection(document);
             IcsCalendarItems.AddSource(document, text, "text/calendar");
             document.MimeSemanticSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
             string location = "items/" + documents.Count.ToString(CultureInfo.InvariantCulture) + "/";

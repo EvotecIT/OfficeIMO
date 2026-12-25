@@ -89,7 +89,9 @@ internal static partial class IcsCalendarCodec {
             TimeSpan first = GetYearBoundaryOffset(rule, ruleYear);
             TimeSpan previous = index == 0 ? first : GetYearBoundaryOffset(rules[index - 1], ruleYear);
             if (!rule.HasDaylightSaving || previous != first) {
-                WriteObservance(output, "STANDARD", new DateTime(ruleYear, 1, 1), previous, first, null, nextYear, rule);
+                // Outlook uses the new rule from midnight on. A clock that jumps forward gets there an hour before.
+                DateTime change = new DateTime(ruleYear, 1, 1);
+                WriteObservance(output, "STANDARD", first > previous ? change - (first - previous) : change, previous, first, null, nextYear, rule);
             }
             if (!rule.HasDaylightSaving) continue;
             DateTime? daylight = rule.DaylightTransition.GetDateTime(ruleYear);

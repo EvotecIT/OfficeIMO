@@ -136,6 +136,11 @@ internal static class EmailConversionAnalyzer {
                 "Outlook ends every occurrence of a series at the same clock time. An occurrence during which the clocks change is therefore longer or shorter than in the calendar.",
                 OfficeDiagnosticSeverity.Warning, "appointment/recurrence", OfficeConversionLossKind.Approximation);
         }
+        if ((document.CalendarAdjustments & CalendarAdjustments.ReminderTime) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE",
+                "Outlook has one number of minutes for the reminders of a series. When the clocks change between a reminder and its occurrence, it comes at another time than in the calendar.",
+                OfficeDiagnosticSeverity.Warning, "appointment/reminder", OfficeConversionLossKind.Approximation);
+        }
         if (IcsCalendarCodec.HasSeparateOrganizer(document)) {
             yield return new EmailDiagnostic("EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER",
                 string.Concat("The message is from ", document.From, ", but its calendar entry names ", document.Appointment!.Organizer,

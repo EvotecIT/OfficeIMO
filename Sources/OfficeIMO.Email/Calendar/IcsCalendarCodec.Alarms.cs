@@ -7,39 +7,27 @@ internal static partial class IcsCalendarCodec {
 
     /// <summary>Outlook has one reminder. A calendar can have any number of alarms, also ones that send mail or do nothing.</summary>
     private static void ApplyReminder(CalendarItem item, OutlookReminder reminder, DateTimeOffset? start, DateTimeOffset? end,
-        EmailDocument document, IList<EmailDiagnostic> diagnostics, string location) {
+        IcsCalendarZones zones, IList<EmailDiagnostic> diagnostics, string location) {
         IcsAlarm alarm = IcsAlarm.Find(item.Component);
         reminder.IsSet = alarm.IsSet ?? ParseBoolean(GetValue(item.Properties, "X-OFFICEIMO-REMINDER-SET"));
         reminder.Time = ParseDate(GetProperty(item.Properties, "X-OFFICEIMO-REMINDER-TIME"), diagnostics, location, out _);
         reminder.SignalTime = ParseDate(GetProperty(item.Properties, "X-OFFICEIMO-REMINDER-SIGNAL-TIME"), diagnostics, location, out _);
         if (alarm.IsSet != true) return;
 
-        ReportAlarmLosses(alarm, item.Properties, document, string.Empty);
+        // Outlook plays the sound of its settings unless the item says that it has its own setting.
+        if (alarm.Action == "AUDIO") reminder.Override = reminder.PlaySound = true;
         if (alarm.IsAbsolute) {
             reminder.SignalTime ??= ParseDate(alarm.Trigger, diagnostics, location, out _);
             return;
         }
-        TimeSpan? before = alarm.GetTimeBefore(end - start ?? TimeSpan.Zero);
-        if (alarm.IsRelatedToEnd) Lose(document, "TRIGGER;RELATED=END");
-        if (!before.HasValue) {
-            Lose(document, "TRIGGER");
-            return;
-        }
+        // Outlook counts the minutes, so a day before is 23 or 25 hours when the clocks change in it. A series has one number for
+        // all occurrences, of which most have days of 24 hours.
+        IcsClock? clock = item.Component.GetFirstProperty("RRULE") == null
+            ? zones.FindClock(item.Component.GetTemporalValue("DTSTART")?.TimeZoneId ?? item.Component.GetTemporalValue("DUE")?.TimeZoneId) : null;
+        long first = (start ?? end ?? DeterministicEpoch).UtcTicks;
+        if (!(alarm.GetTime(first, (end ?? start ?? DeterministicEpoch).UtcTicks, clock ?? IcsCalendarZones.UtcClock) is long time)) return;
         bool incomplete = false;
-        reminder.DeltaMinutes = IcsDurationCodec.ToWholeMinutes(before.Value, diagnostics, location, ref incomplete);
-        if (incomplete) Lose(document, "TRIGGER");
-    }
-
-    private static void ReportAlarmLosses(IcsAlarm alarm, IReadOnlyList<IcsProperty> properties, EmailDocument document, string suffix) {
-        if (alarm.IsSet != true) return;
-        if (alarm.HasOthers) Lose(document, "another VALARM" + suffix);
-        if (alarm.Action is not ("DISPLAY" or "AUDIO")) Lose(document, "VALARM;ACTION=" + alarm.Action + suffix);
-        foreach (IcsProperty property in alarm.Properties) {
-            string name = property.Name;
-            bool isText = name == "DESCRIPTION" && !IsUsualAlarmText(property.Value, properties);
-            if (isText || name is not ("ACTION" or "TRIGGER" or "DESCRIPTION" or "UID" or "ACKNOWLEDGED") &&
-                !name.StartsWith("X-", StringComparison.Ordinal)) Lose(document, "VALARM/" + name + suffix);
-        }
+        reminder.DeltaMinutes = IcsDurationCodec.ToWholeMinutes(TimeSpan.FromTicks(first - time), diagnostics, location, ref incomplete);
     }
 
     private static bool IsUsualAlarmText(string value, IReadOnlyList<IcsProperty> properties) {
@@ -77,23 +65,39 @@ internal static partial class IcsCalendarCodec {
                 usable.FirstOrDefault(alarm => ReadAction(alarm) == "AUDIO") ?? usable[0], usable.Length > 1);
         }
 
-        internal TimeSpan? GetTimeBefore(TimeSpan duration) {
-            if (IsAbsolute || !(IcsDurationCodec.Parse(Trigger?.Value) is TimeSpan trigger)) return null;
-            try {
-                return IsRelatedToEnd ? trigger.Negate() - duration : trigger.Negate();
-            } catch (OverflowException) {
-                return null;
+        /// <summary>
+        /// Gets when the alarm of an occurrence goes off, or null without a usable trigger. Days and weeks follow the clock, and
+        /// hours are exact.
+        /// </summary>
+        internal long? GetTime(long startUtcTicks, long endUtcTicks, IcsClock clock) {
+            if (Trigger == null) return null;
+            if (IsAbsolute) {
+                return IcsTemporalValue.TryParseValue(Trigger.Value, "DATE-TIME", null, out IcsTemporalValue value) &&
+                    value.Kind == IcsTemporalValueKind.UtcDateTime ? value.Value.Ticks : (long?)null;
             }
+            string text = Trigger.Value.Trim();
+            bool isBefore = text.StartsWith("-", StringComparison.Ordinal);
+            if (!IcsSpan.TryRead(isBefore ? text.Substring(1) : text, out IcsSpan span)) {
+                if (!(IcsDurationCodec.Parse(text) is TimeSpan exact) || exact == TimeSpan.MinValue) return null;
+                span = new IcsSpan(0, exact.Duration().Ticks);
+            }
+            long time = IsRelatedToEnd ? endUtcTicks : startUtcTicks;
+            int sign = isBefore ? -1 : 1;
+            if (Math.Max(span.Days, span.ExactTicks / TimeSpan.TicksPerDay) > 3652059) return null;
+            if (span.Days != 0) {
+                long local = clock.ToLocal(time).Ticks + sign * span.Days * TimeSpan.TicksPerDay;
+                if (local != IcsClock.Clamp(local)) return null;
+                time = clock.Resolve(new DateTime(local)).UtcTicks;
+            }
+            return time + sign * span.ExactTicks;
         }
 
         /// <summary>Gets the minutes between the alarm and the start of one occurrence, or null when Outlook cannot store them.</summary>
-        internal int? GetWholeMinutesBefore(long startUtcTicks, long endUtcTicks) {
-            TimeSpan? before = !IsAbsolute ? GetTimeBefore(TimeSpan.FromTicks(endUtcTicks - startUtcTicks))
-                : IcsTemporalValue.TryParseValue(Trigger!.Value, "DATE-TIME", null, out IcsTemporalValue value) &&
-                    value.Kind == IcsTemporalValueKind.UtcDateTime ? TimeSpan.FromTicks(startUtcTicks - value.Value.Ticks)
-                : (TimeSpan?)null;
-            return before.HasValue && before.Value.Ticks % TimeSpan.TicksPerMinute == 0 && Math.Abs(before.Value.TotalMinutes) < int.MaxValue
-                ? (int)before.Value.TotalMinutes : (int?)null;
+        internal int? GetWholeMinutesBefore(long startUtcTicks, long endUtcTicks, IcsClock clock) {
+            if (!(GetTime(startUtcTicks, endUtcTicks, clock) is long time)) return null;
+            long before = startUtcTicks - time;
+            return before % TimeSpan.TicksPerMinute == 0 && Math.Abs(before / TimeSpan.TicksPerMinute) < int.MaxValue
+                ? (int)(before / TimeSpan.TicksPerMinute) : (int?)null;
         }
 
         private static string ReadAction(IReadOnlyList<IcsProperty> alarm) =>
@@ -107,19 +111,28 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static void WriteAlarm(EmailContentLineOutput output, bool? isSet, int? deltaMinutes,
-        DateTimeOffset? absoluteTime, string? subject) {
+        DateTimeOffset? absoluteTime, string? subject, bool hasSound) {
         if (isSet != true) {
             AppendBoolean(output, "X-OFFICEIMO-REMINDER-SET", isSet);
             return;
         }
         AppendLine(output, "BEGIN:VALARM");
-        AppendLine(output, "ACTION:DISPLAY");
-        AppendText(output, "DESCRIPTION", string.IsNullOrWhiteSpace(subject) ? "Reminder" : subject);
+        AppendLine(output, hasSound ? "ACTION:AUDIO" : "ACTION:DISPLAY");
+        if (!hasSound) AppendText(output, "DESCRIPTION", string.IsNullOrWhiteSpace(subject) ? "Reminder" : subject);
         if (deltaMinutes.HasValue) AppendLine(output, string.Concat("TRIGGER:",
-            IcsDurationCodec.Format(TimeSpan.FromMinutes(-(double)deltaMinutes.Value))));
+            FormatExact(-(long)deltaMinutes.Value)));
         else if (absoluteTime.HasValue) AppendLine(output,
             string.Concat("TRIGGER;VALUE=DATE-TIME:", FormatUtc(absoluteTime.Value)));
         else AppendLine(output, "TRIGGER:PT0S");
         AppendLine(output, "END:VALARM");
     }
+    /// <summary>Writes minutes as hours and minutes, because a day in a duration follows the clock and can have 23 or 25 hours.</summary>
+    private static string FormatExact(long minutes) {
+        long length = Math.Abs(minutes);
+        string text = (minutes < 0 ? "-PT" : "PT") + (length >= 60 ? (length / 60).ToString(CultureInfo.InvariantCulture) + "H" : string.Empty);
+        return length % 60 != 0 ? text + (length % 60).ToString(CultureInfo.InvariantCulture) + "M" : length == 0 ? "PT0S" : text;
+    }
+
+    /// <summary>The sound of a reminder only counts when the item overrides the setting of its owner.</summary>
+    private static bool HasSound(OutlookReminder reminder) => reminder.PlaySound == true && reminder.Override == true;
 }

@@ -285,10 +285,12 @@ internal static partial class MimeWriter {
     }
 
     internal static string? CreateTransportHeaders(EmailDocument document, EmailSaveOptions options) {
-        if (document.Headers.Count == 0) return null;
+        bool namesOnlyAuthor = document.Headers.Count == 0;
+        if (namesOnlyAuthor && !IcsCalendarCodec.HidesAuthor(document)) return null;
         using (var output = new MemoryStream()) {
             WriteTransportAddressHeader(output, document, "From", document.From, null);
             WriteTransportAddressHeader(output, document, "Sender", document.Sender, null);
+            if (namesOnlyAuthor) return Encoding.UTF8.GetString(output.ToArray()).TrimEnd('\r', '\n');
             WriteTransportAddressHeader(output, document, "To", null, EmailRecipientKind.To);
             WriteTransportAddressHeader(output, document, "Cc", null, EmailRecipientKind.Cc);
             if (options.IncludeBccHeader || HasHeader(document, "Bcc")) {

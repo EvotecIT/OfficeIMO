@@ -247,7 +247,10 @@ internal sealed partial class ZimbraStoreSessionBackend {
 
     private bool Project(string calendar, EmailDocument document, string itemId) {
         var diagnostics = new List<EmailDiagnostic>();
-        bool projected = IcsCalendarCodec.TryProject(calendar, document, diagnostics, "calendar", limits: ContentLineLoadOptions.ForSize(_options.MaxMessageBytes));
+        bool projected = IcsCalendarCodec.TryProject(calendar, document, diagnostics, "calendar",
+            // The file was accepted already, and its lines are folded again here, which can make it longer.
+            limits: ContentLineLoadOptions.ForOwnOutput(Encoding.UTF8.GetByteCount(calendar)));
+        IcsCalendarCodec.CompleteProjection(document);
         AddDiagnostics(diagnostics, itemId);
         return projected;
     }

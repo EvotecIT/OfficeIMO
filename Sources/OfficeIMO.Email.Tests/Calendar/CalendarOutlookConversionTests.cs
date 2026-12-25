@@ -496,6 +496,17 @@ public sealed class CalendarOutlookConversionTests {
         "X-MICROSOFT-CDO-APPT-SEQUENCE:0\nX-MICROSOFT-CDO-OWNERAPPTID:1234\nX-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE\n" +
         "X-MICROSOFT-CDO-INTENDEDSTATUS:BUSY\nX-MICROSOFT-CDO-ALLDAYEVENT:FALSE\nX-MICROSOFT-CDO-IMPORTANCE:2\n" +
         "X-MICROSOFT-CDO-INSTTYPE:0\nX-MICROSOFT-DISALLOW-COUNTER:FALSE\n")]
+    [InlineData("Microsoft Exchange Server 2010", "DESCRIPTION;LANGUAGE=en-US:You are invited.\\n\\n\nCLASS:PUBLIC\nPRIORITY:5\nTRANSP:OPAQUE\nSTATUS:CONFIRMED\nSEQUENCE:0\n" +
+        "LOCATION;LANGUAGE=en-US:Microsoft Teams Meeting\nORGANIZER;CN=Ann:mailto:ann@example.com\nATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE;CN=Ann:mailto:ann@example.com\n" +
+        "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=Bob:mailto:bob@example.com\nX-MICROSOFT-SKYPETEAMSMEETINGURL:\n" +
+        "X-MICROSOFT-SKYPETEAMSPROPERTIES:{}\nX-MICROSOFT-ONLINEMEETINGCONFLINK:conf:sip:ann@example.com\nX-MICROSOFT-ONLINEMEETINGINFORMATION:{}\n" +
+        "X-MICROSOFT-DONOTFORWARDMEETING:FALSE\nX-MICROSOFT-REQUESTEDATTENDANCEMODE:DEFAULT\nX-MICROSOFT-ISRESPONSEREQUESTED:TRUE\nX-MICROSOFT-LOCATIONS:[]\n" +
+        "BEGIN:VALARM\nDESCRIPTION:REMINDER\nTRIGGER;RELATED=START:-PT15M\nACTION:DISPLAY\nEND:VALARM\n")]
+    [InlineData("-//Apple Inc.//macOS 15.1//EN", "SEQUENCE:0\nTRANSP:OPAQUE\nX-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC\nX-APPLE-CREATOR-IDENTITY:com.apple.calendar\n" +
+        "LOCATION:Main Street 1\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-APPLE-RADIUS=70;X-TITLE=Office:geo:52.2,21.0\nORGANIZER;CN=Ann;EMAIL=ann@example.com:mailto:ann@example.com\n" +
+        "ATTENDEE;CN=Ann;CUTYPE=INDIVIDUAL;EMAIL=ann@example.com;PARTSTAT=ACCEPTED;ROLE=CHAIR:mailto:ann@example.com\n" +
+        "ATTENDEE;CN=Bob;CUTYPE=INDIVIDUAL;EMAIL=bob@example.com;PARTSTAT=NEEDS-ACTION;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:bob@example.com\n" +
+        "BEGIN:VALARM\nX-WR-ALARMUID:0A1B\nUID:0A1B\nTRIGGER:-PT30M\nDESCRIPTION:Event reminder\nACTION:DISPLAY\nEND:VALARM\n")]
     public void InvitationFromAServiceConvertsToMsgAndKeepsWhatItSays(string producer, string details) {
         string calendar = "BEGIN:VCALENDAR\nPRODID:" + producer + "\nVERSION:2.0\nCALSCALE:GREGORIAN\nMETHOD:REQUEST\n" + Warsaw +
             Event("invite@example.com", Tuesday + details) + "END:VCALENDAR\n";
@@ -543,6 +554,99 @@ public sealed class CalendarOutlookConversionTests {
 
         Assert.Equal("IPM.Appointment", read.MessageClass);
         Assert.Equal("bob@example.com", Assert.Single(read.Recipients).Address.Address);
+    }
+
+    [Theory]
+    [InlineData("relay@example.com", "SMTP", "owner@example.com", false)]
+    [InlineData("relay@example.com", "SMTP", "owner@example.com", true)]
+    [InlineData("relay@example.com", "EX", "/o=Example/cn=Recipients/cn=owner", false)]
+    public void AuthorOfAMeetingMadeInCodeStaysNextToItsOrganizer(string author, string addressType, string organizer, bool hasSender) {
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), Organizer = new EmailAddress(organizer, "Owner", addressType)
+        });
+        document.MessageClass = "IPM.Schedule.Meeting.Request";
+        document.From = new EmailAddress(author, "Relay");
+        if (hasSender) document.Sender = new EmailAddress("sec@example.com", "Sec");
+        document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com", "Bob"));
+
+        EmailDocument stored = ThroughMsg(document);
+
+        Assert.Equal(author, stored.From!.Address);
+        Assert.Equal(organizer, stored.Appointment!.Organizer!.Address);
+        Assert.Equal(hasSender ? "sec@example.com" : null, stored.Sender?.Address);
+    }
+
+    [Fact]
+    public void MeetingFromARelayIsWrittenToAPstWithTheDefaultPolicy() {
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), Organizer = new EmailAddress("owner@example.com", "Owner")
+        });
+        document.From = new EmailAddress("relay@example.com", "Relay");
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pst");
+        try {
+            using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
+            writer.AddItem(writer.AddFolder("Calendar"), document);
+            OfficeDiagnostic diagnostic = Assert.Single(writer.Complete().Diagnostics, value => value.Code == "EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER");
+            Assert.Equal(OfficeConversionLossKind.None, diagnostic.LossKind);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(-60, -120)]
+    [InlineData(-120, -60)]
+    public void SeriesKeepsItsInstantsWhenItsZoneMovesAtNewYear(int bias, int nextBias) {
+        var definition = new OutlookTimeZoneDefinition { KeyName = "Moved" };
+        definition.Rules.Add(new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2, BiasMinutes = bias });
+        definition.Rules.Add(new OutlookTimeZoneRule { EffectiveYear = 2027, BiasMinutes = nextBias });
+        var first = new DateTime(2026, 12, 30, 0, 30, 0);
+        var recurrence = new OutlookRecurrence { Frequency = OutlookRecurrenceFrequency.Daily, Start = first, Duration = TimeSpan.FromMinutes(15),
+            RangeKind = OutlookRecurrenceRangeKind.OccurrenceCount, OccurrenceCount = 4 };
+        DateTimeOffset start = definition.ResolveLocal(first);
+        EmailDocument document = Appointment(new OutlookAppointment {
+            Start = start, End = start.AddMinutes(15), Recurrence = recurrence, StartTimeZone = definition, RecurrenceTimeZone = definition
+        });
+
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(document).Document;
+
+        Assert.Equal(Enumerable.Range(0, 4).Select(day => definition.ResolveLocal(first.AddDays(day)).UtcDateTime),
+            exported.ExpandOccurrences(start.AddDays(-1), start.AddDays(9)).Occurrences.Select(value => value.StartInstant.UtcDateTime));
+    }
+
+    [Fact]
+    public void ImportKeepsTheZoneOfANestedComponent() {
+        IcsDocument source = Parse(Tokyo, Event("nested@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" +
+            "BEGIN:X-ROOM\nDTSTART;TZID=Asia/Tokyo:20261201T180000\nEND:X-ROOM\n"));
+
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
+
+        Assert.Single(EmailPortableContentExport.ToCalendar(document).Document.GetComponents("VTIMEZONE"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TextOfTheMessageIsMentionedWhereverItsPartIs(bool calendarFirst) {
+        string calendar = "Content-Type: text/calendar; charset=utf-8\n\n" + Text("", Event("text@example.com", "DTSTART:20261201T090000Z\n"), "PUBLISH");
+        const string text = "Content-Type: text/plain\n\nBring a pen\n";
+        byte[] eml = Encoding.ASCII.GetBytes(("From: Ann <ann@example.com>\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=x\n\n--x\n" +
+            (calendarFirst ? calendar + "--x\n" + text : text + "--x\n" + calendar) + "--x--\n").Replace("\n", "\r\n"));
+
+        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(new EmailDocumentReader().ReadDocument(eml).Document, EmailFileFormat.OutlookMsg);
+
+        Assert.True(report.CanWrite);
+        Assert.Contains(report.Diagnostics, value => value.Code == "EMAIL_CALENDAR_TEXT_FROM_MESSAGE");
+    }
+
+    [Fact]
+    public void HtmlDescriptionOfACalendarBecomesTheBody() {
+        IcsDocument source = Parse("", Event("html@example.com", "DTSTART:20261201T090000Z\nDESCRIPTION:Agenda\nX-ALT-DESC;FMTTYPE=text/html:<p>Agenda\\, <b>all</b> of it</p>\n"));
+
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
+
+        Assert.Equal("Agenda", stored.Body.Text);
+        Assert.Equal("<p>Agenda, <b>all</b> of it</p>", stored.Body.Html);
     }
 
     [Fact]

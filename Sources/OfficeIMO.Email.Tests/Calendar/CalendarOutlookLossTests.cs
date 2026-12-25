@@ -72,7 +72,7 @@ public sealed class CalendarOutlookLossTests {
     // Recipients and attendees.
     [InlineData("REQUEST", Owner + ToAlice, Organizer, "lost a recipient who is not an ATTENDEE")]
     [InlineData("REQUEST", Owner + ToAlice + "Cc: Bob <bob@example.com>\n", Organizer + Alice, "lost a recipient who is not an ATTENDEE")]
-    [InlineData("REQUEST", Owner + "Bcc: Alice <alice@example.com>\n", Organizer + Alice, "lost an ATTENDEE who is a Bcc recipient")]
+    [InlineData("REQUEST", Owner + "Bcc: Alice <alice@example.com>\n", Organizer + Alice, "lost ATTENDEE")]
     [InlineData(null, Owner + "To: Bob <bob@example.com>\n", Organizer + Alice, "lost a recipient who is not an ATTENDEE")]
     [InlineData(null, Owner + ToAlice, "", "!ATTENDEE")]
     // Attendee parameters.
@@ -96,8 +96,8 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("REPLY", "From: Alice <alice@example.com>\nTo: Bob <bob@example.com>, Owner <owner@example.com>\n", Organizer + Answer,
         "=ORGANIZER;CN=Owner:mailto:owner@example.com")]
     [InlineData("REPLY", "From: Bob <bob@example.com>\nSender: Alice <alice@example.com>\nTo: Owner <owner@example.com>\n", Organizer + Answer, "lost ATTENDEE")]
-    [InlineData("REPLY", Reply, Organizer + Answer + "ATTENDEE;PARTSTAT=DECLINED:mailto:bob@example.com\n", "lost another ATTENDEE")]
-    [InlineData("REPLY", Reply, Organizer + "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:alice@example.com\n", "lost a response without an answer in PARTSTAT")]
+    [InlineData("REPLY", Reply, Organizer + Answer + "ATTENDEE;PARTSTAT=DECLINED:mailto:bob@example.com\n", "lost ATTENDEE")]
+    [InlineData("REPLY", Reply, Organizer + "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:alice@example.com\n", "lost ATTENDEE;PARTSTAT=NEEDS-ACTION")]
     [InlineData("REPLY", Reply, Organizer, "lost a response without ATTENDEE")]
     [InlineData("REPLY", Reply, "ORGANIZER;SENT-BY=\"mailto:sec@example.com\":mailto:owner@example.com\n" + Answer, "lost ORGANIZER;SENT-BY")]
     // Texts and identifiers.
@@ -106,6 +106,7 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("REQUEST", Owner + ToAlice + "Subject: Budget\n", "SUMMARY:Planning\n" + Organizer + Alice, "lost SUMMARY")]
     [InlineData("PUBLISH", Owner, "BODY:Agenda\n", "=DESCRIPTION:Agenda" + FromMessage)]
     [InlineData("PUBLISH", Owner, "BODY:Agenda and more\nDESCRIPTION:Agenda\n", "=DESCRIPTION:Agenda~and~more" + FromMessage)]
+    [InlineData("PUBLISH", Owner, "BODY:Agenda and more\nDESCRIPTION:<b>Agenda</b><br>and more\n", "=DESCRIPTION:Agenda~and~more" + FromMessage)]
     [InlineData("PUBLISH", Owner, "BODY:Hello\nDESCRIPTION:Agenda\n", "lost DESCRIPTION")]
     // State.
     [InlineData("REQUEST", Owner + ToAlice, Organizer + Alice + "STATUS:TENTATIVE\n", "=STATUS:TENTATIVE")]
@@ -136,13 +137,44 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("PUBLISH", Owner, ThenChange + Alarm + Alarm, "lost another VALARM of a changed occurrence")]
     [InlineData("PUBLISH", Owner, ThenChange + "BEGIN:VALARM\nACTION:EMAIL\nTRIGGER:-PT5M\nEND:VALARM\n", "lost VALARM;ACTION=EMAIL of a changed occurrence")]
     [InlineData("PUBLISH", Owner, Organizer + Alice + ThenChange + Organizer + Alice, "=ATTENDEE;CN=Alice;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:alice@example.com")]
-    [InlineData("PUBLISH", Owner, Organizer + Alice + ThenChange + Organizer + "ATTENDEE;CN=Alice;RSVP=TRUE;PARTSTAT=DECLINED:mailto:alice@example.com\n", "lost ATTENDEE of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, Organizer + Alice + ThenChange + Organizer + "ATTENDEE;CN=Alice;RSVP=TRUE;PARTSTAT=DECLINED:mailto:alice@example.com\n", "lost ATTENDEE;PARTSTAT=DECLINED of a changed occurrence")]
     [InlineData("PUBLISH", Owner, Organizer + Alice + "ATTENDEE:mailto:bob@example.com\n" + ThenChange + Organizer + Alice, "lost ATTENDEE of a changed occurrence")]
     [InlineData("PUBLISH", Owner, "SUMMARY:Planning\n" + ThenChange + "SUMMARY:\n", "=SUMMARY:Planning =SUMMARY:")]
     [InlineData("PUBLISH", Owner, "STATUS:TENTATIVE\n" + ThenChange + "STATUS:CONFIRMED\n", "=X-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE =X-MICROSOFT-CDO-BUSYSTATUS:BUSY")]
     [InlineData("PUBLISH", Owner, ThenChange + "STATUS:TENTATIVE\nTRANSP:TRANSPARENT\n", "lost STATUS of a changed occurrence")]
     [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nRECURRENCE-ID;TZID=Zone:20261025T090000\nDTSTART:20261025T013000Z\nDTEND:20261025T030000Z\n",
         "lost a changed occurrence in an hour the clock repeats", Zone, "DTSTART;TZID=Zone:20261024T090000\nDTEND;TZID=Zone:20261024T100000\n")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nRECURRENCE-ID:20260802T100000Z\nDTSTART:20260802T120000Z\n", "")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=9;INTERVAL=3\nEND:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nRECURRENCE-ID;VALUE=DATE:20260804\nDTSTART;VALUE=DATE:20260805\n", "",
+        "", "DTSTART;VALUE=DATE:20260801\nDTEND;VALUE=DATE:20260803\n")]
+    [InlineData("PUBLISH", Owner, "ORGANIZER;SENT-BY=\"mailto:sec@example.com\":mailto:owner@example.com\n" + Alice + ThenChange +
+        "ORGANIZER;SENT-BY=\"mailto:other@example.com\":mailto:owner@example.com\n" + Alice, "lost ORGANIZER;SENT-BY of a changed occurrence")]
+    [InlineData("PUBLISH", Owner, "EXDATE:20260801T100000Z\n", "lost EXDATE")]
+    [InlineData("PUBLISH", Owner, "RECURRENCE-ID:20260801T100000Z\n", "=RECURRENCE-ID:20260801T100000Z")]
+    [InlineData("PUBLISH", Owner, "RECURRENCE-ID;RANGE=THISANDFUTURE:20260801T100000Z\n", "lost RECURRENCE-ID;RANGE=THISANDFUTURE")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=1\nEXDATE:20260801T100000Z\n", "lost RRULE")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=1\n", "!RRULE")]
+    // Reminders: a day before follows the clock, Outlook counts minutes, and a series has one number of them.
+    [InlineData("PUBLISH", Owner, "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-P1D\nEND:VALARM\n", "=TRIGGER:-PT23H", Zone, "DTSTART;TZID=Zone:20260329T120000\nDTEND;TZID=Zone:20260329T130000\n")]
+    [InlineData("PUBLISH", Owner, "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER;RELATED=END:-PT15M\nEND:VALARM\n", "=TRIGGER:PT45M")]
+    [InlineData("PUBLISH", Owner, "RRULE:FREQ=DAILY;COUNT=4\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-P1D\nEND:VALARM\n",
+        "=TRIGGER:-PT24H ?EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE", Zone, "DTSTART;TZID=Zone:20260327T120000\nDTEND;TZID=Zone:20260327T130000\n")]
+    [InlineData("PUBLISH", Owner, "BEGIN:VALARM\nACTION:AUDIO\nTRIGGER:-PT15M\nEND:VALARM\n", "=ACTION:AUDIO =TRIGGER:-PT15M")]
+    [InlineData("PUBLISH", Owner, ThenChange + "BEGIN:VALARM\nACTION:AUDIO\nTRIGGER:-PT15M\nEND:VALARM\n", "lost VALARM;ACTION=AUDIO of a changed occurrence")]
+    // The text as HTML.
+    [InlineData("PUBLISH", Owner, "DESCRIPTION:Agenda\nX-ALT-DESC;FMTTYPE=text/html:<p>More</p>\n", "=DESCRIPTION:Agenda")]
+    [InlineData("PUBLISH", Owner, "BODY:Agenda\nDESCRIPTION:Agenda\nX-ALT-DESC;FMTTYPE=text/html:<p>Agenda</p>\n", "=DESCRIPTION:Agenda")]
+    [InlineData("PUBLISH", Owner, "BODY:Agenda\nDESCRIPTION:Agenda\nX-ALT-DESC;FMTTYPE=text/html:<p>More</p>\n", "lost X-ALT-DESC")]
+    [InlineData("REPLY", "From: Alice <alice@example.com>\nReply-To: Owner <owner@example.com>\n", Organizer + Answer, "=ORGANIZER;CN=Owner:mailto:owner@example.com")]
+    // A task that is only mailed belongs to nobody else. One that repeats has its times in UTC.
+    [InlineData(null, Owner + ToAlice, "DUE:20260801T100000Z\n", "=DUE:20260801T100000Z !ATTENDEE", "", "")]
+    [InlineData(null, "", "DTSTART:20261006T090000Z\nDUE:20261006T100000Z\nRRULE:FREQ=WEEKLY;COUNT=3\n", "=DTSTART:20261006T090000Z =DUE:20261006T100000Z", "", "")]
+    [InlineData(null, "", "DTSTART;VALUE=DATE:20261006\nRRULE:FREQ=WEEKLY;COUNT=3\n", "=DTSTART;VALUE=DATE:20261006 !DUE", "", "")]
+    [InlineData(null, "", "DTSTART;VALUE=DATE:20260809\nRRULE:FREQ=YEARLY\nEND:VTODO\nBEGIN:VTODO\nUID:event@example.com\nDTSTAMP:20260715T080000Z\nRECURRENCE-ID;VALUE=DATE:20290809\nSTATUS:CANCELLED\n",
+        "lost RECURRENCE-ID", "", "")]
+    [InlineData(null, "", "DTSTART;VALUE=DATE:20261006\nDUE;VALUE=DATE:20261007\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VTODO\nBEGIN:VTODO\nUID:event@example.com\nDTSTAMP:20260715T080000Z\nRECURRENCE-ID;VALUE=DATE:20261013\nDTSTART;VALUE=DATE:20261013\n",
+        "lost DUE of a changed occurrence", "", "")]
+    [InlineData(null, "", "DTSTART;TZID=Zone:20261006T090000\nRRULE:FREQ=WEEKLY;COUNT=9\n", "lost the time zone of a recurring task", Zone, "")]
     // Tasks keep dates.
     [InlineData(null, "", "DUE;VALUE=DATE:20260801\n", "=DUE;VALUE=DATE:20260801", "", "")]
     [InlineData(null, "", "DTSTART;VALUE=DATE:20260730\nDUE;VALUE=DATE:20260801\n", "=DTSTART;VALUE=DATE:20260730 =DUE;VALUE=DATE:20260801", "", "")]

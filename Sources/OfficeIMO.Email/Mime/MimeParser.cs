@@ -35,6 +35,7 @@ internal static partial class MimeParser {
         ParseEntity(headers, data, bodyOffset, bodyCount, document, state, 0, nestedMessageDepth, location, nameIsBody: true);
         state.Message = enclosing;
         MimeProtectionProjection.Apply(document, headers);
+        IcsCalendarCodec.CompleteProjection(document);
         bool hasSemanticContent = document.Attachments.Any(attachment => attachment.IsProjectedSemanticContent);
         // A vCard regenerated from the item would gain the message text as a note.
         if (document.OutlookItemKind == OutlookItemKind.Contact && hasSemanticContent && document.MimeHasMessageBody && !document.MimeSemanticSourceHasTextBody &&

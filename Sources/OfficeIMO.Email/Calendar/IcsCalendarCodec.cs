@@ -160,7 +160,7 @@ internal static partial class IcsCalendarCodec {
         WriteReminderMetadata(output, appointment.ReminderTime, appointment.ReminderSignalTime);
         WriteOrganizerAndAttendees(output, document);
         WriteAlarm(output, appointment.ReminderIsSet, appointment.ReminderDeltaMinutes,
-            appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document));
+            appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document), HasSound(appointment.Reminder));
         AppendLine(output, "END:VEVENT");
         if (series != null) WriteExceptionEvents(output, document, appointment, series.Exceptions);
     }
@@ -189,14 +189,15 @@ internal static partial class IcsCalendarCodec {
         OutlookTask task = document.Task ?? new OutlookTask();
         OutlookRecurrence? recurrence = HasUsableTypedRecurrence(task.Recurrence) ? task.Recurrence : null;
         OutlookRecurrenceIcsExportResult? recurrenceExport = recurrence == null ? null :
-            OutlookRecurrenceIcsConverter.Export(recurrence);
+            ExportRecurrence(recurrence, null, recurrence.TimeZoneId, IsWholeDays(recurrence));
         AppendLine(output, "BEGIN:VTODO");
         WriteCommon(output, document);
         if (recurrence != null) {
             DateTime first = GetFirstOccurrence(recurrence);
-            AppendTemporal(output, "DTSTART", OutlookRecurrenceIcsConverter.ToTemporal(first, recurrence.TimeZoneId, dateOnly: false));
-            AppendTemporal(output, "DUE", OutlookRecurrenceIcsConverter.ToTemporal(first.Add(recurrence.Duration),
-                recurrence.TimeZoneId, dateOnly: false));
+            bool isDate = IsWholeDays(recurrence);
+            AppendTemporal(output, "DTSTART", OutlookRecurrenceIcsConverter.ToTemporal(first, recurrence.TimeZoneId, isDate));
+            if (task.Due.HasValue || recurrence.Duration > TimeSpan.Zero)
+                AppendTemporal(output, "DUE", OutlookRecurrenceIcsConverter.ToTemporal(first.Add(recurrence.Duration), recurrence.TimeZoneId, isDate));
         } else {
             bool isDate = HasOnlyDates(task);
             if (task.Start.HasValue) AppendTemporal(output, "DTSTART", ToTaskTime(task.Start.Value, isDate));
@@ -247,8 +248,27 @@ internal static partial class IcsCalendarCodec {
         WriteReminderMetadata(output, task.ReminderTime, task.ReminderSignalTime);
         WriteAttendees(output, document);
         WriteAlarm(output, task.ReminderIsSet, task.ReminderDeltaMinutes,
-            task.ReminderSignalTime ?? task.ReminderTime, document.Subject);
+            task.ReminderSignalTime ?? task.ReminderTime, document.Subject, HasSound(task.Reminder));
         AppendLine(output, "END:VTODO");
+    }
+
+    /// <summary>Outlook repeats a task on dates. Only a task made from a calendar can have times too.</summary>
+    private static bool IsWholeDays(OutlookRecurrence recurrence) => recurrence.Start.TimeOfDay == TimeSpan.Zero &&
+        recurrence.Duration.Ticks % TimeSpan.TicksPerDay == 0 && (recurrence.TimeZoneId == null || OutlookTimeZoneRules.IsUtcName(recurrence.TimeZoneId));
+
+    /// <summary>
+    /// Outlook stores the pattern of a task without a time and the first start and due time next to it, as instants. Together
+    /// they are a series in UTC.
+    /// </summary>
+    internal static void RestoreTaskTimes(OutlookTask task) {
+        if (task.Recurrence is not { StateDecoded: true } recurrence || task.RecurrenceState == null || !task.Start.HasValue) return;
+        DateTime start = task.Start.Value.UtcDateTime;
+        TimeSpan duration = task.Due - task.Start ?? TimeSpan.Zero;
+        if (recurrence.Start.Date != start.Date || duration < TimeSpan.Zero) return;
+        recurrence.Start = start;
+        recurrence.Duration = duration;
+        recurrence.TimeZoneId = OutlookTimeZoneRules.UtcKeyName;
+        recurrence.AcceptDecodedState(task.RecurrenceState);
     }
 
     private static IcsTemporalValue ToTaskTime(DateTimeOffset value, bool isDate) =>
@@ -280,7 +300,7 @@ internal static partial class IcsCalendarCodec {
             WriteOrganizerAndAttendees(output, document);
             WriteAlarm(output, exception.ReminderIsSet ?? appointment.ReminderIsSet,
                 exception.ReminderDeltaMinutes ?? appointment.ReminderDeltaMinutes,
-                absoluteTime: null, exception.Subject ?? GetSummary(document));
+                absoluteTime: null, exception.Subject ?? GetSummary(document), HasSound(appointment.Reminder));
             AppendLine(output, "END:VEVENT");
         }
     }
@@ -488,7 +508,7 @@ internal static partial class IcsCalendarCodec {
     private static string EscapeUriValue(string value) => value.Replace("\r", string.Empty).Replace("\n", string.Empty)
         .Replace("%", "%25").Replace(";", "%3B").Replace(",", "%2C");
 
-    private sealed class IcsProperty {
+    internal sealed class IcsProperty {
         internal IcsProperty(string name, string value) { Name = name; Value = value; }
         internal string Name { get; }
         internal string Value { get; }

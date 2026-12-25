@@ -476,6 +476,7 @@ internal static class MsgProjection {
             Mileage = properties.GetValueOrDefault(MapiKnownProperties.PidLid.Mileage),
             CompletedAt = properties.GetNullableValue(MapiKnownProperties.PidLid.TaskDateCompleted)
         };
+        IcsCalendarCodec.RestoreTaskTimes(task);
         OutlookMessageSemanticsProjection.ApplyReminder(task.Reminder, properties);
         AddStrings(task.Contacts, properties.Find(MapiKnownProperties.PidLid.Contacts)?.Value);
         AddStrings(task.Companies, properties.Find(MapiKnownProperties.PidLid.Companies)?.Value);
