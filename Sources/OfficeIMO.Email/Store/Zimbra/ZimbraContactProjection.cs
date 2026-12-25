@@ -8,16 +8,16 @@ internal static class ZimbraContactProjection {
 
     /// <summary>Contact fields by name. Early exports store them directly instead of under <c>fld</c>.</summary>
     internal static IReadOnlyDictionary<string, ZimbraEncodedValue> Fields(ZimbraEncodedValue metadata) =>
-        metadata.Has("fld") ? metadata["fld"].Members : metadata.Members;
+        metadata["fld"].IsMap ? metadata["fld"].Members : metadata.Members;
 
     internal static void Apply(EmailDocument document, ZimbraEncodedValue metadata,
-        Func<string, ZimbraEncodedValue?> findContact, Action<string, string> report) {
+        Func<string, EmailAddress?> findAddress, Action<string, string> report) {
         var fields = new FieldReader(Fields(metadata));
         string? notes = fields.Take("notes");
         document.Body.Text = notes ?? document.Body.Text;
         document.MessageMetadata.Sensitivity = null;
         if (string.Equals(fields.Take("type"), "group", StringComparison.OrdinalIgnoreCase)) {
-            ApplyGroup(document, fields, findContact, report);
+            ApplyGroup(document, fields, findAddress, report);
         } else {
             ApplyContact(document, fields, report);
         }
@@ -83,7 +83,7 @@ internal static class ZimbraContactProjection {
     }
 
     private static void ApplyGroup(EmailDocument document, FieldReader fields,
-        Func<string, ZimbraEncodedValue?> findContact, Action<string, string> report) {
+        Func<string, EmailAddress?> findAddress, Action<string, string> report) {
         var list = new OutlookDistributionList { Name = fields.Take("nickname") ?? fields.Take("fullName") ?? fields.Take("fileAs") };
         document.OutlookItemKind = OutlookItemKind.DistributionList;
         document.MessageClass = "IPM.DistList";
@@ -92,27 +92,32 @@ internal static class ZimbraContactProjection {
         document.Subject = list.Name;
         foreach (EmailAddress address in MimeAddressParser.ParseMany(fields.Take("dlist"))) list.Add(address);
         // Newer servers keep members as typed references: inline addresses, contacts and directory entries.
-        ZimbraEncodedValue? members = fields.TakeEncoded("groupMember");
+        ZimbraEncodedValue? members = fields.TakeMap("groupMember", out bool malformed);
+        if (malformed) {
+            report("EMAIL_STORE_ZIMBRA_GROUP_MEMBERS_INVALID",
+                "The member list of a contact group could not be read; its text is kept as an item property.");
+        }
         if (members == null) return;
         foreach (ZimbraEncodedValue member in members["m"].Items) {
             string? value = member["v"].Text;
             if (string.IsNullOrWhiteSpace(value)) continue;
             EmailAddress? address = null;
             if (member["t"].Text == "I") address = MimeAddressParser.ParseMany(value).FirstOrDefault();
-            else if (member["t"].Text == "C" && findContact(value!) is { } contact) {
-                var target = new FieldReader(Fields(contact));
-                string? mailbox = target.TakeEmails(1).FirstOrDefault();
-                if (mailbox != null) {
-                    address = new EmailAddress(mailbox, target.Take("fullName") ??
-                        Join(" ", target.Take("firstName"), target.Take("lastName")));
-                }
-            }
+            else if (member["t"].Text == "C") address = findAddress(value!);
             if (address != null) list.Add(address);
             else {
                 report("EMAIL_STORE_ZIMBRA_GROUP_MEMBER_UNRESOLVED",
                     "A contact group member refers to an entry that is not in the export, so its address is unknown.");
             }
         }
+    }
+
+    /// <summary>The first email address of a contact that a group refers to.</summary>
+    internal static EmailAddress? AddressOf(ZimbraEncodedValue contact) {
+        var fields = new FieldReader(Fields(contact));
+        string? mailbox = fields.TakeEmails(1).FirstOrDefault();
+        return mailbox == null ? null : new EmailAddress(mailbox, fields.Take("fullName") ??
+            Join(" ", fields.Take("firstName"), fields.Take("lastName")));
     }
 
     private static void ApplyAddress(OutlookPostalAddress address, FieldReader fields, string prefix) {
@@ -167,10 +172,15 @@ internal static class ZimbraContactProjection {
             return value;
         }
 
-        internal ZimbraEncodedValue? TakeEncoded(string name) {
-            if (!_fields.TryGetValue(name, out ZimbraEncodedValue? value)) return null;
+        /// <summary>Reads a nested map. A malformed one stays among the remaining fields.</summary>
+        internal ZimbraEncodedValue? TakeMap(string name, out bool malformed) {
+            malformed = false;
+            if (!_fields.TryGetValue(name, out ZimbraEncodedValue? value) || value.Text?.Length == 0) return null;
+            ZimbraEncodedValue? map = value.IsMap ? value : ZimbraEncodedValue.TryParse(value.Text, 100_000);
+            malformed = map is not { IsMap: true };
+            if (malformed) return null;
             _taken.Add(name);
-            return value.IsMap ? value : ZimbraEncodedValue.TryParse(value.Text, 100_000);
+            return map;
         }
 
         internal IEnumerable<string> TakeEmails(int maximum) {

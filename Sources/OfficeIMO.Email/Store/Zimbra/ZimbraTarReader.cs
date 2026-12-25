@@ -19,6 +19,9 @@ internal sealed class ZimbraTarReader {
     private long _remaining;
     private int _padding;
     private int _entries;
+    private string? _globalName;
+    private string? _globalSize;
+    private string? _globalTime;
 
     internal ZimbraTarReader(Stream input, long maximumBytes, int maximumEntries, CancellationToken cancellationToken) {
         _input = input;
@@ -66,15 +69,22 @@ internal sealed class ZimbraTarReader {
                     longName = Encoding.UTF8.GetString(name, 0, length < 0 ? name.Length : length);
                     continue;
                 case 'g':
+                    // These apply to every later member that does not say otherwise.
+                    ReadPax(ReadContent(MaxExtensionBytes), ref _globalName, ref _globalSize, ref _globalTime);
+                    continue;
                 case 'K':
                     continue;
             }
-            Seconds = paxTime == null
+            // An empty pax value cancels a global one, which leaves the header field.
+            paxTime ??= _globalTime;
+            paxSize ??= _globalSize;
+            paxName = string.IsNullOrEmpty(paxName) ? longName ?? (paxName == null ? _globalName : null) : paxName;
+            Seconds = string.IsNullOrEmpty(paxTime)
                 ? OfficeTarFormat.ParseNumber(_block, 136, 12, "time")
-                : OfficeTarFormat.ParseTime(paxTime)?.ToUnixTimeSeconds() ?? 0;
+                : OfficeTarFormat.ParseTime(paxTime!)?.ToUnixTimeSeconds() ?? 0;
             Mode = (int)(OfficeTarFormat.ParseNumber(_block, 100, 8, "mode") & 0xFFF);
-            if (paxSize != null) SetSize(OfficeTarFormat.ParseDecimal(paxSize, "size"));
-            if (paxName != null || longName != null) Name = paxName ?? longName!;
+            if (!string.IsNullOrEmpty(paxSize)) SetSize(OfficeTarFormat.ParseDecimal(paxSize!, "size"));
+            if (!string.IsNullOrEmpty(paxName)) Name = paxName!;
             else {
                 OfficeTarFormat.ReadName(_block, out byte[] bytes, out int nameLength);
                 Name = Encoding.UTF8.GetString(bytes, 0, nameLength);
@@ -126,7 +136,7 @@ internal sealed class ZimbraTarReader {
     private static void ReadPax(byte[] data, ref string? name, ref string? size, ref string? time) {
         int offset = 0;
         while (OfficeTarFormat.NextPaxRecord(data, ref offset, out string key, out int start, out int count)) {
-            string? value = count == 0 ? null : Encoding.UTF8.GetString(data, start, count);
+            string value = Encoding.UTF8.GetString(data, start, count);
             if (key == "path") {
                 if (count > MaxNameBytes) throw new InvalidDataException("A member name is too long.");
                 name = value;

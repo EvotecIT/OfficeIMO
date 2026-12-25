@@ -15,7 +15,8 @@ public sealed partial class EmailStoreSession {
         using var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         // Every member states its size before its content, so each item is written here first.
         using FileStream content = OfficeTemporaryFile.CreateHandleOnly("officeimo-zimbra-", ".tmp", 64 * 1024, FileOptions.None);
-        using var archive = new ZimbraArchiveWriter(output);
+        // The limit covers the archive itself, with its headers and compression.
+        using var archive = new ZimbraArchiveWriter(new EmailBoundedWriteStream(output, options.MaxOutputBytes));
         foreach (EmailStoreFolderInfo folder in Folders) {
             cancellationToken.ThrowIfCancellationRequested();
             if (folder.IsSearchFolder) continue;
@@ -32,14 +33,15 @@ public sealed partial class EmailStoreSession {
                     if (stopped || remaining == 0) { truncated = true; break; }
                     remaining--;
                     attempted++;
-                    long written = WriteZimbraItem(reference, folder, path, attempted, ref view, archive, content, writer, budget,
+                    long written = WriteZimbraItem(reference, folder, path, attempted, ref view, archive, content, writer,
                         diagnostics, cancellationToken);
                     if (written >= 0) {
+                        budget.Add(written);
                         succeeded++;
                         bytes += written;
                     } else {
                         failed++;
-                        stopped = !options.ContinueOnError || budget.Exceeded;
+                        stopped = !options.ContinueOnError;
                     }
                     budget.ReportItem(options, attempted, destination);
                 }
@@ -53,7 +55,7 @@ public sealed partial class EmailStoreSession {
 
     /// <summary>Returns the item bytes written, or -1 when the item is not in the archive.</summary>
     private long WriteZimbraItem(EmailStoreItemReference reference, EmailStoreFolderInfo folder, string path, int number,
-        ref string? view, ZimbraArchiveWriter archive, FileStream content, EmailDocumentWriter writer, EmailStoreExportBudget budget,
+        ref string? view, ZimbraArchiveWriter archive, FileStream content, EmailDocumentWriter writer,
         List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
         string location = string.Concat("item/", reference.Id.Value);
         EmailDocument document;
@@ -95,7 +97,6 @@ public sealed partial class EmailStoreSession {
                 }
                 content.Write(bytes, 0, bytes.Length);
             }
-            budget.EnsureFits(content.Length);
         } catch (OfficeLimitExceededException exception) when (exception.Owner is OfficeLimitOwners.EmailStore or OfficeLimitOwners.Email) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_ITEM_LIMIT", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
@@ -108,9 +109,9 @@ public sealed partial class EmailStoreSession {
         }
         AddZimbraStateDiagnostics(document, extension, folder, ref view, location, diagnostics);
         DateTimeOffset? date = document.ReceivedDate ?? document.Date ?? document.MessageMetadata.ModifiedDate;
-        if (date == null && extension == ".eml" || date?.ToUnixTimeSeconds() <= 0) {
+        if (date == null && extension == ".eml" || date?.ToUnixTimeSeconds() is <= 0 or > OfficeTarFormat.OctalSizeLimit) {
             diagnostics.Add(ZimbraLoss("EMAIL_STORE_ZIMBRA_DATE_NOT_WRITTEN",
-                "The item has no date, or one before 1970 that the archive cannot hold; Zimbra may show it as received on 1 January 1970.",
+                "The item has no date, or one outside the years 1970 to 2242 that the archive can hold; Zimbra may show it as received on 1 January 1970.",
                 location));
         }
         string name = EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(document.Subject, 80, 160, "item");
@@ -118,7 +119,6 @@ public sealed partial class EmailStoreSession {
             number.ToString("D10", CultureInfo.InvariantCulture), "-", name, extension);
         // An error from here on damages the archive itself, so it ends the conversion instead of the item.
         archive.WriteItem(member, content, date, document.MessageMetadata.IsRead != false, cancellationToken);
-        budget.Add(content.Length);
         return content.Length;
     }
 

@@ -111,9 +111,7 @@ internal sealed class ZimbraArchive : IDisposable {
             stream.Position = 0;
             if (!gzip) {
                 var block = new byte[OfficeTarFormat.Block];
-                int length = 0;
-                for (int read; length < block.Length && (read = stream.Read(block, length, block.Length - length)) > 0;) length += read;
-                if (!OfficeTarFormat.IsHeader(block, length)) return false;
+                if (!OfficeTarFormat.IsHeader(block, Fill(stream, block))) return false;
                 stream.Position = 0;
             }
             using Stream? decompressed = gzip ? new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true) : null;
@@ -175,7 +173,7 @@ internal sealed class ZimbraArchive : IDisposable {
         var latest = new Dictionary<string, ZimbraArchiveItem>(StringComparer.Ordinal);
         var header = new byte[3];
         source.Position = 0;
-        int count = source.Read(header, 0, header.Length);
+        int count = Fill(source, header);
         source.Position = 0;
         using Stream? decompressed = IsGzip(header, count) ? new GZipStream(source, CompressionMode.Decompress, leaveOpen: true) : null;
         var reader = new ZimbraTarReader(decompressed ?? source, options.MaxArchiveDecodedBytes, options.MaxArchiveEntries, cancellationToken);
@@ -197,9 +195,9 @@ internal sealed class ZimbraArchive : IDisposable {
     private void ReadMember(ZimbraTarReader reader, Dictionary<string, ZimbraArchiveItem> latest,
         EmailStoreReaderOptions options, EmailStoreDiagnosticCollection diagnostics) {
         if (IsResourceFork(reader.Name)) return;
-        if (!TryNormalize(reader.Name, options.MaxDirectoryDepth, out string path)) {
+        if (!TryNormalize(reader.Name, reader.IsDirectory, options.MaxDirectoryDepth, out string path) || path.Length == 0 && !reader.IsDirectory) {
             diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_ZIMBRA_PATH_UNSAFE",
-                "An archive member was skipped because its path leaves the archive root."));
+                "An archive member was skipped because its path is empty or leaves the archive root."));
             return;
         }
         if (path.Length == 0) return;
@@ -250,15 +248,17 @@ internal sealed class ZimbraArchive : IDisposable {
         return item;
     }
 
-    private static bool TryNormalize(string name, int maximumDepth, out string path) {
+    private static bool TryNormalize(string name, bool isDirectory, int maximumDepth, out string path) {
         path = string.Empty;
+        // The last segment of a file is its own name and not a level.
+        long names = isDirectory ? 0 : 1;
         var segments = new List<string>();
         foreach (string segment in name.Split('/')) {
             if (segment.Length == 0 || segment == ".") continue;
             if (segment == "..") return false;
             segments.Add(segment);
-            if (segments.Count > maximumDepth + 1L) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryDepth), segments.Count - 1L, maximumDepth);
+            if (segments.Count > maximumDepth + names) {
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryDepth), segments.Count - names, maximumDepth);
             }
         }
         path = string.Join("/", segments);
@@ -271,6 +271,13 @@ internal sealed class ZimbraArchive : IDisposable {
     /// <summary>macOS adds these when an export is unpacked and packed again.</summary>
     private static bool IsResourceFork(string name) => name.StartsWith("__MACOSX/", StringComparison.Ordinal) ||
         name.StartsWith("._", StringComparison.Ordinal) || name.IndexOf("/._", StringComparison.Ordinal) >= 0;
+
+    /// <summary>A stream may return fewer bytes than asked for before its end.</summary>
+    private static int Fill(Stream stream, byte[] buffer) {
+        int count = 0;
+        for (int read; count < buffer.Length && (read = stream.Read(buffer, count, buffer.Length - count)) > 0;) count += read;
+        return count;
+    }
 
     private static bool IsGzip(byte[] header, int count) => count >= 3 && header[0] == 0x1F && header[1] == 0x8B && header[2] == 8;
 }

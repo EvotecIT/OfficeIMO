@@ -31,14 +31,14 @@ internal sealed class ZimbraExportBuilder {
         return content == null ? this : Member(path, content, unread, type: type);
     }
 
-    internal ZimbraExportBuilder Member(string path, byte[] content, bool unread = false, char flag = '0', int type = 0) {
+    internal ZimbraExportBuilder Member(string path, byte[] content, bool unread = false, char flag = '0', int type = 0, long? seconds = null) {
         byte[] name = Encoding.UTF8.GetBytes(path);
         if (name.Length > 100) {
             Header(Encoding.ASCII.GetBytes("././@LongLink"), 'L', name.Length + 1, false, 0);
             Content(name.Concat(new byte[1]).ToArray());
             name = name.Take(100).ToArray();
         }
-        Header(name, flag, content.Length, unread, type);
+        Header(name, flag, content.Length, unread, type, seconds);
         Content(content);
         return this;
     }
@@ -69,21 +69,26 @@ internal sealed class ZimbraExportBuilder {
         character is '"' or '\\' ? "\\" + character : character < 32 || character > 126
             ? "\\u" + ((int)character).ToString("x4", CultureInfo.InvariantCulture) : character.ToString())) + "\"";
 
-    private void Header(byte[] name, char flag, long size, bool unread, int type) {
+    private void Header(byte[] name, char flag, long size, bool unread, int type, long? seconds = null) {
         var block = new byte[512];
         name.CopyTo(block, 0);
         Octal(block, 100, 7, unread ? 0x124 : 0x1a4);
         Octal(block, 108, 7, 0);
         Octal(block, 116, 7, 0);
         Octal(block, 124, 11, size);
-        Octal(block, 136, 11, Date.ToUnixTimeSeconds());
+        Octal(block, 136, 11, seconds ?? Date.ToUnixTimeSeconds());
         block[156] = (byte)flag;
         Encoding.ASCII.GetBytes("ustar\0" + "00").CopyTo(block, 257);
         Octal(block, 329, 7, type);
-        for (int index = 148; index < 156; index++) block[index] = 32;
-        Octal(block, 148, 6, block.Sum(static value => value));
-        block[154] = 0;
+        Seal(block, 0);
         _tar.Write(block, 0, block.Length);
+    }
+
+    /// <summary>Writes the checksum of a header, also after a test changed one of its fields.</summary>
+    internal static void Seal(byte[] archive, int offset) {
+        for (int index = 148; index < 156; index++) archive[offset + index] = 32;
+        Octal(archive, offset + 148, 6, archive.Skip(offset).Take(512).Sum(static value => value));
+        archive[offset + 154] = 0;
     }
 
     private void Content(byte[] content) {

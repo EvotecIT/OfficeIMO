@@ -80,6 +80,8 @@ public sealed partial class EmailStoreSession {
                     "Every selected message failed, so no mailbox was committed.",
                     OfficeDiagnosticSeverity.Error, destination));
             } else {
+                // The last progress callback can still cancel.
+                cancellationToken.ThrowIfCancellationRequested();
                 if (writesFile) {
                     OfficeFileCommit.CommitTemporaryFile(staging, destination, OfficeFileCommit.ConflictPolicy.FailIfExists);
                 } else {

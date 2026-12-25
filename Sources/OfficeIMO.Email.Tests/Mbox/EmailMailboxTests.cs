@@ -356,6 +356,13 @@ public sealed class EmailMailboxTests {
             Assert.DoesNotContain(entries[1].Diagnostics, IsLengthWarning);
         }
 
+        // Some writers leave out the empty line in front of a separator.
+        byte[] tight = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\n" + header + "\nfirst body\n" +
+            "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\n\nsecond body\n");
+        var mboxcl2 = new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxcl2 };
+        Assert.Equal(2, EmailMailbox.Load(tight, mboxcl2).Messages.Count);
+        Assert.Equal(2, new EmailMailboxReader(mboxcl2).ReadEntries(new MemoryStream(tight)).Count());
+
         static bool IsLengthWarning(EmailDiagnostic diagnostic) => diagnostic.Code == "EMAIL_MBOX_CONTENT_LENGTH_INVALID";
     }
 
@@ -385,7 +392,13 @@ public sealed class EmailMailboxTests {
         OfficeLimitExceededException streamed = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailMailboxReader(options).ReadEntries(new MemoryStream(source)).ToArray());
 
-        Assert.Equal((nameof(EmailLoadOptions.MaxInputBytes), nameof(EmailLoadOptions.MaxInputBytes)), (aggregate.LimitName, streamed.LimitName));
+        OfficeLimitExceededException forwardOnly = Assert.Throws<OfficeLimitExceededException>(() =>
+            new EmailMailboxReader(options).ReadEntries(new ForwardOnlyStream(source)).ToArray());
+
+        Assert.All(new[] { aggregate, streamed, forwardOnly }, exception => Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), exception.LimitName));
+        // A wrong length beyond the limit still recovers at the separator.
+        byte[] wrong = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(source).Replace("Content-Length: " + body.Length, "Content-Length: " + (body.Length - 5)));
+        Assert.Equal(2, new EmailMailboxReader(options).ReadEntries(new ForwardOnlyStream(wrong)).Count());
     }
 
     private sealed class ForwardOnlyStream : MemoryStream {

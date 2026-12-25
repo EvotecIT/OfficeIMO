@@ -138,6 +138,79 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     [Fact]
+    public void ZimbraArchiveKeepsSystemNamesFreeAndReportsDatesItCannotHold() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            // The cleaned name of this folder is the name of the built-in Inbox, which the source does not have.
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Folder(300, "Inbox.")
+                .Item(5, 257, "Inbox./One.eml", Encoding.ASCII.GetBytes("Subject: One\r\n\r\nBody\r\n"),
+                    new Dictionary<string, object?> { ["folder_id"] = 300, ["subject"] = "One", ["date"] = new DateTimeOffset(2250, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds() })
+                .ToTgz());
+            string destination = Path.Combine(root, "copy.tgz");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz);
+
+            Assert.Single(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_DATE_NOT_WRITTEN");
+            using EmailStoreSession copy = EmailStoreSession.Open(destination);
+            Assert.Equal(EmailStoreSpecialFolderKind.Unknown, Assert.Single(copy.Folders).SpecialFolderKind);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void OutputLimitCoversTheWrittenZimbraArchive() {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Folder(2, "Inbox")
+                .Item(5, 257, "Inbox/One.eml", Encoding.ASCII.GetBytes("Subject: One\r\n\r\n" + new string('x', 200_000) + "\r\n"),
+                    new Dictionary<string, object?> { ["folder_id"] = 2 }).ToTgz());
+            string empty = Path.Combine(root, "empty.tgz");
+            File.WriteAllBytes(empty, new ZimbraExportBuilder().Folder(2, "Inbox").ToTgz());
+            string destination = Path.Combine(root, "copy.tgz");
+
+            // Folder headers and the end of the archive count too.
+            Assert.Throws<OfficeLimitExceededException>(() => EmailStoreConverter.ConvertMailbox(empty, destination, EmailStoreMailboxFormat.ZimbraTgz,
+                options: new EmailStoreMailboxConversionOptions { MaxOutputBytes = 10 }));
+            Assert.Equal(2, Directory.GetFileSystemEntries(root).Length);
+            // The message is larger than the limit, but its compressed archive is not.
+            AssertCommitted(EmailStoreConverter.ConvertMailbox(source, destination, EmailStoreMailboxFormat.ZimbraTgz,
+                options: new EmailStoreMailboxConversionOptions { MaxOutputBytes = 50_000 }));
+            Assert.InRange(new FileInfo(destination).Length, 1, 50_000);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(EmailStoreMailboxFormat.Mbox)]
+    [InlineData(EmailStoreMailboxFormat.Maildir)]
+    [InlineData(EmailStoreMailboxFormat.ZimbraTgz)]
+    public void CancellingFromTheLastProgressReportPublishesNothing(EmailStoreMailboxFormat format) {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source.tgz");
+            File.WriteAllBytes(source, new ZimbraExportBuilder().Member("Inbox/One.eml", Encoding.ASCII.GetBytes("Subject: One\r\n\r\nBody\r\n")).ToTgz());
+            using var cancellation = new CancellationTokenSource();
+
+            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.ConvertMailbox(source, Path.Combine(root, "copy"), format,
+                options: new EmailStoreMailboxConversionOptions { Progress = new CancellingProgress(cancellation) }, cancellationToken: cancellation.Token));
+
+            Assert.Single(Directory.GetFileSystemEntries(root));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class CancellingProgress : IProgress<OfficeProgress> {
+        private readonly CancellationTokenSource _cancellation;
+        internal CancellingProgress(CancellationTokenSource cancellation) => _cancellation = cancellation;
+        public void Report(OfficeProgress value) => _cancellation.Cancel();
+    }
+
+    [Fact]
     public void ZimbraExportConvertsWithFlagsToMbox() {
         string root = CreateRoot();
         try {

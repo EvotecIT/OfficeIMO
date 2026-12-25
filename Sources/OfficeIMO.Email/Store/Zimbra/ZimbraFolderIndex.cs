@@ -23,6 +23,7 @@ internal sealed class ZimbraFolderIndex {
     private const long UserRootId = 1;
     private const long RootId = 11;
     private readonly EmailStoreReaderOptions _options;
+    private readonly EmailStoreDiagnosticCollection _diagnostics;
     private readonly List<ZimbraFolderNode> _nodes = new List<ZimbraFolderNode>();
     private readonly Dictionary<long, ZimbraFolderNode> _byNumber = new Dictionary<long, ZimbraFolderNode>();
     private readonly Dictionary<string, ZimbraFolderNode> _byPath = new Dictionary<string, ZimbraFolderNode>(StringComparer.Ordinal);
@@ -31,6 +32,7 @@ internal sealed class ZimbraFolderIndex {
 
     internal ZimbraFolderIndex(ZimbraArchive archive, EmailStoreReaderOptions options, EmailStoreDiagnosticCollection diagnostics) {
         _options = options;
+        _diagnostics = diagnostics;
         var described = new List<KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode>>();
         foreach (ZimbraArchiveItem item in archive.Items) {
             if (item.Type == ZimbraItemType.Mountpoint) {
@@ -56,8 +58,8 @@ internal sealed class ZimbraFolderIndex {
             described.Add(new KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode>(item, node));
         }
         foreach (string directory in archive.Directories) _directories.Add(directory);
-        foreach (KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode> pair in described) SetParent(pair.Key, pair.Value, diagnostics);
-        LimitDepth(described, diagnostics);
+        foreach (KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode> pair in described) SetParent(pair.Key, pair.Value);
+        LimitDepth(described);
         // Directory members keep empty folders of an export without descriptions.
         foreach (string directory in archive.Directories) ForDirectory(directory);
     }
@@ -79,7 +81,7 @@ internal sealed class ZimbraFolderIndex {
         return result;
     }
 
-    private void SetParent(ZimbraArchiveItem item, ZimbraFolderNode node, EmailStoreDiagnosticCollection diagnostics) {
+    private void SetParent(ZimbraArchiveItem item, ZimbraFolderNode node) {
         ZimbraFolderNode? parent = null;
         if (item.ParentId is { } id) {
             if (id is UserRootId or RootId) return;
@@ -92,14 +94,14 @@ internal sealed class ZimbraFolderIndex {
         int depth = 1;
         for (ZimbraFolderNode? current = parent; current != null; current = current.Parent) {
             if (!ReferenceEquals(current, node) && ++depth <= _options.MaxDirectoryDepth) continue;
-            ReportParent(item, diagnostics);
+            ReportParent(item.Path);
             return;
         }
         node.Parent = parent;
     }
 
     /// <summary>A child can be described before its parent, so the full depth is known only once every parent is set.</summary>
-    private void LimitDepth(List<KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode>> described, EmailStoreDiagnosticCollection diagnostics) {
+    private void LimitDepth(List<KeyValuePair<ZimbraArchiveItem, ZimbraFolderNode>> described) {
         var depths = new Dictionary<ZimbraFolderNode, int>();
         var items = described.ToDictionary(static pair => pair.Value, static pair => pair.Key);
         var chain = new Stack<ZimbraFolderNode>();
@@ -109,7 +111,7 @@ internal sealed class ZimbraFolderIndex {
             while (chain.Count > 0) {
                 ZimbraFolderNode node = chain.Pop();
                 if (++depth > _options.MaxDirectoryDepth && items.TryGetValue(node, out ZimbraArchiveItem? item)) {
-                    ReportParent(item, diagnostics);
+                    ReportParent(item.Path);
                     node.Parent = null;
                     depth = 1;
                 }
@@ -118,10 +120,10 @@ internal sealed class ZimbraFolderIndex {
         }
     }
 
-    private static void ReportParent(ZimbraArchiveItem item, EmailStoreDiagnosticCollection diagnostics) =>
-        diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_FOLDER_PARENT_INVALID",
+    private void ReportParent(string path) =>
+        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_FOLDER_PARENT_INVALID",
             "A folder is its own ancestor or is nested too deeply; it is shown at the top level.",
-            OfficeDiagnosticSeverity.Warning, item.Path));
+            OfficeDiagnosticSeverity.Warning, path));
 
     private ZimbraFolderNode ForDirectory(string directory, bool canContinue = true) {
         if (directory.Length == 0) return _root ??= Add("/", "Mailbox");
@@ -135,6 +137,13 @@ internal sealed class ZimbraFolderIndex {
         }
         string parentPath = DirectoryOf(directory);
         ZimbraFolderNode? parent = parentPath.Length == 0 ? null : ForDirectory(parentPath);
+        // A path can continue below a described folder that is already as deep as allowed.
+        int depth = 1;
+        for (ZimbraFolderNode? current = parent; current != null; current = current.Parent) depth++;
+        if (depth > _options.MaxDirectoryDepth) {
+            ReportParent(directory);
+            parent = null;
+        }
         node = Add("/" + directory, NameOf(directory));
         node.Parent = parent;
         // The names of the built-in folders are fixed, so without descriptions the path identifies them.

@@ -70,7 +70,8 @@ internal static partial class OfficeTarFormat {
                     throw new InvalidDataException("The TAR " + field + " field overflows.");
                 value = value << 8 | part;
             }
-            if (!negative && value < 0) throw new InvalidDataException("The TAR " + field + " field overflows.");
+            // A sign that does not survive means that dropped bytes carried part of the value.
+            if (negative != value < 0) throw new InvalidDataException("The TAR " + field + " field overflows.");
             return value;
         }
         if (!TryParseOctal(block, offset, length, out long result)) throw new InvalidDataException("The TAR " + field + " field is not octal.");

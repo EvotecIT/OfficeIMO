@@ -145,7 +145,6 @@ public sealed class EmailMailboxReader {
         var result = new List<Envelope>();
         Envelope? current = null;
         bool inHeaders = false;
-        bool afterBlankLine = true;
         int lineStart = HasUtf8Bom(data) ? 3 : 0;
         bool firstLine = true;
         while (lineStart < data.Length) {
@@ -156,7 +155,7 @@ public sealed class EmailMailboxReader {
             bool insideBody = current != null && lineStart < current.BodyEnd;
             bool fromLine = MboxFraming.IsFromLine(data, lineStart, lineEnd);
             if (fromLine && (current == null || MboxFraming.StartsNextMessage(data, lineStart, lineEnd, options.Variant,
-                    insideBody, current.BodyEnd >= 0 && !insideBody, afterBlankLine))) {
+                    insideBody, current.BodyEnd >= 0 && !insideBody))) {
                 if (insideBody) current!.BodyEnd = -1;
                 string raw = Encoding.ASCII.GetString(data, lineStart, lineEnd - lineStart);
                 ParseEnvelope(raw, out string? sender, out DateTimeOffset? date);
@@ -178,7 +177,6 @@ public sealed class EmailMailboxReader {
                             length == 0 || data[bodyEnd - 1] == '\n' || data[bodyEnd - 1] == '\r')) current.BodyEnd = bodyEnd;
                 }
             }
-            afterBlankLine = lineEnd == lineStart;
             lineStart = nextLine;
             firstLine = false;
         }

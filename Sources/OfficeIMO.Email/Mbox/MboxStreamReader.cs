@@ -22,9 +22,8 @@ internal static class MboxStreamReader {
         var message = new MemoryStream();
         long entryBytes = 0;
         bool inHeaders = false;
-        bool afterBlankLine = true;
         byte[]? tail = null;
-        var source = new MboxByteSource(stream);
+        using var source = new MboxByteSource(stream);
         try {
             while (TryReadLine(source, cancellationToken, totalBytes, message.Length,
                        envelope != null, options, out byte[] line, out byte[] ending)) {
@@ -41,7 +40,7 @@ internal static class MboxStreamReader {
                 bool fromLine = MboxFraming.IsFromLine(envelopeLine, 0, envelopeLine.Length);
                 bool insideBody = envelope != null && message.Length < envelope.BodyEnd;
                 if (fromLine && (envelope == null || !singleEntry && MboxFraming.StartsNextMessage(envelopeLine, 0,
-                        envelopeLine.Length, options.Variant, insideBody, envelope.BodyEnd >= 0 && !insideBody, afterBlankLine))) {
+                        envelopeLine.Length, options.Variant, insideBody, envelope.BodyEnd >= 0 && !insideBody))) {
                     if (envelope != null) {
                         if (insideBody) envelope.BodyEnd = -1;
                         yield return ParseEntry(message.ToArray(), envelope, entryBytes, options, cancellationToken);
@@ -62,7 +61,6 @@ internal static class MboxStreamReader {
                     envelope = new Envelope(rawLine, sender, date);
                     entryBytes = lineBytes;
                     inHeaders = MboxFraming.UsesLength(options.Variant);
-                    afterBlankLine = false;
                     continue;
                 }
 
@@ -78,15 +76,17 @@ internal static class MboxStreamReader {
                 message.Write(line, 0, line.Length);
                 message.Write(ending, 0, ending.Length);
                 entryBytes = checked(entryBytes + lineBytes);
-                afterBlankLine = line.Length == 0;
                 if (fromLine) envelope.HasUnescapedSeparator |= insideBody;
-                if (inHeaders && afterBlankLine) {
+                if (inHeaders && line.Length == 0) {
                     inHeaders = false;
                     long length = MboxFraming.ReadLength(message.GetBuffer(), 0, (int)message.Length);
-                    // A length past the limits must not make a forward-only stream buffer it. A seekable one can check the length,
-                    // and then reports the limit instead of cutting the message at a line inside it.
-                    if (length >= 0 && (source.CanSeek || length <= options.MessageOptions.MaxInputBytes - message.Length &&
-                        length <= options.MaxInputBytes - totalBytes)) {
+                    // A length past the message limit is still checked, so the limit is reported instead of cutting the message at a
+                    // line inside it. A forward-only stream moves to a temporary file for that rather than into memory.
+                    bool fitsInput = length <= options.MaxInputBytes - totalBytes;
+                    if (length > options.MessageOptions.MaxInputBytes - message.Length && fitsInput) {
+                        source.MakeSeekable(options.MaxInputBytes - totalBytes, cancellationToken);
+                    }
+                    if (length >= 0 && (source.CanSeek || fitsInput)) {
                         tail ??= new byte[MboxFraming.TailLength + 1];
                         int offset = length == 0 ? 0 : 1;
                         int count = source.Peek(length - offset, tail, cancellationToken);

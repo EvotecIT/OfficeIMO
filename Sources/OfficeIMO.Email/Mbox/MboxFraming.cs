@@ -80,14 +80,13 @@ internal static class MboxFraming {
     /// <param name="variant">Convention requested by the caller.</param>
     /// <param name="insideDeclaredBody">Whether a usable Content-Length covers the line.</param>
     /// <param name="afterDeclaredBody">Whether a usable Content-Length ended before the line.</param>
-    /// <param name="afterBlankLine">Whether the previous line was empty.</param>
     internal static bool StartsNextMessage(byte[] data, int start, int end, MboxVariant variant,
-        bool insideDeclaredBody, bool afterDeclaredBody, bool afterBlankLine) {
+        bool insideDeclaredBody, bool afterDeclaredBody) {
         if (afterDeclaredBody) return true;
         // Without a stated variant, a stale length that happens to reach a later separator must not hide the messages before it.
         if (insideDeclaredBody) return variant == MboxVariant.Auto && IsDatedSeparator(data, start, end);
         // An mboxcl2 body holds unescaped "From " lines, so recovery accepts only lines that look like real separators.
-        return variant != MboxVariant.Mboxcl2 || (afterBlankLine && IsDatedSeparator(data, start, end));
+        return variant != MboxVariant.Mboxcl2 || IsDatedSeparator(data, start, end);
     }
 
     /// <summary>Selects the escaping convention of one message.</summary>

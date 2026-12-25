@@ -12,7 +12,7 @@ internal readonly struct TarPaxRecord {
 
 internal static partial class OfficeTarFormat {
     // Largest value of an eleven-digit octal field (077777777777 octal); C# has no octal literals.
-    private const long OctalSizeLimit = 8_589_934_591L;
+    internal const long OctalSizeLimit = 8_589_934_591L;
     internal const int Record = 20 * Block;
     private static readonly byte[] Zeros = new byte[Block];
 

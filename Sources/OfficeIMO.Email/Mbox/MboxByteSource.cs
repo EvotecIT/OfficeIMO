@@ -1,8 +1,11 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Reads a mailbox forward and can look at bytes further ahead without consuming them.</summary>
-internal sealed class MboxByteSource {
-    private readonly Stream _stream;
+internal sealed class MboxByteSource : IDisposable {
+    private Stream _stream;
+    private FileStream? _copy;
     private byte[] _ahead = Array.Empty<byte>();
     private int _aheadStart;
     private int _aheadCount;
@@ -12,6 +15,36 @@ internal sealed class MboxByteSource {
 
     /// <summary>Whether looking ahead costs no memory.</summary>
     internal bool CanSeek => _stream.CanSeek;
+
+    /// <summary>
+    /// Moves the rest of a forward-only stream into a temporary file. One byte more than <paramref name="maximumBytes"/> is
+    /// kept, so the caller still meets its own limit.
+    /// </summary>
+    internal void MakeSeekable(long maximumBytes, CancellationToken cancellationToken) {
+        if (_stream.CanSeek) return;
+        _copy = OfficeTemporaryFile.CreateHandleOnly("officeimo-mbox-", ".tmp", 64 * 1024, FileOptions.None);
+        long written = _aheadCount;
+        if (_pending >= 0) {
+            _copy.WriteByte((byte)_pending);
+            _pending = -1;
+            written++;
+        }
+        _copy.Write(_ahead, _aheadStart, _aheadCount);
+        _ahead = new byte[64 * 1024];
+        _aheadStart = _aheadCount = 0;
+        while (written <= maximumBytes) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int read = _stream.Read(_ahead, 0, _ahead.Length);
+            if (read == 0) break;
+            _copy.Write(_ahead, 0, read);
+            written += read;
+        }
+        _copy.Position = 0;
+        _ahead = Array.Empty<byte>();
+        _stream = _copy;
+    }
+
+    public void Dispose() => _copy?.Dispose();
 
     internal int Read() {
         if (_pending >= 0) {

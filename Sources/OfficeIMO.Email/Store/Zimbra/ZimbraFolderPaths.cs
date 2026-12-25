@@ -10,13 +10,18 @@ internal sealed class ZimbraFolderPaths {
     private readonly Dictionary<string, string> _paths = new Dictionary<string, string>(StringComparer.Ordinal);
     // Zimbra compares folder names without case.
     private readonly HashSet<string> _used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _unclaimed = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _copies = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _containers = new HashSet<string>(StringComparer.Ordinal);
 
     internal ZimbraFolderPaths(IReadOnlyList<EmailStoreFolderInfo> folders) {
         _folders = folders.ToDictionary(static folder => folder.Id.Value, StringComparer.Ordinal);
         // The well-known folders exist in every mailbox under fixed names, so mail lands in them whatever the source called
-        // them. They are claimed first to keep an ordinary folder from taking the name.
+        // them. The names stay reserved even when the source has no such folder, so an ordinary folder cannot become one.
+        foreach (EmailStoreSpecialFolderKind kind in SystemKinds) {
+            _unclaimed.Add(SystemName(kind)!);
+            _used.Add(SystemName(kind)!);
+        }
         foreach (EmailStoreFolderInfo folder in folders) {
             if (folder.SpecialFolderKind is EmailStoreSpecialFolderKind.Root or EmailStoreSpecialFolderKind.IpmSubtree &&
                 (folder.ItemCount ?? 0) == 0) _containers.Add(folder.Id.Value);
@@ -30,7 +35,7 @@ internal sealed class ZimbraFolderPaths {
     private void ClaimSystemNames(IEnumerable<EmailStoreFolderInfo> folders) {
         foreach (EmailStoreFolderInfo folder in folders) {
             string? name = folder.IsSearchFolder ? null : SystemName(folder.SpecialFolderKind);
-            if (name != null && _used.Add(name)) _paths[folder.Id.Value] = name;
+            if (name != null && _unclaimed.Remove(name)) _paths[folder.Id.Value] = name;
         }
     }
 
@@ -94,6 +99,12 @@ internal sealed class ZimbraFolderPaths {
             "IPF.Note" => ".eml",
             _ => null
         }
+    };
+
+    private static readonly EmailStoreSpecialFolderKind[] SystemKinds = {
+        EmailStoreSpecialFolderKind.Inbox, EmailStoreSpecialFolderKind.SentItems, EmailStoreSpecialFolderKind.DeletedItems,
+        EmailStoreSpecialFolderKind.Drafts, EmailStoreSpecialFolderKind.JunkEmail, EmailStoreSpecialFolderKind.Contacts,
+        EmailStoreSpecialFolderKind.Calendar, EmailStoreSpecialFolderKind.Tasks
     };
 
     private static string? SystemName(EmailStoreSpecialFolderKind kind) => kind switch {

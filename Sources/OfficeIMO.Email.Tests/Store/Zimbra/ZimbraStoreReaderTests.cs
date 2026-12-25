@@ -112,7 +112,7 @@ public sealed class ZimbraStoreReaderTests {
         string moved = Event("SUMMARY:Standup moved\r\nRECURRENCE-ID;TZID=Europe/Test:20260112T090000\r\n" +
             "DTSTART;TZID=Europe/Test:20260112T110000\r\nDTEND;TZID=Europe/Test:20260112T113000\r\n");
         // The changed occurrence comes first here; the series must still be the master.
-        byte[] digest = Encoding.ASCII.GetBytes("MIME-Version: 1.0\r\nContent-Type: multipart/digest; boundary=d\r\n\r\n" + Invite(moved) + Invite(master) + "--d--\r\n");
+        byte[] digest = Encoding.ASCII.GetBytes("MIME-Version: 1.0\r\nContent-Type: multipart/digest; boundary=d\r\n\r\n" + Invite(moved, "room.txt") + Invite(master) + "--d--\r\n");
         string described = ZimbraExportBuilder.Encode(new Dictionary<string, object> {
             ["u"] = "uid-2", ["nc"] = 1,
             ["inv0"] = new Dictionary<string, object> {
@@ -149,10 +149,11 @@ public sealed class ZimbraStoreReaderTests {
         Assert.Equal(new[] { OutlookItemKind.Appointment, OutlookItemKind.Appointment, OutlookItemKind.Task }, items.Select(item => item.OutlookItemKind));
         Assert.Equal("Standup", items[0].Subject);
         Assert.Equal(new DateTimeOffset(2026, 1, 5, 8, 0, 0, TimeSpan.Zero), items[0].Appointment!.Start!.Value.ToUniversalTime());
-        Assert.Equal("notes.txt", Assert.Single(items[0].Attachments, attachment => attachment.ContentType == "text/plain").FileName);
+        // The changed occurrence repeats the file of the series and adds its own.
+        Assert.Equal(new[] { "notes.txt", "room.txt" }, items[0].Attachments.Where(attachment => attachment.ContentType == "text/plain").Select(attachment => attachment.FileName));
         EmailDocument light = session.ReadItem(session.EnumerateItems().First(), new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Metadata }).Document;
         Assert.Equal(items[0].Appointment!.Start, light.Appointment!.Start);
-        Assert.Null(light.Attachments.Single(attachment => attachment.FileName == "notes.txt").Content);
+        Assert.All(light.Attachments.Where(attachment => attachment.ContentType == "text/plain"), attachment => Assert.Null(attachment.Content));
         Assert.Equal(new DateTime(2026, 1, 12, 11, 0, 0), Assert.Single(items[0].Appointment!.Recurrence!.Exceptions).Start);
 
         OutlookAppointment review = items[1].Appointment!;
@@ -168,16 +169,18 @@ public sealed class ZimbraStoreReaderTests {
         static string Event(string lines) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\n" + TimeZone +
             "BEGIN:VEVENT\r\nUID:uid-1\r\nDTSTAMP:20260101T000000Z\r\n" + lines + "END:VEVENT\r\nEND:VCALENDAR\r\n";
         // Zimbra names the calendar part, so it looks like an attached file.
-        static string Invite(string calendar) => "--d\r\nContent-Type: message/rfc822\r\ninvId: 1\r\n\r\nFrom: ann@example.com\r\nSubject: Standup\r\nMIME-Version: 1.0\r\n" +
+        static string Invite(string calendar, string? added = null) => "--d\r\nContent-Type: message/rfc822\r\ninvId: 1\r\n\r\nFrom: ann@example.com\r\nSubject: Standup\r\nMIME-Version: 1.0\r\n" +
             "Content-Type: multipart/mixed; \r\n\tboundary=m\r\n\r\n--m\r\nContent-Type: multipart/alternative; \r\n\tboundary=a\r\n\r\n" +
             "--a\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAgenda\r\n" +
             "--a\r\nContent-Type: text/calendar; charset=utf-8; method=PUBLISH; name=meeting.ics\r\n\r\n" + calendar + "--a--\r\n\r\n" +
-            "--m\r\nContent-Type: text/plain; name=notes.txt\r\nContent-Disposition: attachment; filename=notes.txt\r\n\r\nnotes\r\n--m--\r\n\r\n";
+            "--m\r\nContent-Type: text/plain; name=notes.txt\r\nContent-Disposition: attachment; filename=notes.txt\r\n\r\nnotes\r\n" +
+            (added == null ? string.Empty : "--m\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=" + added + "\r\n\r\nroom\r\n") + "--m--\r\n\r\n";
     }
 
     [Theory]
     [InlineData("tgz")]
     [InlineData("tar")]
+    [InlineData("short reads")]
     public void ExportWithoutDescriptionsUsesDirectoriesTimesAndModes(string form) {
         const string cards = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lee;Ann\r\nFN:Ann Lee\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:Ray;Bob\r\nFN:Bob Ray\r\nEND:VCARD\r\n";
         const string calendar = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nEND:VEVENT\r\n" +
@@ -190,7 +193,7 @@ public sealed class ZimbraStoreReaderTests {
             .Member("Empty/", Array.Empty<byte>(), flag: '5');
         byte[] bytes = form == "tar" ? builder.ToTar() : builder.ToTgz();
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.bin");
+        using EmailStoreSession session = EmailStoreSession.Open(form == "short reads" ? new ShortReadStream(bytes) : new MemoryStream(bytes), "export.bin");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
 
         Assert.Equal(EmailStoreFormat.ZimbraTgz, session.Format);
@@ -262,15 +265,19 @@ public sealed class ZimbraStoreReaderTests {
     public void FolderDescriptionsCannotExceedTheDepthLimitOrNameTheRoot() {
         byte[] bytes = new ZimbraExportBuilder().Folder(303, "c", parent: 302).Folder(302, "b", parent: 301).Folder(301, "a")
             .Folder(304, "loop", parent: 304).Member(".meta", Encoding.ASCII.GetBytes("{\"type\":1}"))
-            .Member("one.eml", Message("One", "body")).ToTgz();
+            .Member("one.eml", Message("One", "body")).Member("b/deep/two.eml", Message("Two", "body")).ToTgz();
+        var options = new EmailStoreReaderOptions { MaxDirectoryDepth = 2 };
 
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", new EmailStoreReaderOptions { MaxDirectoryDepth = 2 });
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz", options);
 
-        // Four described folders and the unnamed top that holds the message.
-        Assert.Equal(5, session.Folders.Count);
+        // Four described folders, one that only a path names, and the unnamed top that holds the message.
+        Assert.Equal(6, session.Folders.Count);
+        Assert.Null(session.Folders.Single(folder => folder.Name == "deep").ParentId);
+        Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(new MemoryStream(new ZimbraExportBuilder()
+            .Member("one.eml", Message("One", "body")).Member("x/y/z/", Array.Empty<byte>(), flag: '5').ToTgz()), "export.tgz", options));
         Assert.Null(session.Folders.Single(folder => folder.Name == "c").ParentId);
         Assert.NotNull(session.Folders.Single(folder => folder.Name == "b").ParentId);
-        Assert.Equal(2, session.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_FOLDER_PARENT_INVALID"));
+        Assert.Equal(3, session.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_FOLDER_PARENT_INVALID"));
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_METADATA_INVALID");
     }
 
@@ -278,6 +285,7 @@ public sealed class ZimbraStoreReaderTests {
     [InlineData("cut stream", "EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED")]
     [InlineData("no end marker", "EMAIL_STORE_ZIMBRA_ARCHIVE_TRUNCATED")]
     [InlineData("bad header", "EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED")]
+    [InlineData("wrapped size", "EMAIL_STORE_ZIMBRA_ARCHIVE_DAMAGED")]
     public void DamagedExportKeepsTheItemsBeforeTheDamage(string damage, string code) {
         var random = new Random(1);
         var noise = new byte[200_000];
@@ -291,6 +299,11 @@ public sealed class ZimbraStoreReaderTests {
         if (damage == "bad header") {
             bytes = builder.ToTar();
             bytes[second] ^= 0x20;
+        } else if (damage == "wrapped size") {
+            // A negative base-256 number whose dropped bytes would leave a size of one.
+            bytes = builder.ToTar();
+            new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0, 0, 0, 1 }.CopyTo(bytes, second + 124);
+            ZimbraExportBuilder.Seal(bytes, second);
         } else {
             bytes = builder.ToTgz(endMarker: false);
             if (damage == "cut stream") Array.Resize(ref bytes, bytes.Length / 2);
@@ -358,6 +371,96 @@ public sealed class ZimbraStoreReaderTests {
         };
 
         Assert.All(others, bytes => Assert.NotEqual(EmailStoreFormat.ZimbraTgz, EmailStoreReader.DetectFormat(new MemoryStream(bytes), "archive.tgz.bin")));
+    }
+
+    [Fact]
+    public void GlobalPaxTimeAppliesToLaterMembers() {
+        byte[] bytes = new ZimbraExportBuilder()
+            .Member("global", Encoding.ASCII.GetBytes("20 mtime=1767605400\n"), flag: 'g')
+            .Member("Inbox/one.eml", Message("One", "body"), seconds: 0)
+            .Member("own", Encoding.ASCII.GetBytes("20 mtime=1767605401\n"), flag: 'x')
+            .Member("Inbox/two.eml", Message("Two", "body"), seconds: 0)
+            .Member("Inbox/three.eml", Message("Three", "body"), seconds: 0).ToTgz();
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+
+        Assert.Equal(new long[] { 1767605400, 1767605401, 1767605400 }, session.EnumerateItems()
+            .Select(reference => session.ReadItem(reference).Document.ReceivedDate!.Value.ToUnixTimeSeconds()));
+    }
+
+    [Theory]
+    [InlineData("contact")]
+    [InlineData("card file")]
+    [InlineData("calendar file")]
+    [InlineData("appointment")]
+    [InlineData("invitation")]
+    [InlineData("tag")]
+    public void DecodedPropertyLimitOfOneReadCoversEveryItemForm(string form) {
+        string text = new string('x', 5000);
+        string calendar = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\n" +
+            "X-LONG:" + text + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        var builder = new ZimbraExportBuilder();
+        switch (form) {
+            case "contact":
+                builder.Item(6, 270, "Contacts/Ann", null, encoded: ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+                    ["fld"] = new Dictionary<string, object> { ["firstName"] = "Ann", ["notes"] = text } }));
+                break;
+            case "card file":
+                builder.Member("Contacts/all.vcf", Encoding.ASCII.GetBytes("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Lee;Ann\r\nFN:Ann Lee\r\nNOTE:" + text + "\r\nEND:VCARD\r\n"));
+                break;
+            case "calendar file":
+                builder.Member("Calendar/all.ics", Encoding.ASCII.GetBytes(calendar));
+                break;
+            case "appointment":
+                builder.Item(11, 280, "Calendar/Call.appt", null, encoded: ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+                    ["u"] = "a", ["nc"] = 1, ["inv0"] = new Dictionary<string, object> { ["n"] = text, ["st"] = "20260107T090000Z" } }));
+                break;
+            case "invitation":
+                builder.Item(11, 280, "Calendar/Call.appt", Encoding.ASCII.GetBytes("Subject: Call\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; name=meeting.ics\r\n\r\n" + calendar));
+                break;
+            default:
+                builder.Item(5, 257, "Inbox/One.eml", Message("One", "body"), new Dictionary<string, object?> { ["TagNames"] = text });
+                break;
+        }
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToTgz()), "export.tgz");
+        EmailStoreItemReference item = Assert.Single(session.EnumerateItems());
+
+        Assert.NotNull(session.ReadItem(item, new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 20_000 }));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
+            session.ReadItem(item, new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 3000 }));
+        Assert.True(exception.Actual > 3000);
+    }
+
+    [Fact]
+    public void DamagedItemDataIsReportedAndKept() {
+        const string invite = "--d\r\nContent-Type: message/rfc822\r\n\r\nSubject: Call\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; charset=iso-8859-1; name=meeting.ics\r\n\r\n";
+        byte[] digest = Encoding.GetEncoding(28591).GetBytes("MIME-Version: 1.0\r\nContent-Type: multipart/digest; boundary=d\r\n\r\n" + invite +
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nLOCATION:Café\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n" +
+            invite + "not a calendar\r\n--d--\r\n");
+        string group = ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+            ["fld"] = new Dictionary<string, object> { ["type"] = "group", ["nickname"] = "Team", ["groupMember"] = "d1:ml" }
+        });
+        byte[] bytes = new ZimbraExportBuilder().Item(11, 280, "Calendar/Call.appt", digest).Item(6, 271, "Contacts/Team", null, encoded: group)
+            .Item(6, 272, "Contacts/Odd", null, encoded: "3:odd").ToTgz();
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
+
+        Assert.Equal("Café", items[0].Appointment!.Location);
+        Assert.Empty(items[1].DistributionList!.Members);
+        Assert.Equal("d1:ml", items[1].Properties["Zimbra:Contact:groupMember"]);
+        foreach (string code in new[] { "EMAIL_STORE_ZIMBRA_OCCURRENCES_UNREADABLE", "EMAIL_STORE_ZIMBRA_GROUP_MEMBERS_INVALID", "EMAIL_STORE_ZIMBRA_ITEM_METADATA_INVALID" }) {
+            Assert.Single(session.Diagnostics, diagnostic => diagnostic.Code == code);
+        }
+    }
+
+    /// <summary>Returns one byte for every read, as a slow source may.</summary>
+    private sealed class ShortReadStream : MemoryStream {
+        internal ShortReadStream(byte[] bytes) : base(bytes) { }
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, 1));
+#if NET
+        public override int Read(Span<byte> buffer) => base.Read(buffer.Length > 1 ? buffer.Slice(0, 1) : buffer);
+#endif
     }
 
     private static bool Flag(EmailDocument document, string name) => document.Properties["Emlx:Flag:" + name] is true;

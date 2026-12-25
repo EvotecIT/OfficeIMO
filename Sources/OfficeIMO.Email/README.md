@@ -781,7 +781,7 @@ foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
 
 Folders, messages, chats, contacts with photos, contact groups, appointments and tasks come from the item files and their
 `.meta` descriptions, with read, answered, forwarded, flagged and draft state, tags as categories, and received and changed
-dates. Contact fields without an Outlook counterpart stay in `Properties` as `Zimbra:Contact:<name>`. An export made
+dates. Files attached to a changed occurrence are listed on its series. Contact fields without an Outlook counterpart stay in `Properties` as `Zimbra:Contact:<name>`. An export made
 without `.meta` files opens too; the archive then supplies only folders, dates and the read state, and Zimbra marks many
 flagged or answered messages as unread there. Documents, notes and
 wiki pages are skipped and counted in the session diagnostics. An archive that is damaged or cut off keeps the items before
@@ -796,7 +796,7 @@ EmailStoreMailboxConversionReport zimbra = EmailStoreConverter.ConvertMailbox(
 
 It holds messages as EML, contacts as vCard, and appointments and tasks as iCalendar files in folder paths, without `.meta`
 files. Zimbra takes only the date and the read state of a message from such an archive, so tags and other flags are
-reported as a loss, and contact groups, journals and notes are not written.
+reported as a loss, as is a date outside the years 1970 to 2242. Contact groups, journals and notes are not written.
 
 The format comes from Zimbra's published server source. Reading is tested with generated archives and with four exports
 that Zimbra published from its own test servers, made between 2011 and 2016. No written archive has been imported into a Zimbra
