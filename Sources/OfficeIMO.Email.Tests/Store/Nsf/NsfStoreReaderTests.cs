@@ -193,17 +193,21 @@ public sealed class NsfStoreReaderTests {
     [InlineData("order")]
     [InlineData("runs")]
     [InlineData("object")]
+    [InlineData("limit")]
     public void KeepsMessagesWhoseFolderCannotBeRead(string damage) {
         var builder = new NsfTestDatabase();
         uint first = builder.AddNote(Received("First"));
         builder.AddNote(Received("Second"));
         uint third = builder.AddNote(Received("Third"));
-        uint folder = builder.AddFolder("Projects", new[] { first, third }, table => {
-            if (damage == "signature") table[0] = 5;
-            else if (damage == "count") table[4] = 3;
-            else if (damage == "order") UInt32(table, 24, first);
-            else if (damage == "runs") table[6] = 200;
-        });
+        // A compressed value of 128 KiB, which is over the limit for the fields of a folder.
+        var large = new Item("$FolderIDTable", 0x0003, Summary | 0x8000, new byte[] { 0, 0, 2, 0 });
+        uint folder = damage == "limit" ? builder.AddNote(new[] { Text("$TITLE", "Projects"), Text("$Flags", "FY"), large }, noteClass: 8)
+            : builder.AddFolder("Projects", new[] { first, third }, table => {
+                if (damage == "signature") table[0] = 5;
+                else if (damage == "count") table[4] = 3;
+                else if (damage == "order") UInt32(table, 24, first);
+                else if (damage == "runs") table[6] = 200;
+            });
         byte[] database = builder.ToArray();
         // The note after the list of identifiers is the folder.
         if (damage == "object") database[builder.Offsets[(int)(folder - 0x102) / 4 - 1]] = 0x70;
@@ -864,6 +868,28 @@ public sealed class NsfStoreReaderTests {
         Assert.Equal(isRead ? new[] { "Text" } : Array.Empty<string>(),
             session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Body.Text));
         Assert.Equal(!isRead, session.Diagnostics.Any(item => item.Code == "EMAIL_STORE_NSF_NOTE_UNREADABLE"));
+    }
+
+    [Theory]
+    [InlineData(true, false, true, 1)]
+    [InlineData(false, false, true, 1)]
+    [InlineData(false, true, true, 1)]
+    [InlineData(false, false, false, 0)]
+    public void ReportsAFileIconWithoutAnEndAndKeepsTheNextPicture(bool hasEnd, bool isInNextParagraph, bool hasPicture, int pictures) {
+        byte[] content = { (byte)'G', (byte)'I', (byte)'F', (byte)'8', (byte)'9', (byte)'a' };
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("Subject", "Plan"), Time("DeliveredDate", Posted),
+            RichText(Paragraph, FileIcon(hasEnd), isInNextParagraph ? Paragraph : Array.Empty<byte>(),
+                hasPicture ? Picture(content, content.Length) : Array.Empty<byte>())
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
+
+        Assert.Equal(Enumerable.Repeat(content, pictures), item.Document.Attachments.Select(attachment => attachment.Content!));
+        Assert.Equal(!hasEnd, item.ContentAvailability.IsPotentiallyPartial);
+        Assert.Equal(hasEnd ? 0 : 1, session.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_RICH_TEXT_DAMAGED"));
     }
 
     [Theory]

@@ -43,6 +43,7 @@ internal sealed class NsfRichText {
     private long _imageLength;
     private bool _graphicPending;
     private bool _inFileIcon;
+    private bool _fileIconHasGraphic;
     private int _styleFlags;
     private int _listNumber;
     private bool _inParagraph;
@@ -61,7 +62,7 @@ internal sealed class NsfRichText {
     internal bool HasDocumentLinks { get; private set; }
     /// <summary>Pictures in formats other than GIF, JPEG, PNG and BMP files, which are left out.</summary>
     internal int UnsupportedImageCount { get; private set; }
-    /// <summary>True when a record had an invalid size or a picture was incomplete, so content is missing.</summary>
+    /// <summary>True when a record had an invalid size, or a picture or file icon was incomplete, so content can be missing.</summary>
     internal bool IsDamaged { get; private set; }
 
     /// <summary>Appends one item. Long bodies continue in further items of the same name.</summary>
@@ -84,11 +85,12 @@ internal sealed class NsfRichText {
         if (offset < bytes.Length) IsDamaged = true;
     }
 
-    /// <summary>Completes the last picture. Call this after the last item.</summary>
+    /// <summary>Completes the last picture and file icon. Call this after the last item.</summary>
     internal void Finish() {
         FinishImage();
         if (_graphicPending) UnsupportedImageCount++;
         _graphicPending = false;
+        if (_inFileIcon) EndDamagedFileIcon();
     }
 
     internal string GetText() {
@@ -109,11 +111,18 @@ internal sealed class NsfRichText {
         if (_graphicPending && type != ImageHeader) UnsupportedImageCount++;
         _graphicPending = false;
         // The place of an attachment shows an icon with the file name. The file itself is an attachment of the message.
-        if (_inFileIcon && type is Graphic or ImageHeader or ImageSegment) return;
+        if (_inFileIcon) {
+            // An icon is one graphic inside a paragraph, so the next paragraph, icon or graphic shows that its end is missing.
+            if (type is Paragraph or ObjectHotspotBegin || type == Graphic && _fileIconHasGraphic) {
+                EndDamagedFileIcon();
+            } else if (type is Graphic or ImageHeader or ImageSegment) {
+                _fileIconHasGraphic |= type == Graphic;
+                return;
+            }
+        }
         _graphicPending = type == Graphic;
         switch (type) {
             case Paragraph:
-                _inFileIcon = false;
                 StartParagraph();
                 break;
             case ParagraphStyle:
@@ -167,6 +176,7 @@ internal sealed class NsfRichText {
                 break;
             case ObjectHotspotBegin:
                 _inFileIcon = length >= 2 && NsfSource.UInt16(bytes, offset) == FileHotspotType;
+                _fileIconHasGraphic = false;
                 break;
             case ObjectHotspotEnd:
                 _inFileIcon = false;
@@ -178,6 +188,12 @@ internal sealed class NsfRichText {
                 if (_hotspots.Count > 0 && _hotspots.Pop()) _html.Append("</a>");
                 break;
         }
+    }
+
+    // A picture can be lost with the end of the icon.
+    private void EndDamagedFileIcon() {
+        _inFileIcon = false;
+        IsDamaged = true;
     }
 
     private void StartParagraph() {

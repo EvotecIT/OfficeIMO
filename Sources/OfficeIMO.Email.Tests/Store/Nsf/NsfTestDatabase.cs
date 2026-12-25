@@ -357,8 +357,12 @@ internal sealed class NsfTestDatabase {
     }
 
     /// <summary>Creates the records that show the place of an attachment as an icon.</summary>
-    internal static byte[] FileIcon() =>
-        Join(new[] { new byte[] { 0xA9, 0xFF, 12, 0, 4, 0, 8, 0, 0, 0, 0, 0 }, Picture(Array.Empty<byte>(), null), new byte[] { 0xAA, 0x02 } });
+    /// <param name="hasEnd">False to leave out the record that ends the icon.</param>
+    internal static byte[] FileIcon(bool hasEnd = true) =>
+        Join(new[] {
+            new byte[] { 0xA9, 0xFF, 12, 0, 4, 0, 8, 0, 0, 0, 0, 0 }, Picture(Array.Empty<byte>(), null),
+            hasEnd ? new byte[] { 0xAA, 0x02 } : Array.Empty<byte>()
+        });
 
     internal static readonly byte[] Paragraph = { 0x81, 0x02 };
 

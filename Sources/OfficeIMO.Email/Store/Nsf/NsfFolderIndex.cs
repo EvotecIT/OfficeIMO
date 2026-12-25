@@ -195,7 +195,14 @@ internal sealed class NsfFolderIndex {
 
     private static uint? ReadTableIdentifier(NsfFields fields) {
         NsfNote.NsfItemEntry[] items = fields.Named("$FolderIDTable").ToArray();
-        if (items.Length != 1 || !fields.TryRead(items[0], out NsfValue value) || value.Type != NsfItemType.Object || value.Length < 6 ||
+        NsfValue value;
+        try {
+            if (items.Length != 1 || !fields.TryRead(items[0], out value)) return null;
+        } catch (OfficeLimitExceededException) {
+            // The folder stays visible with its name, as for a missing list.
+            return null;
+        }
+        if (value.Type != NsfItemType.Object || value.Length < 6 ||
             (NsfSource.UInt16(value.Bytes, value.Start) & ObjectTypeMask) != FolderTableObject) return null;
         return NsfSource.UInt32(value.Bytes, value.Start + 2);
     }

@@ -1112,9 +1112,10 @@ HTML with character styles, lists, tables, web links and pictures. Attachments a
 bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
 
 A Notes message can be in several folders. It is listed once, so that an export has it once: in the trash or junk
-folder, otherwise in the first folder of the user by name, otherwise in the inbox. `Document.Properties["Nsf:Folders"]`
-has the paths of all its folders as a `string[]`. Notes keeps no list for sent mail and drafts, so those are recognised by
-their fields, as the Notes views do. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
+folder, otherwise in the first folder of the user by name, otherwise in the inbox if it is there.
+`Document.Properties["Nsf:Folders"]` has the paths of all its folders as a `string[]`. Notes keeps no list for sent mail
+and drafts, so those are recognised by their fields, as the Notes views do. A message that is in no folder and is neither
+sent mail nor a draft is listed in a folder with the name of the database. A folder whose contents cannot be read is reported, and its messages are listed elsewhere.
 
 The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
 14.5. It also reads the optional versions 53 and 55, which were checked only on application databases, not on mail;
