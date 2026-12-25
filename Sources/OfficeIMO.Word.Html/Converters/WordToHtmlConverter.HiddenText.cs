@@ -88,7 +88,7 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode ruby = run.RunNode().ModelChild("ruby");
             if (ruby.IsNone) return run.Text;
             // Plain text uses the base reading, without the pronunciation annotation.
-            return string.Concat(VisibleRubyRuns(htmlDoc, run, ruby.ModelChild("rubyBase"), options).Select(r => r.InnerText));
+            return string.Concat(VisibleRubyRuns(htmlDoc, run, ruby.ModelChild("rubyBase"), options).Select(WordParagraph.ReadVisibleText));
         }
 
         private static bool IsHiddenParagraphMark(IDocument htmlDoc, WordParagraph paragraph) {

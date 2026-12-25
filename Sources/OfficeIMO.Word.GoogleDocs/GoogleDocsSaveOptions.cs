@@ -62,8 +62,8 @@ namespace OfficeIMO.Word.GoogleDocs {
         public UnsupportedFeatureMode Watermarks { get; set; } = UnsupportedFeatureMode.Skip;
         /// <summary>Gets or sets handling for comments that cannot be represented as selected; defaults to skipping it with a warning.</summary>
         public UnsupportedFeatureMode Comments { get; set; } = UnsupportedFeatureMode.Skip;
-        /// <summary>Gets or sets handling for equations; defaults to skipping it with a warning.</summary>
-        public UnsupportedFeatureMode Equations { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for equations; defaults to writing them as text on one line with a warning.</summary>
+        public UnsupportedFeatureMode Equations { get; set; } = UnsupportedFeatureMode.Flatten;
     }
 
     /// <summary>How exporter writes inline images into a Google document.</summary>

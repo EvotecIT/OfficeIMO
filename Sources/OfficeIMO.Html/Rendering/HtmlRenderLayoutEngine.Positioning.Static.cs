@@ -85,8 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>
-    /// Places an absolutely positioned box as the only item of its flex container. Flex layout of elements does not mirror
-    /// right-to-left rows, so only callers whose boxes stand on their own ask for the writing direction.
+    /// Places an absolutely positioned box as the only item of its flex container.
     /// </summary>
     private PositionedPoint ResolveFlexStaticPoint(
         HtmlRenderBoxStyle style,
@@ -94,17 +93,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double containingWidth,
         double containingHeight,
         HtmlRenderBoxStyle containerStyle,
-        string containerSource,
-        bool rightToLeft = false) {
+        string containerSource) {
+        bool rightToLeft = IsRightToLeft(containerStyle);
         double contentWidth = Math.Max(0D, containingWidth - containerStyle.PaddingLeft - containerStyle.PaddingRight);
         double contentHeight = Math.Max(0D, containingHeight - containerStyle.PaddingTop - containerStyle.PaddingBottom);
         bool column = containerStyle.FlexDirection == "column" || containerStyle.FlexDirection == "column-reverse";
         bool reverse = containerStyle.FlexDirection == "row-reverse" || containerStyle.FlexDirection == "column-reverse";
-        string justification = containerStyle.JustifyContent;
-        if (rightToLeft && !column) {
-            reverse = !reverse;
-            justification = justification switch { "start" => "right", "end" => "left", _ => justification };
-        }
+        if (rightToLeft && !column) reverse = !reverse;
+        string justification = column ? containerStyle.JustifyContent : ResolveRowJustification(containerStyle);
         double mainSize = column ? block.Height : block.Width;
         double crossSize = column ? block.Width : block.Height;
         double availableMain = column ? contentHeight : contentWidth;

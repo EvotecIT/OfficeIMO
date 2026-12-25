@@ -61,6 +61,7 @@
     <ItemGroup>
         <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlNode.cs" Link="SharedSource\OpenXml\OfficeXmlNode.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeMathText.cs" Link="SharedSource\OpenXml\OfficeMathText.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" Link="SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\IOfficeChartPart.cs" Link="SharedSource\OpenXml\IOfficeChartPart.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlThemeColors.cs" Link="SharedSource\OpenXml\OfficeXmlThemeColors.cs" />

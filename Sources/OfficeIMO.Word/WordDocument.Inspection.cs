@@ -20,10 +20,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Creates the snapshot a format converter reads: plain and rich text controls are listed as the runs they hold,
-        /// so their formatting survives, while other controls stay one run.
+        /// so their formatting survives, while other controls stay one run. Equations are runs of text on one line.
         /// </summary>
-        internal WordDocumentInfo InspectForConversion() =>
-            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, WordContentControlExpansion.TextControls);
+        internal WordDocumentInfo InspectForConversion(WordContentControlExpansion contentControls = WordContentControlExpansion.TextControls, bool equations = true) =>
+            Inspect(includeImageBytes: true, textStructureOnly: false, forReader: false, CancellationToken.None, contentControls, equations);
 
         /// <summary>Inspects text and metadata without resolving formatting, tab stops, images or statistics.</summary>
         internal WordDocumentInfo InspectTextStructure(CancellationToken cancellationToken = default) =>
@@ -37,7 +37,7 @@ namespace OfficeIMO.Word {
             Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
 
         private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken,
-            WordContentControlExpansion contentControls = WordContentControlExpansion.None) {
+            WordContentControlExpansion contentControls = WordContentControlExpansion.None, bool equations = false) {
             cancellationToken.ThrowIfCancellationRequested();
             using var bodySections = UseBodySectionSnapshot();
             using var storyScope = WordHeaderFooterResolutionSnapshot.Begin(this, cancellationToken);
@@ -59,6 +59,7 @@ namespace OfficeIMO.Word {
                 TextStructureOnly = textStructureOnly,
                 ContentControls = contentControls,
                 ReaderStyles = forReader ? GetStyleDefinitionsRoot() : null,
+                Equations = equations || forReader,
                 CancellationToken = cancellationToken
             };
 
@@ -106,7 +107,7 @@ namespace OfficeIMO.Word {
                 int order = 0;
                 IEnumerable<OfficeXmlNode> blocks = WordInlineCollections.SectionBlocks(section, this);
                 if (blocks is IReadOnlyCollection<OfficeXmlNode> known) sectionSnapshot.ReserveElements(known.Count);
-                foreach (OfficeXmlNode block in blocks) {
+                foreach (OfficeXmlNode block in WordInlineCollections.FlattenBlocks(blocks, expandControls: true)) {
                     if (!block.IsModelElement()) continue;
                     if (block.Is(W, "p")) {
                         if (WordSection.IsPureSectionBreakParagraph(block)) continue;
@@ -177,11 +178,10 @@ namespace OfficeIMO.Word {
             var snapshot = new WordHeaderFooterInfo {
                 Kind = kind,
                 Variant = variant,
-                TableCount = headerFooter.Tables.Count,
             };
 
             int order = 0;
-            foreach (OfficeXmlNode child in headerFooter.StoryRoot.Children()) {
+            foreach (OfficeXmlNode child in WordInlineCollections.FlattenBlocks(headerFooter.StoryRoot.Elements(), expandControls: true)) {
                 if (!child.IsModelElement()) continue;
                 if (child.Is(W, "p")) {
                     var paragraph = BuildParagraphSnapshot(child, expansionContext);
@@ -191,6 +191,7 @@ namespace OfficeIMO.Word {
                     var table = BuildTableSnapshot(new WordTable(this, child), expansionContext);
                     table.Order = order++;
                     snapshot.AddElement(table);
+                    snapshot.TableCount++;
                 }
             }
 
@@ -285,7 +286,9 @@ namespace OfficeIMO.Word {
             // same run sequence that is stored in the inspection snapshot.
             int runIndex = 0;
             var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph.ParagraphNode);
-            foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode, expansionContext.ContentControls)) {
+            bool readEquations = expansionContext.Equations;
+            bool hasEquation = false;
+            foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode, expansionContext.ContentControls, readEquations)) {
                 OfficeXmlNode containingLink = item.Ancestor(W, "hyperlink");
                 if (item.Is(W, "fldSimple")) {
                     bool nestedInUnsupportedContainer = containingLink.Exists;
@@ -300,8 +303,17 @@ namespace OfficeIMO.Word {
                 snapshot.AddRun(run);
                 runIndex++;
             }
+            if (hasEquation) snapshot.Text = string.Concat(snapshot.RunsWithFieldResults.Select(run => run.Text));
 
             WordRunInfo? ReadRun(OfficeXmlNode item) {
+                if (item.NamespaceId == WordXml.M) {
+                    if (!fieldVisibility.IsVisible) return null;
+                    hasEquation = true;
+                    return new WordRunInfo {
+                        Text = OfficeMathText.GetText(item),
+                        EquationCount = item.Is(WordXml.M, "oMath") ? 1 : item.Descendants(WordXml.M, "oMath").Count
+                    };
+                }
                 WordParagraph run;
                 if (item.Is(W, "r")) {
                     OfficeXmlNode visible = fieldVisibility.GetVisibleRun(item, out IReadOnlyList<OfficeXmlNode>? sourceChildren);
@@ -364,7 +376,7 @@ namespace OfficeIMO.Word {
 
             List<WordRunInfo> ReadFieldResult(OfficeXmlNode field) {
                 var runs = new List<WordRunInfo>();
-                foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(field, expansionContext.ContentControls)) {
+                foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(field, expansionContext.ContentControls, readEquations)) {
                     if (item.Is(W, "fldSimple")) runs.AddRange(ReadFieldResult(item));
                     else if (ReadRun(item) is { } run) runs.Add(run);
                 }
@@ -374,6 +386,9 @@ namespace OfficeIMO.Word {
             void AddInlineField(OfficeXmlNode field, int index, bool nestedInUnsupportedContainer, OfficeXmlNode containingLink) {
                 WordHyperlink? link = containingLink.Exists ? new WordHyperlink(this, paragraphNode, containingLink) : null;
                 OfficeXmlNode[] resultRuns = field.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray();
+                // A hidden field is read too: a marker inside it can end the field that hides the text after it.
+                bool hidden = !fieldVisibility.IsVisible, hasOpenField = fieldVisibility.HasOpenField;
+                List<WordRunInfo> result = ReadFieldResult(field);
                 bool hasFormat = resultRuns.Any(resultRun => resultRun.WChild("rPr").Elements().Any(child => !child.Is(W, "noProof")));
                 snapshot.AddInlineField(new WordInlineFieldInfo {
                     RunIndex = index,
@@ -381,11 +396,11 @@ namespace OfficeIMO.Word {
                     ResultText = WordParagraph.ReadVisibleText(field),
                     IsLocked = field.OnOffAttr(W, "fldLock") ?? false,
                     IsDirty = field.OnOffAttr(W, "dirty") ?? false,
-                    HasUnsupportedContainer = nestedInUnsupportedContainer || fieldVisibility.HasOpenField,
+                    HasUnsupportedContainer = nestedInUnsupportedContainer || hasOpenField,
                     HyperlinkUri = link?.UriText,
                     HyperlinkAnchor = link?.Anchor,
-                    IsHiddenInstructionContent = !fieldVisibility.IsVisible,
-                    ResultRuns = fieldVisibility.IsVisible ? ReadFieldResult(field) : Array.Empty<WordRunInfo>(),
+                    IsHiddenInstructionContent = hidden,
+                    ResultRuns = hidden ? Array.Empty<WordRunInfo>() : result,
                     HasFormattedResult = hasFormat,
                     HasUnsupportedResultContent = hasFormat || field.ModelDescendants("fldSimple").Any() ||
                         field.Elements().Any(child => !child.Is(W, "r")) ||
@@ -427,8 +442,12 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static IEnumerable<OfficeXmlNode> EnumerateInspectionInlineItems(OfficeXmlNode container, WordContentControlExpansion contentControls) {
+        private static IEnumerable<OfficeXmlNode> EnumerateInspectionInlineItems(OfficeXmlNode container, WordContentControlExpansion contentControls, bool equations) {
             foreach (OfficeXmlNode item in container.Children()) {
+                if (equations && item.NamespaceId == WordXml.M && item.LocalName is "oMath" or "oMathPara" && item.IsModelElement()) {
+                    yield return item;
+                    continue;
+                }
                 if (item.NamespaceId != W || !item.IsModelElement()) continue;
                 switch (item.LocalName) {
                     case "fldSimple": case "r":
@@ -437,13 +456,13 @@ namespace OfficeIMO.Word {
                     case "sdt":
                         if (WordContentControlExpansions.Expands(contentControls, item) ||
                             item.DescendantElements(excludeUnknownContent: true).Any(node => node.NamespaceId == W && node.LocalName is "fldSimple" or "fldChar")) {
-                            foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item.WChild("sdtContent"), contentControls)) yield return nested;
+                            foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item.WChild("sdtContent"), contentControls, equations)) yield return nested;
                         } else {
                             yield return item;
                         }
                         break;
-                    case "hyperlink": case "customXml": case "smartTag": case "sdtContent": case "ins": case "moveTo":
-                        foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item, contentControls)) yield return nested;
+                    case "hyperlink": case "customXml": case "smartTag": case "bdo": case "dir": case "sdtContent": case "ins": case "moveTo":
+                        foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item, contentControls, equations)) yield return nested;
                         break;
                 }
             }
@@ -584,21 +603,14 @@ namespace OfficeIMO.Word {
 
         private void BuildCellContentSnapshot(WordTableCell cell, WordTableCellInfo snapshot,
             InspectionExpansionContext expansionContext, int depth) {
-            if (!expansionContext.ReaderStyles.HasValue) {
-                foreach (WordParagraph paragraph in GroupParagraphs(cell.Paragraphs))
-                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraph.ParagraphNode, expansionContext));
-                return;
-            }
-
-            OfficeXmlNode previous = default;
-            foreach (WordElement element in cell.Elements) {
-                if (element is WordParagraph paragraph && paragraph.ParagraphNode != previous) {
-                    previous = paragraph.ParagraphNode;
-                    snapshot.AddParagraph(BuildParagraphSnapshot(previous, expansionContext));
-                } else if (element is WordTable nested) {
+            foreach (OfficeXmlNode block in WordInlineCollections.FlattenBlocks(cell.CellNode.SelectedChildren(), expandControls: true)) {
+                if (!block.IsModelElement()) continue;
+                if (block.Is(W, "p")) {
+                    snapshot.AddParagraph(BuildParagraphSnapshot(block, expansionContext));
+                } else if (block.Is(W, "tbl")) {
                     if (depth >= MaximumReaderTableDepth)
                         throw OfficeInspectionLimit.Exceeded("word", nameof(MaximumReaderTableDepth), MaximumReaderTableDepth);
-                    snapshot.AddNestedTable(BuildTableSnapshot(nested, expansionContext, depth + 1));
+                    snapshot.AddNestedTable(BuildTableSnapshot(new WordTable(this, block), expansionContext, depth + 1));
                 }
             }
         }
@@ -616,7 +628,7 @@ namespace OfficeIMO.Word {
             }
 
             try {
-                var paragraphs = footNote.Paragraphs;
+                var paragraphs = footNote.ContentParagraphs;
                 if (paragraphs == null || paragraphs.Count == 0) {
                     return null;
                 }
@@ -649,7 +661,7 @@ namespace OfficeIMO.Word {
             }
 
             try {
-                var paragraphs = endnote.Paragraphs;
+                var paragraphs = endnote.ContentParagraphs;
                 if (paragraphs == null || paragraphs.Count == 0) {
                     return null;
                 }

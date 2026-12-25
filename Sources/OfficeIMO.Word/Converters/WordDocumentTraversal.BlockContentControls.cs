@@ -9,7 +9,7 @@ internal static partial class WordDocumentTraversal {
     internal static List<WordElement> ProjectStoryElements(WordDocument document, OfficeXmlNode content,
         Func<OfficeXmlNode, bool>? includeParagraph = null, CancellationToken cancellationToken = default) {
         var elements = new List<WordElement>();
-        foreach (OfficeXmlNode child in content.SelectedChildren()) {
+        foreach (OfficeXmlNode child in WordInlineCollections.FlattenBlocks(content.SelectedChildren(), expandControls: false)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (child.NamespaceId != W || !child.IsModelElement()) continue;
             switch (child.LocalName) {
@@ -42,7 +42,7 @@ internal static partial class WordDocumentTraversal {
                 throw new InvalidDataException(
                     $"Structured document tag nesting exceeds the supported limit of {MaximumBlockContentControlDepth} levels.");
             }
-            foreach (OfficeXmlNode child in content.Children()) {
+            foreach (OfficeXmlNode child in WordInlineCollections.FlattenBlocks(content.Elements(), expandControls: false)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (child.Is(Mc, "AlternateContent")) {
                     Append(WordAlternateContentResolver.SelectBranch(child), depth + 1);
@@ -67,8 +67,13 @@ internal static partial class WordDocumentTraversal {
     }
 
     /// <summary>Expands ordinary block controls in place for formats with only static block content.</summary>
-    internal static IReadOnlyList<WordElement> ExpandBlockContentControls(IReadOnlyList<WordElement> elements, CancellationToken cancellationToken) {
-        if (!elements.Any(element => element is WordStructuredDocumentTag control && control.SdtBlockNode().Exists)) return elements;
+    /// <param name="elements">The blocks to project.</param>
+    /// <param name="cancellationToken">Stops the walk.</param>
+    /// <param name="includeGalleries">Also expands top-level cover pages and tables of contents, for formats that have no element of their own for them. An index and a list of captions are always expanded.</param>
+    internal static IReadOnlyList<WordElement> ExpandBlockContentControls(IReadOnlyList<WordElement> elements, CancellationToken cancellationToken, bool includeGalleries = false) {
+        if (!elements.Any(element => element is WordStructuredDocumentTag control && control.SdtBlockNode().Exists
+            || includeGalleries && element is WordCoverPage or WordTableOfContents
+            || element is WordTableOfContents { ListsOtherThanHeadings: true })) return elements;
 
         var projected = new List<WordElement>(elements.Count);
         Append(elements, depth: 0);
@@ -79,7 +84,8 @@ internal static partial class WordDocumentTraversal {
                 cancellationToken.ThrowIfCancellationRequested();
                 (WordDocument Document, OfficeXmlNode Block)? blockContent = element switch {
                     WordStructuredDocumentTag control => (control.Document, control.SdtBlockNode()),
-                    WordCoverPage coverPage when depth > 0 => (coverPage.Document, coverPage.SdtBlockNode()),
+                    WordCoverPage coverPage when includeGalleries || depth > 0 => (coverPage.Document, coverPage.SdtBlockNode()),
+                    WordTableOfContents contents when includeGalleries || contents.ListsOtherThanHeadings => (contents.Document, contents.SdtBlockNode()),
                     _ => null
                 };
                 if (blockContent is not { Block.Exists: true } content) {

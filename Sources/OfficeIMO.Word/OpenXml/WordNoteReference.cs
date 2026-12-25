@@ -117,6 +117,14 @@ internal sealed class WordNoteReference {
         }
     }
 
+    /// <summary>Every paragraph with text of the note, including the ones in its content controls and tables.</summary>
+    internal List<WordParagraph>? ContentParagraphs {
+        get {
+            OfficeXmlNode note = WordNoteResolver.Find(_document, _name, Id);
+            return note.IsNone ? null : WordInlineCollections.TextParagraphs(note).SelectMany(paragraph => _document.ConvertParagraphNodeToWordParagraphs(paragraph)).ToList();
+        }
+    }
+
     internal IReadOnlyList<string>? TextParagraphs {
         get {
             OfficeXmlNode note = WordNoteResolver.Find(_document, _name, Id);

@@ -261,7 +261,7 @@ internal static partial class WordConverterNodes {
             : default;
 
     /// <summary>The text of the Office Math below <paramref name="element"/>.</summary>
-    internal static string MathText(OfficeXmlNode element) => WordMath.GetText(element);
+    internal static string MathText(OfficeXmlNode element) => OfficeMathText.GetText(element);
 
     // ---- Model views over nodes -----------------------------------------------------------------------------------
 
