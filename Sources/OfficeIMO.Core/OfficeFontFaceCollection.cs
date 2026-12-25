@@ -202,7 +202,7 @@ public sealed partial class OfficeFontFaceCollection {
         int maximumDecodedBytes,
         out int decodedBytes,
         out string? error,
-        bool applyDescriptorWeight = false) {
+        bool applyDescriptorAxes = false) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDecodedBytes);
         OfficeFontUnicodeRangeSet normalizedRanges = unicodeRanges ?? OfficeFontUnicodeRangeSet.All;
         string? resourceFamilyName = string.IsNullOrWhiteSpace(familyName)
@@ -220,7 +220,7 @@ public sealed partial class OfficeFontFaceCollection {
             maximumDecodedBytes,
             out decodedBytes,
             out error,
-            applyDescriptorWeight);
+            applyDescriptorAxes);
     }
 
     /// <summary>Adds independent copies of all faces and fallback families from another collection.</summary>

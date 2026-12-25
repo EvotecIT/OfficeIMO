@@ -4,25 +4,41 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Html;
 
-internal static class HtmlRenderFontFaceLoader {
+/// <summary>
+/// Loads the document's <c>@font-face</c> rules. The rules are read before page settings apply, and their fonts
+/// are loaded once styles are known, so a variable font is prepared only for the styles the text asks for.
+/// </summary>
+internal sealed class HtmlRenderFontFaceLoader {
     private const string ComponentName = "OfficeIMO.Html.Renderer";
+    // A page rarely uses more than a few weights. The nearest prepared one serves any style after this many.
+    private const int MaximumInstancesPerRule = 64;
 
-    internal static OfficeFontFaceCollection Load(
+    private readonly List<FontFaceRule> _rules = new();
+    private readonly Dictionary<string, int> _reported = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Uri? _baseUri;
+    private readonly HtmlUrlPolicy _resourcePolicy;
+    private readonly HtmlResourceSession _resources;
+    private readonly HtmlRenderOptions _options;
+    private readonly HtmlDiagnosticReport _diagnostics;
+    private OfficeFontFaceCollection? _fonts;
+    private HtmlRenderFontFaceUsage? _usage;
+
+    private HtmlRenderFontFaceLoader(Uri? baseUri, HtmlResourceSession resources, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics) {
+        _baseUri = baseUri;
+        _resourcePolicy = HtmlResourceUrlPolicy.Create(options.GetResourceUrlPolicy());
+        _resources = resources;
+        _options = options;
+        _diagnostics = diagnostics;
+    }
+
+    internal static HtmlRenderFontFaceLoader Read(
         IHtmlDocument document,
         HtmlResourceSession resources,
         HtmlRenderOptions options,
         HtmlConversionLimits limits,
-        HtmlDiagnosticReport diagnostics,
-        out HtmlRenderFontFaceUsage usage) {
-        var fonts = new OfficeFontFaceCollection {
-            FontProgramProvider = options.Fonts?.FontProgramProvider,
-            FontVariationResolver = options.Fonts?.FontVariationResolver
-        };
-        Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, options.BaseUri);
-        HtmlUrlPolicy resourcePolicy = HtmlResourceUrlPolicy.Create(options.GetResourceUrlPolicy());
-        var reported = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        usage = new HtmlRenderFontFaceUsage(fonts, diagnostics);
-        int definitionOrder = 0;
+        HtmlDiagnosticReport diagnostics) {
+        var loader = new HtmlRenderFontFaceLoader(HtmlDocumentParser.ResolveEffectiveBaseUri(document, options.BaseUri),
+            resources, options, diagnostics);
         var pipelineOptions = new HtmlResourcePipelineOptions {
             Limits = limits.Clone(),
             MaxResponsiveImageCandidates = options.ResponsiveImageCandidateLimit,
@@ -51,45 +67,94 @@ internal static class HtmlRenderFontFaceLoader {
                 ? options.ExternalStylesheets.ExtractFonts(options.ExternalStylesheets.ReuseMaterializedText(css), pipelineOptions)
                 : HtmlResourcePipeline.ExtractFontFaces(css, pipelineOptions);
             foreach (HtmlCssFontFaceDefinition definition in definitions) {
-                LoadDefinition(
-                    definition,
-                    baseUri,
-                    resourcePolicy,
-                    resources,
-                    options,
-                    diagnostics,
-                    fonts,
-                    reported,
-                    usage,
-                    definitionOrder++);
+                loader.Add(definition);
             }
         }
 
-        return fonts;
+        return loader;
     }
 
-    private static void LoadDefinition(
-        HtmlCssFontFaceDefinition definition,
-        Uri? baseUri,
-        HtmlUrlPolicy resourcePolicy,
-        HtmlResourceSession resources,
-        HtmlRenderOptions options,
-        HtmlDiagnosticReport diagnostics,
-        OfficeFontFaceCollection fonts,
-        Dictionary<string, int> reported,
-        HtmlRenderFontFaceUsage usage,
-        int definitionOrder) {
-        var definitionDiagnostics = new HashSet<int>();
-        void Report(string code, string message, string? source, string? detail = null) =>
-            definitionDiagnostics.Add(ReportOnce(diagnostics, reported, code, message, source, detail));
+    /// <summary>Loads every rule, with one instance of a variable font per style that the text asks for.</summary>
+    internal OfficeFontFaceCollection Load(IHtmlDocument document, HtmlComputedStyleSet styles,
+        HtmlCssPageRuleSet? pageRules, CancellationToken cancellationToken, out HtmlRenderFontFaceUsage usage) {
+        _fonts = CreateCollection();
+        _usage = usage = new HtmlRenderFontFaceUsage(_fonts, _diagnostics);
+        LoadRules(_fonts, document, styles, pageRules, cancellationToken);
+        return _fonts;
+    }
 
+    /// <summary>
+    /// Adds the instances that recomputed styles ask for, such as a weight set by a container query. They rank
+    /// below the faces already registered for the same style, which keeps the order of the first pass.
+    /// </summary>
+    internal void LoadAdditionalStyles(IHtmlDocument document, HtmlComputedStyleSet styles,
+        HtmlCssPageRuleSet? pageRules, CancellationToken cancellationToken) {
+        if (_fonts == null || !_rules.Exists(static rule => rule.Styles.IsRange)) return;
+        OfficeFontFaceCollection additional = CreateCollection();
+        LoadRules(additional, document, styles, pageRules, cancellationToken);
+        _fonts.AddRange(additional, OfficeFontCollisionPolicy.Keep);
+    }
+
+    private OfficeFontFaceCollection CreateCollection() => new() {
+        FontProgramProvider = _options.Fonts?.FontProgramProvider,
+        FontVariationResolver = _options.Fonts?.FontVariationResolver
+    };
+
+    private void LoadRules(OfficeFontFaceCollection fonts, IHtmlDocument document, HtmlComputedStyleSet styles,
+        HtmlCssPageRuleSet? pageRules, CancellationToken cancellationToken) {
+        string[] rangeFamilies = _rules.Where(static rule => rule.Styles.IsRange)
+            .Select(static rule => rule.Definition.FamilyName).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        Dictionary<string, List<OfficeFontFaceDescriptor>>? requests = rangeFamilies.Length == 0 ? null
+            : HtmlRenderSystemFontLoader.CollectFamilyRequests(document, styles, _options, pageRules, rangeFamilies, cancellationToken);
+        for (int order = 0; order < _rules.Count; order++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            FontFaceRule rule = _rules[order];
+            var descriptors = new List<OfficeFontFaceDescriptor>();
+            if (rule.Styles.IsRange) {
+                foreach (OfficeFontFaceDescriptor requested in requests![rule.Definition.FamilyName]) {
+                    if (IsBestRule(rule, requested)) AddMissing(rule.Styles.Select(requested));
+                }
+            }
+            // A family that no text asks for keeps one face, like a rule with a single weight.
+            if (rule.Loaded.Count == 0 && descriptors.Count == 0) AddMissing(rule.Styles.Select(OfficeFontFaceDescriptor.Regular));
+            int available = MaximumInstancesPerRule - rule.Loaded.Count;
+            if (descriptors.Count > available) {
+                ReportOnce(_diagnostics, _reported, "FontFaceInstanceLimitExceeded",
+                    "Text uses more styles of a variable font than the renderer prepares. The nearest prepared style is used for the rest.",
+                    rule.Definition.FamilyName, "limit=" + MaximumInstancesPerRule);
+                descriptors.RemoveRange(available, descriptors.Count - available);
+            }
+            if (descriptors.Count == 0) continue;
+            rule.Loaded.UnionWith(descriptors);
+            LoadRule(rule, descriptors, fonts, order);
+
+            void AddMissing(OfficeFontFaceDescriptor descriptor) {
+                if (!rule.Loaded.Contains(descriptor) && !descriptors.Contains(descriptor)) descriptors.Add(descriptor);
+            }
+        }
+    }
+
+    // Upright and italic files usually declare the same weights, and only one of them serves a given style.
+    private bool IsBestRule(FontFaceRule rule, OfficeFontFaceDescriptor requested) {
+        OfficeFontFaceDescriptor selected = rule.Styles.Select(requested);
+        foreach (FontFaceRule other in _rules) {
+            if (!ReferenceEquals(rule, other)
+                && string.Equals(rule.Definition.FamilyName, other.Definition.FamilyName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(rule.Definition.UnicodeRange, other.Definition.UnicodeRange, StringComparison.OrdinalIgnoreCase)
+                && OfficeFontFaceCollection.CompareFaceDescriptors(other.Styles.Select(requested), selected, requested) < 0) return false;
+        }
+        return true;
+    }
+
+    private void Add(HtmlCssFontFaceDefinition definition) {
         if (definition.FamilyName.Length == 0) {
-            Report(HtmlRenderDiagnosticCodes.FontFaceInvalid, "An @font-face rule has no usable font-family descriptor.", definition.Source);
+            ReportOnce(_diagnostics, _reported, HtmlRenderDiagnosticCodes.FontFaceInvalid,
+                "An @font-face rule has no usable font-family descriptor.", definition.Source);
             return;
         }
-
-        if (!TryResolveDescriptor(definition, out OfficeFontFaceDescriptor descriptor)) {
-            Report(HtmlRenderDiagnosticCodes.FontFaceInvalid,
+        if (!HtmlRenderFontFaceDescriptorRange.TryParse(definition.Weight, definition.Stretch, definition.Style,
+                out HtmlRenderFontFaceDescriptorRange styles)) {
+            ReportOnce(_diagnostics, _reported, HtmlRenderDiagnosticCodes.FontFaceInvalid,
                 "An @font-face rule has an unsupported weight, stretch, or style descriptor.",
                 definition.FamilyName,
                 "weight=" + definition.Weight + ";stretch=" + definition.Stretch + ";style=" + definition.Style);
@@ -99,7 +164,7 @@ internal static class HtmlRenderFontFaceLoader {
         if (!string.IsNullOrWhiteSpace(definition.UnicodeRange)) {
             if (!OfficeFontUnicodeRangeSet.TryParseCss(definition.UnicodeRange, out OfficeFontUnicodeRangeSet? parsedRanges)
                 || parsedRanges == null) {
-                Report(HtmlRenderDiagnosticCodes.FontFaceInvalid,
+                ReportOnce(_diagnostics, _reported, HtmlRenderDiagnosticCodes.FontFaceInvalid,
                     "An @font-face rule has an invalid or excessive unicode-range descriptor.",
                     definition.FamilyName,
                     definition.UnicodeRange);
@@ -107,11 +172,36 @@ internal static class HtmlRenderFontFaceLoader {
             }
             ranges = parsedRanges;
         }
+        _rules.Add(new FontFaceRule(definition, styles, ranges));
+    }
+
+    private sealed class FontFaceRule {
+        internal FontFaceRule(HtmlCssFontFaceDefinition definition, HtmlRenderFontFaceDescriptorRange styles, OfficeFontUnicodeRangeSet ranges) {
+            Definition = definition;
+            Styles = styles;
+            Ranges = ranges;
+        }
+
+        internal HtmlCssFontFaceDefinition Definition { get; }
+        internal HtmlRenderFontFaceDescriptorRange Styles { get; }
+        internal OfficeFontUnicodeRangeSet Ranges { get; }
+        internal HashSet<OfficeFontFaceDescriptor> Loaded { get; } = new();
+    }
+
+    private void LoadRule(FontFaceRule rule, List<OfficeFontFaceDescriptor> descriptors, OfficeFontFaceCollection fonts, int definitionOrder) {
+        HtmlCssFontFaceDefinition definition = rule.Definition;
+        OfficeFontUnicodeRangeSet ranges = rule.Ranges;
+        HtmlResourceSession resources = _resources;
+        HtmlRenderFontFaceUsage usage = _usage!;
+        var definitionDiagnostics = new HashSet<int>();
+        void Report(string code, string message, string? source, string? detail = null) =>
+            definitionDiagnostics.Add(ReportOnce(_diagnostics, _reported, code, message, source, detail));
+
         foreach (string source in definition.Urls) {
             string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(
                 source,
-                baseUri,
-                resourcePolicy);
+                _baseUri,
+                _resourcePolicy);
             if (resolved.Length == 0) {
                 Report("FontResourceRejectedByPolicy", "A font face source was rejected by the configured URL policy.", source);
                 continue;
@@ -170,125 +260,55 @@ internal static class HtmlRenderFontFaceLoader {
                 continue;
             }
 
-            long remainingDecodedBytes = resources.RemainingFontBytes;
-            if (remainingDecodedBytes <= 0L) {
-                Report(HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded,
-                    "Decoded font data exceeded the configured operation-wide resource budget.",
+            int loaded = 0;
+            foreach (OfficeFontFaceDescriptor descriptor in descriptors) {
+                long remainingDecodedBytes = resources.RemainingFontBytes;
+                if (remainingDecodedBytes <= 0L) {
+                    Report(HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded,
+                        "Decoded font data exceeded the configured operation-wide resource budget.",
+                        source,
+                        "decodedFontBytes=" + resources.DecodedFontBytes);
+                    break;
+                }
+
+                int maximumDecodedBytes = (int)Math.Min(remainingDecodedBytes, int.MaxValue);
+                // Policy, media type and budget checks above run for every conversion; only the
+                // parsed program of identical bytes is shared, and only when its charge fits.
+                bool added = _options.OperationFontCache is { } cache
+                    ? fonts.TryAddOperationFont(cache, definition.FamilyName, bytes, descriptor, ranges, maximumDecodedBytes,
+                        out int acceptedDecodedBytes, out string? fontError)
+                    : fonts.TryAddContentBounded(definition.FamilyName, bytes, descriptor, ranges, maximumDecodedBytes,
+                        out acceptedDecodedBytes, out fontError);
+                if (added) {
+                    resources.AcceptDecodedFontBytes(acceptedDecodedBytes);
+                    usage.RegisterAvailable(definition.FamilyName, descriptor, ranges, definitionOrder, definitionDiagnostics);
+                    loaded++;
+                    continue;
+                }
+
+                bool decodedLimitExceeded = fontError?.IndexOf("limit", StringComparison.OrdinalIgnoreCase) >= 0;
+                Report(decodedLimitExceeded
+                        ? HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded
+                        : HtmlRenderDiagnosticCodes.FontFormatUnsupported,
+                    decodedLimitExceeded
+                        ? "Decoded font data exceeded the configured operation-wide resource budget."
+                        : "A font face is not supported by the first-party font engine or the configured font-program provider.",
                     source,
-                    "decodedFontBytes=" + resources.DecodedFontBytes);
-                continue;
+                    decodedLimitExceeded
+                        ? "limit=" + maximumDecodedBytes
+                        : contentType);
+                break;
             }
-
-            int maximumDecodedBytes = (int)Math.Min(remainingDecodedBytes, int.MaxValue);
-            // Policy, media type and budget checks above run for every conversion; only the
-            // parsed program of identical bytes is shared, and only when its charge fits.
-            bool added = options.OperationFontCache is { } cache
-                ? fonts.TryAddOperationFont(cache, definition.FamilyName, bytes, descriptor, ranges, maximumDecodedBytes,
-                    out int acceptedDecodedBytes, out string? fontError)
-                : fonts.TryAddContentBounded(definition.FamilyName, bytes, descriptor, ranges, maximumDecodedBytes,
-                    out acceptedDecodedBytes, out fontError);
-            if (added) {
-                resources.AcceptDecodedFontBytes(acceptedDecodedBytes);
-                usage.RegisterAvailable(definition.FamilyName, descriptor, ranges, definitionOrder, definitionDiagnostics);
-                return;
-            }
-
-            bool decodedLimitExceeded = fontError?.IndexOf("limit", StringComparison.OrdinalIgnoreCase) >= 0;
-            Report(decodedLimitExceeded
-                    ? HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded
-                    : HtmlRenderDiagnosticCodes.FontFormatUnsupported,
-                decodedLimitExceeded
-                    ? "Decoded font data exceeded the configured operation-wide resource budget."
-                    : "A font face is not supported by the first-party font engine or the configured font-program provider.",
-                source,
-                decodedLimitExceeded
-                    ? "limit=" + maximumDecodedBytes
-                    : contentType);
+            if (loaded > 0) return;
         }
 
         Report(HtmlRenderDiagnosticCodes.FontFaceUnavailable,
             "No usable source from an @font-face rule was available to the renderer.",
             definition.FamilyName,
             definition.Source);
-        usage.RegisterUnavailable(definition.FamilyName, descriptor, ranges, definitionOrder, definitionDiagnostics);
-    }
-
-    private static bool TryResolveDescriptor(
-        HtmlCssFontFaceDefinition definition,
-        out OfficeFontFaceDescriptor descriptor) {
-        descriptor = default;
-        if (!TryResolveWeight(definition.Weight, out int weight)
-            || !TryResolveStretch(definition.Stretch, out double stretch)
-            || !TryResolveSlant(definition.Style, out OfficeFontSlant slant, out double obliqueAngle)) {
-            return false;
+        foreach (OfficeFontFaceDescriptor descriptor in descriptors) {
+            usage.RegisterUnavailable(definition.FamilyName, descriptor, ranges, definitionOrder, definitionDiagnostics);
         }
-        descriptor = new OfficeFontFaceDescriptor(weight, stretch, slant, obliqueAngle);
-        return true;
-    }
-
-    private static bool TryResolveWeight(string? value, out int weight) {
-        string normalized = (value ?? string.Empty).Trim();
-        if (normalized.Length == 0 || normalized.Equals("normal", StringComparison.OrdinalIgnoreCase)) {
-            weight = 400;
-            return true;
-        }
-        if (normalized.Equals("bold", StringComparison.OrdinalIgnoreCase)) {
-            weight = 700;
-            return true;
-        }
-        return int.TryParse(normalized, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out weight)
-            && weight >= 1
-            && weight <= 1000;
-    }
-
-    private static bool TryResolveStretch(string? value, out double stretch) {
-        string normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
-        switch (normalized) {
-            case "":
-            case "normal": stretch = 100D; return true;
-            case "ultra-condensed": stretch = 50D; return true;
-            case "extra-condensed": stretch = 62.5D; return true;
-            case "condensed": stretch = 75D; return true;
-            case "semi-condensed": stretch = 87.5D; return true;
-            case "semi-expanded": stretch = 112.5D; return true;
-            case "expanded": stretch = 125D; return true;
-            case "extra-expanded": stretch = 150D; return true;
-            case "ultra-expanded": stretch = 200D; return true;
-        }
-        if (!normalized.EndsWith("%", StringComparison.Ordinal)) {
-            stretch = 0D;
-            return false;
-        }
-        return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized.Substring(0, normalized.Length - 1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out stretch)
-            && stretch >= 50D
-            && stretch <= 200D;
-    }
-
-    private static bool TryResolveSlant(
-        string? value,
-        out OfficeFontSlant slant,
-        out double obliqueAngle) {
-        string normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
-        obliqueAngle = 14D;
-        if (normalized.Length == 0 || normalized == "normal") {
-            slant = OfficeFontSlant.Normal;
-            return true;
-        }
-        if (normalized == "italic") {
-            slant = OfficeFontSlant.Italic;
-            return true;
-        }
-        if (!normalized.StartsWith("oblique", StringComparison.Ordinal)) {
-            slant = OfficeFontSlant.Normal;
-            return false;
-        }
-        slant = OfficeFontSlant.Oblique;
-        string angle = normalized.Substring("oblique".Length).Trim();
-        if (angle.Length == 0) return true;
-        if (!angle.EndsWith("deg", StringComparison.Ordinal)) return false;
-        return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(angle.Substring(0, angle.Length - 3).Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out obliqueAngle)
-            && obliqueAngle > -90D
-            && obliqueAngle < 90D;
     }
 
     private static bool IsCssStyleElement(IElement styleElement) {
