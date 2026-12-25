@@ -57,11 +57,17 @@ internal static class ArchiveWriteSource {
     }
 
     // The source folder can be reached through a link, and a file system can ignore case. Comparing the folders as well
-    // keeps a hard link of the file in another folder.
-    private static bool IsSameFile(string child, string file) =>
-        string.Equals(Path.GetFileName(child), Path.GetFileName(file), StringComparison.OrdinalIgnoreCase)
-        && OfficePathIdentity.AreEquivalent(Path.GetDirectoryName(child)!, Path.GetDirectoryName(file)!)
-        && OfficePathIdentity.AreEquivalent(child, file);
+    // keeps a hard link of the file in another folder. A folder that lists the file's exact name distinguishes case, so
+    // another spelling beside it is a hard link of its own and stays too.
+    private static bool IsSameFile(string child, string file) {
+        string name = Path.GetFileName(file), childName = Path.GetFileName(child);
+        if (!string.Equals(childName, name, StringComparison.OrdinalIgnoreCase)) return false;
+        string folder = Path.GetDirectoryName(child)!;
+        return OfficePathIdentity.AreEquivalent(folder, Path.GetDirectoryName(file)!)
+            && OfficePathIdentity.AreEquivalent(child, file)
+            && (string.Equals(childName, name, StringComparison.Ordinal)
+                || !Directory.EnumerateFileSystemEntries(folder).Any(sibling => string.Equals(Path.GetFileName(sibling), name, StringComparison.Ordinal)));
+    }
 
     internal static ArchiveWriteEntry FromFile(string sourceFile, bool preserveFileTimes, bool preserveUnixPermissions,
         string? archivePath) {

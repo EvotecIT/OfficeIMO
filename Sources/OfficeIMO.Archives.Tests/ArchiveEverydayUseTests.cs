@@ -79,6 +79,19 @@ public sealed class ArchiveEverydayUseTests {
     }
 
     [Fact]
+    public void ADestinationSpelledInAnotherCaseIsLeftOutWhereCaseIsIgnored() {
+        using var fixture = new ArchiveFixtures();
+        string source = Path.Combine(fixture.Root, "source"), archive = Path.Combine(source, "BACKUP.zip");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "a.txt"), "a");
+        File.WriteAllText(Path.Combine(source, "backup.zip"), "an earlier backup");
+        bool sameFile = File.Exists(archive);
+        ArchiveWriter.CreateFromDirectory(source, archive);
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+        Assert.Equal(sameFile ? new[] { "a.txt" } : new[] { "a.txt", "backup.zip" }, reader.Entries.Select(entry => entry.Path));
+    }
+
+    [Fact]
     public void AFailedFolderArchiveKeepsTheEarlierOne() {
         using var fixture = new ArchiveFixtures();
         string source = Path.Combine(fixture.Root, "source"), archive = Path.Combine(fixture.Root, "backup.zip");
