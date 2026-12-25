@@ -14,14 +14,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly int _sourceCount;
         private readonly bool _hasStylesheet;
 
-        /// <param name="source">The formats that the stylesheet already has.</param>
-        /// <param name="hasStylesheet">Whether there is a stylesheet to add formats to.</param>
-        internal XlsbExtensionFormats(IReadOnlyList<OfficeXmlNode>? source = null, bool hasStylesheet = true) {
-            _hasStylesheet = hasStylesheet;
-            _sourceCount = source?.Count ?? 0;
+        /// <summary>Starts the collection of a new workbook.</summary>
+        internal XlsbExtensionFormats() => _hasStylesheet = true;
+
+        /// <summary>Continues the collection of a loaded workbook, which may have no stylesheet to add formats to.</summary>
+        internal XlsbExtensionFormats(Model.XlsbStylesheet? source) {
+            _hasStylesheet = source != null;
+            _sourceCount = source?.ExtensionFormats.Count ?? 0;
             for (int index = 0; index < _sourceCount; index++) {
+                // A rule that shared a partly read format would also get the properties that could not be read.
+                if (source!.PartialExtensionFormats.Contains(index)) continue;
                 try {
-                    string key = Convert.ToBase64String(XlsbDifferentialFormatCodec.CreateRecord(source![index]).Payload);
+                    string key = Convert.ToBase64String(XlsbDifferentialFormatCodec.CreateRecord(source.ExtensionFormats[index]).Payload);
                     if (!_indexes.ContainsKey(key)) _indexes.Add(key, (uint)index);
                 } catch (NotSupportedException) {
                     // Such a format stays in the file, but no rule is matched to it.

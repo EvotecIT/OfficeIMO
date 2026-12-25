@@ -54,6 +54,12 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
         Assert.True(reloaded.RemoveNamedRange("Total"));
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Total"));
+
+        // Once the formula that used the name is gone, so can the name be.
+        reloaded["Data"].Cell(1, 2).Formula("Rate*2");
+        using ExcelDocument last = ExcelDocument.Load(new MemoryStream(reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.Null(last.GetNamedRange("Total"));
+        Assert.Equal("Rate*2", last["Data"].GetFormulaText(1, 2));
     }
 
     [Fact]

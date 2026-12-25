@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Biff12;
@@ -36,6 +35,7 @@ internal sealed class XlsbDefinedNameRewrite {
             names.Add(key, new Name(new XlsbDefinedNameSource(node, key.Item1, sheet < 0 ? uint.MaxValue : (uint)sheet), scope));
             order.Add(key);
         }
+        var missing = new List<int>();
         var paired = new HashSet<(string Name, uint Scope)>(new KeyComparer());
         for (int index = 0; index < source.DefinedNames.Count; index++) {
             XlsbDefinedName original = source.DefinedNames[index];
@@ -50,7 +50,7 @@ internal sealed class XlsbDefinedNameRewrite {
             bool projected = !string.IsNullOrWhiteSpace(original.FormulaText);
             if (!names.TryGetValue(key, out Name? current)) {
                 if (!projected || XlsbFutureFunctions.IsFutureFunctionName(original.Flags, original.FormulaTokens)) continue;
-                if (XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => EnsureUnused(original, source))) _removed.Add(index);
+                missing.Add(index);
                 continue;
             }
             paired.Add(key);
@@ -61,6 +61,7 @@ internal sealed class XlsbDefinedNameRewrite {
             }
             _changed.Add(index, current);
         }
+        Remove(document, source, missing);
         _added.AddRange(order.Where(key => !paired.Contains(key)).Select(key => names[key]));
     }
 
@@ -99,14 +100,25 @@ internal sealed class XlsbDefinedNameRewrite {
         }
     }
 
-    // Formulas kept from the source would turn into #REF! instead of keeping the text of the missing name.
-    private static void EnsureUnused(XlsbDefinedName name, XlsbWorkbook source) {
-        if (name.BuiltIn) return;
-        var use = new Regex(@"(?<![\w.\\])" + Regex.Escape(name.Name) + @"(?![\w.\\(])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        bool Uses(string? text) => text != null && text.IndexOf(name.Name, StringComparison.OrdinalIgnoreCase) >= 0 && use.IsMatch(text);
-        if (source.DefinedNames.Any(other => !ReferenceEquals(other, name) && Uses(other.FormulaText))
-            || source.Worksheets.Any(sheet => sheet.Cells.Any(cell => Uses(cell.FormulaText)) || sheet.FeatureElements.Any(element => Uses(element.InnerText)))) {
-            throw new NotSupportedException($"Native XLSB rewriting cannot remove defined name '{name.Name}' because formulas in the source refer to it. Save that change as .xlsx.");
+    /// <summary>
+    /// Takes out the names that the model no longer has. Formulas kept from the source would turn into #REF! instead of
+    /// keeping the text of a missing name, so a name they use stays and is reported.
+    /// </summary>
+    private void Remove(ExcelDocument document, XlsbWorkbook source, IReadOnlyCollection<int> missing) {
+        if (missing.Count == 0) return;
+        IReadOnlyDictionary<uint, HashSet<uint>> uses = null!;
+        if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => uses = XlsbKeptFormulas.FindNames(document, source))) return;
+        _removed.UnionWith(missing);
+        bool Stays(int index) => uses.TryGetValue((uint)index + 1U, out HashSet<uint>? users)
+                && users.Any(user => user == 0U || !_removed.Contains((int)user - 1) && !_changed.ContainsKey((int)user - 1))
+            || XlsbPivotCacheTable.IsSource(document, source.DefinedNames[index].Name);
+        // A name that stays keeps the names in its own formula.
+        while (missing.Where(index => _removed.Contains(index) && Stays(index)).ToArray() is { Length: > 0 } used) {
+            foreach (int index in used) {
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null,
+                    $"Native XLSB rewriting cannot remove defined name '{source.DefinedNames[index].Name}' because formulas or pivot tables in the source refer to it. Save that change as .xlsx.");
+                _removed.Remove(index);
+            }
         }
     }
 

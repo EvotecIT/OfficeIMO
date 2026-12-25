@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Xlsb.Biff12;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -39,6 +40,9 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         using ExcelDocument source = Load(package);
         using ExcelDocument loaded = Load(source.ToBytes(ExcelFileFormat.Xlsb));
         AssertSame(Describe(package), loaded);
+        using ExcelDocument spelled = Load(CreateWorkbook(Rules.Replace("showValue='0'", "showValue='false'") + Sparklines));
+        using ExcelDocument read = Load(spelled.ToBytes(ExcelFileFormat.Xlsb));
+        AssertSame(Describe(package), read);
 
         // Written by Excel.
         byte[] sample = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SampleFileExcel.xlsx"));
@@ -72,6 +76,37 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.DoesNotContain(expected, static line => line.Contains("cellIs"));
         Assert.Contains(expected, static line => line.EndsWith("Limits!$A$1>E1", StringComparison.Ordinal));
         AssertSame(expected, changed);
+    }
+
+    [Fact]
+    public void A_format_that_could_not_be_read_completely_is_not_shared_with_a_new_rule() {
+        using ExcelDocument source = Load(CreateWorkbook(string.Empty));
+        source["Data"].AddConditionalFormattingRule(Rule("E1:E5", 8));
+        byte[] workbook = source.ToBytes(ExcelFileFormat.Xlsb);
+        const int brtDxf14 = 1171;
+        byte[] styles = PackageEntries.ReadBytes(workbook, "xl/styles.bin");
+        using var changed = new MemoryStream();
+        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(styles))) {
+            byte[] data = record.Data;
+            if (record.Type == brtDxf14) {
+                // One more property, of a type without a meaning: header and flags, then the count of properties.
+                data = data.Concat(new byte[] { 0x7F, 0, 4, 0 }).ToArray();
+                data[8]++;
+            }
+            XlsbRecordWriter.Write(changed, record.Type, data);
+        }
+
+        using ExcelDocument document = Load(PackageEntries.Replace(workbook, "xl/styles.bin", changed.ToArray()));
+        document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        byte[] saved = PackageEntries.ReadBytes(document.ToBytes(ExcelFileFormat.Xlsb), "xl/styles.bin");
+        byte[][] formats = XlsbRecordReader.ReadAll(new MemoryStream(saved)).Where(static record => record.Type == brtDxf14).Select(static record => record.Data).ToArray();
+        Assert.Equal(2, formats.Length);
+        Assert.Equal(formats[0].Length - 4, formats[1].Length);
+
+        static ExcelConditionalFormat Rule(string range, int priority) => new() {
+            Source = ExcelConditionalFormattingSource.Office2010Extension, Range = range, Type = ExcelConditionalFormatType.Expression, Priority = priority,
+            Formulas = new[] { "Limits!$A$1>1" }, DifferentialFillColor = OfficeColor.Lime,
+        };
     }
 
     [Fact]

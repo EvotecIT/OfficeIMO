@@ -156,7 +156,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static void DataBar(XlsbRecordFields fields) {
             fields.Number("minLength", 1, 10);
             fields.Number("maxLength", 1, 90);
-            fields.Number("showValue", 1, 1);
+            fields.BooleanCode("showValue", 8, true, whenFalse: 0U, whenTrue: 1U);
             fields.Choice("direction", 1, Directions, "context");
             fields.Choice("axisPosition", 1, AxisPositions, "automatic");
             fields.Flag("border", false);

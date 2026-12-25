@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         // XlsbWorksheetCommentRewrite edits the parts of a worksheet that had notes and still has some.
         private bool KeepsCommentParts() {
             bool notes = ExcelPartRef.Worksheet(_sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists;
-            if (notes && _source.Comments == null && _source.LegacyDrawingRelationshipId != null) {
+            if (notes && _source.Comments == null && (_source.HasOtherLegacyDrawing || _source.LegacyDrawingRelationshipId != null)) {
                 throw new NotSupportedException($"Native XLSB rewriting cannot add notes to worksheet '{_sheet.Name}', whose legacy drawing holds other objects; save as .xlsx to keep the notes.");
             }
             return notes == (_source.Comments != null);
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 var keptIds = new HashSet<string>(kept.Select(static pair => pair.Source.RelationshipId), StringComparer.Ordinal);
                 removed = _source.Tables.Keys.Where(id => !keptIds.Contains(id)).ToArray();
-                foreach (string id in removed) XlsbWorksheetTableWriter.EnsureRemovable(_source.Tables[id], _workbook, _sheet.Name);
+                foreach (string id in removed) XlsbWorksheetTableWriter.EnsureRemovable(_source.Tables[id], _document, _workbook, _sheet.Name);
                 XlsbWorksheetPackageParts opened = _package.Open(_source.PartName!, _usedIds, removed);
                 list = XlsbWorksheetTableWriter.Create(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, opened), keptIds);
                 parts = opened;

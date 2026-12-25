@@ -46,7 +46,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
             XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
             bool hasDynamicArrays = false;
-            XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, cancellationToken);
+            XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, Math.Max(1, remainingBytes), cancellationToken);
+            remainingBytes -= pivotCaches.Size;
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], formulas, richText);

@@ -18,6 +18,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private XlsbPivotCacheTable() { }
 
+        /// <summary>The bytes of the encoded parts.</summary>
+        internal long Size => _caches.Sum(static cache => cache.Parts.Sum(static part => part.Content.LongLength));
+
+        /// <summary>Whether a pivot cache of <paramref name="document"/> takes its data from the table or the defined name <paramref name="name"/>.</summary>
+        internal static bool IsSource(ExcelDocument document, string name) => ExcelPartRef.Workbook(document).Parts.Any(item => item.Part.Kind == ExcelPartKind.PivotCacheDefinition
+            && string.Equals(XlsbWorksheetMarkup.Parse(ReadMarkup(item.Part)).Child(OfficeXmlNamespaces.SpreadsheetML, "cacheSource")
+                .Child(OfficeXmlNamespaces.SpreadsheetML, "worksheetSource").Attribute("name"), name, StringComparison.OrdinalIgnoreCase));
+
         private sealed class Cache {
             internal Cache(ExcelPartRef part, string partName, uint id, IReadOnlyList<XlsbGeneratedPart> parts, bool isNew) {
                 Part = part;
@@ -36,7 +44,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Encodes the caches of <paramref name="document"/>. One that can't be written is reported and left out, or stays as it was loaded.</summary>
-        internal static XlsbPivotCacheTable Create(ExcelDocument document, XlsbPartNameAllocator names, CancellationToken cancellationToken,
+        internal static XlsbPivotCacheTable Create(ExcelDocument document, XlsbPartNameAllocator names, long maximumBytes, CancellationToken cancellationToken,
             XlsbRewriteParts? source = null, XlsbWorkbook? sourceWorkbook = null) {
             var table = new XlsbPivotCacheTable();
             ExcelPartRef workbook = ExcelPartRef.Workbook(document);
@@ -55,25 +63,25 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     if (sourceName == null && unread.Contains(id)) {
                         throw new NotSupportedException($"Native XLSB rewriting cannot add a pivot cache with the number {id}, which a cache that could not be read already has.");
                     }
-                    parts = Encode(part, document.DateSystem, names, source, sourceName, sourceWorkbook, cancellationToken);
+                    parts = Encode(part, document.DateSystem, names, Math.Max(1, maximumBytes - table.Size), source, sourceName, sourceWorkbook, cancellationToken);
                 });
                 if (written || sourceName != null) table._caches.Add(new Cache(part, sourceName ?? parts[0].PartName, id, parts, sourceName == null));
             }
             return table;
         }
 
-        private static IReadOnlyList<XlsbGeneratedPart> Encode(ExcelPartRef part, ExcelDateSystem dates, XlsbPartNameAllocator names,
+        private static IReadOnlyList<XlsbGeneratedPart> Encode(ExcelPartRef part, ExcelDateSystem dates, XlsbPartNameAllocator names, long maximumBytes,
             XlsbRewriteParts? source, string? sourceName, XlsbWorkbook? sourceWorkbook, CancellationToken cancellationToken) {
             if (sourceName != null) RequireComplete(sourceWorkbook!, sourceName);
             byte[] markup = ReadMarkup(part);
             string name = sourceName ?? names.Next("xl/pivotCache/pivotCacheDefinition", ".bin");
-            var definition = new XlsbGeneratedPart(name, XlsbPivotCacheCodec.DefinitionContentType, XlsbPivotCacheCodec.WriteDefinition(markup, dates));
+            var definition = new XlsbGeneratedPart(name, XlsbPivotCacheCodec.DefinitionContentType, XlsbPivotCacheCodec.WriteDefinition(markup, dates, maximumBytes));
             var parts = new List<XlsbGeneratedPart> { definition };
             foreach (var (id, child) in part.Parts) {
                 if (child.Kind != ExcelPartKind.PivotCacheRecords || parts.Count != 1) throw new NotSupportedException("Native XLSB generation supports no parts of a pivot cache besides its records.");
                 string recordsName = source != null && source.TryGetSourceName(child, out string found) ? found : names.Next("xl/pivotCache/pivotCacheRecords", ".bin");
                 using var records = new MemoryStream(ReadMarkup(child), writable: false);
-                parts.Add(new XlsbGeneratedPart(recordsName, XlsbPivotCacheCodec.RecordsContentType, XlsbPivotCacheCodec.WriteRecords(records, markup, cancellationToken)));
+                parts.Add(new XlsbGeneratedPart(recordsName, XlsbPivotCacheCodec.RecordsContentType, XlsbPivotCacheCodec.WriteRecords(records, markup, Math.Max(1, maximumBytes - definition.Content.LongLength), cancellationToken)));
                 definition.Relationships.Add(new XlsbPackageRelationship(id, XlsbPivotCacheCodec.RecordsRelationshipType,
                     XlsbWorksheetPackageParts.RelativeTarget(name, recordsName), isExternal: false));
             }

@@ -143,13 +143,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
-        /// <summary>Refuses to remove a table that formulas kept from the source still address by id.</summary>
-        internal static void EnsureRemovable(Model.XlsbTable table, Model.XlsbWorkbook workbook, string sheetName) {
-            bool Uses(string? formula) => formula != null && table.DisplayName is { Length: > 0 } name
-                && formula.IndexOf(name + "[", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (workbook.Sheets.Any(sheet => sheet.Cells.Any(cell => Uses(cell.FormulaText))) || workbook.DefinedNames.Any(name => Uses(name.FormulaText))) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because formulas in the source refer to it; save as .xlsx to retain that change.");
-            }
+        /// <summary>Refuses to remove a table that a formula or a pivot table kept by the save still uses.</summary>
+        internal static void EnsureRemovable(Model.XlsbTable table, ExcelDocument document, Model.XlsbWorkbook workbook, string sheetName) {
+            string? user = XlsbKeptFormulas.FindTables(document, workbook).Contains(table.Id) ? "formulas in the source refer to it"
+                : XlsbPivotCacheTable.IsSource(document, table.DisplayName) ? "a pivot table takes its data from it" : null;
+            if (user != null) throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because {user}; save as .xlsx to retain that change.");
         }
 
         private static uint?[] ReadColumnIds(OfficeXmlNode table) => table.Child(Spreadsheet, "tableColumns")

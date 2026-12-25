@@ -528,16 +528,19 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     XlsbPayloadWriter.WriteUInt16(output, (ushort)last);
                     XlsbPayloadWriter.WriteUInt16(output, (ushort)(firstRow - 1));
                     if (!cell) XlsbPayloadWriter.WriteUInt16(output, (ushort)(lastRow - 1));
-                    XlsbPayloadWriter.WriteUInt16(output, Column(firstColumn, reference.Start));
-                    if (!cell) XlsbPayloadWriter.WriteUInt16(output, Column(lastColumn, reference.End));
+                    // The relative flags belong to the coordinates, which GetBounds puts in order.
+                    ExcelReferencePoint start = reference.Start, end = cell ? start : reference.End;
+                    bool swapRows = start.Row > end.Row, swapColumns = start.Column > end.Column;
+                    XlsbPayloadWriter.WriteUInt16(output, Column(firstColumn, (swapColumns ? end : start).ColumnAbsolute, (swapRows ? end : start).RowAbsolute));
+                    if (!cell) XlsbPayloadWriter.WriteUInt16(output, Column(lastColumn, (swapColumns ? start : end).ColumnAbsolute, (swapRows ? start : end).RowAbsolute));
                     return output.ToArray();
                 }
             }
             XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.ExternalLink, null, $"The format can't store what the external name '{name}' refers to: {text}.");
             return deleted;
 
-            static ushort Column(int column, ExcelReferencePoint point) =>
-                (ushort)(column - 1 | (point.ColumnAbsolute ? 0 : 0x4000) | (point.RowAbsolute ? 0 : 0x8000));
+            static ushort Column(int column, bool columnAbsolute, bool rowAbsolute) =>
+                (ushort)(column - 1 | (columnAbsolute ? 0 : 0x4000) | (rowAbsolute ? 0 : 0x8000));
         }
 
         internal static bool TryFindSheets(string qualifier, IReadOnlyList<string> sheets, out int first, out int last) {

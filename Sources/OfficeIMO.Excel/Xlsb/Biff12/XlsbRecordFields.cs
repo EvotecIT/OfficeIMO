@@ -88,6 +88,17 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             WriteBits(stored, width);
         }
 
+        /// <summary>A boolean attribute stored as one of two codes.</summary>
+        internal void BooleanCode(string name, int width, bool omitted, uint whenFalse, uint whenTrue) {
+            if (Reading) {
+                uint code = ReadBits(width);
+                if (code != whenFalse && code != whenTrue) throw Damaged(name);
+                if ((code == whenTrue) != omitted) Element.SetAttribute(name, code == whenTrue ? "1" : "0");
+            } else {
+                WriteBits(ReadBoolean(name) ?? omitted ? whenTrue : whenFalse, width);
+            }
+        }
+
         /// <summary>Bits that stand for the values of a token attribute. The first value is the one to assume without the attribute.</summary>
         internal void BitChoice(string name, int width, params (string? Token, uint Code)[] values) {
             if (Reading) {

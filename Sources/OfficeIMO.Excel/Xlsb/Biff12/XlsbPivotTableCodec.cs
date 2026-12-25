@@ -201,7 +201,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             view.Unused(1);
             view.NotFlag("customListSort", true);
             view.Unused(17);
-            view.BitChoice("dataOnRows", 8, ("0", 2U), ("1", 1U));
+            view.BooleanCode("dataOnRows", 8, false, whenFalse: 2U, whenTrue: 1U);
             view.Number("pageWrap", 1, 0);
             view.Number("updatedVersion", 1, 0);
             view.Number("minRefreshableVersion", 1, 0);

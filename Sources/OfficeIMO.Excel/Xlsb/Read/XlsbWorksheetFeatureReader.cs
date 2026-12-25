@@ -138,6 +138,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private bool TryReadCommentDrawing(XlsbRecord record) {
             const int BrtLegacyDrawing = 551;
             if (record.Type != BrtLegacyDrawing) return false;
+            Sheet.HasOtherLegacyDrawing = true;
             if (!Sheet.Relationships.Values.Any(item => item.Type == XlsbCommentRelationships.Comments && !item.IsExternal)) return false;
             var cursor = new XlsbBinaryCursor(record.Data);
             string id = cursor.ReadWideString(255);
@@ -146,6 +147,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 || relationship.Type != XlsbCommentRelationships.VmlDrawing) return false;
             if (Sheet.LegacyDrawingRelationshipId != null) throw new InvalidDataException($"The worksheet part '{PartName}' contains more than one BrtLegacyDrawing record.");
             Sheet.LegacyDrawingRelationshipId = id;
+            Sheet.HasOtherLegacyDrawing = false;
             return true;
         }
 

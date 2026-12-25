@@ -46,6 +46,13 @@ public sealed class ExcelXlsbPivotTableTests {
 
         string[] expected = Describe(package);
         Assert.Contains(expected, static line => line.EndsWith("dataField pivotShowAs=rankDescending", StringComparison.Ordinal));
+        // The same settings with other spellings of a boolean, and the newer ones marked as ignorable.
+        package = Edit(package, "/pivotTable", static markup => {
+            markup.Root!.SetAttributeValue(XNamespace.Xmlns + "x14", x14);
+            markup.Root.SetAttributeValue(XNamespace.Xmlns + "mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
+            markup.Root.SetAttributeValue(XName.Get("Ignorable", "http://schemas.openxmlformats.org/markup-compatibility/2006"), "x14");
+            markup.Root.SetAttributeValue("dataOnRows", "false");
+        });
         using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
         using ExcelDocument loaded = Load(source.ToBytes(ExcelFileFormat.Xlsb));
         AssertSame(expected, loaded, "Settings");

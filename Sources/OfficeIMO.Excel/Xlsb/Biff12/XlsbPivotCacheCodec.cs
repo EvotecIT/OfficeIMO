@@ -41,10 +41,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         #region Definition
 
         /// <summary>Encodes a pivotCacheDefinition. Throws <see cref="NotSupportedException"/> for a source or setting without a record.</summary>
-        internal static byte[] WriteDefinition(byte[] markup, ExcelDateSystem dates) {
+        internal static byte[] WriteDefinition(byte[] markup, ExcelDateSystem dates, long maximumBytes) {
             var tree = new XlsbRecordTree();
             new XlsbPivotCacheCodec(tree, dates).Definition(XlsbWorksheetMarkup.Parse(markup));
-            return tree.ToArray();
+            return tree.ToArray(maximumBytes);
         }
 
         /// <summary>Decodes a PivotCache Definition part. Throws <see cref="InvalidDataException"/> for content the element can't hold.</summary>
@@ -371,9 +371,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         /// <summary>Encodes pivotCacheRecords, given the definition they belong to.</summary>
-        internal static byte[] WriteRecords(Stream markup, byte[] definition, CancellationToken cancellationToken) {
+        internal static byte[] WriteRecords(Stream markup, byte[] definition, long maximumBytes, CancellationToken cancellationToken) {
             string?[] shape = RecordShape(definition, strict: true);
-            using var body = new MemoryStream();
+            using var body = new ExcelMemoryLimitStream(maximumBytes);
             using var payload = new MemoryStream();
             var values = new List<(string Name, string? Value)>(shape.Length);
             uint count = 0;
@@ -393,7 +393,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 }
             }
 
-            using var output = new MemoryStream();
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             using var header = new MemoryStream();
             XlsbPayloadWriter.WriteUInt32(header, count);
             XlsbRecordWriter.Write(output, BrtBeginPivotCacheRecords, header.ToArray());

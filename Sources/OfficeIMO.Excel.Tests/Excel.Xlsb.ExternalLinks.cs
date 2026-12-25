@@ -39,7 +39,7 @@ public sealed class ExcelXlsbExternalLinkTests {
         package.Write(File.ReadAllBytes(fixture), 0, checked((int)new FileInfo(fixture).Length));
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
             Edit(archive, "xl/externalLinks/externalLink1.xml", static link => link.Replace("</sheetNames>",
-                "</sheetNames><definedNames><definedName name=\"Rate\" refersTo=\"='Sheet 1'!$B$2:$B$5\"/><definedName name=\"Local\" refersTo=\"=Sheet1!$A$1\" sheetId=\"0\"/></definedNames>"));
+                "</sheetNames><definedNames><definedName name=\"Rate\" refersTo=\"='Sheet 1'!$B5:D$2\"/><definedName name=\"Local\" refersTo=\"=Sheet1!$A$1\" sheetId=\"0\"/></definedNames>"));
             Edit(archive, "xl/externalLinks/externalLink2.xml", static _ => $"<externalLink xmlns=\"{main}\"><ddeLink ddeService=\"Feed\" ddeTopic=\"Prices\"><ddeItems>"
                 + "<ddeItem name=\"EUR USD\" advise=\"1\"><values rows=\"2\"><value><val>1.25</val></value><value t=\"str\"><val>old</val></value></values></ddeItem></ddeItems></ddeLink></externalLink>");
             Edit(archive, "xl/worksheets/sheet1.xml", static sheet => Regex.Replace(Regex.Replace(sheet, "<f>[^<]*</f>(?=(?:(?!<f>).)*$)", "<f>[2]!'EUR USD'*2</f>", RegexOptions.Singleline),
@@ -60,7 +60,8 @@ public sealed class ExcelXlsbExternalLinkTests {
                     .Select(static node => new XElement(node.Name, node.Attributes().OrderBy(static attribute => attribute.Name.LocalName), node.Nodes()).ToString()).ToArray(); }).ToArray();
         }
         Assert.Equal(3, Links(source).Length);
-        Assert.Equal(Links(source), Links(loaded));
+        // The corners come back in order, each coordinate with its own $.
+        Assert.Equal(Links(source).Select(static link => link.Replace("$B5:D$2", "$B$2:D5")), Links(loaded));
     }
 
     private static void Edit(ZipArchive archive, string name, Func<string, string> edit) {

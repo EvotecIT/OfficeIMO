@@ -121,8 +121,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         /// <summary>The written records as a part.</summary>
-        internal byte[] ToArray() {
-            using var output = new MemoryStream();
+        internal byte[] ToArray(long maximumBytes = int.MaxValue) {
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             foreach (XlsbGeneratedRecord record in Output) XlsbRecordWriter.Write(output, record.Type, record.Payload);
             return output.ToArray();
         }

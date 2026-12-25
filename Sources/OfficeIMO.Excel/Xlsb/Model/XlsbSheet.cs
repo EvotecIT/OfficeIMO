@@ -26,6 +26,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The relationship id BrtLegacyDrawing stores when it names the VML drawing of the worksheet's comments.</summary>
         internal string? LegacyDrawingRelationshipId { get; set; }
 
+        /// <summary>Whether BrtLegacyDrawing names a drawing that belongs to no notes, such as one with form controls.</summary>
+        internal bool HasOtherLegacyDrawing { get; set; }
+
         /// <summary>The worksheet's legacy comments, or null when it has no Comments part.</summary>
         internal XlsbComments? Comments { get; set; }
 

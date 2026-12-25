@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
                 if (!XlsbPackageDetector.TryFindWorkbookPart(archive, out string? workbookPart) || workbookPart == null)
                     throw new InvalidDataException("The source XLSB workbook part is missing.");
-                byte[] ReadPart(string path) => ReadEntry(FindEntry(archive, path) ?? throw new InvalidDataException("Missing XLSB package part: " + path), sourceWorkbook.MaxPartBytes);
+                byte[] ReadPart(string path) => XlsbNativePackageWriter.ReadPart(archive, path, sourceWorkbook.MaxPartBytes);
                 structure.PreparePackage(document, workbookPart, archive.Entries.Select(entry => entry.FullName).ToArray(),
                     ReadPart(workbookPart), ReadPart(XlsbSheetStructure.RelationshipPartName(workbookPart)), ReadPart("[Content_Types].xml"), replacements, deletions, maximumBytes);
                 CopyRenamedRelatedParts(document, sourceWorkbook, replacements);
@@ -69,8 +69,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRichTextFontTable? textFonts = sourceWorkbook.Stylesheet == null ? null : new XlsbRichTextFontTable(
                     keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
                     new XlsbCellTextRuns(default));
-                XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, CancellationToken.None, relatedParts, sourceWorkbook);
-                var extensionFormats = new XlsbExtensionFormats(sourceWorkbook.Stylesheet?.ExtensionFormats, sourceWorkbook.Stylesheet != null);
+                XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, maximumBytes, CancellationToken.None, relatedParts, sourceWorkbook);
+                var extensionFormats = new XlsbExtensionFormats(sourceWorkbook.Stylesheet);
                 foreach (var sheet in sheets) {
                     ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(sheet);
                     var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
@@ -428,6 +428,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             partBytes += bytes;
             decompressedBytes += bytes;
         }
+
+        internal static byte[] ReadPart(ZipArchive archive, string path, int maxBytes) =>
+            ReadEntry(FindEntry(archive, path) ?? throw new InvalidDataException("Missing XLSB package part: " + path), maxBytes);
 
         private static byte[] ReadEntry(ZipArchiveEntry entry, int maxBytes) {
             if (entry.Length > maxBytes) {

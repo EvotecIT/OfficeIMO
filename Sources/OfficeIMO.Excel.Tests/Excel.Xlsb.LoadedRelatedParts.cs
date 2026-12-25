@@ -61,6 +61,70 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
         AssertPackageIsConsistent(edited);
     }
 
+    [Theory]
+    [InlineData("cell")]
+    [InlineData("table column")]
+    [InlineData("pivot table")]
+    public void A_name_or_table_that_the_file_still_uses_cannot_be_removed(string user) {
+        using ExcelDocument created = Load(CreateSource());
+        ExcelSheet data = created["Data"];
+        AddContent(data, "Codes");
+        AddContent(created.AddSheet("Other"), "Users");
+        created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        if (user == "cell") created["Other"].Cell(1, 1).Formula("ROWS(Codes)+Rate");
+        if (user == "table column") created["Other"].Table("Users").CalculatedColumn("Count", "SUM(Codes[Count])*Rate");
+        byte[] source = Save(created);
+        if (user == "pivot table") {
+            data.AddPivotTable(data, "A10:B11", "H1", new ExcelPivotTableOptions { Name = "Report", RowFields = { "Code" }, DataFields = { new ExcelPivotDataField("Count") } });
+            // The pivot table takes its data from the table by name, as Excel writes it.
+            source = PackageEntries.RewriteAll(created.ToBytes(ExcelFileFormat.Xlsx), static (name, text) => name.Contains("pivotCacheDefinition") && name.EndsWith(".xml", StringComparison.Ordinal)
+                ? System.Text.RegularExpressions.Regex.Replace(text, "(<[^<>]*worksheetSource )[^<>]*>", "$1name=\"Codes\"/>") : null);
+            using ExcelDocument converted = Load(source);
+            source = Save(converted);
+        }
+
+        using ExcelDocument table = Load(source);
+        Assert.True(table["Data"].RemoveTable("Codes"));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(table));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-table" && finding.Message.Contains("Codes"));
+
+        using ExcelDocument name = Load(source);
+        Assert.True(name.RemoveNamedRange("Rate"));
+        if (user == "pivot table") {
+            Assert.Null(Load(Save(name)).GetNamedRange("Rate"));
+        } else {
+            refusal = Assert.Throws<OfficeConversionException>(() => Save(name));
+            Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Rate"));
+        }
+    }
+
+    [Fact]
+    public void Notes_that_a_loaded_xlsb_cannot_take_are_reported() {
+        using ExcelDocument created = Load(CreateSource());
+        created["Data"].AddComment("B2", "Note", "Alice");
+        // Without its notes the drawing stands for one with form controls.
+        byte[] controls = PackageEntries.RewriteXml(Save(created), "xl/worksheets/_rels/sheet1.bin.rels",
+            static root => root.Elements().Single(static item => ((string)item.Attribute("Type")!).EndsWith("/comments", StringComparison.Ordinal)).Remove());
+        using ExcelDocument drawing = Load(controls);
+        drawing["Data"].AddComment("C3", "New", "Alice");
+        AssertNoteIsLeftOut(drawing);
+        Assert.Equal(Parts(controls)["xl/worksheets/sheet1.bin"], Parts(SaveReported(drawing))["xl/worksheets/sheet1.bin"]);
+
+        using ExcelDocument font = Load(CreateSource());
+        font["Data"].AddComment("C3", new[] { new ExcelRichTextRun("New") { FontSize = OfficeLength.Points(500) } }, "Alice");
+        AssertNoteIsLeftOut(font);
+
+        static byte[] SaveReported(ExcelDocument document) => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+
+        static void AssertNoteIsLeftOut(ExcelDocument document) {
+            OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(document));
+            Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-comment");
+            using ExcelDocument saved = Load(SaveReported(document));
+            Assert.Empty(saved["Data"].GetComments());
+            Assert.Equal(7d, saved["Data"].Cell(1, 1).GetValue<double>());
+        }
+    }
+
     [Fact]
     public void Threaded_comments_survive_native_xlsb_generation_and_later_edits() {
         using ExcelDocument created = ExcelDocument.Create();
