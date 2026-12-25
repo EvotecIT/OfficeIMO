@@ -65,15 +65,17 @@ public static partial class OfficeChartDrawingRenderer {
         ValueRange valueRange,
         IReadOnlyList<double> valueTicks,
         OfficeChartLayout layout,
-        bool percentDefault) =>
-        MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: true);
+        bool percentDefault,
+        double minimumWidth = MinimumValueAxisLabelWidth) =>
+        MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: true, minimumWidth);
 
     private static double MeasureValueAxisLabelBandWidth(
         ValueRange valueRange,
         IReadOnlyList<double> valueTicks,
         OfficeChartLayout layout,
         bool percentDefault,
-        bool horizontalValueAxis) {
+        bool horizontalValueAxis,
+        double minimumWidth = MinimumValueAxisLabelWidth) {
         string? numberFormat = horizontalValueAxis ? layout.HorizontalAxisNumberFormat : layout.VerticalAxisNumberFormat;
         double? displayUnitDivisor = horizontalValueAxis ? layout.HorizontalAxisDisplayUnitDivisor : layout.VerticalAxisDisplayUnitDivisor;
         double widest = 0D;
@@ -88,7 +90,7 @@ public static partial class OfficeChartDrawingRenderer {
                 MeasureAxisLabelWidth(FormatAxisValue(GetAxisSourceValue(valueRange.Max, layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor), layout));
         }
 
-        return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding);
+        return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding, minimumWidth);
     }
 
     private static double MeasureCategoryAxisLabelBandWidth(IReadOnlyList<string> categories, OfficeChartLayout layout) {
@@ -122,6 +124,6 @@ public static partial class OfficeChartDrawingRenderer {
         return measuredPixels * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
     }
 
-    private static double ClampAxisLabelWidth(double width) =>
-        Math.Min(MaximumValueAxisLabelWidth, Math.Max(MinimumValueAxisLabelWidth, width));
+    private static double ClampAxisLabelWidth(double width, double minimumWidth = MinimumValueAxisLabelWidth) =>
+        Math.Min(MaximumValueAxisLabelWidth, Math.Max(minimumWidth, width));
 }
