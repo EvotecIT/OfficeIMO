@@ -44,13 +44,14 @@ public partial class Word {
         Assert.Equal(72D + 72D, TextFlowWord(pdf, "Next").X, 1);
     }
 
-    // The room ends between the first and the second default stop, so the second tab goes to the next line and takes the text along.
+    // The room ends between the first and the second default stop, so the second and the third tab each start a line of their own.
     [Fact]
     public void SaveAsPdf_TabToADefaultStopPastTheLineEndStartsTheNextLine() {
         using PdfPigDocument pdf = RenderTextFlow(
-            $"<w:p><w:pPr><w:ind w:right=\"{(int)((451.3D - 60D) * 20D)}\"/></w:pPr><w:r><w:t>Start</w:t><w:tab/><w:tab/><w:t>on</w:t></w:r></w:p>",
+            $"<w:p><w:pPr><w:ind w:right=\"{(int)((451.3D - 60D) * 20D)}\"/></w:pPr><w:r><w:t>Start</w:t><w:tab/><w:tab/><w:tab/><w:t>on</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>",
             string.Format(TextFlowDefaults, string.Empty));
-        Assert.True(TextFlowWord(pdf, "Start").Y > TextFlowWord(pdf, "on").Y + 5D);
+        double line = TextFlowWord(pdf, "on").Y - TextFlowWord(pdf, "Next").Y;
+        Assert.Equal(2D * line, TextFlowWord(pdf, "Start").Y - TextFlowWord(pdf, "on").Y, 1);
         Assert.Equal(72D + 36D, TextFlowWord(pdf, "on").X, 1);
     }
 
