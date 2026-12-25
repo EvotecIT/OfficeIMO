@@ -55,11 +55,8 @@ internal static class EmailConversionAnalyzer {
                 semanticDiagnostics.AddRange(AnalyzePortableContent(item.Document, options));
                 AnalyzePortableEnvelope(item.Document, options, semanticDiagnostics);
             } else if (item.Document.OutlookItemKind != OutlookItemKind.Contact || item.Document.VCardProjection == null) {
-                AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
-            } else {
                 // Outlook formats are written from the contact, so an edit does not add to what the card already lost.
-                if (VCardCodec.CreateAdjustedDiagnostic(item.Document, "semantic-content") is { } adjusted) semanticDiagnostics.Add(adjusted);
-                if (VCardCodec.CreatePhotoAddressDiagnostic(item.Document, "semantic-content") is { } photo) semanticDiagnostics.Add(photo);
+                AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
             }
             foreach (EmailDiagnostic diagnostic in semanticDiagnostics) Add(diagnostic);
             if (targetFormat != EmailFileFormat.Eml) {
@@ -107,6 +104,10 @@ internal static class EmailConversionAnalyzer {
 
     /// <summary>Reports what a calendar or contact holds and Outlook properties do not.</summary>
     internal static IEnumerable<EmailDiagnostic> AnalyzeOutlookProjection(EmailDocument document, OfficeLossPolicy lossPolicy) {
+        if (document.OutlookItemKind == OutlookItemKind.Contact) {
+            if (VCardCodec.CreateAdjustedDiagnostic(document, "semantic-content") is { } adjusted) yield return adjusted;
+            if (VCardCodec.CreatePhotoAddressDiagnostic(document, "semantic-content") is { } photo) yield return photo;
+        }
         if (document.MimeSemanticProjectionIsIncomplete) {
             const string message = "The calendar or vCard contains semantics that cannot be projected completely into MSG/TNEF properties";
             yield return CreateLossDiagnostic(lossPolicy, "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE",
