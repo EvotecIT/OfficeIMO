@@ -43,6 +43,24 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
+        /// Whether a function makes one value of a range in this argument, as COUNTIF does with its range but not with its
+        /// criteria: a range there gives a result for each cell.
+        /// </summary>
+        internal static bool ReducesRange(string function, int index) {
+            switch (function) {
+                case "ROW": case "COLUMN":
+                    return false;
+                case "GCD": case "LCM": case "XOR": case "CONCAT": case "TEXTJOIN": case "MODE.SNGL":
+                case "STDEV.S": case "STDEV.P": case "VAR.S": case "VAR.P":
+                    return true;
+            }
+            if (ExcelNativeFormulaOperandTypes.TakesRange(function, index)) return true;
+            // Functions that go through some of their arguments cell by cell read the ranges in the others as a whole.
+            return !IsElementwiseArgument(function, index) && (IsElementwiseArgument(function, 0) || IsElementwiseArgument(function, 1) || IsElementwiseArgument(function, 2))
+                && function is not ("TEXTBEFORE" or "TEXTAFTER");
+        }
+
+        /// <summary>
         /// Whether an expression gives an array when Excel evaluates it for a function that accepts arrays. This reads
         /// the formula text, names and table layouts only; it calculates nothing.
         /// </summary>

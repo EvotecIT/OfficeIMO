@@ -58,6 +58,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             || formula.IndexOf(IntersectionFunction, StringComparison.OrdinalIgnoreCase) >= 0;
 
         private void Simplify(ExcelDocument document) {
+            // Cells may leave out their address. The steps below need it.
+            foreach (ExcelSheet sheet in _sheets) sheet.NormalizeImplicitCellReferences();
             foreach (ExcelSheet sheet in _sheets) FixDynamicArrays(sheet);
             foreach (ExcelSheet sheet in _sheets) RewriteFormulas(sheet);
             RewriteDefinedNames(document);
@@ -98,35 +100,48 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>
         /// Whether a formula can never spill, although it is marked as an array: it works on single cells and constants, and
-        /// reads ranges only through functions that sum them up in one value.
+        /// gives ranges only to functions that make one value of them.
         /// </summary>
         private static bool ReturnsOneValue(string formula) {
-            int depth = 0, aggregateDepth = -1;
-            bool afterReference = false;
+            // The open parentheses, each with its function, the argument it is at and whether ranges are allowed around it.
+            var open = new Stack<(string? Function, int Argument, bool Ranges)>();
+            string? next = null;
+            bool ranges = false, afterReference = false;
+            int braces = 0;
+            void Enter(string? function, int argument, bool around) {
+                open.Push((function, argument, around));
+                ranges = around || function != null && ExcelSheet.ReducesRange(function, argument);
+            }
             foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(formula).Nodes) {
-                if (node is ExcelFormulaTextSyntax text) {
-                    if (aggregateDepth < 0 && afterReference && text.Text[0] == '#') return false;
-                    foreach (char character in text.Text) {
-                        if (character == '(') depth++;
-                        else if (character == ')' && --depth == aggregateDepth) aggregateDepth = -1;
-                        else if (character is '{' or ':' && aggregateDepth < 0) return false;
-                    }
-                } else if (aggregateDepth < 0) {
-                    switch (node) {
-                        case ExcelFormulaFunctionSyntax function:
-                            string name = function.Name.ToUpperInvariant();
-                            if (name.StartsWith("_XLFN.", StringComparison.Ordinal)) name = name.Substring(6);
-                            if (name is "SUM" or "SUMPRODUCT" or "COUNT" or "COUNTA" or "AVERAGE" or "MIN" or "MAX" or "MEDIAN" or "PRODUCT"
-                                or "STDEV" or "VAR" or "AND" or "OR" or "ROWS" or "COLUMNS" or "GCD" or "LCM") aggregateDepth = depth;
-                            else if (name is "OFFSET" or "INDIRECT" || !ExcelFormulaCapabilities.IsBuiltInFunction(name)
-                                || ExcelFormulaCapabilities.IsArrayFunction(name)) return false;
-                            break;
-                        case ExcelFormulaReferenceSyntax reference when reference.Reference.Kind != ExcelReferenceKind.Cell:
-                        case ExcelFormulaStructuredReferenceSyntax:
-                            return false;
-                        case ExcelFormulaNameSyntax constant when constant.Name.ToUpperInvariant() is not ("TRUE" or "FALSE"):
-                            return false;
-                    }
+                switch (node) {
+                    case ExcelFormulaTextSyntax text:
+                        if (!ranges && afterReference && text.Text[0] == '#') return false;
+                        foreach (char character in text.Text) {
+                            if (character is '{' or ':' && !ranges) return false;
+                            if (character == '{') braces++;
+                            else if (character == '}') braces--;
+                            else if (character == '(') {
+                                Enter(next, 0, ranges);
+                                next = null;
+                            } else if (character == ')') {
+                                if (open.Count == 0) return false;
+                                ranges = open.Pop().Ranges;
+                            } else if (character == ',' && braces == 0 && open.Count != 0) {
+                                (string? function, int argument, bool around) = open.Pop();
+                                Enter(function, argument + 1, around);
+                            }
+                        }
+                        break;
+                    case ExcelFormulaFunctionSyntax function:
+                        next = function.Name.ToUpperInvariant();
+                        if (next.StartsWith("_XLFN.", StringComparison.Ordinal)) next = next.Substring(6);
+                        if (!ranges && (next is "INDEX" or "OFFSET" or "INDIRECT" or "XLOOKUP" || !ExcelFormulaCapabilities.IsBuiltInFunction(next)
+                            || ExcelFormulaCapabilities.IsArrayFunction(next))) return false;
+                        break;
+                    case ExcelFormulaReferenceSyntax reference when !ranges && reference.Reference.Kind != ExcelReferenceKind.Cell:
+                    case ExcelFormulaStructuredReferenceSyntax when !ranges:
+                    case ExcelFormulaNameSyntax name when !ranges && name.Name.ToUpperInvariant() is not ("TRUE" or "FALSE"):
+                        return false;
                 }
                 afterReference = node is ExcelFormulaReferenceSyntax;
             }

@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private void NormalizeImplicitCellReferences(bool preserveImplicitRowIndexes = false) {
+        internal void NormalizeImplicitCellReferences(bool preserveImplicitRowIndexes = false) {
             uint previousRow = 0U;
             foreach (ExcelGridRow row in GetOrCreateSheetData()?.Rows
                 ?? Enumerable.Empty<ExcelGridRow>()) {

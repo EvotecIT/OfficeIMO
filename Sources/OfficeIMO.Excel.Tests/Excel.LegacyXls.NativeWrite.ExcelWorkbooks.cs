@@ -301,6 +301,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void TableCellsWithoutAnAddressGetTheLookOfTheTable() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            for (int row = 1; row <= 2; row++) {
+                for (int column = 1; column <= 2; column++) sheet.Cell(row, column).Value(row == 1 ? "Column " + column : "Value " + column);
+            }
+            sheet.AddTable("A1:B2", hasHeaderRow: true, name: "Sales", ExcelTableStyle.TableStyleMedium2);
+            using ExcelDocument document = EditPart(source, "xl/worksheets/sheet1.xml", worksheet => worksheet.Descendants(Main + "c").Attributes("r").Remove());
+
+            using LegacyXlsLoadResult result = Reopen(SaveWithReport(document, out _));
+            LegacyXlsCell[] cells = result.Workbook.Worksheets[0].Cells.ToArray();
+            Assert.Equal(new[] { (1, 1), (1, 2), (2, 1), (2, 2) }, cells.Select(cell => (cell.Row, cell.Column)));
+            Assert.All(cells.Take(2), cell => Assert.NotEqual(0, result.Workbook.CellFormats[cell.StyleIndex].FillPattern));
+        }
+
+        [Fact]
         public void WorksheetNamesReferToTheirOwnSpilledCells() {
             using ExcelDocument source = ExcelDocument.Create();
             ExcelSheet sheet = source.AddSheet("Data");
@@ -347,6 +363,16 @@ namespace OfficeIMO.Tests {
         [InlineData("B1:B2*2", false)]
         [InlineData("SEQUENCE(B1)", false)]
         [InlineData("OFFSET(B1,0,0,B2)", false)]
+        [InlineData("COUNTIF(B1:B2,\">0\")", true)]
+        [InlineData("COUNTIF(B1:B2,B1:B2)", false)]
+        [InlineData("SUMIFS(B1:B2,B1:B2,\">0\",B1:B2,B1)", true)]
+        [InlineData("SUMIFS(B1:B2,B1:B2,B1:B2)", false)]
+        [InlineData("AVERAGEIF(B1:B2,\">0\",B1:B2)/MATCH(B1,{1,2},0)", true)]
+        [InlineData("VLOOKUP(B1,B1:C2,1,FALSE)", true)]
+        [InlineData("VLOOKUP(B1:B2,B1:C2,1,FALSE)", false)]
+        [InlineData("ROUND(B1:B2,0)", false)]
+        [InlineData("ROW(B1:B2)", false)]
+        [InlineData("IF(B1>0,B1:B2,0)", false)]
         public void OnlyFormulasThatCanSpillAreReported(string formula, bool oneValue) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
