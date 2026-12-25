@@ -8,6 +8,7 @@ internal static partial class MimeWriter {
         internal EmailAttachment? ContactBodyPart { get; set; }
         internal EmailAttachment[] RegularAttachments { get; set; } = Array.Empty<EmailAttachment>();
         internal bool IncludeTextBody { get; set; }
+        internal string? TextFromRtf { get; set; }
         internal bool HasAlternative { get; set; }
         internal bool HasRelatedResources { get; set; }
         internal bool HasUnrelatedAttachments { get; set; }
@@ -152,6 +153,13 @@ internal static partial class MimeWriter {
         bool includeTextBody = document.Body.Text != null &&
             (document.MimeHasMessageBody || calendarAttachment == null && contactBodyPart == null &&
              document.OutlookItemKind != OutlookItemKind.Contact);
+        string? textFromRtf = null;
+        if (string.IsNullOrEmpty(document.Body.Text) && document.Body.Html == null && document.Body.Rtf != null &&
+            document.Body.UndecodedText == null && document.Body.UndecodedRtf == null && document.OutlookItemKind != OutlookItemKind.Contact) {
+            // Many clients show nothing for a message that has only RTF.
+            textFromRtf = state.GetTextFromRtf(document.Body.Rtf);
+            includeTextBody |= textFromRtf != null;
+        }
         bool hasAlternative = CountBodyAlternatives(document.Body, includeTextBody) +
             (calendarContent == null ? 0 : 1) > 1;
         bool hasRelatedResources = document.Body.IsHtmlRelatedRoot ||
@@ -164,6 +172,7 @@ internal static partial class MimeWriter {
             ContactBodyPart = contactBodyPart,
             RegularAttachments = regularAttachments,
             IncludeTextBody = includeTextBody,
+            TextFromRtf = textFromRtf,
             HasAlternative = hasAlternative,
             HasRelatedResources = hasRelatedResources,
             HasUnrelatedAttachments = hasUnrelatedAttachments
@@ -327,7 +336,7 @@ internal static partial class MimeWriter {
 
     private static void WriteTextBody(Stream output, EmailBody body, MimeWriterState state, MimeContentPlan plan, bool endsOutput) {
         if (body.UndecodedText is { } undecoded) WriteUndecodedBody(output, undecoded, null, null, state, endsOutput);
-        else WriteTextPart(output, "text/plain", body.Text ?? string.Empty, state.Options.Base64LineLength, plan);
+        else WriteTextPart(output, "text/plain", plan.TextFromRtf ?? body.Text ?? string.Empty, state.Options.Base64LineLength, plan);
     }
 
     private static void WriteHtmlBody(Stream output, EmailBody body, MimeWriterState state, MimeContentPlan plan, bool endsOutput) {
@@ -364,7 +373,7 @@ internal static partial class MimeWriter {
             WriteLine(output, string.Concat("Content-ID: <", SanitizeMessageId(contentId!), ">"));
         }
         if (!string.IsNullOrWhiteSpace(contentLocation)) {
-            WriteLine(output, string.Concat("Content-Location: ", EncodeHeaderText(contentLocation!)));
+            WriteLine(output, FormatContentLocation(contentLocation!));
         }
     }
 
@@ -419,31 +428,40 @@ internal static partial class MimeWriter {
         bool embeddedMessage = attachment.EmbeddedDocument != null;
         bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
             EmailAttachmentStreamScope.HasStagedContent(attachment);
-        string contentType = embeddedMessage
-            ? "message/rfc822"
-            : string.IsNullOrWhiteSpace(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType!;
+        string contentType = ResolveContentType(attachment, out IEnumerable<KeyValuePair<string, string>> parameters, out string? fileName);
         if (!embeddedMessage && contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase)) {
-            if (!attachment.ContentTypeParameters.TryGetValue("boundary", out string? retainedBoundary) ||
-                string.IsNullOrWhiteSpace(retainedBoundary)) {
+            if (!HasBoundary(parameters)) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MULTIPART_ATTACHMENT_WRITTEN_OPAQUE",
                     "A retained multipart attachment was written as application/octet-stream because its boundary metadata is unavailable.",
                     OfficeDiagnosticSeverity.Warning, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
                 contentType = "application/octet-stream";
             }
         }
-        string? fileName = attachment.FileName;
         bool preservePartHeaders = CanPreservePartHeaders(attachment);
+        string? messageTransferEncoding = null;
+        if (!embeddedMessage && hasContent && !preservePartHeaders && !WritesUndecodedContent(attachment) &&
+            IsUnencodedMessageType(contentType)) {
+            messageTransferEncoding = FindMessageTransferEncoding(state.PrepareAttachmentStream(attachment), state.Options.MaxOutputBytes);
+            if (messageTransferEncoding == null) {
+                state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MESSAGE_ATTACHMENT_WRITTEN_OPAQUE",
+                    string.Concat("Attached ", contentType, " content has lines that mail cannot carry unencoded, and that type must not be encoded. ",
+                        "It was written as application/octet-stream."),
+                    OfficeDiagnosticSeverity.Information, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
+                contentType = "application/octet-stream";
+            }
+        }
         if (preservePartHeaders) {
             WritePreservedPartHeaders(output, attachment.MimeHeaders, omitPayloadDependentHeaders: true);
         } else {
             WriteLine(output, string.Concat("Content-Type: ", SanitizeToken(contentType),
-                FormatContentTypeParameters(attachment.ContentTypeParameters), FormatFileNameParameter("name", fileName)));
+                FormatContentTypeParameters(parameters), FormatFileNameParameter("name", fileName)));
             if (!attachment.IsMimeBodyPart) {
                 WriteLine(output, string.Concat("Content-Disposition: ",
                     attachment.IsMimeAttachment ? "attachment" : attachment.IsInline ? "inline" : "attachment",
-                    FormatFileNameParameter("filename", fileName)));
+                    FormatFileNameParameter("filename", fileName), FormatDispositionDates(attachment)));
             }
             WriteContentIdentity(output, attachment.ContentId, attachment.ContentLocation);
+            WriteRetainedPartDescription(output, attachment);
         }
 
         if (WritesUndecodedContent(attachment)) {
@@ -482,6 +500,14 @@ internal static partial class MimeWriter {
             return;
         }
 
+        if (messageTransferEncoding != null) {
+            WriteLine(output, string.Concat("Content-Transfer-Encoding: ", messageTransferEncoding));
+            WriteLine(output, string.Empty);
+            using Stream message = state.OpenAttachmentStream(attachment);
+            WriteMessageContent(output, message);
+            return;
+        }
+
         if (!preservePartHeaders) WriteLine(output, "Content-Transfer-Encoding: base64");
         WriteLine(output, string.Empty);
         if (preservePartHeaders) {
@@ -496,6 +522,9 @@ internal static partial class MimeWriter {
             WriteBase64(output, input, state.Options.Base64LineLength, state.Options.MaxOutputBytes);
         }
     }
+
+    private static bool HasBoundary(IEnumerable<KeyValuePair<string, string>> parameters) => parameters.Any(parameter =>
+        parameter.Key.Equals("boundary", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(parameter.Value));
 
     private static void WritePreservedAttachmentPayload(
         Stream output,
@@ -551,7 +580,7 @@ internal static partial class MimeWriter {
     }
 
     private static void WriteTransferEncodedPayload(Stream output, byte[] data, string? transferEncoding, int base64LineLength) {
-        string normalized = (transferEncoding ?? string.Empty).Trim().ToLowerInvariant();
+        string normalized = MimeTextCodec.NormalizeTransferEncoding(transferEncoding);
         switch (normalized) {
             case "base64":
                 WriteBase64(output, data, base64LineLength);
@@ -591,7 +620,8 @@ internal static partial class MimeWriter {
             Hash(ref hash, document.Subject);
             Hash(ref hash, document.MessageId);
             // The same UTF-8 bytes seed the boundary and the default transfer-encoded bodies.
-            plan.TextUtf8 = document.Body.Text == null ? null : Encoding.UTF8.GetBytes(document.Body.Text);
+            string? text = plan.TextFromRtf ?? document.Body.Text;
+            plan.TextUtf8 = text == null ? null : Encoding.UTF8.GetBytes(text);
             plan.HtmlUtf8 = document.Body.Html == null ? null : Encoding.UTF8.GetBytes(document.Body.Html);
             HashBytes(ref hash, plan.TextUtf8);
             HashBytes(ref hash, plan.HtmlUtf8);
@@ -662,12 +692,9 @@ internal static partial class MimeWriter {
         bool embeddedMessage = attachment.EmbeddedDocument != null;
         bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
             EmailAttachmentStreamScope.HasStagedContent(attachment);
-        string contentType = embeddedMessage
-            ? "message/rfc822"
-            : string.IsNullOrWhiteSpace(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType!;
+        string contentType = ResolveContentType(attachment, out IEnumerable<KeyValuePair<string, string>> parameters, out _);
         if (!embeddedMessage && contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) &&
-            (!attachment.ContentTypeParameters.TryGetValue("boundary", out string? retainedBoundary) ||
-             string.IsNullOrWhiteSpace(retainedBoundary))) {
+            !HasBoundary(parameters)) {
             contentType = "application/octet-stream";
         }
         bool preservePartHeaders = CanPreservePartHeaders(attachment);
@@ -691,8 +718,8 @@ internal static partial class MimeWriter {
             CollectBoundaryCollisions(attachment.EmbeddedDocument, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
             return;
         }
-        if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !preservePartHeaders &&
-            !writesUndecodedContent) return;
+        if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !IsUnencodedMessageType(contentType) &&
+            !preservePartHeaders && !writesUndecodedContent) return;
         if (attachment.Content != null) {
             using var input = new MemoryStream(attachment.Content, writable: false);
             CollectBoundaryCollisions(input, markerPrefix, collisions, state.Options.MaxOutputBytes);
@@ -704,11 +731,10 @@ internal static partial class MimeWriter {
     }
 
     private static bool ShouldScanTransferEncodedPayload(string? transferEncoding) {
-        string normalized = (transferEncoding ?? string.Empty).Trim();
+        string normalized = MimeTextCodec.NormalizeTransferEncoding(transferEncoding);
         // Generated boundaries contain '='. Base64 cannot emit it and quoted-printable
         // always emits that byte as '=3D', so decoded payload matches cannot become wire delimiters.
-        return !string.Equals(normalized, "base64", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(normalized, "quoted-printable", StringComparison.OrdinalIgnoreCase);
+        return normalized != "base64" && normalized != "quoted-printable";
     }
 
     private static void CollectBoundaryCollisions(
@@ -793,25 +819,6 @@ internal static partial class MimeWriter {
         }
     }
 
-    internal static string FormatAddress(EmailAddress address) {
-        string value = SanitizeAddress(address.Address ?? address.RawValue ?? string.Empty);
-        if (string.IsNullOrWhiteSpace(address.DisplayName)) return value;
-        return string.Concat(FormatDisplayName(address.DisplayName!), " <", value.Trim('<', '>'), ">");
-    }
-
-    private static string FormatDisplayName(string value) {
-        string sanitized = value.Replace("\r", string.Empty).Replace("\n", " ");
-        if (sanitized.Length > 72 || sanitized.Any(character => character < 32 || character > 126)) return EncodeHeaderText(sanitized);
-        if (sanitized.All(IsAddressPhraseCharacter)) return sanitized;
-        return string.Concat("\"", sanitized.Replace("\\", "\\\\").Replace("\"", "\\\""), "\"");
-    }
-
-    private static bool IsAddressPhraseCharacter(char character) {
-        return (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') ||
-            (character >= '0' && character <= '9') || character == ' ' || character == '\t' ||
-            "!#$%&'*+-/=?^_`{|}~".IndexOf(character) >= 0;
-    }
-
     private static string EncodeHeaderText(string value, bool forceEncoding = false) {
         string sanitized = MimeHeaderSafety.SanitizeValue(value);
         bool ascii = sanitized.All(character => character >= 32 && character <= 126);
@@ -851,7 +858,7 @@ internal static partial class MimeWriter {
 
     private static string FormatFileNameParameter(string name, string? value) {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        string sanitized = value!.Replace("\r", string.Empty).Replace("\n", string.Empty);
+        string sanitized = MimeHeaderSafety.RemoveControls(value!);
         if (sanitized.Length <= 60 && sanitized.All(character => character >= 32 && character <= 126) &&
             sanitized.IndexOf('"') < 0) {
             return string.Concat("; ", name, "=\"", sanitized.Replace("\\", "\\\\"), "\"");
@@ -922,17 +929,9 @@ internal static partial class MimeWriter {
         if (delimiterFollows) WriteLine(output, string.Empty);
     }
 
-    private static string SanitizeAddress(string value) {
-        return value.Replace("\r", string.Empty).Replace("\n", string.Empty).Trim();
-    }
+    private static string SanitizeMessageId(string value) => MimeHeaderSafety.RemoveControls(value).Trim().Trim('<', '>');
 
-    private static string SanitizeMessageId(string value) {
-        return value.Replace("\r", string.Empty).Replace("\n", string.Empty).Trim().Trim('<', '>');
-    }
-
-    private static string SanitizeToken(string value) {
-        return value.Replace("\r", string.Empty).Replace("\n", string.Empty).Replace(";", string.Empty).Trim();
-    }
+    private static string SanitizeToken(string value) => MimeHeaderSafety.RemoveControls(value).Replace(";", string.Empty).Trim();
 
     private static void WriteLine(Stream output, string value) {
         byte[] bytes = Encoding.UTF8.GetBytes(string.Concat(value, "\r\n"));

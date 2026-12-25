@@ -48,6 +48,8 @@ internal static class EmailTransportIntegrity {
                     lossKind: OfficeConversionLossKind.Omission));
             }
             ReportPayloadHeaders(item.Document.Headers, item.Path);
+            // The portable envelope omits every address that is not one mailbox.
+            if (writesMime && !options.RequirePortableMailboxAddresses) ReportAddresses(item.Document, item.Path);
             ReportPayloadHeaders(item.Document.Body.HtmlMimeHeaders, item.Path + "/html");
             IList<EmailAttachment> attachments = writesMime ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
@@ -59,6 +61,23 @@ internal static class EmailTransportIntegrity {
                 EmailDocument? child = attachment.EmbeddedDocument;
                 if (child != null) pending.Push((child, item.Path + "/attachment/" + index, item.Depth + 1));
             }
+        }
+
+        void ReportAddresses(EmailDocument document, string location) {
+            ReportAddress(document.From, location + "/from");
+            ReportAddress(document.Sender, location + "/sender");
+            for (int index = 0; index < document.Recipients.Count; index++) {
+                ReportAddress(document.Recipients[index].Address, location + "/recipient/" + index);
+            }
+        }
+
+        void ReportAddress(EmailAddress? address, string location) {
+            if (address == null || !MimeWriter.HasInvalidAddress(address)) return;
+            bool isNameOnly = string.IsNullOrWhiteSpace(address.Address);
+            diagnostics.Add(new EmailDiagnostic("EMAIL_ADDRESS_SYNTAX_INVALID", isNameOnly
+                    ? "A recipient or author has a name but no address. The name is written as an empty group, which receives no mail."
+                    : "An address is not a single mailbox. It is written as one quoted value, so it does not add other recipients.",
+                isNameOnly ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, location));
         }
 
         void ReportPayloadHeaders(IEnumerable<EmailHeader> headers, string location) {
