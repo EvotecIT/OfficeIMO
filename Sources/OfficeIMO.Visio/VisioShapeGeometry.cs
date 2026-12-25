@@ -49,6 +49,8 @@ namespace OfficeIMO.Visio {
                 ? shape.MasterShape
                 : null;
 
+        private static string SectionIndex(XElement section) => (string?)section.Attribute("IX") ?? "0";
+
         internal static string ResolveRenderKind(VisioShape shape) {
             string kind = NormalizeKind(ResolvePrimitiveName(shape, shape.MasterNameU ?? shape.NameU ?? shape.Name) ?? string.Empty);
             if (IsSemanticTerminatorShape(shape, kind)) {
@@ -72,6 +74,13 @@ namespace OfficeIMO.Visio {
             }
 
             VisioShape? masterShape = shape.MasterShape ?? shape.Master?.Shape;
+            // A shape that deletes every outline it has, its master's included, draws none.
+            if (shape.PreservedGeometrySections.Count > 0 && shape.PreservedGeometrySections.All(IsDeleted) &&
+                masterShape?.PreservedGeometrySections.All(inherited => shape.PreservedGeometrySections.Any(own => SectionIndex(own) == SectionIndex(inherited))) != false) {
+                paths = new List<VisioShapeGeometryPath>();
+                return true;
+            }
+
             if (masterShape == null ||
                 !TryGetPreservedClosedPaths(masterShape, out List<VisioShapeGeometryPath> masterPaths)) {
                 paths = new List<VisioShapeGeometryPath>();

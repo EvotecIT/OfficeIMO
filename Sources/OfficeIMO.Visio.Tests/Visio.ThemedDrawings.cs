@@ -71,6 +71,11 @@ public sealed class VisioThemedDrawingsTests {
         deleted.SetAttributeValue("Del", "1");
         Assert.False(VisioShapeGeometry.TryGetPreservedClosedPaths(Complete(deleted), out _));
         Assert.False(VisioShapeGeometry.HasVisibleSectionLine(Complete(deleted)));
+
+        VisioShape own = Complete(deleted);
+        own.MasterShape = master;
+        Assert.True(VisioShapeGeometry.TryGetRenderClosedPaths(own, out var rendered));
+        Assert.Empty(rendered);
     }
 
     [Theory]
