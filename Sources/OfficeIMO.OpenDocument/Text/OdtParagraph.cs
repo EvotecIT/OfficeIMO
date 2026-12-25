@@ -422,6 +422,13 @@ public sealed class OdtParagraph {
     internal OdtDocument Document => _document;
     internal XElement Element => _element;
 
+    /// <summary>Turns the paragraph into a heading of a level, 1 to 10.</summary>
+    internal void MakeHeading(int level) {
+        _element.Name = OdfNamespaces.Text + "h";
+        _element.SetAttributeValue(OdfNamespaces.Text + "outline-level", level);
+        Dirty();
+    }
+
     private XElement EnsureMaterialized() {
         if (_materializeForEdit != null) {
             _element = _materializeForEdit();

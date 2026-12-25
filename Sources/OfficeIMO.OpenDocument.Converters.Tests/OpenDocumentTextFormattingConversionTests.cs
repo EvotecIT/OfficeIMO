@@ -83,8 +83,8 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
         Assert.Equal(OfficeTextCase.Uppercase, Assert.Single(target.Paragraphs[0].Spans).TextCase);
         Assert.Equal(OfficeTextCase.Uppercase, Assert.Single(target.Paragraphs[1].Hyperlinks).TextCase);
-        Assert.Equal(OfficeTextCase.Uppercase, Assert.Single(target.Paragraphs[2].Spans).TextCase);
-        Assert.True(Assert.Single(target.Paragraphs[3].Spans).SmallCaps);
+        Assert.Equal(OfficeTextCase.Uppercase, target.Paragraphs[2].TextCase);
+        Assert.True(target.Paragraphs[3].SmallCaps);
     }
 
     [Fact]

@@ -55,7 +55,7 @@ namespace OfficeIMO.Word {
         private static InvalidDataException ListMarkerLengthExceeded() =>
             new("Word list marker exceeds the supported length of 4096 characters.");
 
-        private static string FormatNumber(int number, WordNumberFormat? format) {
+        internal static string FormatNumber(int number, WordNumberFormat? format) {
             if (format == WordNumberFormat.DecimalZero && number >= 1 && number <= 9) {
                 return number.ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
             }

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 
 namespace OfficeIMO.Word.OpenDocument;
@@ -36,13 +37,15 @@ public static partial class WordOdtConverterExtensions {
             int level = Math.Min(MaxDepth - 1, sourceLevel);
             if (level != sourceLevel) flattenedLevels++;
 
+            string? fixedLabel = ordered ? ReadFixedLabel(paragraph, sourceLevel) : null;
             while (_open.Count > 0 && _open[_open.Count - 1].Level > level) _open.RemoveAt(_open.Count - 1);
             if (_open.Count > 0 && _open[_open.Count - 1].Level == level) {
                 OpenList current = _open[_open.Count - 1];
                 bool restarted = ordered && paragraph.ListIndex.HasValue && current.LastIndex.HasValue &&
                     paragraph.ListIndex.Value != current.LastIndex.Value + 1;
                 bool changedLabel = ordered && (current.Format != paragraph.CounterFormat ||
-                    current.Pattern != paragraph.CounterPattern || current.Separator != paragraph.CounterSeparator);
+                    current.Pattern != paragraph.CounterPattern || current.Separator != paragraph.CounterSeparator ||
+                    current.FixedLabel != fixedLabel);
                 if (current.Ordered != ordered || restarted || changedLabel) _open.RemoveAt(_open.Count - 1);
             }
 
@@ -54,9 +57,11 @@ public static partial class WordOdtConverterExtensions {
                 OdtList list = _open.Count == 0
                     ? _target.AddList(ordered)
                     : _open[_open.Count - 1].LastItem!.AddList(ordered);
-                if (ordered) ApplyNumbering(list, paragraph, sourceLevel);
+                if (ordered) ApplyNumbering(list, paragraph, sourceLevel, fixedLabel);
+                if (paragraph.NumberingLevel is { } layout) list.SetLevelLayout((layout.LeftIndentTwips ?? 36 * 20 * (sourceLevel + 1)) / 20D,
+                    (layout.FirstLineIndentTwips ?? -(layout.HangingIndentTwips ?? 0)) / 20D, ordered ? null : ReadBullet(layout));
                 if (_open.Count == 0) lists++;
-                _open.Add(new OpenList(level, ordered, list, paragraph));
+                _open.Add(new OpenList(level, ordered, list, paragraph, fixedLabel));
             }
 
             OpenList owner = _open[_open.Count - 1];
@@ -68,15 +73,36 @@ public static partial class WordOdtConverterExtensions {
             return item;
         }
 
-        private void ApplyNumbering(OdtList list, WordParagraphInfo paragraph, int level) {
-            OdtNumberFormat? format = paragraph.CounterFormat switch {
-                WordNumberFormat.Decimal => OdtNumberFormat.Decimal,
-                WordNumberFormat.UpperLetter => OdtNumberFormat.UpperLetter,
-                WordNumberFormat.LowerLetter => OdtNumberFormat.LowerLetter,
-                WordNumberFormat.UpperRoman => OdtNumberFormat.UpperRoman,
-                WordNumberFormat.LowerRoman => OdtNumberFormat.LowerRoman,
-                _ => null
-            };
+        /// <summary>
+        /// The label's text before its own counter when that holds the counters of outer levels, as in 1.2, or the whole
+        /// label of a level without a counter. ODT nests a list for each level, so its counters cannot refer to them.
+        /// </summary>
+        private static string? ReadFixedLabel(WordParagraphInfo paragraph, int level) {
+            if (paragraph.CounterPattern is not { Length: > 0 } pattern || paragraph.ListMarker is not { Length: > 0 } label) return null;
+            if (paragraph.CounterFormat == WordNumberFormat.None) return label;
+            string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            int own = pattern.IndexOf(marker, StringComparison.Ordinal);
+            if (own <= pattern.IndexOf('%') || paragraph.ListIndex is not int index || MapNumberFormat(paragraph.CounterFormat) == null) return null;
+            string ending = WordDocumentTraversal.FormatNumber(index, paragraph.CounterFormat) + pattern.Substring(own + marker.Length);
+            return ending.IndexOf('%') < 0 && label.EndsWith(ending, StringComparison.Ordinal) ? label.Substring(0, label.Length - ending.Length) : null;
+        }
+
+        private static string ReadBullet(WordDocumentTraversal.ListInfo level) {
+            string bullet = OfficeTextListMarkerNormalizer.Normalize(level.LevelText ?? string.Empty, level.MarkerFontFamily).Marker.Trim();
+            return bullet.Length > 0 && !char.IsSurrogate(bullet[0]) ? bullet.Substring(0, 1) : "\u2022";
+        }
+
+        private static OdtNumberFormat? MapNumberFormat(WordNumberFormat? format) => format switch {
+            WordNumberFormat.Decimal => OdtNumberFormat.Decimal,
+            WordNumberFormat.UpperLetter => OdtNumberFormat.UpperLetter,
+            WordNumberFormat.LowerLetter => OdtNumberFormat.LowerLetter,
+            WordNumberFormat.UpperRoman => OdtNumberFormat.UpperRoman,
+            WordNumberFormat.LowerRoman => OdtNumberFormat.LowerRoman,
+            _ => null
+        };
+
+        private void ApplyNumbering(OdtList list, WordParagraphInfo paragraph, int level, string? fixedLabel) {
+            OdtNumberFormat? format = MapNumberFormat(paragraph.CounterFormat);
             OdtLabelSpacing spacing = paragraph.CounterSeparator switch {
                 WordListLevelSuffix.Space => OdtLabelSpacing.Space,
                 WordListLevelSuffix.Nothing => OdtLabelSpacing.Nothing,
@@ -89,6 +115,13 @@ public static partial class WordOdtConverterExtensions {
             }
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string pattern = paragraph.CounterPattern ?? marker + ".";
+            if (fixedLabel != null) {
+                if (paragraph.CounterFormat == WordNumberFormat.None) list.HiddenNumbering(spacing, fixedLabel);
+                else list.Numbering(format!.Value, fixedLabel, pattern.Substring(pattern.IndexOf(marker, StringComparison.Ordinal) + marker.Length), spacing);
+                if (pattern.IndexOf(marker, StringComparison.Ordinal) > pattern.IndexOf('%')) _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
+                    "The numbers of outer levels are fixed text in the label and do not follow later changes.");
+                return;
+            }
             var token = SingleCounter(pattern, level);
             if (format == null || token == null) {
                 _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
@@ -100,7 +133,8 @@ public static partial class WordOdtConverterExtensions {
         }
 
         private sealed class OpenList {
-            internal OpenList(int level, bool ordered, OdtList list, WordParagraphInfo paragraph) {
+            internal OpenList(int level, bool ordered, OdtList list, WordParagraphInfo paragraph, string? fixedLabel) {
+                FixedLabel = fixedLabel;
                 Format = paragraph.CounterFormat;
                 Pattern = paragraph.CounterPattern;
                 Separator = paragraph.CounterSeparator;
@@ -109,6 +143,7 @@ public static partial class WordOdtConverterExtensions {
                 List = list;
             }
 
+            internal string? FixedLabel { get; }
             internal WordNumberFormat? Format { get; }
             internal string? Pattern { get; }
             internal WordListLevelSuffix? Separator { get; }

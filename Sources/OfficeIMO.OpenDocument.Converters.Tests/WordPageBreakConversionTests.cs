@@ -32,7 +32,7 @@ public sealed class WordPageBreakConversionTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LaterImageMetadataLossIsReportedAndRejectedInStrictMode(bool header) {
+    public void EveryImageOfAParagraphKeepsItsDescription(bool header) {
         using var source = WordDocument.Create();
         if (header) _ = source.PageSetup.Header;
         var paragraph = header ? source.Sections[0].PageSetup.Header.AddParagraph() : source.AddParagraph();
@@ -40,11 +40,10 @@ public sealed class WordPageBreakConversionTests {
         using (var first = new System.IO.MemoryStream(bytes)) paragraph.AddImage(first, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "first.png" });
         using (var second = new System.IO.MemoryStream(bytes)) paragraph.AddImage(second, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "second.png" });
         paragraph.GetPositionedImages().Last().Image.AltText = "Second image description";
-        var result = source.ConvertToOdtWithEvidence();
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "image-layout" && mapping.Count == 1);
-        Assert.Throws<OfficeIMO.OpenDocument.OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(new WordOdtExportOptions {
-            LossPolicy = OfficeIMO.OfficeLossPolicy.Fail
-        }));
+        var odt = source.ConvertToOdtWithEvidence(new WordOdtExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Fail }).Value;
+        using var restored = odt.ConvertToWordWithEvidence().Value;
+        var story = header ? restored.Sections[0].PageSetup.Header.Paragraphs : restored.Paragraphs;
+        Assert.Equal(new[] { "", "Second image description" }, story.SelectMany(item => item.GetPositionedImages()).Select(item => item.Image.AltText).Distinct());
     }
 
     [Theory]

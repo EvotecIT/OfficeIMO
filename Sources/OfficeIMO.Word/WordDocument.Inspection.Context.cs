@@ -18,6 +18,8 @@ namespace OfficeIMO.Word {
             internal WordContentControlExpansion ContentControls { get; set; }
             /// <summary>Lists equations as runs of text. The public snapshot leaves them out.</summary>
             internal bool Equations { get; set; }
+            /// <summary>Gives a converter the markup of each block, run and cell. The public snapshot holds none.</summary>
+            internal bool KeepSource { get; set; }
             // A Reader inspection can still resolve authored roles when the styles part is absent.
             internal OfficeXmlNode? ReaderStyles { get; set; }
             internal CancellationToken CancellationToken { get; set; }

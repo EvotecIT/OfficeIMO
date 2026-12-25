@@ -1,45 +1,42 @@
 using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    private static void ApplyWordParagraphFormatting(WordParagraphInfo source, OdfStyle style) {
-        if (source.Alignment != null && TryMapWordAlignment(source, out string alignment)) {
-            style.TextAlign = alignment;
-        }
-        if (source.IndentStart.HasValue) style.IndentStart = source.IndentStart.Value;
-        if (source.IndentEnd.HasValue) style.IndentEnd = source.IndentEnd.Value;
-        if (source.FirstLineIndent.HasValue) style.FirstLineIndent = source.FirstLineIndent.Value;
-        else if (source.HangingIndent.HasValue) style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-source.HangingIndent.Value.ToPoints());
-        if (source.SpaceAbove.HasValue) style.SpacingBefore = source.SpaceAbove.Value;
-        if (source.SpaceBelow.HasValue) style.SpacingAfter = source.SpaceBelow.Value;
-        if (source.IsRightToLeft) style.WritingMode = "rl-tb";
-        if (TryMapWordLineSpacing(source, out OfficeLineSpacing lineSpacing)) style.LineSpacing = lineSpacing;
-        if (OdfColor.TryParse(source.ParagraphFillColor?.ToRgbHex(), out OdfColor background)) style.BackgroundColor = (OfficeColor)background;
-    }
-
-    private static int ApplyOdtParagraphFormatting(OdtParagraph source, WordParagraph target) {
+    private static int ApplyOdtParagraphFormatting(OdtParagraph source, WordParagraph target, OdtImportContext context) {
         int unsupported = 0;
+        OdtStyleReader styles = context.Styles;
         switch (source.Alignment) {
             case OfficeAlignment.Start: target.Alignment = OfficeAlignment.Start; break;
-            case OfficeAlignment.Left: target.Alignment = OfficeAlignment.Left; break;
+            // Word turns left and right around in right-to-left paragraphs.
+            case OfficeAlignment.Left: target.Alignment = source.RightToLeft == true ? OfficeAlignment.Right : OfficeAlignment.Left; break;
             case OfficeAlignment.Center: target.Alignment = OfficeAlignment.Center; break;
-            case OfficeAlignment.Right: target.Alignment = OfficeAlignment.Right; break;
+            case OfficeAlignment.Right: target.Alignment = source.RightToLeft == true ? OfficeAlignment.Left : OfficeAlignment.Right; break;
             case OfficeAlignment.End: target.Alignment = OfficeAlignment.End; break;
             case OfficeAlignment.Justify: target.Alignment = OfficeAlignment.Justify; break;
             case OfficeAlignment.Distribute: target.Alignment = OfficeAlignment.Distribute; break;
         }
         target.RightToLeft = source.RightToLeft;
-        if (source.IndentStartValue.HasValue) {
+        // The indent of a list item comes from the list unless the paragraph's own style states another.
+        XElement? own = styles.StyleOf(source)?.Element.Element(OdfNamespaces.Style + "paragraph-properties");
+        bool listItem = target.IsListItem;
+        if (source.IndentStartValue.HasValue && (!listItem || own?.Attribute(OdfNamespaces.Fo + "margin-left") != null)) {
             if (source.IndentStartValue.Value.TryToPoints(out double points)) target.IndentStart = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         if (source.IndentEndValue.HasValue) {
             if (source.IndentEndValue.Value.TryToPoints(out double points)) target.IndentEnd = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
-        if (source.FirstLineIndentValue.HasValue) {
-            if (source.FirstLineIndentValue.Value.TryToPoints(out double points)) target.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+        if (source.FirstLineIndentValue.HasValue && (!listItem || own?.Attribute(OdfNamespaces.Fo + "text-indent") != null)) {
+            if (!source.FirstLineIndentValue.Value.TryToPoints(out double points)) unsupported++;
+            // Word keeps a first line that starts left of the others as a hanging indent.
+            else if (points < 0D) target.HangingIndent = OfficeLength.Points(-points);
+            else target.FirstLineIndent = OfficeLength.Points(points);
         }
         if (source.SpacingBeforeValue.HasValue) {
             if (source.SpacingBeforeValue.Value.TryToPoints(out double points)) target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
@@ -49,7 +46,55 @@ public static partial class WordOdtConverterExtensions {
         }
         unsupported += ApplyOdtLineSpacing(source.LineSpacing, target);
         if (source.BackgroundColor.HasValue) target.ShadingFillValue = source.BackgroundColor.Value.ToString();
+        ApplyPagination(source, target, styles);
+        ApplyParagraphBorders(source, target, styles);
+        ApplyTabStops(source, target, styles);
         return unsupported;
+    }
+
+    private static void ApplyPagination(OdtParagraph source, WordParagraph target, OdtStyleReader styles) {
+        XNamespace fo = OdfNamespaces.Fo;
+        if (Read(fo + "keep-with-next") is { } next) target.KeepWithNext = next == "always";
+        if (Read(fo + "keep-together") is { } together) target.KeepLinesTogether = together == "always";
+        string? widows = Read(fo + "widows"), orphans = Read(fo + "orphans");
+        if (widows != null || orphans != null) target.AvoidWidowAndOrphan = widows is not (null or "0" or "1") || orphans is not (null or "0" or "1");
+        if (Read(OdfNamespaces.Style + "contextual-spacing") is { } contextual) target.ContextualSpacing = contextual == "true";
+
+        string? Read(XName name) => styles.Read(source.Element, OdfStyleFamily.Paragraph, name);
+    }
+
+    private static void ApplyParagraphBorders(OdtParagraph source, WordParagraph target, OdtStyleReader styles) {
+        XNamespace fo = OdfNamespaces.Fo;
+        OfficeXmlNode borders = default;
+        foreach (string side in new[] { "top", "left", "bottom", "right" }) {
+            if (OdfBorder.Parse(styles.Read(source.Element, OdfStyleFamily.Paragraph, fo + ("border-" + side), fo + "border")) is not { } border || border.Width.ToPoints() <= 0D) continue;
+            if (borders.IsNone) borders = WordXmlEdits.ReplaceChild(target.ParagraphNode.GetOrPrependChild(WordXml.W, "pPr"), "pBdr", WPPrView.Order);
+            WriteWordBorder(borders.Append(borders.CreateElement(WordXml.W, side)), border,
+                ReadPoints(styles.Read(source.Element, OdfStyleFamily.Paragraph, fo + ("padding-" + side), fo + "padding")) ?? 0D);
+        }
+    }
+
+    private static void ApplyTabStops(OdtParagraph source, WordParagraph target, OdtStyleReader styles) {
+        XNamespace style = OdfNamespaces.Style;
+        XElement? stops = styles.PropertiesOf(source.Element, OdfStyleFamily.Paragraph).Select(properties => properties.Element(style + "tab-stops")).FirstOrDefault(found => found != null);
+        if (stops?.HasElements != true) return;
+        double indent = styles.TabsFromIndent && source.IndentStartValue?.TryToPoints(out double left) == true ? left : 0D;
+        foreach (XElement stop in stops.Elements(style + "tab-stop").Take(64)) {
+            if (ReadPoints((string?)stop.Attribute(style + "position")) is not double position) continue;
+            string? leader = (string?)stop.Attribute(style + "leader-text");
+            string? line = (string?)stop.Attribute(style + "leader-style");
+            target.AddTabStop(OfficeLength.Points(Math.Round((position + indent) * 20D) / 20D), (string?)stop.Attribute(style + "type") switch {
+                "center" => WordTabAlignment.Center,
+                "right" => WordTabAlignment.Right,
+                "char" => WordTabAlignment.Decimal,
+                _ => WordTabAlignment.Left
+            }, line is null or "none" ? null : leader switch {
+                "-" => WordTabLeader.Hyphen,
+                "_" => WordTabLeader.Underscore,
+                "\u00B7" => WordTabLeader.MiddleDot,
+                _ => line == "solid" ? WordTabLeader.Underscore : WordTabLeader.Dot
+            });
+        }
     }
 
     private static int ApplyOdtLineSpacing(OfficeLineSpacing? lineSpacing, WordParagraph target) {
@@ -71,19 +116,4 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static bool TryMapWordLineSpacing(WordParagraphInfo source, out OfficeLineSpacing lineSpacing) {
-        lineSpacing = default;
-        if (source.LineSpacing is not OfficeLineSpacing spacing) return false;
-        if (spacing.MultipleValue is double multiple) {
-            lineSpacing = OfficeLineSpacing.Multiple(multiple);
-            return true;
-        }
-        if (spacing.Height.HasValue) {
-            lineSpacing = spacing.Rule == OfficeLineSpacingRule.AtLeast
-                ? OfficeLineSpacing.AtLeast(spacing.Height.Value)
-                : OfficeLineSpacing.Exact(spacing.Height.Value);
-            return true;
-        }
-        return false;
-    }
 }

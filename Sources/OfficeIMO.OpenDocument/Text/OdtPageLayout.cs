@@ -160,6 +160,45 @@ public sealed class OdtPageLayout {
         return OdfLength.ParseOfficeLength(value) ?? OdfLength.Parse(fallback).ToOfficeLength();
     }
 
+    internal void MatchOrientation() => Set(OdfNamespaces.Style + "print-orientation", Width > Height ? "landscape" : "portrait");
+
+    /// <summary>
+    /// Keeps the text where the page margin puts it and starts the header or footer at a distance from the page's edge.
+    /// </summary>
+    internal void SetStoryArea(bool header, OfficeLength distance) {
+        double margin = (header ? MarginTop : MarginBottom).ToPoints(), edge = Math.Max(0D, distance.ToPoints());
+        if (edge >= margin) return;
+        if (header) MarginTop = OfficeLength.Points(edge); else MarginBottom = OfficeLength.Points(edge);
+        XElement area = StoryArea(header, create: true)!;
+        area.SetAttributeValue(OdfNamespaces.Fo + "min-height", OdfLength.Format(OfficeLength.Points(margin - edge)));
+        area.SetAttributeValue(OdfNamespaces.Fo + (header ? "margin-bottom" : "margin-top"), "0pt");
+        Dirty();
+    }
+
+    /// <summary>The height a header or footer takes between the page margin and the text, in points; 0 without one.</summary>
+    internal double StoryHeight(bool header) {
+        if (!(header ? HasHeader && Header.IsDisplayed : HasFooter && Footer.IsDisplayed)) return 0D;
+        XElement? area = StoryArea(header, create: false);
+        double stated = Math.Max(Read("height", OdfNamespaces.Svg), Read("min-height", OdfNamespaces.Fo));
+        // The stated height covers the gap to the text. A story without one is as high as its lines.
+        return Math.Max(stated, 14D * Math.Max(1, (header ? Header : Footer).Paragraphs.Count) + Read(header ? "margin-bottom" : "margin-top", OdfNamespaces.Fo));
+
+        double Read(string name, XNamespace space) => Math.Max(0D, OdfLength.ReadPoints((string?)area?.Attribute(space + name)) ?? 0D);
+    }
+
+    private XElement? StoryArea(bool header, bool create) {
+        XName name = OdfNamespaces.Style + (header ? "header-style" : "footer-style"), propertiesName = OdfNamespaces.Style + "header-footer-properties";
+        XElement? style = _layout.Element(name);
+        if (style == null && create) {
+            style = new XElement(name);
+            if (header) _properties.AddAfterSelf(style);
+            else (_layout.Element(OdfNamespaces.Style + "header-style") ?? _properties).AddAfterSelf(style);
+        }
+        XElement? properties = style?.Element(propertiesName);
+        if (properties == null && create) style!.Add(properties = new XElement(propertiesName));
+        return properties;
+    }
+
     private void Set(XName name, string value) {
         _properties.SetAttributeValue(name, value);
         Dirty();

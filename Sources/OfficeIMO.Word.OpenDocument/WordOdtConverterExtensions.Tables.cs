@@ -5,31 +5,35 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    private static void ConvertTable(WordTableInfo source, OdtDocument targetDocument,
-        WordOdtExportOptions options, OdfImageValidationBudget imageValidationBudget,
+    private static void ConvertTable(WordTableInfo source, OdtExportContext context,
         ref int hyperlinks, ref int images, ref int unsupportedImages,
-        ref int bookmarks, NoteMappingStats notes, XElement? container = null) {
+        ref int bookmarks, NoteMappingStats notes, XElement? container = null, double? available = null) {
         int rows = Math.Max(1, source.RowCount);
         int columns = source.GridColumnCount;
         OdtTable target = container == null
-            ? targetDocument.AddTable(rows, columns, source.Title)
-            : targetDocument.AddTable(container, rows, columns, source.Title);
+            ? context.Target.AddTable(rows, columns, source.Title)
+            : context.Target.AddTable(container, rows, columns, source.Title);
+        double[] widths = WriteTableLayout(source, target, columns, available ?? context.TextWidth.ToPoints(), context);
         var covered = new bool[rows, columns];
+        IReadOnlyList<OdtTableRow> targetRows = target.Rows;
         foreach (WordTableRowInfo row in source.Rows) {
+            if (row.RowIndex < 0 || row.RowIndex >= rows) continue;
+            IReadOnlyList<OdtTableCell> targetCells = targetRows[row.RowIndex].Cells;
             foreach (WordTableCellInfo cell in row.Cells) {
                 int column = (int)cell.LogicalColumnIndex;
-                if (row.RowIndex < 0 || row.RowIndex >= rows || covered[row.RowIndex, column]) continue;
-                OdtTableCell targetCell = target.Cell(row.RowIndex, column);
+                if (covered[row.RowIndex, column]) continue;
+                OdtTableCell targetCell = targetCells[column];
+                WriteCell(source, cell, targetCell, context);
                 // A new cell holds an empty paragraph, which the first paragraph of the source fills.
                 bool first = true;
                 foreach (WordBlockInfo block in cell.Content) {
                     if (block is WordTableInfo nested) {
                         if (first) targetCell.Element.RemoveNodes();
-                        ConvertTable(nested, targetDocument, options, imageValidationBudget, ref hyperlinks, ref images,
-                            ref unsupportedImages, ref bookmarks, notes, targetCell.Element);
+                        ConvertTable(nested, context, ref hyperlinks, ref images,
+                            ref unsupportedImages, ref bookmarks, notes, targetCell.Element,
+                            Math.Max(36D, widths.Skip(column).Take(cell.ColumnSpan).Sum() - 10.8D));
                     } else {
-                        CopyParagraph((WordParagraphInfo)block, first ? targetCell.Paragraphs[0] : targetCell.AddParagraph(), options,
-                            imageValidationBudget, ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
+                        CopyParagraph((WordParagraphInfo)block, first ? targetCell.Paragraphs[0] : targetCell.AddParagraph(), context, ref hyperlinks, ref images, ref unsupportedImages, ref bookmarks, notes);
                     }
                     first = false;
                 }
@@ -44,18 +48,20 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static void ConvertTable(OdtTable source, OdtWordTarget container, OdtImportContext context) {
+    private static void ConvertTable(OdtTable source, OdtWordTarget container, OdtImportContext context, double available) {
         IReadOnlyList<OdtTableRow> sourceRows = source.Rows;
         int rows = Math.Max(1, sourceRows.Count);
         int columns = Math.Max(1, sourceRows.Select(row => row.Cells.Count).DefaultIfEmpty(1).Max());
         WordTable target = container.AddTable(rows, columns);
+        ApplyTableLayout(source, sourceRows, target, columns, available, context);
         var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
         for (int row = 0; row < sourceRows.Count; row++) {
             IReadOnlyList<OdtTableCell> cells = sourceRows[row].Cells;
             for (int column = 0; column < cells.Count && column < columns; column++) {
                 OdtTableCell cell = cells[column];
                 if (cell.IsCovered) continue;
-                CopyBlocks(cell.Element, OdtWordTarget.For(target.Rows[row].Cells[column], container.AllowsNotes), context);
+                CopyBlocks(cell.Element, OdtWordTarget.For(target.Rows[row].Cells[column], container.AllowsNotes), context,
+                    Math.Max(36D, available * Math.Max(1, cell.ColumnSpan) / columns - 10.8D));
                 if (cell.RowSpan > 1 || cell.ColumnSpan > 1) merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
             }
         }

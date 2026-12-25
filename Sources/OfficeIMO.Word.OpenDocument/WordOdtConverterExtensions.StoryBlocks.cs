@@ -8,11 +8,18 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
     /// <summary>The settings and running totals of one ODT to Word conversion.</summary>
-    private sealed class OdtImportContext(OdtDocument document, OdtWordExportOptions options, CultureInfo textCaseCulture,
+    private sealed class OdtImportContext(OdtDocument document, WordDocument target, OdtStyleReader styles, Dictionary<string, string> wordStyles, OdtWordExportOptions options, CultureInfo textCaseCulture,
         OdfConversionReport report, NoteMappingStats notes) {
         private Dictionary<string, XElement>? _controls;
 
         internal OdtDocument Document { get; } = document;
+        internal WordDocument Target { get; } = target;
+        internal OdtStyleReader Styles { get; } = styles;
+        /// <summary>The Word style identifier for the name of each ODT paragraph style that was used so far.</summary>
+        internal Dictionary<string, string> WordStyles { get; } = wordStyles;
+        /// <summary>The width between the page margins, in points.</summary>
+        internal double TextWidth { get; init; } = 468D;
+        internal OdtOutlineNumbering? Outline { get; set; }
         internal OdtWordExportOptions Options { get; } = options;
         internal CultureInfo TextCaseCulture { get; } = textCaseCulture;
         internal OdfConversionReport Report { get; } = report;
@@ -99,11 +106,11 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static void CopyBlocks(XElement story, OdtWordTarget target, OdtImportContext context) {
+    private static void CopyBlocks(XElement story, OdtWordTarget target, OdtImportContext context, double? available = null) {
         var listState = new OdtListConversionState();
         foreach (OdtContentBlock block in context.Document.EnumerateStoryBlocks(story)) {
             if (block.Table != null) {
-                ConvertTable(block.Table, target, context);
+                ConvertTable(block.Table, target, context, available ?? context.TextWidth);
                 if (target.IsCell) context.Report.Add("nested-tables", OdfConversionMappingStatus.Converted, 1);
                 else context.Tables++;
                 continue;
@@ -117,13 +124,14 @@ public static partial class WordOdtConverterExtensions {
                 if (createdList && target.IsCell) context.Report.Add("table-cell-lists", OdfConversionMappingStatus.Converted, 1);
                 else if (createdList) context.Lists++;
             } else {
-                converted = target.AddParagraph();
+                converted = target.IsBody ? context.Outline?.AddHeading(paragraph, target) ?? target.AddParagraph() : target.AddParagraph();
             }
             if (paragraph.IsHeading) {
                 if (paragraph.HeadingLevel > 9) context.ApproximatedHeadingLevels++;
                 converted.Style = HeadingStyle(paragraph.HeadingLevel ?? 1);
                 if (target.IsBody) context.Headings++;
             }
+            ApplyNamedStyle(paragraph, converted, block.IsListItem, context);
             if (target.IsBody && (block.IsListItem || !paragraph.IsHeading)) context.Paragraphs++;
             CopyParagraph(paragraph, converted, context, target.AllowsNotes);
         }
