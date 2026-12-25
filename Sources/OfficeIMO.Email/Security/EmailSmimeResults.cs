@@ -34,7 +34,7 @@ public sealed class EmailSmimeVerificationResult {
     public EmailDocument? SignedContent { get; }
     /// <summary>Email-layer extraction and content-projection diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
-    /// <summary>True when the CMS signature and content digest both validated.</summary>
+    /// <summary>True when the CMS signature and content digest both validated. It does not say that the signer is trusted: see the certificate results in <see cref="Cryptography"/>.</summary>
     public bool IsValid => Cryptography?.IsCryptographicallyValid == true;
 }
 
