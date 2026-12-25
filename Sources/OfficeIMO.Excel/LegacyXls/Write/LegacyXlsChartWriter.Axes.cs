@@ -74,8 +74,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             TextStyle style = ReadTextStyle(axis.Child(C, "txPr"), TextKind.Label);
             using (var tick = new MemoryStream()) {
-                tick.WriteByte(isDeleted ? (byte)0 : TickMark(axis.ChildVal(C, "majorTickMark")));
-                tick.WriteByte(isDeleted ? (byte)0 : TickMark(axis.ChildVal(C, "minorTickMark")));
+                tick.WriteByte(isDeleted ? (byte)0 : TickMark(axis.Child(C, "majorTickMark")));
+                tick.WriteByte(isDeleted ? (byte)0 : TickMark(axis.Child(C, "minorTickMark")));
                 tick.WriteByte(isDeleted ? (byte)0 : axis.ChildVal(C, "tickLblPos") switch { "none" => (byte)0, "low" => (byte)1, "high" => (byte)2, _ => (byte)3 });
                 tick.WriteByte(1);
                 WriteUInt32(tick, style.Color.Rgb);
@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static byte TickMark(string? mark) => mark switch { "none" => 0, "in" => 1, "out" => 2, _ => 3 };
+        private static byte TickMark(OfficeXmlNode mark) => mark.IsNone ? (byte)0 : mark.Val() switch { "none" => (byte)0, "in" => (byte)1, "out" => (byte)2, _ => (byte)3 };
 
         private int FindNumberFormat(OfficeXmlNode format) => _resources.Styles.GetOrAddNumberFormatId(format.Attribute("formatCode") ?? "General");
 

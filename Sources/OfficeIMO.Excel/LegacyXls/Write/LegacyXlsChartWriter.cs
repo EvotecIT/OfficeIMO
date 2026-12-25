@@ -89,6 +89,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 OfficeXmlNode[] axes = node.Children(C, "axId").ToList().Select(id => FindAxis(id.Val())).ToArray();
                 bool isPie = node.LocalName == "pieChart";
                 if (!isPie && (axes.Length < 2 || axes[0].IsNone || axes[1].IsNone)) return "missing axes";
+                // The axes can be listed in either order.
+                if (!isPie && node.LocalName != "scatterChart" && axes[0].LocalName == "valAx" && axes[1].LocalName != "valAx") Array.Reverse(axes, 0, 2);
                 bool isSecondary = false;
                 if (!isPie) {
                     primaryAxis ??= axes[1].ChildVal(C, "axId");

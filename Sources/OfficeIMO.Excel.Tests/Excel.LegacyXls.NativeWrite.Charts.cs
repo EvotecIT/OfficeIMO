@@ -124,6 +124,25 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void AxesKeepTheirRolesInAnyOrderAndGetNoTickMarksOfTheirOwn() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart source);
+        source.SetValueAxisScale(minimum: 5, maximum: 50);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "majorTickMark").Remove();
+            chart.Descendants(C + "minorTickMark").Remove();
+            XElement[] ids = chart.Descendants(C + "barChart").Single().Elements(C + "axId").ToArray();
+            ids[0].AddBeforeSelf(new XElement(ids[1]));
+            ids[1].Remove();
+        });
+
+        XElement saved = Assert.Single(ReadCharts(document, strict: true, out _));
+        Assert.Equal(new[] { "50" }, Values(saved.Descendants(C + "valAx").Single(), "max"));
+
+        using var import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        Assert.All(import.Workbook.ChartRecords.Where(record => record.Tick != null), record => Assert.Equal((0, 0), (record.Tick!.MajorTickLocation, record.Tick.MinorTickLocation)));
+    }
+
+    [Fact]
     public void PointWithOnlyAnOutlineKeepsTheFillOfItsSeries() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
         chart.SetSeriesFillColor(0, OfficeColor.FromRgb(0xC0, 0x10, 0x20));
