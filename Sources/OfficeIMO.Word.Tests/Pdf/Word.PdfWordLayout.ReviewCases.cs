@@ -231,4 +231,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "ONE", "TWO" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
         Assert.Equal(18D, Baseline(pdf, "ONE") - Baseline(pdf, "TWO"), 1);
     }
+
+    // A document that counts its cover page as page zero shows 1 on the page after it.
+    [Fact]
+    public void SaveAsPdf_PageNumbersCanStartAtZero() {
+        using WordDocument document = Load("<w:p><w:r><w:t>COVER</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            footer: "<w:p><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>");
+        document.Sections[0].AddPageNumbering(0);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "0COVER", "1TEXT" }, pdf.GetPages().Select(page => page.Text));
+    }
 }

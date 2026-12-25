@@ -3,8 +3,10 @@ namespace OfficeIMO.Pdf;
 internal static class PdfPageNumberFormatter {
     internal static string Format(int number, PdfPageNumberStyle style) {
         Guard.PageNumberStyle(style, nameof(style));
-        if (number < 1)
-            throw new ArgumentOutOfRangeException(nameof(number), "PDF page number must be positive.");
+        if (number < 0)
+            throw new ArgumentOutOfRangeException(nameof(number), "PDF page number must not be negative.");
+        // Letters and Roman numerals have no zero.
+        if (number == 0) return "0";
         OfficeIMO.Core.OfficeNumberStyle commonStyle = style switch {
             PdfPageNumberStyle.Arabic => OfficeIMO.Core.OfficeNumberStyle.Decimal,
             PdfPageNumberStyle.LowerRoman => OfficeIMO.Core.OfficeNumberStyle.LowerRoman,

@@ -10,7 +10,8 @@ namespace OfficeIMO.Word.Pdf {
         private static void ConfigureNativePageNumbering(PdfCore.PdfPageBuilder page, WordSection section) {
             string? format = section.Node().WChild("pgNumType").WAttr("fmt");
             if (section.GetEffectivePageNumberStart() is int start) {
-                page.PageNumberStart(start);
+                if (start == 0) page.Options.StartPageNumbersAtZero();
+                else page.PageNumberStart(start);
             }
 
             PdfCore.PdfPageNumberStyle? style = MapNativePageNumberStyle(format);
