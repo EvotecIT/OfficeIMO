@@ -912,7 +912,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         ref int expandedPointCount,
         ref int componentVisits,
         CancellationToken cancellationToken,
-        List<OfficePoint>? attachmentPoints) {
+        List<OfficePoint>? attachmentPoints,
+        bool keepCurves = false) {
         cancellationToken.ThrowIfCancellationRequested();
         // Empty glyphs do not consume the point budget, but can expand exponentially
         // when repeatedly referenced by nested composite glyphs.
@@ -937,7 +938,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 ref expandedPointCount,
                 ref componentVisits,
                 cancellationToken,
-                attachmentPoints);
+                attachmentPoints,
+                keepCurves);
             return;
         }
 
@@ -961,7 +963,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
         if (cached != null) {
             AddSimpleGlyphContours(cached.EndPoints, cached.OnCurve, cached.Xs, cached.Ys, transform, contours,
-                ref expandedPointCount, maximumPointCount, attachmentPoints);
+                ref expandedPointCount, maximumPointCount, attachmentPoints, keepCurves);
             return;
         }
         var instructionLengthOffset = offset + 10 + contourCount * 2;
@@ -1011,11 +1013,11 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         for (int index = 0; index < rawPointCount; index++) onCurve[index] = (flags[index] & 1) != 0;
         if (_variations == null) CacheSimpleGlyph(glyph, new SimpleGlyphOutline(endPts, onCurve, variedXs, variedYs));
         AddSimpleGlyphContours(endPts, onCurve, variedXs, variedYs, transform, contours,
-            ref expandedPointCount, maximumPointCount, attachmentPoints);
+            ref expandedPointCount, maximumPointCount, attachmentPoints, keepCurves);
     }
 
     private static void AddSimpleGlyphContours(ushort[] endPts, bool[] onCurve, double[] xs, double[] ys, FontTransform transform,
-        List<List<OfficePoint>> contours, ref int expandedPointCount, int maximumPointCount, List<OfficePoint>? attachmentPoints) {
+        List<List<OfficePoint>> contours, ref int expandedPointCount, int maximumPointCount, List<OfficePoint>? attachmentPoints, bool keepCurves) {
         int rawPointCount = endPts[endPts.Length - 1] + 1;
         if (attachmentPoints != null) {
             for (var index = 0; index < rawPointCount; index++) {
@@ -1035,7 +1037,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 points.Add(new GlyphPoint(point.X, point.Y, onCurve[i]));
             }
 
-            AddFlattenedContour(points, contours, ref expandedPointCount, maximumPointCount);
+            if (keepCurves) AddCurveContour(points, contours, ref expandedPointCount, maximumPointCount);
+            else AddFlattenedContour(points, contours, ref expandedPointCount, maximumPointCount);
             start = end + 1;
         }
         if (points.Capacity <= MaximumRetainedContourPoints) t_contourPoints = points;
@@ -1091,7 +1094,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         ref int expandedPointCount,
         ref int componentVisits,
         CancellationToken cancellationToken,
-        List<OfficePoint>? attachmentPoints) {
+        List<OfficePoint>? attachmentPoints,
+        bool keepCurves) {
         const ushort argWords = 1;
         const ushort argsAreXy = 2;
         const ushort haveScale = 8;
@@ -1215,7 +1219,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 ref expandedPointCount,
                 ref componentVisits,
                 cancellationToken,
-                componentPoints);
+                componentPoints,
+                keepCurves);
 
             OfficePoint translation;
             if (component.UsesXyOffsets) {

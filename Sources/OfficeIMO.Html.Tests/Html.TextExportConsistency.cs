@@ -13,7 +13,7 @@ public class HtmlTextExportConsistencyTests {
     [Theory]
     [InlineData("sup")]
     [InlineData("sub")]
-    public void OutlinedScriptsStyleTheScaledGlyphWithoutMovingItsItalicOrStrikeGeometry(string script) {
+    public void PdfScriptsStyleTheScaledGlyphWithoutMovingItsItalicOrStrikeGeometry(string script) {
         static OfficeRasterImage Render(string body, double size) {
             string font = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "RobotoFlex.ttf")));
             string html = "<style>@page{size:180px 100px;margin:0}body{margin:0}" +
@@ -21,7 +21,6 @@ public class HtmlTextExportConsistencyTests {
                 size.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px/32px ScriptProof}" +
                 "span{font-style:italic;color:blue;text-decoration:line-through;text-decoration-color:red}</style><p>" + body + "</p>";
             var converted = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence();
-            Assert.Contains(converted.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
             return OfficeDrawingRasterRenderer.Render(OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes())).Render.Drawing(1), 4D, OfficeColor.White);
         }
         // Match the glyph sizes so default script sizing does not affect the geometry comparison.
@@ -77,7 +76,7 @@ public class HtmlTextExportConsistencyTests {
     [InlineData(false, "sub")]
     [InlineData(true, "sup")]
     [InlineData(true, "sub")]
-    public void OutlinedPdfKeepsScriptDisplacementRelativeToTheUnscaledBaseline(bool foreignObject, string script) {
+    public void PdfKeepsScriptDisplacementRelativeToTheUnscaledBaseline(bool foreignObject, string script) {
         string font = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "RobotoFlex.ttf")));
         string styles = "<style>@page{size:180px 100px;margin:0}body{margin:0}" +
             "@font-face{font-family:ScriptProof;src:url(data:font/ttf;base64," + font + ")}p{margin:0;font:24px/32px ScriptProof}</style>";
@@ -86,7 +85,6 @@ public class HtmlTextExportConsistencyTests {
         double expectedOffset = Assert.Single(reference.Pages[0].Visuals.OfType<HtmlRenderText>(), run => run.Baseline != OfficeTextBaseline.Normal).BaselineOffset;
         if (foreignObject) body = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='100'><foreignObject width='180' height='100'><div xmlns='http://www.w3.org/1999/xhtml'>" + body + "</div></foreignObject></svg>";
         var converted = HtmlConversionDocument.Parse(styles + body).ConvertToPdfWithEvidence();
-        Assert.Contains(converted.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
         OfficeDrawing drawing = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes())).Render.Drawing(1);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, scale: 4D, background: OfficeColor.White);
         (int blueBottom, int redBottom) = FindInkBottoms(image);
