@@ -31,6 +31,13 @@
     <ProjectReference Include="..\OfficeIMO.OpenDocument\OfficeIMO.OpenDocument.csproj" />
     <ProjectReference Include="..\OfficeIMO.OneNote\OfficeIMO.OneNote.csproj" />
     <ProjectReference Include="..\OfficeIMO.Visio\OfficeIMO.Visio.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reader.All\OfficeIMO.Reader.All.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Seeds for formats whose samples exist only as code. -->
+    <Compile Include="..\OfficeIMO.LegacyImport.Tests\LegacyFixtureFactory.cs" Link="Seeds\LegacyFixtureFactory.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\HeicTestFixture.cs" Link="Seeds\HeicTestFixture.cs" />
   </ItemGroup>
 
 </Project>

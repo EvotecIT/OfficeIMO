@@ -869,6 +869,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         return checked(advance + VariationAdvanceWidthDelta(glyph, advance, workBudget, cancellationToken));
     }
 
+    // Counts every listed component and every glyph it leads to while one outline is read.
+    private const int MaximumComponentVisits = 131072;
+
     private List<List<OfficePoint>> ReadGlyphContours(
         ushort glyph,
         FontTransform transform,
@@ -913,7 +916,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         cancellationToken.ThrowIfCancellationRequested();
         // Empty glyphs do not consume the point budget, but can expand exponentially
         // when repeatedly referenced by nested composite glyphs.
-        if (++componentVisits > 65536)
+        if (++componentVisits > MaximumComponentVisits)
             throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
         if (glyph >= _numGlyphs || depth > 8) return;
         var glyphStart = GlyphOffset(glyph);
@@ -1104,6 +1107,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         components.Clear();
         do {
             cancellationToken.ThrowIfCancellationRequested();
+            // A list that turns out damaged draws nothing, but another composite glyph can name it thousands of times.
+            if (++componentVisits > MaximumComponentVisits) throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
             if (p + 4 > _data.Length) return;
             flags = ReadUInt16(_data, p);
             if (OfficeOpenTypeCompositeGlyph.HasConflictingTransformFlags(flags) ||

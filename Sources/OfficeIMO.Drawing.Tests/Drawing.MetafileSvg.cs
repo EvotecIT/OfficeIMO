@@ -434,6 +434,32 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void MetafileSvgConverterStopsDecodingBitmapsPastTheTotalOfOnePicture() {
+        // A small PNG that declares 49 million pixels, repeated by several records of the same picture.
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 1, OfficeColor.SteelBlue));
+        int headerOffset = FindPngChunk(png, "IHDR");
+        byte[] header = png.Skip(headerOffset + 8).Take(ReadBigEndianInt32(png, headerOffset)).ToArray();
+        header[2] = header[6] = 7000 >> 8;
+        header[3] = header[7] = 7000 & 255;
+        byte[] chunk = CreatePngChunk("IHDR", header);
+        Buffer.BlockCopy(chunk, 0, png, headerOffset, chunk.Length);
+        byte[] repeated = StretchDibRecord(10, 10, 20, 10, png, compression: 5);
+
+        (int Images, bool Complete) Convert(int copies) {
+            var records = Enumerable.Repeat(repeated, copies).ToList();
+            records.Add(StretchDibRecord(10, 10, 20, 10));
+            records.Add(EmfRecord(43, 10, 10, 90, 90));                  // RECTANGLE
+            Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg, out bool complete));
+            XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
+            Assert.Single(document.Descendants(SvgNamespace + "path"));
+            return (document.Descendants(SvgNamespace + "image").Count(), complete);
+        }
+
+        Assert.Equal((1, true), Convert(1));
+        Assert.False(Convert(9).Complete);
+    }
+
+    [Fact]
     public void MetafileSvgConverterGivesANewWmfObjectTheLowestFreedIndex() {
         var records = new List<byte[]> {
             WmfRecord(0x020B, 0, 0),                            // SETWINDOWORG

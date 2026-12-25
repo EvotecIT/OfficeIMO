@@ -14,6 +14,7 @@ internal static class Cli {
           repro <target> <file|dir>...           Run inputs once and report any defect.
           minimize <target> <input> <output> [seconds]
                                                  Shrink a defect input while it keeps failing the same way.
+          instrument <assembly>...               Add coverage recording to engine assemblies in place.
           corpus <target|all> <repository> <output>
                                                  Build seed corpora from repository fixtures.
         """;
@@ -29,7 +30,16 @@ internal static class Cli {
         }
         switch (args[0]) {
             case "list":
-                foreach (FuzzTarget target in FuzzTargets.All) Console.WriteLine($"{target.Name,-16} {target.Description}");
+                foreach (FuzzTarget target in FuzzTargets.All) Console.WriteLine($"{target.Name,-20} {target.Description}");
+                return 0;
+            case "instrument":
+                foreach (string assembly in args.Skip(1)) {
+                    try {
+                        SharpFuzz.Fuzzer.Instrument(assembly, _ => true, SharpFuzz.Options.Value);
+                    } catch (SharpFuzz.InstrumentationException exception) when (exception.Message.Contains("already instrumented", StringComparison.OrdinalIgnoreCase)) {
+                        // A repeated run keeps the assemblies from the first one.
+                    }
+                }
                 return 0;
             case "libfuzzer":
                 return RunLibFuzzer(Target(args, 1));
@@ -194,7 +204,7 @@ internal static class Cli {
             if (target.GenerateSeeds is not null) {
                 foreach ((_, byte[] data) in target.GenerateSeeds()) count += Write(directory, data, written);
             }
-            Console.WriteLine($"{target.Name,-16} {count} seeds");
+            Console.WriteLine($"{target.Name,-20} {count} seeds");
         }
         return 0;
     }

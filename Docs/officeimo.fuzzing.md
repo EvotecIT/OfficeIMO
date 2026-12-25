@@ -35,13 +35,19 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `gzip`, `zstd`, `xz`, `bzip2`, `lz4` | `ArchiveCodec.Decompress` (`xz` also covers lzip) |
 | `html`, `markdown` | `HtmlConversionDocument.Parse`, `MarkdownDocument.Parse` with HTML rendering |
 | `epub`, `odf`, `onenote`, `visio` | `EpubDocument.Load`, `OdfDocument.Load`, `OneNoteSection.Load`, `VisioDocument.Load` |
+| `jpeg`, `png-gif-bmp`, `tiff`, `webp`, `avif-heif`, `jpeg2000`, `jpeg-xr` | Image identification, metadata and decoding of every frame |
+| `svg`, `metafile`, `font`, `jbig2` | `OfficeSvgDrawingReader`, EMF and WMF conversion to SVG, font loading with outlines, a PDF page holding one JBIG2 image |
+| `visio-binary`, `xps`, `djvu`, `mobi`, `fb2` | `OfficeDocumentReader.ReadDocument` with every format registered |
+| `xlsb`, `lotus-123`, `quattro-pro`, `works-sheet`, `sylk`, `dif`, `dbf` | The same reader on spreadsheets and tables |
+| `wordperfect`, `old-word-processors` | The same reader on WordPerfect, Works, Write, Ami Pro, WordStar and Word Pro |
+| `vcard`, `icalendar`, `tnef` | The same reader on contacts and calendars, `EmailDocument.Load` on `winmail.dat` |
 
 `dotnet OfficeIMO.Fuzzing.dll list` prints the same list.
 
 ## Running
 
 `Build/Fuzzing/Invoke-Fuzzing.ps1` publishes the harness, instruments the OfficeIMO engine assemblies with
-SharpFuzz (`SharpFuzz.CommandLine` 2.3.0, installed into the output folder), builds seed corpora and runs every
+SharpFuzz (the harness does this itself through its `instrument` command), builds seed corpora and runs every
 selected target for a time budget. Corpora, queues and findings go under `-OutputPath`, which must be outside the
 repository.
 
@@ -55,13 +61,14 @@ Two engines are available:
 - `Local` (default, any OS): an in-process coverage-guided fuzzer in the harness. It reads SharpFuzz coverage,
   mutates and splices inputs, and saves every input that raises a defect, with a `.txt` report. A hang or a process
   crash saves the running input and the target restarts for the rest of its budget. The managed heap is capped with
-  `-MemoryLimitMB` (default 2048).
+  `-MemoryLimitMB` (default 2048). The slowest input and the one that allocated most are kept beside the findings, so
+  slow or memory-hungry files that stay under the limits can be looked at too.
 - `LibFuzzer` (Linux): pass `-LibFuzzerDotnet` with a `libfuzzer-dotnet` binary built with
   `clang -fsanitize=fuzzer` from [libfuzzer-dotnet](https://github.com/Metalnem/libfuzzer-dotnet) at commit
   `bd39d4e88d715ab460a929943645be2a186cde52`.
 
 Seeds come from the repository's own fixtures (matched by extension, smallest first) plus small generated inputs
-for formats without fixtures (MSG, PST, mbox, EPUB). Only files already in the repository are used, so no outside
+for formats without fixtures (MSG, TNEF, PST, mbox, EPUB, EMF and WMF, HEIC grids, the old word processors). Only files already in the repository are used, so no outside
 corpus or licence is involved.
 
 To look at a finding:
@@ -142,10 +149,21 @@ One `xlsx` input that ran out of memory on the first pass is now rejected by the
 One `pdf-render` input took about 3 seconds to render its first page (9 seconds with coverage instrumentation on a
 busy machine). That is slow rather than unbounded and is not treated as a defect here.
 
+The image, font, metafile, old document and spreadsheet, e-book, contact and calendar targets ran for 2 minutes each,
+together with crafted files that repeat or nest content on purpose. They found three defects:
+
+- **Damaged XLSB workbooks.** A part that ends early raised `EndOfStreamException` when the file was read through
+  `OfficeDocumentReader`. It is now an `OfficeInvalidFileException`, as in `ExcelDocument.Load`.
+- **Composite glyphs.** A glyph whose component list is damaged drew nothing but was read again every time another glyph
+  named it, which kept a 720 KB font busy for more than a minute. Every listed component now counts against the outline
+  limit.
+- **Metafile bitmaps.** Every record of an EMF or WMF could decode the same very large bitmap again. The bitmaps of one
+  picture now share a limit of 400 million pixels, and a picture that passes it is reported as incomplete.
+
 ## Not covered yet
 
 - The libFuzzer engine, the workflow and the OSS-Fuzz build have not been run end to end; the runs above used the
   local engine on macOS.
 - Writers, converters and renderers other than PDF page 1 are reached only through what the load paths call.
-- iWork, Access, Project, Jupyter, the CSV and data readers, vCard and iCalendar, TNEF on its own, images and fonts
-  outside PDF have no targets yet.
+- iWork, Access, Project, Jupyter, and the CSV and data readers have no targets yet. HEIC images are read up to their
+  layout; their HEVC data is decoded by the operating system, which the harness doesn't exercise.

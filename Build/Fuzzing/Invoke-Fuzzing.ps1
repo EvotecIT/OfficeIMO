@@ -58,11 +58,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $project = Join-Path $repository 'Sources/OfficeIMO.Fuzzing/OfficeIMO.Fuzzing.csproj'
-$sharpFuzzVersion = '2.3.0'
 # PowerShell path semantics, so ~ and PSDrive paths resolve before the repository check.
 $OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $bin = Join-Path $OutputPath 'bin'
-$tools = Join-Path $OutputPath 'tools'
 $seeds = Join-Path $OutputPath 'seeds'
 $harness = Join-Path $bin 'OfficeIMO.Fuzzing.dll'
 
@@ -77,19 +75,10 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 
     if (-not $NoInstrument) {
-        $sharpfuzz = Join-Path $tools ($IsWindows ? 'sharpfuzz.exe' : 'sharpfuzz')
-        if (-not (Test-Path $sharpfuzz)) {
-            & dotnet tool install SharpFuzz.CommandLine --version $sharpFuzzVersion --tool-path $tools | Out-Host
-            if ($LASTEXITCODE -ne 0) { throw "Installing SharpFuzz.CommandLine $sharpFuzzVersion failed." }
-        }
         # Instrument the engines, not the harness or third-party assemblies.
         $assemblies = Get-ChildItem $bin -Filter 'OfficeIMO.*.dll' | Where-Object Name -ne 'OfficeIMO.Fuzzing.dll'
-        foreach ($assembly in $assemblies) {
-            $output = & $sharpfuzz $assembly.FullName 2>&1
-            if ($LASTEXITCODE -ne 0 -and "$output" -notmatch 'already instrumented') {
-                throw "Instrumenting $($assembly.Name) failed: $output"
-            }
-        }
+        & dotnet $harness instrument @($assemblies.FullName)
+        if ($LASTEXITCODE -ne 0) { throw 'Instrumenting the engine assemblies failed.' }
         Write-Host "Instrumented $($assemblies.Count) OfficeIMO assemblies."
     }
 }

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Reader.Excel"
+  ],
+  "description": "A small crafted TrueType font no longer keeps text layout busy for more than a minute, and an EMF or WMF picture that repeats very large embedded bitmaps stops decoding them after a total of 400 million pixels and reports the picture as incomplete. Reading a damaged `.xlsb` file through `OfficeDocumentReader` reports `OfficeInvalidFileException`, as `ExcelDocument.Load` already did, instead of `EndOfStreamException`."
+}

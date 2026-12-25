@@ -13,6 +13,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("OfficeIMO.Epub")]
 [assembly: InternalsVisibleTo("OfficeIMO.Excel")]
 [assembly: InternalsVisibleTo("OfficeIMO.Excel.Tests")]
+[assembly: InternalsVisibleTo("OfficeIMO.Fuzzing")]
 [assembly: InternalsVisibleTo("OfficeIMO.Html")]
 [assembly: InternalsVisibleTo("OfficeIMO.Html.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.LegacyImport.Tests")]

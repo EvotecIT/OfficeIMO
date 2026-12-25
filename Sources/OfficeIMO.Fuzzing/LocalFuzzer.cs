@@ -45,6 +45,8 @@ internal sealed unsafe class LocalFuzzer {
     private byte[] _input = [];
     private Exception? _failure;
     private long _executions;
+    private TimeSpan _slowest;
+    private long _mostAllocated;
     private int _edges;
 
     public LocalFuzzer(LocalFuzzerOptions options) {
@@ -145,6 +147,8 @@ internal sealed unsafe class LocalFuzzer {
         _input = input;
         _failure = null;
         _done.Reset();
+        long started = Stopwatch.GetTimestamp();
+        long allocated = GC.GetTotalAllocatedBytes();
         _start.Set();
         if (!_done.Wait(_options.InputTimeout)) {
             string path = Save("hang", "Timeout", input, $"Input did not finish within {_options.InputTimeout.TotalSeconds:F0}s.");
@@ -153,9 +157,22 @@ internal sealed unsafe class LocalFuzzer {
             return false;
         }
         _executions++;
+        KeepMostExpensive(input, Stopwatch.GetElapsedTime(started), GC.GetTotalAllocatedBytes() - allocated);
         newCoverage = MergeCoverage();
         if (_failure is not null && !ContractExceptions.IsExpected(_failure)) RecordFinding(input, _failure);
         return true;
+    }
+
+    /// <summary>Keeps the slowest and the most allocating input, because a reader can bound neither and still not fail.</summary>
+    private void KeepMostExpensive(byte[] input, TimeSpan elapsed, long allocated) {
+        if (elapsed > _slowest) {
+            _slowest = elapsed;
+            File.WriteAllBytes(Path.Combine(_options.FindingsDirectory, "slowest.input"), input);
+        }
+        if (allocated > _mostAllocated) {
+            _mostAllocated = allocated;
+            File.WriteAllBytes(Path.Combine(_options.FindingsDirectory, "most-allocated.input"), input);
+        }
     }
 
     private void WorkerLoop() {
@@ -215,6 +232,8 @@ internal sealed unsafe class LocalFuzzer {
             executions = _executions,
             corpus = _corpus.Count,
             edges = _edges,
+            slowestMilliseconds = Math.Round(_slowest.TotalMilliseconds),
+            mostAllocatedMegabytes = _mostAllocated / (1024 * 1024),
             endedWithHang = hang,
             findings = _findings
         };

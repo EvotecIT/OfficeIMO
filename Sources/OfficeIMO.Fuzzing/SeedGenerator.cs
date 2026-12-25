@@ -2,11 +2,13 @@ using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
+using OfficeIMO.LegacyImport.Tests;
+using OfficeIMO.Tests;
 
 namespace OfficeIMO.Fuzzing;
 
 /// <summary>
-/// Seeds for formats that have no checked-in fixtures. MSG, PST, Zimbra and mbox seeds are written by OfficeIMO's own
+/// Seeds for formats that have no checked-in fixtures. MSG, TNEF, PST, Zimbra and mbox seeds are written by OfficeIMO's own
 /// writers from the repository's EML fixtures; EPUB seeds are minimal hand-assembled packages.
 /// </summary>
 internal static class SeedGenerator {
@@ -15,11 +17,15 @@ internal static class SeedGenerator {
 
     private const int MaxSourceMessages = 12;
 
-    public static IEnumerable<(string Name, byte[] Data)> Msg() {
-        var options = new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg };
+    public static IEnumerable<(string Name, byte[] Data)> Msg() => Written(EmailFileFormat.OutlookMsg, ".msg");
+
+    public static IEnumerable<(string Name, byte[] Data)> Tnef() => Written(EmailFileFormat.Tnef, ".tnef");
+
+    private static IEnumerable<(string Name, byte[] Data)> Written(EmailFileFormat format, string extension) {
+        var options = new EmailSaveOptions { Format = format };
         foreach ((string name, EmailDocument document) in SourceMessages()) {
             byte[]? data = TryWrite(() => document.ToBytes(options));
-            if (data is not null) yield return (Path.ChangeExtension(name, ".msg"), data);
+            if (data is not null) yield return (Path.ChangeExtension(name, extension), data);
         }
     }
 
@@ -90,6 +96,73 @@ internal static class SeedGenerator {
         yield return ("minimal-3.epub", BuildEpub(epub3: true));
         yield return ("minimal-2.epub", BuildEpub(epub3: false));
     }
+
+    /// <summary>A one-page PDF whose only content is the JBIG2 image. Its declared size covers the fixtures.</summary>
+    public static byte[] WrapJbig2(byte[] image) {
+        var output = new MemoryStream();
+        void Write(string text) => output.Write(Encoding.ASCII.GetBytes(text));
+        Write("%PDF-1.7\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+            + "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 400]/Contents 5 0 R/Resources<</XObject<</I 4 0 R>>>>>>endobj\n"
+            + "4 0 obj<</Type/XObject/Subtype/Image/Width 399/Height 400/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/JBIG2Decode/Length "
+            + image.Length + ">>stream\n");
+        output.Write(image);
+        Write("\nendstream endobj\n5 0 obj<</Length 24>>stream\nq 400 0 0 400 0 0 cm /I Do Q\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
+        return output.ToArray();
+    }
+
+    public static IEnumerable<(string Name, byte[] Data)> OldWordProcessors() => [
+        ("works.wps", LegacyFixtureFactory.WorksWord()),
+        ("write.wri", LegacyFixtureFactory.Write(write: true)),
+        ("ami-pro.sam", LegacyFixtureFactory.AmiPro()),
+        ("wordstar.ws", LegacyFixtureFactory.WordStar()),
+        ("wordstar-styles.ws", LegacyFixtureFactory.WordStarWithStyles()),
+        ("word-pro.lwp", LegacyFixtureFactory.WordPro()),
+    ];
+
+    /// <summary>A HEIC picture made of a two-by-two grid. The tiles hold no real HEVC data.</summary>
+    public static IEnumerable<(string Name, byte[] Data)> HeifGrid() => [
+        ("grid.heic", HeicTestFixture.Create([
+            new HeicTestFixture.Item("grid", 6, 4, HeicTestFixture.Grid(2, 2, 6, 4), HeicTestFixture.Rotation(1)),
+            HeicTestFixture.Tile(1), HeicTestFixture.Tile(2), HeicTestFixture.Tile(3), HeicTestFixture.Tile(4),
+        ], ("dimg", 1, [2, 3, 4, 5]))),
+    ];
+
+    /// <summary>One EMF and one WMF that select objects and draw shapes, text and a bitmap.</summary>
+    public static IEnumerable<(string Name, byte[] Data)> Metafiles() {
+        byte[][] emf = [
+            Emf(17, 8), Emf(9, 1000, 1000), Emf(11, 100, 100), Emf(39, 1, 0, 0x0000FF, 0), Emf(37, 1), Emf(38, 2, 0, 3, 0, 0xFF),
+            Emf(37, 2), Emf(43, 100, 200, 500, 600), Emf(42, 10, 10, 90, 90), Emf(33), Emf(35, 0x3F800000, 0, 0, 0x3F800000, 5, 5),
+            Emf(59), Emf(27, 10, 10), Emf(54, 90, 90), Emf(61), Emf(60), Emf(62, 0, 0, 100, 100), Emf(34, -1),
+            Emf(3, 0, 0, 100, 100, 3, 0, 0, 100, 0, 50, 90), Emf(8, 0, 0, 100, 100, 2, 6, 3, 3, 0, 0, 9, 0, 9, 9, 20, 20, 30, 20, 30, 30),
+            Emf(86, 0, 0, 100, 100, 3, 0, 100, 0x00320032),
+            Emf(84, 0, 0, 100, 100, 1, 0x3F800000, 0x3F800000, 10, 20, 2, 76, 0, 0, 0, 100, 100, 80, 0x00420041, 6, 6),
+            Emf(81, 0, 0, 10, 10, 0, 0, 0, 0, 2, 2, 80, 40, 120, 16, 0, 0x00CC0020, 10, 10, 40, 2, 2, 0x00180001, 0, 16, 0, 0, 0, 0, 255, 0, 65280, 0),
+            Emf(14, 0, 16, 20),
+        ];
+        var header = new int[27];
+        header[0] = 1; header[1] = 108; header[4] = 100; header[5] = 100; header[8] = 2646; header[9] = 2646;
+        header[10] = 0x464D4520; header[11] = 0x10000; header[12] = 108 + emf.Sum(record => record.Length); header[13] = emf.Length + 1; header[14] = 3;
+        header[18] = 1000; header[19] = 1000; header[20] = 265; header[21] = 265;
+        yield return ("shapes.emf", [.. Bytes(header), .. emf.SelectMany(record => record)]);
+
+        byte[][] wmf = [
+            Wmf(0x020B, 0, 0), Wmf(0x020C, 200, 400), Wmf(0x02FC, 0, 0xFF00, 0, 0), Wmf(0x012D, 0), Wmf(0x02FA, 0, 1, 0, 0xFF, 0), Wmf(0x012D, 1),
+            Wmf(0x0324, 3, 0, 0, 400, 0, 200, 200), Wmf(0x0538, 1, 3, 0, 0, 9, 0, 9, 9), Wmf(0x041B, 90, 90, 10, 10), Wmf(0x0418, 90, 90, 10, 10),
+            Wmf(0x0521, 2, 0x4241, 50, 50), Wmf(0x0A32, 60, 60, 2, 0, 0x4443),
+            Wmf(0x0F43, 0x20, 0xCC, 0, 2, 2, 0, 0, 40, 40, 10, 10, 40, 0, 2, 0, 2, 0, 1, 24, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0),
+            Wmf(0x01F0, 0), Wmf(0),
+        ];
+        int words = 9 + wmf.Sum(record => record.Length) / 2;
+        yield return ("shapes.wmf", [.. Words(1, 9, 0x300, words & 0xFFFF, words >> 16, 4, wmf.Max(record => record.Length) / 2, 0, 0), .. wmf.SelectMany(record => record)]);
+    }
+
+    private static byte[] Emf(int type, params int[] values) => Bytes([type, 8 + values.Length * 4, .. values]);
+
+    private static byte[] Wmf(int function, params int[] words) => Words([3 + words.Length, 0, function, .. words]);
+
+    private static byte[] Bytes(int[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();
+
+    private static byte[] Words(params int[] values) => values.SelectMany(value => BitConverter.GetBytes((ushort)value)).ToArray();
 
     private static byte[] BuildEpub(bool epub3) {
         var output = new MemoryStream();
