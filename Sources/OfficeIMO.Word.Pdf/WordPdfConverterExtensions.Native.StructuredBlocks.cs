@@ -48,6 +48,9 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                if (TryRenderNativeParagraphFrame(pdf, elements, ref i, getMarker, footnoteNumbersById, options, contentWidth,
+                    nativeDefaults, nativeFontMap, headingDestinations)) continue;
+
                 if (TryRenderNativeJoinedParagraphs(pdf, elements, ref i, ref rejectedJoinUntil, getMarker,
                     footnoteNumbersById, options, nativeDefaults, nativeFontMap)) continue;
 

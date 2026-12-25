@@ -134,4 +134,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(36D + 50D, words["ONE"].Letters[0].StartBaseLine.X, 0);
         Assert.Equal(36D + 200D, words["TWO"].Letters[2].EndBaseLine.X, 0);
     }
+
+    // Word's page number gallery puts the framed number of a footer inside a content control.
+    [Fact]
+    public void SaveAsPdf_FramedParagraphInAContentControlStandsBesideTheText() {
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), footer:
+            "<w:sdt><w:sdtContent><w:p><w:pPr><w:framePr w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:xAlign=\"right\" w:y=\"1\"/></w:pPr><w:r><w:t>NUMBER</w:t></w:r></w:p></w:sdtContent></w:sdt>" +
+            "<w:p><w:r><w:t>FOOT</w:t></w:r></w:p>");
+        Assert.InRange(Baseline(pdf, "FOOT") - Baseline(pdf, "NUMBER"), -1D, 1D);
+        Assert.Equal(595.3D - 36D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER").Letters.Last().EndBaseLine.X, 0);
+    }
 }
