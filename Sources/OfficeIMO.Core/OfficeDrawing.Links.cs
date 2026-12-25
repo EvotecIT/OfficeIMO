@@ -25,4 +25,27 @@ public sealed partial class OfficeDrawing {
             }
         }
     }
+
+    /// <summary>Replaces the font of plain text on an owned drawing, including nested and mask content.</summary>
+    internal void RewriteTextFonts(Func<OfficeDrawingText, OfficeFontInfo> resolve, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(resolve);
+        for (int index = 0; index < _elements.Count; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeDrawingElement element = _elements[index];
+            if (element is OfficeDrawingText text) {
+                OfficeFontInfo font = resolve(text);
+                if (font.Equals(text.Font)) continue;
+                OfficeDrawingText replacement = text.CloneWithFont(font);
+                replacement.SourceElementIds = text.SourceElementIds;
+                ReplaceElement(index, text, replacement);
+            } else if (element is OfficeDrawingGroup group) {
+                group.InnerDrawing.RewriteTextFonts(resolve, cancellationToken);
+            } else if (element is OfficeDrawingEffectGroup effect) {
+                effect.InnerDrawing.RewriteTextFonts(resolve, cancellationToken);
+                effect.SoftMask?.InnerDrawing.RewriteTextFonts(resolve, cancellationToken);
+            } else if (element is OfficeDrawingTilingPattern pattern) {
+                pattern.InnerTile.RewriteTextFonts(resolve, cancellationToken);
+            }
+        }
+    }
 }

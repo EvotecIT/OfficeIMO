@@ -274,7 +274,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         "color" or "fill" or "fill-opacity" or "fill-rule" or "stroke" or "stroke-width"
         or "stroke-opacity" or "stroke-dasharray" or "stroke-dashoffset" or "stroke-linecap"
         or "stroke-linejoin" or "stroke-miterlimit" or "opacity" or "display" or "visibility"
-        or "font-family" or "font-size" or "font-style" or "font-weight" or "line-height"
+        or "font-family" or "font-size" or "font-style" or "font-weight" or "font-stretch" or "line-height"
         or "writing-mode" or "text-orientation" or "text-anchor" or "dominant-baseline"
         or "alignment-baseline" or "baseline-shift" or "transform" or "clip-path" or "filter" or "mask"
         or "mix-blend-mode" or "marker-start" or "marker-mid" or "marker-end";

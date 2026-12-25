@@ -113,6 +113,7 @@ internal static partial class HtmlPdfRenderedConverter {
                                 ? "#" + Uri.EscapeDataString(MapNamedDestination(normalized.Substring(1)))
                                 : normalized;
                         }, cancellationToken);
+                        masked.RewriteTextFonts(text => ResolveDrawingTextFont(text, webFonts), cancellationToken);
                         target.DrawingForClippedRendering(masked, originX, originY,
                             visual.Width * PointsPerCssPixel, visual.Height * PointsPerCssPixel);
                         continue;
@@ -230,7 +231,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     baselineOffset: 0D,
                     decorationColor: text.DecorationColor,
                     featureSettings: text.FeatureSettings,
-                    fontPalette: text.FontPalette)
+                    fontPalette: text.FontPalette,
+                    fontDescriptor: text.Font.Face)
                     .WithPreparedShaping(text.PreparedShaping != null &&
                         string.Equals(text.RasterText, text.PreparedShaping.Text, StringComparison.Ordinal)
                             ? text.PreparedShaping : null);
@@ -278,4 +280,14 @@ internal static partial class HtmlPdfRenderedConverter {
         }
     }
 
+    /// <summary>
+    /// The shared PDF drawing writer selects faces by family, bold and italic only. Naming the resolved
+    /// face's own resource family keeps the requested weight, stretch and slant.
+    /// </summary>
+    private static OfficeFontInfo ResolveDrawingTextFont(OfficeDrawingText text, RegisteredWebFonts webFonts) =>
+        text.PreparedShaping == null
+        && webFonts.Faces.TryResolveFaceForText(text.RasterText, text.Font.FamilyName, out OfficeFontFace? face, text.Font.Face)
+        && webFonts.Options.HasNamedFontFamily(face!.ResourceFamilyName)
+            ? text.Font.WithFamilyName(face.ResourceFamilyName)
+            : text.Font;
 }
