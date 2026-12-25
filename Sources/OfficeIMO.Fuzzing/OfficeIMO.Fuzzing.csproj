@@ -32,11 +32,15 @@
     <ProjectReference Include="..\OfficeIMO.OneNote\OfficeIMO.OneNote.csproj" />
     <ProjectReference Include="..\OfficeIMO.Visio\OfficeIMO.Visio.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.All\OfficeIMO.Reader.All.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Mhtml.Pdf\OfficeIMO.Mhtml.Pdf.csproj" />
+    <!-- Registers every conversion route with OfficeConverter. -->
+    <ProjectReference Include="..\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Seeds for formats whose samples exist only as code. -->
     <Compile Include="..\OfficeIMO.LegacyImport.Tests\LegacyFixtureFactory.cs" Link="Seeds\LegacyFixtureFactory.cs" />
+    <Compile Include="..\OfficeIMO.Chm.Tests\ChmFixture.cs" Link="Seeds\ChmFixture.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\HeicTestFixture.cs" Link="Seeds\HeicTestFixture.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\Jbig2EmbeddedStream.cs" Link="Seeds\Jbig2EmbeddedStream.cs" />
   </ItemGroup>
