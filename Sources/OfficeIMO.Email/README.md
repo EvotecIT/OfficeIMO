@@ -117,19 +117,19 @@ foreach (EmailMailMergeResult result in EmailMailMerge.Execute(template, new[] {
 | `{{Name}}`, `{{Customer.City}}` | The value, or a value of a nested dictionary |
 | `{{Total:N2}}`, `{{Ships:d MMMM yyyy}}` | A number or date with a .NET format string and `Culture`, which is invariant by default |
 | `{{Name\|customer}}` | The text after the bar when the value is missing or empty |
-| `{{#Name}}...{{/Name}}` | Kept when the value is true or not empty |
-| `{{^Name}}...{{/Name}}` | Kept when the value is false, empty or missing |
+| `{{#Name}}...{{/Name}}` | Kept when the value is true or not empty. `0`, `false` and `no` count as false, also as text |
+| `{{^Name}}...{{/Name}}` | Kept when the value is false, as above, empty or missing |
 | `{{#each Lines}}...{{/each Lines}}` | Repeated for each row; `{{this}}` is a row that is a single value |
 
-Fields work in the subject, both bodies, sender and recipient addresses and names, attachment names, and other headers such
-as `List-Unsubscribe`. A section marker alone in a paragraph, table row or text line takes that paragraph, row or line with
+Fields work in the subject, both bodies, sender, recipient and receipt addresses and names, attachment names, and other
+headers such as `List-Unsubscribe`. A section marker alone in a paragraph, table row or text line takes that paragraph, row or line with
 it, a section from one cell to another repeats the row, and markers can also be put in HTML comments. Fields that an editor
 split across inline tags, or escaped in a link, still work. Braces that cannot be read as a field stay in the message and are
 reported.
 
 Values are written as data. They are encoded in HTML, and only an `EmailMailMergeHtml` value is inserted as HTML, so never
 build one from data other people supply. Values in links are encoded, addresses that could run code are refused, and a
-template with fields in scripts, event attributes or `srcdoc` is refused as a whole. Line breaks in header values become
+template with fields in scripts, event attributes, `srcdoc` or embedded objects is refused as a whole. Line breaks in header values become
 spaces. A recipient field takes exactly one address, so a value cannot add more; pass a list of addresses to add several on
 purpose, and write `{{Copy|}}` for a recipient that may be left out.
 
@@ -140,7 +140,7 @@ is set, and is reported either way together with record values that the template
 these into an exception. `EmailMailMerge.InspectTemplate` lists the names in a template and its problems before you start.
 
 Merged messages get a new date and no Message-ID, so the transport can assign one, and leave out the template's
-delivery headers and signatures. A rich-text body is dropped when the template also has a text or HTML body. Signed,
+delivery headers and signatures. When the template also has a text or HTML body, a rich-text body is dropped if any body has fields. Signed,
 encrypted and rich-text-only messages, and Outlook items such as appointments, cannot be templates. When the attachments of a
 loaded template are kept in temporary files, do not dispose it before the merged messages are saved.
 

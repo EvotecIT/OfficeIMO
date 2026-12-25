@@ -29,7 +29,7 @@ public sealed class EmailMailMergeOptions {
 
     /// <summary>
     /// Gets or sets the maximum length of one merged text or HTML body, in characters. A record whose repeated sections
-    /// grow past it fails instead of using unlimited memory.
+    /// grow past it fails instead of using unlimited memory. No repeated section reads more rows than this.
     /// </summary>
     public int MaxBodyChars {
         get => _maxBodyChars;

@@ -135,7 +135,10 @@ public sealed class EmailMailMergeTests {
     [InlineData("<a href=\" {{X}}\">x</a>", " JavaScript:alert(1)")]
     [InlineData("<a href=\"{{X}}\">x</a>", "java\nscript:alert(1)")]
     [InlineData("<a href=\"{{X}}://{{Rest}}/\">x</a>", "javascript")]
+    [InlineData("<a href=\"{{X}}&#9;:{{Rest}}\">x</a>", "javascript")]
+    [InlineData("<img srcset=\"a.png 1x, {{X}}:{{Rest}} 2x\">", "javascript")]
     [InlineData("<img src=\"{{X}}\">", "data:text/html,<script>1</script>")]
+    [InlineData("<img src=\"{{X}}\">", "data:image/svg+xml,<svg onload='1'/>")]
     [InlineData("<p style=\"color:{{X}}\">x</p>", "red;background:url(https://evil.test)")]
     [InlineData("<style>p { color: {{X}} }</style>", "red}</style><script>1</script>")]
     public void ValueThatCouldRunCodeOrLoadOtherContentFailsTheRecord(string html, string value) {
@@ -149,7 +152,11 @@ public sealed class EmailMailMergeTests {
     [InlineData("<script>var a = '{{X}}';</script>")]
     [InlineData("<p onclick=\"show('{{X}}')\">x</p>")]
     [InlineData("<a href=\"javascript:show('{{X}}')\">x</a>")]
+    [InlineData("<a href=\"java&#9;script:show('{{X}}')\">x</a>")]
     [InlineData("<iframe srcdoc=\"{{X}}\"></iframe>")]
+    [InlineData("<object data=\"{{X}}\"></object>")]
+    [InlineData("<svg><a><set attributeName=\"href\" to=\"{{X}}\"/></a></svg>")]
+    [InlineData("<meta http-equiv=\"refresh\" content=\"0;url={{X}}\">")]
     [InlineData("<p {{X}}>x</p>")]
     public void FieldWhereAValueCouldRunCodeIsRefusedBeforeAnyRecordIsRead(string html) {
         EmailDocument template = Compose(null, null, html);
@@ -158,7 +165,53 @@ public sealed class EmailMailMergeTests {
         Assert.Throws<InvalidOperationException>(() => { EmailMailMerge.Execute(template, NeverRead()); });
     }
 
+    [Fact]
+    public void ValueAfterALooseBracketCannotStartATag() {
+        EmailMailMergeResult result = Single(Compose(null, null, "<p>1 <{{X}} {{Y|a < b}}</p>"), Record(("X", "img src=x onerror=alert(1) ")));
+
+        Assert.Equal("<p>1 &lt;img src=x onerror=alert(1)  a &lt; b</p>", result.EnsureComplete().Document!.Body.Html);
+    }
+
     // ----- Headers and addresses -----
+
+    [Fact]
+    public void ReceiptAddressesAreMergedAndAnEmptyOneRequestsNoReceipt() {
+        EmailDocument template = Load("From: me@example.test\r\nTo: ann@example.test\r\nSubject: Hi\r\n" +
+            "Disposition-Notification-To: \"{{Rep}}\" <{{RepMail}}>\r\nReturn-Receipt-To: {{Bounce|}}\r\n\r\nText");
+
+        EmailDocument merged = Single(template, Record(("Rep", "Lee, \"Kim\" <evil@evil.test>"), ("RepMail", "kim@example.test"), ("Bounce", ""))).EnsureComplete().Document!;
+        EmailDocument reread = EmailDocument.Load(merged.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml }));
+
+        Assert.Equal("\"Lee, \\\"Kim\\\" <evil@evil.test>\" <kim@example.test>", reread.MessageMetadata.ReadReceiptDestination);
+        Assert.False(reread.MessageMetadata.DeliveryReceiptRequested);
+        Assert.IsType<InvalidDataException>(Single(template, Record(("Rep", "Kim"), ("RepMail", "a@example.test, b@evil.test"))).Error);
+    }
+
+    [Fact]
+    public void HeaderLinkThatCouldRunCodeFailsTheRecord() {
+        EmailDocument template = Compose("Hi", "Text", null);
+        template.AddHeader(new EmailHeader("List-Unsubscribe", "<{{Scheme}}:alert(1)>"));
+
+        Assert.IsType<InvalidDataException>(Single(template, Record(("Scheme", "javascript"))).Error);
+        Assert.True(Single(template, Record(("Scheme", "mailto"))).Succeeded);
+    }
+
+    [Fact]
+    public void ChangesStagedOnTheTemplateDoNotReplaceMergedValuesInMsg() {
+        EmailDocument template = Compose("{{Name}}", "Text", null);
+        template.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("{{Email}}")));
+        template.MapiWritePatch.Set(MapiKnownProperties.PidTag.InternetMessageId, "<template@example.test>")
+            .Set(MapiKnownProperties.PidTag.Subject, "Template").Set(MapiKnownProperties.PidTag.DisplayTo, "Template")
+            .Set(MapiKnownProperties.PidTag.Sensitivity, 2);
+
+        EmailDocument merged = Single(template, Record(("Name", "Ann"), ("Email", "ann@example.test"))).EnsureComplete().Document!;
+        EmailDocument reread = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(merged, EmailFileFormat.OutlookMsg)).Document;
+
+        Assert.Equal(("Ann", null), (reread.Subject, reread.MessageId));
+        Assert.Equal("ann@example.test", reread.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.DisplayTo));
+        Assert.Equal(2, reread.MessageMetadata.Sensitivity);
+        Assert.Equal(4, template.MapiWritePatch.Changes.Count);
+    }
 
     [Fact]
     public void ValuesCannotAddHeadersOrRecipients() {
@@ -392,6 +445,27 @@ public sealed class EmailMailMergeTests {
         Assert.Equal((EmailMailMergeTemplateIssueKind.MissingValue, "Total", false), (issue.Kind, issue.Name, issue.PreventsMerge));
     }
 
+    [Fact]
+    public void ThisPrefixNamesTheSameValue() {
+        EmailDocument template = Compose("{{this.Name}}", null, null);
+
+        EmailMailMerge.InspectTemplate(template, new[] { "Name" }).EnsureValid();
+        EmailMailMergeResult result = Single(template, Record(("Name", "Ann"))).EnsureComplete();
+
+        Assert.Equal("Ann", result.Document!.Subject);
+        Assert.Empty(result.UnusedValueNames);
+    }
+
+    [Fact]
+    public void MalformedFieldInATitleIsReported() {
+        EmailDocument template = Compose("{{Name}}", null, "<title>{{bad!}}</title>");
+
+        EmailMailMergeTemplateIssue issue = Assert.Single(EmailMailMerge.InspectTemplate(template).Issues);
+
+        Assert.Equal((EmailMailMergeTemplateIssueKind.MalformedField, false), (issue.Kind, issue.PreventsMerge));
+        Assert.Equal("<title>{{bad!}}</title>", Single(template, Record(("Name", "Ann"))).Document!.Body.Html);
+    }
+
     // ----- Sections -----
 
     [Theory]
@@ -407,8 +481,11 @@ public sealed class EmailMailMergeTests {
     [InlineData("<table><!-- {{#each Items}} --><tr><td>{{Sku}}<td>{{Shop}}</tr><!-- {{/each Items}} --></table>",
         "<table><tr><td>A<td>Main</tr><tr><td>B<td>Main</tr></table>")]
     [InlineData("<p>{{#each Tags}}[{{this}}]{{/each Tags}}</p>", "<p>[x][&lt;y&gt;]</p>")]
+    [InlineData("<p>{{#each Gaps}}[{{this|none}}{{#each Tags}}{{this}}{{/each Tags}}]{{/each Gaps}}</p>", "<p>[nonex&lt;y&gt;][1x&lt;y&gt;]</p>")]
+    [InlineData("<div>{{#On}}<textarea>Keep</textarea></div><p>b</p><p>{{/On}}</p>", "<div><textarea>Keep</textarea></div><p>b</p>")]
+    [InlineData("<div>{{#Off}}<textarea>Keep</textarea></div><p>b</p><p>{{/Off}}</p>", "")]
     public void SectionsKeepRemoveAndRepeatWholeElements(string html, string expected) {
-        EmailMailMergeRecord record = Record(("On", true), ("Off", "no"), ("Shop", "Main"), ("Tags", new[] { "x", "<y>" }), ("Items", new[] {
+        EmailMailMergeRecord record = Record(("On", true), ("Off", "no"), ("Shop", "Main"), ("Tags", new[] { "x", "<y>" }), ("Gaps", new object?[] { null, 1 }), ("Items", new[] {
             new Dictionary<string, object?> { ["Sku"] = "A", ["Price"] = 1 }, new Dictionary<string, object?> { ["Sku"] = "B", ["Price"] = 2.5 }
         }));
 
@@ -485,23 +562,49 @@ public sealed class EmailMailMergeTests {
         EmailDocument template = Compose("{{Name}}", "x", null);
         template.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("fixed@example.test")));
         template.AddAttachment(new byte[] { 1 }, "a.txt");
+        template.MessageMetadata.InReplyToId = "<first@example.test>";
+        template.MessageMetadata.ConversationIndex = new byte[22];
 
         EmailDocument[] merged = EmailMailMerge.Execute(template, new[] { Record(("Name", "A")), Record(("Name", "B")) }).Select(result => result.Document!).ToArray();
         merged[0].Recipients[0].Address.Address = "changed@example.test";
         merged[0].Attachments[0].FileName = "changed.txt";
+        merged[0].MessageMetadata.ConversationIndex![0] = 9;
 
         Assert.Equal("fixed@example.test", merged[1].Recipients[0].Address.Address);
         Assert.Equal("a.txt", merged[1].Attachments[0].FileName);
         Assert.Equal("fixed@example.test", template.Recipients[0].Address.Address);
+        Assert.Equal(new byte[22], merged[1].MessageMetadata.ConversationIndex);
+        Assert.Equal(new byte[22], template.MessageMetadata.ConversationIndex);
+    }
+
+    [Fact]
+    public void CancelledMergeDoesNotRequestAnotherRecord() {
+        using var cancellation = new CancellationTokenSource();
+        int read = 0;
+        IEnumerable<EmailMailMergeRecord> Records() {
+            while (true) yield return Record(("Name", ++read));
+        }
+        using IEnumerator<EmailMailMergeResult> results = EmailMailMerge.Execute(Compose("{{Name}}", "x", null), Records(), null, cancellation.Token).GetEnumerator();
+        Assert.True(results.MoveNext());
+
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() => { results.MoveNext(); });
+        Assert.Equal(1, read);
     }
 
     [Fact]
     public void RepeatedSectionCannotGrowPastTheBodyLimit() {
         var options = new EmailMailMergeOptions { MaxBodyChars = 1000 };
+        static IEnumerable<int> Endless() {
+            for (int row = 0; ; row++) yield return row < 100_000 ? row : throw new InvalidOperationException("The list was read past the limit.");
+        }
 
-        EmailMailMergeResult result = Single(Compose(null, "{{#each Rows}}0123456789{{/each Rows}}", null), Record(("Rows", Enumerable.Range(0, 500))), options);
+        EmailMailMergeResult written = Single(Compose(null, "{{#each Rows}}0123456789{{/each Rows}}", null), Record(("Rows", Endless())), options);
+        EmailMailMergeResult empty = Single(Compose(null, "{{#each Rows}}{{#Off}}x{{/Off}}{{/each Rows}}", null), Record(("Rows", Endless()), ("Off", false)), options);
 
-        Assert.IsType<OfficeLimitExceededException>(result.Error);
+        Assert.IsType<OfficeLimitExceededException>(written.Error);
+        Assert.IsType<OfficeLimitExceededException>(empty.Error);
     }
 
     [Fact]
@@ -515,6 +618,16 @@ public sealed class EmailMailMergeTests {
         Assert.Equal("Hi Ann", result.Document.Body.Text);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_MAIL_MERGE_RICH_TEXT_REMOVED");
         Assert.True(Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).PreventsMerge);
+    }
+
+    [Theory]
+    [InlineData(@"{\rtf1 Hi \{\{Name\}\}}", false)]
+    [InlineData(@"{\rtf1 Hi \b all}", true)]
+    public void RichTextStaysOnlyWhenNoBodyHasFields(string rtf, bool stays) {
+        EmailDocument template = Compose("{{Name}}", "Hi all", null);
+        template.Body.Rtf = rtf;
+
+        Assert.Equal(stays ? rtf : null, Single(template, Record(("Name", "Ann"))).EnsureComplete().Document!.Body.Rtf);
     }
 
     [Fact]

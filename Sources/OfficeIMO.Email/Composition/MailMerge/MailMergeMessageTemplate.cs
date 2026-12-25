@@ -17,6 +17,12 @@ internal sealed class MailMergeMessageTemplate {
         0x007D, // Transport headers.
         0x0051, 0x0052, 0x3FD9 // Search keys of the receiving mailbox, and the text preview.
     };
+    // Changes staged for these would bring back what the merge clears or writes anew.
+    private static readonly HashSet<ushort> IdentityProperties = new HashSet<ushort> {
+        0x1035, 0x0039, 0x0E06, 0x0E08, 0x3007, 0x3008, 0x3FFA, // Message-ID, dates, size and last modifier.
+        0x003F, 0x0040, 0x0043, 0x0044, 0x0075, 0x0076, 0x0077, 0x0078 // Receiving mailbox.
+    };
+    private static readonly HashSet<ushort> BodyProperties = new HashSet<ushort> { 0x1000, 0x1009, 0x1013, 0x0E1F, 0x1016, 0x3FDE, 0x3FFD };
     private static readonly HashSet<ushort> SubjectProperties = new HashSet<ushort> { 0x0037, 0x003D, 0x0E1D, 0x0070 };
 
     private readonly EmailDocument _message;
@@ -27,6 +33,8 @@ internal sealed class MailMergeMessageTemplate {
     private IReadOnlyList<MailMergeNode>? _html;
     private Mailbox? _from;
     private Mailbox? _sender;
+    private List<Mailbox>? _readReceipt;
+    private List<Mailbox>? _deliveryReceipt;
     private IReadOnlyList<MailMergeNode>?[] _attachmentNames = Array.Empty<IReadOnlyList<MailMergeNode>?>();
     private IReadOnlyList<MailMergeNode>?[] _headers = Array.Empty<IReadOnlyList<MailMergeNode>?>();
 
@@ -80,7 +88,7 @@ internal sealed class MailMergeMessageTemplate {
             }
             return;
         }
-        if (_text == null && _html == null) return;
+        if (_text == null && _html == null && rtf.IndexOf(@"\{\{", StringComparison.Ordinal) < 0) return;
         // The rich text still shows the fields, and Outlook would prefer it over the merged body.
         _message.Body.Rtf = null;
         if (_message.Body.Html != null) return;
@@ -121,6 +129,10 @@ internal sealed class MailMergeMessageTemplate {
         // The bag describes the file the template came from. Only signs that its content is incomplete still matter.
         foreach (string name in _message.Properties.Keys.Where(name => name is not ("Emlx:IsPartial" or "Olm:ProjectionIssues")).ToArray())
             _message.Properties.Remove(name);
+        bool bodyMerged = _text != null || _html != null;
+        _message.MapiWritePatch.RemoveSets(id => IdentityProperties.Contains(id) ||
+            (BodyProperties.Contains(id) ? bodyMerged : SourceProperties.Contains(id)) ||
+            _subject != null && SubjectProperties.Contains(id) || newThread && id is 0x0071 or 0x3013);
         UseUnicodeCodePage();
     }
 
@@ -144,12 +156,23 @@ internal sealed class MailMergeMessageTemplate {
             if (header.Value.IndexOf("{{", StringComparison.Ordinal) < 0) continue;
             if (!MimeWriter.IsManagedHeader(header.Name)) {
                 _headers[index] = ReadText(header.Value, EmailMailMergePart.Header);
-            } else if (!MimeWriter.IsAddressHeader(header.Name) && MailMergeMarkerSpan.Find(header.Value).Any(span => span.Marker != null)) {
+            } else if (!MimeWriter.IsAddressHeader(header.Name) && !IsReplacedReceipt(header.Name) && HasField(header.Value)) {
                 Findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.Header, header.Name,
                     "The '" + header.Name + "' header cannot hold merge fields.");
             }
         }
+        if (_message.MessageMetadata.Categories.Any(HasField) && !_message.Headers.Any(header => header.Name.Equals("Keywords", StringComparison.OrdinalIgnoreCase))) {
+            Findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.Header, "Keywords",
+                "Categories cannot hold merge fields.");
+        }
     }
+
+    private static bool HasField(string text) => MailMergeMarkerSpan.Find(text).Any(span => span.Marker != null);
+
+    // The message model holds the receipt addresses, and the original header is not written again.
+    private bool IsReplacedReceipt(string name) =>
+        name.Equals("Disposition-Notification-To", StringComparison.OrdinalIgnoreCase) && _message.MessageMetadata.ReadReceiptDestination != null ||
+        name.Equals("Return-Receipt-To", StringComparison.OrdinalIgnoreCase) && _message.MessageMetadata.DeliveryReceiptDestination != null;
 
     // ----- Addresses -----
 
@@ -187,6 +210,8 @@ internal sealed class MailMergeMessageTemplate {
         }
         if (_from != null) RemoveAddressHeader("From");
         if (_sender != null) RemoveAddressHeader("Sender");
+        _readReceipt = ReadReceipt("Disposition-Notification-To", _message.MessageMetadata.ReadReceiptDestination);
+        _deliveryReceipt = ReadReceipt("Return-Receipt-To", _message.MessageMetadata.DeliveryReceiptDestination);
         // Outlook also keeps addresses in binary properties that are not written from the message model.
         bool replyTo = _recipients.Any(item => item.Kind == EmailRecipientKind.ReplyTo && item.Static == null);
         _message.MapiPropertyList.RemoveAll(property => property.Name == null && property.PropertyId switch {
@@ -195,6 +220,23 @@ internal sealed class MailMergeMessageTemplate {
             0x0C1D => _from != null || _sender != null,
             _ => false
         });
+        // Changes staged for a merged address would bring back the one of the template.
+        var merged = new HashSet<EmailRecipientKind>(_recipients.Where(item => item.Static == null).Select(item => item.Kind));
+        _message.MapiWritePatch.RemoveSets(id => id switch {
+            0x0E04 => merged.Contains(EmailRecipientKind.To),
+            0x0E03 => merged.Contains(EmailRecipientKind.Cc),
+            0x0E02 => merged.Contains(EmailRecipientKind.Bcc),
+            0x004F or 0x0050 => replyTo,
+            0x003B or 0x0041 or 0x0042 or 0x0064 or 0x0065 or 0x5D02 => _from != null,
+            0x0C19 or 0x0C1A or 0x0C1D or 0x0C1E or 0x0C1F or 0x5D01 => _from != null || _sender != null,
+            _ => false
+        });
+    }
+
+    private List<Mailbox>? ReadReceipt(string header, string? destination) {
+        if (destination == null || destination.IndexOf("{{", StringComparison.Ordinal) < 0) return null;
+        RemoveAddressHeader(header);
+        return SplitMailboxes(destination).Select(ReadMailboxText).ToList();
     }
 
     private void RemoveAddressHeader(string name) {
@@ -280,7 +322,7 @@ internal sealed class MailMergeMessageTemplate {
 
     // ----- Merge -----
 
-    internal EmailMailMergeResult Merge(int index, EmailMailMergeRecord? record, EmailMailMergeOptions options) {
+    internal EmailMailMergeResult Merge(int index, EmailMailMergeRecord? record, EmailMailMergeOptions options, CancellationToken cancellationToken) {
         var fields = new List<EmailMailMergeFieldResult>();
         var diagnostics = new List<EmailDiagnostic>(_diagnostics);
         string[] unused = record == null ? Array.Empty<string>() : record.Values.Keys.Where(name => !Findings.Uses(name))
@@ -289,7 +331,8 @@ internal sealed class MailMergeMessageTemplate {
         Exception? error = null;
         try {
             if (record == null) throw new ArgumentException("The record is null.");
-            document = CreateMessage(new MailMergeRenderer(options, record, fields, diagnostics), record, options);
+            using var renderer = new MailMergeRenderer(options, record, fields, diagnostics, cancellationToken);
+            document = CreateMessage(renderer, record, options);
         } catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException) {
             // The failure belongs to this record. Its result carries it, and the next record is merged as usual.
             error = exception;
@@ -304,6 +347,15 @@ internal sealed class MailMergeMessageTemplate {
         if (_from != null) message.From = MergeMailbox(_from, renderer).SingleOrDefault();
         if (_sender != null) message.Sender = MergeMailbox(_sender, renderer).SingleOrDefault();
         MergeRecipients(message, renderer);
+        EmailMessageMetadata metadata = message.MessageMetadata;
+        if (_readReceipt != null) {
+            metadata.ReadReceiptDestination = MergeReceipt(_readReceipt, renderer);
+            metadata.ReadReceiptRequested &= metadata.ReadReceiptDestination != null;
+        }
+        if (_deliveryReceipt != null) {
+            metadata.DeliveryReceiptDestination = MergeReceipt(_deliveryReceipt, renderer);
+            metadata.DeliveryReceiptRequested &= metadata.DeliveryReceiptDestination != null;
+        }
         if (_text != null) message.Body.Text = renderer.Render(_text, MailMergeContext.Text, EmailMailMergePart.TextBody);
         if (_html != null) message.Body.Html = renderer.Render(_html, MailMergeContext.Html, EmailMailMergePart.HtmlBody);
         for (int index = 0; index < _attachmentNames.Length; index++) {
@@ -328,6 +380,12 @@ internal sealed class MailMergeMessageTemplate {
         }
         foreach (EmailAttachment attachment in record.CreateAttachments()) message.AddAttachment(attachment);
         return message;
+    }
+
+    /// <summary>Returns null when every address is optional and empty, so no receipt is requested.</summary>
+    private static string? MergeReceipt(List<Mailbox> mailboxes, MailMergeRenderer renderer) {
+        string text = string.Join(", ", mailboxes.SelectMany(mailbox => MergeMailbox(mailbox, renderer)).Select(MimeWriter.FormatAddress));
+        return text.Length == 0 ? null : text;
     }
 
     private void MergeRecipients(EmailDocument message, MailMergeRenderer renderer) {
@@ -357,8 +415,8 @@ internal sealed class MailMergeMessageTemplate {
                 renderer.AddMerged(field.Marker.Name, address.Address);
                 return addresses;
             }
-            if (OfficeTemplateScope.TryGetEnumerable(value, out IEnumerable? items) && value is not IDictionary) {
-                foreach (object? item in items!) {
+            if (OfficeTemplateScope.TryGetEnumerable(value, out _) && value is not IDictionary) {
+                foreach (object? item in renderer.ReadRows(field.Marker.Name, value!)) {
                     if (item is EmailAddress listed) AddAddress(listed.Address, listed.DisplayName);
                     else AddAddress(item as string, null);
                 }

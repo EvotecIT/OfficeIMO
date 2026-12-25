@@ -2,6 +2,10 @@ namespace OfficeIMO.Email;
 
 /// <summary>Checks and encodes values written into links.</summary>
 internal static class MailMergeUrl {
+    // Raster images only. SVG and other XML can hold scripts.
+    private static readonly string[] ImageData = new[] { "png", "jpeg", "jpg", "gif", "webp", "bmp", "x-icon", "avif" }
+        .SelectMany(type => new[] { "data:image/" + type + ";", "data:image/" + type + "," }).ToArray();
+
     /// <summary>Returns a value that supplies a whole address, or throws when following it could run code.</summary>
     internal static string RequireSafe(string value, string fieldName) {
         string url = value.Trim();
@@ -16,10 +20,17 @@ internal static class MailMergeUrl {
     }
 
     internal static bool HasUnsafeScheme(string value, bool allowImageData) {
-        string url = value.Trim();
-        return url.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase) ||
-            url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && !(allowImageData &&
-                url.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("data:image/svg", StringComparison.OrdinalIgnoreCase));
+        // Browsers ignore control characters before an address and line breaks and tabs anywhere in it.
+        var normalized = new StringBuilder(32);
+        foreach (char character in value) {
+            if (char.IsControl(character) || normalized.Length == 0 && char.IsWhiteSpace(character)) continue;
+            normalized.Append(character);
+            if (normalized.Length == 32) break;
+        }
+        string url = normalized.ToString();
+        if (url.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("vbscript:", StringComparison.OrdinalIgnoreCase)) return true;
+        return url.StartsWith("data:", StringComparison.OrdinalIgnoreCase) &&
+            !(allowImageData && ImageData.Any(type => url.StartsWith(type, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>Encodes a value that is one part of an address, such as a query value.</summary>

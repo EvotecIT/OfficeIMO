@@ -84,6 +84,10 @@ public sealed class MapiPropertyPatch {
         }
     }
 
+    /// <summary>Drops staged values of standard properties that a caller regenerates. Staged removals stay.</summary>
+    internal void RemoveSets(Func<ushort, bool> matches) => _changes.RemoveAll(change =>
+        change.Operation == MapiPropertyPatchOperation.Set && change.Key.PropertyId is ushort id && matches(id));
+
     internal void Apply(MsgPropertyBuilder builder) {
         foreach (MapiPropertyPatchChange change in _changes) {
             if (change.Operation == MapiPropertyPatchOperation.Remove) builder.Remove(change.Key);

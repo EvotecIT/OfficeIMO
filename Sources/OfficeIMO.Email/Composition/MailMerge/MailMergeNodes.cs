@@ -106,8 +106,16 @@ internal sealed class MailMergeTemplateFindings {
     internal bool Uses(string valueName) {
         return Mentions(FieldNames) || Mentions(SectionNames) || Mentions(EachNames);
 
-        bool Mentions(HashSet<string> names) => names.Contains(valueName) || names.Any(name =>
-            name.Length > valueName.Length && name[valueName.Length] == '.' && name.StartsWith(valueName, StringComparison.OrdinalIgnoreCase));
+        bool Mentions(HashSet<string> names) => names.Contains(valueName) || names.Any(name => IsWithin(name) || IsWithin(WithoutThis(name)));
+
+        bool IsWithin(string name) => name.StartsWith(valueName, StringComparison.OrdinalIgnoreCase) &&
+            (name.Length == valueName.Length || name[valueName.Length] == '.');
+    }
+
+    /// <summary>Turns <c>this.Name</c> into <c>Name</c>. Both read the same value.</summary>
+    internal static string WithoutThis(string name) {
+        while (name.StartsWith("this.", StringComparison.OrdinalIgnoreCase)) name = name.Substring(5);
+        return name;
     }
 
     internal static string MalformedMessage(string text) =>

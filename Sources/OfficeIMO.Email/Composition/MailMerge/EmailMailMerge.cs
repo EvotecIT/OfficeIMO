@@ -15,7 +15,7 @@ public static class EmailMailMerge {
     /// temporary files, do not dispose it before the merged messages are saved.</param>
     /// <param name="records">Records to merge. They are requested one by one.</param>
     /// <param name="options">Formatting and error handling, or null for the defaults.</param>
-    /// <param name="cancellationToken">Token that ends the merge before the next record.</param>
+    /// <param name="cancellationToken">Token that ends the merge, also while a record is being merged.</param>
     /// <returns>One result for each record, in order. A record that cannot be merged has an error instead of a message.</returns>
     /// <exception cref="InvalidOperationException">The template cannot be merged, for example because a section has no end.
     /// <see cref="InspectTemplate"/> lists every problem.</exception>
@@ -39,7 +39,8 @@ public static class EmailMailMerge {
         if (valueNames != null) {
             var supplied = new HashSet<string>(valueNames, StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, EmailMailMergePart> name in findings.RecordNames.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)) {
-                if (supplied.Contains(name.Key) || supplied.Contains(name.Key.Split('.')[0])) continue;
+                string own = MailMergeTemplateFindings.WithoutThis(name.Key);
+                if (supplied.Contains(name.Key) || supplied.Contains(own) || supplied.Contains(own.Split('.')[0])) continue;
                 findings.Add(EmailMailMergeTemplateIssueKind.MissingValue, name.Value, name.Key, "'" + name.Key + "' has no supplied value.", preventsMerge: false);
             }
         }
@@ -48,10 +49,14 @@ public static class EmailMailMerge {
 
     private static IEnumerable<EmailMailMergeResult> Merge(MailMergeMessageTemplate template, IEnumerable<EmailMailMergeRecord> records,
         EmailMailMergeOptions options, CancellationToken cancellationToken) {
-        int index = 0;
-        foreach (EmailMailMergeRecord? record in records) {
+        cancellationToken.ThrowIfCancellationRequested();
+        using IEnumerator<EmailMailMergeRecord?> source = records.GetEnumerator();
+        for (int index = 0; ; index++) {
+            // A cancelled merge must not make the source produce another record.
             cancellationToken.ThrowIfCancellationRequested();
-            EmailMailMergeResult result = template.Merge(index++, record, options);
+            if (!source.MoveNext()) yield break;
+            cancellationToken.ThrowIfCancellationRequested();
+            EmailMailMergeResult result = template.Merge(index, source.Current, options, cancellationToken);
             yield return result;
             if (options.StopOnError && !result.Succeeded) yield break;
         }

@@ -74,7 +74,7 @@ public sealed partial class EmailDocument {
         target.Reminder.SoundFile = source.Reminder.SoundFile;
         if (source.Voting.OptionsClearRequested) target.Voting.ClearOptions();
         target.Voting.Response = source.Voting.Response;
-        target.Voting.RawVerbStream = source.Voting.RawVerbStream;
+        target.Voting.RawVerbStream = (byte[]?)source.Voting.RawVerbStream?.Clone();
         target.Voting.OptionsDecoded = source.Voting.OptionsDecoded;
         foreach (OutlookVoteOption option in source.Voting.Options) {
             target.Voting.Options.Add(new OutlookVoteOption(option.DisplayName) {
@@ -86,7 +86,7 @@ public sealed partial class EmailDocument {
         target.SubjectPrefix = source.SubjectPrefix;
         target.NormalizedSubject = source.NormalizedSubject;
         target.ConversationTopic = source.ConversationTopic;
-        target.ConversationIndex = source.ConversationIndex;
+        target.ConversationIndex = (byte[]?)source.ConversationIndex?.Clone();
         target.InternetReferences = source.InternetReferences;
         target.InReplyToId = source.InReplyToId;
         target.Importance = source.Importance;
@@ -103,10 +103,10 @@ public sealed partial class EmailDocument {
         target.LastModifierName = source.LastModifierName;
         target.LocaleId = source.LocaleId;
         target.DeclaredSize = source.DeclaredSize;
-        target.ConversationId = source.ConversationId;
+        target.ConversationId = (byte[]?)source.ConversationId?.Clone();
         target.EditorFormat = source.EditorFormat;
-        target.ReactionsSummary = source.ReactionsSummary;
-        target.OwnerReactionHistory = source.OwnerReactionHistory;
+        target.ReactionsSummary = (byte[]?)source.ReactionsSummary?.Clone();
+        target.OwnerReactionHistory = (byte[]?)source.OwnerReactionHistory?.Clone();
         target.OwnerReactionType = source.OwnerReactionType;
         target.OwnerReactionTime = source.OwnerReactionTime;
         target.ReactionsCount = source.ReactionsCount;

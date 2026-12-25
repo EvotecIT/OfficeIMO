@@ -10,10 +10,12 @@ namespace OfficeIMO.Email;
 internal sealed class MailMergeHtmlTemplate {
     private static readonly HashSet<string> VoidElements = Names("area base basefont bgsound br col embed frame hr img input link meta param source track wbr");
     private static readonly HashSet<string> InlineElements = Names("a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd label mark nobr q s samp small span strike strong sub sup time tt u var wbr");
-    private static readonly HashSet<string> ContentElements = Names("button canvas embed hr iframe img input object select svg video");
+    private static readonly HashSet<string> ContentElements = Names("audio button canvas embed hr iframe img input meter object progress select svg textarea video");
     private static readonly HashSet<string> ParagraphClosers = Names("address article aside blockquote center details dir div dl fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr main menu nav ol p pre section table ul");
-    private static readonly HashSet<string> UrlAttributes = Names("action background cite data formaction href longdesc poster src xlink:href");
+    private static readonly HashSet<string> UrlAttributes = Names("action background cite codebase data dynsrc formaction href icon longdesc lowsrc manifest poster src xlink:href");
     private static readonly HashSet<string> UrlListAttributes = Names("ping srcset");
+    // Their attributes choose what runs, or change the address of a link later.
+    private static readonly HashSet<string> CodeElements = Names("animate applet embed object param script set");
     // Editors and webmail clients escape the braces when a field is typed into a link address.
     private static readonly Regex EscapedField = new Regex(@"(?:%7B|\{){2}(?<text>[^{}\r\n]{1,1000}?)(?:%7D|\}){2}",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -26,6 +28,7 @@ internal sealed class MailMergeHtmlTemplate {
     private readonly List<TextToken> _segment = new List<TextToken>();
     private readonly List<TextToken> _text = new List<TextToken>();
     private readonly List<int> _contentTags = new List<int>();
+    private readonly HashSet<int> _looseBrackets = new HashSet<int>();
     private int[] _content = Array.Empty<int>();
     private int[] _markers = Array.Empty<int>();
 
@@ -41,6 +44,8 @@ internal sealed class MailMergeHtmlTemplate {
         var template = new MailMergeHtmlTemplate(html!, findings);
         template.Scan();
         if (!template._builder.HasContent) return null;
+        // A "<" that is only text could start a tag together with the value after it.
+        foreach (int position in template._looseBrackets) template._builder.Replace(position, position + 1, new MailMergeLiteral("&lt;"));
         template.IndexContent();
         return template._builder.Build(template.ResolveRange);
     }
@@ -69,6 +74,7 @@ internal sealed class MailMergeHtmlTemplate {
             if (found < 0 || found + 1 >= _html.Length) return _html.Length;
             char next = _html[found + 1];
             if (IsAsciiLetter(next) || next is '!' or '?' || next == '/' && found + 2 < _html.Length && IsAsciiLetter(_html[found + 2])) return found;
+            _looseBrackets.Add(found);
             position = found + 1;
         }
     }
@@ -172,7 +178,7 @@ internal sealed class MailMergeHtmlTemplate {
             foreach (HtmlAttribute attribute in attributes) {
                 CheckOutside(outside, attribute.ValueStart);
                 outside = attribute.ValueEnd;
-                ReadAttribute(attribute);
+                ReadAttribute(element, start, end, attribute);
             }
         }
         CheckOutside(outside, end);
@@ -187,7 +193,7 @@ internal sealed class MailMergeHtmlTemplate {
         }
     }
 
-    private void ReadAttribute(HtmlAttribute attribute) {
+    private void ReadAttribute(string element, int start, int end, HtmlAttribute attribute) {
         int length = attribute.TextEnd - attribute.TextStart;
         if (length < 4 || _html.IndexOfAny(new[] { '{', '%', '&' }, attribute.TextStart, length) < 0) return;
         string name = _html.Substring(attribute.NameStart, attribute.NameEnd - attribute.NameStart).ToLowerInvariant();
@@ -202,9 +208,10 @@ internal sealed class MailMergeHtmlTemplate {
         }
         IReadOnlyList<MailMergeNode>? nodes = MailMergeTextTemplate.Parse(value, EmailMailMergePart.HtmlBody, _findings);
         if (nodes == null) return;
-        if (name.StartsWith("on", StringComparison.Ordinal) || name == "srcdoc" || isUrl && MailMergeUrl.HasUnsafeScheme(value, allowImageData: false)) {
+        bool refresh = element == "meta" && name == "content" && _html.IndexOf("refresh", start, end - start, StringComparison.OrdinalIgnoreCase) >= 0;
+        if (refresh || CodeElements.Contains(element) || name.StartsWith("on", StringComparison.Ordinal) || name == "srcdoc" || isUrl && MailMergeUrl.HasUnsafeScheme(value, allowImageData: false)) {
             _findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.HtmlBody, name,
-                "The '" + name + "' attribute can run code, so it cannot hold merge fields.");
+                "The '" + name + "' attribute of <" + element + "> can run code, so it cannot hold merge fields.");
             return;
         }
         MailMergeContext context = isList ? MailMergeContext.UrlList : isUrl ? MailMergeContext.Url : name == "style" ? MailMergeContext.Css : MailMergeContext.HtmlPlain;
@@ -226,8 +233,10 @@ internal sealed class MailMergeHtmlTemplate {
         string text = _html.Substring(start, end - start);
         bool encoded = name is "title" or "textarea";
         if (encoded) text = WebUtility.HtmlDecode(text);
-        if (text.IndexOf("{{", StringComparison.Ordinal) < 0 || !MailMergeMarkerSpan.Find(text).Any(span => span.Marker != null)) return next;
+        if (!string.IsNullOrWhiteSpace(text)) _contentTags.Add(start);
+        if (text.IndexOf("{{", StringComparison.Ordinal) < 0) return next;
         if (name is "script" or "xmp") {
+            if (!MailMergeMarkerSpan.Find(text).Any(span => span.Marker != null)) return next;
             _findings.Add(EmailMailMergeTemplateIssueKind.UnsupportedLocation, EmailMailMergePart.HtmlBody, name,
                 "A <" + name + "> element cannot hold merge fields.");
             return next;
@@ -314,6 +323,7 @@ internal sealed class MailMergeHtmlTemplate {
             };
             _builder.Add(occurrence);
             if (span.Marker == null) continue;
+            for (int index = span.Start; index < span.End; index++) _looseBrackets.Remove(map[index].Start);
             // Only the text of a split field goes. The tags inside it stay, so the markup stays balanced.
             for (position++; position < span.End; position++) _builder.Delete(map[position].Start, map[position].End);
         }

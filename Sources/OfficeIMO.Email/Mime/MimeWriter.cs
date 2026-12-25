@@ -793,7 +793,7 @@ internal static partial class MimeWriter {
         }
     }
 
-    private static string FormatAddress(EmailAddress address) {
+    internal static string FormatAddress(EmailAddress address) {
         string value = SanitizeAddress(address.Address ?? address.RawValue ?? string.Empty);
         if (string.IsNullOrWhiteSpace(address.DisplayName)) return value;
         return string.Concat(FormatDisplayName(address.DisplayName!), " <", value.Trim('<', '>'), ">");
