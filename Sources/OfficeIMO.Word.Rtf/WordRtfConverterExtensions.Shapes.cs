@@ -35,6 +35,7 @@ public static partial class WordRtfConverterExtensions {
         foreach (RtfParagraph source in shape.TextBoxParagraphs) {
             if (!startsLine) paragraph.AddBreak();
             startsLine = false;
+            if (numbering.GetMarkerText(source) is { } marker) paragraph.AddText(marker);
             AppendRuns(paragraph, source, rtfDocument, numbering);
         }
         paragraph.AddBreak();
@@ -44,9 +45,14 @@ public static partial class WordRtfConverterExtensions {
         int? left = ShapeInstruction(shape, "shpleft"), top = ShapeInstruction(shape, "shptop");
         long width = (long)(ShapeInstruction(shape, "shpright") ?? 0) - (left ?? 0), height = (long)(ShapeInstruction(shape, "shpbottom") ?? 0) - (top ?? 0);
         // Word pages are at most 22 inches, or 31680 twips, on a side.
-        if (width is > 0 and <= 31680) box.Width = OfficeLength.Points(width / 20D);
+        // A new text box is sized relative to the page, which would override the stated size.
+        if (width is > 0 and <= 31680) {
+            box.Width = OfficeLength.Points(width / 20D);
+            box.RelativeWidthPercentage = 0;
+        }
         if (height is > 0 and <= 31680) {
             box.Height = OfficeLength.Points(height / 20D);
+            box.RelativeHeightPercentage = 0;
             if (ShapeNumber(shape, "fFitShapeToText") != 1) box.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
         }
         if (left is >= -31680 and <= 31680) {

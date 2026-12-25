@@ -93,7 +93,7 @@ public static partial class WordRtfConverterExtensions {
                     AppendTable(wordSection, table, rtfDocument, numbering);
                 } else if (block is RtfImage image) {
                     AppendImage(wordSection, image);
-                } else if (block is RtfShape shape) {
+                } else if (block is RtfShape shape && HasWordText(shape)) {
                     AppendShape(wordSection.AddParagraph(), shape, rtfDocument, numbering);
                 }
             }

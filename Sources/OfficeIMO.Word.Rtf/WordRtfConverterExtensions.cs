@@ -49,7 +49,7 @@ public static partial class WordRtfConverterExtensions {
                     AppendTable(document, table, rtfDocument, numbering);
                 } else if (block is RtfImage image) {
                     AppendImage(document, image);
-                } else if (block is RtfShape shape) {
+                } else if (block is RtfShape shape && HasWordText(shape)) {
                     AppendShape(document.AddParagraph(), shape, rtfDocument, numbering);
                 }
             }

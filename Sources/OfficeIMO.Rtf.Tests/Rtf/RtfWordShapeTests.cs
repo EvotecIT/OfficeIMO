@@ -19,6 +19,8 @@ public sealed class RtfWordShapeTests {
             .Descendants<DocumentFormat.OpenXml.Wordprocessing.TextBoxContent>().First().Elements().Select(paragraph => paragraph.InnerText));
         Assert.True(Assert.Single(box.Paragraphs, run => run.Text == "bold").Bold);
         Assert.Equal(144D, box.Width.ToPoints(), 3);
+        Assert.Equal(0, box.RelativeWidthPercentage);
+        Assert.Equal(0, box.RelativeHeightPercentage);
         Assert.Equal(72D, box.HorizontalPositionOffset!.Value.ToPoints(), 3);
         Assert.Equal(WordVerticalRelativePosition.Page, box.VerticalPositionRelativeFrom);
         Assert.Equal(WordTextWrapping.InFrontOfText, box.WrapText);
@@ -53,6 +55,28 @@ public sealed class RtfWordShapeTests {
         Assert.Contains(saved.MainDocumentPart!.HeaderParts, header => header.ImageParts.Any());
         Assert.Empty(saved.MainDocumentPart.ImageParts);
         Assert.Empty(word.ValidateDocument());
+    }
+
+    [Fact]
+    public void NumberedParagraphsInATextBoxKeepTheirMarkers() {
+        const string item = @"{\pntext 1.\tab}{\*\pn\pnlvlbody\pndec\pnstart1{\pntxta .}}Step\par";
+        using WordDocument word = RtfDocument.Parse(@"{\rtf1\ansi A {\shp{\*\shpinst{\shptxt\pard " + item + @"}}}\par B\chftn{\footnote\pard Note {\shp{\*\shpinst{\shptxt\pard " + item + @"}}}\par}\par}").ToWord();
+
+        WordParagraph step = Assert.Single(word.TextBoxes).Paragraphs.First(run => run.Text == "Step");
+        Assert.True(step.IsListItem);
+        Assert.Contains("1.", WordPartXml.Endnotes(word)!.InnerText);
+        Assert.Empty(word.ValidateDocument());
+    }
+
+    [Fact]
+    public void ADrawingWithoutTextAddsNoParagraph() {
+        RtfDocument source = RtfDocument.Create();
+        source.AddParagraph("Only");
+        source.AddShape();
+
+        using WordDocument word = source.ToWord();
+
+        Assert.Equal("Only", Assert.Single(word.Paragraphs).Text);
     }
 
     [Fact]
