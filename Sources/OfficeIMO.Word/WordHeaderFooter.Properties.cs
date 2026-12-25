@@ -182,7 +182,7 @@ namespace OfficeIMO.Word {
                 return elements;
             }
 
-            foreach (OfficeXmlNode element in container.Children()) {
+            foreach (OfficeXmlNode element in WordInlineCollections.FlattenBlocks(container.Elements(), expandControls: false)) {
                 // The typed walk this replaces never matched children the package holds untyped.
                 if (!element.IsModelElement()) continue;
                 if (element.Is(W, "p")) {

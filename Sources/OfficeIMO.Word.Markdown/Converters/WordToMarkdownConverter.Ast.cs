@@ -337,6 +337,43 @@ namespace OfficeIMO.Word.Markdown {
             return item;
         }
 
+        // Runs whose text box becomes blocks of its own, so the paragraph around it does not repeat the text.
+        private readonly HashSet<OfficeXmlNode> _separateTextBoxRuns = new();
+
+        internal void MarkSeparateTextBoxes(IReadOnlyList<WordElement> elements) {
+            foreach (WordParagraph box in elements.OfType<WordParagraph>().Where(item => item.IsTextBox)) {
+                if (box.RunNode() is { Exists: true } run) _separateTextBoxRuns.Add(run);
+            }
+        }
+
+        private IReadOnlyList<(string? Text, WordImage? Image, WordNoteMark? Note)> OrderedContent(WordParagraph run) =>
+            run.GetOrderedContent(textBoxes: !_separateTextBoxRuns.Contains(run.RunNode()));
+
+        private string CodeText(WordParagraph run) => string.Concat(OrderedContent(run).Select(item => item.Text));
+
+        private bool HasContentBesideTextBoxes(WordParagraph paragraph) =>
+            paragraph.GetRuns(WordContentControlExpansion.TextControls).Any(run => run.IsCheckBox
+                || OrderedContent(run).Any(item => item.Text == null || !string.IsNullOrWhiteSpace(item.Text)));
+
+        internal static IReadOnlyList<WordElement> ExpandBlockControls(IReadOnlyList<WordElement> elements, WordMarkdownExportOptions options, CancellationToken cancellationToken) {
+            var projected = WordDocumentTraversal.ExpandBlockContentControls(elements, cancellationToken);
+            if (!ReferenceEquals(projected, elements)) {
+                const string message = "Word block content controls were exported as static content. Their editing behavior is not represented in Markdown.";
+                options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
+                    message, OfficeConversionLossKind.Approximation, location: "BlockContentControl", format: "Word"));
+                options.Warn(message);
+            }
+            return projected;
+        }
+
+        /// <summary>The element as Markdown text, for a chunk that holds part of the document; empty when its paragraph is already converted.</summary>
+        internal string RenderElement(WordElement element, HashSet<OfficeXmlNode> convertedParagraphs, WordMarkdownExportOptions options, CancellationToken cancellationToken) {
+            var blocks = new List<IMarkdownBlock>();
+            AppendBlocksFromElements(new[] { element }, blocks.Add, options, null, cancellationToken, allowQuoteHeuristic: true, trimBoundaryWhitespace: false,
+                convertedParagraphs: convertedParagraphs);
+            return RenderMarkdownFragment(blocks);
+        }
+
         private void AppendBlocksFromElements(
             IReadOnlyList<WordElement> elements,
             Action<IMarkdownBlock> addRootBlock,
@@ -345,18 +382,14 @@ namespace OfficeIMO.Word.Markdown {
             CancellationToken cancellationToken,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace,
-            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker>? listMarkers = null) {
-            var projectedElements = WordDocumentTraversal.ExpandBlockContentControls(elements, cancellationToken);
-            if (!ReferenceEquals(projectedElements, elements)) {
-                const string message = "Word block content controls were exported as static content. Their editing behavior is not represented in Markdown.";
-                options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
-                    message, OfficeConversionLossKind.Approximation, location: "BlockContentControl", format: "Word"));
-                options.Warn(message);
-            }
+            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker>? listMarkers = null,
+            HashSet<OfficeXmlNode>? convertedParagraphs = null) {
+            var projectedElements = ExpandBlockControls(elements, options, cancellationToken);
+            MarkSeparateTextBoxes(projectedElements);
 
             var listStack = new List<PendingListFrame>();
             var markerlessAncestorLevels = new List<int>();
-            var convertedParagraphs = new HashSet<OfficeXmlNode>();
+            convertedParagraphs ??= new HashSet<OfficeXmlNode>();
 
             for (int i = 0; i < projectedElements.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -364,6 +397,7 @@ namespace OfficeIMO.Word.Markdown {
 
                 if (element is WordParagraph paragraph) {
                     if (paragraph.IsTextBox && paragraph.TextBox != null) {
+                        if (HasContentBesideTextBoxes(paragraph)) AppendParagraph(paragraph);
                         listStack.Clear();
                         markerlessAncestorLevels.Clear();
                         AppendBlocksFromElements(
@@ -378,48 +412,7 @@ namespace OfficeIMO.Word.Markdown {
                         continue;
                     }
 
-                    bool hasRuns = false;
-                    try {
-                        hasRuns = paragraph.GetRuns(WordContentControlExpansion.TextControls).Any();
-                    } catch (InvalidOperationException ex) {
-                        Debug.WriteLine($"GetRuns() failed for paragraph during Markdown AST conversion: {ex.Message}");
-                        hasRuns = false;
-                    }
-
-                    // A paragraph with runs is represented once per run. Only the first of them needs
-                    // conversion; skipping the remaining wrappers before grouping avoids repeatedly
-                    // rescanning an attacker-controlled run group.
-                    if (hasRuns && !convertedParagraphs.Add(paragraph.Node())) {
-                        continue;
-                    }
-
-                    ResolveParagraphCheckboxState(paragraph, out bool hasCheckbox, out bool checkboxChecked);
-
-                    WordDocumentTraversal.ListInfo? listInfo = listMarkers != null
-                        ? listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null
-                        : WordDocumentTraversal.GetListInfo(paragraph);
-                    if (listInfo != null && !IsHeading(paragraph)) {
-                        markerlessAncestorLevels.RemoveAll(level => level >= listInfo.Value.Level);
-                        int renderLevel = listInfo.Value.Level;
-                        if (!listInfo.Value.MarkerVisible) {
-                            markerlessAncestorLevels.Add(listInfo.Value.Level);
-                        } else if (markerlessAncestorLevels.Count > 0) {
-                            renderLevel = Math.Max(0, renderLevel - markerlessAncestorLevels.Count);
-                        }
-                        AddListParagraph(addRootBlock, listStack, paragraph, listInfo.Value, options, listIndices, hasCheckbox, checkboxChecked, trimBoundaryWhitespace, renderLevel);
-                        continue;
-                    }
-
-                    listStack.Clear();
-                    markerlessAncestorLevels.Clear();
-                    var paragraphBlocks = BuildParagraphBlocks(paragraph, options, hasCheckbox, checkboxChecked, allowQuoteHeuristic, trimBoundaryWhitespace);
-                    foreach (var block in paragraphBlocks) {
-                        addRootBlock(block);
-                    }
-
-                    foreach (IMarkdownBlock unsupportedContentBlock in CreateUnsupportedParagraphContentBlocks(paragraph, options)) {
-                        addRootBlock(unsupportedContentBlock);
-                    }
+                    AppendParagraph(paragraph);
                     continue;
                 }
 
@@ -447,6 +440,51 @@ namespace OfficeIMO.Word.Markdown {
                 }
 
                 AddUnsupportedContentBlock(addRootBlock, options, element.GetType().Name);
+            }
+
+            void AppendParagraph(WordParagraph paragraph) {
+                bool hasRuns = false;
+                try {
+                    hasRuns = paragraph.GetRuns(WordContentControlExpansion.TextControls).Any();
+                } catch (InvalidOperationException ex) {
+                    Debug.WriteLine($"GetRuns() failed for paragraph during Markdown AST conversion: {ex.Message}");
+                    hasRuns = false;
+                }
+
+                // A paragraph with runs is represented once per run. Only the first of them needs
+                // conversion; skipping the remaining wrappers before grouping avoids repeatedly
+                // rescanning an attacker-controlled run group.
+                if (hasRuns && !convertedParagraphs.Add(paragraph.Node())) {
+                    return;
+                }
+
+                ResolveParagraphCheckboxState(paragraph, out bool hasCheckbox, out bool checkboxChecked);
+
+                WordDocumentTraversal.ListInfo? listInfo = listMarkers != null
+                    ? listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null
+                    : WordDocumentTraversal.GetListInfo(paragraph);
+                if (listInfo != null && !IsHeading(paragraph)) {
+                    markerlessAncestorLevels.RemoveAll(level => level >= listInfo.Value.Level);
+                    int renderLevel = listInfo.Value.Level;
+                    if (!listInfo.Value.MarkerVisible) {
+                        markerlessAncestorLevels.Add(listInfo.Value.Level);
+                    } else if (markerlessAncestorLevels.Count > 0) {
+                        renderLevel = Math.Max(0, renderLevel - markerlessAncestorLevels.Count);
+                    }
+                    AddListParagraph(addRootBlock, listStack, paragraph, listInfo.Value, options, listIndices, hasCheckbox, checkboxChecked, trimBoundaryWhitespace, renderLevel);
+                    return;
+                }
+
+                listStack.Clear();
+                markerlessAncestorLevels.Clear();
+                var paragraphBlocks = BuildParagraphBlocks(paragraph, options, hasCheckbox, checkboxChecked, allowQuoteHeuristic, trimBoundaryWhitespace);
+                foreach (var block in paragraphBlocks) {
+                    addRootBlock(block);
+                }
+
+                foreach (IMarkdownBlock unsupportedContentBlock in CreateUnsupportedParagraphContentBlocks(paragraph, options)) {
+                    addRootBlock(unsupportedContentBlock);
+                }
             }
         }
 
@@ -482,7 +520,8 @@ namespace OfficeIMO.Word.Markdown {
             if (styleId is { Length: > 0 } sid && sid.StartsWith(codeLangPrefix, StringComparison.Ordinal)) {
                 var runs = paragraph.GetRuns(WordContentControlExpansion.TextControls)
                     .Where(run => !run.IsCheckBox)
-                    .Where(run => !string.IsNullOrEmpty(run.Text))
+                    .Select(CodeText)
+                    .Where(text => text.Length > 0)
                     .ToList();
 
                 if (runs.Count > 0) {
@@ -491,7 +530,7 @@ namespace OfficeIMO.Word.Markdown {
                         return BuildCodeParagraphBlocksWithPageBreaks(paragraph, options, language);
                     }
 
-                    string code = string.Concat(runs.Select(run => run.Text));
+                    string code = string.Concat(runs);
                     blocks.Add(new CodeBlock(language, code));
                     return blocks;
                 }
@@ -623,7 +662,7 @@ namespace OfficeIMO.Word.Markdown {
             return blocks;
         }
 
-        private static IReadOnlyList<IMarkdownBlock> BuildCodeParagraphBlocksWithPageBreaks(
+        private IReadOnlyList<IMarkdownBlock> BuildCodeParagraphBlocksWithPageBreaks(
             WordParagraph paragraph,
             WordMarkdownExportOptions options,
             string language) {
@@ -641,8 +680,8 @@ namespace OfficeIMO.Word.Markdown {
                 }
 
                 bool containsPageBreak = RunContainsPageBreak(run);
-                string? text = run.Text;
-                if (string.IsNullOrEmpty(text)) {
+                string text = CodeText(run);
+                if (text.Length == 0) {
                     if (containsPageBreak) {
                         AddCodeBlockIfNeeded(blocks, language, code);
                         AddPageBreakBlock(blocks, options);
@@ -826,7 +865,7 @@ namespace OfficeIMO.Word.Markdown {
                 return false;
             }
 
-            foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+            foreach ((string? text, WordImage? image, WordNoteMark? note) in OrderedContent(run)) {
                 if (text == null) {
                     AppendImageOrNote(segment, image, note, options);
                     continue;
@@ -1083,7 +1122,7 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+            foreach ((string? text, WordImage? image, WordNoteMark? note) in OrderedContent(run)) {
                 if (text != null) AppendRunText(text);
                 else AppendImageOrNote(sequence, image, note, options);
             }
@@ -1130,7 +1169,7 @@ namespace OfficeIMO.Word.Markdown {
 
             // A content control or VML text box Markdown has no element for keeps its text.
             if ((WordConverterNodes.IsInlineContentControl(artifact) || artifact.NamespaceId == WordXml.V) &&
-                !string.IsNullOrEmpty(segment.ArtifactVisibleText)) {
+                !string.IsNullOrEmpty(segment.ArtifactVisibleText) && !_separateTextBoxRuns.Contains(sourceRun.RunNode())) {
                 AppendRunInlines(
                     sequence,
                     sourceRun,
@@ -1858,9 +1897,14 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private void AppendFootnotes(WordDocument document, MarkdownDocument markdown, WordMarkdownExportOptions options) {
+            foreach (FootnoteDefinitionBlock note in BuildNotes(document, options)) markdown.Add(note);
+        }
+
+        /// <summary>The definitions of the footnotes, then of the endnotes, each in reference order.</summary>
+        internal IEnumerable<FootnoteDefinitionBlock> BuildNotes(WordDocument document, WordMarkdownExportOptions options) {
             IEnumerable<(long? Id, IReadOnlyList<WordParagraph>? Paragraphs, bool Endnote)> notes =
-                document.Footnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
-                    .Concat(document.Endnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
+                document.Footnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.ContentParagraphs, false))
+                    .Concat(document.Endnotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.ContentParagraphs, true)));
             foreach ((long? id, IReadOnlyList<WordParagraph>? paragraphs, bool endnote) in notes) {
                 if (!id.HasValue) {
                     continue;
@@ -1893,7 +1937,9 @@ namespace OfficeIMO.Word.Markdown {
 
                 string label = NoteLabel(id.Value, endnote);
                 string text = string.Join("\n\n", blocks.Select(block => block.RenderMarkdown()));
-                markdown.Add(new FootnoteDefinitionBlock(label, text, blocks, syntaxChildren: null));
+                if (paragraphs!.Any(paragraph => paragraph.Node().Ancestor(WordXml.W, "tc").Exists))
+                    options.Warn("A table in a Word note was exported as the paragraphs of its cells.");
+                yield return new FootnoteDefinitionBlock(label, text, blocks, syntaxChildren: null);
             }
         }
     }

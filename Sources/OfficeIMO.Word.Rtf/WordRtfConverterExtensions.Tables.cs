@@ -4,9 +4,9 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Word.Rtf;
 
 public static partial class WordRtfConverterExtensions {
-    private static void CopyWordElements(IEnumerable<WordElement> elements, RtfDocument destination, Dictionary<string, int> revisionAuthorIndexes) {
+    private static void CopyWordElements(IReadOnlyList<WordElement> elements, RtfDocument destination, Dictionary<string, int> revisionAuthorIndexes) {
         var seenParagraphs = new HashSet<OfficeXmlNode>();
-        foreach (WordElement element in elements) {
+        foreach (WordElement element in WordDocumentTraversal.ExpandBlockContentControls(elements, CancellationToken.None, includeGalleries: true)) {
             if (element is WordParagraph wordParagraph) {
                 if (!seenParagraphs.Add(wordParagraph.Node())) {
                     continue;
@@ -25,9 +25,9 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    private static void CopyWordElements(IEnumerable<WordElement> elements, RtfSection destination, RtfDocument document, Dictionary<string, int> revisionAuthorIndexes) {
+    private static void CopyWordElements(IReadOnlyList<WordElement> elements, RtfSection destination, RtfDocument document, Dictionary<string, int> revisionAuthorIndexes) {
         var seenParagraphs = new HashSet<OfficeXmlNode>();
-        foreach (WordElement element in elements) {
+        foreach (WordElement element in WordDocumentTraversal.ExpandBlockContentControls(elements, CancellationToken.None, includeGalleries: true)) {
             if (element is WordParagraph wordParagraph) {
                 if (!seenParagraphs.Add(wordParagraph.Node())) {
                     continue;
@@ -160,7 +160,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void CopyCellParagraphs(WordTableCell source, RtfTableCell destination, RtfDocument document, Dictionary<string, int> revisionAuthorIndexes, int tableDepth) {
-        foreach (OfficeXmlNode child in source.Node().Elements()) {
+        foreach (OfficeXmlNode child in WordInlineCollections.FlattenBlocks(source.Node().Elements(), expandControls: true)) {
             if (!child.IsModelElement()) continue;
             if (child.IsW("p")) {
                 WordParagraph wordParagraph = source.Document.ParagraphView(child);

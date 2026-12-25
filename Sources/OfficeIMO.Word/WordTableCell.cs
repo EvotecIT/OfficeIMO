@@ -184,7 +184,7 @@ namespace OfficeIMO.Word {
 
         private List<WordElement> GetWordElements() {
             var elements = new List<WordElement>();
-            foreach (OfficeXmlNode element in CellNode.Children()) {
+            foreach (OfficeXmlNode element in WordInlineCollections.FlattenBlocks(CellNode.Elements(), expandControls: false)) {
                 if (!element.IsModelElement()) continue;
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));

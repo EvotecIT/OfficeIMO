@@ -179,6 +179,8 @@ public sealed class OdtHeaderFooter {
         _element = element;
     }
 
+    internal XElement Element => _element;
+
     /// <summary>Native story kind, including distinct first and left variants.</summary>
     public string Kind => _element.Name.LocalName;
     /// <summary>Owning authored master page name when present.</summary>
