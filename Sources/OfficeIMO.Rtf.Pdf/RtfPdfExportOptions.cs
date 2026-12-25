@@ -44,6 +44,9 @@ public sealed class RtfPdfExportOptions : OfficeOutputOptions {
     internal Dictionary<RtfParagraph, Dictionary<int, PdfCore.PdfTextRun?>> PreparedRunningImages { get; }
         = new Dictionary<RtfParagraph, Dictionary<int, PdfCore.PdfTextRun?>>();
 
+    /// <summary>The space in points that each paragraph laid out so far keeps below its text.</summary>
+    internal Dictionary<RtfParagraph, double> SpacingAfterParagraphs { get; } = new Dictionary<RtfParagraph, double>();
+
     private Dictionary<RtfSection, IReadOnlyList<RtfHeaderFooter>>? _sectionHeaderFooters;
 
     /// <summary>

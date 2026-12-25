@@ -71,6 +71,14 @@ public class RtfUnusualInputTests {
     }
 
     [Fact]
+    public void ATableWithAnotherCellEdgeInEveryRowIsRejectedBeforeItsGridIsFilled() {
+        string rows = string.Concat(Enumerable.Range(1, 2_000).Select(row => @"\trowd\cellx" + row * 20 + @"\intbl\cell\row"));
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi" + rows + @"\pard\par}");
+
+        Assert.Contains("cells", Assert.Throws<InvalidDataException>(() => document.ToPdf()).Message);
+    }
+
+    [Fact]
     public void AStyleThatChangesKindReplacesAnEarlierStyleWithTheSameId() {
         var document = RtfDocument.Create();
         document.AddStyle(1, "First").Alignment = OfficeAlignment.Center;

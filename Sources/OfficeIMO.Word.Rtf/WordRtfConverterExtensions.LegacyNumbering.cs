@@ -137,7 +137,8 @@ public static partial class WordRtfConverterExtensions {
             string? color = legacy.ForegroundColorIndex.HasValue ? GetColorHex(_source, legacy.ForegroundColorIndex.Value) : null;
             if (legacy.ForegroundColorIndex is > 0 && color == null) return false;
 
-            result = CreateWordListLevel(_numbering.CreateElement(WordXml.W, "abstractNum"), source);
+            result = CreateWordListLevel(_numbering.CreateElement(WordXml.W, "abstractNum"), source, _source);
+            result.ModelChild("rPr").Remove();
             result.ModelChild("lvlText").SetAttribute(WordXml.W, "val", template);
             // Paragraph-level \li/\fi remain separate direct overrides.
             // The list-level values are the canonical resolved fallback.

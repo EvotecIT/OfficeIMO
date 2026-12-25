@@ -53,6 +53,7 @@ public static partial class WordRtfConverterExtensions {
             : wordRun.VerticalTextAlignment == WordVerticalTextPosition.Subscript
                 ? RtfVerticalPosition.Subscript
                 : RtfVerticalPosition.Baseline;
+        CopyInheritedRunFormatting(wordRun, run, rtfDocument);
     }
 
     private static void ApplyRtfRunFormatting(RtfRun run, WordParagraph wordRun, RtfDocument? rtfDocument) {
@@ -107,6 +108,7 @@ public static partial class WordRtfConverterExtensions {
             TryGetWordHighlightColor(rtfDocument, run.HighlightColorIndex.Value, out WordHighlightColor highlight)) {
             wordRun.Highlight(highlight);
         }
+        if (rtfDocument != null) ApplyRunPaint(run, wordRun, rtfDocument);
 
         wordRun.CharacterSpacing = run.CharacterSpacingTwips is int nativeSpacing ? OfficeLength.Emus((long)nativeSpacing * 635) : null;
         if (run.CharacterScalePercent.HasValue) {

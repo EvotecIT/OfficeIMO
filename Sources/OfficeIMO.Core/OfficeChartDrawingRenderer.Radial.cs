@@ -71,8 +71,15 @@ public static partial class OfficeChartDrawingRenderer {
             : bottomLegendHeight;
         double legendWidth = GetCategoryLegendWidth(categories, width, layout);
         bool leftLegend = layout.LegendPosition == OfficeChartLegendPosition.Left;
+        OfficeChartSecondPlot? secondPlot = layout.PlotDetails?.SecondPlot;
+        IReadOnlyList<int> movedPoints = secondPlot?.SelectPoints(values.Values.Take(categories.Count).ToArray()) ?? Array.Empty<int>();
+        if (!movedPoints.Any(index => TryGetSeriesValue(values, index, out double movedValue) && movedValue > 0D)) secondPlot = null;
         bool outsideLabels = HasRenderableOutsideRadialLabel(layout, categories,
             new[] { (values, 0) });
+        if (outsideLabels && secondPlot != null) {
+            outsideLabels = false;
+            ReportRenderApproximation(snapshot.Name, "Data labels outside a pie with a second plot are drawn inside its slices.");
+        }
         GetRadialPlotGeometry(width, height, contentTop, categoryBottomLegendHeight, legendWidth,
             leftLegend, outsideLabels ? 180D : 48D, outsideLabels ? 56D : 36D,
             out double centerX, out double centerY, out double radius,
@@ -85,11 +92,15 @@ public static partial class OfficeChartDrawingRenderer {
             radius = ReserveOutsideRadialLabelGutters(radius, visualWidth);
         }
         int maximumExplosion = GetMaximumRenderableExplosion(values, categories.Count);
+        if (maximumExplosion > 0 && secondPlot != null) {
+            maximumExplosion = 0;
+            ReportRenderApproximation(snapshot.Name, "The slices of a pie with a second plot are drawn together instead of pulled out.");
+        }
         radius /= 1D + maximumExplosion / 100D;
         // Best-fit labels stay inside their slices and move outside, with leader lines, when they do not fit. An
         // automatic plot area then shrinks to leave room for them; a manually placed one keeps its size. A pie too
         // small for outside labels keeps them inside, as before, and reports it.
-        HashSet<int> movedOutside = FindBestFitLabelsOutsideSlices(snapshot, layout, values, total, scale, radius);
+        HashSet<int> movedOutside = secondPlot != null ? new HashSet<int>() : FindBestFitLabelsOutsideSlices(snapshot, layout, values, total, scale, radius);
         if (movedOutside.Count > 0 && !outsideLabels && layout.PlotAreaLayout == null) {
             GetRadialPlotGeometry(width, height, contentTop, categoryBottomLegendHeight, legendWidth,
                 leftLegend, 180D, 56D, out double wideCenterX, out double wideCenterY, out double wideRadius,
@@ -109,7 +120,9 @@ public static partial class OfficeChartDrawingRenderer {
         int zeroLabelIndex = 0;
         OfficeColor zeroLabelColor = GetPointDataLabelColor(style, values,
             Enumerable.Range(0, categories.Count).First(index => TryGetSeriesValue(values, index, out double firstValue) && firstValue > 0));
-        for (int i = 0; i < categories.Count; i++) {
+        if (secondPlot != null)
+            AddPieWithSecondPlot(drawing, snapshot, secondPlot, movedPoints, values, total, scale, centerX, centerY, radius, visualWidth, style, layout);
+        for (int i = 0; i < categories.Count && secondPlot == null; i++) {
             if (!TryGetSeriesValue(values, i, out double seriesValue)) {
                 continue;
             }
@@ -124,7 +137,7 @@ public static partial class OfficeChartDrawingRenderer {
                 double sliceCenterX = centerX + Math.Cos(middle) * radius * explosion / 100D;
                 double sliceCenterY = centerY + Math.Sin(middle) * radius * explosion / 100D;
                 OfficeColor sliceColor = GetPointColor(style, values, i);
-                AddPieSlice(drawing, sliceCenterX, sliceCenterY, radius, start, sweep, sliceColor, GetPointStyle(values, i));
+                AddPieSlice(drawing, sliceCenterX, sliceCenterY, radius, start, sweep, sliceColor, GetPointStyle(values, i), separated: layout.PlotDetails == null);
                 if (ShouldShowDataLabel(layout, 0, i)) {
                     if (outsideLabels || movedOutside.Contains(i)) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                         value, total, sliceCenterX, sliceCenterY, radius, middle, hasSlice: true,
@@ -252,7 +265,7 @@ public static partial class OfficeChartDrawingRenderer {
                     double sliceCenterX = centerX + Math.Cos(middle) * outerRadius * explosion / 100D;
                     double sliceCenterY = centerY + Math.Sin(middle) * outerRadius * explosion / 100D;
                     OfficeColor sliceColor = GetPointColor(style, values, i);
-                    AddDoughnutSlice(drawing, sliceCenterX, sliceCenterY, outerRadius, innerRadius, start, sweep, sliceColor, GetPointStyle(values, i));
+                    AddDoughnutSlice(drawing, sliceCenterX, sliceCenterY, outerRadius, innerRadius, start, sweep, sliceColor, GetPointStyle(values, i), separated: layout.PlotDetails == null);
                     if (ShouldShowDataLabel(layout, sourceSeriesIndex, i)) {
                         if (outsideLabels) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                             value, total, sliceCenterX, sliceCenterY, outerRadius, middle, hasSlice: true,
@@ -416,13 +429,14 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // Slice edges are cubic Bézier arcs, so they stay smooth at any zoom and in print.
-    private static void AddPieSlice(OfficeDrawing drawing, double centerX, double centerY, double radius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) =>
-        AddDoughnutSlice(drawing, centerX, centerY, radius, 0D, start, sweep, color, pointStyle);
+    private static void AddPieSlice(OfficeDrawing drawing, double centerX, double centerY, double radius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle, bool separated) =>
+        AddDoughnutSlice(drawing, centerX, centerY, radius, 0D, start, sweep, color, pointStyle, separated);
 
-    private static void AddDoughnutSlice(OfficeDrawing drawing, double centerX, double centerY, double outerRadius, double innerRadius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) {
+    /// <remarks>Office draws no white line between the slices of a chart read from a file unless one is stored.</remarks>
+    private static void AddDoughnutSlice(OfficeDrawing drawing, double centerX, double centerY, double outerRadius, double innerRadius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle, bool separated) {
         if (!(outerRadius > 0D) || !(sweep > 0D)) return;
         AddStyledPointPath(drawing, OfficeGeometry.CreateCircularSectorPathCommands(centerX, centerY, outerRadius,
-            innerRadius, start, sweep), color, pointStyle, OfficeColor.White, 0.5D);
+            innerRadius, start, sweep), color, pointStyle, separated ? OfficeColor.White : null, 0.5D);
     }
 
 }

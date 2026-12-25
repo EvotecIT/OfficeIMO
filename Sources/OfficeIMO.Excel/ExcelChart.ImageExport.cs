@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
             bool showValueGridLines = HasImageExportMajorGridlines(valueAxis);
             bool showCategoryMinorGridLines = HasImageExportMinorGridlines(categoryAxis);
             bool showValueMinorGridLines = HasImageExportMinorGridlines(valueAxis);
-            OfficeXmlNode radialSeries = ChartType is OfficeChartType.Pie or OfficeChartType.Doughnut
+            OfficeXmlNode radialSeries = ChartType is OfficeChartType.Pie or OfficeChartType.Pie3D or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie or OfficeChartType.Doughnut
                 ? FirstImageExportPieSeries(plotArea)
                 : ImageExportPointColoredSeries(plotArea);
             OfficeColor[]? radialPalette = radialSeries.IsNone ? null :
@@ -297,9 +297,9 @@ namespace OfficeIMO.Excel {
                 hasScatterStyleLayout ||
                 hasTextFont;
             if (!hasLayout) {
-                // Blank cells and axis crossings still apply to an otherwise default layout.
-                OfficeChartLayout semantics = ImageExportWithPlotSemantics(OfficeChartLayout.Default, chart);
-                return HasDefaultPlotSemantics(semantics) ? null : semantics;
+                // Blank cells, axis crossings and plot details still apply to an otherwise default layout.
+                return ImageExportWithPlotSemantics(ImageExportWithCategoryGeometry(OfficeChartLayout.Default, plotArea,
+                    ImageExportColorScheme(ExcelPartRef.Workbook(_document))), chart);
             }
 
             bool showLegend = legend.Exists;
@@ -372,14 +372,6 @@ namespace OfficeIMO.Excel {
             return ImageExportWithPlotSemantics(layout, chart);
         }
 
-        private static bool HasDefaultPlotSemantics(OfficeChartLayout layout) =>
-            layout.BlankDisplay == OfficeChartLayout.Default.BlankDisplay &&
-            layout.HorizontalAxisCrossingPosition == OfficeChartAxisCrossingPosition.AutoZero && layout.HorizontalAxisCrossesAt == null &&
-            layout.VerticalAxisCrossingPosition == OfficeChartAxisCrossingPosition.AutoZero && layout.VerticalAxisCrossesAt == null &&
-            layout.HorizontalAxisLogBase == null && layout.VerticalAxisLogBase == null &&
-            !layout.ReverseHorizontalValueAxis && !layout.ReverseVerticalValueAxis && !layout.VaryColorsByPoint &&
-            layout.PlotAreaLayout == null && layout.TitleLayout == null && layout.LegendLayout == null;
-
         private OfficeChartValueAxisLayout? ReadImageExportSecondaryValueAxis(OfficeXmlNode plotArea) {
             OfficeXmlNode axis = ImageExportResolveSecondaryAxis(plotArea);
             if (axis.IsNone) return null;
@@ -421,7 +413,7 @@ namespace OfficeIMO.Excel {
                 if (styles.TryGetValue(i, out ImageExportSeriesStyle? style)) {
                     series.Add(current.WithImageExportStyle(style.SeriesColorArgb, style.SeriesLineWidth, style.SeriesLineDashStyle, style.PointColorArgb, style.ShowMarkers, style.ConnectLine, style.MarkerSize.HasValue ? OfficeLength.Points(style.MarkerSize.Value) : (OfficeLength?)null, style.MarkerShape, style.MarkerOutlineColorArgb, style.MarkerOutlineWidth, style.AutomaticColor)
                         .WithSeriesStyle(style.SeriesStyle).WithPointStyles(style.PointStyles).WithPointExplosions(style.PointExplosions)
-                        .WithTrendline(style.Trendline).WithErrorBars(style.ErrorBars));
+                        .WithTrendline(style.Trendline).WithErrorBars(style.ErrorBars).WithLineDetails(style.LineDetails));
                     changed = true;
                 } else {
                     series.Add(current);
@@ -454,7 +446,8 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode properties = series.Child(C, "spPr");
                 if (properties.Exists) {
                     style.SeriesStyle = ImageExportReadSeriesStyle(series, scheme);
-                    style.SeriesColorArgb = GetImageExportSeriesColor(properties, workbookPart);
+                    style.SeriesColorArgb = style.SeriesStyle?.FillGradient != null && style.SeriesStyle.FillColor is OfficeColor gradientColor
+                        ? gradientColor.ToRgbHex() : GetImageExportSeriesColor(properties, workbookPart);
                     style.SeriesLineWidth = GetImageExportSeriesLineWidth(properties);
                     style.SeriesLineDashStyle = GetImageExportSeriesLineDashStyle(properties);
                     if (HasNoLine(properties)) {
@@ -465,6 +458,7 @@ namespace OfficeIMO.Excel {
                 style.Trendline = ReadImageExportTrendline(series, workbookPart, data.Series[index].Name);
                 style.ErrorBars = ImageExportReadErrorBars(series, scheme, 100000,
                     selectVisibleAmounts);
+                style.LineDetails = OfficeOpenXmlChartPlotDetails.ReadLineDetails(series);
                 int valueCount = data.Series[index].Values.Count;
                 OfficeXmlNode marker = ImageExportSeriesChild(series, "marker");
                 OfficeXmlNode seriesParent = series.Parent;
@@ -479,7 +473,8 @@ namespace OfficeIMO.Excel {
                 string? markerFill = GetImageExportMarkerFillColor(marker, workbookPart);
                 style.PointColorArgb = GetImageExportPointColors(series, valueCount, markerFill, workbookPart);
                 IReadOnlyList<OfficeXmlNode> pointOverrides = ImageExportBoundedPoints(series);
-                style.PointStyles = ImageExportReadPointStyles(pointOverrides, valueCount, scheme);
+                style.PointStyles = ImageExportApplyNegativeFill(series, data.Series[index],
+                    ImageExportReadPointStyles(pointOverrides, valueCount, scheme), scheme);
                 if (IsImageExportPieSeries(series)) {
                     if (!ImageExportTryReadExplosions(series, pointOverrides, valueCount,
                         out int[]? explosions)) {
@@ -1415,7 +1410,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            return !IsSimpleSupportedSeriesShapeProperties(properties, workbookPart);
+            return !IsSimpleSupportedSeriesShapeProperties(properties, workbookPart)
+                && !ImageExportIsSupportedPointStyle(properties, ImageExportColorScheme(workbookPart));
         }
 
         private static bool IsSimpleSupportedSeriesShapeProperties(OfficeXmlNode properties, ExcelPartRef workbookPart) {
@@ -1496,6 +1492,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (child.Is(A, "noFill")) continue;
                 if (child.Is(A, "solidFill")) {
                     if (!TryGetSolidFill(properties, workbookPart, out _)) {
                         return false;
@@ -1506,6 +1503,7 @@ namespace OfficeIMO.Excel {
 
                 if (child.Is(A, "ln")) {
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
+                        if (outlineChild.Is(A, "noFill")) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {
                                 return false;
@@ -1649,6 +1647,8 @@ namespace OfficeIMO.Excel {
 
             internal IReadOnlyList<OfficeChartErrorBars>? ErrorBars { get; set; }
 
+            internal OfficeSeriesLineDetails? LineDetails { get; set; }
+
             internal bool AutomaticColor { get; set; }
 
             internal double? SeriesLineWidth { get; set; }
@@ -1675,7 +1675,7 @@ namespace OfficeIMO.Excel {
 
             internal double? MarkerOutlineWidth { get; set; }
 
-            internal bool HasAny => SeriesStyle != null || PointStyles != null || PointExplosions != null || SeriesColorArgb != null || SeriesLineWidth != null || SeriesLineDashStyle != null || PointColorArgb != null || !ShowMarkers || ConnectLine.HasValue || MarkerSize != null || MarkerShape != null || MarkerOutlineColorArgb != null || MarkerOutlineWidth != null;
+            internal bool HasAny => LineDetails != null || SeriesStyle != null || PointStyles != null || PointExplosions != null || SeriesColorArgb != null || SeriesLineWidth != null || SeriesLineDashStyle != null || PointColorArgb != null || !ShowMarkers || ConnectLine.HasValue || MarkerSize != null || MarkerShape != null || MarkerOutlineColorArgb != null || MarkerOutlineWidth != null;
         }
     }
 }

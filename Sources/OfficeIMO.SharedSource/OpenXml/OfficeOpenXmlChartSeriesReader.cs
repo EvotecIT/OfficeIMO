@@ -267,15 +267,9 @@ namespace OfficeIMO.OpenXml.Internal {
             bool area = kind == OfficeChartType.Area || kind == OfficeChartType.AreaStacked || kind == OfficeChartType.AreaStacked100;
             Reject(!IsSupportedSeriesShape(properties, scheme, filled, area, connectLine, flatThreeDimensional),
                 "a series fill, line or effect");
-            Reject(showMarkers && !IsSupportedSeriesShape(markerProperties, scheme, true), "a marker fill or effect");
-            // Curves still require a separate projection contract.
-            OfficeXmlNode smoothing = element.Child(NsC, "smooth");
-            if (smoothing.IsNone) smoothing = group.Child(NsC, "smooth");
-            bool curved = !smoothing.IsNone ? smoothing.BoolVal() != false :
-                scatterStyle == "smooth" || scatterStyle == "smoothMarker";
-            Reject(connectLine && curved && !ribbon, "smoothed lines");
-            Reject(showMarkers && !markerProperties.Child(NsA, "noFill").IsNone, "unfilled markers");
-            Reject(showMarkers && !markerOutline.Child(NsA, "noFill").IsNone, "markers without outlines");
+            Reject(showMarkers && (markerProperties.Child(NsA, "gradFill").Exists || !IsSupportedSeriesShape(markerProperties, scheme, true)),
+                "a marker fill or effect");
+            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element);
             bool ribbonHasFill = ribbon && properties.Child(NsA, "noFill").IsNone;
             OfficeColor? seriesColor = ribbon ? ribbonHasFill ? fill : stroke :
                 filled ? fill : !connectLine && showMarkers ? markerFill ?? stroke ?? fill : stroke ?? fill;
@@ -293,6 +287,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 for (int index = 0; index < pointColors.Length; index++) pointColors[index] ??= markerFill;
             }
             OfficeChartPointStyle? seriesPaint = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, scheme);
+            if (filled && seriesPaint?.FillGradient != null) seriesColor = seriesPaint.FillColor;
             if (ribbon && !forDataUpdate) {
                 // A 3-D ribbon projects its fill into a flat line. Its native edge's
                 // no-fill controls the ribbon border, not visibility of that projection.
@@ -308,6 +303,7 @@ namespace OfficeIMO.OpenXml.Internal {
             // Unsupported appearance blocks static export, but update-only readers still need
             // the cached series. Native formatting remains in the source XML for the writer.
             var styles = unsupportedPoints ? null : OfficeOpenXmlChartPointStyles.Read(pointOverrides, values.Count, scheme, flatThreeDimensional);
+            if (!forDataUpdate) styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name);
             var data = new OfficeSeries(name, values) {
                 XValues = xValues,
                 Color = seriesColor,
@@ -328,7 +324,8 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!forDataUpdate) {
                 data = (data with { Trendline = OfficeOpenXmlChartTrendlines.Read(element, scheme, name) })
                     .WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, scheme, maximumPoints,
-                        visibility == null ? null : (source, amounts) => SourceVisibility.Select(visibility, source, amounts)));
+                        visibility == null ? null : (source, amounts) => SourceVisibility.Select(visibility, source, amounts)))
+                    .WithLineDetails(lineDetails);
             }
             if (kind is OfficeChartType.Pie or OfficeChartType.Doughnut) {
                 if (OfficeOpenXmlChartExplosions.TryRead(element, pointOverrides, values.Count,

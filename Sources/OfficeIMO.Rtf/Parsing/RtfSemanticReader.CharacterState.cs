@@ -347,12 +347,14 @@ internal static partial class RtfSemanticReader {
         private static void CopyBorder(RtfParagraphBorder source, RtfParagraphBorder destination) {
             destination.DirectStyle = source.DirectStyle;
             destination.Width = source.Width;
+            destination.Space = source.Space;
             destination.ColorIndex = source.ColorIndex;
         }
 
         private static void ClearBorder(RtfParagraphBorder border) {
             border.DirectStyle = null;
             border.Width = null;
+            border.Space = null;
             border.ColorIndex = null;
         }
     }

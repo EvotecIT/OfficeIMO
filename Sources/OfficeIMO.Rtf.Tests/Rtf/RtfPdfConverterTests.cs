@@ -332,6 +332,7 @@ public class RtfPdfConverterTests {
         run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.CapsStyle = RtfCapsStyle.SmallCaps;
         run.CharacterScalePercent = 80;
+        run.Outline = true;
         run.LanguageId = 1045;
         run.RevisionKind = RtfRevisionKind.Inserted;
 
@@ -342,13 +343,15 @@ public class RtfPdfConverterTests {
             item => item.Code == "RunFormattingFlattened");
         Assert.Equal(nameof(RtfConversionAction.Flattened), warning.Details["RtfAction"]);
         var block = Assert.IsType<PdfCore.RichParagraphBlock>(Assert.Single(result.Value.Blocks));
-        var projected = Assert.Single(block.Runs);
-        Assert.Equal(OfficeTextDecorationStyle.Double, projected.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Double, projected.StrikethroughStyle);
+        Assert.Equal("FORMATTED", string.Concat(block.Runs.Select(item => item.Text)));
+        Assert.All(block.Runs, projected => {
+            Assert.Equal(OfficeTextDecorationStyle.Double, projected.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, projected.StrikethroughStyle);
+        });
         Assert.DoesNotContain("underline-style-or-color", warning.Details["Features"], StringComparison.Ordinal);
         Assert.DoesNotContain("double-strike", warning.Details["Features"], StringComparison.Ordinal);
         Assert.Contains("text-effects", warning.Details["Features"], StringComparison.Ordinal);
-        Assert.Contains("character-metrics", warning.Details["Features"], StringComparison.Ordinal);
+        Assert.DoesNotContain("character-metrics", warning.Details["Features"], StringComparison.Ordinal);
         Assert.Contains("style-direction-or-language", warning.Details["Features"], StringComparison.Ordinal);
         Assert.Contains("revision-metadata", warning.Details["Features"], StringComparison.Ordinal);
     }

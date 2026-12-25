@@ -27,8 +27,17 @@ jobs:
       build: ${{ steps.select.outputs.build }}
       force_full: ${{ steps.select.outputs.force_full }}
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
         if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Fetch the PR base

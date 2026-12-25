@@ -63,6 +63,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout code
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
 
       - name: Setup .NET
@@ -110,6 +117,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout code
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
         with:
           persist-credentials: false

@@ -175,7 +175,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
         Assert.DoesNotContain(result.Warnings, warning => warning.Code is "unsupported-chart" or "unsupported-smartart");
         string[] projected = result.Warnings.Where(warning => warning.Code == "chart-flattened")
             .Select(warning => warning.Message.Split(' ')[2]).OrderBy(name => name, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "area3DChart", "bar3DChart", "line3DChart", "ofPieChart", "pie3DChart", "surface3DChart", "surfaceChart" },
+        Assert.Equal(new[] { "area3DChart", "bar3DChart", "line3DChart", "pie3DChart", "surface3DChart", "surfaceChart" },
             projected);
 
         PowerPointChart[] charts = presentation.Slides.SelectMany(slide => slide.Charts).ToArray();

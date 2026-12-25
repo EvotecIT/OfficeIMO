@@ -448,7 +448,8 @@ public static partial class OfficeChartDrawingRenderer {
         double? explicitUnit = GetValueAxisMajorUnit(layout, horizontal);
         if (explicitUnit.HasValue && (explicitUnit.Value <= 0D || ExceedsAxisUnitBudget(new ValueRange(min, max), explicitUnit, 32)))
             explicitUnit = null;
-        return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed);
+        return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
+            horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals);
     }
 
     // Automatic value-axis bounds follow the chart contract: round steps of 1, 2, 2.5 or 5
@@ -458,7 +459,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static readonly double[] NiceStepMantissas = { 1D, 2D, 2.5D, 5D };
 
     private static ValueRange ResolveNiceScale(double min, double max, bool automaticMin, bool automaticMax,
-        double? majorUnit, bool isFixed) {
+        double? majorUnit, bool isFixed, int? maximumIntervals = null) {
         double span = max - min;
         if (!(span > 0D) || double.IsInfinity(span))
             return new ValueRange(min, max, majorUnit, isFixed, isResolved: true);
@@ -481,6 +482,9 @@ public static partial class OfficeChartDrawingRenderer {
             double upper = automaticMax ? CeilingToStep(paddedMax, majorUnit.Value) : max;
             return new ValueRange(lower, upper, majorUnit, isFixed, isResolved: true);
         }
+
+        if (maximumIntervals.HasValue && ResolveOfficeScale(min, max, paddedMin, paddedMax, automaticMin, automaticMax,
+                maximumIntervals.Value, isFixed) is ValueRange officeScale) return officeScale;
 
         double bestLower = paddedMin, bestUpper = paddedMax, bestStep = 0D;
         int bestTier = int.MaxValue;

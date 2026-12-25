@@ -65,7 +65,7 @@ public class RtfEffectiveNumberingRegressionTests {
         document.ListDefinitions[0].Levels[0].NumberFormat = 22;
         RtfParagraph paragraph = document.AddParagraph("Padded").List(3);
         Assert.Equal("04.", new RtfListNumbering(document).Next(paragraph)!.Text);
-        Assert.Contains(">04.\t</span>", document.ToHtml(), StringComparison.Ordinal);
+        Assert.Contains(">04.", document.ToHtml(), StringComparison.Ordinal);
         var legacy = new RtfParagraph();
         legacy.LegacyNumbering.Enabled = true;
         legacy.LegacyNumbering.NumberStyle = RtfLegacyNumberingStyle.LowerRoman;

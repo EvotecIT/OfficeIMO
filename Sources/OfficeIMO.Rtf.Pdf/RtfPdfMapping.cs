@@ -86,6 +86,8 @@ internal static class RtfPdfMapping {
             markerTabWidth = -firstLinePoints;
         }
         pdfStyle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLinePoints);
+        // Indents wider than a narrow column or cell shrink instead of leaving no room for text.
+        pdfStyle.FitIndentsToFrame = true;
 
         if (spaceBefore.HasValue && spaceBefore.Value >= 0) {
             pdfStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(TwipsToPoints(spaceBefore.Value));
@@ -125,6 +127,9 @@ internal static class RtfPdfMapping {
         // The text after the marker still starts at the left indent, which is the next default stop from the marker.
         if (markerTabWidth > 0D) pdfStyle.DefaultTabStopWidth = global::OfficeIMO.OfficeLength.Points(markerTabWidth.Value);
 
+        // The indent of a hanging paragraph is itself a stop, which is where the text after a list marker starts.
+        if (firstLinePoints < 0D && !markerAfterTab) pdfStyle.AddTabStop(OfficeLength.Zero);
+
         foreach (RtfTabStop tabStop in tabStops) {
             // RTF measures tab stops from the margin and the PDF paragraph from its text frame, after the left indent.
             double position = TwipsToPoints(tabStop.PositionTwips) - leftIndentPoints;
@@ -162,7 +167,42 @@ internal static class RtfPdfMapping {
         return border;
     }
 
-    internal static PdfCore.PdfTableStyle ToPdfTableStyle(RtfDocument document, RtfTable table, RtfPdfExportOptions options) {
+    /// <summary>The colour of shading: its background, mixed with the pattern colour by the pattern's coverage.</summary>
+    internal static OfficeColor? ToPdfShading(RtfDocument document, int? backgroundIndex, int? foregroundIndex, int? hundredths) {
+        OfficeColor? background = ToPdfColor(document, backgroundIndex);
+        if (hundredths is not > 0) return background;
+        double share = Math.Min(hundredths.Value, 10000) / 10000D;
+        OfficeColor pattern = ToPdfColor(document, foregroundIndex) ?? OfficeColor.Black;
+        OfficeColor paper = background ?? OfficeColor.White;
+        return OfficeColor.FromRgb(Mix(pattern.R, paper.R), Mix(pattern.G, paper.G), Mix(pattern.B, paper.B));
+
+        byte Mix(byte top, byte bottom) => (byte)Math.Round(top * share + bottom * (1D - share));
+    }
+
+    internal static OfficeAlignment ToPdfTableAlignment(RtfTable table) => table.Rows[0].Alignment switch {
+        OfficeHorizontalAlignment.Center => OfficeAlignment.Center,
+        OfficeHorizontalAlignment.Right => OfficeAlignment.Right,
+        _ => OfficeAlignment.Left
+    };
+
+    /// <summary>Gives the table the width and position its cell edges state.</summary>
+    private static void ApplyColumnEdges(RtfTable table, IReadOnlyList<int> edges, PdfCore.PdfTableStyle style) {
+        int[] widths = edges.Skip(1).Select((edge, column) => edge - edges[column]).ToArray();
+        RtfTableRow first = table.Rows[0];
+        if (first.PreferredWidthUnit == RtfTableWidthUnit.Percent && first.PreferredWidthValue is > 0) {
+            // A share of the line follows the page, so the edges only give the proportions.
+            style.ColumnWidthWeights = widths.Select(static width => (double)width).ToArray();
+            if (first.PreferredWidthValue < 5000) style.MaxWidthFraction = first.PreferredWidthValue.Value / 5000D;
+        } else {
+            style.ColumnWidths = widths.Select(static width => (OfficeLength?)OfficeLength.Points(TwipsToPoints(width))).ToArray();
+            style.MaxWidth = OfficeLength.Points(TwipsToPoints(edges[edges.Count - 1] - edges[0]));
+            style.PreserveWidth = true;
+            style.AllowWidthBeyondFrame = true;
+        }
+        if (ToPdfTableAlignment(table) == OfficeAlignment.Left) style.IndentStart = OfficeLength.Points(TwipsToPoints(edges[0]));
+    }
+
+    internal static PdfCore.PdfTableStyle ToPdfTableStyle(RtfDocument document, RtfTable table, RtfTableGrid grid, RtfPdfExportOptions options) {
         PdfCore.PdfTableStyle? callerStyle = options.PdfOptions?.HasExplicitDefaultTableStyle == true
             ? options.PdfOptions.DefaultTableStyle
             : null;
@@ -182,7 +222,8 @@ internal static class RtfPdfMapping {
         };
         style.DropPaddingInNarrowColumns = true;
         style.CentersCompleteLineBoxes = true;
-        int headerRowCount = GetRenderableHeaderRowCount(table);
+        if (grid.Edges != null && callerStyle?.ColumnWidths == null && callerStyle?.ColumnWidthWeights == null) ApplyColumnEdges(table, grid.Edges, style);
+        int headerRowCount = GetRenderableHeaderRowCount(table, grid);
         style.HeaderRowCount = headerRowCount;
         style.RepeatHeaderRowCount = headerRowCount;
 
@@ -195,15 +236,17 @@ internal static class RtfPdfMapping {
         for (int sourceRowIndex = 0; sourceRowIndex < table.Rows.Count; sourceRowIndex++) {
             RtfTableRow row = table.Rows[sourceRowIndex];
             bool rowHasRenderableCells = false;
-            for (int cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
-                RtfTableCell cell = row.Cells[cellIndex];
-                if (IsContinuationCell(cell)) {
+            foreach (RtfTableGridCell placement in grid.Rows[sourceRowIndex]) {
+                if (placement.IsCovered) {
                     continue;
                 }
+                RtfTableCell cell = placement.Source;
 
                 rowHasRenderableCells = true;
-                var key = (pdfRowIndex, cellIndex);
-                global::OfficeIMO.OfficeColor? fill = ToPdfColor(document, cell.BackgroundColorIndex ?? row.BackgroundColorIndex);
+                var key = (pdfRowIndex, placement.Column);
+                global::OfficeIMO.OfficeColor? fill = cell.BackgroundColorIndex.HasValue || cell.ShadingPatternPercent.HasValue
+                    ? ToPdfShading(document, cell.BackgroundColorIndex ?? row.BackgroundColorIndex, cell.ShadingForegroundColorIndex, cell.ShadingPatternPercent)
+                    : ToPdfShading(document, row.BackgroundColorIndex, row.ShadingForegroundColorIndex, row.ShadingPatternPercent);
                 if (fill.HasValue) {
                     fills[key] = fill.Value;
                 }
@@ -246,27 +289,20 @@ internal static class RtfPdfMapping {
 
     private static bool IsRenderablePageBorder(RtfPageBorder border) => border.Style != RtfPageBorderStyle.None;
 
-    private static int GetRenderableHeaderRowCount(RtfTable table) {
+    private static int GetRenderableHeaderRowCount(RtfTable table, RtfTableGrid grid) {
         int headerRowCount = 0;
-        foreach (RtfTableRow row in table.Rows) {
-            if (!row.RepeatHeader) {
+        for (int index = 0; index < table.Rows.Count; index++) {
+            if (!table.Rows[index].RepeatHeader) {
                 break;
             }
 
-            if (HasRenderableCells(row)) {
+            if (grid.Rows[index].Any(cell => !cell.IsCovered)) {
                 headerRowCount++;
             }
         }
 
         return headerRowCount;
     }
-
-    private static bool HasRenderableCells(RtfTableRow row) =>
-        row.Cells.Any(cell => !IsContinuationCell(cell));
-
-    private static bool IsContinuationCell(RtfTableCell cell) =>
-        cell.HorizontalMerge == RtfTableCellMerge.Continue ||
-        cell.VerticalMerge == RtfTableCellMerge.Continue;
 
     private static PdfCore.PdfCellPadding? ToPdfCellPadding(RtfTableRow row, RtfTableCell cell, bool useRowGapFallback) {
         int? gap = useRowGapFallback && row.CellGapTwips.HasValue && row.CellGapTwips.Value >= 0

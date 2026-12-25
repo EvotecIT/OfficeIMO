@@ -703,6 +703,12 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         double abs = Math.Abs(displayValue);
+        // A chart read from a file shows General numbers in full, as Office does.
+        if (layout.PlotDetails?.OfficeAxisSteps == true && abs < 1E11) {
+            // Values too small for nine decimals keep their digits in scientific notation.
+            bool fits = abs >= 1E-4 || Math.Abs(Math.Round(abs, 9) - abs) <= abs * 1E-6;
+            return displayValue.ToString(fits ? "0.#########" : "0.#####E+00", LabelCulture);
+        }
         if (abs >= 1000D) {
             return (displayValue / 1000D).ToString("0.#", LabelCulture) + "k";
         }

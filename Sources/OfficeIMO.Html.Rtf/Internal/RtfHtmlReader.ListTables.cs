@@ -78,6 +78,16 @@ internal static partial class RtfHtmlReader {
             level.Numbers = ReadString(values, prefix + ".numbers");
             level.LeftIndentTwips = ReadInt(values, prefix + ".leftIndentTwips");
             level.FirstLineIndentTwips = ReadInt(values, prefix + ".firstLineIndentTwips");
+            RtfRun marker = level.MarkerFormat;
+            marker.FontId = ReadInt(values, prefix + ".marker.font");
+            marker.FontSizePoints = ReadDouble(values, prefix + ".marker.size");
+            marker.ForegroundColorIndex = ReadInt(values, prefix + ".marker.color");
+            marker.HighlightColorIndex = ReadInt(values, prefix + ".marker.highlight");
+            marker.DirectBold = ReadBool(values, prefix + ".marker.bold");
+            marker.DirectItalic = ReadBool(values, prefix + ".marker.italic");
+            marker.DirectUnderlineStyle = ReadEnum<OfficeTextDecorationStyle>(values, prefix + ".marker.underline");
+            marker.Strikethrough = ReadBool(values, prefix + ".marker.strike") == true;
+            marker.CapsStyle = ReadEnum(values, prefix + ".marker.caps", RtfCapsStyle.None);
             return level;
         }
 

@@ -1,0 +1,239 @@
+using OfficeIMO.Drawing;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Plot details that Office stores beside the series: curves, drop lines, up/down bars, series lines, second plots and axis steps.</summary>
+public sealed class DrawingChartPlotDetailsTests {
+    private static readonly OfficeColor Up = OfficeColor.FromRgb(1, 2, 3), Down = OfficeColor.FromRgb(4, 5, 6), LineColor = OfficeColor.FromRgb(7, 8, 9);
+
+    private static OfficeDrawing Render(OfficeChartType kind, OfficeChartPlotDetails? details, params OfficeSeries[] series) =>
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind,
+            new OfficeChartData(Enumerable.Range(1, series[0].Values.Count).Select(i => "C" + i).ToArray(), series)) {
+            Name = "Details",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, PlotDetails = details }
+        });
+
+    private static List<OfficeDrawingShape> Shapes(OfficeDrawing drawing) => drawing.Shapes.ToList();
+
+    [Fact]
+    public void SmoothedLinePassesThroughItsPointsAndBreaksAtGaps() {
+        double[] values = { 2D, 9D, 3D, double.NaN, 1D, 6D };
+        OfficeSeries straight = new("S", values) { SeriesStyle = new OfficeChartPointStyle(outlineColor: LineColor) };
+        OfficeSeries smooth = straight.WithLineDetails(new OfficeSeriesLineDetails(Smooth: true, UnfilledMarkers: false, HideMarkerOutlines: false));
+
+        List<OfficeDrawingShape> segments = Shapes(Render(OfficeChartType.Line, null, straight)).Where(shape => shape.Shape.StrokeColor == LineColor).ToList();
+        List<OfficeDrawingShape> curves = Shapes(Render(OfficeChartType.Line, null, smooth)).Where(shape => shape.Shape.StrokeColor == LineColor).ToList();
+
+        Assert.Equal(3, segments.Count);
+        Assert.Equal(2, curves.Count);
+        // The first curve spans the first two straight segments and reaches their highest point.
+        Assert.Equal(segments[0].X, curves[0].X, 6);
+        Assert.Equal(segments[1].X + segments[1].Shape.Width, curves[0].X + curves[0].Shape.Width, 6);
+        Assert.Equal(segments[0].Y, curves[0].Y, 1);
+    }
+
+    // Halfway between the first two points of chart 3 (values 2, 7, 3) PowerPoint's curve is at 5.0625.
+    [Fact]
+    public void SmoothedLineFollowsTheCurveOfTheOfficeExport() {
+        OfficeSeries series = new OfficeSeries("S", new[] { 2D, 7D, 3D }) { SeriesStyle = new OfficeChartPointStyle(outlineColor: LineColor) };
+        OfficeDrawingShape straight = Shapes(Render(OfficeChartType.Line, null, series)).First(shape => shape.Shape.StrokeColor == LineColor);
+        OfficeDrawingShape curve = Shapes(Render(OfficeChartType.Line, null,
+            series.WithLineDetails(new OfficeSeriesLineDetails(Smooth: true, UnfilledMarkers: false, HideMarkerOutlines: false)))).Single(shape => shape.Shape.StrokeColor == LineColor);
+
+        double middle = straight.X + straight.Shape.Width / 2D;
+        double y = curve.Y + curve.Shape.PathCommands.Select(command => command.Point).Concat(curve.Shape.Points)
+            .OrderBy(point => Math.Abs(curve.X + point.X - middle)).First().Y;
+        double value = 2D + 5D * (straight.Y + straight.Shape.Height - y) / straight.Shape.Height;
+        Assert.Equal(5.0625D, value, 3);
+    }
+
+    // PowerPoint's chart 7: the second pie is 0.75 as large, one radius away, and turned to the end of the combined slice.
+    [Fact]
+    public void SecondPieHasTheSizeAndDistanceOfTheOfficeExport() {
+        var second = new OfficeChartSecondPlot(Bars: false, OfficeChartSecondPlotSplit.Automatic, 0D, Array.Empty<int>(), 100, 75, ShowConnectors: false, Connector: null);
+        OfficeColor[] colors = Enumerable.Range(1, 7).Select(index => OfficeColor.FromRgb((byte)index, 0, 0)).ToArray();
+        OfficeDrawing drawing = Render(OfficeChartType.Pie, new OfficeChartPlotDetails { SecondPlot = second },
+            new OfficeSeries("S", new[] { 40D, 25D, 15D, 8D, 6D, 4D, 2D }) { PointColors = colors.Select(color => (OfficeColor?)color).ToArray() });
+
+        (double Left, double Right) Bounds(params int[] slices) {
+            var shapes = Shapes(drawing).Where(shape => slices.Any(slice => shape.Shape.FillColor == colors[slice])).ToList();
+            return (shapes.Min(shape => shape.X), shapes.Max(shape => shape.X + shape.Shape.Width));
+        }
+        double mainLeft = Bounds(0, 1).Left;
+        (double left, double right) = Bounds(4, 5, 6);
+        // From the left of the first pie: two radii, a gap of one, and a diameter of one and a half.
+        Assert.Equal(3D / 4.5D, (left - mainLeft) / (right - mainLeft), 2);
+    }
+
+    [Fact]
+    public void ZeroLabelsOfABarOfPieLieOnTopOfTheSlicesInsideTheBar() {
+        var second = new OfficeChartSecondPlot(Bars: true, OfficeChartSecondPlotSplit.Position, 2D, Array.Empty<int>(), 100, 75, ShowConnectors: false, Connector: null);
+        OfficeColor bar = OfficeColor.FromRgb(1, 1, 1);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie,
+            new OfficeChartData(new[] { "None", "Large", "Small", "Empty" }, new[] { new OfficeSeries("S", new[] { 0D, 10D, 5D, 0D }) { PointColors = new OfficeColor?[] { null, null, bar, null } } })) {
+            Name = "Zeros",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, PlotDetails = new OfficeChartPlotDetails { SecondPlot = second } }
+        });
+
+        List<OfficeDrawingElement> elements = drawing.Elements.ToList();
+        OfficeDrawingShape shape = drawing.Shapes.Single(item => item.Shape.FillColor == bar);
+        OfficeDrawingText inside = elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Empty");
+        Assert.InRange(inside.X + inside.Width / 2D, shape.X, shape.X + shape.Shape.Width);
+        Assert.All(new[] { "None", "Empty" }, name =>
+            Assert.True(elements.FindIndex(item => item is OfficeDrawingText text && text.Text == name) > elements.IndexOf(shape)));
+    }
+
+    [Fact]
+    public void UpAndDownBarsSpanTheFirstAndLastSeries() {
+        var details = new OfficeChartPlotDetails {
+            UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, details,
+            new OfficeSeries("Open", new[] { 10D, 30D }), new OfficeSeries("High", new[] { 35D, 35D }), new OfficeSeries("Close", new[] { 20D, 25D }));
+
+        OfficeDrawingShape up = Shapes(drawing).Single(shape => shape.Shape.FillColor == Up);
+        OfficeDrawingShape down = Shapes(drawing).Single(shape => shape.Shape.FillColor == Down);
+        Assert.Equal(2D, up.Shape.Height / down.Shape.Height, 3);
+        // The bars start where the later value ends: 30 lies above 20.
+        Assert.True(down.Y < up.Y);
+        // A 100% gap leaves half of each category to its bar.
+        Assert.Equal(down.X - up.X, up.Shape.Width * 2D, 3);
+    }
+
+    [Fact]
+    public void UpAndDownBarsNeedAValueInTheLastSeries() {
+        var details = new OfficeChartPlotDetails {
+            UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, details,
+            new OfficeSeries("Open", new[] { 10D, 30D }), new OfficeSeries("High", new[] { 35D, 35D }), new OfficeSeries("Close", new[] { 20D, double.NaN }));
+
+        Assert.Single(Shapes(drawing), shape => shape.Shape.FillColor == Up || shape.Shape.FillColor == Down);
+    }
+
+    [Fact]
+    public void UpAndDownBarsBeyondTheAxisLimitsAreNotDrawn() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line,
+            new OfficeChartData(new[] { "C1", "C2" }, new[] { new OfficeSeries("Open", new[] { 10D, 1D }), new OfficeSeries("Close", new[] { 20D, 4D }) })) {
+            Name = "Limits",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout {
+                VerticalAxisMinimum = 0D, VerticalAxisMaximum = 5D,
+                PlotDetails = new OfficeChartPlotDetails { UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down)) }
+            }
+        });
+
+        // A plot with stored limits is a clipped group.
+        Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => Shapes(group.Drawing)), shape => shape.Shape.FillColor == Up);
+    }
+
+    // The directions PowerPoint draws on the first column of its gradient export, 455995 wide and 655908 high.
+    [Theory]
+    [InlineData(45D, false, 45D, 786242D)]
+    [InlineData(45D, true, 34.8D, 748823D)]
+    [InlineData(30D, false, 30D, 722866D)]
+    [InlineData(30D, true, 21.9D, 667513D)]
+    [InlineData(120D, false, 120D, 796037D)]
+    [InlineData(120D, true, 129.7D, 795928D)]
+    public void GradientsHaveTheDirectionAndLengthOfTheOfficeExport(double angle, bool scaled, double expectedAngle, double expectedLength) {
+        const double width = 455995D, height = 655908D;
+        var stops = new[] { new OfficeGradientStop(0D, Up), new OfficeGradientStop(1D, Down) };
+        OfficeLinearGradient gradient = OfficeChartPointStyle.CreateGradient(stops, angle, null, null, null, null, scaled).GetFillGradient(width, height)!;
+
+        // Equal colours lie on lines of equal x * dx + y * dy in unit coordinates, so the direction across them on the page is (dx / width, dy / height).
+        double dx = gradient.EndX - gradient.StartX, dy = gradient.EndY - gradient.StartY;
+        double pageX = dx / width, pageY = dy / height;
+        Assert.Equal(expectedAngle, Math.Atan2(pageY, pageX) * 180D / Math.PI, 1);
+        Assert.InRange((dx * dx + dy * dy) / Math.Sqrt(pageX * pageX + pageY * pageY), expectedLength * 0.999D, expectedLength * 1.001D);
+    }
+
+    [Fact]
+    public void RisingValuesKeepTheUpBarOnAReversedAxis() {
+        var details = new OfficeChartPlotDetails {
+            UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line,
+            new OfficeChartData(new[] { "C1" }, new[] { new OfficeSeries("Open", new[] { 10D }), new OfficeSeries("Close", new[] { 20D }) })) {
+            Name = "Reversed",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ReverseVerticalValueAxis = true, PlotDetails = details }
+        });
+
+        Assert.Single(Shapes(drawing), shape => shape.Shape.FillColor == Up);
+    }
+
+    [Fact]
+    public void PercentSplitOfVeryLargeValuesMovesTheSmallSlice() {
+        var plot = new OfficeChartSecondPlot(false, OfficeChartSecondPlotSplit.Percent, 10D, Array.Empty<int>(), 100, 75, true, null);
+
+        Assert.Equal(new[] { 2 }, plot.SelectPoints(new[] { 1E308D, 1E308D, 1E306D }));
+    }
+
+    [Fact]
+    public void DropLinesFollowTheSeriesOfTheirOwnAxes() {
+        var details = new OfficeChartPlotDetails {
+            Secondary = new OfficeChartPlotDetails { LineDropLines = new OfficeChartPointStyle(outlineColor: LineColor) }
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, details, new OfficeSeries("Columns", new[] { 10D, 30D }),
+            new OfficeSeries("Line", new[] { 1D, 3D }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary });
+
+        Assert.Equal(2, Shapes(drawing).Count(shape => shape.Shape.StrokeColor == LineColor));
+    }
+
+    [Fact]
+    public void SeriesLinesJoinTheEndsOfStackedColumns() {
+        var details = new OfficeChartPlotDetails { SeriesLines = new OfficeChartPointStyle(outlineColor: LineColor) };
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, details,
+            new OfficeSeries("A", new[] { 2D, 6D, 4D }) { SeriesStyle = new OfficeChartPointStyle(Up, showOutline: false) },
+            new OfficeSeries("B", new[] { 5D, 1D, 2D }) { SeriesStyle = new OfficeChartPointStyle(Down, showOutline: false) });
+
+        List<OfficeDrawingShape> lines = Shapes(drawing).Where(shape => shape.Shape.StrokeColor == LineColor).ToList();
+        List<OfficeDrawingShape> top = Shapes(drawing).Where(shape => shape.Shape.FillColor == Down).OrderBy(shape => shape.X).ToList();
+        Assert.Equal(4, lines.Count);
+        // One line runs from the top right corner of the first stack to the top left corner of the second.
+        Assert.Contains(lines, line => Math.Abs(line.X - top[0].X - top[0].Shape.Width) < 0.01D &&
+            Math.Abs(line.X + line.Shape.Width - top[1].X) < 0.01D && Math.Abs(line.Y - Math.Min(top[0].Y, top[1].Y)) < 0.01D);
+    }
+
+    [Theory]
+    [InlineData(nameof(OfficeChartSecondPlotSplit.Automatic), 0D, new[] { 4, 5, 6 })]
+    [InlineData(nameof(OfficeChartSecondPlotSplit.Position), 2D, new[] { 5, 6 })]
+    [InlineData(nameof(OfficeChartSecondPlotSplit.Percent), 10D, new[] { 3, 4, 5, 6 })]
+    [InlineData(nameof(OfficeChartSecondPlotSplit.Value), 5D, new[] { 5, 6 })]
+    [InlineData(nameof(OfficeChartSecondPlotSplit.Custom), 0D, new[] { 1, 5 })]
+    public void SecondPlotTakesTheSplitPoints(string split, double at, int[] expected) {
+        var second = new OfficeChartSecondPlot(Bars: true, (OfficeChartSecondPlotSplit)Enum.Parse(typeof(OfficeChartSecondPlotSplit), split), at, new[] { 1, 5 }, 100, 75, ShowConnectors: false, Connector: null);
+        Assert.Equal(expected, second.SelectPoints(new[] { 40D, 25D, 15D, 8D, 6D, 4D, 2D }));
+    }
+
+    [Fact]
+    public void AutomaticAxisKeepsTheDigitsOfVerySmallValues() {
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { OfficeAxisSteps = true },
+            new OfficeSeries("S", new[] { 2E-12D, 5E-12D }));
+
+        Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "5E-12");
+    }
+
+    // The axis steps PowerPoint, Word and Excel 16.113 draw in the exports beside the AutomaticColors fixtures.
+    [Theory]
+    [InlineData(4.5D, 5D, 0.5D)]
+    [InlineData(5D, 6D, 1D)]
+    [InlineData(47D, 50D, 5D)]
+    public void AutomaticAxisUsesTheStepsOfTheOfficeExports(double maximum, double top, double step) {
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { OfficeAxisSteps = true },
+            new OfficeSeries("S", new[] { maximum / 2D, maximum }));
+
+        string[] expected = Enumerable.Range(0, (int)Math.Round(top / step) + 1)
+            .Select(index => (index * step).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(expected, drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text)
+            .Where(text => double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
+            .OrderBy(text => double.Parse(text, System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+    }
+}

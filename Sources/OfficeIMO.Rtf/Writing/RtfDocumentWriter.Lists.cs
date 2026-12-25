@@ -96,9 +96,22 @@ internal static partial class RtfDocumentWriter {
         builder.Append(@"{\levelnumbers");
         WriteListText(builder, level.Numbers ?? numberOffsets, unicodeSkipCount, includeLength: false);
         builder.Append(";}");
+        WriteListMarkerFormat(builder, level.MarkerFormat);
         AppendOptionalTwips(builder, @"\fi", level.FirstLineIndentTwips);
         AppendOptionalTwips(builder, @"\li", level.LeftIndentTwips);
         builder.Append('}');
+    }
+
+    private static void WriteListMarkerFormat(StringBuilder builder, RtfRun format) {
+        AppendOptionalBinary(builder, @"\b", format.DirectBold);
+        AppendOptionalBinary(builder, @"\i", format.DirectItalic);
+        if (format.DirectUnderlineStyle.HasValue) builder.Append(GetUnderlineControl(format.UnderlineStyle));
+        if (format.Strikethrough) builder.Append(@"\strike");
+        if (format.CapsStyle != RtfCapsStyle.None) builder.Append(format.CapsStyle == RtfCapsStyle.Caps ? @"\caps" : @"\scaps");
+        if (format.FontSizePoints is double size) AppendOptionalTwips(builder, @"\fs", (int)Math.Round(size * 2d, MidpointRounding.AwayFromZero));
+        AppendOptionalTwips(builder, @"\f", format.FontId);
+        AppendOptionalTwips(builder, @"\cf", format.ForegroundColorIndex);
+        AppendOptionalTwips(builder, @"\highlight", format.HighlightColorIndex);
     }
 
     private static void WriteListText(StringBuilder builder, string text, int unicodeSkipCount, bool includeLength) {
@@ -151,24 +164,7 @@ internal static partial class RtfDocumentWriter {
             Name = source.Name
         };
         foreach (RtfListLevel level in source.Levels) {
-            definition.AddParsedLevel(new RtfListLevel(level.LevelIndex, level.Kind) {
-                NumberFormat = level.NumberFormat,
-                NumberFormatN = level.NumberFormatN,
-                Alignment = level.Alignment,
-                AlignmentN = level.AlignmentN,
-                FollowCharacter = level.FollowCharacter,
-                StartAt = level.StartAt,
-                SpaceTwips = level.SpaceTwips,
-                IndentTwips = level.IndentTwips,
-                LegalNumbering = level.LegalNumbering,
-                NoRestart = level.NoRestart,
-                PictureIndex = level.PictureIndex,
-                PictureNoSize = level.PictureNoSize,
-                Text = level.Text,
-                Numbers = level.Numbers,
-                LeftIndentTwips = level.LeftIndentTwips,
-                FirstLineIndentTwips = level.FirstLineIndentTwips
-            });
+            definition.AddParsedLevel(new RtfCloneContext().Clone(level)!);
         }
 
         return definition;
