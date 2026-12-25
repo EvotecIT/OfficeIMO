@@ -126,8 +126,9 @@ internal static partial class PdfWriter {
             return spaceWidth;
         }
 
+        // Measured text can end a rounding step before a stop; the start of a line stands exactly where its indent puts it.
         if (tabCursor.HasValue)
-            return (Math.Floor((tabCursor.Value + 0.2D) / tabStopWidth) + 1D) * tabStopWidth - tabCursor.Value;
+            return (Math.Floor((tabCursor.Value + (lineWidth > 0D ? 0.2D : 0.001D)) / tabStopWidth) + 1D) * tabStopWidth - tabCursor.Value;
         double nextStop = (Math.Floor(lineWidth / tabStopWidth) + 1D) * tabStopWidth;
         return Math.Max(spaceWidth, nextStop - lineWidth);
     }

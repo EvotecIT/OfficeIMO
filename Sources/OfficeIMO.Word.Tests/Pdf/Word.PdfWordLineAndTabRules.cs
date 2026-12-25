@@ -10,9 +10,9 @@ public partial class Word {
     // Default stops stand half an inch apart from the margin, not from the paragraph's own indent.
     [InlineData("<w:ind w:left=\"360\"/>", 36D)]
     [InlineData("<w:ind w:left=\"1000\" w:firstLine=\"100\"/>", 72D)]
-    // Text left of the margin reaches the margin first, unless it is there already.
+    // Text left of the margin reaches the margin first, however little it stands out.
     [InlineData("<w:ind w:left=\"-400\"/>", 0D)]
-    [InlineData("<w:ind w:left=\"-3\"/>", 36D)]
+    [InlineData("<w:ind w:left=\"-3\"/>", 0D)]
     public void SaveAsPdf_DefaultTabStopsCountFromTheMargin(string indent, double expected) {
         using PdfPigDocument pdf = RenderTextFlow(
             $"<w:p><w:pPr>{indent}</w:pPr><w:r><w:tab/><w:t>Stop</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
@@ -42,6 +42,16 @@ public partial class Word {
             string.Format(TextFlowDefaults, string.Empty));
         Assert.True(TextFlowWord(pdf, "Start").Y > TextFlowWord(pdf, "Next").Y + 5D);
         Assert.Equal(72D + 72D, TextFlowWord(pdf, "Next").X, 1);
+    }
+
+    // The room ends between the first and the second default stop, so the second tab goes to the next line and takes the text along.
+    [Fact]
+    public void SaveAsPdf_TabToADefaultStopPastTheLineEndStartsTheNextLine() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:ind w:right=\"{(int)((451.3D - 60D) * 20D)}\"/></w:pPr><w:r><w:t>Start</w:t><w:tab/><w:tab/><w:t>on</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.True(TextFlowWord(pdf, "Start").Y > TextFlowWord(pdf, "on").Y + 5D);
+        Assert.Equal(72D + 36D, TextFlowWord(pdf, "on").X, 1);
     }
 
     [Theory]

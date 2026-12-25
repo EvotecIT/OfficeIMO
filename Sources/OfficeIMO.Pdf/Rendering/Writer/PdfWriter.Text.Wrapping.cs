@@ -676,6 +676,13 @@ internal static partial class PdfWriter {
         void CommitPendingTab() {
             RichSeg? tab = null;
             if (pendingLeadingIsTab && pendingTabSourceStyle != null) {
+                // Word moves a tab to the next line when its default stop lies past the end of this one.
+                if (followsWordLines && pendingLeadingTabStop == null && pendingRelativeTabRun == null && lines[lines.Count - 1].Count > 0 &&
+                    lineWidth < CurrentMaxWidth() - RichTextWidthTolerance &&
+                    lineWidth + pendingLeadingAdvance > CurrentMaxWidth() + RichTextWidthTolerance) {
+                    StartNewLine();
+                    ResolvePendingLeadingTabForCurrentLine(0D, 0D, string.Empty, ChooseNormal(baseFont), fontSize, OfficeTextBaseline.Normal);
+                }
                 tab = CreatePreservedTabFragment(pendingTabSourceStyle, pendingLeadingAdvance,
                     pendingLeadingTabStop, pendingLeadingTabAlignment, pendingLeadingTabLeader);
             } else if (pendingSpaceFragments.Count > 0 && pendingSpaceFragments[0].Style.LeadingIsTab) {
