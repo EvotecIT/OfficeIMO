@@ -9,7 +9,7 @@
     "validationProjectCount": 106,
     "apiReferenceCount": 190,
     "conceptualPageCount": 248,
-    "conceptualWordCount": 166316
+    "conceptualWordCount": 166324
   },
   "categories": [
     {
@@ -466,10 +466,10 @@
       "name": "OfficeIMO.Browser",
       "packageId": "OfficeIMO.Browser",
       "category": "Formats and interoperability",
-      "description": "Reads, converts, merges, backs up and restores browser bookmarks per profile for Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari.",
+      "description": "Reads, converts, merges, backs up and restores browser bookmarks per profile for Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari. Reads and exports their history and download lists.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Browser/OfficeIMO.Browser.csproj",
-      "sourceFileCount": 28,
+      "sourceFileCount": 44,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/browser/",

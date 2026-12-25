@@ -143,7 +143,7 @@ Each format has its own package. Most conversions live in an adapter named `Offi
 | EPUB | [OfficeIMO.Epub](Sources/OfficeIMO.Epub/README.md) | `EpubDocument` |
 | RTF | [OfficeIMO.Rtf](Sources/OfficeIMO.Rtf/README.md) | `RtfDocument` |
 | CSV, JSON, YAML, TOML | [OfficeIMO.Csv](Sources/OfficeIMO.Csv/README.md), [OfficeIMO.Json](Sources/OfficeIMO.Json/README.md), [OfficeIMO.Yaml](Sources/OfficeIMO.Yaml/README.md), [OfficeIMO.Toml](Sources/OfficeIMO.Toml/README.md) | |
-| Browser bookmarks, profiles and backups | [OfficeIMO.Browser](Sources/OfficeIMO.Browser/README.md) | `BrowserBookmarks` |
+| Browser bookmarks, history, profiles and backups | [OfficeIMO.Browser](Sources/OfficeIMO.Browser/README.md) | `BrowserBookmarks`, `BrowserHistory` |
 | Archives (ZIP, 7z, CAB, MSI, TAR, gzip) | [OfficeIMO.Archives](Sources/OfficeIMO.Archives/README.md) | |
 | File and folder conversion | [OfficeIMO](Sources/OfficeIMO/README.md), [OfficeIMO.Workflows](Sources/OfficeIMO.Workflows/README.md) | `OfficeConverter` |
 | Printing | [OfficeIMO.Printing](Sources/OfficeIMO.Printing/README.md) | `PrintService` |
