@@ -142,20 +142,24 @@ internal static partial class HtmlPdfRenderedConverter {
         string familyName,
         string text,
         bool bold,
-        bool italic) {
-        if (!options.TryResolveNamedFontFace(familyName, bold, italic, out PdfCore.PdfNamedFontFace face)) {
-            return false;
-        }
-        if (options.TryGetNamedFontProgram(face, out PdfCore.PdfTrueTypeFontProgram? trueType)
-            && trueType != null
-            && CoverageMemo.Covers(trueType, text, static (program, value) =>
-                PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(value, (PdfCore.PdfTrueTypeFontProgram)program))) {
-            return true;
-        }
-        return options.TryGetNamedOpenTypeCffFontProgram(face, out PdfCore.PdfOpenTypeCffFontProgram? cff)
-            && cff != null
-            && CoverageMemo.Covers(cff, text, static (program, value) =>
-                PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(value, (PdfCore.PdfOpenTypeCffFontProgram)program));
+        bool italic) =>
+        ResolveNamedFontProgram(options, familyName, bold, italic) is object program && FontProgramCoversText(program, text);
+
+    private static object? ResolveNamedFontProgram(PdfCore.PdfCreateOptions options, string familyName, bool bold, bool italic) {
+        if (!options.TryResolveNamedFontFace(familyName, bold, italic, out PdfCore.PdfNamedFontFace face)) return null;
+        if (options.TryGetNamedFontProgram(face, out PdfCore.PdfTrueTypeFontProgram? trueType) && trueType != null) return trueType;
+        return options.TryGetNamedOpenTypeCffFontProgram(face, out PdfCore.PdfOpenTypeCffFontProgram? cff) ? cff : null;
+    }
+
+    private static bool FontProgramCoversText(object program, string text) {
+        // One character is answered from the font's character map faster than from the memo.
+        // Faces with bitmap color glyphs need the full analysis, which the memo is worth keeping for.
+        if (text.Length <= 2 && program is not PdfCore.PdfTrueTypeFontProgram { HasBitmapColorGlyphs: true }) return Analyze(program, text);
+        return CoverageMemo.Covers(program, text, Analyze);
+
+        static bool Analyze(object program, string text) => program is PdfCore.PdfTrueTypeFontProgram trueType
+            ? PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(text, trueType)
+            : PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(text, (PdfCore.PdfOpenTypeCffFontProgram)program);
     }
 
     /// <summary>
