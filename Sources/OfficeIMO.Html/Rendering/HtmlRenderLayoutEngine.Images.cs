@@ -9,19 +9,19 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, string> _imageAnchorNames = new();
     // Sizing and painting one inline SVG ask for its source several times. The source follows from the element, this
-    // layout's computed styles and the two font sizes.
+    // layout's computed styles, its font size and the context its relative font sizes resolve in.
     private readonly Dictionary<IElement, InlineSvgSource> _inlineSvgSources = new();
 
     private readonly struct InlineSvgSource {
-        internal InlineSvgSource(double fontSize, double rootFontSize, byte[] bytes, OfficeImageInfo? info) {
+        internal InlineSvgSource(double fontSize, HtmlRenderStyleResolver.LengthContext context, byte[] bytes, OfficeImageInfo? info) {
             FontSize = fontSize;
-            RootFontSize = rootFontSize;
+            Context = context;
             Bytes = bytes;
             Info = info;
         }
 
         internal double FontSize { get; }
-        internal double RootFontSize { get; }
+        internal HtmlRenderStyleResolver.LengthContext Context { get; }
         internal byte[] Bytes { get; }
         internal OfficeImageInfo? Info { get; }
     }
@@ -210,9 +210,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bytes = null;
         imageInfo = null;
         if (!IsInlineSvgElement(element)) return false;
-        double rootFontSize = _styleResolver.RootFontSize;
+        HtmlRenderStyleResolver.LengthContext context = _styleResolver.CurrentLengthContext;
         if (_inlineSvgSources.TryGetValue(element, out InlineSvgSource known)
-            && known.FontSize.Equals(resolvedRootFontSize) && known.RootFontSize.Equals(rootFontSize)) {
+            && known.FontSize.Equals(resolvedRootFontSize) && known.Context.Equals(context)) {
             bytes = known.Bytes;
             imageInfo = known.Info;
             return true;
@@ -278,7 +278,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             imageInfo = identified;
         }
         // Resolving a link can report a diagnostic, so a source with links is read again each time.
-        if (!resolvesLinks) _inlineSvgSources[element] = new InlineSvgSource(resolvedRootFontSize, rootFontSize, bytes, imageInfo);
+        if (!resolvesLinks) _inlineSvgSources[element] = new InlineSvgSource(resolvedRootFontSize, context, bytes, imageInfo);
         return true;
     }
 
