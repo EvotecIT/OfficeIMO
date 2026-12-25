@@ -136,11 +136,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlCssByteBudget cssBudget = HtmlRenderStylesheetApplier.CreateBudget(document, _limits, options);
         HtmlRenderStylesheetApplier.Apply(document, _resources, options, _limits, cssBudget, _diagnostics);
         HtmlCssRuleBlockScanner.ValidateDocument(document, _limits);
-        OfficeFontFaceCollection fonts = HtmlRenderFontFaceLoader.Load(
-            document, _resources, options, _limits, _diagnostics, out HtmlRenderFontFaceUsage fontUsage);
-        fonts.AddRange(options.Fonts);
+        HtmlRenderFontFaceLoader fontFaces = HtmlRenderFontFaceLoader.Read(document, _resources, options, _limits, _diagnostics);
         HtmlCssPageRuleSet pageRules = HtmlCssPageSettingsResolver.Apply(document, options, _diagnostics, _limits, _cancellationToken);
         HtmlComputedStyleSet styles = HtmlComputedStyleEngine.ComputeForRendering(document, options, _limits);
+        OfficeFontFaceCollection fonts = fontFaces.Load(document, styles, pageRules: null, _cancellationToken, out HtmlRenderFontFaceUsage fontUsage);
+        fonts.AddRange(options.Fonts);
         HtmlRenderSystemFontLoader.Load(document, styles, fonts, options, _resources, _diagnostics, _cancellationToken);
         _fonts.AddRange(fonts);
         var engine = new HtmlRenderLayoutEngine(
