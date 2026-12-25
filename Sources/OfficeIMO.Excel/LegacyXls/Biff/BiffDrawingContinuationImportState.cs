@@ -74,12 +74,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            _pendingDrawing.Append(payload);
-            if (!_pendingDrawing.Complete) {
-                return true;
+            _pendingDrawing.AppendContinuation(payload);
+            if (_pendingDrawing.Complete) {
+                assembledRecord = CompletePending(unsupportedFeatures, preservedFeatureRecords, diagnostics, reportDiagnostics);
             }
 
-            byte[] assembledPayload = _pendingDrawing.GetAssembledPayload();
+            return true;
+        }
+
+        private BiffRecord CompletePending(
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
+            bool reportDiagnostics) {
+            byte[] assembledPayload = _pendingDrawing!.GetAssembledPayload();
             var completedRecord = new BiffRecord(_pendingDrawing.RecordType, _pendingDrawing.RecordOffset, assembledPayload);
             if (BiffDrawingMetadataReader.TryRead(completedRecord, _sheetName, out LegacyXlsDrawingRecord? drawingRecord, _decodedImageBudget)) {
                 _drawingRecords[_pendingDrawing.DrawingRecordIndex] = drawingRecord!;
@@ -104,18 +112,25 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     assembledPayload.Length);
             }
 
-            assembledRecord = completedRecord;
             _pendingDrawing = null;
-            return true;
+            return completedRecord;
         }
 
-        internal void AddUnresolvedFeatures(
+        /// <summary>
+        /// Ends a drawing whose continuation stopped. The first record of a sheet states the length of all its shapes, of which
+        /// it holds only the first; returns that shape when it took several records.
+        /// </summary>
+        internal BiffRecord? AddUnresolvedFeatures(
             List<XlsUnsupportedFeature> unsupportedFeatures,
             List<XlsPreservedFeatureRecord> preservedFeatureRecords,
             List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
             if (_pendingDrawing == null) {
-                return;
+                return null;
+            }
+
+            if (_pendingDrawing.Continued) {
+                return CompletePending(unsupportedFeatures, preservedFeatureRecords, diagnostics, reportDiagnostics);
             }
 
             LegacyXlsDrawingRecord drawingRecord = _drawingRecords[_pendingDrawing.DrawingRecordIndex];
@@ -131,6 +146,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             _pendingDrawing = null;
+            return null;
         }
 
         internal static bool RequiresContinuation(BiffRecord record) {
@@ -211,7 +227,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             internal bool Complete => _payload.Length >= RequiredLength;
 
-            internal void Append(byte[] payload) {
+            internal bool Continued { get; private set; }
+
+            internal void AppendContinuation(byte[] payload) {
+                Continued = true;
+                Append(payload);
+            }
+
+            private void Append(byte[] payload) {
                 ArgumentNullException.ThrowIfNull(payload);
 
                 int bytesNeeded = RequiredLength - checked((int)_payload.Length);
@@ -224,14 +247,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             internal byte[] GetAssembledPayload() {
-                byte[] bytes = _payload.ToArray();
-                if (bytes.Length == RequiredLength) {
-                    return bytes;
-                }
-
-                byte[] trimmed = new byte[RequiredLength];
-                Buffer.BlockCopy(bytes, 0, trimmed, 0, Math.Min(bytes.Length, trimmed.Length));
-                return trimmed;
+                return _payload.ToArray();
             }
         }
     }

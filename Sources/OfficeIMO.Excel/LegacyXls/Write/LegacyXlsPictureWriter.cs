@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(sheet, "drawings, images, or charts other than single pictures");
             }
 
-            int commentCount = ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
+            int commentCount = LegacyXlsWriter.Omits(sheet, LegacyXlsWritePreflight.Codes.Comment) ? 0 : ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
                 .Child(OfficeXmlNamespaces.SpreadsheetML, "commentList").Children(OfficeXmlNamespaces.SpreadsheetML, "comment").Count;
             ExcelWorksheetGeometryIndex? geometry = null;
             foreach (ExcelImage picture in pictures) {
@@ -37,20 +37,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     break;
                 }
                 geometry ??= ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
-                if (!TryCreateAnchor(picture, geometry, out Anchor anchor)) {
+                if (!TryCreateAnchor(picture, geometry, out Anchor anchor, out bool cut)) {
                     Omit(sheet, $"pictures that start beyond row 65,536 or column IV, such as '{picture.Name}'");
                     continue;
                 }
-                if (images.IsFull) {
-                    Omit(sheet, $"more than {LegacyXlsImageStore.MaximumImages:N0} different images in a workbook");
-                    break;
-                }
                 int image = StoreImage(sheet, picture, images);
                 if (image == 0) {
-                    Omit(sheet, $"the image format of the picture '{picture.Name}'");
+                    Omit(sheet, images.IsFull ? $"more than {LegacyXlsImageStore.MaximumImages:N0} different images in a workbook"
+                        : $"the image format of the picture '{picture.Name}'");
                     continue;
                 }
                 ReportLostFormatting(sheet, picture);
+                if (cut) Approximate(sheet, "cells beyond row 65,536 or column IV, so pictures that reach further end there");
                 ushort objectId = checked((ushort)(records.Count + 1));
                 records.Add(new PictureRecordSet(BuildShape(picture, anchor, image, shapeIdBase + objectId), BuildObjectPayload(picture, objectId)));
             }
@@ -80,13 +78,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static void ReportLostFormatting(ExcelSheet sheet, ExcelImage picture) {
             OfficeXmlNode element = picture.DrawingHandle.Element, properties = element.Child(Xdr, "spPr");
             OfficeXmlNode line = properties.Child(A, "ln");
-            OfficeXmlNode geometry = properties.Child(A, "prstGeom");
+            OfficeXmlNode geometry = properties.Child(A, "prstGeom"), fill = element.Child(Xdr, "blipFill");
             bool plain = (line.IsNone || line.Child(A, "noFill").Exists)
                 && (geometry.IsNone || geometry.Attribute("prst") == "rect")
                 && element.Child(Xdr, "style").IsNone
                 && properties.Children().ToList().All(child => child.LocalName is "xfrm" or "prstGeom" or "noFill" or "ln" or "extLst")
-                && element.Child(Xdr, "blipFill").Child(A, "blip").Children().ToList().All(child => child.LocalName == "extLst");
-            if (picture.AltText.Length != 0 && picture.AltTextTitle.Length != 0) Approximate(sheet, "titles beside the alternative text of pictures, which keep the text only");
+                && fill.Child(A, "blip").Children().ToList().All(child => child.LocalName == "extLst")
+                && fill.Child(A, "tile").IsNone
+                && new[] { "l", "t", "r", "b" }.All(side => (fill.Child(A, "stretch").Child(A, "fillRect").Attribute(side) ?? "0") is "0" or "0%");
+            if (picture.AltTextTitle.Length != 0) Approximate(sheet, "titles of pictures, which only stand in for a missing alternative text");
+            if (picture.Decorative) Approximate(sheet, "the mark that a picture is decorative");
             if (!plain) Approximate(sheet, "borders, shapes, transparency and other effects of pictures, which are saved as plain pictures");
             if (element.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPr").Children().ToList().Any(child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) {
                 Omit(sheet, "hyperlinks on pictures");
@@ -96,8 +97,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static void Approximate(ExcelSheet sheet, string content) => LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Picture, sheet,
             $"The .xls format doesn't hold {content}.");
 
-        private static bool TryCreateAnchor(ExcelImage picture, ExcelWorksheetGeometryIndex geometry, out Anchor anchor) {
+        private static bool TryCreateAnchor(ExcelImage picture, ExcelWorksheetGeometryIndex geometry, out Anchor anchor, out bool cut) {
             anchor = default;
+            cut = false;
             int startColumn, startRow, endColumn, endRow;
             long startX, startY, endX, endY;
             ushort flags = picture.Placement switch {
@@ -128,6 +130,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             if (startColumn is < 0 or > LastColumn || startRow is < 0 or > LastRow) return false;
             // A picture that runs past the grid ends at its last cell.
+            cut = endColumn > LastColumn + 1 || endColumn == LastColumn + 1 && endX > 0 || endRow > LastRow + 1 || endRow == LastRow + 1 && endY > 0;
             if (endColumn > LastColumn) (endColumn, endX) = (LastColumn, long.MaxValue);
             if (endRow > LastRow) (endRow, endY) = (LastRow, long.MaxValue);
             anchor = new Anchor(flags,

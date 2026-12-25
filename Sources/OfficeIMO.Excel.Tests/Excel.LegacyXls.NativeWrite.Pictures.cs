@@ -1,6 +1,8 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -73,10 +75,65 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ATitleBesideTheAlternativeTextIsReported() {
+        public void APictureFarDownTheSheetKeepsItsRowsWhenAnOffsetPointsOutsideItsCell() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").AddImage(1, 1, CreateImage(20, 10), new ExcelImageOptions { AltText = "A river" }).AltTextTitle = "Map";
-            Assert.Throws<OfficeConversionException>(() => SaveAsXls(document));
+            document.AddSheet("Data").AddImage("C20000:D20001", CreateImage(20, 10), new ExcelImageOptions { OffsetX = OfficeLength.Pixels(-10) });
+
+            using ExcelDocument saved = SaveAsXls(document);
+            ExcelImage picture = Assert.Single(saved.Sheets[0].Images);
+            Assert.Equal((20000, 2, 20002), (picture.RowIndex, picture.ColumnIndex, picture.ToRowIndex));
+        }
+
+        [Fact]
+        public void ALongAlternativeTextKeepsTheFirstPictureAndTheShapesAfterIt() {
+            string text = string.Concat(Enumerable.Range(0, 1000).Select(number => $"Word {number} "));
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.AddImage(3, 2, CreateImage(20, 10), new ExcelImageOptions { Name = "First", AltText = text });
+            sheet.AddImage(9, 4, CreateImage(10, 20), new ExcelImageOptions { Name = "Second" });
+            sheet.AddComment(6, 1, "Beside the pictures");
+
+            using ExcelDocument saved = SaveAsXls(document);
+            Assert.Equal(new[] { ("First", text, 3, 2), ("Second", "", 9, 4) },
+                saved.Sheets[0].Images.Select(image => (image.Name, image.AltText, image.RowIndex, image.ColumnIndex)));
+            ExcelCommentInfo comment = Assert.Single(saved.Sheets[0].GetComments());
+            Assert.Equal((6, 1), (comment.Row, comment.Column));
+        }
+
+        [Theory]
+        [InlineData("title")]
+        [InlineData("decorative")]
+        [InlineData("tile")]
+        [InlineData("stretch")]
+        [InlineData("too wide")]
+        public void PictureDetailsXlsLacksAreReported(string detail) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelImage picture = document.AddSheet("Data").AddImage(1, 1, CreateImage(20, 10),
+                detail == "too wide" ? new ExcelImageOptions { Width = OfficeLength.Pixels(100000) } : null);
+            if (detail == "title") picture.AltTextTitle = "Map";
+            if (detail == "decorative") picture.Decorative = true;
+            using ExcelDocument? edited = detail is "tile" or "stretch" ? WithFill(document, detail == "tile" ? "<a:tile xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'/>"
+                    : "<a:stretch xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'><a:fillRect l=\"10000\"/></a:stretch>") : null;
+
+            OfficeConversionReport? report = null;
+            byte[] xls = (edited ?? document).ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+            Assert.Equal(OfficeConversionLossKind.Approximation,
+                Assert.Single(report!.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).LossKind);
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(xls));
+            Assert.Single(saved.Sheets[0].Images);
+        }
+
+        [Fact]
+        public void CommentsLeftOutTakeNoRoomFromPictures() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= 1024; row++) sheet.AddComment(row, 1, "Note");
+            sheet.AddImage(1, 3, CreateImage(20, 10));
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(
+                document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Empty(saved.Sheets[0].GetComments());
+            Assert.Single(saved.Sheets[0].Images);
         }
 
         [Fact]
@@ -103,6 +160,24 @@ namespace OfficeIMO.Tests {
                 Assert.Single(report!.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).LossKind);
             using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(xls));
             Assert.Equal("image/png", Assert.Single(saved.Sheets[0].Images).ContentType);
+        }
+
+        private static ExcelDocument WithFill(ExcelDocument document, string fill) {
+            var package = new MemoryStream();
+            byte[] bytes = document.ToBytes();
+            package.Write(bytes, 0, bytes.Length);
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+                string xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                string changed = Regex.Replace(xml, @"<a:stretch(\s[^>]*)?(/>|>.*?</a:stretch>)", fill, RegexOptions.Singleline);
+                Assert.NotEqual(xml, changed);
+                using var writer = new StreamWriter(entry.Open());
+                writer.BaseStream.SetLength(0);
+                writer.Write(changed);
+            }
+            package.Position = 0;
+            return ExcelDocument.Load(package);
         }
 
         private static ExcelDocument SaveAsXls(ExcelDocument document) =>

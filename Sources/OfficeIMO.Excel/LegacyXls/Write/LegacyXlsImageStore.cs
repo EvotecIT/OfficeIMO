@@ -12,11 +12,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal bool IsFull => _images.Count >= MaximumImages;
 
-        /// <summary>Stores the image, or counts another use of it. Returns its one-based index, or 0 when BIFF8 can't hold this kind of image.</summary>
+        /// <summary>Stores the image, or counts another use of it. Returns its one-based index, or 0 when BIFF8 can't hold this kind of image or another image.</summary>
         internal int Add(byte[] bytes, string contentType) {
             string key;
             using (var hash = System.Security.Cryptography.SHA256.Create()) key = contentType + ":" + Convert.ToBase64String(hash.ComputeHash(bytes));
             if (!_indexes.TryGetValue(key, out int index)) {
+                if (IsFull) return 0;
                 try {
                     // Checks the format and its header before the picture counts as saved.
                     OfficeArtBlipStoreEntryWriter.CreateBlipRecord(bytes, contentType);

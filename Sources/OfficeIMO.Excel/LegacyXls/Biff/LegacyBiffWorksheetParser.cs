@@ -210,8 +210,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
                 }
 
-                if (type != (ushort)BiffRecordType.Continue) {
-                    drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
+                if (type != (ushort)BiffRecordType.Continue
+                    && drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent) is { } firstShape) {
+                    commentState.TryReadDrawingAnchors(firstShape, out _);
                 }
 
                 if (type != (ushort)BiffRecordType.Drawing && type != (ushort)BiffRecordType.Obj && type != (ushort)BiffRecordType.Continue) {
