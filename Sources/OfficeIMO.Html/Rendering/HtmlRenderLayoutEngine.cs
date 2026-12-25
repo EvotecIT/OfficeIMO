@@ -424,15 +424,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (Math.Abs(first.Width - next.Width) > 0.0001D || Math.Abs(first.Height - next.Height) > 0.0001D
                 || Math.Abs(first.ContentWidth - next.ContentWidth) > 0.0001D) return true;
         }
+        return HasUnsupportedArrangedContent(root, rootStyle.Display == "grid");
+    }
+
+    /// <summary>Looks at the items of the body, including those inside <c>display: contents</c>.</summary>
+    private bool HasUnsupportedArrangedContent(IElement parent, bool grid) {
         // Container items have no generated images.
         if (new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
-            _generatedContent.TryGetContent(root, kind, out HtmlGeneratedContent generated)
+            _generatedContent.TryGetContent(parent, kind, out HtmlGeneratedContent generated)
             && generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image))) return true;
-        // Grid rows do not keep a heading with the row after it.
-        return rootStyle.Display == "grid" && root.Children.Any(child =>
-            _computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)
-            && new[] { "break-before", "page-break-before", "break-after", "page-break-after" }.Any(property =>
-                computed.GetValue(property).Trim().ToLowerInvariant() is "avoid" or "avoid-page"));
+        foreach (IElement child in parent.Children) {
+            CheckCancellation();
+            if (!_computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)) continue;
+            if (computed.GetValue("display").Trim().Equals("contents", StringComparison.OrdinalIgnoreCase)) {
+                if (HasUnsupportedArrangedContent(child, grid)) return true;
+            } else if (grid && new[] { "break-before", "page-break-before", "break-after", "page-break-after" }.Any(property =>
+                computed.GetValue(property).Trim().ToLowerInvariant() is "avoid" or "avoid-page")) {
+                // Grid rows do not keep a heading with the row after it.
+                return true;
+            }
+        }
+        return false;
     }
 
     private bool HasDescendantPageDirective(IElement root) {
@@ -442,8 +454,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || IsPageDirective(computed.GetValue("break-after"))
             || IsPageDirective(computed.GetValue("page-break-after"));
         bool HasGeneratedDirective(IElement element) => _computedStyles.HasPseudoElements
-            && (_computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.Before, out HtmlComputedStyle before) && HasDirective(before)
-                || _computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.After, out HtmlComputedStyle after) && HasDirective(after));
+            && new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
+                _generatedContent.TryGetContent(element, kind, out _)
+                && _computedStyles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle computed) && HasDirective(computed));
         if (HasGeneratedDirective(root)) return true;
         foreach (IElement element in root.QuerySelectorAll("*")) {
             CheckCancellation();

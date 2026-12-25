@@ -9,6 +9,7 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("display:grid;grid-template-columns:100px 1fr", 0D, 100D)]
     [InlineData("display:grid;grid-template-columns:100px 1fr;margin:10px;padding:5px", 15D, 115D)]
+    [InlineData("display:grid;grid-template-columns:100px 1fr}body::before{content:none;break-before:page", 0D, 100D)]
     [InlineData("display:flex", 0D, 100D)]
     [InlineData("display:flex;flex-direction:row-reverse;width:300px", 200D, 0D)]
     public void HtmlPagedBody_ArrangesItsChildrenBesideEachOther(string style, double asideX, double mainX) {
@@ -28,6 +29,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("", "<p>One</p><section style='break-before:page'><p>Two</p></section>")]
     [InlineData("div::before{content:'x';display:block;break-before:page}", "<p>One</p><div><p>Two</p></div>")]
     [InlineData("", "<div style='height:170px'>One</div><h2 style='break-after:avoid;margin:0;font-size:14px;line-height:20px'>Two</h2><p>Three</p>")]
+    [InlineData("", "<div style='display:contents'><div style='height:170px'>One</div><h2 style='break-after:avoid;margin:0;font-size:14px;line-height:20px'>Two</h2><p>Three</p></div>")]
     [InlineData("div{height:100vh}@page:first{size:400px 100px}", "<div>One</div><div>Two</div>")]
     public void HtmlPagedBody_GridKeepsWhatNeedsSeparateBlocks(string rules, string content) {
         HtmlRenderDocument rendered = RenderArrangedBody("display:grid", "<style>" + rules + "</style>" + content);
@@ -37,11 +39,13 @@ public sealed partial class HtmlRenderingTests {
         FindBodyText(rendered, 1, "Two");
     }
 
-    [Fact]
-    public void HtmlPagedBody_GridKeepsAnImageGeneratedBeforeItsContent() {
+    [Theory]
+    [InlineData("body")]
+    [InlineData("section")]
+    public void HtmlPagedBody_GridKeepsAnImageGeneratedBeforeItsContent(string owner) {
         string image = Convert.ToBase64String(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red)));
         HtmlRenderDocument rendered = RenderArrangedBody("display:grid",
-            "<style>body::before{content:url(data:image/png;base64," + image + ")}</style><p>One</p>");
+            "<style>section{display:contents}" + owner + "::before{content:url(data:image/png;base64," + image + ")}</style><section><p>One</p></section>");
         Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderImage>());
     }
 
