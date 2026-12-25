@@ -407,6 +407,8 @@ namespace OfficeIMO.Word {
         internal WordRunInfo() { }
 
         internal IReadOnlyDictionary<int, WordBreakType>? NonTextBreaks { get; set; }
+        /// <summary>How many equations the text stands for; 0 for an ordinary run.</summary>
+        internal int EquationCount { get; set; }
         internal IReadOnlyList<WordPositionedImageSnapshot> PositionedImages { get; set; } = Array.Empty<WordPositionedImageSnapshot>();
         /// <summary>Gets text extracted from the run, including text hidden by run formatting.</summary>
         public string Text { get; internal set; } = string.Empty;

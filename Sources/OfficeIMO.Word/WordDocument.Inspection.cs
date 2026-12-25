@@ -309,7 +309,10 @@ namespace OfficeIMO.Word {
                 if (item.NamespaceId == WordXml.M) {
                     if (!fieldVisibility.IsVisible) return null;
                     hasEquation = true;
-                    return new WordRunInfo { Text = WordMath.GetText(item) };
+                    return new WordRunInfo {
+                        Text = WordMath.GetText(item),
+                        EquationCount = item.Is(WordXml.M, "oMath") ? 1 : item.Descendants(WordXml.M, "oMath").Count
+                    };
                 }
                 WordParagraph run;
                 if (item.Is(W, "r")) {

@@ -150,7 +150,7 @@ public static partial class WordOdtConverterExtensions {
         AddNoteMappings(report, notes);
         if (nestedListLevels > 0) report.Add("list-levels", OdfConversionMappingStatus.Approximated, nestedListLevels,
             "Word list items that skip a level are nested one level below the item before them, and items deeper than ten levels stay at the tenth.");
-        AddUnmappedWordFindings(source.InspectFeatures(), report, images, hyperlinks, bookmarks, notes);
+        AddUnmappedWordFindings(source.InspectFeatures(), report, images, hyperlinks, bookmarks, CountEquations(convertedParagraphs), notes);
         return new OdfConversionResult<OdtDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
@@ -785,21 +785,24 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static void AddUnmappedWordFindings(WordFeatureReport features, OdfConversionReport report,
-        int images, int hyperlinks, int bookmarks, NoteMappingStats notes) {
+        int images, int hyperlinks, int bookmarks, int equations, NoteMappingStats notes) {
         var structural = new HashSet<string>(StringComparer.Ordinal) { "Paragraphs", "Tables", "Sections", "Fields" };
         foreach (WordFeatureFinding finding in features.Features.Where(item => item.Count > 0 && !structural.Contains(item.Name))) {
-            if (finding.Name == "Equations") {
-                report.Add("equations", OdfConversionMappingStatus.Approximated, finding.Count, "Word equations are written as text on one line.");
-                continue;
+            if (finding.Name == "Equations" && equations > 0) {
+                report.Add("equations", OdfConversionMappingStatus.Approximated, equations, "Word equations are written as text on one line.");
             }
             int handled = finding.Name == "Images" ? images : finding.Name == "External hyperlinks" ? hyperlinks :
-                finding.Name == "Bookmarks" ? bookmarks : finding.Name == "Footnotes" ?
+                finding.Name == "Bookmarks" ? bookmarks : finding.Name == "Equations" ? equations : finding.Name == "Footnotes" ?
                     notes.SeenWordFootnotes + notes.UnreferencedFootnoteDefinitions :
                 finding.Name == "Endnotes" ? notes.SeenWordEndnotes + notes.UnreferencedEndnoteDefinitions : 0;
             int remaining = Math.Max(0, finding.Count - handled);
             if (remaining > 0) report.Add("source-" + Slug(finding.Name), OdfConversionMappingStatus.Unsupported, remaining, finding.Note);
         }
     }
+
+    private static int CountEquations(IEnumerable<WordParagraphInfo> paragraphs) => paragraphs.SelectMany(paragraph => paragraph.RunsWithFieldResults)
+        .Sum(run => run.EquationCount + CountEquations(run.Footnote?.Paragraphs ?? Array.Empty<WordParagraphInfo>())
+            + CountEquations(run.Endnote?.Paragraphs ?? Array.Empty<WordParagraphInfo>()));
 
     private static void AddUnmappedOdfFindings(OdtDocument source, OdfFeatureReport features, OdfConversionReport report,
         int hyperlinks, int bookmarks, int pageLayouts,
