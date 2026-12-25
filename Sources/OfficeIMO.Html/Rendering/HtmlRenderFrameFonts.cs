@@ -12,12 +12,10 @@ internal sealed class HtmlRenderFrameFonts {
     private readonly Dictionary<string, OfficeFontFace[]> _frameFaces = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _renamed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _requests = new(StringComparer.Ordinal);
-    private readonly string _defaultFamily;
 
     internal HtmlRenderFrameFonts(OfficeFontFaceCollection parentFonts, HtmlRenderFontFaceUsage? parentUsage,
-        OfficeFontFaceCollection frameFonts, HtmlRenderFontFaceUsage frameUsage, string defaultFamily) {
+        OfficeFontFaceCollection frameFonts, HtmlRenderFontFaceUsage frameUsage) {
         _parentUsage = parentUsage;
-        _defaultFamily = defaultFamily;
         foreach (IGrouping<string, OfficeFontFace> family in frameFonts.Faces.GroupBy(face => face.FamilyName, StringComparer.OrdinalIgnoreCase)) {
             OfficeFontFace[] faces = family.ToArray();
             _frameFaces.Add(family.Key, faces);
@@ -69,7 +67,7 @@ internal sealed class HtmlRenderFrameFonts {
 
     /// <summary>
     /// Renames a requested family list. A name that only the containing document declares means nothing in the frame,
-    /// so it leaves the list and the next family is used.
+    /// so it becomes one that no document declares and resolves as it did when the frame was laid out.
     /// </summary>
     internal string RenameRequest(string families) {
         if (!_requests.TryGetValue(families, out string? request)) _requests[families] = request = CreateRequest(families, own: null);
@@ -84,15 +82,13 @@ internal sealed class HtmlRenderFrameFonts {
             if (own != null && own.TryGetValue(name.Name, out string? renamed) || _renamed.TryGetValue(name.Name, out renamed)) {
                 result.Add(OfficeFontFamilyParser.SerializeLiteral(renamed!));
                 changed = true;
-            } else if (IsDeclaredOnlyByParent(name.Name)) {
+            } else if (_parentUsage?.Declares(name.Name) == true && !_frameNames.Contains(name.Name)) {
+                result.Add(OfficeFontFamilyParser.SerializeLiteral(OfficeFontFaceCollection.CreateGeneratedName(name.Name, "__officeimo_undeclared")));
                 changed = true;
             } else {
                 result.Add(name.IsQuoted ? OfficeFontFamilyParser.Quote(name.Name) : name.Name);
             }
         }
-        if (result.Count == 0) result.Add(IsDeclaredOnlyByParent(_defaultFamily) ? "sans-serif" : _defaultFamily);
         return changed ? string.Join(", ", result) : families;
     }
-
-    private bool IsDeclaredOnlyByParent(string family) => _parentUsage?.Declares(family) == true && !_frameNames.Contains(family);
 }

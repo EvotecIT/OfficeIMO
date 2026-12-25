@@ -164,7 +164,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _nextLogicalTextOrder = engine._nextLogicalTextOrder;
         _nextSemanticNodeId = engine._nextSemanticNodeId;
         // The finished document also holds the fonts of frames inside this one.
-        frameFonts = new HtmlRenderFrameFonts(_fonts, _fontUsage, rendered.Fonts, fontUsage, _options.DefaultFontFamily);
+        frameFonts = new HtmlRenderFrameFonts(_fonts, _fontUsage, rendered.Fonts, fontUsage);
         _fonts.AddRange(frameFonts.Fonts);
         IReadOnlyList<HtmlRenderVisual> content = ReplaceDescendantFormFieldsForPaintEffect(
             rendered.Pages.SelectMany(page => page.Scene).ToArray(),
