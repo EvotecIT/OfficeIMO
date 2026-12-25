@@ -115,7 +115,7 @@ foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Suc
     Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
 }
 foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) {
-    Console.WriteLine(diagnostic.Message);
+    Console.WriteLine($"{diagnostic.Location ?? "database"}: {diagnostic.Message}");
 }
 ```
 

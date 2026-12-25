@@ -245,6 +245,7 @@ public sealed partial class EmailStoreSession {
         DateTimeOffset? receivedAt = null;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
+            AddContentAvailabilityDiagnostic(item, "export-messages", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, format, writesManifest,
                 reference.Id.Value, diagnostics);
@@ -307,7 +308,7 @@ public sealed partial class EmailStoreSession {
         long initialLength = output.Length;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
-            AddOstContentAvailabilityDiagnostic(item, "export-mbox", diagnostics);
+            AddContentAvailabilityDiagnostic(item, "export-mbox", diagnostics);
             // mbox has no preservation manifest; a received time the Received header does not carry
             // travels in its own header instead.
             MboxReceivedTime.WriteToHeaders(item.Document);
@@ -478,8 +479,17 @@ public sealed partial class EmailStoreSession {
     private static string EscapeManifest(string value) =>
         value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
-    private void AddOstContentAvailabilityDiagnostic(EmailStoreItem item, string operation,
+    // The message writer sees only the content that was read, so what the source lacks has to be added for each message.
+    private void AddContentAvailabilityDiagnostic(EmailStoreItem item, string operation,
         List<EmailStoreDiagnostic> diagnostics) {
+        if (Format == EmailStoreFormat.Nsf && item.ContentAvailability.IsPotentiallyPartial) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_ITEM_INCOMPLETE",
+                "Some content of this message could not be read from the database, so the result does not have it.",
+                OfficeDiagnosticSeverity.Warning, item.Id.Value, operation,
+                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
+                "The other diagnostics of this message say what is missing."));
+        }
         if (Format != EmailStoreFormat.Ost) return;
 
         EmailStoreItemContentAvailability availability = item.ContentAvailability;

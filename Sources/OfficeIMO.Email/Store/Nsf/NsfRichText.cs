@@ -80,15 +80,20 @@ internal sealed class NsfRichText {
         if (offset < bytes.Length) IsDamaged = true;
     }
 
-    internal string GetText() {
+    /// <summary>Completes the last picture. Call this after the last item.</summary>
+    internal void Finish() {
         FinishImage();
         if (_graphicPending) UnsupportedImageCount++;
         _graphicPending = false;
+    }
+
+    internal string GetText() {
+        Finish();
         return _text.ToString().TrimEnd('\r', '\n');
     }
 
     internal string GetHtml() {
-        FinishImage();
+        Finish();
         CloseParagraph();
         while (_tables.Count > 0) EndTable();
         return "<html><body><div style=\"white-space:pre-wrap\">" + _html + "</div></body></html>";

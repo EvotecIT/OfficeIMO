@@ -13,7 +13,8 @@ internal sealed class NsfTestDatabase {
 
     internal const int Summary = 0x0004;
     internal const int Encrypted = 0x0010;
-    private const int TypeImplied = 0x0008;
+    internal const int Placeholder = 0x0100;
+    internal const int TypeImplied = 0x0008;
 
     private readonly List<(string Name, int Type)> _fields = new();
     private readonly List<byte[]> _records = new();

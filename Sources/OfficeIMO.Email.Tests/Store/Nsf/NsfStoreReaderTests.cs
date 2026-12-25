@@ -95,13 +95,17 @@ public sealed class NsfStoreReaderTests {
         builder.AddNote(Memo("Deleted"), status: 0x0001);
         builder.AddNote(Memo("In the trash"), status: 0x8001);
         builder.AddNote(new[] { Text("Form", "Appointment"), Text("From", "CN=Jane Doe/O=Example"), TextList("SendTo", "x") });
+        builder.AddNote(new[] {
+            Text("Form", "Appointment"), Header("From", "From", "Ada <ada@example.com>"),
+            MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", "Agenda")
+        });
         builder.AddNote(Memo("Profile").Append(Text("$Name", "$profile")));
 
         using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
         Assert.Equal(new[] { "Kept" }, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
         EmailStoreDiagnostic others = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OTHER_DOCUMENTS");
-        Assert.StartsWith("2 ", others.Message);
+        Assert.StartsWith("3 ", others.Message);
     }
 
     [Theory]
@@ -159,7 +163,7 @@ public sealed class NsfStoreReaderTests {
     }
 
     [Fact]
-    public void FindsAttachmentsStoredInsideAMimePart() {
+    public void SummariesFindTheAttachmentsThatReadingReturns() {
         var builder = new NsfTestDatabase();
         builder.AddNote(new[] {
             Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
@@ -169,12 +173,78 @@ public sealed class NsfStoreReaderTests {
             Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
             MimePart(2, string.Empty, "Content-Type: text/html\r\n\r\n", "<p>Text</p>")
         });
+        // The first text is the body and the second an attachment without a name.
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            MimePart(1, string.Empty, "Content-Type: multipart/mixed; boundary=part\r\n\r\n", string.Empty),
+            MimePart(2, "--part\r\n", "Content-Type: text/plain\r\n\r\n", "Text"),
+            MimePart(2, "\r\n--part\r\n", "Content-Type: text/plain\r\n\r\n", "More text"),
+            MimePart(1, "\r\n--part--\r\n", string.Empty, string.Empty)
+        });
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"),
+            RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes("Text")), Picture(new byte[] { 1, 2, 3, 4 }, 4))
+        });
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes("Text")))
+        });
 
         using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
 
-        foreach (EmailStoreItemReference reference in session.EnumerateItems())
-            Assert.Equal(session.ReadItem(reference).Document.Attachments.Count > 0, session.ReadSummary(reference).HasAttachments);
-        Assert.Single(session.Search(new EmailStoreQuery(hasAttachments: true)).Results);
+        EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
+        Assert.Equal(new bool?[] { true, false, true, true, false },
+            references.Select(reference => session.ReadSummary(reference).HasAttachments));
+        Assert.Equal(new[] { 1, 0, 1, 1, 0 }, references.Select(reference => session.ReadItem(reference).Document.Attachments.Count));
+        Assert.Equal(3, session.Search(new EmailStoreQuery(hasAttachments: true)).Results.Count);
+    }
+
+    [Fact]
+    public void ReadsTheFieldsOfAMessageWhoseBodyHasNoValue() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
+            Header("Subject", "Subject", "Plan"), new Item("Body", 0x0019, Placeholder | TypeImplied, Array.Empty<byte>())
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
+        EmailStoreItem item = session.ReadItem(reference);
+
+        Assert.Equal("Plan", session.ReadSummary(reference).Subject);
+        Assert.Null(session.ReadSummary(reference).HasAttachments);
+        Assert.Equal("Plan", item.Document.Subject);
+        Assert.True(item.ContentAvailability.IsPotentiallyPartial);
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStrictExportLeavesIncompleteMessagesOut(bool asMailDirectory) {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Memo("Complete"));
+        builder.AddNote(Memo("Truncated"), status: 0x0010);
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-nsf-export-" + Guid.NewGuid().ToString("N"));
+        try {
+            foreach (OfficeLossPolicy policy in new[] { OfficeLossPolicy.Fail, OfficeLossPolicy.Report }) {
+                using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+                string destination = Path.Combine(root, policy.ToString());
+                EmailStoreExportReport Export() => asMailDirectory
+                    ? session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+                        Format = EmailStoreNativeDirectoryFormat.Emlx, LossPolicy = policy })
+                    : session.SaveAsMessages(destination, new EmailStoreExportOptions { LossPolicy = policy });
+                EmailStoreExportReport report = policy == OfficeLossPolicy.Fail
+                    ? Assert.IsType<EmailStoreExportReport>(Assert.Throws<OfficeConversionException>(() => Export()).Report)
+                    : Export();
+
+                Assert.Equal(new[] { true, policy == OfficeLossPolicy.Report }, report.Entries.Select(entry => entry.Succeeded));
+                Assert.Contains(report.Entries[1].Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_ITEM_INCOMPLETE");
+                Assert.Equal(policy == OfficeLossPolicy.Report ? 2 : 1,
+                    Directory.GetFiles(destination, "*.em*", SearchOption.AllDirectories).Length);
+            }
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]
@@ -215,12 +285,14 @@ public sealed class NsfStoreReaderTests {
         using (EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf")) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             EmailStoreItem complete = session.ReadItem(reference);
+            string[] names = { "picture1.png", "picture2.png" };
+            Assert.Equal(names, complete.Document.Attachments.Select(attachment => attachment.FileName));
             Assert.All(complete.Document.Attachments, attachment => Assert.Equal(picture, attachment.Content));
             Assert.False(complete.ContentAvailability.IsPotentiallyPartial);
 
             EmailDocument metadata = session.ReadItem(reference,
                 new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.AttachmentContent }).Document;
-            Assert.Equal(new[] { "picture1.png", "picture2.png" }, metadata.Attachments.Select(attachment => attachment.FileName));
+            Assert.Equal(names, metadata.Attachments.Select(attachment => attachment.FileName));
             Assert.All(metadata.Attachments, attachment => {
                 Assert.Equal(picture.Length, attachment.Length);
                 Assert.Null(attachment.Content);
@@ -228,6 +300,7 @@ public sealed class NsfStoreReaderTests {
             });
 
             EmailDocument streamed = session.ReadItem(reference, new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
+            Assert.Equal(names, streamed.Attachments.Select(attachment => attachment.FileName));
             Assert.All(streamed.Attachments, attachment => {
                 Assert.Null(attachment.Content);
                 using Stream content = attachment.OpenContentStream();
