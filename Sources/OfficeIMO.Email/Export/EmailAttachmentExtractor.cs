@@ -33,6 +33,7 @@ internal static class EmailAttachmentExtractor {
         var entries = new List<EmailAttachmentExtractionEntry>();
         var diagnostics = new List<EmailDiagnostic>();
         var ancestors = new HashSet<EmailDocument>();
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long consumed = 0;
         int visitedAttachments = 0;
         bool truncated = false;
@@ -69,28 +70,9 @@ internal static class EmailAttachmentExtractor {
                             itemDiagnostics.Add(new EmailDiagnostic("EMAIL_EXTRACTION_CONTENT_UNAVAILABLE", "Decoded content is unavailable; linked attachment paths are never opened.", location: sourcePath));
                         } else {
                             long maximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxTotalBytes - consumed);
-                            string namePrefix = string.IsNullOrEmpty(effective.FileNamePrefix) ? string.Empty :
-                                EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(effective.FileNamePrefix, 36, 48, "message") + "-" +
-                                EmailStoreExportPathBuilder.GetStableHash(effective.FileNamePrefix!) + "-";
-                            string identity = namePrefix + entries.Count.ToString("D4", CultureInfo.InvariantCulture) + "-" +
-                                EmailStoreExportPathBuilder.GetStableHash(sourcePath) + "-";
-                            // Bound the complete segment, reserving the identity before truncating the untrusted name.
-                            int nameBudget = Math.Min(180, EmailStoreExportPathBuilder.MaximumPortableComponentBytes -
-                                EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes - Encoding.UTF8.GetByteCount(identity));
-                            string originalName = attachment.FileName ?? "attachment";
-                            // Mail filenames are untrusted text, not platform paths (.NET Framework rejects quotes and NUL).
-                            int lastDot = originalName.LastIndexOf('.');
-                            string stem = lastDot > 0 ? originalName.Substring(0, lastDot) : originalName;
-                            string extension = lastDot > 0 ? originalName.Substring(lastDot) : string.Empty;
-                            if (extension.Length > 16 || Encoding.UTF8.GetByteCount(extension) > 24 ||
-                                extension != EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(extension.TrimStart('.'), 16, 24, string.Empty).Insert(0, "."))
-                                extension = string.Empty;
-                            if (attachment.EmbeddedDocument != null) extension = ".eml";
-                            string name = EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(
-                                extension.Length == 0 ? originalName : stem,
-                                Math.Min(160 - extension.Length, nameBudget - Encoding.UTF8.GetByteCount(extension)),
-                                nameBudget - Encoding.UTF8.GetByteCount(extension), "attachment") + extension;
-                            string path = Path.Combine(root, identity + name);
+                            string path = Path.Combine(root, effective.UseOriginalNames
+                                ? CreateOriginalName(root, attachment, effective.FileNamePrefix, usedNames, cancellationToken)
+                                : CreateIndexedName(attachment, effective.FileNamePrefix, entries.Count, sourcePath));
                             OfficePathIdentity.EnsurePathMatchesOpenedDirectory(root, directoryHandle);
                             await OfficeFileCommit.WriteAsync(path, async (output, token) => {
                                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -169,6 +151,64 @@ internal static class EmailAttachmentExtractor {
                 }
             } finally { ancestors.Remove(current); }
         }
+    }
+
+    private static string CreateIndexedName(EmailAttachment attachment, string? prefix, int index, string sourcePath) {
+        string namePrefix = string.IsNullOrEmpty(prefix) ? string.Empty :
+            EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(prefix, 36, 48, "message") + "-" +
+            EmailStoreExportPathBuilder.GetStableHash(prefix!) + "-";
+        string identity = namePrefix + index.ToString("D4", CultureInfo.InvariantCulture) + "-" +
+            EmailStoreExportPathBuilder.GetStableHash(sourcePath) + "-";
+        // Bound the complete segment, reserving the identity before truncating the untrusted name.
+        int nameBudget = Math.Min(180, EmailStoreExportPathBuilder.MaximumPortableComponentBytes -
+            EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes - Encoding.UTF8.GetByteCount(identity));
+        string originalName = attachment.FileName ?? "attachment";
+        SplitName(originalName, out string stem, out string extension);
+        if (attachment.EmbeddedDocument != null) extension = ".eml";
+        string name = EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(
+            extension.Length == 0 ? originalName : stem,
+            Math.Min(160 - extension.Length, nameBudget - Encoding.UTF8.GetByteCount(extension)),
+            nameBudget - Encoding.UTF8.GetByteCount(extension), "attachment") + extension;
+        return identity + name;
+    }
+
+    /// <summary>
+    /// Creates a file name people recognize. The name is untrusted, so path separators, reserved names and characters that
+    /// disguise a name never reach the file system.
+    /// </summary>
+    private static string CreateOriginalName(string root, EmailAttachment attachment, string? prefix, HashSet<string> usedNames,
+        CancellationToken cancellationToken) {
+        string originalName = attachment.FileName ?? attachment.EmbeddedDocument?.Subject ?? "attachment";
+        SplitName(originalName, out string stem, out string extension);
+        bool isMessage = attachment.EmbeddedDocument != null;
+        // A message is written as EML, whatever its name says. A dot in a subject does not start an extension.
+        if (extension.Length == 0 || isMessage && !extension.Equals(".eml", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".msg", StringComparison.OrdinalIgnoreCase)) stem = originalName;
+        if (isMessage) extension = ".eml";
+        if (!string.IsNullOrEmpty(prefix)) prefix = EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(prefix, 36, 48, "message", EmailStoreSegmentCharacters.Folder) + "-";
+        const int numberBytes = 16;
+        int budget = Math.Min(180, EmailStoreExportPathBuilder.MaximumPortableComponentBytes - EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes) -
+            Encoding.UTF8.GetByteCount(prefix ?? string.Empty) - Encoding.UTF8.GetByteCount(extension) - numberBytes;
+        stem = EmailStoreExportPathBuilder.EscapeDeviceName(prefix + EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(
+            stem, budget, budget, "attachment", EmailStoreSegmentCharacters.Folder));
+        string name = stem + extension;
+        for (int number = 2; usedNames.Contains(name) || File.Exists(Path.Combine(root, name)) || Directory.Exists(Path.Combine(root, name)); number++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            name = stem + " (" + number.ToString(CultureInfo.InvariantCulture) + ")" + extension;
+        }
+        usedNames.Add(name);
+        return name;
+    }
+
+    /// <summary>Splits a name at its last dot. The extension is empty when it is not safe to keep as it is.</summary>
+    private static void SplitName(string name, out string stem, out string extension) {
+        // Mail filenames are untrusted text, not platform paths (.NET Framework rejects quotes and NUL).
+        int lastDot = name.LastIndexOf('.');
+        stem = lastDot > 0 ? name.Substring(0, lastDot) : name;
+        extension = lastDot > 0 ? name.Substring(lastDot) : string.Empty;
+        if (extension.Length > 16 || Encoding.UTF8.GetByteCount(extension) > 24 ||
+            extension != EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(extension.TrimStart('.'), 16, 24, string.Empty).Insert(0, "."))
+            extension = string.Empty;
     }
 
     private static void ReserveEmbeddedVisits(EmailDocument document, int depth, int maxDepth, Action visit) {

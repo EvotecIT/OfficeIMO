@@ -21,6 +21,20 @@ public sealed class EmailHtmlCompositionTests {
     }
 
     [Fact]
+    public void ForwardTakesAttachmentsAlongWithTheHtmlQuotation() {
+        var source = EmailDocument.Create();
+        source.Body.Html = "<p>Original <img src='cid:logo'></p>";
+        source.AddAttachment(new EmailAttachment { FileName = "logo.png", ContentType = "image/png", Content = new byte[] { 1 }, IsInline = true, ContentId = "logo" });
+        var options = new EmailHtmlCompositionOptions();
+        options.Composition.IncludeAttachments = true;
+        using EmailDocument sent = EmailDocument.Load(EmailHtmlComposer.Forward(source, new EmailAddress("me@example.test"), "See below", options).Document.ToBytes());
+        Assert.Contains("Original", sent.Body.Html);
+        EmailAttachment logo = Assert.Single(sent.Attachments);
+        Assert.Equal("logo.png", logo.FileName);
+        Assert.False(logo.IsInline);
+    }
+
+    [Fact]
     public void OutlookConditionalCommentsCannotCarryResourcesIntoAnIndependentDraft() {
         var source = EmailDocument.Create();
         source.Body.Html = "<p>Original<!--[if mso]><v:rect><v:fill src='https://example.test/pixel'/></v:rect><![endif]--></p>";

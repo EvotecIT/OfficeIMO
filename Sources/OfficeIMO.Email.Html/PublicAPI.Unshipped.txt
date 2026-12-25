@@ -211,3 +211,5 @@ static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxProjectionChars(this Offic
 static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxSourceChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
 static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxTextChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
 static OfficeIMO.Email.EmailIndexTextOptionsFluent.PreferPlainText(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, bool value = true) -> OfficeIMO.Email.EmailIndexTextOptions!
+OfficeIMO.Email.EmailPlainTextExtensions
+static OfficeIMO.Email.EmailPlainTextExtensions.ToPlainText(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailIndexTextOptions? options = null) -> string!

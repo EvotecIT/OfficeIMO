@@ -3,6 +3,51 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailAttachmentExtractionTests {
+    [Theory]
+    [InlineData("Quarterly report (final).pdf", "Quarterly report (final).pdf")]
+    [InlineData("Zażółć 報告.docx", "Zażółć 報告.docx")]
+    [InlineData("../../etc/pass:wd", "_.._etc_pass_wd")]
+    [InlineData("C:\\Users\\ada\\report.pdf", "C_Users_ada_report.pdf")]
+    [InlineData("aux.txt", "_aux.txt")]
+    [InlineData("invoice\u202Efdp.exe", "invoice_fdp.exe")]
+    [InlineData("report.pdf ", "report.pdf")]
+    [InlineData(null, "attachment")]
+    public void OriginalNamesStayRecognizableAndSafe(string? name, string expected) {
+        InDirectory(root => {
+            var document = EmailDocument.Create();
+            document.AddAttachment(new EmailAttachment { FileName = name, Content = new byte[] { 1 } });
+            var entry = Assert.Single(document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { UseOriginalNames = true }).Entries);
+            Assert.Equal(expected, Path.GetFileName(entry.OutputPath));
+            Assert.Equal(expected, Path.GetFileName(Assert.Single(Directory.GetFiles(root))));
+        });
+    }
+
+    [Fact]
+    public void OriginalNamesThatAreTakenGetANumberAndNothingIsOverwritten() {
+        InDirectory(root => {
+            File.WriteAllText(Path.Combine(root, "report.pdf"), "existing");
+            var nested = EmailDocument.Create().Subject("Release 1.5: notes");
+            nested.AddAttachment(new byte[] { 3 }, "report.pdf");
+            var document = EmailDocument.Create();
+            document.AddAttachment(new byte[] { 1 }, "report.pdf");
+            document.AddAttachment(new byte[] { 2 }, "REPORT.pdf");
+            document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
+            document.AddAttachment(new byte[] { 4 }, new string('n', 400) + ".pdf");
+            document.AddAttachment(new byte[] { 5 }, new string('n', 400) + ".pdf");
+            var options = new EmailAttachmentExtractionOptions { UseOriginalNames = true, RecurseEmbeddedMessages = true };
+            string[] names = document.ExtractAttachments(root, options).Entries.Select(entry => Path.GetFileName(entry.OutputPath)!).ToArray();
+            Assert.Equal(new[] { "report (2).pdf", "REPORT (3).pdf", "Release 1.5_ notes.eml", "report (4).pdf" }, names.Take(4));
+            Assert.EndsWith("n.pdf", names[4]);
+            Assert.Equal(names[4].Replace(".pdf", " (2).pdf"), names[5]);
+            Assert.All(names, name => Assert.True(File.Exists(Path.Combine(root, name))));
+            Assert.Equal("existing", File.ReadAllText(Path.Combine(root, "report.pdf")));
+
+            options.FileNamePrefix = "message 7";
+            options.SelectedAttachmentIndexes = new[] { 0 };
+            Assert.Equal("message 7-report.pdf", Path.GetFileName(Assert.Single(document.ExtractAttachments(root, options).Entries).OutputPath));
+        });
+    }
+
     [Fact]
     public void EmbeddedExportsShareTheOperationWideAttachmentVisitBudget() {
         InDirectory(root => {
