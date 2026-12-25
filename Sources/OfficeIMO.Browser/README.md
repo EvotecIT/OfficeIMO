@@ -131,7 +131,7 @@ Chrome's own reading list and Edge workspaces aren't part of the bookmarks and a
 | Browser | How it was checked |
 | --- | --- |
 | Chrome 159.0.8154.113 on Windows | Bookmarks merged and replaced in new, empty profiles, also with its encrypted bookmark storage turned on. The browser showed them, kept them after a change and a restart, and its own file was read back. |
-| Edge 159.0.4402.78 on Windows | The same, without the encrypted storage options. |
+| Edge 159.0.4402.78 on Windows | Bookmarks merged and replaced in new, empty profiles with an earlier version of the restore, before it checked again that the profile is unchanged. The encrypted storage options weren't tried. |
 | Brave and other Chromium browsers | Not started. They use the same file format. |
 | Firefox | Not started. Tested with files made from its documented backup and HTML formats. |
 | Safari | Not started. Tested with property lists and HTML made from the documented format. |
