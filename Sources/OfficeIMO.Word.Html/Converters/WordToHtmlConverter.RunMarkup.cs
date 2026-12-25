@@ -36,6 +36,8 @@ namespace OfficeIMO.Word.Html {
             }
             // Each quotation keeps its own quotation marks.
             if (string.Equals(first.LocalName, "q", StringComparison.Ordinal)) return false;
+            // Two page breaks leave an empty page between them.
+            if (first.ClassList.Contains(HtmlWordRoundTripMarkers.PageBreakClass)) return false;
             // Tab boxes and fillers are laid out one per tab.
             if ((first.GetAttribute("class") ?? string.Empty).IndexOf("officeimo-tab", StringComparison.Ordinal) >= 0) return false;
             foreach (IAttr attribute in first.Attributes) {

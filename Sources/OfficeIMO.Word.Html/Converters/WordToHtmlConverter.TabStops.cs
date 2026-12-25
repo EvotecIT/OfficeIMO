@@ -30,7 +30,7 @@ namespace OfficeIMO.Word.Html {
             // A line break restarts the tab positions, which the boxes can't follow; tabs keep the default width.
             bool laidOut = tabs.Count == segments.Count - 1 && !paragraph.RightToLeft && element.QuerySelector("br") == null;
             List<WordHtmlTabStop> stops = laidOut ? GetEffectiveTabStops(paragraph) : new List<WordHtmlTabStop>();
-            int rightIndent = paragraph.IndentEnd is OfficeLength after ? checked((int)after.ToTwips()) : 0;
+            int rightIndent = IndentOf(paragraph).End;
             double fontSizePoints = (paragraph.GetRuns().FirstOrDefault() ?? paragraph).EffectiveFormatting.FontSize?.ToPoints() ?? 11D;
 
             var output = new List<INode>();
@@ -281,10 +281,9 @@ namespace OfficeIMO.Word.Html {
                 }
             }
             // Word also stops a tab at the left indent of a paragraph with a hanging indent.
-            if (paragraph.HangingIndent is OfficeLength hanging && hanging > OfficeLength.Zero &&
-                paragraph._document.CompatibilitySettings.UsesIndentAsHangingTabStop) {
-                int left = paragraph.IndentStart is OfficeLength before ? checked((int)before.ToTwips()) : 0;
-                if (!stops.ContainsKey(left)) stops[left] = new WordHtmlTabStop(left, "left", "none");
+            ShownIndent indent = IndentOf(paragraph);
+            if (indent.FirstLine < 0 && paragraph._document.CompatibilitySettings.UsesIndentAsHangingTabStop) {
+                if (!stops.ContainsKey(indent.Start)) stops[indent.Start] = new WordHtmlTabStop(indent.Start, "left", "none");
             }
             return stops.Values.ToList();
         }
