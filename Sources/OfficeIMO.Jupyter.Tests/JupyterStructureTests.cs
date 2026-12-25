@@ -10,7 +10,7 @@ public sealed class JupyterStructureTests {
     [Fact]
     public async Task InvalidUtf8InsideAStringIsRejectedWhileLoading() {
         // The bad byte follows a character that crosses the boundary of the decoded blocks.
-        byte[] bytes = Encoding.UTF8.GetBytes(Malformed.Replace("print(1)", new string('a', 1931) + "\u20ac#", StringComparison.Ordinal));
+        byte[] bytes = Encoding.UTF8.GetBytes(Malformed.Replace("print(1)", new string('a', 1931) + "\u20ac#"));
         using (JupyterDocument.Load(new MemoryStream(bytes))) { }
         bytes[Array.IndexOf(bytes, (byte)'#')] = 0xEC;
 
@@ -22,7 +22,7 @@ public sealed class JupyterStructureTests {
     [Fact]
     public void EscapedHalfOfASurrogatePairReadsAsAReplacementCharacter() {
         using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes(
-            Malformed.Replace("print(1)", @"\ud83d \ud83d\ude00 \\ud83d \ude00", StringComparison.Ordinal)));
+            Malformed.Replace("print(1)", @"\ud83d \ud83d\ude00 \\ud83d \ude00")));
 
         Assert.Equal("\ufffd \ud83d\ude00 \\ud83d \ufffd", notebook.Cells[0].Source);
     }
