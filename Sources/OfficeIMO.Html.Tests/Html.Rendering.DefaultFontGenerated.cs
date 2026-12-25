@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options);
         HtmlRenderText parent = Assert.Single(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>(), text => text.Text == "AAAA");
-        Assert.Contains(rendered.Fonts.Faces, face => face.FamilyName == "Late");
+        Assert.Contains(rendered.Fonts.Faces, face => face.FamilyName.StartsWith("Late", StringComparison.Ordinal));
         Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.FontMetricsEstimated
             && diagnostic.Source == parent.Source);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());

@@ -305,6 +305,13 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         return CopyStackingContextTo(new HtmlRenderText(this, WrappedLines, preparedShaping));
     }
 
+    /// <summary>Requests the same face under another family name, keeping glyphs already prepared for it.</summary>
+    internal HtmlRenderText WithFontFamily(string family) =>
+        CopyStackingContextTo(new HtmlRenderText(this, _values with { Font = Font.WithFamilyName(family) }));
+
+    private HtmlRenderText(HtmlRenderText source, ResolvedValues values)
+        : this(source, source.X, source.Y, source.PaintOrder, source.LayoutY, source.LinkBounds) => _values = values;
+
     internal HtmlRenderText WithWrappedLines(IReadOnlyList<OfficeTextLine>? lines) {
         if (lines == null) return this;
         // OfficeTextLine has no source offsets. Reflow needs explicit complete

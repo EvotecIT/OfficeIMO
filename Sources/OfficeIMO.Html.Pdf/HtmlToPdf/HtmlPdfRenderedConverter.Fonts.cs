@@ -604,7 +604,8 @@ internal static partial class HtmlPdfRenderedConverter {
                 bold.DataSnapshot,
                 italic.DataSnapshot,
                 boldItalic.DataSnapshot);
-        if (!string.Equals(family, regular.FamilyName, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(family, regular.FamilyName, StringComparison.OrdinalIgnoreCase)
+            || OfficeFontFaceCollection.IsGeneratedFamilyName(family))
             embedded = embedded.WithProgramFontNames();
         return pdf.Options.TryRegisterNamedFontFamily(embedded);
     }

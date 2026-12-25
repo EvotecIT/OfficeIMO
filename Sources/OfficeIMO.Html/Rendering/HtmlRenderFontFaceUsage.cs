@@ -14,6 +14,7 @@ internal sealed class HtmlRenderFontFaceUsage {
     private readonly Dictionary<string, List<UnavailableFace>> _unavailable = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<OfficeFontFace, int> _definitionOrder = new();
     private readonly HashSet<(string Families, OfficeFontFaceDescriptor Descriptor, string TextElement)> _observed = new();
+    private readonly HashSet<string> _declared = new(StringComparer.OrdinalIgnoreCase);
     private bool _observing;
     private int _cachedCharacters;
 
@@ -22,8 +23,14 @@ internal sealed class HtmlRenderFontFaceUsage {
         _diagnostics = diagnostics;
     }
 
+    /// <summary>Whether the document's own rules supplied a usable face for the family.</summary>
+    internal bool Declares(string family) => _declared.Contains(family);
+
+    internal bool DeclaresFamilies => _declared.Count > 0;
+
     internal void RegisterAvailable(string family, OfficeFontFaceDescriptor descriptor, OfficeFontUnicodeRangeSet ranges, int order,
         IEnumerable<int> diagnosticIndices) {
+        _declared.Add(family);
         // Earlier rejected candidates do not degrade a face that subsequently loaded successfully.
         foreach (int index in diagnosticIndices) {
             if (CanAttribute(_diagnostics[index])) _diagnostics.Replace(index, WithImpact(_diagnostics[index], used: false));
