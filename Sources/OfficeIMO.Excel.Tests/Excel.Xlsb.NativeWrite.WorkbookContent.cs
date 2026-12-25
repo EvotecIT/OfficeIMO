@@ -52,6 +52,25 @@ public sealed class ExcelXlsbWorkbookContentTests {
     }
 
     [Fact]
+    public void Protection_that_is_switched_off_survives_xlsb() {
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").Cell(1, 1).Value(4);
+        byte[] xlsx = SdkPackageSnapshot.Edit(created.ToBytes(), static package => {
+            Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            worksheet.InsertAfter(new SheetProtection { FormatCells = false }, worksheet.GetFirstChild<SheetData>());
+        });
+
+        using ExcelDocument document = Load(xlsx);
+        using ExcelDocument reloaded = Load(ToXlsb(document));
+
+        SheetProtection protection = Assert.Single(reloaded["Data"].SdkWorksheetPart().Worksheet!.Elements<SheetProtection>());
+        Assert.False(protection.Sheet?.Value ?? false);
+        Assert.False(protection.FormatCells?.Value);
+        reloaded["Data"].Cell(1, 1).Value(5);
+        Assert.NotEmpty(ToXlsb(reloaded));
+    }
+
+    [Fact]
     public void A_computed_reference_inside_another_is_counted_in_its_length() {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Data").Cell(1, 5).Formula("SUM(OFFSET(A1:INDEX(A:A,3),0,0):B3)");

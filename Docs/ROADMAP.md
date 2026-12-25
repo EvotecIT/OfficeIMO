@@ -766,14 +766,11 @@ The [Draw API](officeimo.opendocument-guide.md#create-and-edit-draw-documents) o
 
 A workbook loaded from XLSX or XLS and saved as XLSB must keep everything the shared Excel model carries. The native writer refuses the content below with `OfficeConversionException`, or leaves it out under `LossPolicy = Report`, and conversion reports it as blocked or uses the [cell-raster fallback](Compatibility/generated/excel-xlsb.md). Each item needs writer records, reader projection and a round-trip test.
 
-- [ ] Add related parts when rewriting a loaded XLSB: the first comments, a table, or a drawing on an existing sheet, and any of them on a sheet added to the loaded workbook. Removing every comment, adding or removing a table, and adding, removing or editing a drawing are refused for the same reason.
 - [ ] Write chart sheets (the BIFF12 chart-sheet part with `BrtCsProp`, chart-sheet views and `BrtDrawing`, interleaved with worksheets in the workbook bundle, defined-name and formula sheet indexes), ChartEx charts and SmartArt drawing parts.
-- [ ] Write and project the Office 2010 extensions: conditional-formatting rules (`BrtBeginCFRule14` in `CONDITIONALFORMATTINGS`), data validations stored in `BrtDVal14`, and threaded comments.
-- [ ] Write links to other workbooks (`BrtBeginSupBook` with its cached sheets, names and values) and the formulas and defined names that use them.
-- [ ] Write pivot tables, their caches, slicers and timelines in new XLSB files.
-- [ ] Write sparklines and the other worksheet extensions that have a BIFF12 future record.
+- [ ] Project and write the data validations stored in `BrtDVal14`.
+- [ ] Write slicers and timelines with their caches, and extend native pivot tables to OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot.
 - [ ] Encode `LAMBDA`, `LET`, names local to another worksheet, and rich values such as linked data types and pictures in cells.
-- [ ] Encode rich text runs, added cell styles, changed sheet views, and comment runs that need a new font when rewriting a loaded XLSB package; that path refuses those edits and keeps unchanged native records.
+- [ ] Encode the edits that rewriting a loaded XLSB package still refuses: rich text runs, added cell styles, changed sheet views, page layout, protection and workbook properties, comment runs that need a new font, a new or resized AutoFilter, added, removed or reordered table columns, notes on a sheet whose VML drawing holds other objects, and removed or reordered sheets and names in an external link.
 
 ## Microsoft Project document library
 
