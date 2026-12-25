@@ -128,6 +128,19 @@ public sealed class EmailExplainerTests {
     }
 
     [Fact]
+    public async Task BothSpellingsOfAnInternationalDomainAreOneMailbox() {
+        const string unicode = "help@b\u00FCcher.example", ascii = "help@xn--bcher-kva.example";
+        EmailDocument document = EmailDocument.Create();
+        document.From = new EmailAddress(unicode, ascii);
+        document.Sender = new EmailAddress(ascii);
+        document.AddRecipient(EmailRecipientKind.ReplyTo, new EmailAddress(ascii));
+
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(document);
+
+        Assert.Equal("EMAIL_SENDER_HOST_INTERNATIONAL", Assert.Single(Codes(explanation, EmailExplanationArea.Sender).Distinct()));
+    }
+
+    [Fact]
     public async Task WithoutKeysNothingIsPresentedAsVerified() {
         EmailExplanation explanation = await Explain(
             "Authentication-Results: mx.example.org; dkim=fail header.d=example.com\nFrom: alice@example.com\n");
@@ -189,6 +202,8 @@ public sealed class EmailExplainerTests {
     [InlineData("<a href='mailto:x@evil.example'>help@bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='http://192.0.2.1&#xFF0E;/'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://192.0.2.1&#xFF61;/'>Open</a>", "EMAIL_LINK_IP_HOST")]
+    [InlineData("<a href='https://other.example/'><div>bank.com</div>Login</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://other.example/'><h1>bank.com</h1>Login</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='http://192.0.2.1/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://0xC0000201/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='http://[2001:db8::1]/x'>Open</a>", "EMAIL_LINK_IP_HOST")]

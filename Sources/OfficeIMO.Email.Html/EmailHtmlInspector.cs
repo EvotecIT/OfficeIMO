@@ -122,7 +122,8 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
     // Bounded, because damaged markup can nest links and would otherwise be read once for each level.
     private static string ReadText(IElement link, HashSet<INode> hiddenNodes, ref bool shortened) {
         var text = new StringBuilder();
-        var pending = new Stack<INode>();
+        // An empty entry marks the end of a block, where a mail program starts a new line.
+        var pending = new Stack<INode?>();
         pending.Push(link);
         int visited = 0;
         while (pending.Count > 0) {
@@ -130,7 +131,11 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
                 shortened = true;
                 break;
             }
-            INode node = pending.Pop();
+            INode? node = pending.Pop();
+            if (node == null) {
+                Append(text, " ");
+                continue;
+            }
             if (hiddenNodes.Contains(node)) continue;
             if (node is IText value) {
                 if (!Append(text, value.Data)) shortened = true;
@@ -138,7 +143,11 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             }
             if (node is IElement { LocalName: "script" or "style" or "template" }) continue;
             if (node is IElement { LocalName: "img" } image && !Append(text, " " + image.GetAttribute("alt") + " ")) shortened = true;
-            if (node is IElement { LocalName: "br" or "div" or "p" or "td" or "tr" or "table" or "li" }) Append(text, " ");
+            if (node is IElement { LocalName: "br" or "div" or "p" or "td" or "th" or "tr" or "table" or "li" or "ul" or "ol" or "center" or "blockquote" or "pre"
+                or "section" or "article" or "header" or "footer" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6" }) {
+                Append(text, " ");
+                pending.Push(null);
+            }
             int count = Math.Min(node.ChildNodes.Length, Math.Max(0, MaxLinkTextNodes - pending.Count));
             if (count < node.ChildNodes.Length) shortened = true;
             for (int index = count - 1; index >= 0; index--) pending.Push(node.ChildNodes[index]);

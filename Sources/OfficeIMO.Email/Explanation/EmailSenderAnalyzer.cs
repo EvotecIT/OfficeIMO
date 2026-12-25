@@ -52,7 +52,7 @@ internal static class EmailSenderAnalyzer {
         if (fromAddress != null) {
             string domain = EmailHost.Normalize(fromDomain!);
             foreach (string address in replyTo) {
-                if (address.Equals(fromAddress, StringComparison.OrdinalIgnoreCase)) continue;
+                if (IsSameMailbox(address, fromAddress)) continue;
                 string replyDomain = EmailHost.Normalize(Domain(address)!);
                 bool related = EmailHost.AreRelated(replyDomain, domain);
                 findings.Add("EMAIL_SENDER_REPLY_TO_DIFFERS", Area,
@@ -62,7 +62,7 @@ internal static class EmailSenderAnalyzer {
                         : "Replies go to an address at another domain than the author's.",
                     "headers/reply-to", ("from", fromAddress), ("replyTo", address));
             }
-            if (senderAddress != null && !senderAddress.Equals(fromAddress, StringComparison.OrdinalIgnoreCase)) {
+            if (senderAddress != null && !IsSameMailbox(senderAddress, fromAddress)) {
                 findings.Information("EMAIL_SENDER_SENDER_DIFFERS", Area, EmailFindingBasis.MessageContent,
                     "Another address sent the message on behalf of the author. Mailing lists and delegates do this.",
                     "headers/sender", ("from", fromAddress), ("sender", senderAddress));
@@ -96,7 +96,7 @@ internal static class EmailSenderAnalyzer {
                 findings.Gap(Area, "A display name is too long to be checked completely.");
             }
             string? named = FindAddress(identity.DisplayName);
-            if (named != null && address != null && !named.Equals(address, StringComparison.OrdinalIgnoreCase)) {
+            if (named != null && address != null && !IsSameMailbox(named, address)) {
                 findings.Warning("EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS", Area, EmailFindingBasis.MessageContent,
                     "The display name contains an address that is not the real one. Mail programs that show only the name would show the wrong address.",
                     "headers/" + field, ("displayName", Redact(identity.DisplayName)), ("addressInName", named), ("address", address));
@@ -108,6 +108,12 @@ internal static class EmailSenderAnalyzer {
 
     // Outlook keeps the EX address type next to an address it already resolved, so only the value counts.
     private static string? Smtp(EmailAddress? address) => EmailSmtpAddress.NormalizeValue(address?.Address);
+
+    // An international domain can be written with its own characters or in its ASCII form.
+    private static bool IsSameMailbox(string first, string second) =>
+        first.Equals(second, StringComparison.OrdinalIgnoreCase) ||
+        first.Substring(0, first.LastIndexOf('@') + 1).Equals(second.Substring(0, second.LastIndexOf('@') + 1), StringComparison.OrdinalIgnoreCase) &&
+        EmailHost.Normalize(Domain(first)!) == EmailHost.Normalize(Domain(second)!);
 
     private static string? Redact(string? value) => value == null ? null : EmailLinkTarget.Redact(value);
 
