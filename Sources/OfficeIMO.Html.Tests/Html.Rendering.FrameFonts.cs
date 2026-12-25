@@ -37,6 +37,24 @@ public sealed class HtmlFrameFontTests {
         AssertSameOutput(Html("Shared"), Html("Unique"));
     }
 
+    [Fact]
+    public void LongFamilyNameInFrameStillSelectsItsFont() =>
+        AssertSameOutput(
+            Page("OpenSans-Bold.ttf", new string('L', 240), Frame(Page("SourceSerif4-Regular.otf", new string('L', 240)))),
+            Page("OpenSans-Bold.ttf", "Parent", Frame(Page("SourceSerif4-Regular.otf", "Inner"))));
+
+    /// <summary>An SVG image's embedded font belongs to that image alone, whatever the documents around it declare.</summary>
+    [Theory]
+    [InlineData("Unused")]
+    [InlineData("Shared")]
+    public void SvgImageInFrameKeepsItsOwnFont(string frameFamily) {
+        string Html(string svgFamily) => Page("OpenSans-Bold.ttf", "Shared", Frame(
+            FontFace("OpenSans-Bold.ttf", frameFamily) + "<img src='data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='30'>" + FontFace("SourceSerif4-Regular.otf", svgFamily)
+                + "<text y='22' font-size='20' font-family='" + svgFamily + "'>" + Text + "</text></svg>")) + "'>"));
+        AssertSameOutput(Html("Shared"), Html("Picture"));
+    }
+
     private static string FontFace(string font, string family) =>
         "<style>@font-face{font-family:" + family + ";src:url('data:font/ttf;base64," + Convert.ToBase64String(
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", font))) + "')}</style>";

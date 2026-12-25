@@ -183,7 +183,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 string family = fonts.RenameRequest(text.Font.FamilyName);
                 if (!string.Equals(family, text.Font.FamilyName, StringComparison.Ordinal)) renamed[index] = text.WithFontFamily(family);
             } else if (visual is HtmlRenderDrawing drawing) {
-                renamed[index] = drawing.WithRenamedFonts(fonts.RenameFace, fonts.RenameRequest, _cancellationToken);
+                renamed[index] = fonts.Rename(drawing, _cancellationToken);
             } else if (GetGroupChildren(visual) is { } children) {
                 IReadOnlyList<HtmlRenderVisual> renamedChildren = RenameFrameFonts(children, fonts);
                 if (!ReferenceEquals(renamedChildren, children)) renamed[index] = CloneGroupWithChildren(visual, renamedChildren);

@@ -5,13 +5,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeFontFaceCollection {
-    private const string GeneratedNameMarker = "__officeimo_";
-
-    /// <summary>Whether a family name was made up to tell faces apart, so it must not appear as a font's own name.</summary>
-    internal static bool IsGeneratedFamilyName(string familyName) =>
-        familyName.IndexOf(GeneratedNameMarker, StringComparison.Ordinal) >= 0;
-
-    /// <summary>Replaces family and resource names in place, keeping programs, order and fallback families.</summary>
+    /// <summary>Replaces family and resource names with generated ones in place, keeping programs, order and fallback families.</summary>
     internal void RenameFamilies(Func<string, string> rename) {
         for (int index = 0; index < _faces.Count; index++) {
             OfficeFontFace face = _faces[index];
@@ -20,6 +14,7 @@ public sealed partial class OfficeFontFaceCollection {
                 && string.Equals(resource, face.ResourceFamilyName, StringComparison.Ordinal)) continue;
             OfficeFontFace renamed = face.CreateAlias(family, resource);
             renamed.InstalledSubstituteFamily = face.InstalledSubstituteFamily;
+            renamed.HasGeneratedFamilyName = face.HasGeneratedFamilyName || family != face.FamilyName;
             FacesToChange[index] = renamed;
         }
         for (int index = 0; index < _fallbackFamilies.Count; index++) {
@@ -47,10 +42,24 @@ public sealed partial class OfficeFontFaceCollection {
             identity.Append(DescribeFace(face).ToLowerInvariant()).Append('\n')
                 .Append(Convert.ToBase64String(hash.ComputeHash(face.DataSnapshot))).Append('\n');
         }
-        byte[] digest = hash.ComputeHash(Encoding.UTF8.GetBytes(identity.ToString()));
-        var suffix = new StringBuilder(GeneratedNameMarker);
-        for (int index = 0; index < 8; index++) suffix.Append(digest[index].ToString("x2", CultureInfo.InvariantCulture));
-        return suffix.ToString();
+        return "__officeimo_" + ShortHash(identity.ToString());
+    }
+
+    /// <summary>Appends a content suffix. A name too long for a family request is cut, with a hash of the rest in its place.</summary>
+    internal static string CreateGeneratedName(string name, string suffix) {
+        if (name.Length + suffix.Length <= OfficeFontFamilyParser.DefaultMaximumFamilyNameLength) return name + suffix;
+        string ending = "_" + ShortHash(name.ToLowerInvariant()) + suffix;
+        int length = OfficeFontFamilyParser.DefaultMaximumFamilyNameLength - ending.Length;
+        if (char.IsHighSurrogate(name[length - 1])) length--;
+        return name.Substring(0, length) + ending;
+    }
+
+    private static string ShortHash(string value) {
+        using HashAlgorithm hash = SHA256.Create();
+        byte[] digest = hash.ComputeHash(Encoding.UTF8.GetBytes(value));
+        var text = new StringBuilder(16);
+        for (int index = 0; index < 8; index++) text.Append(digest[index].ToString("x2", CultureInfo.InvariantCulture));
+        return text.ToString();
     }
 
     private static string DescribeFace(OfficeFontFace face) {
