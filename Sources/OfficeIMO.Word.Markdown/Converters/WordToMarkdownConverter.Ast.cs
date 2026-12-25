@@ -79,6 +79,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             AppendFootnotes(document, markdown, options);
+            if (document.Comments.Count > 0) ReportOmission(options, "Word comments were left out of Markdown.", "Comments");
         }
 
         private void AppendHeaderFooterSemanticBlocks(
@@ -421,6 +422,9 @@ namespace OfficeIMO.Word.Markdown {
 
                 if (element is WordTableOfContents tableOfContent) {
                     addRootBlock(BuildTableOfContentsMarkerBlock(tableOfContent));
+                    options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
+                        "The Word table of contents was written as a marker that Markdown fills from the headings; its page numbers and entries that are not headings were left out.",
+                        OfficeConversionLossKind.Approximation, location: "TableOfContents", format: "Word"));
                     continue;
                 }
 
@@ -1328,7 +1332,9 @@ namespace OfficeIMO.Word.Markdown {
 
         private IReadOnlyList<IMarkdownBlock> CreateUnsupportedParagraphContentBlocks(WordParagraph paragraph, WordMarkdownExportOptions options) {
             var blocks = new List<IMarkdownBlock>();
-            if (!TryGetUnsupportedParagraphContentKind(paragraph, out var unsupportedParagraphKind)) {
+            IReadOnlyList<WordGraphicText> graphics = Array.Empty<WordGraphicText>();
+            if (WordGraphicText.IsIn(paragraph)) graphics = WordGraphicText.Read(paragraph);
+            if (!TryGetUnsupportedParagraphContentKind(paragraph, out var unsupportedParagraphKind) && graphics.Count == 0) {
                 return blocks;
             }
 
@@ -1341,6 +1347,9 @@ namespace OfficeIMO.Word.Markdown {
                 blocks.Add(visualBlock);
                 return blocks;
             }
+
+            foreach (WordGraphicText graphic in graphics) AddGraphicWords(blocks, graphic, options);
+            if (graphics.Count > 0) return blocks;
 
             IMarkdownBlock? unsupportedBlock = CreateUnsupportedContentBlock(options, unsupportedParagraphKind);
             if (unsupportedBlock != null) {

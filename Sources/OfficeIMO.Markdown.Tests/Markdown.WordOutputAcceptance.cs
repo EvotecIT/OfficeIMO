@@ -43,6 +43,42 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(options));
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.Funnel)]
+    public void ChartsAndSmartArtKeepTheirWords(OfficeChartType type) {
+        using var word = WordDocument.Create();
+        word.AddChart(type, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
+            new WordChartOptions { Title = "Sales" });
+        WordSmartArt diagram = word.AddSmartArt(WordSmartArtType.BasicProcess);
+        diagram.SetNodeText(0, "Plan");
+        diagram.AddNode("Build");
+
+        using var markdown = word.ToMarkdown(new WordMarkdownExportOptions { UnsupportedContent = OfficeUnsupportedContentMode.Keep }, out var report);
+        string text = markdown.ToMarkdown();
+        string chunks = string.Concat(word.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
+
+        foreach (string shown in new[] { "Sales", "Series: Orders", "Categories: North; South", "- Plan", "- Build" }) {
+            Assert.Contains(shown, text);
+            Assert.Contains(shown, chunks);
+        }
+        Assert.DoesNotContain("Unsupported Word content", text);
+        Assert.Equal(new[] { "SmartArt", "chart" }, report.Diagnostics.Where(d => d.LossKind == OfficeConversionLossKind.Omission)
+            .Select(d => d.Location).OrderBy(location => location, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void OmittedCommentsAndRebuiltTablesOfContentsAreReported() {
+        using var word = WordDocument.Create();
+        word.AddTableOfContents();
+        word.AddParagraph("Body").AddComment("Reviewer", "R", "Check this");
+
+        using var markdown = word.ToMarkdown(new WordMarkdownExportOptions(), out var report);
+
+        Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "Comments");
+        Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation && d.Location == "TableOfContents");
+    }
+
     [Fact]
     public void LossRejectionDoesNotCreateFileImageDestinations() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-markdown-image-acceptance-" + Guid.NewGuid().ToString("N"));

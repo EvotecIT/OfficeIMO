@@ -157,8 +157,8 @@ public static class WordMarkdownExtractionExtensions {
             UpdateHeadingStack(headingStack, level, SafePlainTextFromParagraph(heading, markdownOptions, converter));
         }
 
-        // Text boxes, equations, tables and the other elements with content of their own go through the document converter.
-        if (el is not WordParagraph p || p.IsTextBox || p._document.EquationOccurrences(p.Node()).Count > 0) {
+        // Text boxes, equations, charts, SmartArt, tables and the other elements with content of their own go through the document converter.
+        if (el is not WordParagraph p || p.IsTextBox || p._document.EquationOccurrences(p.Node()).Count > 0 || WordGraphicText.IsIn(p)) {
             return converter.RenderElement(el, convertedParagraphs, markdownOptions, cancellationToken);
         }
 
