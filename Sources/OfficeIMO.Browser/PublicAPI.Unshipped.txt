@@ -98,6 +98,8 @@ OfficeIMO.Browser.BrowserBookmarksCreateOptions.ToolbarTitle.set -> void
 OfficeIMO.Browser.BrowserBookmarksCreateOptionsFluent
 OfficeIMO.Browser.BrowserBookmarksLoadOptions
 OfficeIMO.Browser.BrowserBookmarksLoadOptions.BrowserBookmarksLoadOptions() -> void
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Browser.BrowserBookmarksLoadOptions.Encoding.set -> void
 OfficeIMO.Browser.BrowserBookmarksLoadOptions.Format.get -> OfficeIMO.Browser.BrowserBookmarkFormat?
 OfficeIMO.Browser.BrowserBookmarksLoadOptions.Format.set -> void
 OfficeIMO.Browser.BrowserBookmarksLoadOptions.MaxDepth.get -> int
@@ -258,6 +260,7 @@ static OfficeIMO.Browser.BrowserBookmarks.LoadAsync(System.IO.Stream! stream, Of
 static OfficeIMO.Browser.BrowserBookmarks.LoadAsync(string! path, OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Browser.BrowserBookmarks!>!
 static OfficeIMO.Browser.BrowserBookmarksCreateOptionsFluent.ToolbarTitle(this OfficeIMO.Browser.BrowserBookmarksCreateOptions! browserBookmarksCreateOptions, string! value) -> OfficeIMO.Browser.BrowserBookmarksCreateOptions!
 static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.Configure(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, System.Action<OfficeIMO.Browser.BrowserBookmarksLoadOptions!>! configure) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
+static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.Encoding(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
 static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.Format(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, OfficeIMO.Browser.BrowserBookmarkFormat? value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
 static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.MaxDepth(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, int value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!
 static OfficeIMO.Browser.BrowserBookmarksLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Browser.BrowserBookmarksLoadOptions! browserBookmarksLoadOptions, long value) -> OfficeIMO.Browser.BrowserBookmarksLoadOptions!

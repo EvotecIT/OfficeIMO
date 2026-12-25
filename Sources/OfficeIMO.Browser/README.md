@@ -28,7 +28,7 @@ The report names what the target can't hold, with the number of items and an exa
 
 | Format | Read | Write | Notes |
 | --- | --- | --- | --- |
-| Netscape bookmark HTML | Yes | Yes | What every browser exports and imports. Exports of Chrome, Edge, Firefox and Safari are recognized. Dates are stored in whole seconds. |
+| Netscape bookmark HTML | Yes | Yes | What every browser exports and imports. Exports of Chrome, Edge, Firefox and Safari are recognized. Dates are stored in whole seconds. A file that names another encoding but is valid UTF-8 is read as UTF-8 with a warning; `BrowserBookmarksLoadOptions.Encoding` overrides that. |
 | Chromium `Bookmarks` JSON | Yes | Yes | Ids and fields this library doesn't know stay. The browser's checksum is recalculated. |
 | Firefox backup, `.json` and `.jsonlz4` | Yes | Yes | Holds everything the model has, tags and keywords included. Firefox itself shows neither descriptions nor other names for its top folders. |
 | Safari `Bookmarks.plist`, binary and XML | Yes | No | Write HTML and import it in Safari. |

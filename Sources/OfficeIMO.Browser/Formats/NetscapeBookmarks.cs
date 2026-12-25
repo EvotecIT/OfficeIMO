@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Browser;
 
@@ -21,25 +22,34 @@ internal sealed class NetscapeBookmarkReader {
 
     private NetscapeBookmarkReader(string html, BookmarkBuilder building) => (_html, _building) = (html, building);
 
-    internal static void Read(byte[] bytes, BookmarkBuilder building) => new NetscapeBookmarkReader(Decode(bytes), building).Read();
+    internal static void Read(byte[] bytes, Encoding? encoding, BookmarkBuilder building) =>
+        new NetscapeBookmarkReader(encoding?.GetString(bytes).TrimStart('\uFEFF') ?? Decode(bytes, building), building).Read();
 
-    private static string Decode(byte[] bytes) {
+    private static string Decode(byte[] bytes, BookmarkBuilder building) {
         try {
-            return BookmarkReader.Json(bytes);
+            string text = BookmarkReader.Json(bytes);
+            // Other encodings hardly ever make valid UTF-8 by chance, while tools that convert a file often leave the old name in it.
+            if (!BookmarkReader.StartsWith(bytes, Encoding.UTF8.GetPreamble()) && text.Any(static character => character > 127) && DeclaredCodePage(bytes) is { } other) {
+                building.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic(
+                    $"The file names {other.WebName} as its encoding, but was read as UTF-8, which its content fits. If titles look wrong, set {nameof(BrowserBookmarksLoadOptions)}.{nameof(BrowserBookmarksLoadOptions.Encoding)}.",
+                    OfficeConversionLossKind.None));
+            }
+            return text;
         } catch (DecoderFallbackException) {
             // Old exports use the system's code page, and some name it.
-            string start = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 4096));
-            int charset = start.IndexOf("charset=", StringComparison.OrdinalIgnoreCase);
-            if (charset >= 0) {
-                string name = new(start.Skip(charset + 8).SkipWhile(static character => character is '"' or '\'').TakeWhile(static character =>
-                    char.IsLetterOrDigit(character) || character is '-' or '_').ToArray());
-                try {
-                    if (!name.Equals("utf-8", StringComparison.OrdinalIgnoreCase)) return OfficeCodePages.GetEncoding(name).GetString(bytes);
-                } catch (ArgumentException) {
-                    // An unknown name says nothing, so the usual code page has to do.
-                }
-            }
-            return OfficeCodePages.GetEncoding(1252).GetString(bytes);
+            return (DeclaredCodePage(bytes) ?? OfficeCodePages.GetEncoding(1252)).GetString(bytes);
+        }
+    }
+
+    /// <summary>The encoding the file names, unless that is unknown or can't be right: UTF-8, plain ASCII, or one in which the name itself would be unreadable.</summary>
+    private static Encoding? DeclaredCodePage(byte[] bytes) {
+        Match charset = Regex.Match(Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 4096)), @"<meta\b[^>]*\bcharset\s*=\s*[""']?([\w-]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!charset.Success) return null;
+        try {
+            Encoding encoding = OfficeCodePages.GetEncoding(charset.Groups[1].Value);
+            return encoding.CodePage is 65001 or 20127 or 1200 or 1201 or 12000 or 12001 ? null : encoding;
+        } catch (Exception exception) when (exception is ArgumentException or NotSupportedException) {
+            return null;
         }
     }
 

@@ -12,6 +12,11 @@ public sealed class BrowserBookmarksCreateOptions {
 public sealed class BrowserBookmarksLoadOptions {
     /// <summary>The file's format, or null to detect it from the content.</summary>
     public BrowserBookmarkFormat? Format { get; set; }
+    /// <summary>
+    /// Encoding of a bookmark HTML file. Null, the default, reads UTF-8 where the bytes are valid UTF-8, and otherwise the encoding
+    /// the file names, or Windows-1252. The other formats have an encoding of their own and ignore this.
+    /// </summary>
+    public Encoding? Encoding { get; set; }
     /// <summary>Receives the report once when a load completes, including when there is nothing to report.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
     /// <summary>

@@ -116,10 +116,34 @@ public sealed class NetscapeBookmarkTests {
     [Theory]
     [InlineData("iso-8859-2", 0xBF, "ż")]
     [InlineData("no-such-charset", 0xE9, "é")]
+    [InlineData("us-ascii", 0xE9, "é")]
     public void OldExportsUseTheirCodePage(string charset, int letter, string expected) {
         byte[] html = Encoding.ASCII.GetBytes($"<META CONTENT=\"text/html; charset={charset}\"><DL><DT><A HREF=\"http://example.com/\">?</A></DL>");
         html[Array.IndexOf(html, (byte)'?')] = (byte)letter;
         Assert.Equal(expected, BrowserBookmarks.Load(new MemoryStream(html)).GetBookmarks()[0].Title);
+    }
+
+    [Theory]
+    [InlineData("windows-1252", "Â©", true)]
+    [InlineData("windows-1252", "plain", false)]
+    [InlineData("utf-8", "Â©", false)]
+    [InlineData("us-ascii", "Â©", false)]
+    [InlineData("no-such-charset", "Â©", false)]
+    public void AnEncodingTheContentSpeaksAgainstIsReported(string charset, string title, bool isReported) {
+        string html = $"<META CONTENT=\"text/html; charset={charset}\"><DL><DT><A HREF=\"http://example.com/?charset=windows-1250\">{title}</A></DL>";
+        // Both are valid readings of the same bytes.
+        byte[] bytes = Encoding.GetEncoding(28591).GetBytes(html);
+
+        BrowserBookmarks bookmarks = BrowserBookmarks.Load(new MemoryStream(bytes));
+        Assert.Equal(title == "plain" ? title : "©", bookmarks.GetBookmarks()[0].Title);
+        Assert.Equal(isReported, bookmarks.LoadDiagnostics.Any(diagnostic => diagnostic.Message.Contains("windows-1252")));
+
+        BrowserBookmarks forced = BrowserBookmarks.Load(new MemoryStream(bytes), new BrowserBookmarksLoadOptions { Encoding = Encoding.GetEncoding(28591) });
+        Assert.Equal(title, forced.GetBookmarks()[0].Title);
+        Assert.Empty(forced.LoadDiagnostics);
+
+        var wide = new BrowserBookmarksLoadOptions { Encoding = Encoding.Unicode };
+        Assert.Equal(title, BrowserBookmarks.Load(new MemoryStream(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(html)).ToArray()), wide).GetBookmarks()[0].Title);
     }
 
     [Theory]
