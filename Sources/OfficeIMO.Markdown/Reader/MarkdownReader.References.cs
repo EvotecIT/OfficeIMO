@@ -119,6 +119,20 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
+            if (containsPotentialDefinition && !openParagraph.IsOpen() && TryParseListItemReferenceLinkDefinition(
+                lines,
+                idx,
+                options,
+                state,
+                out var listItemDefinition)) {
+                if (!state.LinkRefs.ContainsKey(listItemDefinition.Label)) {
+                    state.EditLinkRefs()[listItemDefinition.Label] = listItemDefinition;
+                }
+
+                openParagraph.Clear();
+                continue;
+            }
+
             if (containsPotentialDefinition && !inQuotedFence && TryParseQuotedReferenceLinkDefinition(
                 lines,
                 idx,
@@ -837,7 +851,7 @@ internal static partial class MarkdownReader {
         urlSpan = null;
         titleSpan = null;
 
-        if (string.IsNullOrEmpty(rest)) {
+        if (string.IsNullOrEmpty(rest) || !StartsWithReferenceDestination(rest)) {
             return false;
         }
 
@@ -867,7 +881,7 @@ internal static partial class MarkdownReader {
             return true;
         }
 
-        if (StartsWithAngleLinkDestination(rest) || IndexOfWhitespace(rest) >= 0) {
+        if (rest[0] == '<' || IndexOfWhitespace(rest) >= 0) {
             return false;
         }
 
@@ -880,6 +894,20 @@ internal static partial class MarkdownReader {
             state?.SourceLineOffset + lineIndex + 1 ?? lineIndex + 1,
             contentStartColumnZeroBased + rest.Length);
         return true;
+    }
+
+    // "<...>", or a run without white space whose parentheses are balanced or escaped.
+    private static bool StartsWithReferenceDestination(string destination) {
+        if (destination[0] == '<') return destination.IndexOf('>') > 0;
+
+        int depth = 0;
+        for (int i = 0; i < destination.Length && !IsLinkWhitespace(destination[i]); i++) {
+            if (destination[i] == '\\') i++;
+            else if (destination[i] == '(') depth++;
+            else if (destination[i] == ')' && --depth < 0) return false;
+        }
+
+        return depth == 0;
     }
 
     private static bool StartsWithAngleLinkDestination(string value) {

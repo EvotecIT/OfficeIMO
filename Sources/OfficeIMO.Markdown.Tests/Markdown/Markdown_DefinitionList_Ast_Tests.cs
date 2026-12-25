@@ -1262,7 +1262,7 @@ Term
         Assert.Equal(new MarkdownSourceSpan(3, 3, 6, 5), listSyntax.SourceSpan);
         Assert.Equal(new MarkdownSourceSpan(3, 5, 6, 5), listItemSyntax.SourceSpan);
         Assert.Equal(new MarkdownSourceSpan(3, 7, 6, 5), itemParagraphSyntax.SourceSpan);
-        Assert.Equal("Term\n:   First\n    - item\n| A |\n|---|\n| B |", written);
+        Assert.Equal("Term\n:   First\n    - item\n      \\| A \\|\n      \\|---\\|\n      \\| B \\|", written);
         Assert.Equal(NormalizeHtml(markdig), NormalizeHtml(office));
         Assert.Equal(NormalizeHtml(markdig), NormalizeHtml(reparsedOffice));
 

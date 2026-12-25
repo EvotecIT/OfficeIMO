@@ -127,27 +127,14 @@ internal static partial class MarkdownReader {
         inlineHtmlWrapperMatches ??= options.InlineHtml
             ? BuildInlineHtmlWrapperMatchIndex(text)
             : InlineHtmlWrapperMatchIndex.Empty;
-        using EmphasisClosingRunIndex? emphasisClosingRuns = text.IndexOf('*') >= 0 || text.IndexOf('_') >= 0
-            ? EmphasisClosingRunIndex.Build(text, options.CjkFriendlyEmphasis)
-            : null;
-        using EmphasisClosingRunIndex? standardEmphasisClosingRuns = options.CjkFriendlyEmphasis && text.IndexOf('_') >= 0
-            ? EmphasisClosingRunIndex.Build(text, cjkFriendlyEmphasis: false)
-            : emphasisClosingRuns;
-
-        // We parse emphasis/strong/strikethrough using a simple stack of open frames so that nesting like
-        // "*a **b** c*" behaves intuitively. This is not a full spec implementation, but it's materially
-        // more robust than naive IndexOf-based matching.
-        // Every parse owns the root frame. Frame stacks are reused per thread; nested label parses
-        // take their own while their parent's is in use.
-        var stack = RentInlineFrameStack();
+        // Emphasis markers are matched after the whole text is read; see InlineDelimiterRuns.
+        InlineDelimiterRuns? delimiterRuns = null;
         // Created on the first extension probe and shared by the rest of this parse.
         Func<int, int, bool, bool, InlineSequence>? nestedInlineSegmentParser = null;
-        stack.Push(new InlineFrame(FrameKind.Root, '\0', 0, root, -1));
-        InlineSequence Current() => stack.Peek().Seq;
         MarkdownInlineSourceMap? SliceMap(int start, int length) => sourceMap?.Slice(start, length);
         void AddRawNode(IMarkdownInline node, int start, int length) {
             MarkdownInlineSourceSpans.Set(node, sourceMap?.GetSpan(start, length));
-            Current().AddRaw(node);
+            root.AddRaw(node);
         }
         void AddCodeSpanNode(string literal, int start, int closingStart, int fenceLength) {
             var node = new CodeSpanInline(literal);
@@ -210,7 +197,7 @@ internal static partial class MarkdownReader {
                 return;
             }
 
-            Current().AddRaw(node);
+            root.AddRaw(node);
         }
         void AddFootnoteRefNode(string label, int start, int length) {
             var node = new FootnoteRefInline(label);
@@ -641,7 +628,12 @@ internal static partial class MarkdownReader {
                                     defImg.TitleSourceSpan);
                             }
                         } else {
-                            // Preserve literal syntax when the definition is missing.
+                            // Without a definition the syntax is literal, but inlines inside it still count.
+                            if (LabelMayContainInlines(text.Substring(pos + 2, altRefLength), options)) {
+                                AddTextNode("!", pos, 1);
+                                pos++;
+                                continue;
+                            }
                             AddTextSlice(pos, consumedRefImg);
                         }
                         pos += consumedRefImg; continue;
@@ -728,7 +720,7 @@ internal static partial class MarkdownReader {
                             var hrefResolved = ResolveUrl(href3, options);
                             if (hrefResolved is null) {
                                 // Unsafe URLs: keep the label as plain inline content instead of producing an <a href="...">.
-                                AddNodes(Current(), labelSeq);
+                                AddNodes(root, labelSeq);
                             } else {
                                 AddInlineLinkNode(labelSeq, hrefResolved!, title2, pos, consumed2, label2.Length, hrefStart2, hrefLength2, titleStart2, titleLength2);
                             }
@@ -744,15 +736,21 @@ internal static partial class MarkdownReader {
                             continue;
                         }
 
-                        var labelSeq = ParseInlinesInternal(lbl2, options, state, allowLinks: false, allowImages, SliceMap(pos + 1, lbl2.Length), inlineHtmlWrapperMatches.Slice(pos + 1), inlineHtmlWrapperDepth, imageAltDepth, tableCellHtmlMode);
                         if (state.LinkRefs.TryGetValue(key, out var def2)) {
+                            var labelSeq = ParseInlinesInternal(lbl2, options, state, allowLinks: false, allowImages, SliceMap(pos + 1, lbl2.Length), inlineHtmlWrapperMatches.Slice(pos + 1), inlineHtmlWrapperDepth, imageAltDepth, tableCellHtmlMode);
                             var resolved = ResolveUrl(def2.Url, options);
                             if (resolved is null) {
-                                AddNodes(Current(), labelSeq);
+                                AddNodes(root, labelSeq);
                             } else {
                                 AddReferenceLinkNode(labelSeq, resolved!, def2.Title, pos, consumedC, lbl2.Length, def2.UrlSourceSpan, def2.TitleSourceSpan);
                             }
                             pos += consumedC; continue;
+                        }
+
+                        if (LabelMayContainInlines(lbl2, options)) {
+                            AddTextNode("[", pos, 1);
+                            pos++;
+                            continue;
                         }
 
                         AddTextSlice(pos, consumedC);
@@ -768,11 +766,11 @@ internal static partial class MarkdownReader {
 
                         var lbl = text.Substring(pos + 1, lblLength);
 
-                        var labelSeq = ParseInlinesInternal(lbl, options, state, allowLinks: false, allowImages, SliceMap(pos + 1, lbl.Length), inlineHtmlWrapperMatches.Slice(pos + 1), inlineHtmlWrapperDepth, imageAltDepth, tableCellHtmlMode);
                         if (state.LinkRefs.TryGetValue(key, out var def)) {
+                            var labelSeq = ParseInlinesInternal(lbl, options, state, allowLinks: false, allowImages, SliceMap(pos + 1, lbl.Length), inlineHtmlWrapperMatches.Slice(pos + 1), inlineHtmlWrapperDepth, imageAltDepth, tableCellHtmlMode);
                             var resolved = ResolveUrl(def.Url, options);
                             if (resolved is null) {
-                                AddNodes(Current(), labelSeq);
+                                AddNodes(root, labelSeq);
                             } else {
                                 AddReferenceLinkNode(labelSeq, resolved!, def.Title, pos, consumedR, lbl.Length, def.UrlSourceSpan, def.TitleSourceSpan);
                             }
@@ -787,11 +785,11 @@ internal static partial class MarkdownReader {
                             continue;
                         }
 
-                        var labelSeq = ParseInlinesInternal(lbl3, options, state, allowLinks: false, allowImages, SliceMap(pos + 1, lbl3.Length), inlineHtmlWrapperMatches.Slice(pos + 1), inlineHtmlWrapperDepth, imageAltDepth, tableCellHtmlMode);
                         if (state.LinkRefs.TryGetValue(key, out var def3)) {
+                            var labelSeq = ParseInlinesInternal(lbl3, options, state, allowLinks: false, allowImages, SliceMap(pos + 1, lbl3.Length), inlineHtmlWrapperMatches.Slice(pos + 1), inlineHtmlWrapperDepth, imageAltDepth, tableCellHtmlMode);
                             var resolved = ResolveUrl(def3.Url, options);
                             if (resolved is null) {
-                                AddNodes(Current(), labelSeq);
+                                AddNodes(root, labelSeq);
                             } else {
                                 AddReferenceLinkNode(labelSeq, resolved!, def3.Title, pos, consumedS, lbl3.Length, def3.UrlSourceSpan, def3.TitleSourceSpan);
                             }
@@ -804,7 +802,8 @@ internal static partial class MarkdownReader {
                             continue;
                         }
 
-                        if (stack.Count > 1 || ContainsBackslashEscapableCharacter(lbl3)) {
+                        // Without a definition the brackets are text around inline content.
+                        if (LabelMayContainInlines(lbl3, options)) {
                             AddTextNode("[", pos, 1);
                             pos++;
                             continue;
@@ -817,188 +816,19 @@ internal static partial class MarkdownReader {
                 }
             }
 
-            // Emphasis / strong / strike / highlight / inserted / superscript / subscript using delimiter-run rules + an open-frame stack.
-            if (text[pos] == '*' || text[pos] == '_' || text[pos] == '~' || text[pos] == '=' || text[pos] == '+' || text[pos] == '^') {
+            if (text[pos] is '*' or '_' or '~' or '=' or '+' or '^') {
                 char marker = text[pos];
-                int runLen = 1;
-                while (pos + runLen < text.Length && text[pos + runLen] == marker) runLen++;
+                int runLen = GetDelimiterRunLength(text, pos);
+                bool canOpen = false;
+                bool canClose = false;
+                if (IsFormattingDelimiterRun(marker, runLen, options)) {
+                    GetDelimiterFlags(text, pos, marker, runLen, options.CjkFriendlyEmphasis, out canOpen, out canClose);
+                }
 
-                if ((marker == '=' && !options.Highlight)
-                    || (marker == '+' && !options.Inserted)
-                    || (marker == '^' && !options.Superscript)) {
+                if (canOpen || canClose) {
+                    (delimiterRuns ??= InlineDelimiterRuns.Rent()).Add(marker, pos, runLen, canOpen, canClose, root.NodeCount);
+                } else {
                     AddTextNode(RepeatCharacter(marker, runLen), pos, runLen);
-                    pos += runLen;
-                    continue;
-                }
-
-                bool splitDoubleRunIntoDualItalic = ShouldSplitDoubleRunIntoDualItalic(text, pos, marker, runLen, stack, options.CjkFriendlyEmphasis, emphasisClosingRuns);
-
-                if (ShouldTreatDelimiterRunAsLiteral(text, pos, marker, runLen, stack, splitDoubleRunIntoDualItalic, options.CjkFriendlyEmphasis, emphasisClosingRuns, out int literalRunLength)) {
-                    AddTextNode(RepeatCharacter(marker, literalRunLength), pos, literalRunLength);
-                    pos += literalRunLength;
-                    continue;
-                }
-
-                if (ShouldTreatSingleMarkerAsLiteralInsideBold(text, pos, marker, runLen, stack, options.CjkFriendlyEmphasis, emphasisClosingRuns)) {
-                    AddTextNode(CharacterString(marker), pos, 1);
-                    pos++;
-                    continue;
-                }
-
-                // "==" and "++" always require a double delimiter. "~" can mean Markdig subscript or cmark-gfm single-tilde strike.
-                if ((marker == '=' || marker == '+') && runLen < 2) {
-                    AddTextNode(CharacterString(marker), pos, 1);
-                    pos++;
-                    continue;
-                }
-
-                if (marker == '+' && runLen > 2) {
-                    AddTextNode(RepeatCharacter(marker, runLen), pos, runLen);
-                    pos += runLen;
-                    continue;
-                }
-
-                if (marker == '~' && runLen < (options.SingleTildeStrikethrough || options.Subscript ? 1 : 2)) {
-                    AddTextNode(CharacterString(marker), pos, 1);
-                    pos++;
-                    continue;
-                }
-
-                // cmark-gfm strikethrough recognizes one- and two-tilde delimiter runs.
-                // Longer runs such as "~~~three~~~" and "~~~~~one~~~~~" remain literal.
-                if (marker == '~' && runLen > 2) {
-                    AddTextNode(RepeatCharacter(marker, runLen), pos, runLen);
-                    pos += runLen;
-                    continue;
-                }
-
-                GetDelimiterFlags(text, pos, marker, runLen, options.CjkFriendlyEmphasis, out bool canOpen, out bool canClose);
-
-                // An opener with no compatible future closing run can never produce
-                // semantic emphasis. Preserve it as literal text without allocating a
-                // frame that would only be unwound at the end of the inline sequence.
-                if (canOpen
-                    && !canClose
-                    && marker is '*' or '_'
-                    && emphasisClosingRuns?.FindFirstRun(pos + runLen, marker) < 0) {
-                    AddTextNode(RepeatCharacter(marker, runLen), pos, runLen);
-                    pos += runLen;
-                    continue;
-                }
-
-                if (ShouldTreatMixedSingleMarkerAsLiteral(text, pos, marker, runLen, canOpen, canClose, stack, emphasisClosingRuns)) {
-                    AddTextNode(CharacterString(marker), pos, 1);
-                    pos++;
-                    continue;
-                }
-
-                if (ShouldTreatOppositeMarkerBeforeOuterCloseAsLiteral(text, pos, marker, runLen, stack, options.CjkFriendlyEmphasis)) {
-                    AddTextNode(RepeatCharacter(marker, runLen), pos, runLen);
-                    pos += runLen;
-                    continue;
-                }
-
-                int remaining = runLen;
-                if (canClose) {
-                    while (remaining > 0) {
-                        if (TryRebalanceParentBoldWithInnerItalicIntoDualItalic(text, pos, stack, marker, remaining, options.CjkFriendlyEmphasis, emphasisClosingRuns, out int dualItalicRebalanced)) {
-                            remaining -= dualItalicRebalanced;
-                            continue;
-                        }
-
-                        if (!TryRebalanceLeadingBoldInsideItalic(stack, marker, remaining, out int rebalanced)) break;
-                        remaining -= rebalanced;
-                    }
-                }
-
-                bool preferInnerBold = ShouldPreferInnerBold(stack, marker, remaining, canOpen, canClose);
-                bool splitDoubleUnderscoreOpener = ShouldSplitDoubleUnderscoreToLiteralAndItalic(text, pos, remaining, canOpen, canClose, standardEmphasisClosingRuns);
-                bool splitDoubleRunIntoRootDualItalic = ShouldSplitDoubleRunIntoRootDualItalic(text, pos, marker, remaining, canOpen, canClose, stack, emphasisClosingRuns);
-                int literalPrefixForOddCloser = GetLiteralPrefixLengthForOddCloser(text, pos, marker, remaining, canOpen, canClose, emphasisClosingRuns);
-
-                if (canClose && !preferInnerBold) {
-                    while (remaining > 0) {
-                        var closingIndex = pos + (runLen - remaining);
-                        if (!TryCloseFrame(stack, marker, remaining, sourceMap, closingIndex, out int consumedClose)) break;
-                        remaining -= consumedClose;
-                    }
-                }
-
-                if (canOpen) {
-                    if (splitDoubleRunIntoDualItalic || splitDoubleRunIntoRootDualItalic) {
-                        stack.Push(new InlineFrame(FrameKind.Italic, marker, 1, new InlineSequence(4) { AutoSpacing = false }, pos));
-                        stack.Push(new InlineFrame(FrameKind.Italic, marker, 1, new InlineSequence(4) { AutoSpacing = false }, pos + 1));
-                        remaining -= 2;
-                    }
-                    else if (preferInnerBold) {
-                        stack.Push(new InlineFrame(FrameKind.Bold, marker, 2, new InlineSequence(4) { AutoSpacing = false }, pos));
-                        remaining -= 2;
-                    }
-
-                    if (splitDoubleUnderscoreOpener && !splitDoubleRunIntoDualItalic && !splitDoubleRunIntoRootDualItalic) {
-                        AddTextNode("_", pos, 1);
-                        stack.Push(new InlineFrame(FrameKind.Italic, marker, 1, new InlineSequence(4) { AutoSpacing = false }, pos + 1));
-                        remaining -= 2;
-                    }
-                    else if (literalPrefixForOddCloser > 0 && !splitDoubleRunIntoDualItalic && !splitDoubleRunIntoRootDualItalic) {
-                        AddTextNode(RepeatCharacter(marker, literalPrefixForOddCloser), pos, literalPrefixForOddCloser);
-                        remaining -= literalPrefixForOddCloser;
-                    }
-
-                    while (remaining > 0) {
-                        if (marker == '~') {
-                            if (options.Subscript && !options.SingleTildeStrikethrough && remaining == 1) {
-                                stack.Push(new InlineFrame(FrameKind.Subscript, marker, 1, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                                remaining -= 1;
-                                continue;
-                            }
-
-                            int strikeDelimiterLength = remaining >= 2 ? 2 : (options.SingleTildeStrikethrough ? 1 : 2);
-                            if (remaining >= strikeDelimiterLength) {
-                                stack.Push(new InlineFrame(FrameKind.Strike, marker, strikeDelimiterLength, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                                remaining -= strikeDelimiterLength;
-                                continue;
-                            }
-                            break;
-                        }
-
-                        if (marker == '=') {
-                            if (remaining >= 2) {
-                                stack.Push(new InlineFrame(FrameKind.Highlight, marker, 2, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                                remaining -= 2;
-                                continue;
-                            }
-                            break;
-                        }
-
-                        if (marker == '+') {
-                            if (remaining >= 2) {
-                                stack.Push(new InlineFrame(FrameKind.Inserted, marker, 2, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                                remaining -= 2;
-                                continue;
-                            }
-                            break;
-                        }
-
-                        if (marker == '^') {
-                            stack.Push(new InlineFrame(FrameKind.Superscript, marker, 1, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                            remaining -= 1;
-                            continue;
-                        }
-
-                        if (remaining >= 2) {
-                            stack.Push(new InlineFrame(FrameKind.Bold, marker, 2, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                            remaining -= 2;
-                            continue;
-                        }
-
-                        stack.Push(new InlineFrame(FrameKind.Italic, marker, 1, new InlineSequence(4) { AutoSpacing = false }, pos + (runLen - remaining)));
-                        remaining -= 1;
-                    }
-                }
-
-                if (remaining > 0) {
-                    AddTextNode(RepeatCharacter(marker, remaining), pos + (runLen - remaining), remaining);
                 }
 
                 pos += runLen;
@@ -1062,98 +892,27 @@ internal static partial class MarkdownReader {
             AddTextSlice(start, pos - start);
         }
 
-        // Unwind any unclosed emphasis frames: treat their markers as literal text.
-        while (stack.Count > 1) {
-            var f = stack.Pop();
-            var parent = stack.Peek().Seq;
-            var markerNode = new MarkdownTextRun(RepeatCharacter(f.Marker, f.OpenLen));
-            MarkdownInlineSourceSpans.Set(markerNode, sourceMap?.GetSpan(f.OpenIndex, f.OpenLen));
-            parent.AddRaw(markerNode);
-            AddNodes(parent, f.Seq);
+        if (delimiterRuns != null) {
+            root = delimiterRuns.Build(root, options, sourceMap);
+            delimiterRuns.Return();
         }
 
         // Link labels and inline HTML wrappers are parsed here too, so their depth is checked
         // before a parent derives text from them.
         EnsureInlineNestingDepthAvailable(root, options);
-        ReturnInlineFrameStack(stack);
         return root;
     }
 
-    // The open emphasis frames of one inline parse.
-    private sealed class InlineFrameStack {
-        private InlineFrame[] _items = new InlineFrame[4];
-        private int _count;
-
-        public int Count => _count;
-
-        internal int Capacity => _items.Length;
-
-        public void Push(InlineFrame frame) {
-            if (_count == _items.Length) {
-                Array.Resize(ref _items, _items.Length * 2);
-            }
-
-            _items[_count++] = frame;
-        }
-
-        public InlineFrame Peek() {
-            if (_count == 0) {
-                throw new InvalidOperationException("Stack empty.");
-            }
-
-            return _items[_count - 1];
-        }
-
-        public InlineFrame Pop() {
-            if (_count == 0) {
-                throw new InvalidOperationException("Stack empty.");
-            }
-
-            InlineFrame frame = _items[--_count];
-            _items[_count] = default;
-            return frame;
-        }
-
-        public void Clear() {
-            Array.Clear(_items, 0, _count);
-            _count = 0;
-        }
-    }
-
-    private const int InlineFrameStackPoolSize = 4;
-    private const int MaximumRetainedInlineFrames = 64;
-    [ThreadStatic] private static InlineFrameStack?[]? t_inlineFrameStacks;
-
-    private static InlineFrameStack RentInlineFrameStack() {
-        var pool = t_inlineFrameStacks;
-        if (pool != null) {
-            for (int i = 0; i < pool.Length; i++) {
-                var pooled = pool[i];
-                if (pooled != null) {
-                    pool[i] = null;
-                    return pooled;
-                }
-            }
-        }
-
-        return new InlineFrameStack();
-    }
-
-    private static void ReturnInlineFrameStack(InlineFrameStack stack) {
-        // A stack that grew for deeply nested input is left to the collector.
-        if (stack.Capacity > MaximumRetainedInlineFrames) {
-            return;
-        }
-
-        stack.Clear();
-        var pool = t_inlineFrameStacks ??= new InlineFrameStack?[InlineFrameStackPoolSize];
-        for (int i = 0; i < pool.Length; i++) {
-            if (pool[i] == null) {
-                pool[i] = stack;
-                return;
-            }
-        }
-    }
+    // Whether a marker run can format text under these options. Other runs are plain text.
+    private static bool IsFormattingDelimiterRun(char marker, int length, MarkdownLoadOptions options) =>
+        marker switch {
+            // cmark-gfm strikethrough recognizes one- and two-tilde runs; longer runs remain literal.
+            '~' => (length == 2 && options.Strikethrough) || (length == 1 && (options.SingleTildeStrikethrough || options.Subscript)),
+            '=' => options.Highlight && length >= 2,
+            '+' => options.Inserted && length == 2,
+            '^' => options.Superscript,
+            _ => true
+        };
 
     private static void ApplyGenericAttributesToInlineElements(InlineSequence? sequence, MarkdownLoadOptions options) {
         if (sequence == null || options?.GenericAttributes != true || sequence.NodeCount == 0) {

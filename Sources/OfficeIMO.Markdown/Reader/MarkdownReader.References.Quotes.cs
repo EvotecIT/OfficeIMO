@@ -84,6 +84,48 @@ internal static partial class MarkdownReader {
             return false;
         }
 
+        return TryParseContainedReferenceLinkDefinition(strippedLines, contentStartColumns, index, options, state, out definition, out consumedLines);
+    }
+
+    // A definition that starts on the line of a list marker and ends there.
+    private static bool TryParseListItemReferenceLinkDefinition(
+        MarkdownSourceLines lines,
+        int index,
+        MarkdownLoadOptions options,
+        MarkdownReaderState state,
+        out MarkdownReferenceLinkDefinition definition) {
+        definition = null!;
+        if (!lines.MayStartListItem(index)) {
+            return false;
+        }
+
+        ReadOnlySpan<char> content = lines[index].AsSpan();
+        int contentStartColumn = 1;
+        while (TryGetRawListItemContentStartIndex(content, out int contentStart, options)) {
+            contentStartColumn += GetColumnsBefore(content, contentStart);
+            content = content.Slice(contentStart);
+        }
+
+        if (contentStartColumn == 1 || content.IsEmpty || content[0] != '[') {
+            return false;
+        }
+
+        var strippedLines = new string[index + 1];
+        var contentStartColumns = new int[index + 1];
+        strippedLines[index] = content.ToString();
+        contentStartColumns[index] = contentStartColumn;
+        return TryParseContainedReferenceLinkDefinition(strippedLines, contentStartColumns, index, options, state, out definition, out _);
+    }
+
+    private static bool TryParseContainedReferenceLinkDefinition(
+        string[] strippedLines,
+        int[] contentStartColumns,
+        int index,
+        MarkdownLoadOptions options,
+        MarkdownReaderState state,
+        out MarkdownReferenceLinkDefinition definition,
+        out int consumedLines) {
+        definition = null!;
         if (!TryParseReferenceLinkDefinition(
             strippedLines,
             index,

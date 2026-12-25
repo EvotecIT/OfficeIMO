@@ -17,9 +17,17 @@ internal static partial class MarkdownReader {
 
         // Spaces are written back unchanged, so a line without a tab there is its own expansion.
         if (!expandsTab && markerEnd <= line.Length) {
+            if (end < line.Length && line[end] == '>' && column < structuralEndColumn && line.IndexOf('\t', end) >= 0) {
+                return ExpandWhitespaceAfterContainerMarker(line, end + 1);
+            }
+
             return line;
         }
 
-        return line.Substring(0, markerEnd) + new string(' ', column - markerEnd) + line.Substring(end);
+        var expanded = line.Substring(0, markerEnd) + new string(' ', column - markerEnd) + line.Substring(end);
+        // Tabs after a nested quote marker count from the start of this line too.
+        return column < structuralEndColumn && column < expanded.Length && expanded[column] == '>'
+            ? ExpandWhitespaceAfterContainerMarker(expanded, column + 1)
+            : expanded;
     }
 }

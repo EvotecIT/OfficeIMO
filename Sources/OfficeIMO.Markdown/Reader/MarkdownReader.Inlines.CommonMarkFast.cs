@@ -630,6 +630,9 @@ internal static partial class MarkdownReader {
             int labelEnd = text.IndexOfAny(BracketLabelCharacters, position + 1);
             if (labelEnd > 0 && text[labelEnd] == ']' && labelEnd - position - 1 <= MaxReferenceLabelLength
                 && (labelEnd + 1 >= text.Length || text[labelEnd + 1] is not ('(' or '['))) {
+                if (LabelMayContainInlines(text.Substring(position + 1, labelEnd - position - 1), options)) {
+                    return 0;
+                }
                 return labelEnd + 1 - position;
             }
         }
@@ -655,7 +658,7 @@ internal static partial class MarkdownReader {
         if (HasLinkReference(state, label, 0, label.Length)
             || ContainsResolvedLinkInLabel(text, position + 1, position + 1 + label.Length, options, state, wrappers)
             || (options.Abbreviations && ContainsAbbreviationCandidate(label, state))
-            || ContainsBackslashEscapableCharacter(label)) {
+            || LabelMayContainInlines(label, options)) {
             return 0;
         }
 

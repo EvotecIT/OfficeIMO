@@ -120,6 +120,7 @@ public sealed class MarkdownLoadOptions {
             Math = Math,
             SingleTildeStrikethrough = SingleTildeStrikethrough,
             GitHubHtmlTagFilter = GitHubHtmlTagFilter,
+            Strikethrough = Strikethrough,
             Highlight = Highlight,
             Inserted = Inserted,
             Superscript = Superscript,
@@ -204,6 +205,7 @@ public sealed class MarkdownLoadOptions {
             StrictListIndentation = true,
             AllowLooseHtmlBlockStartTags = true,
             PreserveHtmlBlockBlankLineContent = false,
+            Strikethrough = false,
             Highlight = false,
             Inserted = false,
             Superscript = false,
@@ -377,6 +379,12 @@ public sealed class MarkdownLoadOptions {
     /// Default: <c>false</c>; opt in for documents authored with TeX math.
     /// </summary>
     public bool Math { get; set; } = false;
+    /// <summary>
+    /// When <c>true</c>, double-tilde strikethrough (<c>~~text~~</c>) is enabled. Default: <c>true</c>;
+    /// disabled by <see cref="CreateCommonMarkProfile"/>, where the delimiter is literal text.
+    /// </summary>
+    public bool Strikethrough { get; set; } = true;
+
     /// <summary>
     /// When <c>true</c>, GitHub Flavored Markdown-style single-tilde strikethrough (<c>~text~</c>) is enabled.
     /// Default: <c>false</c>.

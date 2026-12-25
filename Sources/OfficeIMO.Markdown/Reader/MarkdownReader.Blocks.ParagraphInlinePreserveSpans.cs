@@ -127,6 +127,12 @@ internal static partial class MarkdownReader {
     private static List<ParagraphInlinePreserveRange> FindMatchedCodeSpanRanges(string text) {
         var ranges = new List<ParagraphInlinePreserveRange>();
         for (var position = 0; position < text.Length;) {
+            if (text[position] == '\\' && position + 1 < text.Length) {
+                // An escaped backtick does not open a code span.
+                position += 2;
+                continue;
+            }
+
             if (text[position] != '`') {
                 position++;
                 continue;

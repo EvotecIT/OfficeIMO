@@ -10,6 +10,17 @@ internal static partial class MarkdownReader {
                && !IsWhiteSpaceFrom(line, contentStartIndex);
     }
 
+    // A lone dash below item text is the underline of a heading, not an empty nested item.
+    private static bool IsSingleDashUnderline(MarkdownSourceLines lines, int lineIndex, int continuationIndent, MarkdownLoadOptions options) {
+        if (!options.StrictListIndentation || !options.Headings || lineIndex >= lines.Length) return false;
+
+        int indent = lines.GetIndentColumns(lineIndex);
+        if (indent < continuationIndent || indent > continuationIndent + 3) return false;
+
+        ReadOnlySpan<char> text = lines.GetSpan(lineIndex).Trim();
+        return text.Length == 1 && text[0] == '-';
+    }
+
     private static bool IsParagraphInterruptingUnorderedListLine(ReadOnlySpan<char> line) {
         return TryGetUnorderedListMarkerInfo(line, out _, out int contentStartIndex)
                && !IsWhiteSpaceFrom(line, contentStartIndex);
@@ -89,11 +100,15 @@ internal static partial class MarkdownReader {
             var listLine = mayStartListItem ? lines.GetSpan(k) : default;
             bool breakOnOrderedListLine = breakOnAnyOrderedListLine ||
                 (initialLineIndex >= 0 && lineIndentColumns < lines.GetIndentColumns(initialLineIndex)) ||
+                (options.StrictListIndentation && lineIndentColumns < continuationIndent) ||
                 (mayStartListItem && IsMarkdigDefinitionLazyOrderedListBoundary(state, k, listLine, options));
 
             // Stop before the next list item (including nested items).
             if (!underIndentedMarkerContinuation && mayStartListItem &&
-                (IsUnorderedListLine(listLine) ||
+                !(IsSingleDashUnderline(lines, k, continuationIndent, options) && EndsWithOpenParagraph(collected[collected.Count - 1], options)) &&
+                ((options.StrictListIndentation && lineIndentColumns >= continuationIndent && !string.IsNullOrWhiteSpace(collected[collected.Count - 1])
+                    ? IsParagraphInterruptingUnorderedListLine(listLine)
+                    : IsUnorderedListLine(listLine)) ||
                 (breakOnOrderedListLine ? IsOrderedListLine(listLine, options) : IsParagraphInterruptingOrderedListLine(listLine, options)))) {
                 break;
             }
@@ -123,13 +138,16 @@ internal static partial class MarkdownReader {
                 if (options.HtmlBlocks && sliceTrim.StartsWith("<", StringComparison.Ordinal)) {
                     // Avoid breaking on angle-bracket autolinks like "<https://...>".
                     if (!TryParseAngleAutolink(sliceTrim, 0, out _, out _, out _) &&
-                        (string.IsNullOrWhiteSpace(collected[collected.Count - 1]) ||
-                         HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(slice, options))) break;
+                        (string.IsNullOrWhiteSpace(collected[collected.Count - 1])
+                            ? HtmlBlockParser.IsHtmlBlockStart(slice, options)
+                            : HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(slice, options))) break;
                 }
 
                 // Indented code block inside list item: continuationIndent + 4 spaces.
                 if (options.IndentedCodeBlocks) {
-                    if (lineIndentColumns >= continuationIndent + 4 && !LastCollectedLinePreservesIndentedContinuation(collected, options)) break;
+                    if (lineIndentColumns >= continuationIndent + 4 &&
+                        !(options.StrictListIndentation && EndsWithOpenParagraph(collected[collected.Count - 1], options)) &&
+                        !LastCollectedLinePreservesIndentedContinuation(collected, options)) break;
                 }
 
                 // Table inside list item: a pipe row followed by an alignment/row.
@@ -175,11 +193,15 @@ internal static partial class MarkdownReader {
             if (indentColumns < continuationIndent) {
                 if (collected.Count > 0 &&
                     !string.IsNullOrWhiteSpace(collected[collected.Count - 1]) &&
-                    LooksLikeParagraphLine(collected, collected.Count - 1, options) &&
+                    (options.StrictListIndentation || LooksLikeParagraphLine(collected, collected.Count - 1, options)) &&
+                    EndsWithOpenParagraph(collected[collected.Count - 1], options) &&
+                    (collected.Count > 1 || !(CountLeadingIndentColumns(collected[0]) >= 4 || HtmlBlockParser.IsHtmlBlockStart(collected[0], options))) &&
                     TryNormalizeListLazyContinuationLine(lines, k, options, breakOnOrderedListLine, out var normalizedLazyLine)) {
                     collected.Add(normalizedLazyLine);
                     if (state != null) {
                         state.LazyListContinuationSeen = true;
+                        // A lazy line continues the paragraph; it cannot be the underline of a heading.
+                        state.SuppressedSetextHeadingUnderlineLines.Add(k);
                     }
                     sourceLines?.Add(new MarkdownSourceLineSlice(
                         normalizedLazyLine,
@@ -225,7 +247,7 @@ internal static partial class MarkdownReader {
         bool underIndentedMarkerContinuation = options.StrictListIndentation
             && relativeLineIndentColumns > 3
             && lineIndentColumns < continuationIndent;
-        if (underIndentedMarkerContinuation) {
+        if (underIndentedMarkerContinuation || IsSingleDashUnderline(lines, nextIndex, continuationIndent, options)) {
             return false;
         }
 
@@ -243,6 +265,7 @@ internal static partial class MarkdownReader {
         }
 
         bool breakOnOrderedListLine = breakOnAnyOrderedListLine
+            || (options.StrictListIndentation && lineIndentColumns < continuationIndent)
             || IsMarkdigDefinitionLazyOrderedListBoundary(state, nextIndex, line, options);
         return breakOnOrderedListLine
             ? IsOrderedListLine(line, options)
@@ -303,7 +326,8 @@ internal static partial class MarkdownReader {
         if (IsAtxHeading(trimmed, out _, out _)) return false;
         if (LooksLikeHr(trimmed)) return false;
         if (IsCodeFenceOpen(trimmed, out _, out _, out _)) return false;
-        if (LooksLikeTableRow(trimmed)) return false;
+        // A table still starts here, but a pipe on its own is paragraph text.
+        if (options.StrictListIndentation ? StartsTable(lines is MarkdownSourceLines sourceLines ? sourceLines : lines!.ToArray(), index, options) : LooksLikeTableRow(trimmed)) return false;
         if (ShouldTreatAsDefinitionLine(lines, index, options)) return false;
         if (options.Callouts && IsCalloutHeader("> " + trimmed, options, out _, out _)) return false;
         int sourceIndentColumns = CountLeadingIndentColumns(source);
@@ -319,7 +343,7 @@ internal static partial class MarkdownReader {
             return true;
         }
 
-        if (options.HtmlBlocks && trimmed.StartsWith("<", StringComparison.Ordinal) && !TryParseAngleAutolink(trimmed, 0, out _, out _, out _)) {
+        if (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(source, options)) {
             return false;
         }
 
@@ -526,14 +550,14 @@ internal static partial class MarkdownReader {
             var previousQuoteContent = lastQuoteContent;
             if (previousQuoteContent == null || previousQuoteContent.Length == 0) break;
             var quoteContext = new[] { previousQuoteContent, part };
-            if (!LooksLikeParagraphLine(quoteContext, 0, options) ||
+            if (!LooksLikeQuoteLazyContinuationPredecessor(quoteContext, 0, options) ||
                 !TryNormalizeQuoteLazyContinuationLine(quoteContext, 1, options, out var normalizedLazyLine)) break;
 
             collected.Add(normalizedLazyLine);
             collectedSourceLines.Add(new MarkdownSourceLineSlice(
                 normalizedLazyLine,
                 state.SourceLineOffset + j + 1,
-                CountLeadingIndentColumns(raw) + 1));
+                GetLazyLineStartColumn(raw, options)));
             lastQuoteContent = normalizedLazyLine;
             j++;
         }
