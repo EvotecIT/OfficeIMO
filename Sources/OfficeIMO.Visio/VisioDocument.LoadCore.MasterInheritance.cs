@@ -8,8 +8,12 @@ public partial class VisioDocument {
         var cells = new HashSet<string>(element.Elements(ns + "Cell").Attributes("N").Select(attribute => attribute.Value), StringComparer.Ordinal);
         if (element.Element(ns + "XForm") is XElement xform)
             foreach (XElement cell in xform.Elements()) cells.Add(cell.Name.LocalName);
-        double scaleX = shape.Parent?.MasterShape?.WidthInches > 0 ? shape.Parent.WidthInches / shape.Parent.MasterShape.WidthInches : 1;
-        double scaleY = shape.Parent?.MasterShape?.HeightInches > 0 ? shape.Parent.HeightInches / shape.Parent.MasterShape.HeightInches : 1;
+        // Visio stores every child position and size that a resized group changed, so what is missing beside those is unchanged.
+        // A group whose children store none was resized without them, and they follow its size.
+        bool follows = element.Parent?.Elements(ns + "Shape").Elements(ns + "Cell")
+            .Any(cell => (string?)cell.Attribute("N") is "PinX" or "PinY" or "Width" or "Height") != true;
+        double scaleX = follows && shape.Parent?.MasterShape?.WidthInches > 0 ? shape.Parent.WidthInches / shape.Parent.MasterShape.WidthInches : 1;
+        double scaleY = follows && shape.Parent?.MasterShape?.HeightInches > 0 ? shape.Parent.HeightInches / shape.Parent.MasterShape.HeightInches : 1;
         if (!shape.HasExplicitWidth) shape.WidthInches = source.WidthInches * scaleX;
         if (!shape.HasExplicitHeight) shape.HeightInches = source.HeightInches * scaleY;
         if (!shape.HasExplicitLocPinX) shape.LocPinXInches = source.LocPinXInches * scaleX;
@@ -31,6 +35,7 @@ public partial class VisioDocument {
             if (!cells.Contains("FillPattern")) shape.FillPattern = source.FillPattern;
         }
         VisioNativePaintStyleResolver.ApplyLocalTransparency(shape, element);
+        shape.ThemeCells = VisioThemeResolver.Inherit(source.ThemeCells, shape.ThemeCells);
         InheritRowCells(shape, source);
         shape.Type ??= source.Type;
         if (element.Element(ns + "Text") == null) {

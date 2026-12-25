@@ -72,7 +72,13 @@ using OfficeIMO.Visio.Pdf;
 OfficeConversionReport pdfReport = document.SaveAsPdf("floorplan.pdf");
 ```
 
-Cached paint styles and transparency feed the shared model. Geometryless native
+Cached paint styles and transparency feed the shared model. Fill, line, arrow
+and text values that a shape leaves to its theme come from the theme and quick
+style of the page: scheme colors, variant colors, and the fill, line and font
+style lists. Values inherited that way stay themed when the file is saved; a
+shape's own cell that names the theme is saved with the color it stands for. A theme's gradient fill
+uses its first color, and theme effects such as shadows are not drawn. All
+outlines of a shape share one fill, so overlapping outlines leave a hole. Geometryless native
 master children remain text-only in previews. Non-solid fill patterns use a
 foreground-color approximation in managed SVG and PDF; the modern package retains
 the cached pattern cells. Cached `FillGradient` stops, resolved through the master, paint linear and radial gradients in SVG, PNG and PDF alike. Text backgrounds inherited from text style sheets (`TextBkgnd`, `TextBkgndTrans`) are painted; when no cell or style sheet sets one, text stays transparent as in Visio, in SVG, PNG and PDF alike. Connector labels added through the API save the opaque white background of Visio's Connector style unless their text style sets one.
@@ -363,7 +369,7 @@ SVG and raster export resolve explicit native `TextStyle` chains for character a
 
 Loaded shape and connector references retain explicit values and omitted attributes through saving and same-document duplication. Native stylesheet headers and document defaults are retained. `DefaultTextStyle` describes the next shape created by a drawing tool; it does not bind an existing unbound shape. The independent Shorewall drawing qualifies its explicit style 6→7→0 chain: Arial 8 pt with local hanging-indent and bullet rows. Legacy XML outputs pass the Microsoft schema check and retain this label in libvisio callbacks. Open XML output uses a package-relative root document relationship, while loading also accepts existing package-rooted targets. Open XML output uses the native font-name contract described below; libvisio retains the same Arial 8 pt label and three list elements. Generated cases cover sparse rows, master precedence, edits and reopening. Master first-row fallback in independently produced Open XML files and native Microsoft Visio appearance remain unqualified. Serialized legacy style 0 is used as a cached approximation; native Visio’s built-in style 0 can differ.
 
-Inheritance stops after 64 links. Cyclic, dangling or ambiguous references, uncached formulas and themed values emit `VISIO_TEXT_STYLE_INHERITANCE` approximation diagnostics through `ToImage`; strict image policy can reject them. An `EnableTextProps=0` style excludes its own text properties. Traversal through that disabled style’s parent is unqualified, so the renderer stops and reports the fallback. Native row and section deletion block inherited text properties. Collection-level deletion cannot be represented by legacy XML’s separate row elements and produces a `VDX_SECTION_DELETION` loss report on export. Dynamic themes, arbitrary formula evaluation, inherited text-block geometry, tabs and exact typography remain outside this cached profile.
+Inheritance stops after 64 links. Cyclic, dangling or ambiguous references, uncached formulas and themed values without a matching theme in the document emit `VISIO_TEXT_STYLE_INHERITANCE` approximation diagnostics through `ToImage`; strict image policy can reject them. An `EnableTextProps=0` style excludes its own text properties. Traversal through that disabled style’s parent is unqualified, so the renderer stops and reports the fallback. Native row and section deletion block inherited text properties. Collection-level deletion cannot be represented by legacy XML’s separate row elements and produces a `VDX_SECTION_DELETION` loss report on export. Arbitrary formula evaluation, inherited text-block geometry, tabs and exact typography remain outside this cached profile.
 
 ### Native font names
 
@@ -452,7 +458,7 @@ Cached outline and shape text-frame reflections follow the placement contract ab
 fitting reduces text to fit its cached frame; like Visio, text taller than its
 frame overflows it from the aligned edge. An omission is reported when the
 selected fonts still cannot retain all content. Native
-font placement and fitting, themes, data graphics and arbitrary ShapeSheet
+font placement and fitting, theme effects, data graphics and arbitrary ShapeSheet
 recalculation are not qualified. `ThrowIfLoss` rejects reported loss before
 returning scenes. The [PDF diagram-page mode](../Sources/OfficeIMO.Visio.Pdf/README.md#diagram-pages)
 uses this same owner and preserves its report in the PDF result.
