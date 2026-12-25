@@ -7,6 +7,7 @@ public static partial class HtmlComputedStyleEngine {
         "margin", "padding", "border", "border-width", "border-style", "border-color",
         "border-top", "border-right", "border-bottom", "border-left", "text-decoration"
     };
+    private static readonly string[] InsetLonghands = PhysicalBoxSides;
     private static readonly string[] MarginLonghands = { "margin-top", "margin-right", "margin-bottom", "margin-left" };
     private static readonly string[] PaddingLonghands = { "padding-top", "padding-right", "padding-bottom", "padding-left" };
     private static readonly string[] BorderWidthLonghands = { "border-top-width", "border-right-width", "border-bottom-width", "border-left-width" };
@@ -21,7 +22,13 @@ public static partial class HtmlComputedStyleEngine {
         if (normalizedName == "background") return TryExpandBackgroundShorthand(value, out longhands);
         if (normalizedName == "font") return TryExpandFontShorthand(value, out longhands);
         if (normalizedName == "text-decoration") return TryExpandTextDecorationShorthand(value, out longhands);
-        if (normalizedName == "gap") return TryExpandGapShorthand(value, out longhands);
+        if (normalizedName is "gap" or "grid-gap") return TryExpandGapShorthand(value, out longhands);
+        if (normalizedName is "grid-row-gap" or "grid-column-gap") {
+            // Older names of the same properties.
+            longhands = new[] { new KeyValuePair<string, string>(normalizedName.Substring("grid-".Length), value) };
+            return true;
+        }
+        if (normalizedName is "grid-template" or "grid") return TryExpandGridTemplateShorthand(normalizedName, value, out longhands);
         if (normalizedName is "place-items" or "place-self" or "place-content") return TryExpandAlignmentShorthand(normalizedName, value, out longhands);
         if (normalizedName is "grid-column" or "grid-row" or "grid-area") return TryExpandGridShorthand(normalizedName, value, out longhands);
         if (normalizedName is "border" or "border-top" or "border-right" or "border-bottom" or "border-left") {
@@ -51,6 +58,7 @@ public static partial class HtmlComputedStyleEngine {
         }
         string[] names;
         switch (normalizedName) {
+            case "inset": names = InsetLonghands; break;
             case "margin": names = MarginLonghands; break;
             case "padding": names = PaddingLonghands; break;
             case "border-width": names = BorderWidthLonghands; break;
