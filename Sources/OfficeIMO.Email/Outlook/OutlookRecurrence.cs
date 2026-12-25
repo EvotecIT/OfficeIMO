@@ -223,6 +223,24 @@ public sealed class OutlookRecurrence {
         _exceptions.ClearWithoutTracking();
     }
 
+    /// <summary>Copies the pattern as it is defined now, without the original state and changed or deleted occurrences.</summary>
+    internal OutlookRecurrence CloneWithoutExceptions() => new OutlookRecurrence {
+        Frequency = Frequency, PatternKind = PatternKind, Interval = Interval, Start = Start, Duration = Duration, DaysOfWeek = DaysOfWeek,
+        DayOfMonth = DayOfMonth, WeekOrdinal = WeekOrdinal, FirstDayOfWeek = FirstDayOfWeek, RangeKind = RangeKind,
+        OccurrenceCount = OccurrenceCount, EndDate = EndDate, CalendarType = CalendarType, Sliding = Sliding, TimeZoneId = TimeZoneId
+    };
+
+    internal OutlookRecurrence Clone() {
+        OutlookRecurrence copy = CloneWithoutExceptions();
+        foreach (DateTime date in DeletedOccurrenceDates) copy.DeletedOccurrenceDates.Add(date);
+        foreach (OutlookRecurrenceException exception in Exceptions) copy.Exceptions.Add(exception.Clone());
+        copy.StateDecoded = StateDecoded;
+        copy.DecodeError = DecodeError;
+        copy.RawState = (byte[]?)RawState?.Clone();
+        copy._dirty = _dirty;
+        return copy;
+    }
+
     private void MarkDirty() => _dirty = true;
     private static DateTime AsLocal(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
 }

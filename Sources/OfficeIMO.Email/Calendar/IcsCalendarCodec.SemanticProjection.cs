@@ -426,7 +426,7 @@ internal static partial class IcsCalendarCodec {
     }
 
     /// <summary>Gets the subject of the meeting from the subject of a message about it.</summary>
-    private static string? GetSummary(EmailDocument document) {
+    internal static string? GetSummary(EmailDocument document) {
         string? subject = document.Subject;
         string? normalized = document.MessageMetadata.NormalizedSubject;
         if (subject == null || string.IsNullOrWhiteSpace(normalized) || !IsMeetingMessage(document)) return subject;

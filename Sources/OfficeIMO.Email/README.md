@@ -210,6 +210,32 @@ forward.Save("forward.eml");
 `EmailComposer` quotes the plain text only. For HTML messages use `EmailHtmlComposer` from `OfficeIMO.Email.Html`, which has the
 same methods and quotes the HTML.
 
+### Invite people to a meeting
+
+```csharp
+using OfficeIMO.Email;
+
+var ann = new EmailAddress("ann@example.com", "Ann Example");
+var ben = new EmailAddress("ben@example.com", "Ben Example");
+var start = new DateTimeOffset(2027, 1, 7, 10, 0, 0, TimeSpan.FromHours(1));
+
+EmailDocument request = EmailComposer.MeetingRequest(ann, "Planning",
+    new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room 1" }, "Agenda: budget").Document;
+request.AddRecipient(EmailRecipientKind.To, ben);
+request.Save("request.eml");
+
+EmailDocument update = EmailComposer.MeetingUpdate(request).Document;
+update.Appointment!.Location = "Room 2";
+update.Save("update.eml");
+
+EmailComposer.MeetingCancellation(update).Document.Save("cancellation.eml");
+EmailComposer.MeetingResponse(update, ben, OutlookMeetingCommunicationKind.ResponseAccepted).Document.Save("response.eml");
+```
+
+Each message has a calendar part that Outlook, Google and other calendars can answer or apply. Saving as `.msg` works too.
+`Appointment.Uid` identifies the meeting: every update and response needs it, so keep the last message you sent, or its `Uid` and
+`Sequence`. See [Meeting messages](#meeting-messages) for the details.
+
 ### Read contacts and calendars
 
 ```csharp
@@ -997,6 +1023,25 @@ foreach (EmailDocument item in imported.Value)
   Apple calendars repeat in properties of their own, is left out without a report. The link to an online meeting counts as
   repeated only when the item has it in its text or location. `EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED` says as
   information that the coordinates Apple adds to a `LOCATION` are left out.
+
+### Meeting messages
+
+`EmailComposer.MeetingRequest`, `MeetingUpdate`, `MeetingCancellation` and `MeetingResponse` return drafts that you can change
+before you save them. Nothing is sent.
+
+- `MeetingRequest` starts without recipients. To are required attendees and Cc optional ones; rooms have their own recipient kind.
+  The meeting gets an `OutlookAppointment.Uid` unless you set one. The appointment you pass in is copied.
+- `MeetingUpdate` and `MeetingCancellation` take the last request or update, also one loaded from EML, MSG or ICS, or the
+  organizer's own calendar item. They keep the UID, organizer and attendees, raise `Sequence` by one, set a new time stamp and
+  ask everybody to answer again. An update keeps the attachments, except for the calendar of the old version.
+- With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `MeetingRequest`.
+- `MeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
+  request doesn't name the attendee.
+- An update keeps the description of the meeting. Text of the old mail that isn't in its calendar is left out, because services
+  write the old time there. Pass `text` to replace the description.
+- An EML without a body gets an English text that says when and where the meeting takes place, for mail programs that show no
+  calendar. The text isn't the description of the meeting.
+- To cancel one occurrence of a series, add its date to `Recurrence.DeletedOccurrenceDates` in an update.
 
 ### Calendar occurrences
 
