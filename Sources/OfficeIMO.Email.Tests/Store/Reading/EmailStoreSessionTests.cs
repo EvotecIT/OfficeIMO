@@ -218,7 +218,11 @@ public sealed class EmailStoreSessionTests {
     public void Query_rejects_unbounded_or_inverted_ranges() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery { MaxItemsScanned = 0 });
         Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery { MaxResults = 0 });
-        Assert.Throws<ArgumentException>(() => new EmailStoreQuery { Since = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Before = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
+        using var source = new MemoryStream(PstTestFileBuilder.Create());
+        using EmailStore store = EmailStore.Open(source, "archive.pst");
+        Assert.Throws<ArgumentException>(() => store.Search(new EmailStoreQuery {
+            Since = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Before = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+        }));
     }
 
     [Fact]

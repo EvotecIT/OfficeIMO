@@ -113,9 +113,10 @@ public sealed partial class EmailStore {
                     fingerprint != null && plan.Terms.Count > 0
                         ? EmailStoreSearchCheckpoint.AfterItem(plan, start + state.ItemsScanned, fingerprint) : null));
             }
+            cancellationToken.ThrowIfCancellationRequested();
+            // The end of the bulk read compares the source, so report before it.
+            state.Report();
         }
-        cancellationToken.ThrowIfCancellationRequested();
-        state.Report();
         EmailStoreSearchCheckpoint? next = null;
         if (fingerprint != null) EnsureDurableSourceFingerprintUnchanged(fingerprint, cancellationToken);
         if (plan.Resumable && (state.StoppedAtItemLimit || state.StoppedAtResultLimit)) {

@@ -262,8 +262,10 @@ public sealed partial class DbxStoreReaderTests {
 
     [Fact]
     public void RefusesToSalvageAFolderCatalog() {
-        WithDestination(destination => Assert.Throws<InvalidDataException>(() =>
-            EmailStore.Salvage(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Folders.dbx"), destination)));
+        string destination = Path.Combine(Path.GetTempPath(), "officeimo-dbx-catalog-" + Guid.NewGuid().ToString("N"));
+        Assert.Throws<NotSupportedException>(() =>
+            EmailStore.Salvage(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Folders.dbx"), destination));
+        Assert.False(Directory.Exists(destination));
     }
 
     [Fact]

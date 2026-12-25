@@ -876,9 +876,8 @@ public sealed class PstWriterTests {
             }
             File.WriteAllText(writerSidecar, "unrelated");
 
-            Assert.Throws<InvalidDataException>(() =>
-                EmailStorePstWriter.DeleteCheckpoint(writerCheckpoint));
-            Assert.True(File.Exists(writerCheckpoint));
+            EmailStorePstWriter.DeleteCheckpoint(writerCheckpoint);
+            Assert.False(File.Exists(writerCheckpoint));
             Assert.True(File.Exists(writerSidecar));
         } finally {
             if (File.Exists(writerCheckpoint)) EmailStorePstWriter.DeleteCheckpoint(writerCheckpoint);

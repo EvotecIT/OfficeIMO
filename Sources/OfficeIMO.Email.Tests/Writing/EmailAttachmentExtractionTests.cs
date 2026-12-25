@@ -80,7 +80,7 @@ public sealed class EmailAttachmentExtractionTests {
 
     [Theory]
     [InlineData(true, "cycle")]
-    [InlineData(false, "MaxDepth")]
+    [InlineData(false, "MaxNestedMessageDepth")]
     public void CyclicOrVeryDeepAttachedMessageIsReportedAndNotSaved(bool cycle, string expected) {
         InDirectory(root => {
             var document = EmailDocument.Create();
