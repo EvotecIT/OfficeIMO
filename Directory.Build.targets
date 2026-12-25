@@ -32,6 +32,15 @@
     <RunAnalyzers>false</RunAnalyzers>
   </PropertyGroup>
 
+  <!-- The Ubuntu "Cross-platform build" job analyzes the solution's libraries whenever they are affected, so the other
+       check jobs set OfficeIMOLibrariesAnalyzedSeparately. Only what that job compiles skips the analyzers: the projects
+       that Build/Ci/Invoke-PrBuild.ps1 selects, for the frameworks that build on Linux. Tests, Studio, the .NET Framework
+       builds and projects outside the solution keep them. Build/Ci/test_selection.py compares both selections. -->
+  <PropertyGroup Condition="'$(OfficeIMOLibrariesAnalyzedSeparately)' == 'true' And ('$(TargetFramework)' == 'net10.0' Or '$(TargetFramework)' == 'netstandard2.0')">
+    <_OfficeIMOProjectPath>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectFullPath)').Replace('\', '/'))</_OfficeIMOProjectPath>
+    <RunAnalyzers Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_OfficeIMOProjectPath)', '^Sources/OfficeIMO\.[^/]*/[^/]*\.csproj$')) And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(_OfficeIMOProjectPath)', '(?i)(Tests|Benchmarks|Examples|Example|Studio|SamplePlugin)')) And $([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)OfficeIMO.slnx').Contains('&quot;$(_OfficeIMOProjectPath)&quot;'))">false</RunAnalyzers>
+  </PropertyGroup>
+
   <!-- Keep release libraries and the PDF comparison graph reproducible across
        checkout and external intermediate paths. Tests retain physical
        CallerFilePath values for Verify snapshots; Debug builds retain local

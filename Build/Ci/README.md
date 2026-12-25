@@ -9,6 +9,13 @@ Linked source and resource inputs also select their consumers. A directly
 changed test project without a declared executable route fails selection so a
 new project cannot silently receive a passing aggregate without running tests.
 
+The Ubuntu `Cross-platform build` job is where the libraries are analyzed: it runs
+whenever a project is affected and compiles every affected library in the solution.
+The other jobs set `OfficeIMOLibrariesAnalyzedSeparately`, so they compile those
+libraries for `net10.0` and `netstandard2.0` without analyzers. Studio, tests,
+.NET Framework builds and projects outside the solution keep their analyzers in
+the jobs that build them.
+
 A PR is compared with the first parent of the merge commit that CI checks out, so
 only its own changes count. `fetch-pr-base.sh` confirms that the merge belongs to
 the PR; if it cannot confirm or fetch the base, every check runs.
