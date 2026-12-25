@@ -37,10 +37,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryCreateFont(OfficeXmlNode font, LegacyXlsFontTable fontTable, ref ulong flags, out byte[] payload, out string? reason) {
+            reason = null;
+            if (font.FirstChild.IsNone) {
+                payload = Array.Empty<byte>();
+                return true;
+            }
+
             // The first 64 bytes hold a font name, which a rule can't change.
             const int text = 64;
             payload = new byte[118];
-            reason = null;
             WriteUInt32(payload, text, uint.MaxValue);
             WriteUInt16(payload, text + 8, ushort.MaxValue);
             WriteUInt16(payload, text + 10, ushort.MaxValue);
@@ -140,10 +145,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode foreground = pattern.Child(Spreadsheet, "fgColor"), background = pattern.Child(Spreadsheet, "bgColor");
             uint value = 0;
             if (type is null or "solid") {
-                // A rule fills the cell with the background color, unlike a cell style.
+                // A rule fills the cell with the background color, unlike a cell style: Excel writes a solid fill as the
+                // system color in fgColor and the color it shows in bgColor.
                 if (background.IsNone) background = foreground;
                 foreground = default;
-                if (background.IsNone) return true;
+                if (background.IsNone) {
+                    payload = Array.Empty<byte>();
+                    return true;
+                }
             } else {
                 byte code = LegacyXlsStyleTable.FillPatternCode(type);
                 if (code == 0 && type != "none") {

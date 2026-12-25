@@ -113,6 +113,69 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void KeepsWhatAConditionalFormattingRuleTurnsOff() {
+            byte[] xls = SaveAsXls(
+                sheet: "<sheetData/><conditionalFormatting sqref=\"A1:A9\">" + string.Concat(Enumerable.Range(0, 2).Select(index =>
+                    $"<cfRule type=\"cellIs\" dxfId=\"{index}\" priority=\"{index + 1}\" operator=\"equal\"><formula>{index}</formula></cfRule>")) + "</conditionalFormatting>",
+                styles: """
+                    <fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>
+                    <fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders>
+                    <cellXfs count="1"><xf/></cellXfs>
+                    <dxfs count="2">
+                      <dxf><font><b val="0"/><strike val="0"/></font><border><left style="none"/></border></dxf>
+                      <dxf><font/><fill><patternFill patternType="solid"/></fill></dxf>
+                    </dxfs>
+                    """);
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            XElement format = Assert.Single(Part(result.Document, "xl/styles.xml").Element(Main + "dxfs")!.Elements(Main + "dxf"));
+            Assert.All(new[] { "b", "strike" }, element => Assert.Equal("0", (string?)format.Descendants(Main + element).Single().Attribute("val")));
+            Assert.Equal("none", (string?)format.Descendants(Main + "left").Single().Attribute("style"));
+            Assert.Equal(new[] { false, true }, Part(result.Document, "xl/worksheets/sheet1.xml").Descendants(Main + "cfRule")
+                .OrderBy(rule => (string?)rule.Element(Main + "formula")).Select(rule => rule.Attribute("dxfId") == null));
+        }
+
+        [Fact]
+        public void RulesThatAreLeftOutTakeNoPaletteColors() {
+            string rules = string.Concat(Enumerable.Range(0, 56).Select(index =>
+                $"<cfRule type=\"cellIs\" dxfId=\"{index}\" priority=\"{index + 1}\" operator=\"equal\"><formula>{index}</formula></cfRule>"));
+            byte[] xls = SaveAsXls(
+                sheet: "<sheetData><row r=\"1\"><c r=\"A1\" s=\"0\"><v>1</v></c></row></sheetData><conditionalFormatting sqref=\"A1:A9\">" + rules
+                    + "<cfRule type=\"colorScale\" priority=\"99\"><colorScale><cfvo type=\"min\"/><cfvo type=\"max\"/><color rgb=\"FFFF0000\"/><color rgb=\"FF00FF00\"/></colorScale></cfRule></conditionalFormatting>",
+                styles: """
+                    <fonts count="1"><font><sz val="11"/><color rgb="FF123456"/><name val="Calibri"/></font></fonts>
+                    <fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders>
+                    <cellXfs count="1"><xf fontId="0" applyFont="1"/></cellXfs><dxfs count="56">
+                    """ + string.Concat(Enumerable.Range(0, 56).Select(index => $"<dxf><font><color rgb=\"FF{index + 1:X2}4455\"/></font></dxf>")) + "</dxfs>",
+                loss: OfficeLossPolicy.Report);
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            Assert.Contains(Part(result.Document, "xl/styles.xml").Element(Main + "fonts")!.Descendants(Main + "color"), color => (string?)color.Attribute("rgb") == "FF123456");
+        }
+
+        [Theory]
+        [InlineData("1", "LEN(A1)", true)]
+        [InlineData("2", "SUM(A1)", true)]
+        [InlineData("2", "IF(LEN(A1)>1,1,0)", false)]
+        public void RefusesACompatibilityVersionThatChangesAFormula(string version, string formula, bool saves) {
+            string workbook = $"""
+                <extLst><ext uri="{"{D14903EA-33C4-47F7-8F05-3474C54BE107}"}"><v:version setVersion="{version}" xmlns:v="http://schemas.microsoft.com/office/spreadsheetml/2024/workbookCompatibilityVersion"/></ext></extLst>
+                """;
+            string sheet = $"<sheetData><row r=\"1\"><c r=\"B1\"><f>{new XText(formula)}</f><v>1</v></c></row></sheetData>";
+            Exception? refusal = Record.Exception(() => SaveAsXls(sheet, workbook: workbook));
+            if (saves) Assert.Null(refusal);
+            else Assert.Contains("compatibility version", Assert.IsType<OfficeConversionException>(refusal).Message);
+        }
+
+        [Fact]
+        public void KeepsAHiddenNameThatOnlyLooksLikeAFunction() {
+            byte[] xls = SaveAsXls("<sheetData/>", workbook: "<definedNames><definedName name=\"_xlfn.Custom\" hidden=\"1\">#NAME?</definedName></definedNames>");
+
+            using LegacyXlsLoadResult result = Reopen(xls);
+            Assert.Equal("_xlfn.Custom", (string?)Assert.Single(Part(result.Document, "xl/workbook.xml").Descendants(Main + "definedName")).Attribute("name"));
+        }
+
+        [Fact]
         public void KeepsIndexedColorsTheWorkbookRedefines() {
             string palette = string.Concat(Enumerable.Range(0, 64).Select(index => $"<rgbColor rgb=\"{(index == 10 ? "FF12AB34" : "FF000000")}\"/>"));
             byte[] xls = SaveAsXls(
@@ -145,7 +208,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("After the settings", result.Document.Sheets[0].Cell(1, 1).GetValue<string>());
         }
 
-        private static byte[] SaveAsXls(string sheet, string properties = "", string workbook = "", string? styles = null) {
+        private static byte[] SaveAsXls(string sheet, string properties = "", string workbook = "", string? styles = null, OfficeLossPolicy loss = OfficeLossPolicy.Fail) {
             using var package = new MemoryStream();
             using (var archive = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true)) {
                 void Add(string name, string content) {
@@ -168,7 +231,7 @@ namespace OfficeIMO.Tests {
 
             package.Position = 0;
             using ExcelDocument document = ExcelDocument.Load(package);
-            return document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            return document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = loss });
         }
 
         private static LegacyXlsLoadResult Reopen(byte[] xls) {

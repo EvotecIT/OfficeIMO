@@ -50,7 +50,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal byte[] Payload { get; }
 
-        internal static LegacyXlsExternSheetTable Create(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, bool addInFunctions = true) {
+        // addInFunctions adds a name for each Analysis ToolPak function; only a new .xls workbook calls them that way.
+        internal static LegacyXlsExternSheetTable Create(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, bool addInFunctions = false) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheets);
 

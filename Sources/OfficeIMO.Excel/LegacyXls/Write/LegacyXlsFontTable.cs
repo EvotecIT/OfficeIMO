@@ -225,6 +225,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
+        internal readonly record struct PaletteState(string[]? Colors, int[] ReservedSlots);
+
+        internal PaletteState SavePalette() => new(_paletteColors?.ToArray(), _reservedPaletteSlots.ToArray());
+
+        /// <summary>Gives back the palette slots taken since the state was saved, for content that is left out after all.</summary>
+        internal void RestorePalette(PaletteState state) {
+            _reservedPaletteSlots.Clear();
+            _reservedPaletteSlots.UnionWith(state.ReservedSlots);
+            _paletteColors = state.Colors?.ToList();
+            IndexPaletteColors();
+        }
+
         /// <summary>
         /// Keeps the color an index stands for: the workbook can redefine the indexed colors, and the palette slot of the
         /// index can already hold another color.
@@ -303,7 +315,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void ReplacePaletteColor(int slot, string argb) {
             _paletteColors![slot] = argb;
+            IndexPaletteColors();
+        }
+
+        private void IndexPaletteColors() {
             _customColorIndexes.Clear();
+            if (_paletteColors == null) return;
             for (int index = 0; index < _paletteColors.Count; index++)
                 if (!_customColorIndexes.ContainsKey(_paletteColors[index]))
                     _customColorIndexes.Add(_paletteColors[index], checked((ushort)(index + 8)));

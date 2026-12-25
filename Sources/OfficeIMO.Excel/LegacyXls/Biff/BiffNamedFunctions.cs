@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         /// <summary>Whether a defined name only stands for a function newer than Excel 2003.</summary>
         internal static bool IsFutureFunctionName(LegacyXlsDefinedName name) =>
-            name.Hidden && !name.LocalSheetIndex.HasValue && name.Reference == "#NAME?"
+            name.IsFunction && name.Hidden && !name.LocalSheetIndex.HasValue && name.Reference == "#NAME?"
             && name.Name.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase);
 
         internal static bool IsAddInFunction(string function) => AddInFunctions.Contains(function);

@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
@@ -70,6 +71,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbookPart);
             if (!LegacyXlsWriter.SupportsWorkbookTableStyles(stylesheet, out string? tableStyleReason)) {
                 Omit(Codes.TableStyle, tableStyleReason ?? "table styles");
+            }
+
+            if (document.ReadUnicodeFormulaTextPositionMode() && CallsTextPositionFunction(document, sheets)) {
+                Omit(Codes.Extension, "the compatibility version that counts an emoji as one character in LEN, MID, FIND, SEARCH and REPLACE");
             }
 
             if (HasWorkbookExtensionContent(workbook)) {
@@ -545,7 +550,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>
         /// Whether a workbook extension holds content. Excel adds the list of its calculation features, its own version and
-        /// the chart tracking default to every workbook it saves; those describe the application.
+        /// the chart tracking default to every workbook it saves; those describe the application. The version that changes how
+        /// some functions count characters is reported on its own.
         /// </summary>
         private static bool HasWorkbookExtensionContent(OfficeXmlNode workbook) {
             foreach (OfficeXmlNode list in workbook.Children(Main, "extLst")) {
@@ -564,6 +570,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             return false;
         }
+
+        private static bool CallsTextPositionFunction(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) =>
+            LegacyXlsExternSheetTable.EnumerateFormulaTexts(document, sheets).SelectMany(BiffNamedFunctions.EnumerateCalls)
+                .Any(function => function.ToUpperInvariant() is "LEN" or "MID" or "FIND" or "SEARCH" or "REPLACE");
 
         /// <summary>Whether an attribute is a revision identifier, which Excel adds for co-authoring and which holds no content.</summary>
         internal static bool IsRevisionIdentifier(OfficeXmlAttribute attribute) =>

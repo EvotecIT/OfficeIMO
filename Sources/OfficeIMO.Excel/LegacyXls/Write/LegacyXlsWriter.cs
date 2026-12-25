@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             LegacyXlsFontTable fontTable = LegacyXlsFontTable.Create(document);
-            LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
+            LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets, addInFunctions: true);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
             var sharedStringItems = new SharedStringLookup(document);
             OfficeXmlNode stylesheet = LegacyXlsWritePreflight.Inspect(document, sheets, sharedStringItems, fontTable, formulaNameIndex);

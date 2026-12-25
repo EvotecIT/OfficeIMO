@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFontTable fontTable,
             out string? reason) {
             string? failure = null;
+            LegacyXlsFontTable.PaletteState palette = fontTable.SavePalette();
             bool supported = sheet.ReadWorksheetObject(worksheet => {
                 // Recognize the active conditional-format extension so XLS export can report the unsupported rules.
                 // The worksheet scan does not enter unrelated extensions or compatibility branches.
@@ -25,13 +26,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
+                int headerId = 1;
                 foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
-                    if (!TryCreateBlocks(formatting, firstHeaderId: 0, sheetIndex, formulaNameIndex, fontTable, out _, out failure)) {
+                    if (!TryCreateBlocks(formatting, headerId, sheetIndex, formulaNameIndex, fontTable, out List<ConditionalFormattingBlock> created, out failure)) {
                         return false;
                     }
+                    headerId += created.Count;
                 }
                 return true;
             });
+            // Rules that are left out need no colors.
+            if (!supported) fontTable.RestorePalette(palette);
             reason = failure;
             return supported;
         }
@@ -43,11 +48,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFontTable fontTable) =>
             sheet.ReadWorksheetObject(worksheet => {
                 var blocks = new List<ConditionalFormattingBlock>();
-                ushort headerId = 1;
+                int headerId = 1;
                 foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
                     if (TryCreateBlocks(formatting, headerId, sheetIndex, formulaNameIndex, fontTable, out List<ConditionalFormattingBlock> created, out _)) {
                         blocks.AddRange(created);
-                        headerId = checked((ushort)(headerId + created.Count));
+                        headerId += created.Count;
                     }
                 }
                 return blocks;
@@ -56,15 +61,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>Encodes one range's rules. A BIFF8 header takes three rules, so more of them repeat the header for the same range.</summary>
         private static bool TryCreateBlocks(
             OfficeXmlNode conditionalFormatting,
-            ushort firstHeaderId,
+            int firstHeaderId,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
             LegacyXlsFontTable fontTable,
             out List<ConditionalFormattingBlock> blocks,
             out string? reason) {
             const int maximumRules = 3;
+            const int maximumHeaderId = 0x7FFF;
             blocks = new List<ConditionalFormattingBlock>();
             reason = null;
+            if (firstHeaderId + (conditionalFormatting.Children(Spreadsheet, "cfRule").Count - 1) / maximumRules > maximumHeaderId) {
+                reason = "conditional formatting rule counts outside BIFF8 limits";
+                return false;
+            }
 
             if (conditionalFormatting.BooleanAttribute("pivot") == true) {
                 reason = "conditional formatting pivot metadata";

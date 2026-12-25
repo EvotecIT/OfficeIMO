@@ -135,7 +135,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 } else if (record.Type == (ushort)BiffRecordType.ExternName) {
                     ReadExternName(record, currentExternalReference, workbook.MutableDiagnostics);
                     // The Analysis ToolPak functions are built into newer Excel, so a book with only those loses nothing.
-                    if (addInBook is BiffRecord unreportedBook && currentExternalReference!.ExternalNames.Any(name => !BiffNamedFunctions.IsAddInFunction(name.Name ?? string.Empty))) {
+                    if (addInBook is BiffRecord unreportedBook && currentExternalReference!.ExternalNames.Count != 0
+                        && !BiffNamedFunctions.IsAddInFunction(currentExternalReference.ExternalNames[currentExternalReference.ExternalNames.Count - 1].Name ?? string.Empty)) {
                         ReportUnsupportedExternalReference(unreportedBook, currentExternalReference, workbook, workbook.MutableDiagnostics, options);
                         addInBook = null;
                     }
@@ -832,7 +833,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return;
                 }
 
-                workbook.MutableDefinedNames.Add(new LegacyXlsDefinedName(name!, reference!, localSheetIndex, hidden, builtIn));
+                workbook.MutableDefinedNames.Add(new LegacyXlsDefinedName(name!, reference!, localSheetIndex, hidden, builtIn) { IsFunction = (flags & 0x0002) != 0 });
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
                     OfficeDiagnosticSeverity.Warning,
@@ -1318,7 +1319,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (remappedIndex < 0) {
                     workbook.MutableDefinedNames.RemoveAt(i);
                 } else if (remappedIndex != name.LocalSheetIndex.Value) {
-                    workbook.MutableDefinedNames[i] = new LegacyXlsDefinedName(name.Name, name.Reference, remappedIndex, name.Hidden, name.BuiltIn);
+                    workbook.MutableDefinedNames[i] = new LegacyXlsDefinedName(name.Name, name.Reference, remappedIndex, name.Hidden, name.BuiltIn) { IsFunction = name.IsFunction };
                 }
             }
         }
