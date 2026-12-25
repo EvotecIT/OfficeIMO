@@ -9,7 +9,8 @@ internal static partial class RtfPdfConverter {
     /// column break keep the ordinary flow, which reports the lost frame.
     /// </summary>
     private static int RenderFrame(RtfDocument document, IReadOnlyList<IRtfBlock> blocks, int index, PdfCore.PdfDocument pdf,
-        PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, PdfRenderState state, bool runningStory) {
+        PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, PdfRenderState state, bool runningStory, out bool inFlow) {
+        inFlow = false;
         if (state.InColumns || GetFrame(index) is not { } frame) return 0;
         var paragraphs = new List<RtfParagraph> { (RtfParagraph)blocks[index] };
         while (GetFrame(index + paragraphs.Count) is { } next && next.IsSameFrame(frame) &&
@@ -17,9 +18,7 @@ internal static partial class RtfPdfConverter {
 
         if (!runningStory && RtfPdfMapping.HasPageBreakBefore(document, paragraphs[0])) pdf.PageBreak();
         bool dropCap = frame.DropCapKind.HasValue || frame.DropCapLines > 0;
-        bool pagePlaced = frame.VerticalAnchor != RtfFrameVerticalAnchor.Paragraph && !dropCap && (frame.VerticalPosition.HasValue || frame.VerticalOffset.HasValue);
-        // A frame with no text beside it keeps its own lines in the flow, unless the page places it.
-        bool inFlow = frame.NoWrap && !pagePlaced;
+        inFlow = StaysInFlow(frame);
 
         var runs = new List<PdfCore.PdfTextRun>();
         var content = new List<PdfCore.PdfTableCellParagraph>();
@@ -27,7 +26,9 @@ internal static partial class RtfPdfConverter {
             RtfParagraph paragraph = paragraphs[item];
             options.CancellationToken.ThrowIfCancellationRequested();
             options.DiagnosedFrameParagraphs.Add(paragraph);
-            if (!runningStory) {
+            if (runningStory) {
+                RecordRunningParagraphDiagnostics(document, paragraph, options);
+            } else {
                 state.PreviousBodyParagraph = paragraph;
                 RecordParagraphBarTabDiagnostic(document, paragraph, options);
                 foreach (RtfBookmarkMarker marker in paragraph.Inlines.OfType<RtfBookmarkMarker>()) {
@@ -63,7 +64,7 @@ internal static partial class RtfPdfConverter {
         double pageWidth = Math.Max(1D, page.Size.Width.ToPoints() - page.Margins.Left.ToPoints() - page.Margins.Right.ToPoints());
         double pageHeight = Math.Max(1D, page.Size.Height.ToPoints() - page.Margins.Top.ToPoints() - page.Margins.Bottom.ToPoints());
         double height = Math.Max(-pageHeight, Math.Min(pageHeight, frame.Height?.ToPoints() ?? 0D));
-        if (!inFlow && !runningStory && height >= 0D && EstimateTextHeight(runs, frame.Width?.ToPoints() ?? pageWidth, pageOptions) > pageHeight) {
+        if (!inFlow && !runningStory && height >= 0D && EstimateHeight(content, frame.Width?.ToPoints() ?? pageWidth, pageOptions) > pageHeight) {
             // A placed frame ends with its page, so one that is longer continues over pages as a part of the text.
             inFlow = true;
             AddConversionWarning(options, "ParagraphFrameFlattened", "Paragraph/Frame",
@@ -87,31 +88,59 @@ internal static partial class RtfPdfConverter {
         pdf.Table(new[] { new[] { new PdfCore.PdfTableCell(runs, content) } }, inFlow ? alignment : OfficeAlignment.Left, style);
         return paragraphs.Count;
 
-        RtfParagraphFrame? GetFrame(int position) =>
-            position < blocks.Count && blocks[position] is RtfParagraph paragraph && document.GetParagraphFormatting(paragraph).Frame is { IsPlaced: true } candidate &&
-            (runningStory || !paragraph.Inlines.OfType<RtfBreak>().Any(static item => item.Kind is RtfBreakKind.Page or RtfBreakKind.SoftPage or RtfBreakKind.Column))
-                ? candidate : null;
+        RtfParagraphFrame? GetFrame(int position) => position < blocks.Count ? GetRenderedFrame(document, blocks[position], runningStory) : null;
     }
 
-    /// <summary>A rough height of wrapped text, enough to tell a frame that fits its page from one that goes on for pages.</summary>
-    private static double EstimateTextHeight(List<PdfCore.PdfTextRun> runs, double width, PdfCore.PdfCreateOptions pageOptions) {
-        double height = 0D, line = 0D, size = 0D;
-        foreach (PdfCore.PdfTextRun run in runs) {
-            if (run.Text == "\n") {
-                EndLine();
-                continue;
-            }
-            size = Math.Max(size, (run.FontSize ?? pageOptions.DefaultFontSize).ToPoints());
-            line += run.Text.Length * 0.5D * size;
-        }
-        EndLine();
-        return height;
+    private static RtfParagraphFrame? GetRenderedFrame(RtfDocument document, IRtfBlock block, bool runningStory) =>
+        block is RtfParagraph paragraph && document.GetParagraphFormatting(paragraph).Frame is { IsPlaced: true } frame &&
+        (runningStory || !paragraph.Inlines.OfType<RtfBreak>().Any(static item => item.Kind is RtfBreakKind.Page or RtfBreakKind.SoftPage or RtfBreakKind.Column))
+            ? frame : null;
 
-        void EndLine() {
-            if (size <= 0D) size = pageOptions.DefaultFontSize.ToPoints();
-            height += Math.Max(1D, Math.Ceiling(line / Math.Max(width, size))) * size * 1.15D;
-            line = size = 0D;
+    /// <summary>A frame with no text beside it keeps its own lines in the flow, unless the page places it.</summary>
+    private static bool StaysInFlow(RtfParagraphFrame frame) => frame.NoWrap &&
+        (frame.VerticalAnchor == RtfFrameVerticalAnchor.Paragraph || frame.DropCapKind.HasValue || frame.DropCapLines > 0 ||
+         !frame.VerticalPosition.HasValue && !frame.VerticalOffset.HasValue);
+
+    /// <summary>The block that follows in the text. A floating frame takes no room between its neighbours, while one in the flow parts them.</summary>
+    private static IRtfBlock? GetNextInFlow(RtfDocument document, IReadOnlyList<IRtfBlock> blocks, int index, PdfRenderState state, bool runningStory, IRtfBlock? below = null) {
+        for (int next = index + 1; next < blocks.Count; next++) {
+            if (state.InColumns || GetRenderedFrame(document, blocks[next], runningStory) is not { } frame) return blocks[next];
+            if (StaysInFlow(frame)) return null;
         }
+        return below;
+    }
+
+    /// <summary>A rough height of wrapped paragraphs, enough to tell a frame that fits its page from one that goes on for pages.</summary>
+    private static double EstimateHeight(List<PdfCore.PdfTableCellParagraph> paragraphs, double width, PdfCore.PdfCreateOptions pageOptions) {
+        double height = 0D;
+        foreach (PdfCore.PdfTableCellParagraph paragraph in paragraphs) {
+            double available = width - paragraph.LeftIndent.ToPoints() - paragraph.RightIndent.ToPoints();
+            double line = 0D, size = 0D, picture = 0D;
+            height += paragraph.SpacingBefore.ToPoints() + paragraph.SpacingAfter.ToPoints();
+            foreach (PdfCore.PdfTextRun run in paragraph.Runs) {
+                if (run.Text == "\n") {
+                    EndLine();
+                    continue;
+                }
+                size = Math.Max(size, (run.FontSize ?? paragraph.FontSize ?? pageOptions.DefaultFontSize).ToPoints());
+                if (run.InlineElement is { } element) {
+                    picture = Math.Max(picture, element.Height.ToPoints());
+                    line += element.Width.ToPoints();
+                } else {
+                    line += run.Text.Length * 0.5D * size;
+                }
+            }
+            EndLine();
+
+            void EndLine() {
+                if (size <= 0D) size = (paragraph.FontSize ?? pageOptions.DefaultFontSize).ToPoints();
+                double advance = paragraph.LineSpacing?.GetAdvance(size) ?? size * (paragraph.LineHeight ?? 1.15D);
+                double lines = Math.Max(1D, Math.Ceiling(line / Math.Max(available, size)));
+                height += (lines - 1D) * advance + (paragraph.LineSpacing?.IsExact == true ? advance : Math.Max(advance, picture));
+                line = size = picture = 0D;
+            }
+        }
+        return height;
     }
 
     private static PdfCore.PdfTablePosition CreateFramePosition(RtfParagraphFrame frame, OfficeAlignment alignment, bool dropCap, double left, double right, double paperHeight) {

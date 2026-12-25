@@ -156,6 +156,6 @@ internal static partial class RtfPdfConverter {
     private static void ReportCellParagraphDecorations(RtfDocument document, RtfParagraph source, RtfPdfExportOptions options) {
         if (!IsDecorated(document, source)) return;
         AddConversionWarning(options, "CellParagraphDecorationsOmitted", "TableCell/Paragraph",
-            "Borders and shading of RTF paragraphs are not drawn in vertically merged table cells or in tables inside columns.", RtfConversionAction.Omitted);
+            "Borders and shading of RTF paragraphs are not drawn in vertically merged table rows, in tables inside columns or under a table style that rules them out.", RtfConversionAction.Omitted);
     }
 }

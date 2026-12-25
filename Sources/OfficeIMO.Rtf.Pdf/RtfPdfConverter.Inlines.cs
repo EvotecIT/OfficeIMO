@@ -409,9 +409,9 @@ internal static partial class RtfPdfConverter {
 
     private static PdfCore.PdfTextRun? CreateMarkerPicture(RtfListLevel level, RtfRun format, RtfPdfExportOptions options, PdfRenderState state) {
         if (!TryGetRenderableImage(level.Picture!, options, "Paragraph/List/Picture", out byte[] bytes)) return null;
-        (double width, double height) = RtfListPictures.GetSize(level, (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints());
-        RtfImageLayout layout = level.Picture!.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
-        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(level.Picture, layout), baselineOffset: OfficeLength.Zero));
+        if (RtfListPictures.ResolveLayout(level.Picture!) is not { } layout) return null;
+        (double width, double height) = RtfListPictures.GetSize(level, layout, (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints());
+        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(level.Picture!, layout), baselineOffset: OfficeLength.Zero));
     }
 
     /// <summary>The marker takes the face and size of the text it shares the line with, and the emphasis of the paragraph's style.</summary>

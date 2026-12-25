@@ -6,7 +6,9 @@ public static partial class WordRtfConverterExtensions {
     /// while an RTF paragraph or style states its whole frame.
     /// </summary>
     private static void CopyParagraphFrame(IEnumerable<OfficeXmlNode> sources, RtfParagraphFrame destination) {
-        List<OfficeXmlNode> frames = sources.Select(static properties => properties.ModelChild("framePr")).Where(static frame => frame.Exists).ToList();
+        List<OfficeXmlNode> properties = sources.ToList();
+        destination.NoOverlap = ReadToggle(First(properties, "suppressOverlap"));
+        List<OfficeXmlNode> frames = properties.Select(static item => item.ModelChild("framePr")).Where(static frame => frame.Exists).ToList();
         if (frames.Count == 0) return;
 
         destination.WidthTwips = Twips("w");
@@ -72,6 +74,7 @@ public static partial class WordRtfConverterExtensions {
 
     /// <summary>Writes the frame of a paragraph or style. Wrapping settings without a place do not make one.</summary>
     private static void WriteParagraphFrame(OfficeXmlNode properties, RtfParagraphFrame source) {
+        if (source.NoOverlap.HasValue) SetParagraphToggle(properties, "suppressOverlap", source.NoOverlap);
         if (!source.IsPlaced && source.VerticalPosition != RtfFrameVerticalPosition.Inline) return;
         OfficeXmlNode frame = WordXmlEdits.ReplaceChild(properties, "framePr", WPPrView.Order);
         bool dropCap = source.DropCapKind.HasValue || source.DropCapLines > 0;
@@ -103,7 +106,6 @@ public static partial class WordRtfConverterExtensions {
         if (source.VerticalPosition is { } vertical && source.VerticalDistancePoints == null) Set("yAlign", vertical.ToString().ToLowerInvariant());
         else if (source.VerticalPositionTwips is int y) Set("y", FormatInt(Clamp(source.VerticalPosition == RtfFrameVerticalPosition.NegativeAbsolute ? -y : y)));
         if (source.AnchorLocked) Set("anchorLock", "1");
-        if (source.NoOverlap.HasValue) SetParagraphToggle(properties, "suppressOverlap", source.NoOverlap);
 
         void Set(string name, string? value) => frame.SetAttribute(WordXml.W, name, value);
         // Word accepts positions and sizes up to 22 inches.

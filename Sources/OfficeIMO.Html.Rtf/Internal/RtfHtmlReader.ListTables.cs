@@ -47,15 +47,26 @@ internal static partial class RtfHtmlReader {
                 overrides.Add(listOverride);
             }
 
+            // Many levels can name one picture, so its data is decoded once.
+            var pictureData = new Dictionary<int, byte[]>();
             foreach (RtfListLevel level in definitions.SelectMany(item => item.Levels)
                 .Concat(overrides.SelectMany(item => item.LevelOverrides).Select(item => item.Formatting).OfType<RtfListLevel>())) {
-                if (!level.PictureIndex.HasValue) continue;
-                string prefix = "picture." + level.PictureIndex.Value.ToString(CultureInfo.InvariantCulture);
-                byte[] data = DecodeBytes(ReadString(values, prefix + ".data"));
+                if (level.PictureIndex is not int pictureIndex) continue;
+                string prefix = "picture." + pictureIndex.ToString(CultureInfo.InvariantCulture);
+                if (!pictureData.TryGetValue(pictureIndex, out byte[]? data)) pictureData.Add(pictureIndex, data = DecodeBytes(ReadString(values, prefix + ".data")));
                 if (data.Length == 0) continue;
                 level.Picture = new RtfImage(ParseImageFormat(ReadString(values, prefix + ".format")), data) {
                     DesiredWidthTwips = ReadInt(values, prefix + ".width"),
-                    DesiredHeightTwips = ReadInt(values, prefix + ".height")
+                    DesiredHeightTwips = ReadInt(values, prefix + ".height"),
+                    SourceWidth = ReadInt(values, prefix + ".sourceWidth"),
+                    SourceHeight = ReadInt(values, prefix + ".sourceHeight"),
+                    ScaleXPercent = ReadInt(values, prefix + ".scaleX"),
+                    ScaleYPercent = ReadInt(values, prefix + ".scaleY"),
+                    CropLeftTwips = ReadInt(values, prefix + ".cropLeft"),
+                    CropTopTwips = ReadInt(values, prefix + ".cropTop"),
+                    CropRightTwips = ReadInt(values, prefix + ".cropRight"),
+                    CropBottomTwips = ReadInt(values, prefix + ".cropBottom"),
+                    AltText = ReadString(values, prefix + ".altText")
                 };
             }
 

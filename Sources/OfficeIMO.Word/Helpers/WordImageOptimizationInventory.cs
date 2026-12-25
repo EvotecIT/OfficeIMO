@@ -161,7 +161,7 @@ internal sealed class WordImageOptimizationInventory {
         return first >= 0 && second >= 0 && fraction > 0 && fraction <= 1;
     }
 
-    private static bool TryVmlCrop(OfficeXmlNode image, string name, out double value) {
+    internal static bool TryVmlCrop(OfficeXmlNode image, string name, out double value) {
         string? text = image.Attribute(name);
         value = 0;
         if (string.IsNullOrEmpty(text)) return true;

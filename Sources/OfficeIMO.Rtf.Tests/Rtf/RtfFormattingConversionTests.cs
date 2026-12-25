@@ -218,6 +218,8 @@ public class RtfFormattingConversionTests {
     [Theory]
     [InlineData(@"\sect\sbknone\sect\sbknone C", 1)]
     [InlineData(@"\page\par C", 2)]
+    [InlineData(@"\par\pard\absw2000\posx6000 X\par\pard\brdrt\brdrs\brdrw10\brdrb\brdrs\brdrw10 C", 1)]
+    [InlineData(@"\par\pard\absw2000\nowrap X\par\pard\brdrt\brdrs\brdrw10\brdrb\brdrs\brdrw10 C", 2)]
     [InlineData(@"\par\ls0{\pict\pngblip\picwgoal300\pichgoal300 PNG} C", 2)]
     [InlineData(@"\par{\pict\pngblip\picwgoal300\pichgoal300 PNG} C", 2)]
     public void OnlyNeighboursInTheTextShareAFrame(string between, int frames) {
@@ -301,6 +303,68 @@ public class RtfFormattingConversionTests {
         var bullet = Assert.Single(page.GetImages()).Bounds;
         Assert.Equal(10.8D, bullet.Height, 1);
         Assert.True(bullet.Right < Assert.Single(page.GetWords()).BoundingBox.Left);
+    }
+
+    [Fact]
+    public void CroppedPictureBulletsKeepTheirCropAndUnusableOnesBecomeText() {
+        const string png = "89504e470d0a1a0a0000000d494844520000001000000010080200000090916836000000164944415478da635058e040126218d530aa61f86a0000f9f90010b725bc980000000049454e44ae426082";
+        RtfDocument Create(string crop) => RtfDocument.Parse(@"{\rtf1\ansi{\*\listtable{\*\listpicture{\*\shppict{\pict\pngblip\picwgoal240\pichgoal240" + crop + " " + png + @"}}}
+{\list{\listlevel\levelnfc23\levelstartat1\levelpicture0{\leveltext\'01\u8226 ?;}{\levelnumbers;}\fi-360\li720}\listid1}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}}\pard\ls1\ilvl0\fi-360\li720\fs24 Item\par}");
+
+        RtfDocument cropped = Create(@"\piccropl120");
+        using WordDocument word = cropped.ToWord();
+        foreach (RtfDocument returned in new[] {
+            RtfDocument.Parse(word.ToRtf().ToRtf()),
+            HtmlConversionDocument.Parse(cropped.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile())).ToRtf()
+        }) {
+            RtfImage picture = returned.ListDefinitions.SelectMany(definition => definition.Levels).Single(level => level.Picture != null).Picture!;
+            Assert.Equal((12D, 6D), (Math.Round(picture.DesiredWidth!.Value.ToPoints(), 1), Math.Round(picture.CropLeft!.Value.ToPoints(), 1)));
+        }
+
+        RtfDocument unusable = Create(@"\piccropl240");
+        RtfConversionResult<WordDocument> converted = unusable.ConvertToWordWithEvidence();
+        using WordDocument fallback = converted.Value;
+        Assert.Contains(converted.Report.NativeDiagnostics, item => item.Code == "RtfWordPictureBulletsFlattened");
+        Assert.DoesNotContain("<img", unusable.ToHtml(), StringComparison.Ordinal);
+        Assert.Contains("Item", PdfCore.PdfReadDocument.Open(unusable.ToPdf().ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ShadedCellParagraphsExportUnderAnyCallerTableStyle(bool shrink) {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}\trowd\cellx3000\intbl\cbpat1 Shaded\cell\row\pard\par}");
+        RtfPdfExportOptions options = PortableOptions();
+        options.PdfOptions!.DefaultTableStyle = shrink ? new PdfCore.PdfTableStyle { ShrinkTextToFit = true }
+            : new PdfCore.PdfTableStyle { FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(40) } };
+
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
+
+        Assert.Contains(result.Warnings, warning => warning.Code == "CellParagraphDecorationsOmitted");
+        Assert.Contains("Shaded", PdfCore.PdfReadDocument.Open(result.ToBytes()).Pages[0].ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShadingOfAPictureInACellIsDrawnBehindThePicture() {
+        string picture = BitConverter.ToString(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")).Replace("-", string.Empty);
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\colortbl;\red255\green242\blue204;}\trowd\cellx3000\intbl\cbpat1{\pict\pngblip\picwgoal600\pichgoal600 " + picture + @"}\cell\row\pard\par}");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(PortableOptions()).ToBytes());
+
+        var image = Assert.Single(pdf.GetPage(1).GetImages()).Bounds;
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.GetBoundingRectangle() is { } fill &&
+            fill.Bottom <= image.Bottom + 0.1 && fill.Top >= image.Top - 0.1 && fill.Width > image.Width);
+    }
+
+    [Fact]
+    public void ALineBetweenParagraphsSurvivesHtmlWithoutStyles() {
+        RtfDocument document = RtfDocument.Create();
+        document.AddParagraph("A").BetweenBorder.Style = RtfBorderStyle.Double;
+
+        RtfDocument returned = HtmlConversionDocument.Parse(document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile())).ToRtf();
+
+        Assert.Equal(RtfBorderStyle.Double, Assert.Single(returned.Paragraphs).BetweenBorder.Style);
     }
 
     private static RtfPdfExportOptions PortableOptions() => new() {

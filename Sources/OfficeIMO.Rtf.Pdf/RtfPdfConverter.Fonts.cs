@@ -260,10 +260,14 @@ internal static partial class RtfPdfConverter {
                     // Where a nested table cannot be laid out, its plain text is painted in the default family.
                     CollectFlattenedTableText(table, text);
                 }
-                foreach (IReadOnlyList<RtfTableGridCell> row in RtfTableGrid.Create(table).Rows) {
-                    foreach (RtfTableGridCell cell in row) {
+                RtfTableGrid grid = RtfTableGrid.Create(table);
+                bool[] blockRows = FindBlockRows(document, table, grid, inColumns: false, options);
+                for (int row = 0; row < grid.Rows.Count; row++) {
+                    foreach (RtfTableGridCell cell in grid.Rows[row]) {
                         if (cell.IsCovered) continue;
-                        CollectReferencedFontIds(document, cell.Source.Blocks, options, fontIds, text, numbering, referencedNotes,
+                        // A nested table that becomes text uses none of its own fonts.
+                        foreach (RtfTable nested in cell.Source.Blocks.OfType<RtfTable>().Where(_ => !blockRows[row])) CollectFlattenedTableText(nested, text);
+                        CollectReferencedFontIds(document, blockRows[row] ? cell.Source.Blocks : cell.Source.Paragraphs, options, fontIds, text, numbering, referencedNotes,
                             inTableCell: true);
                     }
                 }

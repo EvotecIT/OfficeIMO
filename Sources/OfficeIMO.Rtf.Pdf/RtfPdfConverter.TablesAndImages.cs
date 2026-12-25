@@ -16,7 +16,7 @@ internal static partial class RtfPdfConverter {
         // The PDF layout keeps room for every grid column in every row it gets.
         RtfTableTraversalGuard.EnsureGridSize(grid.ColumnCount, writtenRows.Count(static written => written),
             grid.Rows.Where((_, index) => writtenRows[index]).Sum(static row => (long)row.Count));
-        bool[] blockRows = FindBlockRows(document, table, grid, state);
+        bool[] blockRows = FindBlockRows(document, table, grid, state.InColumns, options);
         List<PdfCore.PdfTableCell[]> rows = new List<PdfCore.PdfTableCell[]>();
         for (int rowIndex = 0; rowIndex < grid.Rows.Count; rowIndex++) {
             if (!writtenRows[rowIndex]) continue;
@@ -45,11 +45,13 @@ internal static partial class RtfPdfConverter {
 
     /// <summary>
     /// Finds the rows whose cells hold paragraph borders, shading or nested tables and are laid out as ordered blocks.
-    /// The PDF engine lays out blocks neither in rows with vertical merges nor inside columns; those rows keep plain cell paragraphs.
+    /// The PDF engine lays out blocks neither in rows with vertical merges nor inside columns, nor under a caller's
+    /// table style that fixes heights, shrinks text, or adds a caption or position. Those rows keep plain cell paragraphs.
     /// </summary>
-    private static bool[] FindBlockRows(RtfDocument document, RtfTable table, RtfTableGrid grid, PdfRenderState state) {
+    private static bool[] FindBlockRows(RtfDocument document, RtfTable table, RtfTableGrid grid, bool inColumns, RtfPdfExportOptions options) {
         var result = new bool[grid.Rows.Count];
-        if (state.InColumns) return result;
+        if (inColumns || options.PdfOptions is { HasExplicitDefaultTableStyle: true, DefaultTableStyle: { } style } &&
+            (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit || style.FixedRowHeights != null)) return result;
         int merged = 0;
         for (int row = 0; row < result.Length; row++) {
             foreach (RtfTableGridCell cell in grid.Rows[row]) if (!cell.IsCovered && cell.RowSpan > 1) merged = Math.Max(merged, row + cell.RowSpan);
@@ -85,13 +87,20 @@ internal static partial class RtfPdfConverter {
                 AppendParagraphRuns(document, paragraph, runs, options, state);
                 List<PdfCore.ImageBlock> images = BuildCellImages(paragraph, options).Select(static image => new PdfCore.ImageBlock(image.Bytes,
                     image.Width.ToPoints(), image.Height.ToPoints(), image.Info, ScaleToCell(image.Style))).ToList();
-                if (images.Count == 0 || runs.Count > 0) {
+                if (images.Count == 0 || runs.Count > 0 || IsDecorated(document, paragraph)) {
                     EnsureParagraphLineBoxStrut(document, paragraph, runs, state);
                     (PdfCore.PdfParagraphStyle style, OfficeAlignment align, PdfCore.PdfPanelStyle? panel) =
                         PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next);
                     if (next == null) style.SpacingAfter ??= OfficeLength.Zero;
-                    var text = new PdfCore.RichParagraphBlock(runs, align, null, style);
-                    blocks.Add(panel == null ? text : new PdfCore.ContainerBlock(new[] { text }, panel));
+                    var content = new List<PdfCore.IPdfBlock>();
+                    if (images.Count == 0 || paragraph.Inlines.Any(static inline => inline is not RtfImage)) content.Add(new PdfCore.RichParagraphBlock(runs, align, null, style));
+                    if (panel != null) {
+                        // The pictures of the paragraph stand inside its borders and shading.
+                        content.AddRange(images);
+                        images.Clear();
+                        content = new List<PdfCore.IPdfBlock> { new PdfCore.ContainerBlock(content, panel) };
+                    }
+                    blocks.AddRange(content);
                 }
                 blocks.AddRange(images);
             }
@@ -166,7 +175,7 @@ internal static partial class RtfPdfConverter {
                     options,
                     "NestedTableFlattened",
                     "TableCell/NestedTable",
-                    "A nested RTF table in a vertically merged cell or in a table inside columns was flattened to delimited text in its PDF table cell.",
+                    "A nested RTF table in a vertically merged row, in a table inside columns or under a table style that rules it out was flattened to delimited text in its PDF table cell.",
                     RtfConversionAction.Flattened);
             }
 

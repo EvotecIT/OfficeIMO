@@ -58,6 +58,11 @@ public static partial class WordRtfConverterExtensions {
                 count: listStructureCount);
         }
 
+        int pictureBullets = document.EnumerateListLevels().Count(static level => level.Picture != null && !TryGetWordPictureBullet(level.Picture, out _, out _, out _));
+        if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordPictureBulletsFlattened",
+            "RTF picture bullets whose picture is damaged, has an unsupported format or has no visible part are written as their text character.",
+            RtfConversionAction.Flattened, feature: "list-picture", count: pictureBullets);
+
         var losses = new RtfWordLosses();
         var visitedNotes = new HashSet<RtfNote>();
         IEnumerable<IRtfBlock> blocks = document.Sections.Count > 0

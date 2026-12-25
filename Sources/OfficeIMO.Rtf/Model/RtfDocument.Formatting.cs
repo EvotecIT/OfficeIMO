@@ -196,6 +196,9 @@ public sealed partial class RtfDocument {
         target.DirectStyle = source.DirectStyle;
         target.Width ??= source.Width;
         target.Space ??= source.Space;
-        if (target.ColorIndex == null && target.Color == null) target.ColorIndex = source.ColorIndex;
+        if (target.ColorIndex != null || target.Color != null) return;
+        // A colour set in code has no table index until the document is bound.
+        if (source.ColorIndex != null) target.ColorIndex = source.ColorIndex;
+        else target.Color = source.Color;
     }
 }

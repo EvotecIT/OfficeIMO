@@ -53,9 +53,18 @@ internal static partial class RtfHtmlWriter {
     /// <summary>The bullet picture as an image beside the item, or false when the options or its data allow none.</summary>
     private static bool AppendMarkerPicture(StringBuilder builder, RtfListLevel level, RtfRun format, RtfHtmlExportOptions options) {
         if (level.Picture == null || ResolveImageSource(level.Picture, options) is not { } source) return false;
-        (double width, double height) = RtfListPictures.GetSize(level, format.FontSizePoints ?? 12D);
-        builder.Append("<img src=\"").Append(EncodeAttribute(source)).Append("\" alt=\"").Append(EncodeAttribute(level.Picture.AltText ?? format.Text))
-            .Append("\" style=\"width:").Append(FormatPoints(width)).Append("pt;height:").Append(FormatPoints(height)).Append("pt\">");
+        if (RtfListPictures.ResolveLayout(level.Picture) is not { } layout) {
+            options.AddDiagnostic("RtfHtmlListPictureFlattened", "The picture bullet was represented by its text marker.", "Paragraph/List", action: RtfConversionAction.Flattened);
+            return false;
+        }
+        (double width, double height) = RtfListPictures.GetSize(level, layout, format.FontSizePoints ?? 12D);
+        bool crop = HasImageCrop(level.Picture);
+        double zoom = height * 20D / layout.VisibleHeightTwips!.Value;
+        if (crop) OpenImageCrop(builder, layout, zoom);
+        builder.Append("<img src=\"").Append(EncodeAttribute(source)).Append("\" alt=\"").Append(EncodeAttribute(level.Picture.AltText ?? format.Text)).Append('"');
+        if (crop) AppendCroppedImageStyle(builder, level.Picture, layout, zoom);
+        else builder.Append(" style=\"width:").Append(FormatPoints(width)).Append("pt;height:").Append(FormatPoints(height)).Append("pt\"");
+        builder.Append(crop ? "></span>" : ">");
         return true;
     }
 

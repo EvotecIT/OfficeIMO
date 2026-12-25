@@ -62,10 +62,13 @@ internal static partial class PdfWriter {
             // Panel side borders are standalone (no thin border underneath), so each sits centred on the
             // path (outerBorderWidth == its own width -> no inset).
             bool drawnRounded = false;
-            if (IsRenderablePanelBorderSide(top)) { DrawRoundedSideStroke(sb, top!.Color!.Value, top.Width.ToPoints(), top.Width.ToPoints(), RoundedRectSide.Top, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, artifact); drawnRounded = true; }
-            if (IsRenderablePanelBorderSide(right)) { DrawRoundedSideStroke(sb, right!.Color!.Value, right.Width.ToPoints(), right.Width.ToPoints(), RoundedRectSide.Right, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, artifact); drawnRounded = true; }
-            if (IsRenderablePanelBorderSide(bottom)) { DrawRoundedSideStroke(sb, bottom!.Color!.Value, bottom.Width.ToPoints(), bottom.Width.ToPoints(), RoundedRectSide.Bottom, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, artifact); drawnRounded = true; }
-            if (IsRenderablePanelBorderSide(left)) { DrawRoundedSideStroke(sb, left!.Color!.Value, left.Width.ToPoints(), left.Width.ToPoints(), RoundedRectSide.Left, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, artifact); drawnRounded = true; }
+            foreach ((PdfPanelBorder? border, RoundedRectSide side) in new[] { (top, RoundedRectSide.Top), (right, RoundedRectSide.Right), (bottom, RoundedRectSide.Bottom), (left, RoundedRectSide.Left) }) {
+                if (!IsRenderablePanelBorderSide(border)) continue;
+                double width = border!.Width.ToPoints(), pair = border.PairOffset;
+                DrawRoundedSideStrokeCore(sb, border.Color!.Value, width, width, border.DashStyle, side, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, additionalInset: -pair, artifact);
+                if (pair > 0D) DrawRoundedSideStrokeCore(sb, border.Color.Value, width, width, border.DashStyle, side, x, y, w, h, radius, drawTop, drawTop, drawBottom, drawBottom, additionalInset: pair, artifact);
+                drawnRounded = true;
+            }
             return drawnRounded;
         }
 

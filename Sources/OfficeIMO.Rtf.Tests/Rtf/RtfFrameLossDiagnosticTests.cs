@@ -68,6 +68,7 @@ public class RtfFrameLossDiagnosticTests {
     [Theory]
     [InlineData("", 150)]
     [InlineData(@"\pvpg\posy3000\phpg\posx3000", 150)]
+    [InlineData(@"\sl10000\slmult0", 3)]
     [InlineData(@"\nowrap\absh30000\phpg\posx30000", 1)]
     [InlineData(@"\absh30000\posx2147483647\posy2147483647", 1)]
     public void FramesLargerThanThePageStillExportAndKeepTheirText(string frame, int lines) {
@@ -79,9 +80,32 @@ public class RtfFrameLossDiagnosticTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
         string[] words = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToArray();
         Assert.Contains("BODY", words);
-        if (lines == 1) return;
         Assert.Equal(lines, words.Count(word => word.StartsWith("LINE", StringComparison.Ordinal)));
-        Assert.Single(result.Warnings, warning => warning.Code == "ParagraphFrameFlattened");
+        Assert.Equal(lines > 1, result.Warnings.Any(warning => warning.Code == "ParagraphFrameFlattened"));
+    }
+
+    [Fact]
+    public void FramedHeaderTextReportsWhatItLeavesOut() {
+        RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi{\header\pard\absw4000 {\field{\*\fldinst PAGE}{\fldrslt 7}}\par}\pard BODY\par}");
+
+        Assert.Contains(source.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "HeaderFooterFieldResultUsed");
+    }
+
+    [Fact]
+    public void AnOverlapSettingOfItsOwnKeepsTheFrameOfTheWordStyle() {
+        RtfDocument source = RtfDocument.Create();
+        RtfParagraphFrame frame = source.AddStyle(7, "Positioned").Frame;
+        frame.Size(OfficeLength.Points(180)).Position(horizontalOffset: OfficeLength.Points(72), verticalOffset: OfficeLength.Points(36));
+        frame.NoOverlap = true;
+        source.AddParagraph("FRAMEDMARKER").Style(7);
+        using WordDocument word = source.ToWord();
+        word.Paragraphs.Single(paragraph => paragraph.Text == "FRAMEDMARKER").Edit(xml => xml.ParagraphProperties!.AddChild(new W.SuppressOverlap { Val = false }, true));
+
+        RtfDocument back = RtfDocument.Parse(word.ToRtf().ToRtf());
+
+        RtfParagraphFrame actual = Assert.Single(back.Paragraphs, item => item.ToPlainText() == "FRAMEDMARKER").Frame;
+        Assert.Equal((3600, false), (actual.WidthTwips, actual.NoOverlap));
+        Assert.True(Assert.Single(back.Styles, item => item.Name == "Positioned").Frame.NoOverlap);
     }
 
     [Theory]

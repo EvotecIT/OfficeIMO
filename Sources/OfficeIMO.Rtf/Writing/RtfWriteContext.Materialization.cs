@@ -41,10 +41,15 @@ internal sealed partial class RtfWriteContext {
         source.ContextualSpacing != resolved.ContextualSpacing || source.AdjustRightIndent != resolved.AdjustRightIndent ||
         source.SnapToLineGrid != resolved.SnapToLineGrid || source.WidowControl != resolved.WidowControl || source.OutlineLevel != resolved.OutlineLevel ||
         (source.TabStops.Count == 0 && resolved.TabStops.Count > 0) ||
-        (!source.TopBorder.HasAnyValue && resolved.TopBorder.HasAnyValue) || (!source.LeftBorder.HasAnyValue && resolved.LeftBorder.HasAnyValue) ||
-        (!source.BottomBorder.HasAnyValue && resolved.BottomBorder.HasAnyValue) || (!source.RightBorder.HasAnyValue && resolved.RightBorder.HasAnyValue) ||
-        (!source.BetweenBorder.HasAnyValue && resolved.BetweenBorder.HasAnyValue) ||
+        InheritsBorder(source.TopBorder, resolved.TopBorder) || InheritsBorder(source.LeftBorder, resolved.LeftBorder) ||
+        InheritsBorder(source.BottomBorder, resolved.BottomBorder) || InheritsBorder(source.RightBorder, resolved.RightBorder) ||
+        InheritsBorder(source.BetweenBorder, resolved.BetweenBorder) ||
         (!source.Frame.HasAnyValue && resolved.Frame.HasAnyValue) || (!source.LegacyNumbering.HasAnyValue && resolved.LegacyNumbering.HasAnyValue);
+
+    // A side that states only some of its settings takes the others from the style.
+    private static bool InheritsBorder(RtfParagraphBorder source, RtfParagraphBorder resolved) =>
+        source.DirectStyle != resolved.DirectStyle || source.Width != resolved.Width || source.Space != resolved.Space ||
+        source.ColorIndex == null && source.Color == null && (resolved.ColorIndex != null || resolved.Color != null);
 
     private bool HasMaterializedParagraphSpacing(RtfParagraph source, RtfParagraph resolved, bool before) {
         int? original = before ? source.SpaceBeforeTwips : source.SpaceAfterTwips;

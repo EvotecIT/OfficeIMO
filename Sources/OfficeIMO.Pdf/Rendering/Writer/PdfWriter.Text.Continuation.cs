@@ -16,7 +16,7 @@ internal static partial class PdfWriter {
                         line[segmentIndex - 1].EndsWithTextSeparator &&
                         line is RichLine { Fragments: { } fragments } &&
                         fragments.Any(fragment => fragment.Start == segmentIndex))
-                        runs.Add(BuildTextRunFromWrappedSegment(" ", line[segmentIndex - 1].WithoutLink(), preserveFootnote: false));
+                        runs.Add(BuildTextRunFromWrappedSegment(" ", (line[segmentIndex - 1].TextSeparatorStyle ?? line[segmentIndex - 1]).WithoutLink(), preserveFootnote: false));
                     if (segment.LeadingIsTab) runs.Add(BuildTextRunFromWrappedSegment("\t", segment.WithoutLink(),
                         preserveFootnote: false, preserveTab: true));
                     if (segment.LeadingSpace && !segment.LeadingIsTab) {
@@ -55,7 +55,7 @@ internal static partial class PdfWriter {
                     if (line.Count == 0) {
                         runs.Add(PdfTextRun.LineBreak());
                     } else if (line[line.Count - 1].EndsWithTextSeparator) {
-                        runs.Add(BuildTextRunFromWrappedSegment(" ", line[line.Count - 1].WithoutLink(), preserveFootnote: false));
+                        runs.Add(BuildTextRunFromWrappedSegment(" ", (line[line.Count - 1].TextSeparatorStyle ?? line[line.Count - 1]).WithoutLink(), preserveFootnote: false));
                     }
                 }
             }

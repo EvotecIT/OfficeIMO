@@ -17,6 +17,15 @@ internal static partial class RtfHtmlWriter {
             AddString(values, prefix + ".data", Convert.ToBase64String(picture.Data));
             AddNullableInt(values, prefix + ".width", picture.DesiredWidthTwips);
             AddNullableInt(values, prefix + ".height", picture.DesiredHeightTwips);
+            AddNullableInt(values, prefix + ".sourceWidth", picture.SourceWidth);
+            AddNullableInt(values, prefix + ".sourceHeight", picture.SourceHeight);
+            AddNullableInt(values, prefix + ".scaleX", picture.ScaleXPercent);
+            AddNullableInt(values, prefix + ".scaleY", picture.ScaleYPercent);
+            AddNullableInt(values, prefix + ".cropLeft", picture.CropLeftTwips);
+            AddNullableInt(values, prefix + ".cropTop", picture.CropTopTwips);
+            AddNullableInt(values, prefix + ".cropRight", picture.CropRightTwips);
+            AddNullableInt(values, prefix + ".cropBottom", picture.CropBottomTwips);
+            AddString(values, prefix + ".altText", picture.AltText);
         }
 
         for (int index = 0; index < document.ListDefinitions.Count; index++) {

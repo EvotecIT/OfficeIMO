@@ -366,7 +366,8 @@ internal static partial class PdfWriter {
         private bool SharesSeparatorFormatting(RichSeg separator) =>
             separator.Font == Font && separator.NamedFont == NamedFont && separator.FontSize == FontSize &&
             separator.Baseline == Baseline && separator.BaselineShift == BaselineShift &&
-            separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings);
+            separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings) &&
+            Equals(separator.Effects, Effects);
 
         public RichSeg WithEndsWithTextSeparator() =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);

@@ -70,11 +70,13 @@ internal static partial class RtfPdfConverter {
         Action<PdfCore.PdfContentBuilder> CreateRunningStory(RtfHeaderFooter story) {
             PdfRenderState runningState = state.CreateRunningStoryState(document, pageOptions);
             return _ => {
+                IRtfBlock? previous = null;
                 for (int index = 0; index < story.Paragraphs.Count; index++) {
                     RtfParagraph paragraph = story.Paragraphs[index];
-                    int framed = RenderFrame(document, story.Paragraphs, index, pdf, pageOptions, options, runningState, runningStory: true);
+                    int framed = RenderFrame(document, story.Paragraphs, index, pdf, pageOptions, options, runningState, runningStory: true, out bool inFlow);
                     if (framed > 0) {
                         index += framed - 1;
+                        if (inFlow) previous = null;
                         continue;
                     }
                     options.CancellationToken.ThrowIfCancellationRequested();
@@ -84,7 +86,8 @@ internal static partial class RtfPdfConverter {
                         context: PdfInlineProjectionContext.InlinePictures);
                     EnsureParagraphLineBoxStrut(document, paragraph, runs, runningState);
                     AddParagraph(document, paragraph, pdf, runs, pageOptions, options,
-                        index > 0 ? story.Paragraphs[index - 1] : null, index + 1 < story.Paragraphs.Count ? story.Paragraphs[index + 1] : null);
+                        previous, GetNextInFlow(document, story.Paragraphs, index, runningState, runningStory: true));
+                    previous = paragraph;
                 }
             };
         }
