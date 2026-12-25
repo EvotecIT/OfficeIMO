@@ -13,7 +13,8 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsSlideNumber(XElement field) => field.Name == OdpPageNumberField &&
         !OdfBoolean.ReadCompatible((string?)field.Attribute(OdfNamespaces.Text + "fixed"), false) &&
         (string?)field.Attribute(OdfNamespaces.Text + "select-page") is null or "current" &&
-        (string?)field.Attribute(OdfNamespaces.Text + "page-adjust") is null or "0" &&
+        ((string?)field.Attribute(OdfNamespaces.Text + "page-adjust") is not { } adjust ||
+            int.TryParse(adjust, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int pages) && pages == 0) &&
         (string?)field.Attribute(OdfNamespaces.Style + "num-format") is null or "1";
 
     /// <summary>A native drawing element without a typed ODP counterpart, read for its text.</summary>
