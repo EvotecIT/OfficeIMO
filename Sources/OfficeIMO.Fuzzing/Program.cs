@@ -199,7 +199,8 @@ internal static class Cli {
                          .Where(path => new FileInfo(path).Length <= target.MaxSeedBytes)
                          .OrderBy(path => new FileInfo(path).Length)
                          .Take(400)) {
-                count += Write(directory, File.ReadAllBytes(path), written);
+                byte[] data = File.ReadAllBytes(path);
+                count += Write(directory, target.ConvertSeed?.Invoke(data) ?? data, written);
             }
             if (target.GenerateSeeds is not null) {
                 foreach ((_, byte[] data) in target.GenerateSeeds()) count += Write(directory, data, written);

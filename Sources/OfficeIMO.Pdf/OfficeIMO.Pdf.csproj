@@ -60,6 +60,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Excel.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Fuzzing" />
     <InternalsVisibleTo Include="OfficeIMO.Word.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.PowerPoint.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Rtf.Tests" />

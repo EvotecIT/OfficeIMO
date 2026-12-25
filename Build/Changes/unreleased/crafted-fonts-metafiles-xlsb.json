@@ -4,7 +4,8 @@
   "packages": [
     "OfficeIMO.Core",
     "OfficeIMO.Excel",
+    "OfficeIMO.Pdf",
     "OfficeIMO.Reader.Excel"
   ],
-  "description": "A small crafted TrueType font no longer keeps text layout busy for more than a minute, and an EMF or WMF picture that repeats very large embedded bitmaps stops decoding them after a total of 400 million pixels and reports the picture as incomplete. Reading a damaged `.xlsb` file through `OfficeDocumentReader` reports `OfficeInvalidFileException`, as `ExcelDocument.Load` already did, instead of `EndOfStreamException`."
+  "description": "A small crafted TrueType font no longer keeps text layout busy for more than a minute, and an EMF or WMF picture that repeats very large embedded bitmaps stops decoding them after a total of 400 million pixels and reports the picture as incomplete. The work allowed for one JBIG2 image in a PDF now depends on its size, so a file with many small crafted images no longer takes a second for each of them. Reading a damaged `.xlsb` file through `OfficeDocumentReader` reports `OfficeInvalidFileException`, as `ExcelDocument.Load` already did, instead of `EndOfStreamException`."
 }

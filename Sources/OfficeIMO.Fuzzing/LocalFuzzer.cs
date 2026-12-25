@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -45,8 +46,9 @@ internal sealed unsafe class LocalFuzzer {
     private byte[] _input = [];
     private Exception? _failure;
     private long _executions;
-    private TimeSpan _slowest;
-    private long _mostAllocated;
+    private long _slowestMilliseconds;
+    private long _mostAllocatedBytes;
+    private int _acceptedSeeds;
     private int _edges;
 
     public LocalFuzzer(LocalFuzzerOptions options) {
@@ -56,6 +58,8 @@ internal sealed unsafe class LocalFuzzer {
         SharpFuzz.Common.Trace.SharedMem = _map;
         Directory.CreateDirectory(options.QueueDirectory);
         Directory.CreateDirectory(options.FindingsDirectory);
+        _slowestMilliseconds = ReadRecord("slowest");
+        _mostAllocatedBytes = ReadRecord("most-allocated");
         _current = new FileStream(Path.Combine(options.FindingsDirectory, ".current-input"), FileMode.Create, FileAccess.Write, FileShare.Read);
         // Parsers run on a 1 MB stack, the smallest common host stack, so deep recursion shows up as a crash here.
         _worker = new Thread(WorkerLoop, 1024 * 1024) { IsBackground = true, Name = "fuzz-target" };
@@ -72,9 +76,11 @@ internal sealed unsafe class LocalFuzzer {
                 WriteSummary(clock.Elapsed, hang: true);
                 return HangExitCode;
             }
+            if (_failure is null) _acceptedSeeds++;
         }
+        int seeds = _corpus.Count;
         if (_corpus.Count == 0) AddToCorpus([], persist: true);
-        Console.WriteLine($"[{_options.Target.Name}] seeds={_corpus.Count} edges={_edges} instrumented={_edges > 0}");
+        Console.WriteLine($"[{_options.Target.Name}] seeds={seeds} accepted={_acceptedSeeds} edges={_edges} instrumented={_edges > 0}");
 
         TimeSpan nextStatus = TimeSpan.FromSeconds(30);
         while (clock.Elapsed < _options.Duration) {
@@ -157,22 +163,27 @@ internal sealed unsafe class LocalFuzzer {
             return false;
         }
         _executions++;
-        KeepMostExpensive(input, Stopwatch.GetElapsedTime(started), GC.GetTotalAllocatedBytes() - allocated);
+        KeepRecord("slowest", (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, input, ref _slowestMilliseconds);
+        KeepRecord("most-allocated", GC.GetTotalAllocatedBytes() - allocated, input, ref _mostAllocatedBytes);
         newCoverage = MergeCoverage();
         if (_failure is not null && !ContractExceptions.IsExpected(_failure)) RecordFinding(input, _failure);
         return true;
     }
 
-    /// <summary>Keeps the slowest and the most allocating input, because a reader can bound neither and still not fail.</summary>
-    private void KeepMostExpensive(byte[] input, TimeSpan elapsed, long allocated) {
-        if (elapsed > _slowest) {
-            _slowest = elapsed;
-            File.WriteAllBytes(Path.Combine(_options.FindingsDirectory, "slowest.input"), input);
-        }
-        if (allocated > _mostAllocated) {
-            _mostAllocated = allocated;
-            File.WriteAllBytes(Path.Combine(_options.FindingsDirectory, "most-allocated.input"), input);
-        }
+    /// <summary>
+    /// Keeps the most expensive input, because a reader can bound neither time nor memory and still not fail. The value is
+    /// stored beside it, so a target that restarts after a hang or a crash doesn't replace it with a cheaper one.
+    /// </summary>
+    private void KeepRecord(string name, long value, byte[] input, ref long record) {
+        if (value <= record) return;
+        record = value;
+        File.WriteAllBytes(Path.Combine(_options.FindingsDirectory, name + ".input"), input);
+        File.WriteAllText(Path.Combine(_options.FindingsDirectory, name + ".value"), value.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private long ReadRecord(string name) {
+        string path = Path.Combine(_options.FindingsDirectory, name + ".value");
+        return File.Exists(path) && long.TryParse(File.ReadAllText(path), NumberStyles.None, CultureInfo.InvariantCulture, out long value) ? value : 0;
     }
 
     private void WorkerLoop() {
@@ -232,8 +243,9 @@ internal sealed unsafe class LocalFuzzer {
             executions = _executions,
             corpus = _corpus.Count,
             edges = _edges,
-            slowestMilliseconds = Math.Round(_slowest.TotalMilliseconds),
-            mostAllocatedMegabytes = _mostAllocated / (1024 * 1024),
+            acceptedSeeds = _acceptedSeeds,
+            slowestMilliseconds = _slowestMilliseconds,
+            mostAllocatedMegabytes = _mostAllocatedBytes / (1024 * 1024),
             endedWithHang = hang,
             findings = _findings
         };

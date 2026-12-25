@@ -97,19 +97,6 @@ internal static class SeedGenerator {
         yield return ("minimal-2.epub", BuildEpub(epub3: false));
     }
 
-    /// <summary>A one-page PDF whose only content is the JBIG2 image. Its declared size covers the fixtures.</summary>
-    public static byte[] WrapJbig2(byte[] image) {
-        var output = new MemoryStream();
-        void Write(string text) => output.Write(Encoding.ASCII.GetBytes(text));
-        Write("%PDF-1.7\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
-            + "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 400]/Contents 5 0 R/Resources<</XObject<</I 4 0 R>>>>>>endobj\n"
-            + "4 0 obj<</Type/XObject/Subtype/Image/Width 399/Height 400/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/JBIG2Decode/Length "
-            + image.Length + ">>stream\n");
-        output.Write(image);
-        Write("\nendstream endobj\n5 0 obj<</Length 24>>stream\nq 400 0 0 400 0 0 cm /I Do Q\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
-        return output.ToArray();
-    }
-
     public static IEnumerable<(string Name, byte[] Data)> OldWordProcessors() => [
         ("works.wps", LegacyFixtureFactory.WorksWord()),
         ("write.wri", LegacyFixtureFactory.Write(write: true)),

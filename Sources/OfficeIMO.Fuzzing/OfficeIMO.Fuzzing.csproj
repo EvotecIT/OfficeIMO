@@ -38,6 +38,7 @@
     <!-- Seeds for formats whose samples exist only as code. -->
     <Compile Include="..\OfficeIMO.LegacyImport.Tests\LegacyFixtureFactory.cs" Link="Seeds\LegacyFixtureFactory.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\HeicTestFixture.cs" Link="Seeds\HeicTestFixture.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\Jbig2EmbeddedStream.cs" Link="Seeds\Jbig2EmbeddedStream.cs" />
   </ItemGroup>
 
 </Project>

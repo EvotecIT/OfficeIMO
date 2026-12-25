@@ -35,8 +35,8 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `gzip`, `zstd`, `xz`, `bzip2`, `lz4` | `ArchiveCodec.Decompress` (`xz` also covers lzip) |
 | `html`, `markdown` | `HtmlConversionDocument.Parse`, `MarkdownDocument.Parse` with HTML rendering |
 | `epub`, `odf`, `onenote`, `visio` | `EpubDocument.Load`, `OdfDocument.Load`, `OneNoteSection.Load`, `VisioDocument.Load` |
-| `jpeg`, `png-gif-bmp`, `tiff`, `webp`, `avif-heif`, `jpeg2000`, `jpeg-xr` | Image identification, metadata and decoding of every frame |
-| `svg`, `metafile`, `font`, `jbig2` | `OfficeSvgDrawingReader`, EMF and WMF conversion to SVG, font loading with outlines, a PDF page holding one JBIG2 image |
+| `jpeg`, `png-gif-bmp`, `tiff`, `webp`, `avif-heif`, `jpeg2000`, `jpeg-xr` | Image identification, metadata and decoding of every frame; `jpeg2000` also runs the decoder that PDF images use |
+| `svg`, `metafile`, `font`, `jbig2` | `OfficeSvgDrawingReader`, EMF and WMF conversion to SVG, font loading with outlines, the JBIG2 decoder on the segments a PDF embeds |
 | `visio-binary`, `xps`, `djvu`, `mobi`, `fb2` | `OfficeDocumentReader.ReadDocument` with every format registered |
 | `xlsb`, `lotus-123`, `quattro-pro`, `works-sheet`, `sylk`, `dif`, `dbf` | The same reader on spreadsheets and tables |
 | `wordperfect`, `old-word-processors` | The same reader on WordPerfect, Works, Write, Ami Pro, WordStar and Word Pro |
