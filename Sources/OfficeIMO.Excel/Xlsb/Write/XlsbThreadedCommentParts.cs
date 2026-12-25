@@ -27,6 +27,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
+        internal static void AppendPeople(XlsbWorksheetPackageParts parts, ExcelPartRef part, string? relationshipId) {
+            string name = new XlsbPartGraphCopier(parts, NoRelationships, NoRelationships, "threaded comment author", string.Empty).Copy(part);
+            parts.AddRelationship(PersonRelationshipType, name, relationshipId);
+        }
+
         /// <summary>The revision id that ties a note to its thread, or null when the note has none.</summary>
         internal static Guid? FindRevisionId(OfficeXmlNode comment) {
             foreach (OfficeXmlAttribute attribute in comment.Attributes()) {

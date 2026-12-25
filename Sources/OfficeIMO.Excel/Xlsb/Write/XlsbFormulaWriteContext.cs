@@ -14,6 +14,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private XlsbTableReferenceIndex? _tables;
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(int First, int Last)> _added = new();
+    private readonly List<string> _addedFutureFunctions = new();
     private int _selfLink = -1;
 
     internal XlsbFormulaWriteContext(ExcelDocument document, XlsbWorkbook source, XlsbSheetStructure structure) {
@@ -37,6 +38,15 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
                     if (current >= 0) local[LegacyXlsFormulaNameIndex.CreateLocalKey(current, name.Name)] = id;
                 }
             }
+            uint next = KeptNames;
+            foreach (XlsbDefinedNameSource name in _structure.Names.Added.Select(static item => item.Source)) {
+                next++;
+                if (name.Scope == uint.MaxValue) global[name.Name] = next;
+                else local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = next;
+            }
+            foreach (XlsbDefinedNameSource name in _structure.Names.LeftOut.Select(static item => item.Source)) {
+                if (name.Scope != uint.MaxValue) local[LegacyXlsFormulaNameIndex.CreateLocalKey((int)name.Scope, name.Name)] = XlsbNewWorkbookFormulaContext.LeftOutName;
+            }
             _names = new LegacyXlsFormulaNameIndex(global, local, _links);
         }
         int sheetIndex = Array.FindIndex(sheets, sheet => sheet.Name == sheetName);
@@ -46,7 +56,15 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         return result;
     }
 
-    // A rewritten workbook keeps its BrtName records, so only future functions it already declares can be called.
+    private uint KeptNames => (uint)_structure.NameIndexes.Count(static item => item.Value.HasValue);
+
+    /// <summary>Forgets the positions of names, which change when an added name is left out.</summary>
+    internal void ResetNames() {
+        _names = null;
+        _addedFutureFunctions.Clear();
+    }
+
+    // A function the workbook doesn't declare yet gets a name after the kept and added ones.
     private uint? ResolveFutureFunction(string name) {
         for (int index = 0; index < _source.DefinedNames.Count; index++) {
             XlsbDefinedName definedName = _source.DefinedNames[index];
@@ -54,7 +72,12 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
                 && string.Equals(definedName.Name, name, StringComparison.OrdinalIgnoreCase)
                 && _structure.NameIndexes.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
         }
-        return null;
+        int added = _addedFutureFunctions.IndexOf(name);
+        if (added < 0) {
+            added = _addedFutureFunctions.Count;
+            _addedFutureFunctions.Add(name);
+        }
+        return checked(KeptNames + (uint)_structure.Names.Added.Count + (uint)added + 1U);
     }
 
     public XlsbWriteCell RebindSourceCell(XlsbWriteCell cell) {
@@ -68,14 +91,24 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
 
     private ushort MapReference(ushort generated) {
         if (_mapped.TryGetValue(generated, out ushort mapped)) return mapped;
+        int from = 2 + generated * 6;
+        if (from > _links!.Payload.Length - 6) throw new InvalidDataException("Invalid generated XLSB reference index.");
+        int first = _links.Payload[from + 2] | _links.Payload[from + 3] << 8;
+        int last = _links.Payload[from + 4] | _links.Payload[from + 5] << 8;
+        mapped = ReferToSheets(first, last);
+        _mapped.Add(generated, mapped);
+        return mapped;
+    }
+
+    /// <summary>The self-reference entry of one worksheet, added when the workbook has none.</summary>
+    internal ushort ReferToSheet(int sheet) => ReferToSheets(sheet, sheet);
+
+    private ushort ReferToSheets(int first, int last) {
         if (_selfLink < 0) {
             _selfLink = Enumerable.Range(0, _source.SelfSupportingLinks.Count).Where(index => _source.SelfSupportingLinks[index]).DefaultIfEmpty(-1).First();
             if (_selfLink < 0) _selfLink = _source.SelfSupportingLinks.Count;
         }
-        var sheets = _document.Sheets.ToArray(); int from = 2 + generated * 6;
-        if (from > _links!.Payload.Length - 6) throw new InvalidDataException("Invalid generated XLSB reference index.");
-        int first = _links.Payload[from + 2] | _links.Payload[from + 3] << 8;
-        int last = _links.Payload[from + 4] | _links.Payload[from + 5] << 8;
+        var sheets = _document.Sheets.ToArray();
         if (first >= sheets.Length || last >= sheets.Length) throw new InvalidDataException("Invalid generated self-reference.");
         first = _structure.Bindings.Single(binding => binding.Name == sheets[first].Name).Index;
         last = _structure.Bindings.Single(binding => binding.Name == sheets[last].Name).Index;
@@ -83,15 +116,40 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         for (int index = 0; index < _source.ExternalSheetReferences.Count; index++) {
             var old = _source.ExternalSheetReferences[index];
             if (old.SupportingLinkIndex == _selfLink && Rebind(old.FirstSheetIndex) == first && Rebind(old.LastSheetIndex) == last) {
-                mapped = checked((ushort)index); _mapped.Add(generated, mapped); return mapped;
+                return checked((ushort)index);
             }
         }
         int added = _added.FindIndex(item => item.First == first && item.Last == last);
         if (added < 0) { added = _added.Count; _added.Add((first, last)); }
-        mapped = checked((ushort)(_source.ExternalSheetReferences.Count + added)); _mapped.Add(generated, mapped); return mapped;
+        return checked((ushort)(_source.ExternalSheetReferences.Count + added));
     }
 
-    internal byte[] CompleteWorkbook(byte[] original, long maximumBytes) {
+    /// <summary>Writes the self references and names that formulas and edits added to the workbook part.</summary>
+    internal byte[] CompleteWorkbook(byte[] original, long maximumBytes) => CompleteNames(CompleteReferences(original, maximumBytes), maximumBytes);
+
+    private byte[] CompleteNames(byte[] original, long maximumBytes) {
+        const int BrtName = 39, BrtEndBundleShs = 144, BrtEndExternals = 354;
+        if (!_structure.Names.HasRecords && _addedFutureFunctions.Count == 0) return original;
+        using var input = new MemoryStream(original);
+        IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
+        // Names follow the external references, or the sheets of a workbook without any.
+        int after = records.Select(static (record, index) => record.Type is BrtName or BrtEndBundleShs or BrtEndExternals ? index : -1).Max();
+        if (after < 0) throw new InvalidDataException("The native XLSB workbook has no insertion point for defined names.");
+        int[] kept = _structure.NameIndexes.Where(static item => item.Value.HasValue).OrderBy(static item => item.Value).Select(static item => (int)item.Key - 1).ToArray();
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
+        int name = 0;
+        for (int index = 0; index < records.Count; index++) {
+            byte[] payload = records[index].Data;
+            if (records[index].Type == BrtName) payload = _structure.Names.Changed(kept[name++]) ?? payload;
+            XlsbRecordWriter.Write(output, records[index].Type, payload);
+            if (index != after) continue;
+            foreach (XlsbDefinedNameRewrite.Name added in _structure.Names.Added) XlsbRecordWriter.Write(output, BrtName, added.Record!);
+            foreach (string function in _addedFutureFunctions) XlsbRecordWriter.Write(output, BrtName, XlsbDefinedNameWriter.CreateFutureFunctionPayload(function));
+        }
+        return output.ToArray();
+    }
+
+    private byte[] CompleteReferences(byte[] original, long maximumBytes) {
         if (_added.Count == 0) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         var tables = records.Where(record => record.Type == 362).ToArray();

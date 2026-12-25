@@ -49,7 +49,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Checks that one name can be written; formulas is a context that no record order depends on.</summary>
         internal static void Validate(XlsbDefinedNameSource name, IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) =>
-            CreateRecord(name, sheets, formulas);
+            CreateRecord(name, sheets, formulas, NewSheetReference);
+
+        /// <summary>Encodes the BrtName payload of one name for a loaded workbook.</summary>
+        /// <param name="name">The name, scoped to an index into <paramref name="sheets"/>.</param>
+        /// <param name="sheets">The worksheets of the workbook.</param>
+        /// <param name="formulas">Encodes a name that is an expression.</param>
+        /// <param name="sheetReference">The self-reference table entry of a worksheet.</param>
+        /// <param name="scope">The scope to write, a position among all sheets.</param>
+        internal static byte[] CreateNamePayload(XlsbDefinedNameSource name, IReadOnlyList<ExcelSheet> sheets, IXlsbFormulaEncodingContext formulas,
+            Func<int, ushort> sheetReference, uint scope) {
+            XlsbDefinedNameRecord record = CreateRecord(name, sheets, formulas, sheetReference);
+            return CreateNamePayload(new XlsbDefinedNameRecord(record.Flags, scope, record.Name, record.FormulaTokens, record.FormulaExtra, record.Comment));
+        }
+
+        internal static byte[] CreateFutureFunctionPayload(string name) => CreateNamePayload(XlsbDefinedNameRecord.FutureFunction(name));
+
+        // A new workbook's self-reference table starts with the workbook and #REF! entries.
+        private static ushort NewSheetReference(int sheet) => checked((ushort)(sheet + 2));
 
         /// <summary>
         /// The number of BrtName records written before the future-function names that formulas add: one per
@@ -74,14 +91,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static IReadOnlyList<XlsbDefinedNameRecord> CreateRecords(IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) {
             ArgumentNullException.ThrowIfNull(sheets);
-            var records = formulas.Names.Select(name => CreateRecord(name, sheets, formulas)).ToList();
+            var records = formulas.Names.Select(name => CreateRecord(name, sheets, formulas, NewSheetReference)).ToList();
             AppendAutoFilterDefinedNames(records, formulas.Names, sheets);
             // Formulas encoded so far (worksheets, then the names above) reserved these indexes after the planned names.
             records.AddRange(formulas.AddedFutureFunctions.Select(XlsbDefinedNameRecord.FutureFunction));
             return records;
         }
 
-        private static XlsbDefinedNameRecord CreateRecord(XlsbDefinedNameSource source, IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) {
+        private static XlsbDefinedNameRecord CreateRecord(XlsbDefinedNameSource source, IReadOnlyList<ExcelSheet> sheets, IXlsbFormulaEncodingContext formulas,
+            Func<int, ushort> sheetReference) {
             OfficeXmlNode definedName = source.Node;
             string openXmlName = source.Name;
             uint localSheetIndex = source.Scope;
@@ -110,6 +128,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 formulaText,
                 localSheetIndex,
                 sheets,
+                sheetReference,
                 out byte[]? formulaTokens,
                 out string? reason,
                 keepRelative: !openXmlName.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase))
@@ -135,7 +154,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string formulaText,
             uint localSheetIndex,
             IReadOnlyList<ExcelSheet> sheets,
-            XlsbNewWorkbookFormulaContext formulas,
+            IXlsbFormulaEncodingContext formulas,
             out byte[]? formulaTokens,
             out byte[] formulaExtra,
             ref string? reason) {
@@ -182,7 +201,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void AppendAutoFilterDefinedNames(List<XlsbDefinedNameRecord> records, IReadOnlyList<XlsbDefinedNameSource> names, IReadOnlyList<ExcelSheet> sheets) {
             foreach ((int sheet, XlsbCellRange range) in MissingFilterRanges(names, sheets)) {
                 string formula = "'" + sheets[sheet].Name.Replace("'", "''") + "'!" + range.ToA1Reference();
-                if (!TryEncodeReferenceFormula(formula, (uint)sheet, sheets, out byte[]? formulaTokens, out string? reason)) {
+                if (!TryEncodeReferenceFormula(formula, (uint)sheet, sheets, NewSheetReference, out byte[]? formulaTokens, out string? reason)) {
                     throw new NotSupportedException($"Native XLSB generation cannot create the AutoFilter defined name on worksheet '{sheets[sheet].Name}': {reason}.");
                 }
                 records.Add(new XlsbDefinedNameRecord(0x00000021U, (uint)sheet, "_FilterDatabase", formulaTokens!, Array.Empty<byte>(), comment: null));
@@ -193,6 +212,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string formulaText,
             uint localSheetIndex,
             IReadOnlyList<ExcelSheet> sheets,
+            Func<int, ushort> sheetReference,
             out byte[]? formulaTokens,
             out string? reason,
             bool keepRelative = false) {
@@ -219,7 +239,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     return false;
                 }
 
-                ushort externalSheetIndex = checked((ushort)(sheetIndex + 2));
+                ushort externalSheetIndex = sheetReference(sheetIndex);
                 (int first, int last) = keepRelative && ExcelReference.TryParse(references[index], out ExcelReference? parsed)
                     ? RelativeBits(parsed!) : (0, 0);
                 WriteReferenceToken(output, externalSheetIndex, bounds, first, last);

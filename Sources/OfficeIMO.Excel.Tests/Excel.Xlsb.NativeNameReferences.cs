@@ -26,6 +26,37 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
     }
 
     [Fact]
+    public void Names_added_changed_and_removed_in_a_loaded_xlsb_keep_formulas_on_the_right_name() {
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        seed.SetNamedRange("Unused", "'Data'!$C$1", save: false);
+        seed.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        seed.SetNamedRange("Total", "'Data'!$A$2", save: false);
+        data.Cell(1, 2).Formula("Rate+Total");
+        byte[] source = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        Assert.True(loaded.RemoveNamedRange("Unused"));
+        loaded.SetNamedRange("Rate", "'Data'!$A$5", save: false);
+        loaded.SetNamedRange("Bonus", "'Data'!$A$3:$A$4", save: false);
+        loaded.SetNamedRange("Local", "$D$1", loaded["Data"], save: false);
+        loaded["Data"].Cell(2, 2).Formula("SUM(Bonus)*Local");
+        byte[] edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
+        Assert.Equal("Rate+Total", reloaded["Data"].GetFormulaText(1, 2));
+        Assert.Equal("SUM(Bonus)*Local", reloaded["Data"].GetFormulaText(2, 2));
+        Assert.Null(reloaded.GetNamedRange("Unused"));
+        Assert.Equal("A5:A5", reloaded.GetNamedRange("Rate")!.Address.Replace("$", string.Empty));
+        Assert.Equal("A3:A4", reloaded.GetNamedRange("Bonus")!.Address.Replace("$", string.Empty));
+
+        // A name that kept formulas use can't go: their tokens would turn into errors.
+        Assert.True(reloaded.RemoveNamedRange("Total"));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Total"));
+    }
+
+    [Fact]
     public void Deleting_local_names_does_not_retarget_validation_condition_or_unknown_future_formulas() {
         using var seed = ExcelDocument.Create();
         var first = seed.AddSheet("First"); first.Cell(1, 1).Value(10);

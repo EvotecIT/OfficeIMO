@@ -135,5 +135,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         /// <summary>Tables decoded from the worksheet's Table parts, keyed by their worksheet relationship id.</summary>
         internal Dictionary<string, XlsbTable> Tables { get; } = new Dictionary<string, XlsbTable>(StringComparer.Ordinal);
+
+        /// <summary>True when a listed Table part could not be read, which keeps the worksheet's tables native.</summary>
+        internal bool HasUnreadableTables { get; set; }
     }
 }

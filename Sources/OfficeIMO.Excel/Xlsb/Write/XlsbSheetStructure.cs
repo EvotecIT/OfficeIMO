@@ -20,6 +20,7 @@ internal sealed class XlsbSheetStructure {
     internal Dictionary<string, string> PartNames { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> NewCodeNames { get; } = new(StringComparer.Ordinal);
     internal bool Changed { get; }
+    internal XlsbDefinedNameRewrite Names { get; }
     internal Dictionary<uint, uint?> NameIndexes { get; } = new();
 
     internal XlsbSheetStructure(ExcelDocument document, XlsbWorkbook source) {
@@ -32,12 +33,12 @@ internal sealed class XlsbSheetStructure {
         _firstSheet = XlsbWorkbookMarkup.ReadUInt32(view, "firstSheet");
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
-        Changed = _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
+        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map);
+        Changed = Names.HasRemoved || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         uint keptNames = 0;
         for (int index = 0; index < source.DefinedNames.Count; index++) {
-            uint scope = source.DefinedNames[index].LocalSheetIndex;
-            NameIndexes[checked((uint)index + 1)] = scope != uint.MaxValue && Map(checked((int)scope)) < 0 ? null : ++keptNames;
+            NameIndexes[checked((uint)index + 1)] = Names.Removes(index) ? null : ++keptNames;
         }
         foreach (var binding in Bindings.Where(binding => binding.Original != null))
             PartNames.Add(binding.Part.Name, source.Sheets[binding.Original!.NativeIndex].PartName!);
@@ -103,7 +104,7 @@ internal sealed class XlsbSheetStructure {
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         using var output = new ExcelMemoryLimitStream(maximumBytes);
         bool written = false;
-        int bookViews = 0;
+        int bookViews = 0, nameIndex = 0;
         foreach (var record in records) {
             // BOOKVIEWS is optional and precedes the sheet bundles; add it when only the document has a view.
             if (record.Type == 143 && bookViews == 0 && _views.Exists && (_activeTab.HasValue || _firstSheet.HasValue)) {
@@ -131,11 +132,10 @@ internal sealed class XlsbSheetStructure {
                     Put(payload, offset + 4, unchecked((uint)start)); Put(payload, offset + 8, unchecked((uint)end));
                 }
             } else if (record.Type == 39) {
+                if (Names.Removes(nameIndex++)) continue;
                 payload = (byte[])payload.Clone(); uint scope = Read(payload, 5);
                 if (scope != uint.MaxValue) {
-                    int mapped = Map(checked((int)scope));
-                    if (mapped < 0) continue;
-                    Put(payload, 5, checked((uint)mapped));
+                    Put(payload, 5, checked((uint)Map(checked((int)scope))));
                 }
             } else if (record.Type == 158 && payload.Length >= 29) {
                 payload = (byte[])payload.Clone();

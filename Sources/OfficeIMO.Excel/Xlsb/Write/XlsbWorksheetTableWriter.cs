@@ -55,7 +55,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.TableParts.AddRange(Create(context));
 
         /// <summary>Validates and encodes the worksheet's tables, adding one Table part per table to <see cref="XlsbWorksheetFeatureContext.Parts"/>.</summary>
-        internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context) {
+        /// <param name="context">The worksheet being written.</param>
+        /// <param name="keptIds">Relationship ids of tables whose source part stays, which are only listed.</param>
+        internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context, ICollection<string>? keptIds = null) {
             string sheetName = context.Sheet.Name;
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(context.Sheet);
             OfficeXmlNode collection = context.WorksheetMarkup.Child(Spreadsheet, "tableParts");
@@ -92,17 +94,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (tables.Count == 0) return Array.Empty<XlsbGeneratedRecord>();
 
             // Encode every table before adding parts so a refusal leaves the package plan unchanged.
-            var encoded = tables.Select(item => CreateTablePart(context, item.Table)).ToArray();
+            var encoded = tables.Select(item => keptIds?.Contains(item.RelationshipId) == true ? null : CreateTablePart(context, item.Table)).ToArray();
             XlsbWorksheetPackageParts parts = context.Parts
                 ?? throw new NotSupportedException($"Native XLSB rewriting cannot add table parts to worksheet '{sheetName}'; save as .xlsx to retain the tables.");
             var result = new List<XlsbGeneratedRecord>(encoded.Length + 2) {
                 new XlsbGeneratedRecord(BrtBeginListParts, UInt32Payload(checked((uint)encoded.Length)))
             };
             for (int index = 0; index < encoded.Length; index++) {
-                byte[] content = encoded[index];
-                string partName = parts.Names.Next("xl/tables/table", ".bin");
-                parts.AddPart(new XlsbGeneratedPart(partName, ContentType, content));
-                string relationshipId = parts.AddRelationship(RelationshipType, partName, tables[index].RelationshipId);
+                string relationshipId = tables[index].RelationshipId;
+                if (encoded[index] is { } content) {
+                    string partName = parts.Names.Next("xl/tables/table", ".bin");
+                    parts.AddPart(new XlsbGeneratedPart(partName, ContentType, content));
+                    relationshipId = parts.AddRelationship(RelationshipType, partName, relationshipId);
+                }
                 using var payload = new MemoryStream(4 + relationshipId.Length * 2);
                 XlsbPayloadWriter.WriteNullableWideString(payload, relationshipId);
                 result.Add(new XlsbGeneratedRecord(BrtListPart, payload.ToArray()));
@@ -115,12 +119,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Re-encodes the Table parts of a loaded worksheet whose definitions changed since load, keeping their part names and
         /// relationships. Unchanged tables keep their native bytes.
         /// </summary>
-        internal static void Rewrite(XlsbWorksheetFeatureContext context, Model.XlsbSheet source, IDictionary<string, byte[]> replacements,
-            ISet<string> generatedParts) {
-            if (!Projection.XlsbWorksheetTableProjector.TryPair(context.Sheet, source, out var pairs)) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot add or remove tables on worksheet '{context.Sheet.Name}'; save as .xlsx to retain that change.");
-            }
-            foreach (var (part, table) in pairs) {
+        internal static void Rewrite(XlsbWorksheetFeatureContext context, IEnumerable<(ExcelPartRef Part, Model.XlsbTable Source)> kept,
+            IDictionary<string, byte[]> replacements, ISet<string> generatedParts) {
+            foreach (var (part, table) in kept) {
                 OfficeXmlNode current = part.Root;
                 if (!current.Is(Spreadsheet, "table"))
                     throw new NotSupportedException($"Native XLSB rewriting found an empty table part on worksheet '{context.Sheet.Name}'.");
@@ -139,6 +140,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 replacements[table.PartName] = CreateTablePart(context, current, table);
                 generatedParts.Add(table.PartName);
+            }
+        }
+
+        /// <summary>Refuses to remove a table that formulas kept from the source still address by id.</summary>
+        internal static void EnsureRemovable(Model.XlsbTable table, Model.XlsbWorkbook workbook, string sheetName) {
+            bool Uses(string? formula) => formula != null && table.DisplayName is { Length: > 0 } name
+                && formula.IndexOf(name + "[", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (workbook.Sheets.Any(sheet => sheet.Cells.Any(cell => Uses(cell.FormulaText))) || workbook.DefinedNames.Any(name => Uses(name.FormulaText))) {
+                throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because formulas in the source refer to it; save as .xlsx to retain that change.");
             }
         }
 

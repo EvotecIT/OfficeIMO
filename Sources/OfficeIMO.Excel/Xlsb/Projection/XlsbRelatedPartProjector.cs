@@ -54,20 +54,32 @@ internal sealed class XlsbRelatedPartProjector {
     }
 
     /// <summary>
-    /// Records which document parts hold the native worksheet drawing graphs of <paramref name="workbook"/>, matching
-    /// the graphs by relationship id. A newly written package copies the document's drawing relationships verbatim.
+    /// Records which document parts hold the related parts of <paramref name="workbook"/>, the package just written from
+    /// <paramref name="document"/>. The links of a worksheet are matched by kind and order, and the parts below them by relationship id.
     /// </summary>
-    internal static void MapWorksheetDrawings(ExcelDocument document, XlsbWorkbook workbook) {
+    internal static void MapRelatedParts(ExcelDocument document, XlsbWorkbook workbook) {
+        MapInOrder(workbook, workbook.PersonParts.Select(static part => part.PartName), ExcelPartRef.Workbook(document).PartsOfKind(ExcelPartKind.WorkbookPeople));
         foreach (XlsbSheet source in workbook.Worksheets) {
-            if (source.DrawingPartName == null) continue;
             ExcelSheet? sheet = document.Sheets.FirstOrDefault(item => item.Name == source.Name);
             if (sheet == null) continue;
-            OfficeXmlNode drawing = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "drawing");
-            if (drawing.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id) continue;
-            ExcelPartRef part = ExcelPartRef.Worksheet(sheet).GetPartById(id);
-            if (part.Kind != ExcelPartKind.Drawings) continue;
-            MapGraph(workbook, source.DrawingPartName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            ExcelPartRef worksheet = ExcelPartRef.Worksheet(sheet);
+            Map(source.DrawingPartName, "drawing", ExcelPartKind.Drawings);
+            Map(source.Comments?.VmlPartName, "legacyDrawing", ExcelPartKind.VmlDrawing);
+            Map(source.HeaderPicturesPartName, Write.XlsbWorksheetHeaderPictures.ElementName, ExcelPartKind.VmlDrawing);
+            MapInOrder(workbook, source.ThreadedCommentParts.Select(static part => part.PartName), worksheet.PartsOfKind(ExcelPartKind.ThreadedComments));
+
+            void Map(string? sourceName, string element, ExcelPartKind kind) {
+                if (sourceName == null) return;
+                OfficeXmlNode reference = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, element);
+                ExcelPartRef part = worksheet.GetPartById(reference.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+                if (part.Kind == kind) MapGraph(workbook, sourceName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            }
         }
+    }
+
+    private static void MapInOrder(XlsbWorkbook workbook, IEnumerable<string> sourceNames, IEnumerable<ExcelPartRef> parts) {
+        foreach (var (name, part) in sourceNames.Zip(parts, static (name, part) => (name, part)))
+            MapGraph(workbook, name, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     }
 
     private static void MapGraph(XlsbWorkbook workbook, string sourceName, ExcelPartRef part, HashSet<string> visited) {

@@ -26,29 +26,18 @@ internal sealed class XlsbProjectionPreservationGuard {
 
     internal static XlsbProjectionPreservationGuard Capture(ExcelDocument document) => new(document);
 
-    /// <param name="document">The workbook being saved.</param>
-    /// <param name="leftOutWorksheets">Worksheet parts whose drawing change a collecting save has already reported: parts
-    /// only they reach are not compared again.</param>
-    internal void Validate(ExcelDocument document, IReadOnlyCollection<string>? leftOutWorksheets = null) {
+    internal void Validate(ExcelDocument document) {
         var bindings = ReadCurrent(document);
         var currentUris = new HashSet<string>(bindings.Select(binding => binding.Part.Name), StringComparer.Ordinal);
         var renames = _bindings.GetReverseRenames(document);
         var chartNames = new Dictionary<string, string>(_originalSheetNames, StringComparer.OrdinalIgnoreCase);
         foreach (var rename in renames) chartNames[rename.Key] = rename.Value;
         var actual = CaptureParts(document, worksheets: false, renames, chartNames);
-        var preserved = _preservedParts;
-        if (leftOutWorksheets?.Count > 0) {
-            var currentOwners = ExcelWorksheetPartOwnership.Capture(document);
-            bool LeftOut(Dictionary<string, HashSet<string>> owners, string part) =>
-                owners.TryGetValue(part, out var reachedFrom) && reachedFrom.All(leftOutWorksheets.Contains);
-            actual = actual.Where(item => !LeftOut(currentOwners, item.Key)).ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-            preserved = _preservedParts.Where(item => !LeftOut(_owners, item.Key)).ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-        }
         bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
-            && preserved.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
+            && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
                 : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)))
-            && actual.Keys.All(preserved.ContainsKey);
-        if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify retained chart, VBA or related-part graphs.");
+            && actual.Keys.All(_preservedParts.ContainsKey);
+        if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify retained VBA, chart sheet, custom XML or theme parts.");
     }
 
     internal IReadOnlyList<ExcelLegacySheetBindings.Binding> ReadCurrent(ExcelDocument document) => _bindings.ReadCurrent(document);
@@ -61,6 +50,35 @@ internal sealed class XlsbProjectionPreservationGuard {
         _worksheets.TryGetValue(part.Name, out string? expected)
         && expected == Fingerprint(part, worksheets: true, renames: null);
 
+    /// <summary>True when neither <paramref name="part"/> nor anything it relates to changed since the state was captured.</summary>
+    internal bool MatchesCapturedGraph(ExcelPartRef part) {
+        var visited = new HashSet<ExcelPartRef>();
+        var queue = new Queue<ExcelPartRef>();
+        queue.Enqueue(part);
+        while (queue.Count > 0) {
+            ExcelPartRef current = queue.Dequeue();
+            if (!visited.Add(current)) continue;
+            if (!MatchesCaptured(current)) return false;
+            foreach (var (_, child) in current.Parts) queue.Enqueue(child);
+        }
+        return true;
+    }
+
+    // Drawings, header pictures and threaded comments are the same parts in both formats, so the rewrite can write them again.
+    private static HashSet<ExcelPartRef> FindRewrittenGraphs(ExcelDocument document) {
+        var result = new HashSet<ExcelPartRef>();
+        var queue = new Queue<ExcelPartRef>(ExcelPartRef.WorksheetParts(document).SelectMany(worksheet => worksheet.Parts)
+            .Concat(ExcelPartRef.Workbook(document).Parts.Where(pair => pair.Part.Kind == ExcelPartKind.WorkbookPeople))
+            .Select(pair => pair.Part)
+            .Where(part => part.Kind is ExcelPartKind.Drawings or ExcelPartKind.VmlDrawing or ExcelPartKind.ThreadedComments or ExcelPartKind.WorkbookPeople));
+        while (queue.Count > 0) {
+            ExcelPartRef part = queue.Dequeue();
+            if (!result.Add(part)) continue;
+            foreach (var (_, child) in part.Parts) queue.Enqueue(child);
+        }
+        return result;
+    }
+
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
 
@@ -68,6 +86,7 @@ internal sealed class XlsbProjectionPreservationGuard {
         IReadOnlyDictionary<string, string>? renames = null, IReadOnlyDictionary<string, string>? chartNames = null) {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+        HashSet<ExcelPartRef> rewritten = FindRewrittenGraphs(document);
         var visited = new HashSet<ExcelPartRef>();
         var queue = new Queue<ExcelPartRef>(document.ReadPackageRootParts());
         while (queue.Count > 0) {
@@ -80,7 +99,7 @@ internal sealed class XlsbProjectionPreservationGuard {
             if (type is XlsbDocumentPropertyParts.CoreRelationshipType or XlsbDocumentPropertyParts.ExtendedRelationshipType
                 or XlsbDocumentPropertyParts.CustomRelationshipType) continue;
             // Parts that the native writers compare directly to their source.
-            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table
+            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table || rewritten.Contains(part)
                 || type is XlsbCommentRelationships.Comments or XlsbCommentRelationships.VmlDrawing;
             bool sharedContent = type == relationship + "styles" || type == relationship + "sharedStrings";
             bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;
@@ -96,7 +115,7 @@ internal sealed class XlsbProjectionPreservationGuard {
         OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
         return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
             writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames, normalizeChartNames), writer),
-            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind != ExcelPartKind.Worksheet : null);
+            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.WorkbookPeople) : null);
     }
 
 }

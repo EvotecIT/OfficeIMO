@@ -98,7 +98,7 @@ public class ExcelBinaryWriteLossTests {
     }
 
     [Fact]
-    public void Drawing_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
+    public void Layout_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
         byte[] source;
         using (ExcelDocument created = ExcelDocument.Create()) {
             ExcelSheet sheet = created.AddSheet("Data");
@@ -107,9 +107,7 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        var image = new OfficeRasterImage(4, 2, OfficeColor.Transparent);
-        image.Fill(OfficeColor.Blue);
-        loaded["Data"].AddImage(3, 2, OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
+        loaded["Data"].ColumnWidth(1, ExcelColumnWidth.Characters(42D));
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>

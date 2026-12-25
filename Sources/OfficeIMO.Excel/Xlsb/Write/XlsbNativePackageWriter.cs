@@ -8,7 +8,7 @@ using System.IO.Compression;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>
-    /// Rewrites supported worksheet cells, AutoFilters, and hyperlinks in an existing XLSB package while copying every other part.
+    /// Rewrites the supported content of an existing XLSB package that changed since it was loaded while copying every other part.
     /// </summary>
     internal static partial class XlsbNativePackageWriter {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
@@ -29,6 +29,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ThrowIfUnsupportedWorkbookMutation(document, sourceWorkbook, sourcePackageBytes, structure);
             ExcelSheet[] sheets = document.Sheets.ToArray();
             var formulas = new XlsbFormulaWriteContext(document, sourceWorkbook, structure);
+            structure.Names.Encode(formulas);
             var replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var deletions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var generatedTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -43,9 +44,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbStylesheetRewritePlan stylesheetPlan = null!;
                 // Formatting the rewrite can't encode is left out as a whole: the source style table stays, and cells that
                 // would use the new formats keep their source format.
+                bool keepsSourceStyles = false;
                 if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Style, null,
                     () => stylesheetPlan = XlsbStylesheetRewritePlan.Create(document, sourceWorkbook, sourceStylesPart, maximumBytes))) {
                     stylesheetPlan = XlsbStylesheetRewritePlan.KeepSource(sourceWorkbook);
+                    keepsSourceStyles = true;
                 }
                 if (stylesheetPlan.Replacement != null) {
                     replacements.Add(stylesheetPlan.PartName!, stylesheetPlan.Replacement);
@@ -60,6 +63,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbDocumentPropertyParts.ApplyToRewrite(document, sourceWorkbook, document.XlsbDocumentPropertiesSnapshot, ReadPart,
                     archive.Entries.Select(entry => entry.FullName).ToArray(), replacements, deletions);
                 var textRuns = XlsbCellTextRuns.ForWorkbook(document, sourceWorkbook.Stylesheet);
+                var relatedParts = new XlsbRewriteParts(document, sourceWorkbook, archive.Entries.Select(entry => entry.FullName).Concat(structure.PartNames.Values),
+                    path => FindEntry(archive, path) is { } entry ? ReadEntry(entry, sourceWorkbook.MaxPartBytes) : null, replacements, deletions);
+                // Notes refer to fonts by position, after the workbook's own.
+                XlsbRichTextFontTable? textFonts = sourceWorkbook.Stylesheet == null ? null : new XlsbRichTextFontTable(
+                    keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
+                    new XlsbCellTextRuns(default));
                 foreach (var sheet in sheets) {
                     ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(sheet);
                     var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
@@ -69,9 +78,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         var hyperlinks = XlsbWorksheetHyperlinkPlan.Create(sheet, pruneOrphanedRelationships: true);
                         if (hyperlinks.Relationships.Count > 0) replacements[XlsbSheetStructure.RelationshipPartName(structure.PartNames[binding.Part.Name])] = hyperlinks.CreateRelationshipPart();
                         structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName);
-                        // Relationship-backed content (comments, tables, drawings) cannot yet add parts to a rewritten package.
+                        XlsbWorksheetPackageParts newParts = relatedParts.Open(structure.PartNames[binding.Part.Name],
+                            hyperlinks.Relationships.Select(static relationship => relationship.Id), Array.Empty<string>());
                         XlsbWorksheetFeatureRecords newFeatures = XlsbWorksheetFeatureRecords.Create(
-                            new XlsbWorksheetFeatureContext(document, sheet, formulas, parts: null));
+                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts));
+                        relatedParts.Commit(newParts, Array.Empty<string>());
                         byte[] createdPart = XlsbWorksheetPartWriter.Create(sheet, newCells,
                             stylesheetPlan.CellFormatCount, hyperlinks.Records, maximumBytes: maximumBytes, codeName: codeName,
                             features: newFeatures);
@@ -85,9 +96,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         ?? throw new InvalidDataException($"The source XLSB worksheet part '{partName}' is missing.");
                     byte[] originalPart = ReadEntry(sourceEntry, (int)Math.Min(maximumBytes, MaxWorksheetPartBytes));
                     byte[] reboundPart = XlsbFormulaRecordRebinder.RebindPart(originalPart, structure.NameIndexes, maximumBytes);
-                    // Drawings are copied from the source; a change to them the rewrite can't carry is left out.
-                    XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Drawing, sheet, () => XlsbWorksheetDrawingWriter.ValidateUnchanged(sheet, sourceSheet, sourceWorkbook));
-                    XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Drawing, sheet, () => XlsbWorksheetHeaderPictures.ValidateUnchanged(sheet, sourceSheet, document.NativeXlsbPreservation));
                     IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.Extract(
                         document,
                         sheet,
@@ -116,19 +124,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         rewriteHyperlinks, maximumBytes);
                     var featureContext = new XlsbWorksheetFeatureContext(document, sheet, formulas, parts: null);
                     rewrittenPart = XlsbRecordBlockEdit.Apply(rewrittenPart, XlsbWorksheetFeatureRewritePlan.Create(featureContext, sourceSheet), maximumBytes);
-                    var tableParts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-                    var tablePartNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    if (XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Table, sheet,
-                        () => XlsbWorksheetTableWriter.Rewrite(featureContext, sourceSheet, tableParts, tablePartNames))) {
-                        foreach (KeyValuePair<string, byte[]> table in tableParts) replacements[table.Key] = table.Value;
-                        generatedTables.UnionWith(tablePartNames);
-                    }
-                    rewrittenPart = ApplyFormulaCachePolicy(rewrittenPart, calculation, maximumBytes);
-                    rewrittenPart = ApplyTabSelection(rewrittenPart, TabSelectionFor(sheet), maximumBytes);
-                    if (!originalPart.SequenceEqual(rewrittenPart)) {
-                        replacements.Add(partName, rewrittenPart);
-                    }
-                    XlsbWorksheetCommentRewrite.Apply(document, sheet, sourceSheet, sourceWorkbook, replacements);
                     if (hyperlinkPlan != null && !hyperlinkPlan.RelationshipsMatch(sourceSheet)) {
                         string relationshipPartName = GetRelationshipPartName(partName);
                         int preservedRelationshipCount = sourceSheet.Relationships.Values.Count(relationship =>
@@ -139,17 +134,30 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                             replacements[relationshipPartName] = hyperlinkPlan.CreateRelationshipPart(sourceSheet.Relationships);
                         }
                     }
+                    IEnumerable<string> relationshipIds = sourceSheet.Relationships.Keys
+                        .Concat(hyperlinkPlan?.Relationships.Select(static relationship => relationship.Id) ?? Enumerable.Empty<string>());
+                    rewrittenPart = XlsbRecordBlockEdit.Apply(rewrittenPart, XlsbWorksheetPartsRewrite.Apply(relatedParts, document, sheet, sourceSheet,
+                        sourceWorkbook, formulas, textFonts, relationshipIds, replacements, generatedTables), maximumBytes);
+                    rewrittenPart = ApplyFormulaCachePolicy(rewrittenPart, calculation, maximumBytes);
+                    rewrittenPart = ApplyTabSelection(rewrittenPart, TabSelectionFor(sheet), maximumBytes);
+                    if (!originalPart.SequenceEqual(rewrittenPart)) {
+                        replacements.Add(partName, rewrittenPart);
+                    }
+                    XlsbWorksheetCommentRewrite.Apply(document, sheet, sourceSheet, sourceWorkbook, textFonts, replacements);
                 }
-                // A change to retained chart, VBA or related-part graphs is left out: the rewrite copies those parts from the
-                // source. Parts only reached from a worksheet whose drawing change is already reported aren't reported again.
-                string[] leftOutDrawings = sheets.Where(sheet => XlsbWriteLoss.Omits(sheet, XlsbWriteLoss.Codes.Drawing))
-                    .Select(sheet => ExcelPartRef.Worksheet(sheet).Name).ToArray();
-                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection(leftOutDrawings));
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.ThreadedComment, null, () => relatedParts.RewritePeople(document, workbookPart));
+                if (textFonts is { AddedFonts.Count: > 0 }) {
+                    replacements[stylesheetPlan.PartName!] = XlsbStylesheetRewritePlan.Create(document, sourceWorkbook, sourceStylesPart, maximumBytes,
+                        textFonts.AddedFonts, keepsSourceStyles).Replacement!;
+                }
+                // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = RewriteDateSystem(document, sourceWorkbook,
                     RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);
+                relatedParts.Complete();
             }
 
             if (replacements.Count == 0 && deletions.Count == 0) return sourcePackageBytes;
@@ -229,7 +237,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             ValidateWorkbookProperties(document, sourceWorkbook);
             ValidateWorkbookProtection(document, sourceWorkbook);
-            ValidateDefinedNames(document, sourceWorkbook, structure);
             ValidateCalculationProperties(document, sourceWorkbook);
             using var packageStream = new MemoryStream(sourcePackageBytes, writable: false);
             using var archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
@@ -256,16 +263,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode protection = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookProtectionProjector.ElementName);
             if (!XlsbWorkbookProtectionProjector.Matches(protection, sourceWorkbook.WorkbookProtection)) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorkbookProtection, null, "Native XLSB rewriting preserves but cannot modify workbook protection. Save that change as .xlsx.");
-            }
-        }
-
-        private static void ValidateDefinedNames(ExcelDocument document, XlsbWorkbook sourceWorkbook, XlsbSheetStructure structure) {
-            OfficeXmlNode definedNames = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName);
-            var expected = sourceWorkbook.DefinedNames.Where(name => name.LocalSheetIndex == uint.MaxValue || structure.Map(checked((int)name.LocalSheetIndex)) >= 0)
-                .Select(name => new XlsbDefinedName(name.Flags, name.ShortcutKey, name.LocalSheetIndex == uint.MaxValue ? uint.MaxValue : checked((uint)structure.Map((int)name.LocalSheetIndex)),
-                    name.Name, name.FormulaTokens, name.FormulaExtraBytes, name.Comment, name.RecordOffset, name.PayloadLength) { FormulaText = name.FormulaText }).ToArray();
-            if (!XlsbDefinedNameProjector.Matches(definedNames, expected, document.NativeXlsbPreservation.ReverseRenames(document))) {
-                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, "Native XLSB rewriting preserves but cannot modify workbook defined names. Save that change as .xlsx.");
             }
         }
 

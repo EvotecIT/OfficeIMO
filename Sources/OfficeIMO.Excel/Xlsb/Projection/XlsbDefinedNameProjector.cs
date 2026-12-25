@@ -26,30 +26,14 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        internal static bool Matches(OfficeXmlNode actual, IReadOnlyList<XlsbDefinedName> expectedNames,
-            IReadOnlyDictionary<string, string> reverseRenames) {
-            int expectedIndex = 0;
-            foreach (OfficeXmlNode item in Names(actual)) {
-                while (expectedIndex < expectedNames.Count && string.IsNullOrWhiteSpace(expectedNames[expectedIndex].FormulaText)) {
-                    expectedIndex++;
-                }
-                if (expectedIndex == expectedNames.Count) return false;
-                XlsbDefinedName source = expectedNames[expectedIndex++];
-                if (item.FirstChild.Exists
-                    || UnsupportedAttribute(item) != null
-                    || !string.Equals(item.Attribute("name"), ToOpenXmlName(source), StringComparison.Ordinal)
-                    || !string.Equals(ExcelDocument.ReplaceSheetNameReferences(item.InnerText, reverseRenames), source.FormulaText, StringComparison.Ordinal)
-                    || XlsbWorkbookMarkup.ReadUInt32(item, "localSheetId") != (source.LocalSheetIndex == uint.MaxValue ? (uint?)null : source.LocalSheetIndex)
-                    || (XlsbWorkbookMarkup.ReadBoolean(item, "hidden") ?? false) != source.Hidden
-                    || !string.Equals(item.Attribute("comment") ?? string.Empty, source.Comment ?? string.Empty, StringComparison.Ordinal)) {
-                    return false;
-                }
-            }
-            for (; expectedIndex < expectedNames.Count; expectedIndex++) {
-                if (!string.IsNullOrWhiteSpace(expectedNames[expectedIndex].FormulaText)) return false;
-            }
-            return true;
-        }
+        /// <summary>True when a name of the model still says what its source record does; the scope is compared by the caller.</summary>
+        internal static bool Matches(OfficeXmlNode item, XlsbDefinedName source, IReadOnlyDictionary<string, string> reverseRenames) =>
+            item.FirstChild.IsNone
+            && UnsupportedAttribute(item) == null
+            && string.Equals(item.Attribute("name"), ToOpenXmlName(source), StringComparison.Ordinal)
+            && string.Equals(ExcelDocument.ReplaceSheetNameReferences(item.InnerText, reverseRenames), source.FormulaText, StringComparison.Ordinal)
+            && (XlsbWorkbookMarkup.ReadBoolean(item, "hidden") ?? false) == source.Hidden
+            && string.Equals(item.Attribute("comment") ?? string.Empty, source.Comment ?? string.Empty, StringComparison.Ordinal);
 
         internal static OfficeXmlNode.ChildList Names(OfficeXmlNode collection) =>
             collection.Children(OfficeXmlNamespaces.SpreadsheetML, ElementName);
@@ -67,7 +51,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        private static string ToOpenXmlName(XlsbDefinedName source) {
+        internal static string ToOpenXmlName(XlsbDefinedName source) {
             if (!source.BuiltIn) return source.Name;
             if (string.Equals(source.Name, "Print_Area", StringComparison.OrdinalIgnoreCase)) return "_xlnm.Print_Area";
             if (string.Equals(source.Name, "Print_Titles", StringComparison.OrdinalIgnoreCase)) return "_xlnm.Print_Titles";

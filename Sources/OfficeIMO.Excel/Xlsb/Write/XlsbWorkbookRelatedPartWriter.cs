@@ -37,8 +37,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 string type = part.NormalizedRelationshipType!;
                 bool people = type == XlsbThreadedCommentParts.PersonRelationshipType;
                 bool written = XlsbWriteLoss.TryWrite(people ? XlsbWriteLoss.Codes.ThreadedComment : XlsbWriteLoss.Codes.PackagePart, null, () => {
+                    if (people) {
+                        XlsbThreadedCommentParts.AppendPeople(parts, part, id);
+                        return;
+                    }
                     string name = new XlsbPartGraphCopier(parts, ChildTypes, new HashSet<string>(),
-                        people ? "threaded comment author" : type == VbaProjectRelationshipType ? "VBA project" : "custom XML", string.Empty, asStored: !people).Copy(part);
+                        type == VbaProjectRelationshipType ? "VBA project" : "custom XML", string.Empty, asStored: true).Copy(part);
                     parts.AddRelationship(type, name, id);
                 });
                 if (!written) parts.Restore(before);
