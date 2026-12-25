@@ -179,9 +179,13 @@ internal static class EmailAttachmentAnalyzer {
         }
     }
 
-    private static bool IsIncomplete(OfficePackageSecurityFinding finding) => finding.Severity == OfficeDiagnosticSeverity.Error &&
-        !(finding.Rule == OfficePackageSecurityRule.PartSize && finding.PartName is { } name &&
-            !name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) && !name.EndsWith("[Content_Types].xml", StringComparison.OrdinalIgnoreCase));
+    private static bool IsIncomplete(OfficePackageSecurityFinding finding) {
+        if (finding.Severity != OfficeDiagnosticSeverity.Error) return false;
+        if (finding.Rule != OfficePackageSecurityRule.PartSize || finding.PartName is not { } name) return true;
+        // Part names can be percent-encoded, and the inspector compares the decoded form.
+        name = Uri.UnescapeDataString(name);
+        return name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) || name.EndsWith("[Content_Types].xml", StringComparison.OrdinalIgnoreCase);
+    }
 
     // A mismatch between two picture formats is a common export mistake.
     private static OfficeDiagnosticSeverity MismatchSeverity(Kind kind, string? extension, string? declared) {

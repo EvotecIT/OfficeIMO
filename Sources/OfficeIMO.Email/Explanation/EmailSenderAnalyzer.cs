@@ -18,17 +18,28 @@ internal static class EmailSenderAnalyzer {
         if (document.Recipients.Count(recipient => recipient.Kind == EmailRecipientKind.ReplyTo) > MaxAddresses) {
             findings.Gap(Area, "The message has more Reply-To addresses than can be checked.");
         }
-        string? returnPathField = MimeHeaderParser.GetRawValue(document.Headers, "Return-Path")?.Trim();
+        string? returnPathField = MimeHeaderParser.GetRawValue(document.Headers, "Return-Path");
+        if (returnPathField != null) returnPathField = MimeDateParser.RemoveComments(returnPathField, out _).Trim();
         string? returnPath = returnPathField == null ? null
             : returnPathField == "<>" ? string.Empty
             : MimeAddressParser.ParseMany(returnPathField).Select(Smtp).FirstOrDefault(address => address != null);
+        if (returnPathField?.Length > 0 && returnPath == null) {
+            findings.Gap(Area, "The Return-Path address could not be read, so it was not compared.");
+        }
+        if (senderAddress == null && (!string.IsNullOrWhiteSpace(document.Sender?.Address) || HasField("Sender"))) {
+            findings.Gap(Area, "The Sender address is not an internet address, so it was not compared.");
+        }
+        EmailRecipient[] replyRecipients = document.Recipients.Where(recipient => recipient.Kind == EmailRecipientKind.ReplyTo).ToArray();
+        if (replyRecipients.Length == 0 ? HasField("Reply-To") : replyRecipients.Any(recipient => Smtp(recipient.Address) == null)) {
+            findings.Gap(Area, "A Reply-To address is not an internet address, so it was not compared.");
+        }
 
         if (fromAddress == null) {
             if (document.From != null && !string.IsNullOrWhiteSpace(document.From.Address)) {
                 findings.Gap(Area, "The From address is not an internet address, so it was not compared with the other sender fields.");
             } else {
                 findings.Information("EMAIL_SENDER_FROM_MISSING", Area, EmailFindingBasis.MessageContent,
-                    "The message does not name an author address.", "headers/from", ("displayName", document.From?.DisplayName));
+                    "The message does not name an author address.", "headers/from", ("displayName", Redact(document.From?.DisplayName)));
             }
         }
         int fromFields = document.Headers.Count(header => header.Name.Equals("From", StringComparison.OrdinalIgnoreCase));
@@ -77,6 +88,8 @@ internal static class EmailSenderAnalyzer {
             ReturnPath = returnPath
         };
 
+        bool HasField(string name) => !string.IsNullOrWhiteSpace(MimeHeaderParser.GetValue(document.Headers, name));
+
         void CheckIdentity(EmailAddress? identity, string? address, string field) {
             if (identity == null) return;
             if (identity.DisplayName?.Length > MaxDisplayNameCharacters) {
@@ -86,7 +99,7 @@ internal static class EmailSenderAnalyzer {
             if (named != null && address != null && !named.Equals(address, StringComparison.OrdinalIgnoreCase)) {
                 findings.Warning("EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS", Area, EmailFindingBasis.MessageContent,
                     "The display name contains an address that is not the real one. Mail programs that show only the name would show the wrong address.",
-                    "headers/" + field, ("displayName", identity.DisplayName), ("addressInName", named), ("address", address));
+                    "headers/" + field, ("displayName", Redact(identity.DisplayName)), ("addressInName", named), ("address", address));
             }
             string? domain = Domain(address);
             if (domain != null) EmailLinkAnalyzer.ReportInternationalHost(EmailHost.Normalize(domain), Area, "headers/" + field, address!, findings);
@@ -95,6 +108,8 @@ internal static class EmailSenderAnalyzer {
 
     // Outlook keeps the EX address type next to an address it already resolved, so only the value counts.
     private static string? Smtp(EmailAddress? address) => EmailSmtpAddress.NormalizeValue(address?.Address);
+
+    private static string? Redact(string? value) => value == null ? null : EmailLinkTarget.Redact(value);
 
     private static string? Domain(string? address) => address == null ? null : address.Substring(address.LastIndexOf('@') + 1);
 

@@ -11,11 +11,16 @@ internal static class EmailReportReader {
         EmailAttachment? reportPart = null;
         EmailReportKind kind = default;
         int? original = null;
+        bool moreParts = false;
         bool isReportContainer = MimeValueParser.Parse(MimeHeaderParser.GetValue(document.Headers, "Content-Type"), string.Empty,
             new List<EmailDiagnostic>(), "report").Value.Equals("multipart/report", StringComparison.OrdinalIgnoreCase);
         for (int index = 0; index < document.Attachments.Count; index++) {
             EmailAttachment attachment = document.Attachments[index];
-            if (reportPart == null && TryGetKind(attachment.ContentType, out EmailReportKind partKind)) {
+            if (TryGetKind(attachment.ContentType, out EmailReportKind partKind)) {
+                if (reportPart != null) {
+                    moreParts = true;
+                    continue;
+                }
                 reportPart = attachment;
                 kind = partKind;
             } else if (reportPart != null && original == null && (IsMessage(attachment) || IsHeaders(attachment)) &&
@@ -27,10 +32,14 @@ internal static class EmailReportReader {
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
-            Explanation = document.Body.Text,
+            Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
             OriginalMessageAttachmentIndex = original,
             IsReportContainer = isReportContainer
         };
+        if (moreParts) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_MORE_PARTS", "The message has more than one report part. Only the first was read.",
+                OfficeDiagnosticSeverity.Warning, "report"));
+        }
         List<List<EmailHeader>> groups = ReadGroups(reportPart, diagnostics, MaxGroups, "report", cancellationToken);
         if (groups.Count == 0 && diagnostics.All(diagnostic => diagnostic.Code != "EMAIL_REPORT_CONTENT_NOT_LOADED")) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_EMPTY", "The report part has no fields.",
@@ -91,6 +100,11 @@ internal static class EmailReportReader {
         if (attachment.Content == null && attachment.ContentSource == null) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_CONTENT_NOT_LOADED",
                 "The report part was not loaded. Load the message with IncludeAttachmentContent enabled.",
+                OfficeDiagnosticSeverity.Warning, location));
+            return groups;
+        }
+        if (attachment.HasUndecodedContent) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_CONTENT_NOT_LOADED", "The report part could not be decoded.",
                 OfficeDiagnosticSeverity.Warning, location));
             return groups;
         }
@@ -249,7 +263,7 @@ internal static class EmailReportReader {
             MdnGateway = Typed(fields, "MDN-Gateway"),
             OriginalRecipient = Typed(fields, "Original-Recipient"),
             FinalRecipient = Typed(fields, "Final-Recipient"),
-            OriginalMessageId = MimeParser.TrimAngleBrackets(TextWithoutComments(fields, "Original-Message-ID")),
+            OriginalMessageId = Text(fields, "Original-Message-ID") is { } id ? Bracketed(id) : null,
             Errors = Texts(fields, "Error"),
             Fields = ToFields(fields)
         };
@@ -305,8 +319,8 @@ internal static class EmailReportReader {
             UserAgent = Text(fields, "User-Agent"),
             Version = TextWithoutComments(fields, "Version"),
             OriginalEnvelopeId = Text(fields, "Original-Envelope-Id"),
-            OriginalMailFrom = MimeParser.TrimAngleBrackets(TextWithoutComments(fields, "Original-Mail-From")),
-            OriginalRecipients = Texts(fields, "Original-Rcpt-To").Select(value => MimeParser.TrimAngleBrackets(WithoutComments(value)) ?? string.Empty).ToArray(),
+            OriginalMailFrom = Text(fields, "Original-Mail-From") is { } mailFrom ? Bracketed(mailFrom) : null,
+            OriginalRecipients = Texts(fields, "Original-Rcpt-To").Select(Bracketed).ToArray(),
             // Received-Date is the name used before the standard settled on Arrival-Date.
             ArrivalDate = Date(fields, "Arrival-Date") ?? Date(fields, "Received-Date"),
             ReportingMta = Typed(fields, "Reporting-MTA"),
@@ -322,6 +336,29 @@ internal static class EmailReportReader {
                 .ToArray(),
             Fields = ToFields(fields)
         };
+    }
+
+    /// <summary>Returns the value inside angle brackets. Parentheses in there belong to the value; outside they are comments.</summary>
+    private static string Bracketed(string value) {
+        int depth = 0;
+        for (int start = 0; start < value.Length; start++) {
+            char character = value[start];
+            if (character == '\\' && depth > 0) start++;
+            else if (character == '(') depth++;
+            else if (character == ')' && depth > 0) depth--;
+            else if (character == '<' && depth == 0) {
+                char closing = '\0';
+                for (int end = start + 1; end < value.Length; end++) {
+                    character = value[end];
+                    if (closing == '\0' && character == '>') return value.Substring(start + 1, end - start - 1).Trim();
+                    if (closing != '\0' && character == '\\') end++;
+                    else if (character == closing) closing = '\0';
+                    else if (closing == '\0' && character is '"' or '[') closing = character == '"' ? '"' : ']';
+                }
+                break;
+            }
+        }
+        return MimeParser.TrimAngleBrackets(WithoutComments(value)) ?? string.Empty;
     }
 
     private static string? Text(IReadOnlyList<EmailHeader> fields, string name) => MimeHeaderParser.GetValue(fields, name)?.Trim();

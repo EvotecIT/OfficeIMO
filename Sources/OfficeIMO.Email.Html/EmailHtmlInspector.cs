@@ -72,7 +72,8 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
         foreach (IElement element in document.All) {
             if (element.LocalName is not ("a" or "area")) continue;
             cancellationToken.ThrowIfCancellationRequested();
-            string? target = (element.GetAttribute("href") ?? element.GetAttribute("xlink:href"))?.Trim();
+            string? target = element.GetAttribute("href") ?? element.GetAttribute("xlink:href");
+            if (target != null) target = EmailLinkTarget.RemoveIgnored(target);
             // A link to a place in the same document opens the base address when the document declares one.
             if (string.IsNullOrEmpty(target) || target![0] == '#' && baseUri == null) continue;
             if (links.Count >= maxLinks) break;
@@ -86,9 +87,10 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
     }
 
     private static Uri? ReadBase(IHtmlDocument document) {
-        string? value = document.QuerySelector("base[href]")?.GetAttribute("href")?.Trim();
+        string? value = document.QuerySelector("base[href]")?.GetAttribute("href");
         if (value == null) return null;
-        if (value.StartsWith("//", StringComparison.Ordinal)) value = "https:" + value;
+        value = EmailLinkTarget.RemoveIgnored(value);
+        if (EmailLinkTarget.StartsWithHost(value)) value = "https:" + value.Replace('\\', '/');
         return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri : null;
     }
 
@@ -96,9 +98,8 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
     private static string? TrimDocument(string? location) =>
         location != null && location.StartsWith("HTML/", StringComparison.Ordinal) ? location.Substring(5) : location;
 
-    // Two slashes of either kind start a host of their own.
     private static bool IsRelative(string target) {
-        if (target.Length > 1 && target[0] is '/' or '\\' && target[1] is '/' or '\\') return false;
+        if (EmailLinkTarget.StartsWithHost(target)) return false;
         int colon = target.IndexOf(':');
         int delimiter = target.IndexOfAny(new[] { '/', '?', '#', '\\' });
         return colon <= 0 || delimiter >= 0 && delimiter < colon;

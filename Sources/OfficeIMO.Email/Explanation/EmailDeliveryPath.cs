@@ -110,7 +110,6 @@ internal static class EmailDeliveryAnalyzer {
             if (shortened) findings.Gap(area, "A Received header field is too long to be read completely.");
             string location = "headers/received[" + hop.Index.ToString(CultureInfo.InvariantCulture) + "]";
             if (hop.Date == null) {
-                // The part that was not read can hold the date.
                 if (shortened) continue;
                 findings.Information(hop.DateText == null ? "EMAIL_DELIVERY_DATE_MISSING" : "EMAIL_DELIVERY_DATE_INVALID", area,
                     EmailFindingBasis.MessageContent,
@@ -149,7 +148,8 @@ internal static class EmailDeliveryAnalyzer {
     // practice, and comments can stand anywhere.
     private static EmailDeliveryHop Parse(string value, int index, int headerIndex) {
         var hop = new EmailDeliveryHop(index, headerIndex);
-        if (value.Length > MaxFieldCharacters) value = value.Substring(0, MaxFieldCharacters);
+        bool shortened = value.Length > MaxFieldCharacters;
+        if (shortened) value = value.Substring(0, MaxFieldCharacters);
         var clauses = new Dictionary<string, StringBuilder>(StringComparer.OrdinalIgnoreCase);
         StringBuilder? current = null;
         StringBuilder? fromDetails = null;
@@ -198,10 +198,11 @@ internal static class EmailDeliveryAnalyzer {
         hop.For = MimeParser.TrimAngleBrackets(Value("for"));
         // An unclosed comment hides the separator, but the date usually still follows the last semicolon.
         if (separator < 0) separator = value.LastIndexOf(';');
-        if (separator >= 0) {
-            string? date = Clip(value.Substring(separator + 1).Trim());
-            if (!string.IsNullOrEmpty(date)) {
-                hop.DateText = date;
+        // The date is last, so the beginning of a field does not hold it.
+        if (separator >= 0 && !shortened) {
+            string date = value.Substring(separator + 1).Trim();
+            if (date.Length > 0) {
+                hop.DateText = Clip(date);
                 if (MimeDateParser.TryParse(date, out DateTimeOffset parsed, out bool unknownZone)) {
                     hop.Date = parsed;
                     hop.HasUnknownTimeZone = unknownZone;

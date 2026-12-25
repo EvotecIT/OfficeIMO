@@ -50,6 +50,7 @@ internal static class EmailAuthenticationAnalyzer {
             }
             EmailAuthenticationClaim claim = EmailAuthenticationResultsParser.Parse(name, index, header.RawValue ?? header.Value);
             if (claim.IsTruncated) findings.Gap(Area, "An Authentication-Results header field is too long to be read completely.");
+            else if (claim.IsMalformed) findings.Gap(Area, "An Authentication-Results header field is damaged, so some of it was left out.");
             claims.Add(claim);
         }
         return claims;
@@ -63,7 +64,7 @@ internal static class EmailAuthenticationAnalyzer {
                     "A header field states that the " + EmailFindingCollector.Clean(result.Method.ToUpperInvariant()) +
                     " check failed at another server. This was not checked here.",
                     Location(claim.HeaderIndex), ("header", claim.HeaderName), ("server", claim.AuthenticationServer),
-                    ("result", result.Method + "=" + result.Result), ("reason", result.Reason),
+                    ("result", result.Method + "=" + result.Result), ("reason", result.Reason == null ? null : EmailLinkTarget.Redact(result.Reason)),
                     ("domain", FindDomain(result)));
             }
         }

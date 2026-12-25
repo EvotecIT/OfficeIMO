@@ -156,7 +156,7 @@ public static partial class HtmlContentSafety {
 
         Concealment? concealment = ancestorConcealed ? null : FindElementConcealment(element, style, styles, builder.Options);
         if (concealment != null) {
-            if (hiddenNodes != null && (!concealment.ReportOnly || concealment.Kind == OfficeContentConcealmentKind.OffCanvas)) {
+            if (hiddenNodes != null && !concealment.ReportOnly && (allowComputedStyleCleanup || !concealment.IsComputedStyle)) {
                 if (concealment.DescendantsMayOverride) AddHiddenText(element, hiddenNodes);
                 else hiddenNodes.Add(element);
             }
@@ -254,7 +254,7 @@ public static partial class HtmlContentSafety {
             if (!string.IsNullOrWhiteSpace(directText)) {
                 Concealment? lowContrast = FindLowContrast(element, style, styles, builder.Options);
                 if (lowContrast != null) {
-                    if (hiddenNodes != null && !lowContrast.ReportOnly) AddHiddenText(element, hiddenNodes);
+                    if (hiddenNodes != null && !lowContrast.ReportOnly && allowComputedStyleCleanup) AddHiddenText(element, hiddenNodes);
                     OfficeContentCleanupCapability capability = allowComputedStyleCleanup && !lowContrast.ReportOnly
                         ? OfficeContentCleanupCapability.RemoveText
                         : OfficeContentCleanupCapability.ReportOnly;

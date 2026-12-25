@@ -45,6 +45,7 @@ public static class EmailExplainer {
             return null;
         }
         string? reason = options.HtmlInspector == null ? "The HTML body was not checked because no HtmlInspector was supplied."
+            : document.Body.UndecodedHtml != null ? "The HTML body could not be decoded and was not checked."
             : body!.Length > options.MaxBodyCharacters ? "The HTML body is longer than the configured limit and was not checked." : null;
         if (reason != null) {
             findings.NotChecked(EmailExplanationArea.HiddenText, reason);
@@ -75,10 +76,12 @@ public static class EmailExplainer {
         }
     }
 
+    private static string? Redact(string? value) => value == null ? null : EmailLinkTarget.Redact(value);
+
     private static void DescribeReport(EmailReport report, EmailFindingCollector findings) {
         const EmailExplanationArea area = EmailExplanationArea.Report;
         foreach (EmailDiagnostic diagnostic in report.Diagnostics) {
-            if (diagnostic.Code is "EMAIL_REPORT_CONTENT_NOT_LOADED" or "EMAIL_REPORT_TRUNCATED" or "EMAIL_REPORT_EMPTY" or "EMAIL_LIMIT_EXCEEDED") {
+            if (diagnostic.Code is "EMAIL_REPORT_CONTENT_NOT_LOADED" or "EMAIL_REPORT_TRUNCATED" or "EMAIL_REPORT_MORE_PARTS" or "EMAIL_REPORT_EMPTY" or "EMAIL_LIMIT_EXCEEDED") {
                 findings.Gap(area, diagnostic.Message);
             } else if (diagnostic.Severity != OfficeDiagnosticSeverity.Information) {
                 findings.Gap(area, "Some fields of the report could not be read.");
@@ -96,7 +99,7 @@ public static class EmailExplainer {
                 "report", ("recipients", delivery.Recipients.Count.ToString(CultureInfo.InvariantCulture)),
                 ("failed", failed.ToString(CultureInfo.InvariantCulture)), ("delayed", delayed.ToString(CultureInfo.InvariantCulture)),
                 ("recipient", (example?.FinalRecipient ?? example?.OriginalRecipient)?.Value), ("status", example?.Status),
-                ("diagnostic", example?.DiagnosticCode?.Value), ("reportedBy", delivery.ReportingMta?.Value));
+                ("diagnostic", Redact(example?.DiagnosticCode?.Value)), ("reportedBy", delivery.ReportingMta?.Value));
         } else if (report.Disposition is { } disposition) {
             findings.Information("EMAIL_REPORT_DISPOSITION", area, EmailFindingBasis.MessageContent,
                 disposition.Disposition == EmailDispositionType.Displayed
@@ -107,7 +110,7 @@ public static class EmailExplainer {
         } else if (report.Feedback is { } feedback) {
             findings.Information("EMAIL_REPORT_FEEDBACK", area, EmailFindingBasis.MessageContent,
                 "This is an abuse report about another message.",
-                "report", ("type", feedback.FeedbackTypeText), ("sourceIp", feedback.SourceIp), ("reportedBy", feedback.UserAgent));
+                "report", ("type", feedback.FeedbackTypeText), ("sourceIp", feedback.SourceIp), ("reportedBy", Redact(feedback.UserAgent)));
         }
     }
 }

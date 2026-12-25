@@ -40,6 +40,8 @@ internal static class EmailLinkAnalyzer {
         string? text = document.Body.Text;
         if (text != null && text.Length > options.MaxBodyCharacters) {
             findings.Gap(Area, "The plain-text body is longer than the configured limit and was not checked.");
+        } else if (document.Body.UndecodedText != null) {
+            findings.Gap(Area, "The plain-text body could not be decoded and was not checked.");
         } else if (text != null) {
             int textLinks = 0;
             foreach (string link in FindTextLinks(text)) {
@@ -125,8 +127,7 @@ internal static class EmailLinkAnalyzer {
 
     /// <summary>Returns the first host the visible text names that is not the target host, with or without "www.".</summary>
     private static string? FindOtherHost(string text, string targetHost) {
-        // Characters without a shape of their own can split a name without a reader seeing it.
-        text = string.Concat(text.Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.Format));
+        text = EmailLinkTarget.RemoveInvisible(text);
         string target = WithoutWww(targetHost);
         string? related = null;
         foreach (string word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {

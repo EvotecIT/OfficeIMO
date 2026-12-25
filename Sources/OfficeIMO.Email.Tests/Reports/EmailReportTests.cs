@@ -161,6 +161,28 @@ public sealed class EmailReportTests {
         Assert.Equal(new[] { "a@example.org", "b@example.org" }, report.DeliveryStatus.Recipients.Select(recipient => recipient.FinalRecipient!.Value));
     }
 
+    [Theory]
+    [InlineData("<id@[host(tag)]> (sent earlier)", "id@[host(tag)]")]
+    [InlineData("(<other@example.com>) <first@example.com>", "first@example.com")]
+    [InlineData("first@example.com (no brackets)", "first@example.com")]
+    public void MessageIdKeepsParenthesesThatBelongToIt(string field, string expected) {
+        Assert.True(EmailReport.TryRead(Report("disposition-notification", "message/disposition-notification",
+            "Original-Message-ID: " + field + "\nDisposition: manual-action/MDN-sent-manually; displayed\n"), out EmailReport? report));
+        Assert.Equal(expected, report!.Disposition!.OriginalMessageId);
+    }
+
+    [Fact]
+    public void ReportPartsThatAreNotReadAreStated() {
+        const string fields = "Reporting-MTA: dns; mx.example.net\n\nFinal-Recipient: rfc822; a@example.org\nAction: failed\n";
+        EmailDocument second = Report("delivery-status", "message/delivery-status", fields, "--frontier\nContent-Type: message/delivery-status\n\n" + fields + "\n");
+        EmailDocument undecoded = Report("delivery-status", "message/delivery-status\nContent-Transfer-Encoding: x-unknown", fields);
+
+        Assert.True(EmailReport.TryRead(second, out EmailReport? more));
+        Assert.Contains(more!.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_REPORT_MORE_PARTS");
+        Assert.True(EmailReport.TryRead(undecoded, out EmailReport? unread));
+        Assert.Contains(unread!.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_REPORT_CONTENT_NOT_LOADED");
+    }
+
     [Fact]
     public void MessageOutsideTheReportIsNotTakenForTheOriginal() {
         EmailDocument document = EmailDocument.Load(Ascii(

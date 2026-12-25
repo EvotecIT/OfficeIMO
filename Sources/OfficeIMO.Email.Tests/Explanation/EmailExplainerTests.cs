@@ -152,6 +152,15 @@ public sealed class EmailExplainerTests {
     [InlineData("<a href='https://evil.example/'>https://user:secret@www.bank.example/login?token=secret</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='https://evil.example/'><span style='display:none'>evil.example </span>www.bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='https://login.example.com/'>pay.login.example.com</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://evil.example/'>https:\u200B//user:secret@www.bank.example/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://evil.example/'>www.bank.example https:/\\user:secret@x.example/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://evil.example/'>www.bank.example https://a.example/https://user:secret@x.example/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<div style='position:absolute;left:-2000pt'><a style='position:absolute;left:2000pt' href='https://evil.example/'>www.bank.example</a></div>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a style='color:transparent;text-shadow:0 0 0 #000' href='https://evil.example/'>www.bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='/\\192.0.2.1/'>Open</a>", "EMAIL_LINK_IP_HOST")]
+    [InlineData("<a href='\\/192.0.2.1/'>Open</a>", "EMAIL_LINK_IP_HOST")]
+    [InlineData("<base href='https://example.com/'><a href='&#1;/&#9;/192.0.2.1/'>Open</a>", "EMAIL_LINK_IP_HOST")]
+    [InlineData("<base href='/\\192.0.2.1/'><a href='login'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<base href='http://192.0.2.1/'><a href='#top'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='mailto:x@evil.example'>help@bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='http://192.0.2.1/x'>Open</a>", "EMAIL_LINK_IP_HOST")]
@@ -259,6 +268,39 @@ public sealed class EmailExplainerTests {
         Assert.Contains("too long", Coverage(explanation, EmailExplanationArea.Authentication).Message);
     }
 
+    [Theory]
+    [InlineData("text/html", true)]
+    [InlineData("text/plain", false)]
+    public async Task BodyThatCouldNotBeDecodedIsAGap(string contentType, bool hiddenText) {
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(
+            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nSGVsbG8*gd29ybGQ=\n")), WithHtml);
+
+        Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Links).Status);
+        Assert.Equal(hiddenText ? EmailExplanationStatus.NotChecked : EmailExplanationStatus.Completed,
+            Coverage(explanation, EmailExplanationArea.HiddenText).Status);
+    }
+
+    [Theory]
+    [InlineData("Reply-To: help at example.org", EmailExplanationArea.Sender)]
+    [InlineData("Sender: help at example.org", EmailExplanationArea.Sender)]
+    [InlineData("Return-Path: <not an address>", EmailExplanationArea.Sender)]
+    [InlineData("Authentication-Results: mx.example.org; spf=pass (never closed; dkim=fail", EmailExplanationArea.Authentication)]
+    public async Task FieldThatCannotBeReadIsNamedInTheCoverage(string field, EmailExplanationArea area) {
+        EmailExplanationCoverage ordinary = Coverage(await Explain("From: a@example.com\n"), area);
+        EmailExplanationCoverage damaged = Coverage(await Explain("From: a@example.com\n" + field + "\n"), area);
+
+        Assert.Equal(EmailExplanationStatus.Partial, damaged.Status);
+        Assert.NotEqual(ordinary.Message, damaged.Message);
+    }
+
+    [Theory]
+    [InlineData("mailto:help@bank.example", "mailto:help@bank.example")]
+    [InlineData("Invoice#12.pdf at 10:30", "Invoice#12.pdf at 10:30")]
+    [InlineData("https://example.com:8443/a?token=secret", "https://example.com:8443/a?...")]
+    [InlineData("see (https://user:sec", "see (https://user:...")]
+    [InlineData("a\u200Bb", "a\u200Bb")]
+    public void RedactionKeepsWhatIsNotASecret(string text, string expected) => Assert.Equal(expected, EmailLinkTarget.Redact(text));
+
     [Fact]
     public async Task MoreReplyToAddressesThanCheckedAreAGap() {
         string addresses = string.Join(",\n ", Enumerable.Range(1, 101).Select(index => "a" + index + "@example.com"));
@@ -339,6 +381,7 @@ public sealed class EmailExplainerTests {
     [Theory]
     [InlineData("xl/media/image1.bmp", EmailExplanationStatus.Completed)]
     [InlineData("xl/_rels/workbook.xml.rels", EmailExplanationStatus.Partial)]
+    [InlineData("[%43ontent_Types].xml", EmailExplanationStatus.Partial)]
     public async Task OnlyAnOversizedPartThatWouldBeReadIsAGap(string part, EmailExplanationStatus expected) {
         byte[] package = Package(macros: true, part, 5 * 1024 * 1024);
         EmailExplanation explanation = await ExplainAttachment("budget.xlsm", "application/octet-stream", package);

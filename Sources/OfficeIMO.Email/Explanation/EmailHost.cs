@@ -24,12 +24,10 @@ internal sealed class EmailLinkTarget {
 
     internal static EmailLinkTarget? Parse(string value) {
         if (value.Length > EmailHost.MaxLinkCharacters) return null;
-        // Browsers ignore these characters anywhere in a link, so they can be used to disguise one.
-        if (value.IndexOfAny(Ignored) >= 0) value = string.Concat(value.Where(character => character is not ('\t' or '\r' or '\n')));
-        value = value.Trim();
+        value = RemoveIgnored(value);
         string scheme;
         int position;
-        if (value.StartsWith("//", StringComparison.Ordinal) || value.StartsWith("\\\\", StringComparison.Ordinal)) {
+        if (StartsWithHost(value)) {
             scheme = "https";
             position = 0;
         } else {
@@ -72,27 +70,67 @@ internal sealed class EmailLinkTarget {
         return new EmailLinkTarget(scheme, userName, host, display);
     }
 
+    /// <summary>Removes characters browsers ignore in a link, which can be used to disguise one.</summary>
+    internal static string RemoveIgnored(string value) {
+        if (value.IndexOfAny(Ignored) >= 0) value = string.Concat(value.Where(character => character is not ('\t' or '\r' or '\n')));
+        int start = 0;
+        int end = value.Length;
+        while (start < end && (value[start] <= ' ' || char.IsWhiteSpace(value[start]))) start++;
+        while (end > start && (value[end - 1] <= ' ' || char.IsWhiteSpace(value[end - 1]))) end--;
+        return value.Substring(start, end - start);
+    }
+
+    /// <summary>True when a link starts with two slashes of either kind, which name a host of its own.</summary>
+    internal static bool StartsWithHost(string value) => value.Length > 1 && value[0] is '/' or '\\' && value[1] is '/' or '\\';
+
+    /// <summary>Removes characters without a shape of their own. They can split a name without a reader seeing it.</summary>
+    internal static string RemoveInvisible(string text) => text.Any(IsInvisible) ? string.Concat(text.Where(character => !IsInvisible(character))) : text;
+
+    private static bool IsInvisible(char character) => character > 127 && CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.Format ||
+        character == '\u00AD';
+
     /// <summary>Removes passwords, query strings and fragments from the links in a text.</summary>
     internal static string Redact(string text) {
         if (text.IndexOfAny(Sensitive) < 0) return text;
         string[] words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         for (int index = 0; index < words.Length; index++) {
-            string word = words[index];
-            int scheme = word.IndexOf("://", StringComparison.Ordinal);
-            if (scheme < 0 && word.IndexOf('.') < 0) continue;
-            int start = scheme < 0 ? 0 : scheme + 3;
-            int query = word.IndexOfAny(new[] { '?', '#' }, start);
-            if (query >= 0 && query < word.Length - 1) word = word.Substring(0, query + 1) + "...";
-            int path = word.IndexOfAny(new[] { '/', '\\', '?', '#' }, start);
-            int at = path < 0 ? word.LastIndexOf('@') : path > start ? word.LastIndexOf('@', path - 1) : -1;
-            int password = at < start ? -1 : word.IndexOf(':', start, at - start);
-            if (password >= 0) word = word.Substring(0, password) + word.Substring(at);
-            words[index] = word;
+            // Read the word as the checks do, and keep its original form when there is nothing to remove.
+            string word = RemoveInvisible(words[index]);
+            string redacted = RedactWord(word);
+            if (redacted.Length != word.Length || redacted != word) words[index] = redacted;
         }
         return string.Join(" ", words);
     }
 
-    private static readonly char[] Sensitive = { '?', '#', '@' };
+    private static string RedactWord(string word) {
+        int query = word.IndexOfAny(new[] { '?', '#' });
+        if (query >= 0 && query < word.Length - 1 && word.IndexOfAny(new[] { '.', '/', '\\' }, 0, query) >= 0) {
+            word = word.Substring(0, query + 1) + "...";
+        }
+        // A user name and password stand between a slash, or the start of the word, and the last "@" before the next slash.
+        var result = new StringBuilder(word.Length);
+        int start = 0;
+        while (start < word.Length) {
+            int end = word.IndexOfAny(Slashes, start);
+            if (end < 0) end = word.Length;
+            string part = word.Substring(start, end - start);
+            int colon = part.IndexOf(':');
+            int at = part.LastIndexOf('@');
+            if (colon >= 0 && at > colon + 1 && !(start == 0 && part.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && part.IndexOf(':', 7) < 0)) {
+                part = part.Substring(0, colon + 1) + "..." + part.Substring(at);
+            } else if (colon >= 0 && at < 0 && start >= 3 && word[start - 3] == ':' && part[0] != '[' && part.Skip(colon + 1).Any(character => character is < '0' or > '9')) {
+                // The text was cut off before the "@", so this can be the beginning of a password.
+                part = part.Substring(0, colon + 1) + "...";
+            }
+            result.Append(part);
+            if (end < word.Length) result.Append(word[end]);
+            start = end + 1;
+        }
+        return result.ToString();
+    }
+
+    private static readonly char[] Slashes = { '/', '\\' };
+    private static readonly char[] Sensitive = { '?', '#', '@', ':' };
     private static readonly char[] Ignored = { '\t', '\r', '\n' };
 
     private static string Unescape(string value) => value.IndexOf('%') < 0 ? value : Uri.UnescapeDataString(value);
