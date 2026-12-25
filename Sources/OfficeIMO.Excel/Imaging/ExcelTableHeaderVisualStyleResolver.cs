@@ -108,7 +108,7 @@ namespace OfficeIMO.Excel {
             };
         }
 
-        private static bool HasDirectFill(ExcelCellStyleInfo style) =>
+        internal static bool HasDirectFill(ExcelCellStyleInfo style) =>
             !string.IsNullOrWhiteSpace(style.FillColorArgb) ||
             !string.IsNullOrWhiteSpace(style.FillPatternToken) ||
             !string.IsNullOrWhiteSpace(style.FillPatternForegroundColorArgb) ||

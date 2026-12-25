@@ -29,6 +29,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
+            if (TryEncodeNamedFunction(formulaText, nameIndex, formulaSheetIndex, arrayConstants: true, out tokens, out extraData)) {
+                return true;
+            }
+
             if (TryEncodeArrayAwareBinary(formulaText, nameIndex, formulaSheetIndex, out tokens, out extraData)) {
                 return true;
             }

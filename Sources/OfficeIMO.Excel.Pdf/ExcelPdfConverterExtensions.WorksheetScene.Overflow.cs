@@ -294,7 +294,7 @@ namespace OfficeIMO.Excel.Pdf {
                 if (overflow.Row >= rowHeights.Count || rowHeights[overflow.Row] <= 0D) continue;
                 object? value = data.Values[overflow.Row, overflow.Column];
                 ExcelCellStyleInfo? cellStyle = GetCellStyle(data.Styles, overflow.Row, overflow.Column);
-                StructuredTableCellVisual? tableVisual = GetStructuredTableCellVisual(data.StructuredTables, data.CellReferences, overflow.Row, overflow.Column);
+                ExcelTableCellVisual? tableVisual = GetStructuredTableCellVisual(data.StructuredTables, data.CellReferences, overflow.Row, overflow.Column);
                 ExcelHyperlinkInfo? hyperlink = GetHyperlink(data.Hyperlinks, overflow.Row, overflow.Column);
                 string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem, options.Culture);
                 PdfCore.PdfTableCell cell = CreatePdfCell(text, cellStyle, tableVisual, hyperlink, span: null, sheetDestinations, cellDestinations,
