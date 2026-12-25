@@ -46,6 +46,20 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("font-stretch='wider'", "", 112.5D)]
+    [InlineData("font-stretch='narrower'", "", 87.5D)]
+    [InlineData("", "font-stretch:wider", 112.5D)]
+    [InlineData("font-stretch='semi-expanded'", "", 112.5D)]
+    public void SvgRelativeStretchIsResolvedOnceBeforeNestedTextInheritance(string attribute, string inline, double expected) {
+        string html = $"<svg width='240' height='80'><g {attribute} style='{inline}'><text x='2' y='35'>Outer"
+            + "<tspan>Inner<tspan>Deep</tspan></tspan></text></g></svg>";
+
+        OfficeDrawingText[] runs = InlineSvgTextRuns(html);
+        Assert.Equal(new[] { "Outer", "Inner", "Deep" }, runs.Select(run => run.Text));
+        Assert.All(runs, run => Assert.Equal(expected, run.Font.Face.StretchPercent));
+    }
+
+    [Theory]
     [InlineData(false, "", 15D)]
     [InlineData(false, "inherit", 5D)]
     [InlineData(false, "initial", 15D)]

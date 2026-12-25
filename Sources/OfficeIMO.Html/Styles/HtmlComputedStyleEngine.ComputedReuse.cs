@@ -23,7 +23,7 @@ public static partial class HtmlComputedStyleEngine {
             out HashSet<string> specifiedProperties,
             out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
             out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
-            out string? relativeFontWeight,
+            out HtmlRelativeFontKeywords relativeFont,
             includeCascadeTraces,
             rules.CustomPropertyRegistrations,
             enforceResolutionLimits);
@@ -33,12 +33,12 @@ public static partial class HtmlComputedStyleEngine {
             inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
         string? defaultRelativeFontWeight = ApplyHtmlFontDefaults(element, properties, parentProperties, resolvedProperties,
             inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces, environment.FontDefaults);
-        relativeFontWeight ??= defaultRelativeFontWeight;
+        if (relativeFont.Weight == null) relativeFont = new HtmlRelativeFontKeywords(defaultRelativeFontWeight, relativeFont.Stretch);
         ApplyHtmlTableAlignmentDefault(element, properties.ContainsKey("text-align"), parentProperties, resolvedProperties,
             inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
         HtmlComputedStyle style = HtmlComputedStyle.FromOwnedCollections(
             resolvedProperties, inheritedProperties, resetProperties, originRevertedProperties,
-            specifiedProperties, cascadePriorities, cascadeTraces, relativeFontWeight);
+            specifiedProperties, cascadePriorities, cascadeTraces, relativeFont);
         if (key == null) return style;
         rules.ComputedReuse.Add(key, style);
         return style.CreateElementSnapshot();
