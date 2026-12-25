@@ -131,6 +131,8 @@ namespace OfficeIMO.Tests {
         [InlineData("-", " Item", @"\- Item")]
         [InlineData("1.", " Item", @"1\. Item")]
         [InlineData("Note", ". Item", "Note. Item")]
+        [InlineData("Note:", " Item", "Note: Item")]
+        [InlineData("1.", " Term: Item", @"1\. Term: Item")]
         public void WordToMarkdown_LabelAndTextDoNotFormAListMarker(string label, string text, string expected) {
             using WordDocument document = WordDocument.Create();
             WordList list = document.AddList(WordListStyle.Headings111);

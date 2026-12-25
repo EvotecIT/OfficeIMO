@@ -30,7 +30,7 @@ namespace OfficeIMO.Word.Markdown {
             bool isHeading = headingLevel.HasValue && headingLevel.Value > 0;
             if (isHeading) {
                 sb.Append(new string('#', headingLevel!.Value)).Append(' ');
-                sb.Append(RenderLabel(GetWrittenLabel(paragraph), startsBlock: false));
+                sb.Append(RenderLabel(GetWrittenLabel(paragraph)));
             }
 
             var listInfo = isHeading ? null : WordDocumentTraversal.GetListInfo(paragraph);
@@ -51,7 +51,7 @@ namespace OfficeIMO.Word.Markdown {
                 string? label = GetWrittenLabel(paragraph);
                 if (!string.IsNullOrEmpty(label)) {
                     // Without a separator, the label can form a Markdown marker with the text behind it.
-                    sb.Append(MarkdownEscaper.EscapeRenderedLineStarts(RenderLabel(label, startsBlock: true) + RenderRuns(paragraph, options)));
+                    sb.Append(MarkdownEscaper.EscapeRenderedListItemLineStarts(RenderLabel(label) + RenderRuns(paragraph, options)));
                     return sb.ToString();
                 }
             }

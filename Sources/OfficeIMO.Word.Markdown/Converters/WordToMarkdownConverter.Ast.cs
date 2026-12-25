@@ -986,8 +986,8 @@ namespace OfficeIMO.Word.Markdown {
                 string label = pendingLabel;
                 string[] plain = inlines.Nodes.TakeWhile(node => node is MarkdownTextRun).Select(node => ((MarkdownTextRun)node).Text).ToArray();
                 string text = label + string.Concat(plain);
-                // Alone or with the text behind it, a label can look like a Markdown marker.
-                bool marker = headingLevel == 0 && !HoldsHtmlSyntax(label) && MarkdownEscaper.EscapeRenderedLineStarts(text) != text;
+                // Alone or with the text behind it, a label can look like a Markdown marker. "Note: text" stays as it is.
+                bool marker = headingLevel == 0 && !HoldsHtmlSyntax(label) && MarkdownEscaper.EscapeRenderedListItemLineStarts(text) != text;
                 inlines.ReplaceItems(marker
                     ? new IMarkdownInline[] { new LineStartEscapedTextRun(text) }.Concat(inlines.Nodes.Skip(plain.Length)).ToArray()
                     : new[] { CreateLabelInline(label) }.Concat(inlines.Nodes).ToArray());
