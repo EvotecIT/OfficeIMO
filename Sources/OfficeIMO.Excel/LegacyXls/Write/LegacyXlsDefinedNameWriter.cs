@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using System.Text;
@@ -10,7 +11,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static List<DefinedName> ReadDefinedNames(ExcelDocument document) => document.ReadWorkbookMarkup(workbook => {
             var names = new List<DefinedName>();
             foreach (OfficeXmlNode node in workbook.Child(Spreadsheet, "definedNames").Children(Spreadsheet, "definedName")) {
-                names.Add(new DefinedName(node.Attribute("name") ?? string.Empty, node.InnerText,
+                string name = node.Attribute("name") ?? string.Empty;
+                // Excel writes the hidden AutoFilter range with the prefix of built-in names, and older OfficeIMO versions without it.
+                if (string.Equals(name, "_xlnm._FilterDatabase", StringComparison.OrdinalIgnoreCase)) name = "_FilterDatabase";
+                names.Add(new DefinedName(name, node.InnerText,
                     node.Attribute("localSheetId"), node.Attribute("hidden")));
             }
             return names;
@@ -72,13 +76,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsExternSheetTable externSheetTable) {
             List<DefinedName> definedNames = ReadDefinedNames(document);
-            if (definedNames.Count == 0) {
-                return new LegacyXlsFormulaNameIndex(
-                    new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase),
-                    new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase),
-                    externSheetTable);
-            }
-
             var globalNames = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             var localNames = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             uint oneBasedNameIndex = checked((uint)LegacyXlsAutoFilterWriter.CreateDefinedNamePayloads(sheets).Count + 1U);
@@ -100,8 +97,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 oneBasedNameIndex++;
             }
 
-            return new LegacyXlsFormulaNameIndex(globalNames, localNames, externSheetTable);
+            // Functions newer than Excel 2003 take the name records after the workbook's own.
+            var futureFunctions = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
+            foreach (string formula in LegacyXlsExternSheetTable.EnumerateFormulaTexts(document, sheets)) {
+                foreach (string function in BiffNamedFunctions.EnumerateCalls(formula)) {
+                    if (BiffNamedFunctions.TryGetFutureFunctionName(function, out string storedName) && !futureFunctions.ContainsKey(storedName)) {
+                        futureFunctions.Add(storedName, oneBasedNameIndex++);
+                    }
+                }
+            }
+
+            return new LegacyXlsFormulaNameIndex(globalNames, localNames, externSheetTable, futureFunctions);
         }
+
+        /// <summary>The hidden function name whose formula is the #NAME? error, as Excel writes it.</summary>
+        internal static byte[] BuildFutureFunctionNamePayload(string storedName) =>
+            BuildDefinedNamePayload(storedName, [0x1c, 0x1d], localSheetIndex: 0, flags: 0x000b);
 
         private static bool TryReserveDefinedNameIndexSlot(DefinedName definedName, IReadOnlyList<ExcelSheet> sheets, out ushort localSheetIndex) {
             localSheetIndex = 0;

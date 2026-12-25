@@ -256,6 +256,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (OfficeXmlAttribute attribute in autoFilter.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -274,6 +275,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (OfficeXmlAttribute attribute in filterColumn.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }

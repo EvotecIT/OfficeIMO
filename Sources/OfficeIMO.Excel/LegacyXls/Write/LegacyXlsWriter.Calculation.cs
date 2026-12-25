@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static void WriteWorksheetCalculationRecords(Stream stream, OfficeXmlNode workbookProperties, ExcelSheet sheet) {
             OfficeXmlNode properties = ExcelPartRef.Worksheet(sheet).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetCalcPr");
             if (properties.BooleanAttribute("fullCalcOnLoad") == true || workbookProperties.BooleanAttribute("fullCalcOnLoad") == true
-                || workbookProperties.BooleanAttribute("forceFullCalc") == true) {
+                || workbookProperties.BooleanAttribute("forceFullCalc") == true
+                || workbookProperties.BooleanAttribute("calcCompleted") == false) {
                 WriteUInt16Record(stream, 0x005e, 0);
             }
         }
