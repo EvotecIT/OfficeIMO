@@ -210,8 +210,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
                 }
 
-                if (type != (ushort)BiffRecordType.Continue) {
-                    drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
+                if (type != (ushort)BiffRecordType.Continue
+                    && drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent) is { } firstShape) {
+                    commentState.TryReadDrawingAnchors(firstShape, out _);
                 }
 
                 if (type != (ushort)BiffRecordType.Drawing && type != (ushort)BiffRecordType.Obj && type != (ushort)BiffRecordType.Continue) {
@@ -306,6 +307,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         break;
                     case BiffRecordType.DefColWidth:
                         ParseDefaultColumnWidth(sheet, payload);
+                        break;
+                    case BiffRecordType.DxGCol:
+                        if (payload.Length >= 2 && BiffRecordReader.ReadUInt16(payload, 0) is ushort exactWidth && exactWidth is > 0 and <= 255 * 256) {
+                            sheet.SetExactDefaultColumnWidth(exactWidth / 256d);
+                        }
                         break;
                     case BiffRecordType.AutoFilterInfo:
                         if (BiffAutoFilterReader.TryReadInfo(payload, out ushort dropDownCount)) {

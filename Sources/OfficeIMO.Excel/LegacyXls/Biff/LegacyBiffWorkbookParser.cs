@@ -184,7 +184,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
 
                     continue;
-                } else if (BiffDrawingMetadataReader.TryRead(record, sheetName: null, out LegacyXlsDrawingRecord? drawingRecord, decodedImageBudget)) {
+                } else if (BiffDrawingMetadataReader.TryRead(record.Type == (ushort)BiffRecordType.DrawingGroup ? JoinDrawingGroup(records, ref i) : record,
+                    sheetName: null, out LegacyXlsDrawingRecord? drawingRecord, decodedImageBudget)) {
                     workbook.MutableDrawingRecords.Add(drawingRecord!);
                     if (record.Type == (ushort)BiffRecordType.DrawingGroup || drawingRecord!.HasSupportedDrawingMetadata) {
                         continue;
@@ -431,6 +432,21 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                 workbook.MutablePreservedFeatureRecords.Add(preservedRecord!);
             }
+        }
+
+        /// <summary>
+        /// The drawing group with its whole image store. A group longer than one record goes on in further records of its own
+        /// type, in Continue records, or in both.
+        /// </summary>
+        private static BiffRecord JoinDrawingGroup(IReadOnlyList<BiffRecord> records, ref int index) {
+            BiffRecord first = records[index];
+            using var joined = new MemoryStream();
+            joined.Write(first.Payload, 0, first.Payload.Length);
+            while (index + 1 < records.Count && records[index + 1].Type is (ushort)BiffRecordType.Continue or (ushort)BiffRecordType.DrawingGroup) {
+                byte[] payload = records[++index].Payload;
+                joined.Write(payload, 0, payload.Length);
+            }
+            return new BiffRecord(first.Type, first.Offset, joined.ToArray());
         }
 
         private static IReadOnlyList<byte[]> CollectContinuedPayloads(IReadOnlyList<BiffRecord> records, ref int index) {
