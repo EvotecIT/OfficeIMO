@@ -401,9 +401,12 @@ public static partial class PowerPointOdpConverterExtensions {
             foreach (OdpShape shape in slideShapes[slideIndex]) {
                 int shapesBefore = targetSlide.Shapes.Count;
                 List<OdpParagraph> shapeParagraphs = shape is OdpTextBox or OdpTable ? new List<OdpParagraph>() : ReadOdpParagraphs(source, shape.Element);
+                // The words of a formula or chart belong to its picture or to a text box of their own.
+                shapeParagraphs.RemoveAll(static paragraph => paragraph.Element.Ancestors(OdfNamespaces.Draw + "object").Any());
+                bool wroteObjectText = false;
                 bool hasText = shapeParagraphs.Any(static paragraph => !string.IsNullOrWhiteSpace(paragraph.Text)) ||
                     // A page number shows the number of its slide even when none was saved with it.
-                    shapeParagraphs.Count > 0 && shape.Element.Descendants(OdpPageNumberField).Any();
+                    shapeParagraphs.Any(static paragraph => paragraph.Element.Descendants(OdpPageNumberField).Any());
                 if (shape is not OdpTextBox &&
                     shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                     unsupportedPlaceholderRoles++;
@@ -453,10 +456,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         unsupportedPictures++;
                     }
                     // A formula or chart whose picture cannot be used still shows its words.
-                    if (targetSlide.Shapes.Count == shapesBefore && AddObjectText(targetSlide, shape)) {
-                        shapeParagraphs.RemoveAll(static paragraph => paragraph.Element.Ancestors(OdfNamespaces.Draw + "object").Any());
-                        hasText = shapeParagraphs.Any(static paragraph => !string.IsNullOrWhiteSpace(paragraph.Text));
-                    }
+                    if (targetSlide.Shapes.Count == shapesBefore) AddObjectText(targetSlide, shape);
                 } else if (shape is OdpTable table) {
                     if (!TryToPowerPointBox(table, out OfficeRect tableBounds)) {
                         unsupportedMeasurements++;
@@ -494,6 +494,8 @@ public static partial class PowerPointOdpConverterExtensions {
                     foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column,
                         merge.Row + merge.RowSpan - 1, merge.Column + merge.ColumnSpan - 1);
                     tables++;
+                } else if (shape.Element.Element(OdfNamespaces.Draw + "object") != null && AddObjectText(targetSlide, shape)) {
+                    wroteObjectText = true;
                 } else if (hasText && shape is not (OdpImage or OdpLine)) {
                     if (AddShapeText(targetSlide, shape, shapeParagraphs)) shapeTexts++;
                     else unsupportedShapes++;
@@ -530,7 +532,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedShapes++;
                 }
                 if (targetSlide.Shapes.Count > shapesBefore) CopyOdpDescription(source, shape, targetSlide.Shapes[targetSlide.Shapes.Count - 1]);
-                if (hasText && shape is OdpImage or OdpLine && AddShapeText(targetSlide, shape, shapeParagraphs)) shapeTexts++;
+                if (hasText && (wroteObjectText || shape is OdpImage or OdpLine) && AddShapeText(targetSlide, shape, shapeParagraphs)) shapeTexts++;
                 HideOdpGroupMembers(shape, targetSlide, shapesBefore);
                 if (!effective.IncludeBasicFormatting && HasBasicFormatting(shape)) skippedBasicFormatting++;
                 if (shape.NativeTransform is { Length: > 0 }) transformedShapes++;

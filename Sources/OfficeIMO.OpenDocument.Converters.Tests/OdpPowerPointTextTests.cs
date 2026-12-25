@@ -58,6 +58,20 @@ public sealed class OdpPowerPointTextTests {
     }
 
     [Fact]
+    public void ChartWordsAreWrittenOnlyWithoutItsPicture() {
+        const string chart = "<draw:object><office:document><office:body><office:chart><chart:chart><chart:title><text:p>Sales</text:p></chart:title>" +
+            "<table:table table:name=\"local-table\"><table:table-rows><table:table-row><table:table-cell office:value-type=\"string\"><text:p>North</text:p></table:table-cell>" +
+            "</table:table-row></table:table-rows></table:table></chart:chart></office:chart></office:body></office:document></draw:object>";
+        const string picture = "<draw:image><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:image>";
+        using PowerPointDocument target = Convert(string.Empty, string.Empty,
+            "<draw:frame " + Box + ">" + chart + picture + "</draw:frame><draw:frame " + Box + ">" + chart + "</draw:frame>", out _);
+        PowerPointSlide slide = target.Slides.Single();
+
+        Assert.Contains("Sales", Assert.Single(slide.Images).AltText);
+        Assert.Equal("Sales; North", Assert.Single(slide.TextBoxes).Text);
+    }
+
+    [Fact]
     public void ASlideShowsTheMasterTextFooterAndNumberItTurnsOn() {
         const string footer = "<draw:frame presentation:class=\"footer\" " + Box + "><draw:text-box><text:p><presentation:footer/></text:p></draw:text-box></draw:frame>";
         using PowerPointDocument target = Convert(
@@ -81,7 +95,7 @@ public sealed class OdpPowerPointTextTests {
         string file = "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" " +
             "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
-            "xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
+            "xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
             "office:mimetype=\"application/vnd.oasis.opendocument.presentation\"><office:automatic-styles>" + styles +
             "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"28cm\" fo:page-height=\"21cm\"/></style:page-layout></office:automatic-styles>" +
             "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\">" + master + "</style:master-page></office:master-styles>" +
