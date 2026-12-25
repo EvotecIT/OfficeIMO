@@ -96,15 +96,20 @@ public static partial class PowerPointOdpConverterExtensions {
         if (!string.IsNullOrWhiteSpace(description)) target.AltText = description;
     }
 
-    private static int CopyOdpComments(OdpSlide source, PowerPointSlide target) {
+    private static int CopyOdpComments(OdpSlide source, PowerPointSlide target, ref int shortened) {
         int comments = 0;
         foreach (XElement annotation in source.Element.Descendants(OdfNamespaces.Office + "annotation")
             .Where(static element => !element.Ancestors(OdfNamespaces.Presentation + "notes").Any())) {
             string text = string.Join("\n", annotation.Descendants().Where(IsOdpParagraph).Select(OdfTextCodec.Read)).Trim();
             if (text.Length == 0) continue;
             string author = ((string?)annotation.Element(OdfNamespaces.Dc + "creator") ?? string.Empty).Trim();
+            // PowerPoint refuses longer comments and author names.
+            string fullText = text, fullAuthor = author;
+            text = Shorten(text, 32000);
+            author = Shorten(author, 52);
+            if (text != fullText || author != fullAuthor) shortened++;
             DateTimeOffset? created = DateTimeOffset.TryParse((string?)annotation.Element(OdfNamespaces.Dc + "date"), CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeLocal, out DateTimeOffset date) ? date : null;
+                DateTimeStyles.AssumeUniversal, out DateTimeOffset date) ? date : null;
             target.AddClassicComment(text, new PowerPointCommentAuthor(author.Length == 0 ? "Unknown" : author), Position("x"), Position("y"), created);
             comments++;
 
@@ -112,12 +117,16 @@ public static partial class PowerPointOdpConverterExtensions {
                 OdfLength.ParseOfficeLength((string?)annotation.Attribute(OdfNamespaces.Svg + name)) is { } value && value > OfficeLength.Zero ? value : OfficeLength.Zero;
         }
         return comments;
+
+        static string Shorten(string value, int maximum) => value.Length <= maximum ? value
+            : value.Substring(0, char.IsHighSurrogate(value[maximum - 1]) ? maximum - 1 : maximum);
     }
 
     /// <summary>What a slide shows of its master: the master's own text, and the footer, date and number the slide turns on.</summary>
     private sealed class OdpMasterText {
         private readonly Dictionary<string, List<OdpShape>> _masters = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _declarations = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _currentDates = new(StringComparer.Ordinal);
         private readonly HashSet<string> _used = new(StringComparer.Ordinal);
         private readonly OdpDocument _source;
 
@@ -127,13 +136,19 @@ public static partial class PowerPointOdpConverterExtensions {
                 string kind = declaration.Name.LocalName;
                 if (declaration.Name.Namespace != OdfNamespaces.Presentation || kind is not ("header-decl" or "footer-decl" or "date-time-decl")) continue;
                 string name = kind + ":" + (string?)declaration.Attribute(OdfNamespaces.Presentation + "name");
-                if (_declarations.ContainsKey(name)) DuplicateDeclarations++;
-                else _declarations.Add(name, declaration.Value.Trim());
+                if (_declarations.ContainsKey(name)) {
+                    DuplicateDeclarations++;
+                    continue;
+                }
+                _declarations.Add(name, declaration.Value.Trim());
+                if ((string?)declaration.Attribute(OdfNamespaces.Presentation + "source") == "current-date") _currentDates.Add(name);
             }
         }
 
         private int DuplicateDeclarations { get; set; }
         internal int Shown { get; private set; }
+        /// <summary>Dates that ODP shows as the current day, copied as the text they were saved with.</summary>
+        internal int SavedCurrentDates { get; private set; }
         private int NotShown { get; set; }
         internal int Omitted => NotShown + DuplicateDeclarations + _declarations.Keys.Count(name => !_used.Contains(name));
 
@@ -175,7 +190,8 @@ public static partial class PowerPointOdpConverterExtensions {
                 }
             }
             Count(footer, usesFooter);
-            Count(date, usesDate);
+            if (usesDate && _currentDates.Contains("date-time-decl:" + (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-date-time-name"))) SavedCurrentDates++;
+            else Count(date, usesDate);
             // PowerPoint slides have no header.
             Count(header, false);
 

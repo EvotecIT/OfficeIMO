@@ -39,12 +39,27 @@ public sealed class OdpPowerPointTextTests {
     }
 
     [Fact]
+    public void HiddenTextStaysHiddenAndLongCommentsAreShortened() {
+        using PowerPointDocument target = Convert(string.Empty, string.Empty,
+            "<draw:line presentation:visibility=\"hidden\" svg:x1=\"1cm\" svg:y1=\"1cm\" svg:x2=\"9cm\" svg:y2=\"1cm\"><text:p>Secret</text:p></draw:line>" +
+            "<draw:frame presentation:visibility=\"hidden\" " + Box + "><draw:object><math:math><math:mi>x</math:mi></math:math></draw:object></draw:frame>" +
+            "<draw:rect " + Box + "><text:p>Slide <text:page-number>9</text:page-number></text:p></draw:rect>" +
+            "<office:annotation><dc:creator>" + new string('n', 60) + "</dc:creator><dc:date>2026-01-02T03:04:05</dc:date><text:p>" + new string('t', 32001) + "</text:p></office:annotation>", out OdfConversionReport report);
+        PowerPointSlide slide = target.Slides.Single();
+
+        Assert.Equal(new[] { ("Secret", true), ("x", true), ("Slide 1", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
+        PowerPointClassicComment comment = Assert.Single(slide.ClassicComments);
+        Assert.Equal((32000, 52), (comment.Text.Length, comment.Author.Name.Length));
+        Assert.Contains(report.Mappings, mapping => mapping.Feature == "annotations" && mapping.Status == OdfConversionMappingStatus.Approximated);
+    }
+
+    [Fact]
     public void ASlideShowsTheMasterTextFooterAndNumberItTurnsOn() {
         const string footer = "<draw:frame presentation:class=\"footer\" " + Box + "><draw:text-box><text:p><presentation:footer/></text:p></draw:text-box></draw:frame>";
         using PowerPointDocument target = Convert(
             "<style:style style:name=\"dp1\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"true\" presentation:display-page-number=\"true\"/></style:style>" +
             "<style:style style:name=\"dp2\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"false\"/></style:style>",
-            "<draw:rect " + Box + "><text:p>Confidential</text:p></draw:rect>" + footer +
+            "<draw:rect " + Box + "><svg:desc>Stamp</svg:desc><text:p>Confidential</text:p></draw:rect>" + footer +
             "<draw:frame presentation:class=\"title\" " + Box + "><draw:text-box><text:p>Click to add a title</text:p></draw:text-box></draw:frame>" +
             "<draw:frame presentation:class=\"page-number\" " + Box + "><draw:text-box><text:p>Page <text:page-number>&lt;number&gt;</text:page-number></text:p></draw:text-box></draw:frame>",
             string.Empty, out OdfConversionReport report,
@@ -53,6 +68,7 @@ public sealed class OdpPowerPointTextTests {
             "<draw:page draw:style-name=\"dp2\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>");
 
         Assert.Equal(new[] { "Confidential", "Quarterly", "Page 1" }, target.Slides[0].TextBoxes.Select(box => box.Text));
+        Assert.Equal("Stamp", target.Slides[0].TextBoxes.First().AltText);
         Assert.Equal(new[] { "Confidential" }, target.Slides[1].TextBoxes.Select(box => box.Text));
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "slide-headers-footers" && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }

@@ -242,7 +242,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     OdpInlineNode node = leaf.Node;
                     string text = readField?.Invoke(node.QualifiedName) ?? node.Text;
                     IReadOnlyList<PowerPointTextRun> targetRuns;
-                    if (readField != null && node.QualifiedName == OdpPageNumberField.ToString()) {
+                    if (node.QualifiedName == OdpPageNumberField.ToString()) {
                         targetRuns = new[] { targetParagraph.AddField("slidenum", text) };
                         useExistingRun = false;
                     } else {
