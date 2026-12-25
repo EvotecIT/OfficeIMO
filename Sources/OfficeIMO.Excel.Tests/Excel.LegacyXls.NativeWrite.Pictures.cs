@@ -57,6 +57,29 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void OffsetsOutsideTheirCellKeepThePlaceOfThePicture() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelImage source = document.AddSheet("Data").AddImage("C3:D4", CreateImage(20, 10), new ExcelImageOptions {
+                OffsetX = OfficeLength.Pixels(-10), OffsetY = OfficeLength.Pixels(25)
+            });
+
+            using ExcelDocument saved = SaveAsXls(document);
+            ExcelImage picture = Assert.Single(saved.Sheets[0].Images);
+            Assert.Equal((4, 2), (picture.RowIndex, picture.ColumnIndex));
+            Assert.Equal(5, picture.OffsetY.ToPixels(), 0);
+            Assert.InRange(picture.Width.ToPoints(), source.Width.ToPoints() - 1, source.Width.ToPoints() + 1);
+            Assert.InRange(picture.Height.ToPoints(), source.Height.ToPoints() - 1, source.Height.ToPoints() + 1);
+            Assert.Equal(ExcelDrawingPlacement.MoveAndSize, picture.Placement);
+        }
+
+        [Fact]
+        public void ATitleBesideTheAlternativeTextIsReported() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddImage(1, 1, CreateImage(20, 10), new ExcelImageOptions { AltText = "A river" }).AltTextTitle = "Map";
+            Assert.Throws<OfficeConversionException>(() => SaveAsXls(document));
+        }
+
+        [Fact]
         public void PicturesInFormatsXlsLacksKeepTheirPixels() {
             byte[] gif = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "Gif", "exiftool-xmp.gif"));
             using ExcelDocument document = ExcelDocument.Create();

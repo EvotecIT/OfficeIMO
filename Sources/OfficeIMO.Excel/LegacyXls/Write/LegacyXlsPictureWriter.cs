@@ -41,6 +41,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     Omit(sheet, $"pictures that start beyond row 65,536 or column IV, such as '{picture.Name}'");
                     continue;
                 }
+                if (images.IsFull) {
+                    Omit(sheet, $"more than {LegacyXlsImageStore.MaximumImages:N0} different images in a workbook");
+                    break;
+                }
                 int image = StoreImage(sheet, picture, images);
                 if (image == 0) {
                     Omit(sheet, $"the image format of the picture '{picture.Name}'");
@@ -82,6 +86,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 && element.Child(Xdr, "style").IsNone
                 && properties.Children().ToList().All(child => child.LocalName is "xfrm" or "prstGeom" or "noFill" or "ln" or "extLst")
                 && element.Child(Xdr, "blipFill").Child(A, "blip").Children().ToList().All(child => child.LocalName == "extLst");
+            if (picture.AltText.Length != 0 && picture.AltTextTitle.Length != 0) Approximate(sheet, "titles beside the alternative text of pictures, which keep the text only");
             if (!plain) Approximate(sheet, "borders, shapes, transparency and other effects of pictures, which are saved as plain pictures");
             if (element.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPr").Children().ToList().Any(child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) {
                 Omit(sheet, "hyperlinks on pictures");
@@ -100,14 +105,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ExcelDrawingPlacement.MoveOnly => 2,
                 _ => 3
             };
-            if (picture.HasTwoCellAnchor && picture.ToRowIndex is int toRow && picture.ToColumnIndex is int toColumn) {
+            // An offset may point outside its cell. Such a picture gets the cells that it really covers.
+            bool IsInside(OfficeLength offset, OfficeLength size) => offset.ToEmus() >= 0 && offset.ToEmus() <= size.ToEmus();
+            if (picture.HasTwoCellAnchor && picture.ToRowIndex is int toRow && picture.ToColumnIndex is int toColumn
+                && IsInside(picture.OffsetX, geometry.GetColumnLength(picture.ColumnIndex)) && IsInside(picture.OffsetY, geometry.GetRowLength(picture.RowIndex))
+                && IsInside(picture.ToOffsetX, geometry.GetColumnLength(toColumn)) && IsInside(picture.ToOffsetY, geometry.GetRowLength(toRow))) {
                 (startColumn, startX, startRow, startY) = (picture.ColumnIndex - 1, picture.OffsetX.ToEmus(), picture.RowIndex - 1, picture.OffsetY.ToEmus());
                 (endColumn, endX, endRow, endY) = (toColumn - 1, picture.ToOffsetX.ToEmus(), toRow - 1, picture.ToOffsetY.ToEmus());
             } else {
                 OfficeXmlNode element = picture.DrawingHandle.Element;
                 OfficeXmlNode cellAnchor = ExcelDrawingAnchorGeometry.FindAnchor(element);
                 if (!picture.HasAbsoluteAnchor) {
-                    flags = 2;
+                    if (!picture.HasTwoCellAnchor) flags = 2;
                     if (picture.ColumnIndex > LastColumn + 1 || picture.RowIndex > LastRow + 1) return false;
                 }
                 (long x, long y, long width, long height) = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(cellAnchor,

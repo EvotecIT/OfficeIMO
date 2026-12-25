@@ -4,8 +4,13 @@ using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>The images of a workbook. A picture used several times is stored once.</summary>
     internal sealed class LegacyXlsImageStore {
+        /// <summary>The store states its image count in twelve bits.</summary>
+        internal const int MaximumImages = 4095;
+
         private readonly List<Image> _images = new();
         private readonly Dictionary<string, int> _indexes = new(StringComparer.Ordinal);
+
+        internal bool IsFull => _images.Count >= MaximumImages;
 
         /// <summary>Stores the image, or counts another use of it. Returns its one-based index, or 0 when BIFF8 can't hold this kind of image.</summary>
         internal int Add(byte[] bytes, string contentType) {
