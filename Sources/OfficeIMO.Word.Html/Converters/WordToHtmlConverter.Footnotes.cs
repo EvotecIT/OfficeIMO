@@ -58,7 +58,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 var note = footnote;
-                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs, options)) {
+                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.ContentParagraphs, options)) {
                     long id = note.ReferenceId ?? 0;
                     OfficeXmlNode reference = artifactElement.IsW("footnoteReference") ? artifactElement : run.RunNode().WChild("footnoteReference");
                     string label = noteMarks.Assign(false, id, reference, visible);
@@ -89,7 +89,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 var note = endnote;
-                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs, options)) {
+                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.ContentParagraphs, options)) {
                     long id = note.ReferenceId ?? 0;
                     OfficeXmlNode reference = artifactElement.IsW("endnoteReference") ? artifactElement : run.RunNode().WChild("endnoteReference");
                     string label = noteMarks.Assign(true, id, reference, visible);
@@ -160,11 +160,11 @@ namespace OfficeIMO.Word.Html {
                     continue;
                 }
 
-                if (run.Footnote != null && TryGetNoteCitation(htmlDoc, options, run.Footnote.Paragraphs, out cite)) {
+                if (run.Footnote != null && TryGetNoteCitation(htmlDoc, options, run.Footnote.ContentParagraphs, out cite)) {
                     return true;
                 }
 
-                if (run.Endnote != null && TryGetNoteCitation(htmlDoc, options, run.Endnote.Paragraphs, out cite)) {
+                if (run.Endnote != null && TryGetNoteCitation(htmlDoc, options, run.Endnote.ContentParagraphs, out cite)) {
                     return true;
                 }
             }
@@ -173,8 +173,8 @@ namespace OfficeIMO.Word.Html {
             return false;
         }
 
-        private static bool TryGetNoteCitation(IDocument htmlDoc, WordHtmlExportOptions options, IEnumerable<WordParagraph>? noteParagraphs, out string cite) {
-            foreach (var paragraph in (noteParagraphs ?? Enumerable.Empty<WordParagraph>()).Skip(1).Distinct(ParagraphElementComparer.Instance)) {
+        private static bool TryGetNoteCitation(IDocument htmlDoc, WordHtmlExportOptions options, IReadOnlyList<WordParagraph>? noteParagraphs, out string cite) {
+            foreach (var paragraph in NoteBody(noteParagraphs).Distinct(ParagraphElementComparer.Instance)) {
                 var runs = VisibleRuns(htmlDoc, paragraph.GetRuns(WordContentControlExpansion.AllButPictures), options).ToList();
                 foreach (var run in runs) {
                     if (run.Hyperlink?.Uri != null) {
@@ -203,16 +203,16 @@ namespace OfficeIMO.Word.Html {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (footIndex < footnotes.Count) {
                     var note = footnotes[footIndex++].Note;
-                    Scan(note.Paragraphs?.Skip(1), noteMarks.SectionFor(false, note.ReferenceId ?? 0));
+                    Scan(NoteBody(note.ContentParagraphs), noteMarks.SectionFor(false, note.ReferenceId ?? 0));
                 }
                 if (endIndex < endnotes.Count) {
                     var note = endnotes[endIndex++].Note;
-                    Scan(note.Paragraphs?.Skip(1), noteMarks.SectionFor(true, note.ReferenceId ?? 0));
+                    Scan(NoteBody(note.ContentParagraphs), noteMarks.SectionFor(true, note.ReferenceId ?? 0));
                 }
             }
 
-            void Scan(IEnumerable<WordParagraph>? paragraphs, WordNoteLabels section) {
-                foreach (WordParagraph paragraph in (paragraphs ?? Enumerable.Empty<WordParagraph>())
+            void Scan(IEnumerable<WordParagraph> paragraphs, WordNoteLabels section) {
+                foreach (WordParagraph paragraph in paragraphs
                     .Distinct(ParagraphElementComparer.Instance)) {
                     foreach (WordParagraph run in VisibleRuns(htmlDoc, paragraph.GetRuns(), options)) {
                         if (IsBlockquoteCiteReference(run.CharacterStyleId) ||
@@ -250,12 +250,12 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static bool TryReplaceLastNodeWithAbbreviation(string? characterStyleId, IDocument htmlDoc, List<INode> nodes, IEnumerable<WordParagraph>? noteParagraphs, WordHtmlExportOptions options) {
+        private static bool TryReplaceLastNodeWithAbbreviation(string? characterStyleId, IDocument htmlDoc, List<INode> nodes, IReadOnlyList<WordParagraph>? noteParagraphs, WordHtmlExportOptions options) {
             if (!string.Equals(characterStyleId, "HtmlAbbr", StringComparison.Ordinal) || nodes.Count == 0) {
                 return false;
             }
 
-            string text = noteParagraphs == null ? string.Empty : VisibleText(htmlDoc, ExpandedStoryRuns(noteParagraphs.Skip(1)), options);
+            string text = VisibleText(htmlDoc, ExpandedStoryRuns(NoteBody(noteParagraphs)), options);
             var abbr = CreateOutputElement(htmlDoc, "abbr");
             SetOutputAttribute(htmlDoc, abbr, "title", text, "NoteAbbreviation:title");
             var lastNode = nodes[nodes.Count - 1];
@@ -277,7 +277,7 @@ namespace OfficeIMO.Word.Html {
 
             foreach (var (number, note) in footnotes) {
                 cancellationToken.ThrowIfCancellationRequested();
-                foreach (var paragraph in note.Paragraphs?.Skip(1).GroupBy(item => item.Node()).Select(group => group.First()) ?? Enumerable.Empty<WordParagraph>())
+                foreach (var paragraph in NoteBody(note.ContentParagraphs).GroupBy(item => item.Node()).Select(group => group.First()))
                     ReserveOutputCharacters(htmlDoc, MeasureOutputContentCharacters(paragraph.Node(), options.TrackedChangePolicy),
                         "Referenced footnote content exceeds the configured HTML output-character limit before DOM construction.",
                         "Footnote:" + number.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -293,8 +293,9 @@ namespace OfficeIMO.Word.Html {
                 var li = CreateOutputElement(htmlDoc, "li");
                 SetOutputAttribute(htmlDoc, li, "id", "fn" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), "Footnote:id");
                 string label = noteMarks.Label(false, note.ReferenceId ?? 0, number);
+                ReportFlattenedNoteTables(options, note.ContentParagraphs, "Footnote");
                 SetNoteListMark(htmlDoc, li, label, number, "Footnote");
-                AppendNoteParagraphs(htmlDoc, li, note.Paragraphs?.Skip(1), appendParagraph, resetParagraphFlow);
+                AppendNoteParagraphs(htmlDoc, li, NoteBody(note.ContentParagraphs), appendParagraph, resetParagraphFlow);
                 AppendNoteBackLink(htmlDoc, li, "fnref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), label, "Footnote");
                 ol.AppendChild(li);
             }
@@ -315,7 +316,7 @@ namespace OfficeIMO.Word.Html {
 
             foreach (var (number, note) in endnotes) {
                 cancellationToken.ThrowIfCancellationRequested();
-                foreach (var paragraph in note.Paragraphs?.Skip(1).GroupBy(item => item.Node()).Select(group => group.First()) ?? Enumerable.Empty<WordParagraph>())
+                foreach (var paragraph in NoteBody(note.ContentParagraphs).GroupBy(item => item.Node()).Select(group => group.First()))
                     ReserveOutputCharacters(htmlDoc, MeasureOutputContentCharacters(paragraph.Node(), options.TrackedChangePolicy),
                         "Referenced endnote content exceeds the configured HTML output-character limit before DOM construction.",
                         "Endnote:" + number.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -331,13 +332,20 @@ namespace OfficeIMO.Word.Html {
                 var li = CreateOutputElement(htmlDoc, "li");
                 SetOutputAttribute(htmlDoc, li, "id", "en" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), "Endnote:id");
                 string label = noteMarks.Label(true, note.ReferenceId ?? 0, number);
+                ReportFlattenedNoteTables(options, note.ContentParagraphs, "Endnote");
                 SetNoteListMark(htmlDoc, li, label, number, "Endnote");
-                AppendNoteParagraphs(htmlDoc, li, note.Paragraphs?.Skip(1), appendParagraph, resetParagraphFlow);
+                AppendNoteParagraphs(htmlDoc, li, NoteBody(note.ContentParagraphs), appendParagraph, resetParagraphFlow);
                 AppendNoteBackLink(htmlDoc, li, "enref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), label, "Endnote");
                 ol.AppendChild(li);
             }
             endSection.AppendChild(ol);
             body.AppendChild(endSection);
+        }
+
+        private static void ReportFlattenedNoteTables(WordHtmlExportOptions options, IReadOnlyList<WordParagraph>? paragraphs, string kind) {
+            if (paragraphs?.Any(paragraph => paragraph.Node().Ancestor(WordXml.W, "tc").Exists) != true) return;
+            AddExportDiagnostic(options, "note-table-flattened", "A table in a Word " + kind.ToLowerInvariant() + " was exported as the paragraphs of its cells.",
+                OfficeConversionLossKind.Approximation);
         }
 
         /// <summary>
@@ -367,9 +375,20 @@ namespace OfficeIMO.Word.Html {
             target.AppendChild(backLink);
         }
 
-        private static void AppendNoteParagraphs(IDocument htmlDoc, IElement li, IEnumerable<WordParagraph>? noteParagraphs,
+        /// <summary>
+        /// The note's content after its own reference mark, which the list number stands for. A note with a custom mark
+        /// has no mark of its own and starts with its text.
+        /// </summary>
+        private static IEnumerable<WordParagraph> NoteBody(IReadOnlyList<WordParagraph>? paragraphs) {
+            if (paragraphs == null || paragraphs.Count == 0) return Enumerable.Empty<WordParagraph>();
+            OfficeXmlNode first = paragraphs[0].RunNode();
+            bool mark = first.WChild("footnoteRef").Exists || first.WChild("endnoteRef").Exists;
+            return mark ? paragraphs.Skip(1) : paragraphs;
+        }
+
+        private static void AppendNoteParagraphs(IDocument htmlDoc, IElement li, IEnumerable<WordParagraph> noteParagraphs,
             AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
-            var paragraphs = noteParagraphs?.GroupBy(paragraph => paragraph.Node()).Select(group => group.First()).ToArray() ?? Array.Empty<WordParagraph>();
+            var paragraphs = noteParagraphs.GroupBy(paragraph => paragraph.Node()).Select(group => group.First()).ToArray();
             resetParagraphFlow();
             if (paragraphs.Length == 0) {
                 li.AppendChild(CreateOutputElement(htmlDoc, "p"));

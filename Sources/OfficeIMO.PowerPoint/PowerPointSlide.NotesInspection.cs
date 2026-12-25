@@ -19,7 +19,8 @@ namespace OfficeIMO.PowerPoint {
         internal string GetSpeakerNotesText() {
             OfficeXmlNode tree = NotesRoot.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "spTree");
             var blocks = new List<string>();
-            foreach (OfficeXmlNode shape in tree.Children(OfficeXmlNamespaces.PresentationML, "sp")) {
+            foreach (OfficeXmlNode shape in ShownElements(tree)) {
+                if (!shape.Is(OfficeXmlNamespaces.PresentationML, "sp")) continue;
                 var paragraphs = new List<string>();
                 foreach (OfficeXmlNode paragraph in shape.Child(OfficeXmlNamespaces.PresentationML, "txBody").Children(OfficeXmlNamespaces.DrawingML, "p")) {
                     string text = PowerPointNotes.ReadParagraphText(paragraph).Trim();

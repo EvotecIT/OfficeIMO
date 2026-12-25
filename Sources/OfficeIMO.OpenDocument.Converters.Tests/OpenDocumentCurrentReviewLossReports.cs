@@ -1376,7 +1376,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     }
 
     [Fact]
-    public void WordToOdtReportsHeaderFooterTablesAndLaterSectionDefaults() {
+    public void WordToOdtKeepsHeaderTablesAndReportsLaterSectionDefaults() {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].PageSetup.Header.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Table";
         WordSection second = source.AddSection();
@@ -1389,7 +1389,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdfConversionReport report = conversion.Report;
 
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "header-footer-tables" &&
-            mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count == 1);
+            mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 1);
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "section-headers-footers" &&
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count >= 1);
     }

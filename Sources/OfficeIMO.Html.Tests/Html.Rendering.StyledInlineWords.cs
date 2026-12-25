@@ -309,7 +309,8 @@ public sealed partial class HtmlRenderingTests {
         AssertStyledWordRun(controlBreak, broken);
         HtmlRenderDocument suffixControl = RenderStyledWord("<span id='right' style='" + rightStyle + "'>graphy</span>", "width:220px;white-space:nowrap");
         AssertStyledWordRun(StyledWordText(suffixControl, "graphy"), suffix);
-        Assert.Equal(firstLine ? OfficeColor.Red : OfficeColor.Blue, broken.Color);
+        if (firstLine) Assert.Equal(OfficeColor.Red, left.Color);
+        Assert.Equal(OfficeColor.Blue, broken.Color);
         Assert.Equal(OfficeColor.Blue, suffix.Color);
         Assert.Equal("Atypography", StyledWordLogicalCharacters(rendered));
         rendered.ThrowIfLoss();
