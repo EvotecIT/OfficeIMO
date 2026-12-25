@@ -290,7 +290,7 @@ internal static partial class ExcelReaderAdapter {
             if (worksheet == null) continue;
             IReadOnlyList<string>? sheetWarnings = BuildSheetWarnings(worksheet);
             foreach (ReaderChunk chunk in ExtractTextOutsideCells(worksheet, sourceName, readerOptions, options.A1Range,
-                firstChunk ? Combine(legacyWarnings, sheetWarnings) : sheetWarnings, cancellationToken)) {
+                sheetWarnings, firstChunk ? legacyWarnings : null, cancellationToken)) {
                 yield return chunk;
                 firstChunk = false;
             }

@@ -38,7 +38,7 @@ internal static partial class ExcelReaderAdapter {
 
     /// <summary>Emits those words after the sheet's rows, in chunks that respect the caller's size.</summary>
     private static IEnumerable<ReaderChunk> ExtractTextOutsideCells(ExcelSheet sheet, string sourceName, ReaderOptions readerOptions,
-        string? a1Range, IReadOnlyList<string>? warnings, CancellationToken cancellationToken) {
+        string? a1Range, IReadOnlyList<string>? sheetWarnings, IReadOnlyList<string>? documentWarnings, CancellationToken cancellationToken) {
         List<(string Label, string Text)> lines = ReadTextOutsideCells(sheet, a1Range);
         int maximum = readerOptions.MaxChars > 0 ? readerOptions.MaxChars : int.MaxValue;
         bool writeMarkdown = readerOptions.Projection == ReaderProjection.Full;
@@ -55,7 +55,7 @@ internal static partial class ExcelReaderAdapter {
                 },
                 Text = text.ToString(),
                 Markdown = writeMarkdown ? markdown.ToString() : null,
-                Warnings = index == 0 ? warnings : null
+                Warnings = index == 0 ? Combine(documentWarnings, sheetWarnings) : null
             };
             index++;
             text.Clear();
@@ -90,7 +90,7 @@ internal static partial class ExcelReaderAdapter {
                 start += length;
             }
         }
-        if (text.Length > 0 || index == 0 && warnings is { Count: > 0 }) yield return Flush();
+        if (text.Length > 0 || index == 0 && sheetWarnings is { Count: > 0 }) yield return Flush();
     }
 
     private static IReadOnlyList<string>? BuildSheetWarnings(ExcelSheet sheet) {
