@@ -74,7 +74,7 @@ The release-notes workflow runs both on pull requests that touch either folder.
 
 ## Releasing
 
-`./Build/Build-Release.ps1 -RunMode Publish -SignModule:$true` validates these files before it builds. Once the release is published, it folds the unreleased files into `<version>.json` for the version the publisher resolved and replaces the GitHub release notes with the result. The notes open with a breaking-changes section, linking each breaking change to its upgrade notes, followed by the other changes by kind. Commit the changed `Build/Changes` files with the release; pushing them to `master` redeploys the website.
+`./Build/Build-Release.ps1 -RunMode Publish -SignModule:$true` validates these files before it builds, against the API map of the `ExpectedVersion` in `Build/project.build.json`. Once the release is published, it folds the unreleased files into `<version>.json` for the version the publisher resolved and replaces the GitHub release notes with the result. The notes open with a breaking-changes section, linking each breaking change to its upgrade notes, followed by the other changes by kind. Commit the changed `Build/Changes` files with the release; pushing them to `master` redeploys the website.
 
 To fold a release by hand:
 

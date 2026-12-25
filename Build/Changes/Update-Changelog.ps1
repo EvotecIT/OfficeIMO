@@ -50,7 +50,7 @@ param(
     [string] $ApiMapDirectory = (Join-Path $ChangesDirectory '../ApiMap'),
 
     # The version unreleased changes will ship in: by default the OfficeIMO.Word version, or the newest API map
-    # version when a map for a later release exists.
+    # version when a map for a later release exists. A release checks them against its own version.
     [string] $UpcomingVersion
 )
 
@@ -115,6 +115,8 @@ function Add-References([object] $Change, [string] $MapVersion, [string] $Where)
     }
 }
 
+# A release files the unreleased changes under its version, so their upgrade notes must be in that version's API map.
+if ($Release) { $UpcomingVersion = $Version }
 if (-not $UpcomingVersion) {
     $project = Join-Path $ChangesDirectory '../../Sources/OfficeIMO.Word/OfficeIMO.Word.csproj'
     if (Test-Path -LiteralPath $project) {

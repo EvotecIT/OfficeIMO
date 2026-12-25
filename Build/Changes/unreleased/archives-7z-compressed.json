@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 4878,
   "packages": [
     "OfficeIMO.Archives",
     "PSWriteOffice"
@@ -7,5 +8,5 @@
   "breaking": [
     "archives/seven-zip-compresses"
   ],
-  "description": "7z archives are compressed with LZMA2 unless you ask for stored content. 2,000 text files of 20 KB take 7.3 MB instead of 41 MB. Writing them takes longer than before; `CompressionLevel = ArchiveCompressionLevel.Fast` needs about an eighth of the default level's processor time and gives 9.5 MB."
+  "description": "7z archives are compressed with LZMA2 unless you ask for stored content, so 2,000 text files of 20 KB take 7.3 MB instead of 41 MB. Writing takes longer than before; `CompressionLevel = ArchiveCompressionLevel.Fast` needs about an eighth of the default level's processor time and gives 9.5 MB."
 }
