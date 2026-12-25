@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Email.Tests;
@@ -183,16 +184,19 @@ public sealed class CalendarOutlookConversionTests {
     [InlineData("2026-12-26T08:00Z", "2026-12-27T08:00Z", "2026-12-26", "2026-12-27", "")]
     public void AllDayAppointmentKeepsItsDateInItsTimeZone(string start, string end, string firstDay, string dayAfter, string zone) {
         DateTime first = DateTime.Parse(firstDay, CultureInfo.InvariantCulture), after = DateTime.Parse(dayAfter, CultureInfo.InvariantCulture);
-        foreach (bool legacyZone in new[] { false, true }) {
+        string lastDay = after.AddDays(-1).ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture);
+        foreach (string place in new[] { "definition", "old rule", "series" }) {
             var appointment = new OutlookAppointment {
                 IsAllDay = true, Start = DateTimeOffset.Parse(start, CultureInfo.InvariantCulture), End = DateTimeOffset.Parse(end, CultureInfo.InvariantCulture)
             };
             OutlookTimeZoneRule? rule = zone.Length == 0 ? null : zone == "Warsaw" ? WarsawRule()
                 : new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2, BiasMinutes = -60 * int.Parse(zone, CultureInfo.InvariantCulture) };
-            if (rule != null && legacyZone) appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = rule };
+            if (rule != null && place == "old rule") appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = rule };
             else if (rule != null) {
-                appointment.StartTimeZone = appointment.EndTimeZone = new OutlookTimeZoneDefinition { KeyName = "Zone " + zone };
-                appointment.StartTimeZone.Rules.Add(rule);
+                var definition = new OutlookTimeZoneDefinition { KeyName = "Zone " + zone };
+                definition.Rules.Add(rule);
+                if (place == "series") appointment.RecurrenceTimeZone = definition;
+                else appointment.StartTimeZone = appointment.EndTimeZone = definition;
             }
             EmailDocument stored = ThroughMsg(Appointment(appointment));
             EmailDocument sent = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(stored, EmailFileFormat.Eml)).Document;
@@ -204,6 +208,8 @@ public sealed class CalendarOutlookConversionTests {
                 Assert.Equal(IcsTemporalValue.Date(first), component.GetTemporalValue("DTSTART"));
                 Assert.Equal(IcsTemporalValue.Date(after), component.GetTemporalValue("DTEND"));
             }
+            string html = Regex.Replace(Regex.Replace(System.Net.WebUtility.HtmlDecode(stored.ToHtml()), "<[^>]*>", " "), "\\s+", " ");
+            Assert.Contains("Start: " + first.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture) + " End: " + lastDay + " All day", html, StringComparison.Ordinal);
             // An imported date has no zone, so the item names the one in which its stored times are midnight.
             Assert.True(reimported.IsAllDay);
             Assert.Equal(first, reimported.StartTimeZone!.ConvertUtc(reimported.Start!.Value).DateTime);
@@ -239,6 +245,19 @@ public sealed class CalendarOutlookConversionTests {
         }
         ContentLineComponent written = Assert.Single(EmailPortableContentExport.ToCalendar(Appointment(appointment)).Document.GetComponents("VEVENT"));
         Assert.Equal(IcsTemporalValue.Date(DateTime.Parse(date, CultureInfo.InvariantCulture)), written.GetTemporalValue("DTSTART"));
+    }
+
+    [Fact]
+    public void AllDayAppointmentOnTheLastDayOfTheCalendarHasNoEnd() {
+        var start = new DateTimeOffset(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
+        ContentLineComponent written = Assert.Single(EmailPortableContentExport.ToCalendar(Appointment(new OutlookAppointment {
+            IsAllDay = true, Start = start, End = start.AddHours(23), DurationMinutes = 1440
+        })).Document.GetComponents("VEVENT"));
+
+        Assert.Equal(IcsTemporalValue.Date(start.DateTime), written.GetTemporalValue("DTSTART"));
+        Assert.Null(written.GetFirstProperty("DTEND"));
+        Assert.Null(written.GetFirstProperty("DURATION"));
     }
 
     [Fact]

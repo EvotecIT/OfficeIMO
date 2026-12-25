@@ -65,7 +65,7 @@ internal static partial class IcsCalendarCodec {
         if (appointment.EndTimeZoneDefinition != null && appointment.EndTimeZone?.StateDecoded != true) return true;
         if (appointment.RecurrenceTimeZoneDefinition != null &&
             appointment.RecurrenceTimeZone?.StateDecoded != true) return true;
-        if (appointment.Recurrence == null && FindAllDayDates(appointment.Start, appointment.End, appointment) is { IsCertain: false }) return true;
+        if (appointment.Recurrence == null && OutlookAllDayDates.Find(appointment.Start, appointment.End, appointment) is { IsCertain: false }) return true;
         if (appointment.Recurrence != null) {
             bool dateOnly = appointment.IsAllDay == true;
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
@@ -119,10 +119,11 @@ internal static partial class IcsCalendarCodec {
                 wholeDays = duration;
             else endValue = OutlookRecurrenceIcsConverter.ToTemporal(first.Add(duration), timeZoneId, isAllDay);
             WriteTimeZones(output, new[] { startValue }.Concat(series.Exceptions.Select(exception => (IcsTemporalValue?)exception.Start)), timeZone);
-        } else if (start.HasValue && isAllDay) {
-            (DateTime first, DateTime after, _) = FindAllDayDates(start, end, appointment)!.Value;
-            startValue = IcsTemporalValue.Date(first);
-            endValue = IcsTemporalValue.Date(after);
+        } else if (isAllDay && OutlookAllDayDates.Find(start, end, appointment) is { } dates) {
+            // A date without an end is one day. Only the last day of the calendar has no day after it.
+            startValue = IcsTemporalValue.Date(dates.First);
+            if (dates.After > dates.First) endValue = IcsTemporalValue.Date(dates.After);
+            minutes = null;
         } else if (start.HasValue) {
             startValue = ToEventTimes(start.Value, end, appointment, out endValue);
             WriteTimeZones(output, new[] { startValue, endValue }, appointment.StartTimeZone, appointment.EndTimeZone);

@@ -5,6 +5,7 @@ internal static partial class VCardCodec {
     private const string OmitYearParameter = "X-APPLE-OMIT-YEAR";
     private const int UnknownYear = 1604;
     private const string MailingAddressProperty = "X-OFFICEIMO-MAILING-ADDRESS";
+    private const string NoMailingAddress = "NONE";
     private const string MailingLabelProperty = "X-OFFICEIMO-MAILING-LABEL";
 
     private static void WriteDate(EmailContentLineOutput output, string name, DateTimeOffset? value) {
@@ -14,8 +15,10 @@ internal static partial class VCardCodec {
             : string.Concat(name, ":", FormatDate(date)));
     }
 
-    private static DateTimeOffset? ReadDate(IEnumerable<VCardProperty> properties, string name) {
-        VCardProperty? property = properties.FirstOrDefault(item => item.Name == name);
+    private static DateTimeOffset? ReadDate(IEnumerable<VCardProperty> properties, string name) =>
+        ReadDate(properties.FirstOrDefault(item => item.Name == name));
+
+    private static DateTimeOffset? ReadDate(VCardProperty? property) {
         string? value = property?.Value.Trim();
         if (string.IsNullOrEmpty(value)) return null;
         // vCard 4.0 leaves an unknown year out: --0506 and, in cards that extend the older syntax, --05-06.
@@ -56,7 +59,11 @@ internal static partial class VCardCodec {
         WriteAddress(output, contact.HomeAddress, "HOME");
         WriteAddress(output, contact.OtherAddress, "OTHER");
         WriteAddress(output, contact.WorkAddress, "WORK");
-        if (mailing == null) return;
+        if (mailing == null) {
+            // Without a business address before it, the work address would be read as the business address.
+            if (IsEmpty(contact.BusinessAddress) && !IsEmpty(contact.WorkAddress)) AppendLine(output, string.Concat(MailingAddressProperty, ":", NoMailingAddress));
+            return;
+        }
         AppendLine(output, string.Concat(MailingAddressProperty, ":", mailing));
         string? label = (mailing == "WORK" ? contact.WorkAddress : mailing == "HOME" ? contact.HomeAddress : contact.OtherAddress).Formatted;
         if (!string.Equals(contact.BusinessAddress.Formatted, label, StringComparison.Ordinal)) {
@@ -92,28 +99,49 @@ internal static partial class VCardCodec {
     /// use this, so an address that replaces another one is always reported.
     /// </summary>
     private static List<KeyValuePair<VCardProperty, VCardAddressSlot>> AssignAddresses(IReadOnlyList<VCardProperty> properties) {
-        var assigned = new List<KeyValuePair<VCardProperty, VCardAddressSlot>>();
+        VCardProperty[] entries = properties.Where(property => property.Name is "ADR" or "LABEL").ToArray();
+        var slots = new VCardAddressSlot[entries.Length];
         // With a reference to the mailing address, a work address is always the work address itself.
-        VCardAddressSlot firstWork = GetMailingSlot(properties) == null ? VCardAddressSlot.Business : VCardAddressSlot.Work;
-        // A single label for two work addresses belongs to the address before it.
-        bool labelFollowsAddress = properties.Count(property => property.Name == "LABEL" && IsWork(property)) == 1;
-        VCardAddressSlot nextAddress = firstWork, nextLabel = firstWork;
-        foreach (VCardProperty property in properties) {
-            if (property.Name is not ("ADR" or "LABEL")) continue;
-            VCardAddressSlot slot = ContainsType(GetTypes(property), "HOME") ? VCardAddressSlot.Home : VCardAddressSlot.Other;
-            if (IsWork(property)) {
-                if (property.Name == "ADR") {
-                    slot = nextAddress;
-                    if (labelFollowsAddress) nextLabel = slot;
-                    nextAddress = VCardAddressSlot.Work;
-                } else {
-                    slot = nextLabel;
-                    nextLabel = VCardAddressSlot.Work;
-                }
-            }
-            assigned.Add(new KeyValuePair<VCardProperty, VCardAddressSlot>(property, slot));
+        bool hasReference = GetMailingSlot(properties) != null ||
+            string.Equals(GetValue(properties, MailingAddressProperty)?.Trim(), NoMailingAddress, StringComparison.OrdinalIgnoreCase);
+        VCardAddressSlot firstWork = hasReference ? VCardAddressSlot.Work : VCardAddressSlot.Business;
+        VCardAddressSlot nextAddress = firstWork;
+        // A group names an address only when it holds just one.
+        var groups = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+        for (int index = 0; index < entries.Length; index++) {
+            if (entries[index].Name != "ADR") continue;
+            slots[index] = GetSlot(entries[index], nextAddress);
+            if (IsWork(entries[index])) nextAddress = VCardAddressSlot.Work;
+            if (entries[index].Group is { } group) groups[group] = groups.ContainsKey(group) ? null : index;
         }
-        return assigned;
+
+        // A label belongs to the address of its group. Only the other labels go by type and order.
+        var labelled = new HashSet<VCardAddressSlot>();
+        var workLabels = new List<int>();
+        for (int index = 0; index < entries.Length; index++) {
+            if (entries[index].Name == "ADR") continue;
+            if (entries[index].Group is { } group && groups.TryGetValue(group, out int? address) && address.HasValue) {
+                slots[index] = slots[address.Value];
+                labelled.Add(slots[index]);
+            } else if (IsWork(entries[index])) workLabels.Add(index);
+            else slots[index] = GetSlot(entries[index], firstWork);
+        }
+        VCardAddressSlot nextLabel = labelled.Contains(firstWork) ? VCardAddressSlot.Work : firstWork;
+        if (workLabels.Count == 1) {
+            // A single label for two work addresses belongs to the address before it.
+            for (int index = 0; index < workLabels[0]; index++) {
+                if (entries[index].Name == "ADR" && IsWork(entries[index]) && !labelled.Contains(slots[index])) nextLabel = slots[index];
+            }
+        }
+        foreach (int index in workLabels) {
+            slots[index] = nextLabel;
+            nextLabel = VCardAddressSlot.Work;
+        }
+        return entries.Select((property, index) => new KeyValuePair<VCardProperty, VCardAddressSlot>(property, slots[index])).ToList();
+
+        static VCardAddressSlot GetSlot(VCardProperty property, VCardAddressSlot work) => ContainsType(GetTypes(property), "HOME")
+            ? VCardAddressSlot.Home
+            : IsWork(property) ? work : VCardAddressSlot.Other;
 
         static bool IsWork(VCardProperty property) => !ContainsType(GetTypes(property), "HOME") && ContainsType(GetTypes(property), "WORK");
     }

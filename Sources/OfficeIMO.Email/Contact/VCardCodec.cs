@@ -1,9 +1,12 @@
 namespace OfficeIMO.Email;
 
 internal static partial class VCardCodec {
-    /// <summary>Reads a card as the contact of the document. The text comes from a message unless limits are given.</summary>
+    /// <summary>
+    /// Reads a card as the contact of the document. The text comes from a message unless limits are given. Without the photo
+    /// content the picture is still listed, with its type and length.
+    /// </summary>
     internal static bool TryProject(string text, EmailDocument document, IList<EmailDiagnostic> diagnostics,
-        string location, ContentLineLoadOptions? limits = null) {
+        string location, ContentLineLoadOptions? limits = null, bool includePhotoContent = true) {
         int projectionDiagnosticStart = diagnostics.Count;
         List<VCardProperty> properties;
         try {
@@ -74,7 +77,7 @@ internal static partial class VCardCodec {
         ApplyAddresses(properties, contact);
         ApplyUrls(properties, contact);
         ApplyExtensions(properties, contact);
-        if (!ApplyPhoto(properties, document)) {
+        if (!ApplyPhoto(properties, document, includePhotoContent)) {
             if (IsPhotoAddress(GetValue(properties, "PHOTO"))) details.HasPhotoAddress = true;
             else details.AddLost("PHOTO");
         }
@@ -216,8 +219,9 @@ internal static partial class VCardCodec {
                 ? preferredIndex
                 : Array.FindIndex(used, value => !value);
             if (index < 0) {
-                details.AddLost("EMAIL (more than three)");
-                break;
+                string address = Unescape(email.Value);
+                if (targets.All(target => target.Address != address)) details.AddLost("EMAIL (more than three)");
+                continue;
             }
             if (index == 0) AssessTypes(email, details, "INTERNET", "WORK", "PREF");
             else AssessTypes(email, details, "INTERNET", index == 1 ? "HOME" : "OTHER");
@@ -234,17 +238,21 @@ internal static partial class VCardCodec {
     }
 
     private static void ApplyPhones(IEnumerable<VCardProperty> properties, OutlookContactPhones phones, VCardProjectionDetails details) {
-        var counts = new Dictionary<VCardPhoneSlot, int>();
+        var numbers = new Dictionary<VCardPhoneSlot, List<string>>();
         foreach (VCardProperty property in properties.Where(property => property.Name == "TEL")) {
             string types = property.Parameters.TryGetValue("TYPE", out string? type) ? type : string.Empty;
             string value = ReadPhone(property.Value);
             VCardPhoneSlot slot = GetPhoneSlot(types);
             // The second number without a known type goes to the field for other numbers.
-            if (slot == VCardPhoneSlot.General && counts.ContainsKey(slot)) slot = VCardPhoneSlot.Other;
-            int count = counts.TryGetValue(slot, out int current) ? current + 1 : 1;
-            counts[slot] = count;
-            if (count > (slot is VCardPhoneSlot.Home or VCardPhoneSlot.Work ? 2 : 1)) details.AddLost("TEL (more numbers of a type than a contact has)");
+            if (slot == VCardPhoneSlot.General && numbers.ContainsKey(slot)) slot = VCardPhoneSlot.Other;
             AssessTypes(property, details, GetExpressedPhoneTypes(slot));
+            if (!numbers.TryGetValue(slot, out List<string>? known)) numbers.Add(slot, known = new List<string>());
+            if (known.Count >= (slot is VCardPhoneSlot.Home or VCardPhoneSlot.Work ? 2 : 1)) {
+                if (known.Contains(value)) continue;
+                details.AddLost("TEL (more numbers of a type than a contact has)");
+                known[known.Count - 1] = value;
+            } else known.Add(value);
+            int count = known.Count;
             switch (slot) {
                 case VCardPhoneSlot.Mobile: phones.Mobile = value; break;
                 case VCardPhoneSlot.Assistant: phones.Assistant = value; break;

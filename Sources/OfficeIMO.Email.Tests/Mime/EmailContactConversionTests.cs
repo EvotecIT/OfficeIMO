@@ -700,10 +700,12 @@ public sealed class EmailContactConversionTests {
     [InlineData("ADR", "WORK")]
     [InlineData("ADR", "HOME")]
     [InlineData("ADR", "OTHER")]
+    [InlineData("ADR", "NONE")]
     [InlineData("LABEL", null)]
     [InlineData("LABEL", "WORK")]
     [InlineData("LABEL", "HOME")]
     [InlineData("LABEL", "OTHER")]
+    [InlineData("LABEL", "NONE")]
     public void AnAddressThatTheContactDoesNotHoldIsReported(string name, string? mailing) {
         for (int counts = 0; counts < 64; counts++) {
             string[] kinds = Enumerable.Repeat("HOME", counts % 4).Concat(Enumerable.Repeat("WORK", counts / 4 % 4)).Concat(Enumerable.Repeat("DOM", counts / 16)).ToArray();
@@ -717,6 +719,110 @@ public sealed class EmailContactConversionTests {
                 .Select(address => name == "ADR" ? address.Street : address.Formatted).ToArray();
             Assert.True(values.All(value => held.Contains(value)) != document.MimeSemanticProjectionIsIncomplete, string.Join(", ", values));
         }
+    }
+
+    // Two work addresses and a home address, some of them in a group with their label, with the entries in every order.
+    // Grouped labels have no type, so only the group says where they belong.
+    [Fact]
+    public void ALabelGoesToTheAddressOfItsGroupAndOnlyOtherLabelsGoByOrder() {
+        string[] kinds = { "WORK", "WORK", "HOME" };
+        for (int labels = 1; labels < 8; labels++) {
+            string[] entries = kinds.Select((_, index) => "A" + index).Concat(kinds.Select((_, index) => "L" + index).Where((_, index) => (labels >> index & 1) == 1)).ToArray();
+            foreach (string[] order in Permute(entries)) {
+                for (int groups = 0; groups < 8; groups++) {
+                    bool IsGrouped(string entry) => (groups >> entry[1] - '0' & 1) == 1;
+                    // The model: a group decides, then the type, and between the work addresses that are left the order.
+                    var expected = new string?[3];
+                    foreach (string label in order.Where(entry => entry[0] == 'L' && (IsGrouped(entry) || entry == "L2"))) expected[label[1] - '0'] = label;
+                    string[] free = order.Where(entry => entry is "A0" or "A1" && expected[entry[1] - '0'] == null).ToArray();
+                    string[] waiting = order.Where(entry => entry is "L0" or "L1" && !IsGrouped(entry)).ToArray();
+                    if (waiting.Length == 1) {
+                        string address = order.TakeWhile(entry => entry != waiting[0]).LastOrDefault(free.Contains) ?? free[0];
+                        expected[address[1] - '0'] = waiting[0];
+                    } else for (int index = 0; index < waiting.Length; index++) expected[free[index][1] - '0'] = waiting[index];
+
+                    string card = string.Join("\r\n", order.Select(entry => (IsGrouped(entry) ? "item" + entry[1] + "." : null) + (entry[0] == 'A'
+                        ? "ADR;TYPE=" + kinds[entry[1] - '0'] + ":;;" + entry + ";;;;"
+                        : "LABEL" + (IsGrouped(entry) ? null : ";TYPE=" + kinds[entry[1] - '0']) + ":" + entry)));
+                    EmailDocument document = ReadCard(card);
+
+                    OutlookContact contact = document.Contact!;
+                    var held = new[] { contact.BusinessAddress, contact.WorkAddress, contact.HomeAddress }.OrderBy(address => address.Street, StringComparer.Ordinal).ToArray();
+                    Assert.Equal(new[] { "A0", "A1", "A2" }, held.Select(address => address.Street));
+                    Assert.True(expected.SequenceEqual(held.Select(address => address.Formatted)), card);
+                    Assert.False(document.MimeSemanticProjectionIsIncomplete, card);
+                }
+            }
+        }
+
+        static IEnumerable<string[]> Permute(string[] entries) => entries.Length < 2 ? new[] { entries } : entries.SelectMany((entry, index) =>
+            Permute(entries.Where((_, other) => other != index).ToArray()).Select(rest => new[] { entry }.Concat(rest).ToArray()));
+    }
+
+    [Theory]
+    [InlineData("WORK.ADR;TYPE=WORK:;;A0;;;;\r\nWORK.LABEL;TYPE=WORK:L0\r\nWORK.ADR;TYPE=WORK:;;A1;;;;\r\nWORK.LABEL;TYPE=WORK:L1")]
+    [InlineData("a.ADR;TYPE=WORK:;;A0;;;;\r\nB.LABEL;TYPE=WORK:L1\r\nb.ADR;TYPE=WORK:;;A1;;;;\r\nA.LABEL;TYPE=HOME:L0")]
+    public void AGroupNamesTheAddressOnlyWhenItHoldsOne(string addresses) {
+        OutlookContact contact = ReadCard(addresses).Contact!;
+
+        Assert.Equal(new[] { "A0", "L0", "A1", "L1", null }, new[] { contact.BusinessAddress.Street, contact.BusinessAddress.Formatted,
+            contact.WorkAddress.Street, contact.WorkAddress.Formatted, contact.HomeAddress.Formatted });
+    }
+
+    // Values are compared as they read, not as they are escaped, and a repeated value loses nothing.
+    [Theory]
+    [InlineData("ADR;TYPE=HOME;LABEL=\"Office: Main\":;;Main Street;;;;\r\nLABEL;TYPE=HOME:Office\\: Main", false)]
+    [InlineData("ADR;TYPE=HOME;LABEL=\"Office: Main\":;;Main Street;;;;\r\nLABEL;TYPE=HOME:Office\\: Side", true)]
+    [InlineData("ADR;TYPE=HOME:;;Gate\\: 1;;;;\r\nADR;TYPE=HOME:;;Gate: 1", false)]
+    [InlineData("ADR;TYPE=HOME:;;Gate 1;;;;\r\nADR;TYPE=HOME:;;Gate\\;1;;;;", true)]
+    [InlineData("TEL;TYPE=CELL:+48 1\r\nTEL;TYPE=CELL:tel:+48%201", false)]
+    [InlineData("TEL;TYPE=CELL:+48 1\r\nTEL;TYPE=CELL:+48 2", true)]
+    [InlineData("TEL;TYPE=HOME:1\r\nTEL;TYPE=HOME:2\r\nTEL;TYPE=HOME:1", false)]
+    [InlineData("URL:https\\://example.com\r\nURL:https://example.com", false)]
+    [InlineData("URL:https://example.com\r\nURL:https://example.org", true)]
+    [InlineData("EMAIL:a@example.com\r\nEMAIL:b@example.com\r\nEMAIL:c@example.com\r\nEMAIL:a@example.com", false)]
+    [InlineData("EMAIL:a@example.com\r\nEMAIL:b@example.com\r\nEMAIL:c@example.com\r\nEMAIL:a@example.com\r\nEMAIL:d@example.com", true)]
+    [InlineData("NOTE:Call\\: first\r\nNOTE:Call: first", false)]
+    [InlineData("NOTE:Call first\r\nNOTE:Call later", true)]
+    [InlineData("ORG:Engines;Sales\r\nORG:Engines\\;Sales", true)]
+    [InlineData("ANNIVERSARY:20010506\r\nX-MS-ANNIVERSARY:2001-05-06", false)]
+    [InlineData("ANNIVERSARY:20010506\r\nX-MS-ANNIVERSARY:2001-05-07", true)]
+    [InlineData("item1.X-ABDATE:2001-05-06\r\nitem1.X-ABLABEL:_$!<Anniversary>!$_\r\nANNIVERSARY:20010506", false)]
+    public void ARepeatedValueIsLostOnlyWhenItSaysSomethingElse(string properties, bool lost) {
+        EmailDocument document = ReadCard(properties);
+
+        Assert.Equal(lost, document.MimeSemanticProjectionIsIncomplete);
+        if (properties.StartsWith("TEL;TYPE=HOME", StringComparison.Ordinal)) {
+            Assert.Equal(new[] { "1", "2" }, new[] { document.Contact!.Phones.Home, document.Contact.Phones.Home2 });
+        }
+    }
+
+    [Fact]
+    public void AWorkAddressWithoutAMailingAddressStaysTheWorkAddress() {
+        var contact = new OutlookContact { DisplayName = "Ada Lovelace" };
+        contact.WorkAddress.Street = "2 Engine Way";
+        contact.WorkAddress.Formatted = "Ada\n2 Engine Way";
+        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact);
+
+        OutlookContact read = EmailDocument.Load(source.ToBytes()).Contact!;
+
+        Assert.Equal(new[] { null, null, "2 Engine Way", "Ada\n2 Engine Way" }, new[] {
+            read.BusinessAddress.Street, read.BusinessAddress.Formatted, read.WorkAddress.Street, read.WorkAddress.Formatted });
+    }
+
+    [Fact]
+    public void ThePictureOfACardFollowsTheAttachmentContentOption() {
+        byte[] eml = ContactWithPhoto("image/png").ToBytes();
+
+        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions { IncludeAttachmentContent = false }).ReadDocument(eml).Document;
+
+        EmailAttachment picture = Assert.Single(document.Attachments, attachment => attachment.IsContactPhoto);
+        Assert.Null(picture.Content);
+        Assert.Equal((3L, "image/png", true), (picture.Length, picture.ContentType, document.Contact!.HasPicture));
+        // The source card still holds the picture, so saving it again keeps the picture and adds no empty copy.
+        EmailDocument again = EmailDocument.Load(document.ToBytes());
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(again.Attachments, attachment => attachment.IsContactPhoto).Content);
+        Assert.Equal(document.Attachments.Count, again.Attachments.Count);
     }
 
     [Fact]

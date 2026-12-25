@@ -182,6 +182,52 @@ public sealed class EmailExportWorkflowTests : IDisposable {
         Assert.DoesNotContain("1604", card);
     }
 
+    // An all-day item starts and ends at midnight in its time zone. The zone is its hours from UTC, Warsaw, where summer
+    // time starts on 29 March 2026, or a definition that cannot be read.
+    [Theory]
+    [InlineData("Warsaw", "2026-12-23T23:00Z", "2026-12-24T23:00Z", "Thursday, 24 December 2026", "Thursday, 24 December 2026")]
+    [InlineData("Warsaw", "2026-03-27T23:00Z", "2026-03-29T22:00Z", "Saturday, 28 March 2026", "Sunday, 29 March 2026")]
+    [InlineData("13", "2026-12-23T11:00Z", "2026-12-25T11:00Z", "Thursday, 24 December 2026", "Friday, 25 December 2026")]
+    [InlineData("-8", "2026-12-24T08:00Z", "2026-12-25T08:00Z", "Thursday, 24 December 2026", "Thursday, 24 December 2026")]
+    [InlineData("", "2026-12-23T23:00Z", "2026-12-24T23:00Z", "Thursday, 24 December 2026", "Thursday, 24 December 2026")]
+    [InlineData("", "2026-12-24T00:00+13:00", "2026-12-25T00:00+13:00", "Thursday, 24 December 2026", "Thursday, 24 December 2026")]
+    [InlineData("unreadable", "2026-12-23T11:00Z", "2026-12-24T11:00Z", "Wednesday, 23 December 2026 11:00 +00:00", "Thursday, 24 December 2026 11:00 +00:00")]
+    [InlineData("1", "2026-12-23T11:00Z", "2026-12-24T11:00Z", "Wednesday, 23 December 2026 11:00 +00:00", "Thursday, 24 December 2026 11:00 +00:00")]
+    public void HtmlShowsTheDaysThatAnAllDayItemHasInItsTimeZone(string zone, string start, string end, string first, string last) {
+        foreach (string source in new[] { "definition", "old rule", "series" }) {
+            var appointment = new OutlookAppointment { IsAllDay = true,
+                Start = DateTimeOffset.Parse(start, System.Globalization.CultureInfo.InvariantCulture), End = DateTimeOffset.Parse(end, System.Globalization.CultureInfo.InvariantCulture) };
+            if (zone == "unreadable") {
+                if (source == "definition") appointment.StartTimeZoneDefinition = new byte[] { 1, 2, 3 };
+                else if (source == "old rule") appointment.TimeZoneStructure = new byte[] { 1, 2, 3 };
+                else appointment.RecurrenceTimeZoneDefinition = new byte[] { 1, 2, 3 };
+            } else if (zone.Length > 0) {
+                var rule = new OutlookTimeZoneRule { EffectiveYear = 1601, Flags = 2,
+                    BiasMinutes = zone == "Warsaw" ? -60 : -60 * int.Parse(zone, System.Globalization.CultureInfo.InvariantCulture) };
+                if (zone == "Warsaw") {
+                    rule.DaylightBiasMinutes = -60;
+                    rule.DaylightTransition = new OutlookTimeZoneTransition(0, 3, 0, 5, 2, 0);
+                    rule.StandardTransition = new OutlookTimeZoneTransition(0, 10, 0, 5, 3, 0);
+                }
+                var definition = new OutlookTimeZoneDefinition { KeyName = "Zone " + zone };
+                definition.Rules.Add(rule);
+                if (source == "definition") appointment.StartTimeZone = appointment.EndTimeZone = definition;
+                else if (source == "old rule") appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = rule };
+                else appointment.RecurrenceTimeZone = definition;
+            }
+            EmailDocument document = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment).Subject("Holiday").Appointment(appointment);
+            EmailDocument stored = EmailDocument.Load(document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg, LossPolicy = OfficeLossPolicy.Report }));
+
+            // The fields without the markup between a name and its value.
+            foreach (EmailDocument item in new[] { document, stored }) {
+                if (ReferenceEquals(item, stored) && start.EndsWith("+13:00", StringComparison.Ordinal)) continue; // The file keeps only the instant.
+                string text = System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlDecode(item.ToHtml()), "<[^>]*>|\\s+", " ");
+                text = System.Text.RegularExpressions.Regex.Replace(text, " +", " ");
+                Assert.Contains("Start: " + first + " End: " + last + " All day", text, StringComparison.Ordinal);
+            }
+        }
+    }
+
     [Fact]
     public void HtmlMessageDateUsesTheDayAndMonthNamesOfTheCulture() {
         var document = CreateMessage("Dated");
