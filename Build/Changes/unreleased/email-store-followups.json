@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Html"],
+  "description": "Going through many pages with `EmailStoreSession.SearchPage` no longer scans the store again for each page. Attachments that a progress callback reads during `SaveAsPst`, a split or a merge stay readable. An NSF search keeps the internet header of a message whose other fields are over the limit and names those fields. An open Maildir session sees new file times. An identifier of another store throws `KeyNotFoundException` for a PST or OST too, as for every other format. `EmailExplainer` reports Safe Links and URL Defense links with a user name in front as undecoded, recognizes Mimecast links, which cannot be decoded, and accepts a repaired display name in `X-Failed-Recipients`. The checks for hidden text read words on separate lines and in separate blocks as separate words."
+}
