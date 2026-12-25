@@ -153,8 +153,9 @@ public partial class Word {
             Assert.NotEqual(match, invert);
             Assert.NotEqual(match, Read(sprms[index], 0));
             Assert.NotEqual(invert, Read(sprms[index], 1));
-            Assert.Equal(match.StyleRelative, match.WithDefaultFont("Arial").StyleRelative);
-            Assert.Equal(invert.StyleInverted, invert.WithDefaultFont("Arial").StyleInverted);
+            LegacyDocFontSet? fonts = LegacyDocFontSet.Create("Arial", "Arial", null, null);
+            Assert.Equal(match.StyleRelative, match.WithDefaultFonts(fonts).StyleRelative);
+            Assert.Equal(invert.StyleInverted, invert.WithDefaultFonts(fonts).StyleInverted);
             LegacyDocTextRun field = LegacyDocTextRunFactory.CreateFieldRun("1", LegacyDocFieldKind.Page, invert, new[] { 0 });
             Assert.Equal(invert.StyleRelative, field.StyleRelative);
             Assert.Equal(invert.StyleInverted, field.StyleInverted);

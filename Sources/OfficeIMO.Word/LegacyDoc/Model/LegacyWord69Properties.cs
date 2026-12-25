@@ -8,7 +8,9 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         internal LegacyDocCharacterFormat ReadCharacter(LegacyWord69Bytes data, IReadOnlyList<string> fonts, out int? fontIndex, out ushort? languageId) {
             byte[] normalized = Normalize(data, paragraph: false, out fontIndex, out languageId);
-            return LegacyDocCharacterFormattingReader.ReadGrpprl(normalized, 0, normalized.Length, fonts);
+            LegacyDocCharacterFormat format = LegacyDocCharacterFormattingReader.ReadGrpprl(normalized, 0, normalized.Length, fonts);
+            // Word 6/95 has one font for every script.
+            return format.Fonts?.Ascii is string font ? format.WithFonts(LegacyDocFontSet.Create(font, font, font, font)!) : format;
         }
 
         internal LegacyDocParagraphFormat ReadParagraph(LegacyWord69Bytes data, ushort styleIndex) {

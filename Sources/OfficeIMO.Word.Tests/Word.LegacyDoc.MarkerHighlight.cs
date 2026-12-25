@@ -63,6 +63,12 @@ public partial class Word {
         Assert.Empty(source.ValidateDocument());
         WordPartXml.EditNumbering(source, numbering => FirstLevel(numbering).NumberingSymbolRunProperties!
             .Append(new Highlight { Val = explicitNone ? HighlightColorValues.None : HighlightColorValues.Yellow }));
+        // Turning the highlight off for the number is only lost when the paragraph is highlighted.
+        if (explicitNone) {
+            using (WordDocument plain = SaveAsDocAndReload(source))
+                Assert.NotNull(FirstLevel(WordPartXml.Numbering(plain)!).NumberingSymbolRunProperties?.GetFirstChild<Italic>());
+            source.AddParagraph("Highlighted").Highlight = WordHighlightColor.Yellow;
+        }
         byte[] original = { 17, 34, 51, 68 };
         using var destination = new MemoryStream();
         destination.Write(original, 0, original.Length);

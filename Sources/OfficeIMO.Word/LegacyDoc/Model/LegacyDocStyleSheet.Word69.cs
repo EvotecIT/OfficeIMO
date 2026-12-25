@@ -73,7 +73,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     cursor = (cursor + propertyLength + 1) & ~1;
                 }
 
-                if (index == 0) character = character.WithDefaultFont(defaultFont);
+                if (index == 0) character = character.WithDefaultFonts(LegacyDocFontSet.Create(defaultFont, defaultFont, defaultFont, defaultFont));
                 ushort? basedOn = baseIndex == 0x0FFF || baseIndex == index ? null : baseIndex;
                 ushort? next = nextIndex == 0 ? null : nextIndex;
                 styles[index] = TryMapBuiltInParagraphStyle(nativeId, name, out var builtIn)

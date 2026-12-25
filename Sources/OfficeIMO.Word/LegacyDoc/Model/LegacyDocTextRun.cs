@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocHighlightColorKind? highlight,
             int? fontSizeHalfPoints,
             string? colorHex,
-            string? fontFamily,
+            LegacyDocFontSet? fonts,
             string? hyperlinkUri = null,
             string? hyperlinkAnchor = null,
             bool noProof = false,
@@ -54,7 +54,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 highlight,
                 fontSizeHalfPoints,
                 colorHex,
-                fontFamily,
+                fonts,
                 Array.Empty<int>(),
                 hyperlinkUri,
                 hyperlinkAnchor,
@@ -94,7 +94,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocHighlightColorKind? highlight,
             int? fontSizeHalfPoints,
             string? colorHex,
-            string? fontFamily,
+            LegacyDocFontSet? fonts,
             IReadOnlyList<int> characterPositions,
             string? hyperlinkUri = null,
             string? hyperlinkAnchor = null,
@@ -133,7 +133,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             ColorHex = string.IsNullOrWhiteSpace(colorHex)
                 ? null
                 : Helpers.NormalizeOpenXmlColor(colorHex);
-            FontFamily = fontFamily;
+            Fonts = fonts;
             CharacterSpacingTwips = characterSpacingTwips;
             CharacterScalePercentage = characterScalePercentage;
             KerningMinimumFontSizeHalfPoints = kerningMinimumFontSizeHalfPoints;
@@ -196,7 +196,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         internal string? ColorHex { get; }
 
-        internal string? FontFamily { get; }
+        internal LegacyDocFontSet? Fonts { get; }
 
         internal int? CharacterSpacingTwips { get; }
 

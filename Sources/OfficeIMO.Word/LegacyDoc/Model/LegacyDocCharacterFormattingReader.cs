@@ -23,6 +23,9 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         private const ushort SprmCRgLid0 = 0x486D;
         private const ushort SprmCRgLid1 = 0x486E;
         private const ushort SprmCRgFtc0 = 0x4A4F;
+        private const ushort SprmCRgFtc1 = 0x4A50;
+        private const ushort SprmCRgFtc2 = 0x4A51;
+        private const ushort SprmCFtcBi = 0x4A5E;
         private const ushort SprmCFDStrike = 0x2A53;
         private const ushort SprmCCv = 0x6870;
         private const ushort SprmCPicLocation = 0x6A03;
@@ -171,7 +174,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocHighlightColorKind? highlight = null;
             int? fontSizeHalfPoints = null;
             string? colorHex = null;
-            string? fontFamily = null;
+            string? asciiFont = null, highAnsiFont = null, eastAsiaFont = null, complexScriptFont = null;
             int? characterSpacingTwips = null;
             int? characterScalePercentage = null;
             int? kerningMinimumFontSizeHalfPoints = null;
@@ -405,14 +408,20 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     continue;
                 }
 
-                if (sprm == SprmCRgFtc0) {
+                if (sprm is SprmCRgFtc0 or SprmCRgFtc1 or SprmCRgFtc2 or SprmCFtcBi) {
                     if (offset + 4 > end) {
                         break;
                     }
 
                     int fontIndex = LegacyDocFib.ReadUInt16(bytes, offset + 2);
                     if (fontIndex >= 0 && fontIndex < fontFamilies.Count && !string.IsNullOrWhiteSpace(fontFamilies[fontIndex])) {
-                        fontFamily = fontFamilies[fontIndex];
+                        string font = fontFamilies[fontIndex];
+                        switch (sprm) {
+                            case SprmCRgFtc0: asciiFont = font; break;
+                            case SprmCRgFtc1: eastAsiaFont = font; break;
+                            case SprmCRgFtc2: highAnsiFont = font; break;
+                            default: complexScriptFont = font; break;
+                        }
                         specified |= LegacyDocCharacterFormatProperties.FontFamily;
                     }
 
@@ -477,7 +486,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 highlight,
                 fontSizeHalfPoints,
                 colorHex,
-                fontFamily,
+                LegacyDocFontSet.Create(asciiFont, highAnsiFont, eastAsiaFont, complexScriptFont),
                 characterSpacingTwips,
                 language,
                 eastAsiaLanguage,

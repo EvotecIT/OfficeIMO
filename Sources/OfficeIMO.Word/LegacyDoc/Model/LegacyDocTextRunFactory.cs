@@ -31,7 +31,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 format.Highlight,
                 format.FontSizeHalfPoints,
                 format.ColorHex,
-                format.FontFamily,
+                format.Fonts,
                 characterPositions,
                 hyperlinkUri: hyperlinkTarget.Uri,
                 hyperlinkAnchor: hyperlinkTarget.Anchor,

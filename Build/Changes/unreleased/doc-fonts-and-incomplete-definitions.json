@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Saving as `.doc` keeps separate fonts for Latin, East Asian, other and complex scripts, and no longer refuses partly defined lists, undefined styles or reused bookmark ids. With `LossPolicy = OfficeLossPolicy.Report`, comments that nothing refers to, picture bullets and list style links no longer stop the save."
+}

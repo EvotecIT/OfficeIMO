@@ -19,15 +19,16 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             internal byte[] Instances { get; }
         }
 
-        private static IEnumerable<string?> ReadNumberingFontFamilies(LegacyDocElement numbering) =>
+        private static IEnumerable<string> ReadNumberingFontFamilies(LegacyDocElement numbering) =>
             numbering.IsNone
-                ? Enumerable.Empty<string?>()
-                : numbering.Descendants("rPr").Where(IsNumberingSymbolRunProperties).Select(properties => ReadSupportedRunFormatting(properties).FontFamily);
+                ? Enumerable.Empty<string>()
+                : numbering.Descendants("rPr").Where(IsNumberingSymbolRunProperties).SelectMany(properties => FontNames(ReadSupportedRunFormatting(properties)));
 
         /// <summary>Whether a <c>w:rPr</c> is a list level's numbering symbol run properties.</summary>
         private static bool IsNumberingSymbolRunProperties(LegacyDocElement properties) => properties.Parent.Is("lvl");
 
         private static void ValidateNativeNumberingReferences(LegacyDocSourcePackage source, IReadOnlyDictionary<string, ushort> styles) {
+            ReplaceListStyleLinks(source);
             LegacyDocElement numbering = source.Numbering;
             var instances = numbering.Elements("num")
                 .Where(item => LegacyDocValues.Int32(item.Attr("numId")) > 0).ToDictionary(item => LegacyDocValues.Int32(item.Attr("numId"))!.Value);
@@ -56,6 +57,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             var instances = numbering.Elements("num")
                 .Where(item => LegacyDocValues.Int32(item.Attr("numId")) != 0).ToArray();
             if (instances.Length == 0) return new LegacyDocWritableNumbering(Array.Empty<byte>(), 0, Array.Empty<byte>());
+            // A list number takes the highlight of its paragraph mark, so turning it off only matters when text is highlighted.
+            var textIsHighlighted = new Lazy<bool>(() => t_writingSource is not LegacyDocSourcePackage source
+                || StoryRoots(source).Concat(source.Styles.Definitions).Where(root => root.Exists)
+                    .Any(root => root.Descendants("highlight").Any(IsHighlighted)));
             if (instances.Any(item => LegacyDocValues.Int32(item.Attr("numId")) is not int numberId || numberId < 1 || numberId > short.MaxValue)
                 || instances.Select(item => LegacyDocValues.Int32(item.Attr("numId"))!.Value).Distinct().Count() != instances.Length)
                 throw new NotSupportedException("Native DOC list instance ids must be unique values from 1 through 32767.");
@@ -81,11 +86,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 string? restartAfterBreak = definition.AttrNs(Word2012Namespace, "restartNumberingAfterBreak");
                 if (!string.IsNullOrEmpty(restartAfterBreak) && restartAfterBreak != "0" && restartAfterBreak != "false" && restartAfterBreak != "off")
                     throw new NotSupportedException("Native DOC saving does not support restarting a list after a section break.");
-                if (definition.Child("numStyleLink").Exists || definition.Child("styleLink").Exists || definition.HasDescendant("lvlPicBulletId"))
-                    throw new NotSupportedException("Native DOC saving does not support linked or picture-bullet list definitions.");
-                LegacyDocElement[] levels = definition.Elements("lvl").OrderBy(item => LegacyDocValues.Int32(item.Attr("ilvl"))).ToArray();
-                if (levels.Length != 1 && levels.Length != 9 || levels.Where((item, index) => LegacyDocValues.Int32(item.Attr("ilvl")) != index).Any())
-                    throw new NotSupportedException("Native DOC lists need level 0 alone or all nine ordered levels.");
+                LegacyDocElement[] levels = ReadListLevels(definition);
                 levelGroups.Add(levels);
                 WriteInt32(listStream, nativeIds[LegacyDocValues.Int32(definition.Attr("abstractNumId"))!.Value]);
                 WriteInt32(listStream, 0);
@@ -101,7 +102,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 listStream.WriteByte(0);
             }
             int headerLength = checked((int)listStream.Length);
-            foreach (LegacyDocElement[] levels in levelGroups) foreach (LegacyDocElement level in levels) WriteListLevel(listStream, level, styles, fonts);
+            foreach (LegacyDocElement[] levels in levelGroups) foreach (LegacyDocElement level in levels) {
+                if (level.Exists) WriteListLevel(listStream, level, styles, fonts, textIsHighlighted);
+                else WriteUndefinedListLevel(listStream);
+            }
 
             // iLfo indexes this array directly. Unused sparse slots refer to a valid,
             // unreferenced definition and do not affect the authored instances.
@@ -138,7 +142,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                         // Word uses the abstract start unless w:startOverride explicitly
                         // requests a restart; a formatting-only w:lvl can carry another start.
                         int effectiveStart = start ?? LegacyDocValues.Int32(abstractLevels[levelIndex].Child("start").Val) ?? 1;
-                        WriteListLevel(instanceStream, level, styles, fonts, effectiveStart);
+                        WriteListLevel(instanceStream, level, styles, fonts, textIsHighlighted, effectiveStart);
                     }
                 }
             }
@@ -153,19 +157,81 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 throw new NotSupportedException("Native DOC list override formatting must describe its own level.");
         }
 
+        /// <summary>
+        /// The levels of a list definition: level 0 alone for a simple list, otherwise all nine that a DOC list stores.
+        /// The ones the definition leaves out are <see cref="LegacyDocElement.None"/>; nothing in the document can use them.
+        /// </summary>
+        private static LegacyDocElement[] ReadListLevels(LegacyDocElement definition) {
+            LegacyDocElement[] authored = definition.Elements("lvl").ToArray();
+            if (authored.Length == 1 && LegacyDocValues.Int32(authored[0].Attr("ilvl")) == 0) return authored;
+            var levels = new LegacyDocElement[9];
+            foreach (LegacyDocElement level in authored) {
+                if (LegacyDocValues.Int32(level.Attr("ilvl")) is not int index || index < 0 || index > 8 || levels[index].Exists)
+                    throw new NotSupportedException("Native DOC list levels need unique indexes from 0 through 8.");
+                levels[index] = level;
+            }
+            return levels;
+        }
+
+        private static bool IsHighlighted(LegacyDocElement highlight) => highlight.Val is string color && color != "none";
+
+        private static void WriteUndefinedListLevel(Stream stream) {
+            WriteInt32(stream, 1);
+            stream.WriteByte(255); // No number.
+            stream.WriteByte(0);
+            for (int position = 0; position < 9; position++) stream.WriteByte(0);
+            stream.WriteByte(2); // Nothing follows the number.
+            WriteInt32(stream, 0); WriteInt32(stream, 0); WriteInt32(stream, 0);
+            WriteUInt16(stream, 0);
+        }
+
+        /// <summary>
+        /// Gives a list that points to a list style the levels of the definition that style owns, as DOC lists carry
+        /// their own levels, and leaves out the link itself.
+        /// </summary>
+        private static void ReplaceListStyleLinks(LegacyDocSourcePackage source) {
+            if (!source.Numbering.Elements("abstractNum").Any(item => item.Child("numStyleLink").Exists || item.Child("styleLink").Exists)) return;
+            OmitOrRefuse("Native DOC saving keeps the levels of a list style, but not the style's name.", copy => {
+                LegacyDocElement[] definitions = copy.Numbering.Elements("abstractNum").ToArray();
+                foreach (LegacyDocElement definition in definitions) {
+                    LegacyDocElement link = definition.Child("numStyleLink");
+                    if (link.IsNone) continue;
+                    LegacyDocElement owner = definitions.FirstOrDefault(item => item.Child("styleLink").Exists
+                        && string.Equals(item.Child("styleLink").Val, link.Val, StringComparison.Ordinal));
+                    if (owner.Exists && !definition.Elements("lvl").Any()) {
+                        foreach (LegacyDocElement level in owner.Elements("lvl").ToList())
+                            definition.Tree.Append(definition.Node, definition.Tree.ImportElement(level.Tree, level.Node));
+                    }
+                    LegacyDocWriteOmissions.Remove(link);
+                }
+                foreach (LegacyDocElement definition in definitions) {
+                    LegacyDocElement styleLink = definition.Child("styleLink");
+                    if (styleLink.Exists) LegacyDocWriteOmissions.Remove(styleLink);
+                }
+            }, restart: true);
+        }
+
         // startOverride: the start a list instance's level override uses in place of the level's own w:start.
-        private static void WriteListLevel(Stream stream, LegacyDocElement level, IReadOnlyDictionary<string, ushort> styles, IReadOnlyDictionary<string, int> fonts, int? startOverride = null) {
+        private static void WriteListLevel(Stream stream, LegacyDocElement level, IReadOnlyDictionary<string, ushort> styles, IReadOnlyDictionary<string, int> fonts,
+            Lazy<bool> textIsHighlighted, int? startOverride = null) {
             int index = LegacyDocValues.Int32(level.Attr("ilvl")) ?? -1, start = startOverride ?? LegacyDocValues.Int32(level.Child("start").Val) ?? 1;
             string format = level.Child("numFmt").Val ?? "decimal";
             byte? nfc = format == "bullet" ? (byte)23 : format == "none" ? (byte)255 : ToNfc(format);
             if (index < 0 || index > 8 || start < 0 || start > short.MaxValue || nfc == null || nfc == 8 || nfc == 9 || nfc == 15 || nfc == 19)
                 throw new NotSupportedException("Native DOC list level has an unsupported format or start.");
             foreach (LegacyDocElement child in level.Elements()) {
+                if (child.Is("lvlPicBulletId")) {
+                    using LegacyDocWriteTrace.Scope picture = LegacyDocWriteTrace.Enter(child);
+                    throw new NotSupportedException("Native DOC saving does not support picture bullets. The list keeps the bullet character that stands in for the picture.");
+                }
                 if (child.WName is not ("start" or "numFmt" or "lvlText" or "lvlJc" or "pPr" or "rPr" or "lvlRestart" or "suff" or "isLgl" or "pStyle"))
                     throw new NotSupportedException($"Native DOC saving does not support list level property '{child.LocalName}'.");
             }
-            if (level.Child("rPr").Child("highlight").Exists)
+            LegacyDocElement highlight = level.Child("rPr").Child("highlight");
+            if (highlight.Exists && (IsHighlighted(highlight) || textIsHighlighted.Value)) {
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(highlight);
                 throw new NotSupportedException("Native DOC saving does not support highlight in numbering symbol properties.");
+            }
             string marker = level.Child("lvlText").Val ?? "%" + (index + 1) + ".";
             var rawText = new StringBuilder(marker.Length);
             var placeholders = new List<byte>();

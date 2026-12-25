@@ -104,17 +104,6 @@ public partial class Word {
         Assert.Equal("160", actual.StyleParagraphProperties?.SpacingBetweenLines?.After?.Value);
     }
 
-    [Fact]
-    public void LegacyDoc_ThemeFontsRetainTheSingleFamilyConstraint() {
-        using WordDocument source = WordDocument.Create();
-        ConfigureNativeThemeFonts(source);
-        WordParagraph paragraph = source.AddParagraph("Different script families");
-        RunFonts fonts = NativeMajorThemeFonts();
-        fonts.HighAnsiTheme = ThemeFontValues.MinorHighAnsi;
-        paragraph.EditRun(runXml => runXml.RunProperties = new RunProperties(fonts));
-        Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

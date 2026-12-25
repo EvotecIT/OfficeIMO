@@ -33,7 +33,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             internal static readonly LegacyDocWritableFormatting Plain = new LegacyDocWritableFormatting(false, false, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, null);
             internal static readonly LegacyDocWritableFormatting SpecialCharacter = new LegacyDocWritableFormatting(false, false, false, false, false, false, false, false, false, false, true, null, null, null, null, null, null, null, LegacyDocWritableFormattingProperties.Special);
 
-            internal LegacyDocWritableFormatting(bool bold, bool italic, bool strike, bool doubleStrike, bool outline, bool shadow, bool emboss, bool imprint, bool hidden, bool noProof, bool special, byte? caps, byte? verticalPosition, byte? underline, byte? highlight, int? fontSizeHalfPoints, string? colorHex, string? fontFamily, LegacyDocWritableFormattingProperties specified = LegacyDocWritableFormattingProperties.None, int? characterSpacingTwips = null, ushort? languageId = null, ushort? eastAsiaLanguageId = null, LegacyDocRevision revision = default, int? kerningMinimumFontSizeHalfPoints = null, int? characterScalePercentage = null) {
+            internal LegacyDocWritableFormatting(bool bold, bool italic, bool strike, bool doubleStrike, bool outline, bool shadow, bool emboss, bool imprint, bool hidden, bool noProof, bool special, byte? caps, byte? verticalPosition, byte? underline, byte? highlight, int? fontSizeHalfPoints, string? colorHex, LegacyDocFontSet? fonts, LegacyDocWritableFormattingProperties specified = LegacyDocWritableFormattingProperties.None, int? characterSpacingTwips = null, ushort? languageId = null, ushort? eastAsiaLanguageId = null, LegacyDocRevision revision = default, int? kerningMinimumFontSizeHalfPoints = null, int? characterScalePercentage = null) {
                 Bold = bold;
                 Italic = italic;
                 Strike = strike;
@@ -51,7 +51,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 Highlight = highlight;
                 FontSizeHalfPoints = fontSizeHalfPoints;
                 ColorHex = colorHex;
-                FontFamily = fontFamily;
+                Fonts = fonts;
                 CharacterSpacingTwips = characterSpacingTwips;
                 CharacterScalePercentage = characterScalePercentage;
                 KerningMinimumFontSizeHalfPoints = kerningMinimumFontSizeHalfPoints;
@@ -95,7 +95,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             internal string? ColorHex { get; }
 
-            internal string? FontFamily { get; }
+            internal LegacyDocFontSet? Fonts { get; }
 
             internal int? CharacterSpacingTwips { get; }
 
@@ -109,7 +109,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             internal LegacyDocRevision Revision { get; }
 
-            internal bool HasFormatting => Bold || Italic || Strike || DoubleStrike || Outline || Shadow || Emboss || Imprint || Hidden || NoProof || Special || Caps != null || VerticalPosition != null || Underline != null || Highlight != null || FontSizeHalfPoints != null || ColorHex != null || FontFamily != null || KerningMinimumFontSizeHalfPoints != null || CharacterSpacingTwips != null || CharacterScalePercentage != null || LanguageId != null || EastAsiaLanguageId != null || Revision.HasValue || HasExplicitOffFormatting;
+            internal bool HasFormatting => Bold || Italic || Strike || DoubleStrike || Outline || Shadow || Emboss || Imprint || Hidden || NoProof || Special || Caps != null || VerticalPosition != null || Underline != null || Highlight != null || FontSizeHalfPoints != null || ColorHex != null || Fonts != null || KerningMinimumFontSizeHalfPoints != null || CharacterSpacingTwips != null || CharacterScalePercentage != null || LanguageId != null || EastAsiaLanguageId != null || Revision.HasValue || HasExplicitOffFormatting;
 
             private LegacyDocWritableFormattingProperties Specified { get; }
 
@@ -136,7 +136,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     IsSpecified(LegacyDocWritableFormattingProperties.Highlight) ? Highlight : inherited.Highlight,
                     IsSpecified(LegacyDocWritableFormattingProperties.FontSize) ? FontSizeHalfPoints : inherited.FontSizeHalfPoints,
                     IsSpecified(LegacyDocWritableFormattingProperties.Color) ? ColorHex : inherited.ColorHex,
-                    IsSpecified(LegacyDocWritableFormattingProperties.FontFamily) ? FontFamily : inherited.FontFamily,
+                    LegacyDocFontSet.Merge(Fonts, inherited.Fonts),
                     Specified | inherited.Specified,
                     characterSpacingTwips: IsSpecified(LegacyDocWritableFormattingProperties.CharacterSpacing) ? CharacterSpacingTwips : inherited.CharacterSpacingTwips,
                     languageId: IsSpecified(LegacyDocWritableFormattingProperties.Language) ? LanguageId : inherited.LanguageId,
@@ -150,7 +150,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             // binary special-character flag used to identify their marker.
             internal LegacyDocWritableFormatting WithSpecialCharacter() => new(
                 Bold, Italic, Strike, DoubleStrike, Outline, Shadow, Emboss, Imprint, Hidden, NoProof,
-                true, Caps, VerticalPosition, Underline, Highlight, FontSizeHalfPoints, ColorHex, FontFamily,
+                true, Caps, VerticalPosition, Underline, Highlight, FontSizeHalfPoints, ColorHex, Fonts,
                 Specified | LegacyDocWritableFormattingProperties.Special, CharacterSpacingTwips,
                 LanguageId, EastAsiaLanguageId, Revision, KerningMinimumFontSizeHalfPoints, CharacterScalePercentage);
 
@@ -173,7 +173,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     Highlight,
                     FontSizeHalfPoints,
                     ColorHex,
-                    FontFamily,
+                    Fonts,
                     Specified,
                     CharacterSpacingTwips,
                     LanguageId,
@@ -228,7 +228,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     && Highlight == other.Highlight
                     && FontSizeHalfPoints == other.FontSizeHalfPoints
                     && string.Equals(ColorHex, other.ColorHex, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(FontFamily, other.FontFamily, StringComparison.OrdinalIgnoreCase)
+                    && Equals(Fonts, other.Fonts)
                     && CharacterSpacingTwips == other.CharacterSpacingTwips
                     && CharacterScalePercentage == other.CharacterScalePercentage
                     && KerningMinimumFontSizeHalfPoints == other.KerningMinimumFontSizeHalfPoints
@@ -260,7 +260,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 hash = (hash * 31) + Highlight.GetHashCode();
                 hash = (hash * 31) + FontSizeHalfPoints.GetHashCode();
                 hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(ColorHex ?? string.Empty);
-                hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(FontFamily ?? string.Empty);
+                hash = (hash * 31) + (Fonts?.GetHashCode() ?? 0);
                 hash = (hash * 31) + CharacterSpacingTwips.GetHashCode();
                 hash = (hash * 31) + CharacterScalePercentage.GetHashCode();
                 hash = (hash * 31) + KerningMinimumFontSizeHalfPoints.GetHashCode();

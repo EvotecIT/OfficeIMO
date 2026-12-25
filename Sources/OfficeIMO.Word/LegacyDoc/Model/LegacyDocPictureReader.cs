@@ -89,7 +89,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 highlight: null,
                 fontSizeHalfPoints: null,
                 colorHex: null,
-                fontFamily: null,
+                fonts: null,
                 characterPositions: new[] { character.CharacterPosition },
                 picture: picture,
                 revision: format.Revision);
