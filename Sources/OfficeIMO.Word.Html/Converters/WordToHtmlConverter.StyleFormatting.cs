@@ -42,10 +42,18 @@ namespace OfficeIMO.Word.Html {
         private static TextLook StyleTextLook(WordDocument document, string? styleId) =>
             ReadTextLook(StyleTextSources(document, styleId).Append(DefaultTextSource(document)), document);
 
-        private static TextLook ParagraphTextLook(WordParagraph paragraph) => ReadTextLook(
-            StyleTextSources(paragraph._document, paragraph.StyleId)
-                .Concat(WordRunFormatting.EnumerateTableRunPropertySources(paragraph.ParagraphNode, WordRunFormatting.GetStylesRoot(paragraph._document)))
-                .Append(DefaultTextSource(paragraph._document)), paragraph._document);
+        /// <summary>
+        /// The look of a paragraph's text through its own and its table's style. Bold, italic and capitals set by both
+        /// cancel each other out; a style and the styles it is based on count once.
+        /// </summary>
+        private static TextLook ParagraphTextLook(WordParagraph paragraph) {
+            OfficeXmlNode[] table = WordRunFormatting.EnumerateTableRunPropertySources(paragraph.ParagraphNode,
+                WordRunFormatting.GetStylesRoot(paragraph._document)).Append(DefaultTextSource(paragraph._document)).ToArray();
+            TextLook own = StyleTextLook(paragraph._document, paragraph.StyleId), ofTable = ReadTextLook(table, paragraph._document);
+            return ReadTextLook(StyleTextSources(paragraph._document, paragraph.StyleId).Concat(table), paragraph._document) with {
+                Bold = own.Bold ^ ofTable.Bold, Italic = own.Italic ^ ofTable.Italic, Caps = own.Caps ^ ofTable.Caps, SmallCaps = own.SmallCaps ^ ofTable.SmallCaps
+            };
+        }
 
         /// <summary>
         /// The look of a run through its character style over its paragraph's. As in Word, bold, italic and capitals set

@@ -420,9 +420,13 @@ namespace OfficeIMO.Word.Html {
                 TextLook inherited = headingLevel > 0 && overStylesheet && !(options.IncludeParagraphClasses && !string.IsNullOrEmpty(para.StyleId))
                     ? StylesheetLook with { HalfPoints = -1, Bold = !look.Bold }
                     : CarriesStyle(para, headingLevel) ? OwnStyleLook(para.StyleId) : bodyLook;
-                List<string> css = TextLookCss(look, inherited, options);
-                RemoveCellStyles(parent, css);
-                return css;
+                if (headingLevel == 0) {
+                    // A cell already has the bold and colour its table style gives it.
+                    if (CellDeclaration(parent, "font-weight:") is { } weight) inherited = inherited with { Bold = weight == "bold" };
+                    if (CellDeclaration(parent, "font-style:") is { } slant) inherited = inherited with { Italic = slant == "italic" };
+                    if (CellDeclaration(parent, "color:") is { } color) inherited = inherited with { Color = color.TrimStart('#').ToLowerInvariant() };
+                }
+                return TextLookCss(look, inherited, options);
             }
 
             string? InheritedAlignmentCss(IElement parent, WordParagraph para, int headingLevel) {
@@ -440,11 +444,6 @@ namespace OfficeIMO.Word.Html {
                 cell?.LocalName is "td" or "th"
                     ? cell.GetAttribute("style")?.Split(';').LastOrDefault(declaration => declaration.StartsWith(property, StringComparison.Ordinal))?.Substring(property.Length)
                     : null;
-
-            // A header cell already has the bold and colour its table style gives the first row.
-            static void RemoveCellStyles(IElement? cell, List<string> css) =>
-                css.RemoveAll(declaration => string.Equals(CellDeclaration(cell, declaration.Substring(0, declaration.IndexOf(':') + 1)),
-                    declaration.Substring(declaration.IndexOf(':') + 1), StringComparison.OrdinalIgnoreCase));
 
             void AddStyle(IElement element, List<string> css) {
                 if (css.Count == 0) return;
