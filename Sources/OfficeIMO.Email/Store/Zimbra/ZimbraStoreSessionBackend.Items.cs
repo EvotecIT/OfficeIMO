@@ -30,8 +30,10 @@ internal sealed partial class ZimbraStoreSessionBackend {
         ApplyMetadata(document, item, metadata, budget);
         if (document.Attachments.Any(static attachment => attachment.IsProjectedSemanticContent) && item.Kind != OutlookItemKind.Message) {
             // The stored calendar or card stands for the finished item, so an export keeps its unmodeled properties. It does not
-            // hold Zimbra tags: a tagged item never matches, so its content is regenerated with them and reported.
-            document.MimeSemanticSourceModelFingerprint = document.MessageMetadata.Categories.Count == categories
+            // hold Zimbra tags: a tagged item never matches, so its content is regenerated with them and reported,
+            // as is one that was read incompletely.
+            document.MimeSemanticSourceModelFingerprint = document.MessageMetadata.Categories.Count == categories &&
+                document.MimeSemanticSourceModelFingerprint is not { Length: 0 }
                 ? EmailDocumentStateFingerprint.TryCompute(document) ?? Array.Empty<byte>()
                 : Array.Empty<byte>();
         }
@@ -97,7 +99,8 @@ internal sealed partial class ZimbraStoreSessionBackend {
         if (document == null) {
             document = new EmailDocument();
             ZimbraEncodedValue? encoded = ParseEncoded(metadata, item.Id, budget);
-            string? calendar = encoded == null ? null : ZimbraCalendarProjection.FromMetadata(encoded, isTask);
+            bool incomplete = false;
+            string? calendar = encoded == null ? null : ZimbraCalendarProjection.FromMetadata(encoded, isTask, out incomplete);
             if (calendar == null || !Project(calendar, document, item.Id)) {
                 Report("EMAIL_STORE_ZIMBRA_CALENDAR_UNREADABLE", "A calendar item has no readable event or task data.", item.Id);
             } else if (item.Source.HasContent) {
@@ -105,6 +108,11 @@ internal sealed partial class ZimbraStoreSessionBackend {
                     "The calendar message could not be read; the item was rebuilt from its description, without attachments.", item.Id);
             }
             if (calendar != null) AddSource(document, calendar, "text/calendar");
+            if (incomplete) {
+                Report("EMAIL_STORE_ZIMBRA_CALENDAR_INCOMPLETE",
+                    "The description of a calendar item holds a comment, contact, link, place, added period or longer text that was not read.", item.Id);
+                document.MimeSemanticSourceModelFingerprint = Array.Empty<byte>();
+            }
         }
         if (isTask) document.Task ??= new OutlookTask();
         else document.Appointment ??= new OutlookAppointment();

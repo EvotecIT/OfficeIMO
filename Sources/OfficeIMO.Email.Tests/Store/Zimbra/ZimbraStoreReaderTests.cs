@@ -122,7 +122,7 @@ public sealed class ZimbraStoreReaderTests {
                 ["recurrence"] = new Dictionary<string, object> {
                     ["add"] = new Dictionary<string, object> { ["nr"] = 1, ["r0"] = new Dictionary<string, object> { ["recur"] = "FREQ=DAILY;COUNT=3" } },
                     ["sub"] = new Dictionary<string, object> { ["nr"] = 1, ["r0"] = new Dictionary<string, object> {
-                        ["rexd"] = new Dictionary<string, object> { ["tzid"] = "Europe/Test", ["vt"] = "DATE-TIME", ["numV"] = 1, ["v0"] = "20260207T130000" } } }
+                        ["rexd"] = new Dictionary<string, object> { ["tzid"] = "Europe/Test", ["vt"] = "dt", ["numV"] = 1, ["v0"] = "20260207T130000" } } }
                 }
             },
             ["tzm"] = new Dictionary<string, object> {
@@ -205,6 +205,32 @@ public sealed class ZimbraStoreReaderTests {
         Assert.Equal(inbox.Id, Assert.Single(session.Folders, folder => folder.Name == "Sub").ParentId);
         Assert.Contains(session.Folders, folder => folder.Name == "Empty");
         Assert.Empty(session.Diagnostics);
+    }
+
+    [Fact]
+    public void DescribedSeriesKeepsExcludedDaysAndReportsWhatItLeavesOut() {
+        static string Series(string name, string rules, Dictionary<string, object> dates) => ZimbraExportBuilder.Encode(new Dictionary<string, object> {
+            ["u"] = name, ["nc"] = 1, ["inv0"] = new Dictionary<string, object> {
+                ["n"] = name, ["st"] = "VALUE=DATE:20260105", ["et"] = "VALUE=DATE:20260106", ["recurrence"] = new Dictionary<string, object> {
+                    ["add"] = new Dictionary<string, object> { ["nr"] = 1, ["r0"] = new Dictionary<string, object> { ["recur"] = "FREQ=DAILY;COUNT=5" } },
+                    [rules] = new Dictionary<string, object> { ["nr"] = 1, ["r0"] = new Dictionary<string, object> { ["rexd"] = dates } }
+                }
+            }
+        });
+        byte[] bytes = new ZimbraExportBuilder()
+            .Item(11, 280, "Calendar/Days.appt", null, encoded: Series("Days", "sub", new Dictionary<string, object> { ["vt"] = "d", ["numV"] = 1, ["v0"] = "20260107" }))
+            .Item(11, 281, "Calendar/Period.appt", null, encoded: Series("Period", "add", new Dictionary<string, object> {
+                ["vt"] = "p", ["numV"] = 1, ["v0"] = new Dictionary<string, object> { ["start"] = "20260110T090000Z" } }))
+            .ToTgz();
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "export.tgz");
+        EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
+        var strict = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+        Assert.Equal(new DateTime(2026, 1, 7), Assert.Single(items[0].Appointment!.Recurrence!.DeletedOccurrenceDates).Date);
+        Assert.Contains("EXDATE;VALUE=DATE:20260107", EmailPortableContentExport.ToCalendar(items[0], strict).Document.ToIcs(), StringComparison.Ordinal);
+        Assert.Single(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_CALENDAR_INCOMPLETE");
+        Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(items[1], strict));
     }
 
     [Fact]

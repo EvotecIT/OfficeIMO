@@ -188,7 +188,12 @@ public sealed class EmailStoreMailboxConversionTests {
             // The stored calendar has no place for the tag, so that one is regenerated.
             string[] codes = report.Folders.SelectMany(folder => folder.Diagnostics).Select(diagnostic => diagnostic.Code).ToArray();
             Assert.Single(codes, code => code == "EMAIL_MIME_SEMANTIC_CONTENT_CHANGED");
-            Assert.Single(codes, code => code == "EMAIL_STORE_ZIMBRA_CONTACT_FIELDS_NOT_WRITTEN");
+            Assert.Single(codes, code => code == "EMAIL_ZIMBRA_CONTACT_FIELDS_NOT_REPRESENTED");
+            // Every other output leaves out the same contact field.
+            foreach (EmailStoreMailboxFormat format in new[] { EmailStoreMailboxFormat.Mbox, EmailStoreMailboxFormat.Maildir }) {
+                EmailStoreMailboxConversionReport other = EmailStoreConverter.ConvertMailbox(source, Path.Combine(root, format.ToString()), format);
+                Assert.Single(other.Folders.SelectMany(folder => folder.Diagnostics), diagnostic => diagnostic.Code == "EMAIL_ZIMBRA_CONTACT_FIELDS_NOT_REPRESENTED");
+            }
         } finally {
             Directory.Delete(root, recursive: true);
         }

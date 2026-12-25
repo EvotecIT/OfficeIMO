@@ -85,10 +85,6 @@ public sealed partial class EmailStoreSession {
                     EmailPortableContentExportResult<VCardDocument> result = EmailPortableContentExport.ToVCard(document, export, cancellationToken);
                     bytes = result.ToBytes();
                     reported = result.Diagnostics;
-                    if (document.Properties.Keys.Any(static key => key.StartsWith(ZimbraContactProjection.UnmappedPrefix, StringComparison.Ordinal))) {
-                        diagnostics.Add(ZimbraLoss("EMAIL_STORE_ZIMBRA_CONTACT_FIELDS_NOT_WRITTEN",
-                            "The contact has Zimbra fields that a vCard has no place for, so they were not written.", location));
-                    }
                 } else {
                     EmailPortableContentExportResult<IcsDocument> result = EmailPortableContentExport.ToCalendar(document, export, cancellationToken);
                     bytes = result.ToBytes();

@@ -252,6 +252,7 @@ internal static class EmailConversionAnalyzer {
                 "Retained Outlook for Mac XML properties are available in the source projection but are omitted from this message artifact.",
                 "source-metadata/olm"));
         }
+        AddZimbraContactDiagnostic(document, lossPolicy, diagnostics);
 
         if (document.Properties.TryGetValue("Emlx:IsPartial", out object? partial) && partial is true) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_PARTIAL_CONTENT",
@@ -351,6 +352,14 @@ internal static class EmailConversionAnalyzer {
         }
         AddSemanticMutationDiagnostic(document, options, diagnostics);
         return diagnostics.AsReadOnly();
+    }
+
+    /// <summary>Reports contact fields that the contact model, and so every output, has no place for.</summary>
+    internal static void AddZimbraContactDiagnostic(EmailDocument document, OfficeLossPolicy lossPolicy, List<EmailDiagnostic> diagnostics) {
+        if (document.Properties.Keys.Any(static key => key.StartsWith(Store.ZimbraContactProjection.UnmappedPrefix, StringComparison.Ordinal))) {
+            diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_ZIMBRA_CONTACT_FIELDS_NOT_REPRESENTED",
+                "The contact has Zimbra fields without a counterpart in the output, so they are left out.", "source-metadata/zimbra"));
+        }
     }
 
     private static void AddSemanticMutationDiagnostic(EmailDocument document, EmailSaveOptions options, List<EmailDiagnostic> diagnostics) {

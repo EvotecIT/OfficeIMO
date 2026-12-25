@@ -104,8 +104,12 @@ internal static class ZimbraCalendarProjection {
         catch (InvalidDataException) { return null; }
     }
 
-    /// <summary>Builds the calendar from item metadata, for items exported without their calendar message.</summary>
-    internal static string? FromMetadata(ZimbraEncodedValue metadata, bool isTask) {
+    /// <summary>
+    /// Builds the calendar from item metadata, for items exported without their calendar message. It is incomplete when the
+    /// description holds something that the calendar leaves out.
+    /// </summary>
+    internal static string? FromMetadata(ZimbraEncodedValue metadata, bool isTask, out bool incomplete) {
+        incomplete = false;
         ZimbraEncodedValue[] invites = metadata.Numbered("nc", "inv").ToArray();
         if (invites.Length == 0) return null;
         IcsDocument document = IcsDocument.Create();
@@ -117,9 +121,19 @@ internal static class ZimbraCalendarProjection {
             ContentLineComponent component = calendar.AddComponent(isTask ? "VTODO" : "VEVENT");
             AddText(component, "UID", invite["u"].Text ?? metadata["u"].Text);
             AddInvite(component, invite, isTask);
+            incomplete |= LeavesOut(invite);
         }
         return TryWrite(document);
     }
+
+    /// <summary>
+    /// A description without its full text holds only the first words of it. A period names both ends of an added
+    /// occurrence in a nested form that is not read.
+    /// </summary>
+    private static bool LeavesOut(ZimbraEncodedValue invite) =>
+        invite["desc"].Text == null && !string.IsNullOrWhiteSpace(invite["frag"].Text) ||
+        invite["numCmt"].Number > 0 || invite["numContacts"].Number > 0 || invite["geo"].IsMap || !string.IsNullOrEmpty(invite["url"].Text) ||
+        invite["recurrence"]["add"].Numbered("nr", "r").Any(static rule => rule["rexd"]["vt"].Text == "p");
 
     private static void AddInvite(ContentLineComponent component, ZimbraEncodedValue invite, bool isTask) {
         AddText(component, "SUMMARY", invite["n"].Text);
@@ -158,13 +172,12 @@ internal static class ZimbraCalendarProjection {
             if (!string.IsNullOrWhiteSpace(recurrence)) component.AddProperty(isExclusion ? "EXRULE" : "RRULE", OneLine(recurrence!));
             ZimbraEncodedValue dates = rule["rexd"];
             string? type = dates["vt"].Text;
-            // A period names both ends of an added occurrence, which the encoding splits further; only its rule parts are kept.
-            if (!dates.IsMap || type == "PERIOD") continue;
+            if (!dates.IsMap || type == "p") continue;
             string values = string.Join(",", dates.Numbered("numV", "v").Select(static value => value.Text)
                 .Where(static value => !string.IsNullOrWhiteSpace(value)).Select(static value => OneLine(value!)));
             if (values.Length == 0) continue;
             ContentLineProperty property = component.AddProperty(isExclusion ? "EXDATE" : "RDATE", values);
-            if (type == "DATE") property.SetParameter("VALUE", "DATE");
+            if (type == "d") property.SetParameter("VALUE", "DATE");
             else if (!string.IsNullOrWhiteSpace(dates["tzid"].Text) && !values.EndsWith("Z", StringComparison.Ordinal)) {
                 property.SetParameter("TZID", OneLine(dates["tzid"].Text!));
             }
