@@ -35,7 +35,7 @@ internal static partial class RtfHtmlWriter {
     }
 
     private static bool HasContent(RtfHeaderFooter story) => story.ToPlainText().Trim().Length > 0 ||
-        story.Paragraphs.Any(static paragraph => paragraph.Inlines.Any(static inline => inline is RtfImage or RtfShape or RtfObject));
+        story.Paragraphs.Any(static paragraph => paragraph.Inlines.Any(static inline => inline is RtfImage or RtfShape or RtfObject or RtfGeneratedText));
 
     private static void AppendBlocks(StringBuilder builder, IReadOnlyList<IRtfBlock> blocks, RtfHtmlExportOptions options, RtfDocument document, string newline, RtfListNumbering? numbering = null) {
         var lists = new List<HtmlListFrame>();

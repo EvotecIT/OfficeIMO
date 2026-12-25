@@ -16,9 +16,10 @@ internal static partial class OpenDocumentReaderAdapter {
                 new ReaderLocation { Path = path, SourceBlockKind = story.Kind, BlockAnchor = "styles.xml#" + story.MasterPageName + "/" + story.Kind });
         }
         // Text boxes, tables in notes and other text that the typed views of a story leave out.
-        void ProjectRemainder(XElement story, string kind, ReaderLocation location) {
+        void ProjectRemainder(XElement story, string kind, ReaderLocation location, bool isNote = false) {
             foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadAll(document, story, string.Empty, token))
-                if (projected.Add(item.Source)) blocks.Add(item.Text, kind, location);
+                // The comments and shapes of a note are already part of the document text.
+                if ((!isNote || item.Kind == OdfOutsideTextKind.Note || string.IsNullOrEmpty(item.Label)) && projected.Add(item.Source)) blocks.Add(item.Text, kind, location);
         }
         void ProjectStory(IEnumerable<OdtContentBlock> source, string story, string? anchor, bool retainText) {
             int index = 0;
@@ -70,7 +71,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     foreach (OdtImage image in child.Images) resources.AddImage(image.Path, noteLocation);
                     foreach (OdtNote nested in child.Notes.Reverse()) pending.Push(nested);
                 }
-                if (!note.HasOnlyParagraphs) ProjectRemainder(note.Element, "note", noteLocation);
+                if (!note.HasOnlyParagraphs) ProjectRemainder(note.Element, "note", noteLocation, isNote: true);
             }
         }
     }

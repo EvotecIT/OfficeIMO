@@ -16,7 +16,7 @@ public sealed partial class OdgPage {
             ? new List<List<string>> { new List<string> { Read(shape.Element) } }
             : table.Descendants(OdfNamespaces.Table + "table-row").Where(row => row.Ancestors(OdfNamespaces.Table + "table").First() == table)
                 .Select(row => row.Elements().Where(static cell => cell.Name == OdfNamespaces.Table + "table-cell" || cell.Name == OdfNamespaces.Table + "covered-table-cell")
-                    .Take(MaximumFallbackCells).Select(Read).ToList()).ToList();
+                    .Take(MaximumFallbackCells + 1).Select(Read).ToList()).ToList();
         if (rows.Sum(static row => (long)row.Count) > MaximumFallbackCells || rows.All(static row => row.All(string.IsNullOrWhiteSpace))) return false;
 
         OfficeRect bounds = shape.ReadDeclaredBounds();

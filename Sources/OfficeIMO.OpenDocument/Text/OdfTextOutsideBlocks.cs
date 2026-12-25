@@ -102,7 +102,7 @@ internal static class OdfTextOutsideBlocks {
         bool master = root.Name == OdfNamespaces.Style + "master-page";
         long row = -1, nextRow = 0, nextColumn = 0;
         var pending = new Stack<(IEnumerator<XElement> Children, State State)>();
-        pending.Push((root.Elements().GetEnumerator(), start));
+        pending.Push(((document is OdgDocument page ? InPaintOrder(page, root) : root.Elements()).GetEnumerator(), start));
         try {
             while (pending.Count > 0) {
                 (IEnumerator<XElement> children, State state) = pending.Peek();
@@ -153,6 +153,13 @@ internal static class OdfTextOutsideBlocks {
         } finally {
             while (pending.Count > 0) pending.Pop().Children.Dispose();
         }
+    }
+
+    /// <summary>The children of a page or master as they are painted, followed by those that are no shapes.</summary>
+    private static IEnumerable<XElement> InPaintOrder(OdgDocument document, XElement root) {
+        if (root.Name != OdfNamespaces.Draw + "page" && root.Name != OdfNamespaces.Style + "master-page") return root.Elements();
+        List<XElement> shapes = new OdgShapes(document, root).InPaintOrder().Select(static shape => shape.Element).ToList();
+        return shapes.Concat(root.Elements().Except(shapes));
     }
 
     /// <summary>Most cells: their text is read with the cell, so there is nothing else to look for.</summary>

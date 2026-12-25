@@ -14,13 +14,17 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         (element.Name.Namespace == OdfNamespaces.Draw && element.Name.LocalName != "page-thumbnail" && element.Name.LocalName != "layer-set" && element.Name.LocalName != "glue-point") ||
         element.Name.NamespaceName == "urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0");
     private IEnumerable<XElement> Elements => _parent.Name == OdfNamespaces.Draw + "g" ? NativeElements
-        : NativeElements.Select((element, ordinal) => new { Element = element, Order = ReadZIndex(FindPainted(element), ordinal) })
+        : NativeElements.Select((element, ordinal) => new { Element = element, Order = ReadZIndex(element, ordinal) })
             .OrderBy(item => item.Order).Select(item => item.Element);
-    /// <summary>A link has no order of its own; it paints where its shape does.</summary>
-    private static XElement FindPainted(XElement element) => element.Name != OdfNamespaces.Draw + "a" || element.Attribute(OdfNamespaces.Draw + "z-index") != null ? element
-        : element.Elements().FirstOrDefault(static child => child.Name.Namespace == OdfNamespaces.Draw) ?? element;
     private static long ReadZIndex(XElement element, int ordinal) =>
         long.TryParse((string?)element.Attribute(OdfNamespaces.Draw + "z-index"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long index) && index >= 0 ? index : ordinal;
+    /// <summary>The shapes as they are painted, with a link at the place of the shape it holds.</summary>
+    internal IEnumerable<OdgShape> InPaintOrder() => (_parent.Name == OdfNamespaces.Draw + "g" ? NativeElements
+        : NativeElements.Select((element, ordinal) => (Element: element, Order: ReadZIndex(FindPainted(element), ordinal)))
+            .OrderBy(static item => item.Order).Select(static item => item.Element)).Select(element => new OdgShape(_document, element));
+    /// <summary>A link usually has no order of its own.</summary>
+    private static XElement FindPainted(XElement element) => element.Name != OdfNamespaces.Draw + "a" || element.Attribute(OdfNamespaces.Draw + "z-index") != null ? element
+        : element.Elements().FirstOrDefault(static child => child.Name.Namespace == OdfNamespaces.Draw) ?? element;
     /// <summary>Number of shapes.</summary>
     public int Count => Elements.Count();
     /// <summary>Shape at a zero-based paint-order position.</summary>

@@ -44,7 +44,9 @@ public static partial class ExcelOdsConverterExtensions {
 
         XElement? master = OdfTextOutsideBlocks.FindMasterPage(source, odsSheet.Element);
         if (master == null) return;
-        foreach (XElement story in master.Elements().Where(static element => element.Name.Namespace == OdfNamespaces.Style)) {
+        // The ordinary header and footer come first, because a page variant without its own text starts as a copy of them.
+        foreach (XElement story in master.Elements().Where(static element => element.Name.Namespace == OdfNamespaces.Style)
+            .OrderBy(static element => element.Name.LocalName is "header" or "footer" ? 0 : 1)) {
             ExcelSheetPageSetup setup = sheet.PageSetup;
             string kind = story.Name.LocalName;
             if (kind is not ("header" or "footer" or "header-first" or "footer-first" or "header-left" or "footer-left") ||
@@ -108,6 +110,8 @@ public static partial class ExcelOdsConverterExtensions {
         return string.Join("\n", region.Elements().Where(OdfTextTraversal.IsParagraph).Select(paragraph => {
             var copy = new XElement(paragraph);
             foreach (XElement field in copy.Descendants().Where(static element => element.Name.Namespace == OdfNamespaces.Text).ToList()) {
+                // A fixed date or time keeps the words it was saved with.
+                if (OdfBoolean.ReadCompatible((string?)field.Attribute(OdfNamespaces.Text + "fixed"), false)) continue;
                 string? code = field.Name.LocalName switch {
                     "page-number" => "P",
                     "page-count" => "N",

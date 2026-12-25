@@ -40,8 +40,8 @@ internal static partial class RtfSemanticReader {
         private RtfHeaderFooter? _currentHeaderFooter;
         private RtfNote? _currentNote;
         private RtfShape? _currentShape;
-        private RtfGroup? _annotationId;
-        private RtfGroup? _annotationAuthor;
+        private string? _annotationId;
+        private string? _annotationAuthor;
         private bool _readShapePicture;
         private RtfSection? _currentSection;
         private int _currentCellIndex;
@@ -216,8 +216,8 @@ internal static partial class RtfSemanticReader {
             }
 
             // The author of a comment stands before the comment itself.
-            if (destination == "atnid") _annotationId = group;
-            else if (destination == "atnauthor") _annotationAuthor = group;
+            if (destination == "atnid") _annotationId = CollectPlainText(group, state.AnsiCodePage, state.UnicodeSkipCount);
+            else if (destination == "atnauthor") _annotationAuthor = CollectPlainText(group, state.AnsiCodePage, state.UnicodeSkipCount);
 
             if (destination == "field") {
                 if (TryAppendField(group, state, depth)) {

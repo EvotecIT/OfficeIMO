@@ -49,6 +49,8 @@ internal static partial class OpenDocumentReaderAdapter {
         if (document is OdtDocument text) {
             // Notes, headers and footers follow as native blocks with their own locations.
             rich.Retain(result.Blocks.Where(static block => block.Location.SourceBlockKind is not (NotesKind or HeadersKind)));
+            // The chunks have used their allowance for the same headers and footers, so the blocks count their own characters.
+            budget.RestoreCharacters();
             ProjectTextRich(text, path, options, resources, rich, result, budget, token);
         } else if (document is OdpDocument presentation) {
             ProjectPresentationRich(presentation, path, options, formatOptions, resources, rich, result, token);

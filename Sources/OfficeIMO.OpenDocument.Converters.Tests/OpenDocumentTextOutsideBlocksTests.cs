@@ -15,7 +15,7 @@ public sealed class OpenDocumentTextOutsideBlocksTests {
         byte[] file = Flat("spreadsheet",
             "<number:text-style style:name=\"N1\"><number:text>Ref </number:text><number:text-content/></number:text-style>" +
             "<style:style style:name=\"ce1\" style:family=\"table-cell\" style:data-style-name=\"N1\"/>",
-            "<style:header><style:region-left><text:p>R&amp;D Data <text:page-number>1</text:page-number> <text:sheet-name>Data</text:sheet-name></text:p></style:region-left></style:header>" +
+            "<style:header><style:region-left><text:p>R&amp;D Data <text:page-number>1</text:page-number> <text:sheet-name>Data</text:sheet-name> <text:date text:fixed=\"true\">May 1</text:date></text:p></style:region-left></style:header>" +
             "<style:footer><text:p>" + new string('x', 300) + "</text:p></style:footer>",
             "<table:table table:name=\"Data\"><table:shapes><draw:custom-shape " + Box + "><text:p>First</text:p><text:p>Second</text:p></draw:custom-shape></table:shapes>" +
             "<table:table-row><table:table-cell table:style-name=\"ce1\" office:value-type=\"string\"><text:p>Alpha</text:p><draw:rect svg:x=\"0.5cm\" svg:y=\"0.2cm\" svg:width=\"4cm\" svg:height=\"1cm\"><text:p>Inside</text:p></draw:rect></table:table-cell></table:table-row></table:table>");
@@ -26,13 +26,24 @@ public sealed class OpenDocumentTextOutsideBlocksTests {
         Assert.Equal(new[] { "First\nSecond", "Inside" }, sheet.Shapes.Select(shape => shape.Text));
         ExcelShape inside = sheet.Shapes[1];
         Assert.Equal((0.5D, 0.2D), (Math.Round(inside.OffsetX.ToCentimeters(), 2), Math.Round(inside.OffsetY.ToCentimeters(), 2)));
-        Assert.Equal("R&&D Data &P &A", sheet.PageSetup.Header.Left.Text);
+        Assert.Equal("R&&D Data &P &A May 1", sheet.PageSetup.Header.Left.Text);
         Assert.Equal("Ref Alpha", sheet.Cell(1, 1).GetFormattedText());
         // The page number became an Excel code, so nothing is reported as lost.
         Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Location == "source-text-fields");
         // Excel accepts 255 characters, so the footer is left out and reported.
         Assert.Equal(string.Empty, sheet.PageSetup.Footer.Center.Text ?? string.Empty);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Message.Contains("255", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Spreadsheet_EvenPagesKeepTheCommonFooter() {
+        byte[] file = Flat("spreadsheet", string.Empty,
+            "<style:header-left><text:p>Even</text:p></style:header-left><style:footer><text:p>Common</text:p></style:footer>",
+            "<table:table table:name=\"Data\"><table:table-row><table:table-cell/></table:table-row></table:table>");
+        using ExcelDocument workbook = OdsDocument.Load(new MemoryStream(file)).ToExcel();
+
+        ExcelSheetPageSetup setup = workbook.Sheets[0].PageSetup;
+        Assert.Equal(("Even", "Common", "Common"), (setup.EvenPageHeader.Center.Text, setup.EvenPageFooter.Center.Text, setup.Footer.Center.Text));
     }
 
     [Fact]

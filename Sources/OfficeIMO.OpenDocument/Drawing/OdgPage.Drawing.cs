@@ -42,7 +42,7 @@ public sealed partial class OdgPage {
     }
 
     private static void ProjectShapes(OdgShapes shapes, OfficeDrawing drawing, OdfConversionReport report, OdgLayers layers, bool forPrint, OfficeTransform parentTransform, CancellationToken cancellationToken, DrawingFieldContext fields, OfficeDrawingTextMetrics? layoutMetrics) {
-        foreach (OdgShape shape in shapes) {
+        foreach (OdgShape shape in shapes.InPaintOrder()) {
             cancellationToken.ThrowIfCancellationRequested();
             string feature = "shape:" + shape.Name;
             try {

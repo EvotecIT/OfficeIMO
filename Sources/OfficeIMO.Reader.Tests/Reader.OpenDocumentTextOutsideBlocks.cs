@@ -11,7 +11,7 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
     [Fact]
     public void Reader_ShowsEachCommentFormulaIndexAndTextBoxOnce() {
         byte[] file = Text("<style:header><text:p>Headerword<draw:frame " + Box + "><draw:text-box><text:p>Logoword</text:p></draw:text-box></draw:frame></text:p></style:header>",
-            "<text:p>Body<text:note text:note-class=\"footnote\"><text:note-citation>1</text:note-citation><text:note-body><text:p>Noteword</text:p><table:table><table:table-row><table:table-cell><text:p>Tableword</text:p></table:table-cell></table:table-row></table:table></text:note-body></text:note><office:annotation><dc:creator>Ann</dc:creator><text:p>Commentword</text:p></office:annotation></text:p>" +
+            "<text:p>Body<text:note text:note-class=\"footnote\"><text:note-citation>1</text:note-citation><text:note-body><text:p>Noteword</text:p><table:table><table:table-row><table:table-cell><text:p>Tableword<office:annotation><text:p>Innerword</text:p></office:annotation></text:p></table:table-cell></table:table-row></table:table></text:note-body></text:note><office:annotation><dc:creator>Ann</dc:creator><text:p>Commentword</text:p></office:annotation></text:p>" +
             "<text:table-of-content><text:index-body><text:p>Entryword</text:p></text:index-body></text:table-of-content>" +
             "<draw:frame text:anchor-type=\"page\" " + Box + "><draw:text-box><text:p>Boxword</text:p></draw:text-box></draw:frame>" +
             "<text:p><draw:frame " + Box + "><draw:object><math:math><math:mi>mathword</math:mi></math:math></draw:object></draw:frame></text:p>");
@@ -19,7 +19,7 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
 
         string text = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
         string blocks = string.Join("\n", result.Blocks.Select(block => block.Text));
-        foreach (string word in new[] { "Body", "Commentword", "Entryword", "Boxword", "mathword", "Headerword", "Logoword", "Noteword", "Tableword" }) {
+        foreach (string word in new[] { "Body", "Commentword", "Entryword", "Boxword", "mathword", "Headerword", "Logoword", "Noteword", "Tableword", "Innerword" }) {
             Assert.Equal(2, text.Split(new[] { word }, StringSplitOptions.None).Length);
             Assert.Equal(2, blocks.Split(new[] { word }, StringSplitOptions.None).Length);
         }
