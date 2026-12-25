@@ -643,6 +643,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool PaintAnonymousBox { get; }
         internal List<FlattenedSemanticPlacement> FlattenedSemanticPlacements { get; } = new List<FlattenedSemanticPlacement>();
         internal HtmlRenderBoxStyle Style { get; set; }
+        /// <summary>The style the item inherits from, which is not the container's inside <c>display: contents</c>.</summary>
+        internal HtmlRenderBoxStyle? ParentStyle { get; set; }
         internal int SourceIndex { get; }
         internal int? SemanticSourceOrder { get; set; }
         internal double Basis { get; set; }

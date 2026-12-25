@@ -482,7 +482,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void ApplyInitialGridItemWidth(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth) {
-        ResolveGridItemPercentages(item.Item, containerStyle, cellWidth);
+        ResolveGridItemPercentages(item.Item, cellWidth);
         string alignment = ResolveGridItemAlignment(item, item.Item.Style.JustifySelf, containerStyle.JustifyItems);
         double targetWidth = alignment == "stretch" && !item.HasExplicitWidth && !HasHorizontalAutoMargin(item.Item.Style)
             ? cellWidth
@@ -491,11 +491,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>The percentages of a grid item refer to its cell, which is known only after the columns are sized.</summary>
-    private void ResolveGridItemPercentages(FlexItem item, HtmlRenderBoxStyle containerStyle, double cellWidth) {
+    private void ResolveGridItemPercentages(FlexItem item, double cellWidth) {
         HtmlRenderBoxStyle style = item.Style;
-        if (item.Element == null || !style.ExplicitWidthUsesPercentage && !style.MaxWidthUsesPercentage
+        if (item.Element == null || item.ParentStyle == null || !style.ExplicitWidthUsesPercentage && !style.MaxWidthUsesPercentage
             && !style.MinWidthWithIndefiniteReference.HasValue) return;
-        HtmlRenderBoxStyle inCell = _styleResolver.Resolve(item.Element, Math.Max(0D, cellWidth), containerStyle);
+        HtmlRenderBoxStyle inCell = _styleResolver.Resolve(item.Element, Math.Max(0D, cellWidth), item.ParentStyle);
         item.Style = style.Clone();
         if (style.ExplicitWidthUsesPercentage) item.Style.ExplicitWidth = inCell.ExplicitWidth;
         if (style.MaxWidthUsesPercentage) item.Style.MaxWidth = inCell.MaxWidth;

@@ -44,6 +44,25 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlGrid_KeepsTheInheritedFontOfItemsInsideDisplayContents() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}</style><div style='font-size:10px;" + ThreeColumns + "'>"
+            + "<div style='display:contents;font-size:20px'><div id='a' style='background:#eee;height:10px;width:calc(50% + 1em)'></div></div></div>", 400D);
+        Assert.Equal(70D, FindFlexShape(rendered, "div#a").Width, 1);
+    }
+
+    [Fact]
+    public void HtmlFlex_MeasuresAnImageLargerThanTheSurfaceLimitByItsAuthoredWidth() {
+        string html = "<!DOCTYPE html><style>body{margin:0}</style><div style='display:flex'>" + CellImage("width:100px;height:auto", 1000, 100) + "</div>";
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Continuous,
+            ViewportWidth = 400D,
+            Margins = HtmlRenderMargins.All(0D),
+            MaxSurfaceWidth = 650
+        });
+        Assert.Equal(100D, Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderImage>()).Width, 1);
+    }
+
+    [Fact]
     public void HtmlFlex_ShrinksAFullWidthImageForTheMinimumWidthOfItsSibling() {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}</style><div style='display:flex;width:300px'>"
             + CellImage("width:100%", 30, 20) + "<div id='a' style='flex:1;min-width:60px;height:10px;background:#eee'></div></div>", 400D);

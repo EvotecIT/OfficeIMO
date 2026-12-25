@@ -65,7 +65,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return true;
         }
         if (style.Position != "static" && style.Position != "relative" && style.Position != "sticky") return false;
-        items.Add(new FlexItem(element, BlockifyFlexItemStyle(style), sourceIndex++) { SemanticSourceOrder = GetSemanticSourceOrder(element) });
+        items.Add(new FlexItem(element, BlockifyFlexItemStyle(style), sourceIndex++) {
+            SemanticSourceOrder = GetSemanticSourceOrder(element),
+            ParentStyle = parentStyle
+        });
         return true;
     }
 

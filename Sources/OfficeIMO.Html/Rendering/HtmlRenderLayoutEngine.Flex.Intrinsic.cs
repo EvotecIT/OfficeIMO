@@ -128,7 +128,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderBoxStyle contentStyle = style.Clone();
             contentStyle.ExplicitWidth = null;
             contentStyle.ExplicitWidthUsesPercentage = false;
-            minimum = ResolveReplacedImageBoxWidth(item.Element, contentStyle);
+            minimum = ResolveReplacedImageBoxWidth(item.Element, contentStyle, validateSurface: false);
         } else if (item.Element != null && UsesTableIntrinsicSizing(item.Element, style)) {
             // Measure the content suggestion independently of an authored width.
             // The ordinary specified-size cap below still permits a narrow table
