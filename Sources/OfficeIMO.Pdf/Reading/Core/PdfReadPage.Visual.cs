@@ -1113,7 +1113,16 @@ public sealed partial class PdfReadPage {
         type3GlyphBudget ??= new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         PdfPageInvokedResourceNames invokedResources = invokedResourceNames ?? GetInvokedResourceNames(
             content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
-        PdfFontResourceSet fontResources = inheritedFontResources ?? _fontResourceCache.GetOrCreate(resources, _objects, forDrawing: true, cancellationToken: pageContentBudget.CancellationToken);
+        // Unpacking embedded fonts is the largest part of reading a small page. Paths need none, so only a page
+        // whose text can matter to one of the passes below asks for them.
+        PdfFontResourceSet LoadFonts(bool forDrawing) => _fontResourceCache.GetOrCreate(resources, _objects, forDrawing,
+            cancellationToken: pageContentBudget.CancellationToken);
+        bool fontsForDrawing = requireSupportedType3Content || unrenderedPatternVisitor != null || graphicsStateVisitor != null ||
+            NeedsFontsBesideText(resources, invokedResources);
+        PdfFontResourceSet fontResources = inheritedFontResources ?? LoadFonts(fontsForDrawing);
+        // Text without a CID in a predefined CMap is refused on pages that paint images or forms.
+        bool checksPredefinedText = invokedResources.HasObjectPaint && fontResources.Fonts.Values.Any(static font => font.PredefinedCMap != null);
+        if (checksPredefinedText && !fontsForDrawing && inheritedFontResources == null) fontResources = LoadFonts(forDrawing: true);
         Dictionary<string, PdfFontResource> fonts = fontResources.Fonts;
         Dictionary<string, Func<byte[], double>> widthProviders = fontResources.WidthProviders;
         Dictionary<string, PdfPageGraphicsStateResource> graphicsStateResources =
@@ -1128,10 +1137,8 @@ public sealed partial class PdfReadPage {
         var type3PaintChannelCache = new Type3PaintChannelCache();
         var activeType3PaintChannelStreams = new HashSet<PdfStream>();
         bool hasType3Fonts = fonts.Values.Any(static font => font.Type3 != null);
-        // Discovery collects the names of the patterns and shadings to prepare from the resources.
+        // Discovery collects the names of the patterns and shadings to prepare from the resources, and checks predefined text.
         bool declaresPatternsOrShadings = resources?.Items.ContainsKey("Pattern") == true || resources?.Items.ContainsKey("Shading") == true;
-        // It is also where text without a CID in a predefined CMap is refused on pages that paint images or forms.
-        bool checksPredefinedText = invokedResources.HasObjectPaint && fonts.Values.Any(static font => font.PredefinedCMap != null);
         if (declaresPatternsOrShadings || checksPredefinedText) _ = PdfPageXObjectInvocationParser.Parse(
                 content,
                 baseTransform,
@@ -2260,6 +2267,20 @@ public sealed partial class PdfReadPage {
 
     private static double Clamp01(double value) =>
         value < 0D ? 0D : value > 1D ? 1D : value;
+
+    /// <summary>
+    /// Whether text can add paths or decide what the page paints: forms and Type 3 glyphs hold content of their own,
+    /// patterns and shadings can fill text, and a graphics state can select any font.
+    /// </summary>
+    private bool NeedsFontsBesideText(PdfDictionary? resources, PdfPageInvokedResourceNames invokedResources) {
+        if (resources == null) return false;
+        if (invokedResources.HasObjectPaint && HasFormXObjects(resources) || resources.Items.ContainsKey("Pattern") || resources.Items.ContainsKey("Shading")) return true;
+        if (ResolveDictionary(resources.Items.TryGetValue("ExtGState", out PdfObject? states) ? states : null) is PdfDictionary graphicsStates &&
+            graphicsStates.Items.Values.Any(state => ResolveDictionary(state)?.Items.ContainsKey("Font") == true)) return true;
+        return ResolveDictionary(resources.Items.TryGetValue("Font", out PdfObject? fonts) ? fonts : null) is PdfDictionary declared &&
+            declared.Items.Values.Any(font => ResolveObject(ResolveDictionary(font)?.Items.TryGetValue("Subtype", out PdfObject? subtype) == true ? subtype : null)
+                is PdfName { Name: "Type3" });
+    }
 
     private Dictionary<string, PdfPageGraphicsStateResource> GetGraphicsStateResources(
         PdfDictionary? resources, PageContentBudget? pageContentBudget,

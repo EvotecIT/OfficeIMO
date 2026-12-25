@@ -117,12 +117,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? usesRowSubgrid && !style.RowGapWasSpecified ? _activeSubgridRowGap : style.RowGap
             : 0D;
         List<double> rowSizes = ResolveGridRowsWithSubgridContributions(rowTracks, items, rowGap, declaredContentHeight);
+        List<double>? intrinsicRowSizes = null;
+        if (!declaredContentHeight.HasValue && rowTracks.Any(track => track.Kind == GridTrackKind.Fraction)) {
+            intrinsicRowSizes = rowSizes.ToList();
+            ShareNaturalGridFractions(rowTracks, rowSizes);
+        }
         if (isRowSubgridOwner && !usesRowSubgrid) {
             _measuredRowSubgridRows[element] = MeasureRowSubgridContribution(rowSizes, style);
         }
         double naturalContentHeight = rowSizes.Sum() + rowGap * Math.Max(0, rowCount - 1);
         double boxHeight = ResolveBoxHeight(naturalContentHeight, boxWidth, style);
         double contentHeight = Math.Max(0D, boxHeight - style.VerticalInsets);
+        if (intrinsicRowSizes != null && Math.Abs(contentHeight - naturalContentHeight) > 0.0001D) {
+            // Rows in fractions share the height that a minimum or maximum height leaves, but keep their content.
+            rowSizes = intrinsicRowSizes;
+            DistributeGridFractions(rowTracks, rowSizes, Math.Max(0D, contentHeight - rowGap * Math.Max(0, rowCount - 1)));
+            naturalContentHeight = rowSizes.Sum() + rowGap * Math.Max(0, rowCount - 1);
+        }
         GridAxisLayout rows = ResolveGridAxisLayout(rowTracks, rowSizes, contentHeight, rowGap, style.AlignContent, source, "align-content");
         RecordGridPositionedContainingRects(
             element,
@@ -471,14 +482,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (deficit <= 0D) continue;
             List<int> flexible = Enumerable.Range(item.Row, item.RowSpan).Where(index => tracks[index].Kind != GridTrackKind.Fixed).ToList();
             if (flexible.Count == 0) continue;
+            if (item.RowSpan > 1 && flexible.Any(index => tracks[index].Kind == GridTrackKind.Fraction)) {
+                // Rows in fractions take the height of an item that spans them, in proportion.
+                double[] spanned = sizes.Skip(item.Row).Take(item.RowSpan).ToArray();
+                DistributeGridFractions(tracks.Skip(item.Row).Take(item.RowSpan).ToArray(), spanned, required - gap * (item.RowSpan - 1));
+                for (int index = 0; index < spanned.Length; index++) sizes[item.Row + index] = spanned[index];
+                deficit = Math.Max(0D, required - spanned.Sum() - gap * (item.RowSpan - 1));
+            }
             double addition = deficit / flexible.Count;
             foreach (int index in flexible) sizes[index] += addition;
         }
 
         if (declaredContentHeight.HasValue) {
             double trackSpace = Math.Max(0D, declaredContentHeight.Value - gap * Math.Max(0, tracks.Count - 1));
-            double fractions = tracks.Where(track => track.Kind == GridTrackKind.Fraction).Sum(track => track.Value);
-            if (fractions > 0D) DistributeGridFractions(tracks, sizes, trackSpace);
+            if (tracks.Any(track => track.Kind == GridTrackKind.Fraction && track.Value > 0D)) DistributeGridFractions(tracks, sizes, trackSpace);
         }
         return sizes;
     }
