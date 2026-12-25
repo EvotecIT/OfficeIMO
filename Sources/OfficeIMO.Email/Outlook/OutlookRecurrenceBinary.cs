@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>MS-OXOCAL recurrence BLOB reader and writer.</summary>
-public static class OutlookRecurrenceBinary {
+internal static class OutlookRecurrenceBinary {
     private static readonly DateTime ReferenceDate = new DateTime(1601, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
     private const uint NoEndDate = 0x5AE980DF;
     private const int MaximumInstances = 100000;

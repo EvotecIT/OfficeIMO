@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 public sealed partial class EmailDocument {
@@ -25,4 +27,34 @@ public sealed partial class EmailDocument {
     /// <param name="cancellationToken">Cancels the copy.</param>
     public EmailShareCopyResult CreateShareCopy(EmailShareCopyOptions? options = null, CancellationToken cancellationToken = default) =>
         EmailShareCopy.Create(this, options, cancellationToken);
+
+    /// <summary>
+    /// Exports this appointment, meeting or task as an iCalendar document. An item read from a calendar and not changed gives
+    /// that calendar again. The report goes to <see cref="OfficeOutputOptions.OnReport"/>.
+    /// </summary>
+    /// <param name="options">Limits and loss policy, or null for the defaults, which refuse to lose content.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <exception cref="ArgumentException">This message is not an appointment, meeting or task.</exception>
+    /// <exception cref="OfficeConversionException">iCalendar cannot hold all of the content and the loss policy is Fail.</exception>
+    public IcsDocument ToCalendar(EmailPortableContentOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            EmailPortableContentExportResult<IcsDocument> result = EmailPortableContentExport.ToCalendar(this, options, cancellationToken);
+            report = result.Report;
+            return result.Document;
+        });
+
+    /// <summary>
+    /// Exports this contact as a vCard document. A contact read from a vCard and not changed gives that card again. The report
+    /// goes to <see cref="OfficeOutputOptions.OnReport"/>.
+    /// </summary>
+    /// <param name="options">Limits and loss policy, or null for the defaults, which refuse to lose content.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <exception cref="ArgumentException">This message is not a contact, or it is a distribution list.</exception>
+    /// <exception cref="OfficeConversionException">A vCard cannot hold all of the content and the loss policy is Fail.</exception>
+    public VCardDocument ToVCard(EmailPortableContentOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            EmailPortableContentExportResult<VCardDocument> result = EmailPortableContentExport.ToVCard(this, options, cancellationToken);
+            report = result.Report;
+            return result.Document;
+        });
 }

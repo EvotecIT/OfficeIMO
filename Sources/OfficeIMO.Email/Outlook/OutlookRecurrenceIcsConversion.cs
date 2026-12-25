@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Structured evidence for a recurrence/iCalendar conversion.</summary>
-public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionReport {
+/// <summary>Collects what a recurrence conversion could not carry over.</summary>
+internal sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionReport {
     private readonly List<EmailDiagnostic> _issues = new List<EmailDiagnostic>();
     private readonly List<OfficeDiagnostic> _fidelityDiagnostics = new List<OfficeDiagnostic>();
     private readonly IReadOnlyList<EmailDiagnostic> _readOnlyIssues;
@@ -82,8 +82,8 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     }
 }
 
-/// <summary>Portable data for one recurrence exception component.</summary>
-public sealed class OutlookRecurrenceIcsException {
+/// <summary>One changed occurrence of an iCalendar series.</summary>
+public sealed class IcsRecurrenceOverride {
     /// <summary>RECURRENCE-ID identifying the original occurrence.</summary>
     public IcsTemporalValue OriginalStart { get; set; }
     /// <summary>Replacement DTSTART.</summary>
@@ -107,7 +107,7 @@ public sealed class OutlookRecurrenceIcsException {
 /// <summary>Exported RRULE, exclusions, exceptions, and conversion evidence.</summary>
 public sealed class OutlookRecurrenceIcsExportResult {
     internal OutlookRecurrenceIcsExportResult(IcsRecurrenceRule? rule, IReadOnlyList<IcsTemporalValue> excluded,
-        IReadOnlyList<OutlookRecurrenceIcsException> exceptions, OutlookRecurrenceIcsConversionReport report) {
+        IReadOnlyList<IcsRecurrenceOverride> exceptions, OutlookRecurrenceIcsConversionReport report) {
         Rule = rule;
         ExcludedDates = excluded;
         Exceptions = exceptions;
@@ -118,9 +118,9 @@ public sealed class OutlookRecurrenceIcsExportResult {
     /// <summary>EXDATE values for genuinely deleted occurrences.</summary>
     public IReadOnlyList<IcsTemporalValue> ExcludedDates { get; }
     /// <summary>Exception components for modified occurrences.</summary>
-    public IReadOnlyList<OutlookRecurrenceIcsException> Exceptions { get; }
-    /// <summary>Conversion evidence.</summary>
-    public OutlookRecurrenceIcsConversionReport Report { get; }
+    public IReadOnlyList<IcsRecurrenceOverride> Exceptions { get; }
+    /// <summary>What the target could not hold. A conversion that failed has a diagnostic with <see cref="OfficeConversionLossKind.Failure"/>.</summary>
+    public OfficeConversionReport Report { get; }
 }
 
 /// <summary>Options and associated component data for importing an RRULE.</summary>
@@ -135,7 +135,7 @@ public sealed class OutlookRecurrenceIcsImportOptions {
     /// <summary>Direct EXDATE values.</summary>
     public IList<IcsTemporalValue> ExcludedDates { get; } = new List<IcsTemporalValue>();
     /// <summary>Exception component data.</summary>
-    public IList<OutlookRecurrenceIcsException> Exceptions { get; } = new List<OutlookRecurrenceIcsException>();
+    public IList<IcsRecurrenceOverride> Exceptions { get; } = new List<IcsRecurrenceOverride>();
 }
 
 /// <summary>Imported Outlook recurrence and conversion evidence.</summary>
@@ -144,6 +144,6 @@ public sealed class OutlookRecurrenceIcsImportResult {
         OutlookRecurrenceIcsConversionReport report) { Recurrence = recurrence; Report = report; }
     /// <summary>Imported recurrence, or null when the RRULE cannot be represented safely.</summary>
     public OutlookRecurrence? Recurrence { get; }
-    /// <summary>Conversion evidence.</summary>
-    public OutlookRecurrenceIcsConversionReport Report { get; }
+    /// <summary>What the target could not hold. A conversion that failed has a diagnostic with <see cref="OfficeConversionLossKind.Failure"/>.</summary>
+    public OfficeConversionReport Report { get; }
 }

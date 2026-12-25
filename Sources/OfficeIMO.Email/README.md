@@ -216,7 +216,7 @@ same methods and quotes the HTML.
 using OfficeIMO.Email;
 
 using VCardDocument cards = VCardDocument.Load("contacts.vcf");
-foreach (EmailDocument contact in EmailPortableContentImport.FromVCards(cards).Value)
+foreach (EmailDocument contact in cards.ToEmails())
     Console.WriteLine($"{contact.Contact!.DisplayName}: {contact.Contact.Email1.Address}");
 
 IcsDocument calendar = IcsDocument.Load("team.ics");
@@ -225,7 +225,7 @@ foreach (IcsOccurrence meeting in calendar.ExpandOccurrences(DateTimeOffset.Now,
 ```
 
 `ExpandOccurrences` includes every repetition of a recurring event. Contacts and appointments in a PST or MSG are
-`EmailDocument` items with `Contact` or `Appointment` set. `EmailPortableContentExport.ToVCard` and `ToCalendar` write them to
+`EmailDocument` items with `Contact` or `Appointment` set. `ToVCard` and `ToCalendar` write them to
 `.vcf` and `.ics`.
 
 ### Explain what happened to a message
@@ -343,7 +343,7 @@ MAPI metadata, and the original Message-ID are not inherited, and a reply has no
   plain `.eml` file with its original bytes, and any other is written again.
 - `Save` refuses an attached message whose `Content` you changed after `Forward`, because it no longer matches its
   `EmbeddedDocument`. Set the one you don't want to `null`.
-- Appointment, contact and task fields of an Outlook item are not copied. Export them with `EmailPortableContentExport`.
+- Appointment, contact and task fields of an Outlook item are not copied. Export them with `ToCalendar` or `ToVCard`.
 
 These builders quote the plain-text alternative, with a 256 KiB character limit and Unicode-safe truncation.
 HTML-only messages return a missing-plain-body diagnostic, and a quoted body that could not be decoded returns
@@ -773,15 +773,14 @@ using OfficeIMO.Email;
 using EmailDocument item = EmailDocument.Load("weekly-meeting.msg");
 OutlookRecurrence recurrence = item.Appointment!.Recurrence!;
 
-OutlookRecurrenceExpansionResult occurrences = OutlookRecurrenceExpander.Expand(
-    recurrence,
+OutlookRecurrenceExpansionResult occurrences = recurrence.Expand(
     new OutlookRecurrenceExpansionOptions {
         WindowStart = new DateTime(2026, 7, 1),
         WindowEnd = new DateTime(2026, 8, 1),
         MaxOccurrences = 500
     });
 
-OutlookRecurrenceIcsExportResult exported = OutlookRecurrenceIcsConverter.Export(recurrence);
+OutlookRecurrenceIcsExportResult exported = recurrence.ToIcs();
 ```
 
 Modified and deleted occurrences remain explicit. ICS import/export returns a conversion report and does not silently
@@ -799,9 +798,9 @@ template.Save("updated.oft");
 
 ## Standalone iCalendar and vCard documents
 
-`EmailPortableContentExport.ToCalendar(item)` exports an Outlook appointment or task as a standalone ICS stream.
-`ToVCard(item)` exports an individual contact. Both return an editable document, a detached UTF-8 byte snapshot and
-diagnostics. Unchanged imported semantic content retains its unknown properties. Regeneration uses the same loss
+`item.ToCalendar()` exports an Outlook appointment or task as a standalone ICS stream.
+`item.ToVCard()` exports an individual contact. Both return an editable document that you can save, and give their report
+to `OnReport`. Unchanged imported semantic content retains its unknown properties. Regeneration uses the same loss
 checks as EML conversion and blocks opaque recurrence, nonportable addresses or changed imported semantics by
 default. Select `OfficeLossPolicy.Report` explicitly when reviewing a lossy projection. These exports do not
 preserve the mail envelope, ordinary attachments or transport signatures.
@@ -816,31 +815,28 @@ have explicit diagnostics. Decoded parsing allows bounded UTF-8 expansion withou
 using OfficeIMO.Email;
 
 using EmailDocument meeting = EmailDocument.Load("meeting.msg");
-EmailPortableContentExportResult<IcsDocument> exported =
-    EmailPortableContentExport.ToCalendar(meeting);
-File.WriteAllBytes("meeting.ics", exported.ToBytes());
+meeting.ToCalendar().Save("meeting.ics");
 
 EmailDocument[] contacts = { EmailDocument.Load("ada.msg"), EmailDocument.Load("ben.msg") };
-EmailPortableContentExportResult<VCardDocument> cards =
-    EmailPortableContentCollection.ToVCards(contacts,
-        new EmailPortableContentExportOptions { MaxOutputBytes = 8 * 1024 * 1024 });
-File.WriteAllBytes("contacts.vcf", cards.ToBytes());
+contacts.ToVCard(new EmailPortableContentOptions { MaxOutputBytes = 8 * 1024 * 1024 }).Save("contacts.vcf");
 ```
 
-`EmailPortableContentImport.FromVCards` goes the other way and returns one contact item for every card:
+`VCardDocument.ToEmails` goes the other way and returns one contact item for every card:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Email;
 
 using VCardDocument file = VCardDocument.Load("contacts.vcf");
-OfficeConversionResult<IReadOnlyList<EmailDocument>> contacts = EmailPortableContentImport.FromVCards(file);
-foreach (EmailDocument contact in contacts.Value) {
+var options = new EmailItemImportOptions { OnReport = report => {
+    foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+} };
+foreach (EmailDocument contact in file.ToEmails(options)) {
     Console.WriteLine($"{contact.Contact!.DisplayName}: {contact.Contact.Email1.Address}");
 }
 ```
 
-Each contact keeps its source card, so EML and vCard output repeat it in full. `contacts.Report` names card properties
+Each contact keeps its source card, so EML and vCard output repeat it in full. The report names card properties
 that a contact has no field for, such as `X-SOCIALPROFILE`, and saving such a contact in an Outlook format needs
 `OfficeLossPolicy.Report`. Labels and identifiers of the program that wrote the card, such as `X-ABLabel` and `UID`, are
 listed as information and don't block a save. An anniversary, a spouse, a manager, an assistant or a child that Apple
@@ -852,7 +848,7 @@ An embedded contact photo is an attachment with `IsContactPhoto` set on the mess
 1604 in `Birthday` or `WeddingAnniversary` means that the year isn't known, as in Apple's cards. It is read from `--MMDD`
 and written with `X-APPLE-OMIT-YEAR`.
 
-`EmailPortableContentCollection.ToCalendars` keeps separate VCALENDAR roots rather than combining timezone,
+`ToCalendar` on several items keeps separate VCALENDAR roots rather than combining timezone,
 UID or METHOD scopes. Collection output has one aggregate byte limit and an item limit. The source byte limit
 applies to each item's imported semantic content. Generated output is bounded while the codec accumulates it;
 these options do not limit the size of a caller-created in-memory Outlook model.
@@ -942,18 +938,15 @@ item.Mapi.Set(customName, "Retained with the artifact");
 
 ### Calendars and Outlook items
 
-`EmailPortableContentImport.FromCalendar` turns an ICS file into Outlook items for MSG or PST, one per event or task:
+`IcsDocument.ToEmails` turns an ICS file into Outlook items for MSG or PST, one per event or task:
 
 ```csharp
-using OfficeIMO;
 using OfficeIMO.Email;
 
-OfficeConversionResult<IReadOnlyList<EmailDocument>> imported =
-    EmailPortableContentImport.FromCalendar(IcsDocument.Load("team.ics"));
-
-foreach (OfficeDiagnostic diagnostic in imported.Report.Diagnostics)
-    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
-foreach (EmailDocument item in imported.Value)
+IReadOnlyList<EmailDocument> items = IcsDocument.Load("team.ics").ToEmails(new EmailItemImportOptions {
+    OnReport = report => Console.WriteLine($"{report.Diagnostics.Count} remarks")
+});
+foreach (EmailDocument item in items)
     item.Save($"{Guid.NewGuid():N}.msg");
 ```
 

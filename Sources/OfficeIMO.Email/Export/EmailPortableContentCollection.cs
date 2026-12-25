@@ -1,9 +1,43 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
 
+/// <summary>Exports several Outlook items into one calendar or contact file.</summary>
+public static class EmailPortableContentExtensions {
+    /// <summary>
+    /// Exports appointments, meetings and tasks into one iCalendar document. Each item keeps its own VCALENDAR, so time zones
+    /// and meeting methods are not mixed. The report goes to <see cref="OfficeOutputOptions.OnReport"/>.
+    /// </summary>
+    /// <param name="documents">The items to export, at least one.</param>
+    /// <param name="options">Limits and loss policy, or null for the defaults, which refuse to lose content.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <exception cref="OfficeConversionException">An item has content that iCalendar cannot hold and the loss policy is Fail.</exception>
+    public static IcsDocument ToCalendar(this IEnumerable<EmailDocument> documents, EmailPortableContentOptions? options = null,
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            EmailPortableContentExportResult<IcsDocument> result = EmailPortableContentCollection.ToCalendars(documents, options, cancellationToken);
+            report = result.Report;
+            return result.Document;
+        });
+
+    /// <summary>
+    /// Exports contacts into one vCard document, in order and without removing duplicates. The report goes to
+    /// <see cref="OfficeOutputOptions.OnReport"/>.
+    /// </summary>
+    /// <param name="documents">The contacts to export, at least one.</param>
+    /// <param name="options">Limits and loss policy, or null for the defaults, which refuse to lose content.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <exception cref="OfficeConversionException">A contact has content that a vCard cannot hold and the loss policy is Fail.</exception>
+    public static VCardDocument ToVCard(this IEnumerable<EmailDocument> documents, EmailPortableContentOptions? options = null,
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            EmailPortableContentExportResult<VCardDocument> result = EmailPortableContentCollection.ToVCards(documents, options, cancellationToken);
+            report = result.Report;
+            return result.Document;
+        });
+}
+
 /// <summary>Bounded collection exports that retain source calendar scopes and separate contact cards.</summary>
-public static class EmailPortableContentCollection {
+internal static class EmailPortableContentCollection {
     /// <summary>Exports selected calendar items into one ICS stream with separate VCALENDAR roots; TZID and METHOD scopes are not merged.</summary>
     public static EmailPortableContentExportResult<IcsDocument> ToCalendars(IEnumerable<EmailDocument> documents,
         EmailPortableContentOptions? options = null, CancellationToken cancellationToken = default) {

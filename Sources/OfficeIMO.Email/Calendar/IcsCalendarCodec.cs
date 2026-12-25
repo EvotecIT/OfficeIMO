@@ -108,7 +108,7 @@ internal static partial class IcsCalendarCodec {
         IcsTemporalValue? startValue = null;
         IcsTemporalValue? endValue = null;
         string? length = null;
-        IReadOnlyList<OutlookRecurrenceIcsException> exceptions = Array.Empty<OutlookRecurrenceIcsException>();
+        IReadOnlyList<IcsRecurrenceOverride> exceptions = Array.Empty<IcsRecurrenceOverride>();
         if (recurrence != null) {
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? timeZoneId);
             series = ExportRecurrence(recurrence, timeZone, timeZoneId, isAllDay);
@@ -279,10 +279,10 @@ internal static partial class IcsCalendarCodec {
         isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
-        OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions) {
+        OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
-        foreach (OutlookRecurrenceIcsException exception in exceptions) {
+        foreach (IcsRecurrenceOverride exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
             AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(GetTimestamp(document))));

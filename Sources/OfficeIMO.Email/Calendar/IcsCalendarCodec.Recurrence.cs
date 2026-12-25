@@ -249,7 +249,7 @@ internal static partial class IcsCalendarCodec {
             IcsAlarm alarm = IcsAlarm.Find(component);
             bool hasReminder = alarm.IsSet == true;
             int? reminderDelta = hasReminder ? alarm.GetWholeMinutesBefore(startTicks, endTicks, (start.HasValue ? series.Zones.FindClock(start.Value) : null) ?? series.Clock) : null;
-            options.Exceptions.Add(new OutlookRecurrenceIcsException {
+            options.Exceptions.Add(new IcsRecurrenceOverride {
                 OriginalStart = IcsTemporalValue.Floating(original),
                 Start = IcsTemporalValue.Floating(localStart),
                 End = IcsTemporalValue.Floating(localEnd),

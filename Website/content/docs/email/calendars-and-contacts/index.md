@@ -15,7 +15,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`IcsDocument` and `VCardDocument` read standalone iCalendar, vCalendar, and vCard 2.1, 3.0, and 4.0 files into ordered content-line components. Typed helpers update common properties, while repeated, grouped, vendor, and `X-` properties stay in place. Outlook appointments and tasks inside MSG, TNEF, and PST use `OutlookRecurrenceExpander` for their recurrence.
+`IcsDocument` and `VCardDocument` read standalone iCalendar, vCalendar, and vCard 2.1, 3.0, and 4.0 files into ordered content-line components. Typed helpers update common properties, while repeated, grouped, vendor, and `X-` properties stay in place. Outlook appointments and tasks inside MSG, TNEF, and PST use `OutlookRecurrence.Expand` for their recurrence.
 
 ## Update an iCalendar event
 
@@ -93,8 +93,7 @@ using OfficeIMO.Email;
 EmailDocument item = EmailDocument.Load("recurring-meeting.msg");
 
 if (item.Appointment?.Recurrence is { } recurrence) {
-    OutlookRecurrenceExpansionResult occurrences = OutlookRecurrenceExpander.Expand(
-        recurrence,
+    OutlookRecurrenceExpansionResult occurrences = recurrence.Expand(
         new OutlookRecurrenceExpansionOptions {
             WindowStart = new DateTime(2026, 7, 1),
             WindowEnd = new DateTime(2026, 8, 1),

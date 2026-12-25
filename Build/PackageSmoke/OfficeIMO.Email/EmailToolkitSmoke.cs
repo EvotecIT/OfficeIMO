@@ -64,12 +64,12 @@ internal static class EmailToolkitSmoke {
                     Start = new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero),
                     End = new DateTimeOffset(2026, 10, 1, 10, 0, 0, TimeSpan.Zero)
                 });
-            Require(IcsDocument.Load(EmailPortableContentExport.ToCalendar(appointment).ToBytes())
+            Require(IcsDocument.Load(appointment.ToCalendar().ToBytes())
                 .GetComponents("VEVENT").Count() == 1, "calendar export");
             var contact = new OutlookContact { DisplayName = "Package contact" };
             contact.Email1.Address = "contact@example.test";
             var contactDocument = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact);
-            Require(VCardDocument.Load(EmailPortableContentExport.ToVCard(contactDocument).ToBytes()).Cards.Count == 1,
+            Require(VCardDocument.Load(contactDocument.ToVCard().ToBytes()).Cards.Count == 1,
                 "contact export");
             EmailContactReviewResult contacts = EmailContactConsolidation.Review(new[] { new EmailContactSource("package:one", contactDocument) });
             Require(EmailContactConsolidation.Consolidate(contacts, 0).Cards[0].GetVCardText("FN") == "Package contact",

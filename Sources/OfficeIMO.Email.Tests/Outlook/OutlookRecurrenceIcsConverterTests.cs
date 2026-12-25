@@ -24,17 +24,16 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             FromHex(MicrosoftWeeklyWithException));
         recurrence.TimeZoneId = "Pacific Standard Time";
 
-        OutlookRecurrenceIcsExportResult result = OutlookRecurrenceIcsConverter.Export(recurrence,
-            new OutlookRecurrenceIcsExportOptions {
+        OutlookRecurrenceIcsExportResult result = recurrence.ToIcs(new OutlookRecurrenceIcsExportOptions {
                 TimeZone = OutlookTimeZoneBinary.DecodeDefinition(
                     FromHex(MicrosoftPacificRecurrenceDefinition))
             });
 
-        Assert.True(result.Report.Succeeded);
-        Assert.True(result.Report.IsLossless);
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
+        Assert.False(result.Report.HasLoss);
         Assert.Equal("FREQ=WEEKLY;BYDAY=MO,TH,FR;COUNT=12;WKST=SU", result.Rule!.ToString());
         Assert.Empty(result.ExcludedDates);
-        OutlookRecurrenceIcsException exception = Assert.Single(result.Exceptions);
+        IcsRecurrenceOverride exception = Assert.Single(result.Exceptions);
         Assert.Equal(IcsTemporalValueKind.ZonedDateTime, exception.OriginalStart.Kind);
         Assert.Equal("Pacific Standard Time", exception.OriginalStart.TimeZoneId);
         Assert.Equal(new DateTime(2007, 4, 16, 10, 0, 0), exception.OriginalStart.Value);
@@ -49,19 +48,18 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         OutlookRecurrence source = OutlookRecurrenceBinary.DecodeAppointment(
             FromHex(MicrosoftWeeklyWithException));
         source.TimeZoneId = timeZone.KeyName;
-        OutlookRecurrenceIcsExportResult exported = OutlookRecurrenceIcsConverter.Export(source,
-            new OutlookRecurrenceIcsExportOptions { TimeZone = timeZone });
+        OutlookRecurrenceIcsExportResult exported = source.ToIcs(new OutlookRecurrenceIcsExportOptions { TimeZone = timeZone });
         var options = new OutlookRecurrenceIcsImportOptions {
             Start = IcsTemporalValue.Zoned(source.Start, timeZone.KeyName!),
             Duration = source.Duration,
             TimeZone = timeZone
         };
         foreach (IcsTemporalValue value in exported.ExcludedDates) options.ExcludedDates.Add(value);
-        foreach (OutlookRecurrenceIcsException value in exported.Exceptions) options.Exceptions.Add(value);
+        foreach (IcsRecurrenceOverride value in exported.Exceptions) options.Exceptions.Add(value);
 
-        OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(exported.Rule!, options);
+        OutlookRecurrenceIcsImportResult result = exported.Rule!.ToOutlookRecurrence(options);
 
-        Assert.True(result.Report.Succeeded);
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
         Assert.Equal(source.Frequency, result.Recurrence!.Frequency);
         Assert.Equal(source.DaysOfWeek, result.Recurrence.DaysOfWeek);
         Assert.Equal(12, result.Recurrence.OccurrenceCount);
@@ -84,10 +82,9 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             TimeZoneId = "Pacific Standard Time"
         };
 
-        OutlookRecurrenceIcsExportResult result = OutlookRecurrenceIcsConverter.Export(recurrence,
-            new OutlookRecurrenceIcsExportOptions { TimeZone = timeZone });
+        OutlookRecurrenceIcsExportResult result = recurrence.ToIcs(new OutlookRecurrenceIcsExportOptions { TimeZone = timeZone });
 
-        Assert.True(result.Report.Succeeded);
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
         Assert.Equal("20070720T170000Z", result.Rule!.GetValue("UNTIL"));
     }
 
@@ -99,17 +96,16 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             Duration = TimeSpan.FromHours(1)
         };
 
-        OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(rule, options);
+        OutlookRecurrenceIcsImportResult result = rule.ToOutlookRecurrence(options);
         OutlookRecurrence recurrence = Assert.IsType<OutlookRecurrence>(result.Recurrence);
-        OutlookRecurrenceExpansionResult expanded = OutlookRecurrenceExpander.Expand(recurrence,
-            new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10 });
+        OutlookRecurrenceExpansionResult expanded = recurrence.Expand(new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10 });
 
-        Assert.True(result.Report.Succeeded);
-        Assert.False(result.Report.IsLossless);
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
+        Assert.True(result.Report.HasLoss);
         Assert.Equal(new DateTime(2026, 7, 2), recurrence.EndDate);
         Assert.Equal(new[] { new DateTime(2026, 7, 1, 9, 0, 0), new DateTime(2026, 7, 2, 9, 0, 0) },
             expanded.Occurrences.Select(value => value.Start));
-        Assert.Contains(result.Report.Issues, issue => issue.Code == "ICAL_UNTIL_TIME_NORMALIZED");
+        Assert.Contains(result.Report.Diagnostics, issue => issue.Code == "ICAL_UNTIL_TIME_NORMALIZED");
     }
 
     [Fact]
@@ -120,13 +116,12 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             Duration = TimeSpan.FromHours(1)
         };
 
-        OutlookRecurrenceIcsImportResult warning = OutlookRecurrenceIcsConverter.Import(withExtension, options);
-        OutlookRecurrenceIcsImportResult error = OutlookRecurrenceIcsConverter.Import(
-            IcsRecurrenceRule.Parse("FREQ=DAILY;BYDAY=MO"), options);
+        OutlookRecurrenceIcsImportResult warning = withExtension.ToOutlookRecurrence(options);
+        OutlookRecurrenceIcsImportResult error = IcsRecurrenceRule.Parse("FREQ=DAILY;BYDAY=MO").ToOutlookRecurrence(options);
 
-        Assert.True(warning.Report.Succeeded);
-        Assert.False(warning.Report.IsLossless);
-        EmailDiagnostic warningIssue = Assert.Single(warning.Report.Issues,
+        Assert.DoesNotContain(warning.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
+        Assert.True(warning.Report.HasLoss);
+        OfficeDiagnostic warningIssue = Assert.Single(warning.Report.Diagnostics,
             issue => issue.Code == "ICAL_RRULE_PART_UNSUPPORTED");
         OfficeConversionReport warningReport = warning.Report;
         Assert.Equal(OfficeConversionLossKind.Omission, warningIssue.LossKind);
@@ -136,8 +131,8 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         Assert.True(warningReport.HasLoss);
         Assert.ThrowsAny<OfficeConversionException>(warningReport.ThrowIfLoss);
         Assert.Null(error.Recurrence);
-        Assert.False(error.Report.Succeeded);
-        EmailDiagnostic errorIssue = Assert.Single(error.Report.Issues,
+        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
+        OfficeDiagnostic errorIssue = Assert.Single(error.Report.Diagnostics,
             issue => issue.Code == "ICAL_DAILY_FILTER_UNSUPPORTED");
         Assert.Equal(OfficeConversionLossKind.Failure, errorIssue.LossKind);
         Assert.Equal(OfficeConversionLossKind.Failure,
@@ -155,12 +150,11 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             Duration = TimeSpan.FromHours(1)
         };
 
-        OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(
-            IcsRecurrenceRule.Parse(value), options);
+        OutlookRecurrenceIcsImportResult result = IcsRecurrenceRule.Parse(value).ToOutlookRecurrence(options);
 
         Assert.Null(result.Recurrence);
-        Assert.False(result.Report.Succeeded);
-        Assert.Contains(result.Report.Issues, issue => issue.Code == issueCode);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
+        Assert.Contains(result.Report.Diagnostics, issue => issue.Code == issueCode);
     }
 
     [Theory]
@@ -174,10 +168,10 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         };
         options.ExcludedDates.Add(timeZoneId == null ? options.Start : IcsTemporalValue.Zoned(local.AddHours(-5), timeZoneId));
 
-        OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(IcsRecurrenceRule.Parse("FREQ=DAILY;COUNT=3"), options);
+        OutlookRecurrenceIcsImportResult result = IcsRecurrenceRule.Parse("FREQ=DAILY;COUNT=3").ToOutlookRecurrence(options);
 
-        Assert.Equal(isReported, !result.Report.IsLossless);
-        Assert.Equal(isReported, result.Report.Issues.Any(issue => issue.Code == "ICAL_TIMEZONE_UNRESOLVED"));
+        Assert.Equal(isReported, result.Report.HasLoss);
+        Assert.Equal(isReported, result.Report.Diagnostics.Any(issue => issue.Code == "ICAL_TIMEZONE_UNRESOLVED"));
     }
 
     [Fact]
@@ -195,8 +189,7 @@ public sealed class OutlookRecurrenceIcsConverterTests {
 
         OutlookRecurrence decoded = OutlookRecurrenceBinary.DecodeTask(
             OutlookRecurrenceBinary.EncodeTask(recurrence));
-        OutlookRecurrenceExpansionResult expanded = OutlookRecurrenceExpander.Expand(decoded,
-            new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10 });
+        OutlookRecurrenceExpansionResult expanded = decoded.Expand(new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10 });
 
         Assert.True(decoded.StateDecoded, decoded.DecodeError);
         Assert.Equal(2, decoded.Interval);
@@ -304,8 +297,7 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         };
         importOptions.ExcludedDates.Add(IcsTemporalValue.Floating(
             new DateTime(2026, 7, 13, 9, 0, 0)));
-        OutlookRecurrenceIcsImportResult imported = OutlookRecurrenceIcsConverter.Import(
-            IcsRecurrenceRule.Parse("FREQ=WEEKLY;BYDAY=MO;COUNT=4"), importOptions);
+        OutlookRecurrenceIcsImportResult imported = IcsRecurrenceRule.Parse("FREQ=WEEKLY;BYDAY=MO;COUNT=4").ToOutlookRecurrence(importOptions);
         OutlookRecurrence recurrence = Assert.IsType<OutlookRecurrence>(imported.Recurrence);
         var source = EmailDocument.Create()
             .OutlookItemKind(OutlookItemKind.Task)
@@ -324,7 +316,7 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         ContentLineComponent todo = Assert.Single(IcsDocument.Load(
             Assert.IsType<byte[]>(calendar.Content)).GetComponents("VTODO"));
 
-        Assert.True(imported.Report.Succeeded);
+        Assert.DoesNotContain(imported.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
         Assert.False(recurrence.StateDecoded);
         Assert.Null(recurrence.RawState);
         Assert.Equal("FREQ=WEEKLY;BYDAY=MO;COUNT=4;WKST=MO",
@@ -370,13 +362,13 @@ public sealed class OutlookRecurrenceIcsConverterTests {
                 Recurrence = recurrence
             });
 
-        OutlookRecurrenceIcsExportResult typedProjection = OutlookRecurrenceIcsConverter.Export(recurrence);
+        OutlookRecurrenceIcsExportResult typedProjection = recurrence.ToIcs();
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             source, EmailFileFormat.Eml);
 
         Assert.False(recurrence.StateDecoded);
         Assert.Equal(malformed, recurrence.RawState);
-        Assert.True(typedProjection.Report.IsLossless);
+        Assert.False(typedProjection.Report.HasLoss);
         Assert.False(report.CanWrite);
         Assert.Contains(report.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_ICALENDAR_OPAQUE_RECURRENCE");

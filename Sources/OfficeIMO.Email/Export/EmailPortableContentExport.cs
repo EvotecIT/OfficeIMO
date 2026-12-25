@@ -56,12 +56,16 @@ public sealed class EmailPortableContentOptions : OfficeOutputOptions {
 }
 
 /// <summary>A detached portable model, its serialized snapshot, and projection diagnostics.</summary>
-public sealed class EmailPortableContentExportResult<TDocument> where TDocument : class {
+internal sealed class EmailPortableContentExportResult<TDocument> where TDocument : class {
     private readonly byte[] _bytes;
     internal EmailPortableContentExportResult(TDocument document, byte[] bytes, bool retained,
         IReadOnlyList<EmailDiagnostic> diagnostics, string target, int items, TimeSpan elapsed) {
         Document = document; _bytes = bytes; RetainedSemanticSource = retained; Diagnostics = diagnostics;
-        Report = new OfficeConversionReport("Email", target, itemsWritten: items, elapsed: elapsed, diagnostics: EmailConversionReport.Project(diagnostics));
+        Report = new OfficeConversionReport("Email", target, itemsWritten: items, elapsed: elapsed, diagnostics: EmailConversionReport.Project(retained
+            ? diagnostics.Append(new EmailDiagnostic("EMAIL_PORTABLE_SOURCE_KEPT",
+                "The content is the unchanged text the message was read from, including properties OfficeIMO does not know.",
+                OfficeDiagnosticSeverity.Information)).ToArray()
+            : diagnostics));
     }
     /// <summary>Editable standalone model. Editing it does not change the serialized snapshot returned by ToBytes.</summary>
     public TDocument Document { get; }
@@ -76,7 +80,7 @@ public sealed class EmailPortableContentExportResult<TDocument> where TDocument 
 }
 
 /// <summary>Exports Outlook appointments/tasks and contacts through the canonical iCalendar and vCard codecs.</summary>
-public static class EmailPortableContentExport {
+internal static class EmailPortableContentExport {
     /// <summary>Creates a standalone ICS stream. Unchanged MIME semantic content retains unknown properties and calendar roots.</summary>
     public static EmailPortableContentExportResult<IcsDocument> ToCalendar(EmailDocument document,
         EmailPortableContentOptions? options = null, CancellationToken cancellationToken = default) {

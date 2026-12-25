@@ -162,7 +162,7 @@ public sealed class OutlookTimeZoneTests {
         };
 
         OutlookRecurrenceOccurrence occurrence = Assert.Single(
-            OutlookRecurrenceExpander.Expand(recurrence).Occurrences);
+            recurrence.Expand().Occurrences);
 
         Assert.Equal(TimeSpan.FromHours(-7), occurrence.ResolveStart(definition).Offset);
         Assert.Equal(new DateTime(2007, 7, 15, 16, 0, 0),
