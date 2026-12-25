@@ -36,6 +36,41 @@ public class PdfTextSearchSourceTests {
     }
 
     [Fact]
+    public void RedactionVerificationReadsRichTextStreamsAndReportsThoseTooLargeToRead() {
+        const string rich = "<body><p>Secret</p></body>";
+        byte[] pdf = PdfEncoding.Latin1GetBytes($"""
+            %PDF-1.7
+            1 0 obj
+            <</Type/Catalog/Pages 2 0 R>>
+            endobj
+            2 0 obj
+            <</Type/Pages/Kids[3 0 R]/Count 1>>
+            endobj
+            3 0 obj
+            <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Annots[4 0 R]>>
+            endobj
+            4 0 obj
+            <</Type/Annot/Subtype/Text/Rect[10 10 30 30]/RC 5 0 R>>
+            endobj
+            5 0 obj
+            <</Length {rich.Length}>>
+            stream
+            {rich}
+            endstream
+            endobj
+            trailer
+            <</Root 1 0 R/Size 6>>
+            %%EOF
+            """);
+        var options = new PdfRedactionVerificationOptions { CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false, CheckManagedRendering = false };
+        options.RemovedTextMarkers.Add("Secret");
+
+        Assert.Equal("RemovedAnnotationMarker", Assert.Single(PdfRedactionVerification.Verify(pdf, options).Issues).Feature);
+        var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 10 } };
+        Assert.Equal("UninspectedText", Assert.Single(PdfRedactionVerification.Verify(pdf, options, limited).Issues).Feature);
+    }
+
+    [Fact]
     public void RedactionVerificationReportsMarkersLeftInAnnotationsAndFieldValues() {
         byte[] pdf = PdfDocument.Create().TextAnnotation("Call Ada\nLovelace").TextField("Owner", value: "Grace Hopper").ToBytes();
         var options = new PdfRedactionVerificationOptions { MatchCase = false, CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false };

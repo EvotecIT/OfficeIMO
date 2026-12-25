@@ -29,8 +29,9 @@ internal static class PdfDocumentDataText {
     /// <summary>
     /// Everything the form stores as a value or default, for checks that no copy of removed text remains. This includes
     /// values of parent fields that their children override, and widgets the form does not list.
+    /// Text streams above the decoding limit are missing from the result and listed in <paramref name="oversized"/>.
     /// </summary>
-    internal static IReadOnlyCollection<string> GetStoredFieldTexts(PdfReadDocument document, CancellationToken cancellationToken) {
+    internal static IReadOnlyCollection<string> GetStoredFieldTexts(PdfReadDocument document, ICollection<PdfStream> oversized, CancellationToken cancellationToken) {
         var texts = new HashSet<string>(document.GetFormFields(cancellationToken).SelectMany(GetValueTexts).SelectMany(static item => item), StringComparer.Ordinal);
         Dictionary<int, PdfIndirectObject> objects = document.Objects;
         var pending = new Stack<PdfObject>();
@@ -54,8 +55,7 @@ internal static class PdfDocumentDataText {
         }
         return texts;
 
-        PdfObject? Resolve(PdfDictionary? owner, string key) =>
-            owner is not null && owner.Items.TryGetValue(key, out PdfObject? value) ? PdfObjectLookup.Resolve(objects, value) : null;
+        PdfObject? Resolve(PdfDictionary? owner, string key) => ResolveEntry(document, owner, key);
 
         void AddItems(PdfObject? value) {
             if (value is PdfArray items) foreach (PdfObject item in items.Items) pending.Push(item);
@@ -68,15 +68,42 @@ internal static class PdfDocumentDataText {
                 }
                 return;
             }
-            string? text = value switch {
-                PdfStringObj item => item.Value,
-                PdfName name => name.Name,
-                PdfStream stream when StreamDecoder.TryDecode(stream, document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] decoded, objects) => PdfTextString.Decode(decoded, cancellationToken),
-                _ => null
-            };
+            string? text = ReadText(document, value, oversized, cancellationToken);
             if (isRich) text = PdfFreeTextStyleParser.ExtractPlainText(text, cancellationToken);
             if (!string.IsNullOrEmpty(text)) texts.Add(text!);
         }
+    }
+
+    /// <summary>
+    /// The contents and rich contents of every annotation, for the same checks. Rich contents can be a string or a stream.
+    /// Text streams above the decoding limit are missing from the result and listed in <paramref name="oversized"/>.
+    /// </summary>
+    internal static IReadOnlyCollection<string> GetStoredAnnotationTexts(PdfReadDocument document, ICollection<PdfStream> oversized, CancellationToken cancellationToken) {
+        var texts = new HashSet<string>(StringComparer.Ordinal);
+        foreach (PdfReadPage page in document.Pages) {
+            foreach (string text in page.GetAnnotationsForContentSafety(cancellationToken).SelectMany(GetAnnotationTexts)) texts.Add(text);
+            if (ResolveEntry(document, page.PageDictionary, "Annots") is not PdfArray annotations) continue;
+            foreach (PdfObject item in annotations.Items) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (PdfObjectLookup.Resolve(document.Objects, item) is not PdfDictionary annotation || ResolveEntry(document, annotation, "RC") is not PdfStream rich) continue;
+                string? text = PdfFreeTextStyleParser.ExtractPlainText(ReadText(document, rich, oversized, cancellationToken), cancellationToken);
+                if (!string.IsNullOrEmpty(text)) texts.Add(text!);
+            }
+        }
+        return texts;
+    }
+
+    private static PdfObject? ResolveEntry(PdfReadDocument document, PdfDictionary? owner, string key) =>
+        owner is not null && owner.Items.TryGetValue(key, out PdfObject? value) ? PdfObjectLookup.Resolve(document.Objects, value) : null;
+
+    private static string? ReadText(PdfReadDocument document, PdfObject? value, ICollection<PdfStream> oversized, CancellationToken cancellationToken) {
+        if (value is PdfStringObj item) return item.Value;
+        if (value is PdfName name) return name.Name;
+        if (value is not PdfStream stream) return null;
+        if (StreamDecoder.TryDecode(stream, document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] decoded, out bool limitExceeded, document.Objects))
+            return PdfTextString.Decode(decoded, cancellationToken);
+        if (limitExceeded && !oversized.Contains(stream)) oversized.Add(stream);
+        return null;
     }
 
     private static string[] Distinct(IEnumerable<string?> texts) =>

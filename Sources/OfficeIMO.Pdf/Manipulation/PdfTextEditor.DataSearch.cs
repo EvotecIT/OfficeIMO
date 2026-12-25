@@ -79,7 +79,7 @@ internal static partial class PdfTextEditor {
         void AddMatches(IEnumerable<string> spellings, Func<string, PdfTextMatch> create) {
             foreach (string spelling in spellings) {
                 bool any = false;
-                foreach (string found in FindInText(spelling, text, options)) {
+                foreach (string found in FindInText(spelling, text, options, cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     Add(create(found));
                     any = true;
@@ -96,10 +96,11 @@ internal static partial class PdfTextEditor {
     }
 
     /// <summary>Finds occurrences that do not overlap, in text order, by the same rules as page text.</summary>
-    private static IEnumerable<string> FindInText(string source, string text, PdfTextSearchOptions options) {
+    private static IEnumerable<string> FindInText(string source, string text, PdfTextSearchOptions options, CancellationToken cancellationToken) {
         StringComparison comparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         int acceptedEnd = 0;
-        foreach ((int start, int end) in PdfTextSearchNormalization.FindSourceRanges(source, text, comparison).OrderBy(static range => range.Start).ThenByDescending(static range => range.End)) {
+        foreach ((int start, int end) in PdfTextSearchNormalization.FindSourceRangesInOrder(source, text, comparison)) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (start < acceptedEnd || options.WholeWords && !HasWordBoundaries(source, start, end - start)) continue;
             acceptedEnd = end;
             yield return PdfTextSearchNormalization.NormalizeQuery(source.Substring(start, end - start));
