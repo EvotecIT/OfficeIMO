@@ -164,7 +164,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 var value = axes.SingleOrDefault(axis => axis.IsChart("valAx"));
                 if (category.IsNone || value.IsNone) return false;
                 if (category.IsChart("dateAx") && !OfficeOpenXmlChartFidelityScope.AllowsApproximation &&
-                    !OfficeOpenXmlChartPlotDetails.HasEvenDates(category.Parent)) return false;
+                    !OfficeOpenXmlChartPlotDetails.LooksEvenlySpaced(category)) return false;
                 bool secondary = groups.Read(layer) == OfficeChartAxisGroup.Secondary;
                 bool horizontal = layer.IsChart("barChart") && layer.ChildVal(NsC, "barDir") == "bar";
                 if (secondary && horizontal) return false;

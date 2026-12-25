@@ -131,8 +131,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
                     details = details with { SecondPlot = ReadSecondPlot(group, scheme) };
                     break;
                 case "dateAx":
-                    if (!group.Child(NsC, "delete").BoolVal().GetValueOrDefault() && !HasEvenDates(plot))
-                        OfficeOpenXmlChartFidelityScope.Record("The points of the date axis are drawn evenly spaced instead of by date.");
+                    if (!group.Child(NsC, "delete").BoolVal().GetValueOrDefault() && !LooksEvenlySpaced(group))
+                        OfficeOpenXmlChartFidelityScope.Record("The points of the date axis are drawn evenly spaced instead of by date and without its limits.");
                     break;
                 case "dTable":
                     OfficeOpenXmlChartFidelityScope.Record("The data table below the chart is left out.");
@@ -210,30 +210,39 @@ internal static class OfficeOpenXmlChartPlotDetails {
         return null;
     }
 
+    /// <summary>Whether evenly spaced categories look the same as the points of a date axis.</summary>
+    internal static bool LooksEvenlySpaced(OfficeXmlNode axis) {
+        OfficeXmlNode scaling = axis.Child(NsC, "scaling");
+        return !scaling.Child(NsC, "min").Exists && !scaling.Child(NsC, "max").Exists && HasEvenDates(axis);
+    }
+
     // A date axis has one slot per day, month or year and places points in the slot of their date. That looks the same
     // as evenly spaced categories when the slots rise by a constant step.
-    internal static bool HasEvenDates(OfficeXmlNode plot) {
-        foreach (OfficeXmlNode group in plot.Children()) {
-            if (!group.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
-            foreach (OfficeXmlNode series in group.Children()) {
-                if (series.LocalName != "ser") continue;
-                var days = new List<double>();
-                foreach (OfficeXmlNode point in series.Child(NsC, "cat").ContentDescendants(NsC, "pt").OrderBy(point => point.UIntAttr("idx") ?? 0U)) {
-                    if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out double day) ||
-                        day < 0D || day > 2958465D) return true;
-                    days.Add(Math.Floor(day));
-                }
-                string unit = ReadBaseUnit(plot, days);
-                return days.Count < 3 || IsEven(days.ConvertAll(day => ToSlot(day, unit)));
-            }
+    internal static bool HasEvenDates(OfficeXmlNode axis) {
+        uint? id = axis.Child(NsC, "axId").UIntVal();
+        foreach (OfficeXmlNode group in axis.Parent.Children()) {
+            if (!group.LocalName.EndsWith("Chart", StringComparison.Ordinal) ||
+                !group.Children(NsC, "axId").ToList().Any(reference => reference.UIntVal() == id)) continue;
+            foreach (OfficeXmlNode series in group.Children())
+                if (series.LocalName == "ser" && !HasEvenDates(axis, series)) return false;
         }
         return true;
     }
 
+    private static bool HasEvenDates(OfficeXmlNode axis, OfficeXmlNode series) {
+        var days = new List<double>();
+        foreach (OfficeXmlNode point in series.Child(NsC, "cat").ContentDescendants(NsC, "pt").OrderBy(point => point.UIntAttr("idx") ?? 0U)) {
+            if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out double day) ||
+                day < 0D || day > 2958465D) return true;
+            days.Add(Math.Floor(day));
+        }
+        string unit = ReadBaseUnit(axis, days);
+        return days.Count < 3 || IsEven(days.ConvertAll(day => ToSlot(day, unit)));
+    }
+
     // Without a stored unit the smallest distance between two dates decides.
-    private static string ReadBaseUnit(OfficeXmlNode plot, List<double> days) {
-        if (plot.Child(NsC, "dateAx").ChildVal(NsC, "baseTimeUnit") is "days" or "months" or "years")
-            return plot.Child(NsC, "dateAx").ChildVal(NsC, "baseTimeUnit")!;
+    private static string ReadBaseUnit(OfficeXmlNode axis, List<double> days) {
+        if (axis.ChildVal(NsC, "baseTimeUnit") is "days" or "months" or "years") return axis.ChildVal(NsC, "baseTimeUnit")!;
         double least = double.PositiveInfinity;
         for (int index = 1; index < days.Count; index++) least = Math.Min(least, Math.Abs(days[index] - days[index - 1]));
         return least < 28D ? "days" : least < 365D ? "months" : "years";

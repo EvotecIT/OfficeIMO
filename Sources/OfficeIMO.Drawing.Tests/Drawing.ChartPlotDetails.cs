@@ -69,6 +69,26 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
+    public void ZeroLabelsOfABarOfPieLieOnTopOfTheSlicesInsideTheBar() {
+        var second = new OfficeChartSecondPlot(Bars: true, OfficeChartSecondPlotSplit.Position, 2D, Array.Empty<int>(), 100, 75, ShowConnectors: false, Connector: null);
+        OfficeColor bar = OfficeColor.FromRgb(1, 1, 1);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie,
+            new OfficeChartData(new[] { "None", "Large", "Small", "Empty" }, new[] { new OfficeSeries("S", new[] { 0D, 10D, 5D, 0D }) { PointColors = new OfficeColor?[] { null, null, bar, null } } })) {
+            Name = "Zeros",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, ShowDataLabels = true, ShowDataLabelCategoryNames = true, PlotDetails = new OfficeChartPlotDetails { SecondPlot = second } }
+        });
+
+        List<OfficeDrawingElement> elements = drawing.Elements.ToList();
+        OfficeDrawingShape shape = drawing.Shapes.Single(item => item.Shape.FillColor == bar);
+        OfficeDrawingText inside = elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Empty");
+        Assert.InRange(inside.X + inside.Width / 2D, shape.X, shape.X + shape.Shape.Width);
+        Assert.All(new[] { "None", "Empty" }, name =>
+            Assert.True(elements.FindIndex(item => item is OfficeDrawingText text && text.Text == name) > elements.IndexOf(shape)));
+    }
+
+    [Fact]
     public void UpAndDownBarsSpanTheFirstAndLastSeries() {
         var details = new OfficeChartPlotDetails {
             UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))

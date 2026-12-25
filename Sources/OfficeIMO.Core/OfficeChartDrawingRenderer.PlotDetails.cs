@@ -136,7 +136,7 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>Draws a pie whose last slice is detailed in a smaller pie or stacked bar on its right.</summary>
     private static void AddPieWithSecondPlot(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartSecondPlot second,
         IReadOnlyList<int> moved, OfficeSeries values, double total, double scale, double centerX, double centerY, double availableRadius,
-        double visualWidth, OfficeColor zeroLabelColor, OfficeChartStyle style, OfficeChartLayout layout) {
+        double visualWidth, OfficeChartStyle style, OfficeChartLayout layout) {
         const double otherAngle = 0D;
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         double size = second.SizePercent / 100D;
@@ -173,15 +173,11 @@ public static partial class OfficeChartDrawingRenderer {
                     new OfficePoint(mainX + fromX, centerY + side * fromY), new OfficePoint(mainX + targetX, centerY + side * targetY));
         }
 
-        int zeroLabels = 0;
         double start = otherAngle + otherSweep / 2D;
         for (int index = 0; index < categories.Count; index++) {
             if (moved.Contains(index)) continue;
             double ratio = Ratio(index);
-            if (ratio <= 0D) {
-                AddZeroLabel(index, mainX, radius);
-                continue;
-            }
+            if (ratio <= 0D) continue;
             double sweep = ratio * Math.PI * 2D;
             AddPieSlice(drawing, mainX, centerY, radius, start, sweep, GetPointColor(style, values, index), GetPointStyle(values, index), separated: false);
             AddLabel(index, categories[index], values.Values[index], ratio, mainX, centerY, radius * PieInsideLabelRadiusRatio, start + sweep / 2D);
@@ -197,21 +193,21 @@ public static partial class OfficeChartDrawingRenderer {
 
         // The second pie continues where the combined slice ends.
         double angle = otherAngle + otherSweep / 2D, top = centerY - secondRadius;
+        OfficeColor zeroLabelBackground = otherColor;
         foreach (int index in moved) {
             double ratio = Ratio(index);
-            if (ratio <= 0D) {
-                AddZeroLabel(index, secondLeft + (second.Bars ? secondRadius / 2D : secondRadius), secondRadius);
-                continue;
-            }
+            if (ratio <= 0D) continue;
             double share = ratio / other;
             OfficeColor color = GetPointColor(style, values, index);
             if (second.Bars) {
                 double height = share * secondRadius * 2D;
+                if (top <= centerY) zeroLabelBackground = color;
                 AddStyledPointShape(drawing, OfficeShape.Rectangle(secondRadius, height), secondLeft, top, color, GetPointStyle(values, index), null, 0D);
                 AddLabel(index, categories[index], values.Values[index], ratio, secondLeft + secondRadius / 2D, top + height / 2D, 0D, 0D);
                 top += height;
             } else {
                 double sweep = share * Math.PI * 2D;
+                if (angle <= otherAngle + Math.PI * 2D) zeroLabelBackground = color;
                 AddPieSlice(drawing, secondLeft + secondRadius, centerY, secondRadius, angle, sweep, color, GetPointStyle(values, index), separated: false);
                 AddLabel(index, categories[index], values.Values[index], ratio, secondLeft + secondRadius, centerY,
                     secondRadius * PieInsideLabelRadiusRatio, angle + sweep / 2D);
@@ -219,11 +215,17 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
-        // A category of zero has no slice but keeps its label, as in a pie without a second plot.
-        void AddZeroLabel(int index, double x, double plotRadius) {
-            if (TryGetSeriesValue(values, index, out _) && ShouldShowDataLabel(layout, 0, index))
-                AddPieDataLabel(drawing, layout, style, zeroLabelColor, categories[index], values, 0D, total, x, centerY, plotRadius * 0.9D, otherAngle,
-                    zeroLabels++, percentageRatio: 0D);
+        AddZeroLabels(Enumerable.Range(0, categories.Count).Except(moved), otherColor, mainX, radius * 0.9D);
+        AddZeroLabels(moved, zeroLabelBackground, secondLeft + (second.Bars ? secondRadius / 2D : secondRadius), second.Bars ? 0D : secondRadius * 0.9D);
+
+        // A category of zero has no slice but keeps its label, as in a pie without a second plot. The labels lie on the
+        // slices drawn before them, in the middle of the right side or of the bar.
+        void AddZeroLabels(IEnumerable<int> indexes, OfficeColor background, double x, double distance) {
+            int count = 0;
+            foreach (int index in indexes)
+                if (Ratio(index) <= 0D && TryGetSeriesValue(values, index, out _) && ShouldShowDataLabel(layout, 0, index))
+                    AddPieDataLabel(drawing, layout, style, GetReadableDataLabelColor(background), categories[index], values, 0D, total * scale, x, centerY,
+                        distance, otherAngle, count++, percentageRatio: 0D);
         }
 
         void AddLabel(int index, string category, double value, double ratio, double x, double y, double distance, double direction) {

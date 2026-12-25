@@ -353,6 +353,7 @@ public sealed class WordChartProjectionQualificationTests {
 
     [Theory]
     [InlineData("unevenDateAxis")]
+    [InlineData("dateAxisWithLimits")]
     [InlineData("legendEntry")]
     [InlineData("rotation")]
     [InlineData("labelSkip")]
@@ -377,7 +378,7 @@ public sealed class WordChartProjectionQualificationTests {
         using var document = WordDocument.Create();
         var kind = feature.StartsWith("radial", StringComparison.Ordinal) ? OfficeChartType.Pie :
             feature.StartsWith("bar", StringComparison.Ordinal) ? OfficeChartType.ColumnClustered : OfficeChartType.Line;
-        bool dates = feature == "unevenDateAxis";
+        bool dates = feature is "unevenDateAxis" or "dateAxisWithLimits";
         var chart = document.AddChart(kind, new OfficeChartData(dates ? new[] { "A", "B", "C" } : new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", dates ? new[] { 3d, 4d, 5d } : new[] { 3d, 4d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Revenue" });
         if (feature == "secondaryCategory") chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
@@ -437,14 +438,15 @@ public sealed class WordChartProjectionQualificationTests {
                 new C.DataLabelPosition { Val = feature == "radialOutside" ? C.DataLabelPositionValues.OutsideEnd : C.DataLabelPositionValues.InsideEnd },
                 new C.ShowValue { Val = true }), true);
             else if (feature == "radialNoVary") layer.RemoveAllChildren<C.VaryColors>();
-            else if (feature == "unevenDateAxis") {
+            else if (dates) {
                 // A month and a year apart: a date axis spaces these points by date.
-                string[] days = { "45292", "45323", "45689" };
+                string[] days = feature == "unevenDateAxis" ? new[] { "45292", "45323", "45689" } : new[] { "45292", "45293", "45294" };
                 int day = 0;
                 foreach (C.NumericValue text in series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.NumericValue>()) text.Text = days[day++];
                 var category = plot.GetFirstChild<C.CategoryAxis>()!;
                 var replacement = new C.DateAxis();
                 foreach (var child in category.ChildElements) replacement.Append(child.CloneNode(true));
+                if (feature == "dateAxisWithLimits") replacement.GetFirstChild<C.Scaling>()!.AddChild(new C.MinAxisValue { Val = 45293D }, true);
                 plot.ReplaceChild(replacement, category);
             }
         });

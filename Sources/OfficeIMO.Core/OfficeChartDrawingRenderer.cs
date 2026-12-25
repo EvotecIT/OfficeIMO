@@ -1994,10 +1994,12 @@ public static partial class OfficeChartDrawingRenderer {
                 if (outlinePoints.Length == 2 && series[s].ConnectLine && series[s].SeriesStyle?.ShowOutline != false)
                     AddPointLine(drawing, outlinePoints, series[s].SeriesStyle?.OutlineColor ?? color, strokeWidth, dashStyle);
             } else if (allPointsPlotted && (series[s].ConnectLine || layout.FillRadarSeries && layout.PlotDetails != null)) {
+                bool patterned = layout.FillRadarSeries && series[s].SeriesStyle?.Hatch != null;
+                if (patterned) AddStyledPointPolygon(drawing, outlinePoints, color, series[s].SeriesStyle!.FillOnly(), null, 0D);
                 AddPolygonShape(
                     drawing,
                     outlinePoints,
-                    layout.FillRadarSeries && series[s].SeriesStyle?.NoFill != true ? series[s].SeriesStyle?.FillColor ?? color : null,
+                    layout.FillRadarSeries && !patterned && series[s].SeriesStyle?.NoFill != true ? series[s].SeriesStyle?.FillColor ?? color : null,
                     series[s].SeriesStyle?.ShowOutline == false || !series[s].ConnectLine ? null : series[s].SeriesStyle?.OutlineColor ?? color,
                     strokeWidth,
                     // Office fills a radar chart read from a file with the series colour as it is stored.
