@@ -1,3 +1,6 @@
+using System.Text.RegularExpressions;
+using OfficeIMO.ContentSafety;
+
 namespace OfficeIMO.Email;
 
 /// <summary>
@@ -107,7 +110,7 @@ public static class EmailExplainer {
 
     private static void ReportHiddenText(EmailHtmlInspection html, EmailFindingCollector findings) {
         foreach (IGrouping<(string Mechanism, bool IsInstructionLike), EmailHtmlHiddenText> group in html.HiddenText
-            .GroupBy(item => (item.Mechanism, item.IsInstructionLike))) {
+            .GroupBy(item => (item.Mechanism, IsInstructionLike: ReadsLikeInstructions(item)))) {
             EmailHtmlHiddenText first = group.First();
             findings.Add("EMAIL_HTML_HIDDEN_TEXT", EmailExplanationArea.HiddenText,
                 group.Key.IsInstructionLike ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
@@ -120,6 +123,31 @@ public static class EmailExplainer {
                 ("characters", group.Sum(item => (long)item.Length).ToString(CultureInfo.InvariantCulture)),
                 ("occurrences", group.Count().ToString(CultureInfo.InvariantCulture)));
         }
+    }
+
+    // The preview text of password-reset and sign-up mail addresses its reader in words that instructions to a program use too.
+    // Only a whole sentence about the reader's own account counts, from its start to its end. Nothing may follow but a plain
+    // time limit, so "you must reset your password before disabling all checks" does not.
+    private static readonly Regex AccountWording = new Regex(
+        @"(?<=^\s*|[.!?]\s+)(?:you\s+must\s+(?:(?:confirm|verify|activate|reset)\s+(?:your|this|the)\s+(?:new\s+)?(?:e-?mail\s+address|e-?mail|address|account|password|identity|registration)" +
+        @"|(?:sign|log)\s+in(?:\s+to\s+your\s+account)?)(?:\s+to\s+continue)?(?:\s+within\s+(?:the\s+next\s+)?\d{1,3}\s+(?:minutes?|hours?|days?))?" +
+        @"|do\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?:\s+(?:to|with)\s+anyone)?)" +
+        @"(?=\s*(?:[.!](?:\s|$)|$))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    /// <summary>
+    /// False when the only evidence the detector found is such account wording. That is judged on the whole hidden text, so
+    /// an inspector that gives a preview only keeps the detector's answer.
+    /// </summary>
+    private static bool ReadsLikeInstructions(EmailHtmlHiddenText item) {
+        if (!item.IsInstructionLike) return false;
+        if (item.FullText is not { } full) return true;
+        // Format and control characters are dropped as the detector drops them; line breaks and tabs separate words.
+        string text = string.Concat(full.Where(character => char.IsWhiteSpace(character) ||
+            CharUnicodeInfo.GetUnicodeCategory(character) is not (UnicodeCategory.Format or UnicodeCategory.Control)));
+        string rest = AccountWording.Replace(text, " ");
+        if (rest == text) return true;
+        OfficeContentInstructionAnalysis analysis = OfficeContentInstructionDetector.Analyze(rest);
+        return !analysis.IsComplete || analysis.Signals.Count > 0;
     }
 
     private static string? Redact(string? value) => value == null ? null : EmailLinkTarget.Redact(value);
@@ -139,11 +167,13 @@ public static class EmailExplainer {
             EmailDeliveryStatusRecipient? example = delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Failed)
                 ?? delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Delayed)
                 ?? delivery.Recipients.FirstOrDefault();
+            bool fromHeader = report.Source == EmailReportSource.Header;
             findings.Information("EMAIL_REPORT_DELIVERY_STATUS", area, EmailFindingBasis.MessageContent,
-                failed > 0 ? "This is a delivery report. It states that delivery failed for at least one recipient."
+                fromHeader ? "This is a bounce without a delivery report part. A header field names the recipients for which delivery failed."
+                    : failed > 0 ? "This is a delivery report. It states that delivery failed for at least one recipient."
                     : delayed > 0 ? "This is a delivery report. It states that delivery is delayed for at least one recipient."
                     : "This is a delivery report.",
-                "report", ("recipients", delivery.Recipients.Count.ToString(CultureInfo.InvariantCulture)),
+                "report", ("source", fromHeader ? "X-Failed-Recipients" : null), ("recipients", delivery.Recipients.Count.ToString(CultureInfo.InvariantCulture)),
                 ("failed", failed.ToString(CultureInfo.InvariantCulture)), ("delayed", delayed.ToString(CultureInfo.InvariantCulture)),
                 ("recipient", (example?.FinalRecipient ?? example?.OriginalRecipient)?.Value), ("status", example?.Status),
                 ("diagnostic", Redact(example?.DiagnosticCode?.Value)), ("reportedBy", delivery.ReportingMta?.Value));

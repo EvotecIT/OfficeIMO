@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("OfficeIMO.Drawing.HarfBuzz")]
 [assembly: InternalsVisibleTo("OfficeIMO.Drawing.HarfBuzz.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.Email")]
+[assembly: InternalsVisibleTo("OfficeIMO.Email.Html")]
 [assembly: InternalsVisibleTo("OfficeIMO.Email.Pdf")]
 [assembly: InternalsVisibleTo("OfficeIMO.Email.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.Epub")]

@@ -9,6 +9,12 @@ internal static class NsfCompression {
     private const int HuffmanEndOfBlock = 256;
     private const int MaximumHuffmanTableLength = 2 * HuffmanEndOfBlock * 2;
     private const int CopyBufferLength = 81920;
+    private const int FlagLz1Compressed = 1;
+    private const int FlagLz1Unchanged = 2;
+    private const int FlagLz1Last = 4;
+    private const int Lz1EndOfChunk = 0xFFF;
+    // The next power of two after the longest distance, 1921 + 4094.
+    private const int Lz1WindowLength = 8192;
 
     /// <summary>Decodes the length-prefixed segments of a structure to exactly its declared size.</summary>
     internal static byte[] DecodeCxSegments(byte[] source, int offset, int end, int expectedLength) {
@@ -121,6 +127,115 @@ internal static class NsfCompression {
         if (sum != expectedSum) throw NsfSource.Invalid("A compressed attachment does not match its stored checksum.");
     }
 
+    /// <summary>Decodes an attachment with LZ1 compression to exactly its declared size.</summary>
+    /// <remarks>The data is a sequence of chunks that do not refer to each other. Each has its stored and original size.</remarks>
+    internal static void DecodeLz1(NsfSource source, long offset, long length, Stream output, long expectedLength,
+        CancellationToken cancellationToken) {
+        var input = new ByteInput(source, offset, length, cancellationToken);
+        var window = new Lz1Window(output);
+        int flags;
+        do {
+            uint stored = input.ReadUInt32();
+            uint original = input.ReadUInt32();
+            flags = input.ReadUInt16();
+            int kind = flags & (FlagLz1Compressed | FlagLz1Unchanged);
+            if (stored > input.Remaining || original > expectedLength - window.Written ||
+                kind != FlagLz1Compressed && (kind != FlagLz1Unchanged || stored != original))
+                throw NsfSource.Invalid("A compressed attachment has an invalid chunk.");
+            if (kind == FlagLz1Unchanged) {
+                for (uint index = 0; index < stored; index++) window.Write(input.ReadByte());
+            } else {
+                DecodeLz1Chunk(new BigEndianBits(input, stored), window, original);
+            }
+        } while ((flags & FlagLz1Last) == 0);
+        window.Flush();
+        if (window.Written != expectedLength) throw NsfSource.Invalid("A compressed attachment does not have its declared size.");
+    }
+
+    private static void DecodeLz1Chunk(BigEndianBits bits, Lz1Window window, uint length) {
+        long start = window.Written;
+        while (true) {
+            int count = 1;
+            int distance = 0;
+            int value = 0;
+            if (bits.Read(1) == 0) {
+                value = bits.Read(8);
+            } else {
+                if (bits.Read(1) == 0) {
+                    distance = 1 + bits.Read(7);
+                } else {
+                    int high = bits.Read(3);
+                    if (high != 7) {
+                        distance = 129 + (high << 8 | bits.Read(8));
+                    } else {
+                        int low = bits.Read(12);
+                        if (low == Lz1EndOfChunk) break;
+                        distance = 1921 + low;
+                    }
+                }
+                int code = bits.Read(4);
+                count = code < 8 ? 2 + code
+                    : code < 12 ? 10 + 16 * (code - 8) + bits.Read(4)
+                    : 74 + 256 * (code - 12) + bits.Read(8);
+            }
+            long written = window.Written - start;
+            if (distance > written || count > length - written) throw NsfSource.Invalid("A compressed attachment contains an invalid reference.");
+            if (distance == 0) window.Write(value);
+            else window.Repeat(distance, count);
+        }
+        if (window.Written - start != length) throw NsfSource.Invalid("A compressed attachment has a chunk of the wrong size.");
+        bits.SkipRemaining();
+    }
+
+    /// <summary>Keeps the last bytes that were written, which later codes repeat.</summary>
+    private sealed class Lz1Window {
+        private readonly Stream _output;
+        private readonly byte[] _bytes = new byte[Lz1WindowLength];
+
+        internal Lz1Window(Stream output) => _output = output;
+
+        internal long Written { get; private set; }
+
+        internal void Write(int value) {
+            int position = (int)(Written++ % Lz1WindowLength);
+            _bytes[position] = (byte)value;
+            if (position == Lz1WindowLength - 1) _output.Write(_bytes, 0, Lz1WindowLength);
+        }
+
+        internal void Repeat(int distance, int count) {
+            for (int index = 0; index < count; index++) Write(_bytes[(int)((Written - distance) % Lz1WindowLength)]);
+        }
+
+        internal void Flush() => _output.Write(_bytes, 0, (int)(Written % Lz1WindowLength));
+    }
+
+    /// <summary>Reads codes from the bytes of one chunk, most significant bit first.</summary>
+    private sealed class BigEndianBits {
+        private readonly ByteInput _input;
+        private uint _remaining;
+        private uint _buffer;
+        private int _available;
+
+        internal BigEndianBits(ByteInput input, uint length) {
+            _input = input;
+            _remaining = length;
+        }
+
+        internal int Read(int count) {
+            while (_available < count) {
+                if (_remaining-- == 0) throw NsfSource.Invalid("A compressed attachment ends early.");
+                _buffer = _buffer << 8 | (uint)_input.ReadByte();
+                _available += 8;
+            }
+            _available -= count;
+            return (int)(_buffer >> _available & (1u << count) - 1);
+        }
+
+        internal void SkipRemaining() {
+            for (; _remaining > 0; _remaining--) _input.ReadByte();
+        }
+    }
+
     private struct LittleEndianBits {
         private readonly byte[] _source;
         private readonly int _end;
@@ -165,6 +280,8 @@ internal static class NsfCompression {
             _remaining = length;
             _cancellationToken = cancellationToken;
         }
+
+        internal long Remaining => _remaining + _count - _position;
 
         internal int ReadByte() {
             if (_position == _count) {

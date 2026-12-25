@@ -1527,6 +1527,7 @@ OfficeIMO.Email.EmailReport.Feedback.get -> OfficeIMO.Email.EmailFeedbackReport?
 OfficeIMO.Email.EmailReport.Kind.get -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReport.OriginalHeaders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
 OfficeIMO.Email.EmailReport.OriginalMessageAttachmentIndex.get -> int?
+OfficeIMO.Email.EmailReport.Source.get -> OfficeIMO.Email.EmailReportSource
 OfficeIMO.Email.EmailReportField
 OfficeIMO.Email.EmailReportField.Name.get -> string!
 OfficeIMO.Email.EmailReportField.Value.get -> string!
@@ -1534,6 +1535,9 @@ OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.DeliveryStatus = 0 -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.Disposition = 1 -> OfficeIMO.Email.EmailReportKind
 OfficeIMO.Email.EmailReportKind.Feedback = 2 -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportSource
+OfficeIMO.Email.EmailReportSource.Header = 1 -> OfficeIMO.Email.EmailReportSource
+OfficeIMO.Email.EmailReportSource.ReportPart = 0 -> OfficeIMO.Email.EmailReportSource
 OfficeIMO.Email.EmailReportTypedValue
 OfficeIMO.Email.EmailReportTypedValue.Type.get -> string?
 OfficeIMO.Email.EmailReportTypedValue.Value.get -> string!

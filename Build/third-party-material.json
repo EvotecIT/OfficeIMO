@@ -75,6 +75,16 @@
       "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt": "Licenses/Unicode-LICENSE.txt"}
     },
     {
+      "id": "core-lotus-character-mapping",
+      "title": "Lotus character mapping data",
+      "kind": "data",
+      "license": "Unicode-3.0",
+      "source": "https://github.com/unicode-org/icu/tree/37111b824325da8a7d0500c7073372d2d65c0334/icu4c/source/data/mappings",
+      "project": "OfficeIMO.Core",
+      "files": ["Sources/OfficeIMO.Core/Internal/OfficeLmbcsCharacterData.cs"],
+      "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt": "Licenses/Unicode-LICENSE.txt"}
+    },
+    {
       "id": "core-hyphenation-patterns",
       "title": "Hyphenation patterns",
       "kind": "data",

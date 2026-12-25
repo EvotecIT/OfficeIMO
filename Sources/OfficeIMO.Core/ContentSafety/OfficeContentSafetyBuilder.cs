@@ -82,6 +82,8 @@ internal sealed class OfficeContentSafetyBuilder {
             inspectTextIntegrityEvidence);
     }
 
+    private const int MaxInspectedTextCharacters = 16384;
+
     private OfficeContentSafetyFinding AddCore(
         OfficeContentConcealmentKind kind,
         OfficeContentSafetyRisk risk,
@@ -112,6 +114,7 @@ internal sealed class OfficeContentSafetyBuilder {
             instructionLike,
             instructionSignals,
             cleanupCapability);
+        if (text.Length <= MaxInspectedTextCharacters) finding.InspectedText = text;
         _findings.Add(finding);
 
         if (inspectTextIntegrityEvidence) InspectTextIntegrity(location, text, OfficeContentCleanupCapability.ReportOnly);
