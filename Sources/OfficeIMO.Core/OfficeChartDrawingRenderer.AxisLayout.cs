@@ -101,7 +101,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double MeasureCategoryAxisLabelBandWidth(IReadOnlyList<string> categories, OfficeChartLayout layout) {
         double widest = 0D;
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
+        int stride = GetCategoryLabelStride(categories.Count, horizontalBars: true, layout);
         for (int i = 0; i < categories.Count; i += stride) {
             string label = FormatCategoryAxisLabel(categories[i] ?? string.Empty, layout);
             if (!string.IsNullOrWhiteSpace(label)) {

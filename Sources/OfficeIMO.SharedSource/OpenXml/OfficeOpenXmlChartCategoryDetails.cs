@@ -14,7 +14,7 @@ internal static class OfficeOpenXmlChartCategoryDetails {
                 OfficeOpenXmlChartFidelityScope.Record("The limits of the date axis are ignored, and trendlines join its points as if they were evenly spaced.");
             details = details with {
                 DateAxis = new OfficeChartDateAxis(ReadUnit(axis, "baseTimeUnit"), axis.Child(NsC, "majorUnit").DoubleVal(),
-                    ReadUnit(axis, "majorTimeUnit"), OfficeOpenXmlChartSeriesReader.ReadCategoryAxisNumberFormat(axis))
+                    ReadUnit(axis, "majorTimeUnit"), ReadNumberFormat(axis))
             };
         }
         return details with { CategoryLevels = ReadLevels(axis, categories), DataTable = ReadTable(plot.Child(NsC, "dTable"), scheme) };
@@ -25,6 +25,22 @@ internal static class OfficeOpenXmlChartCategoryDetails {
         OfficeXmlNode scaling = axis.Child(NsC, "scaling");
         return scaling.Child(NsC, "min").Exists || scaling.Child(NsC, "max").Exists ||
             axis.Parent.ContentDescendants(NsC, "trendline").Count > 0 && !OfficeOpenXmlChartPlotDetails.HasEvenDates(axis);
+    }
+
+    /// <summary>Reads the display format of numeric categories, resolving a source-linked format from the category cache.</summary>
+    internal static string? ReadNumberFormat(OfficeXmlNode axis) {
+        if (!axis.IsChart("catAx") && !axis.IsChart("dateAx")) return null;
+        OfficeXmlNode numbering = axis.Child(NsC, "numFmt");
+        string? format = numbering.Attribute("formatCode");
+        if (numbering.BoolAttr("sourceLinked") == true || string.IsNullOrWhiteSpace(format)) {
+            OfficeXmlNode parent = axis.Parent;
+            if (parent.IsChart("plotArea"))
+                format = parent.ContentDescendants(NsC, "cat")
+                    .Select(categories => categories.Child(NsC, "numRef").Child(NsC, "numCache").ChildText(NsC, "formatCode"))
+                    .FirstOrDefault(code => !string.IsNullOrWhiteSpace(code)) ?? format;
+        }
+        return string.IsNullOrWhiteSpace(format) || string.Equals(format, "General", StringComparison.OrdinalIgnoreCase)
+            ? null : format;
     }
 
     private static OfficeXmlNode FirstCategories(OfficeXmlNode plot) => plot.Children().ToList()

@@ -158,7 +158,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
                 OfficeOpenXmlChartFidelityScope.Record("Up and down bars are drawn without the fill, line or effect that cannot be reproduced.");
             // Only bars without any stored formatting get the automatic outline.
             return OfficeChartPointStyle.Inherit(OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme),
-                new OfficeChartPointStyle(automatic, outlineColor: properties.IsNone ? outline : null, outlineWidth: OfficeLength.Points(1D)))!;
+                new OfficeChartPointStyle(automatic, outlineColor: properties.IsNone ? outline : null, outlineWidth: OfficeLength.Points(1D),
+                    showOutline: properties.IsNone && outline == null ? false : null))!;
         }
     }
 

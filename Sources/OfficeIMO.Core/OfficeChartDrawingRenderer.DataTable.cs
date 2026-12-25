@@ -51,7 +51,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static double GetDataTableNameWidth(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
         layout.PlotDetails?.DataTable == null || IsScatterChart(snapshot.ChartType) ? 0D : CreateDataTable(snapshot, layout, 1000D).NameWidth;
 
-    private static void AddDataTable(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft, double plotWidth, double top,
+    private static void AddDataTable(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartData stored, double plotLeft, double plotWidth, double top,
         OfficeChartStyle style, OfficeChartLayout layout) {
         OfficeChartDataTable table = layout.PlotDetails!.DataTable!;
         DataTableGeometry geometry = CreateDataTable(snapshot, layout, plotWidth);
@@ -77,15 +77,18 @@ public static partial class OfficeChartDrawingRenderer {
         }
         double seriesTop = rowTop, bottom = top + geometry.Height;
         bool lineKeys = HasLineKeys(snapshot);
+        OfficeSeries[] source = snapshot.Data.Series.ToArray();
         for (int index = 0; index < geometry.Series.Count; index++, rowTop += geometry.RowHeight) {
             OfficeSeries series = geometry.Series[index];
-            int sourceIndex = snapshot.Data.Series.ToList().IndexOf(series);
+            int sourceIndex = Array.IndexOf(source, series);
             double textTop = rowTop + (geometry.RowHeight - lineHeight) / 2D - boxOffset;
             if (table.ShowKeys) AddDataTableKey(drawing, snapshot, series, GetSeriesColor(style, snapshot.Data.Series, sourceIndex),
                 left + (lineKeys ? 0.315D : 0.35D) * fontSize, rowTop + geometry.RowHeight / 2D, fontSize, lineKeys);
             AddLabelLines(drawing, new[] { series.Name }, left + geometry.NameLeft, textTop, geometry.NameWidth - geometry.NameLeft, color, style, text, OfficeAlignment.Left);
             for (int category = 0; category < count; category++) {
-                if (!TryGetSeriesValue(series, category, out double value)) continue;
+                // An empty cell stays empty in the table, also when the plot shows it at zero.
+                if (!TryGetSeriesValue(series, category, out double value) || sourceIndex < stored.Series.Count &&
+                    layout.BlankDisplay != OfficeChartBlankDisplay.Zero && !TryGetSeriesValue(stored.Series[sourceIndex], category, out _)) continue;
                 value = GetSourceSeriesValue(series, category, value);
                 string label = FormatAxisValue(value, text, percentDefault: false, series.LineDetails?.ValueFormat);
                 AddLabelLines(drawing, new[] { label }, Math.Min(At(category), At(category + 1)), textTop, slot, color, style, text);

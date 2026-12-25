@@ -19,6 +19,14 @@ public static partial class OfficeChartDrawingRenderer {
         internal double Height { get; }
     }
 
+    // Office labels every category that fits. A layout's own limit still applies.
+    private static int GetCategoryLabelStride(int count, bool horizontalBars, OfficeChartLayout layout) {
+        int limit = horizontalBars ? layout.MaxHorizontalCategoryAxisLabels : layout.MaxCategoryAxisLabels;
+        bool unlimited = layout.PlotDetails?.OfficeAxisSteps == true &&
+            limit == (horizontalBars ? OfficeChartLayout.Default.MaxHorizontalCategoryAxisLabels : OfficeChartLayout.Default.MaxCategoryAxisLabels);
+        return unlimited ? 1 : Math.Max(1, (int)Math.Ceiling(count / (double)limit));
+    }
+
     private static double GetLabelLineHeight(OfficeChartLayout layout) => layout.AxisLabelFontSize.ToPoints() * LabelLineHeight;
 
     private static OfficeChartCategoryLevels? GetCategoryLevels(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
@@ -73,6 +81,8 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static IReadOnlyList<string> WrapLabel(string text, double width, OfficeChartLayout layout, bool breakWords) {
         if (MeasureAxisLabelWidth(text, layout) <= width) return new[] { text };
+        // A word that is broken may come closer to the borders of its cell.
+        double breakWidth = width + 0.3D * layout.AxisLabelFontSize.ToPoints();
         var lines = new List<string>();
         string line = string.Empty;
         foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
@@ -80,9 +90,9 @@ public static partial class OfficeChartDrawingRenderer {
             if (MeasureAxisLabelWidth(joined, layout) <= width) { line = joined; continue; }
             if (line.Length > 0) lines.Add(line);
             line = word;
-            while (breakWords && line.Length > 1 && lines.Count < 64 && MeasureAxisLabelWidth(line, layout) > width) {
+            while (breakWords && line.Length > 1 && lines.Count < 64 && MeasureAxisLabelWidth(line, layout) > breakWidth) {
                 int length = line.Length - 1;
-                while (length > 1 && MeasureAxisLabelWidth(line.Substring(0, length), layout) > width) length--;
+                while (length > 1 && MeasureAxisLabelWidth(line.Substring(0, length), layout) > breakWidth) length--;
                 lines.Add(line.Substring(0, length));
                 line = line.Substring(length);
             }
@@ -186,7 +196,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         LevelRow CreateRow(IEnumerable<(int Start, int End, string Name)> cells) {
             var wrapped = cells.Select(cell => (cell.Start, cell.End,
-                WrapLabel(cell.Name, Math.Max(1D, slot * (cell.End - cell.Start) - 1D), layout, breakWords))).ToArray();
+                WrapLabel(cell.Name, Math.Max(1D, slot * (cell.End - cell.Start) - LabelGap * layout.AxisLabelFontSize.ToPoints()), layout, breakWords))).ToArray();
             return new LevelRow(wrapped, wrapped.Select(cell => cell.Item3.Count).DefaultIfEmpty(1).Max() * GetLabelLineHeight(layout) + padding);
         }
     }

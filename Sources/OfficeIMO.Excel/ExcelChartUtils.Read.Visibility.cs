@@ -56,6 +56,8 @@ namespace OfficeIMO.Excel {
                 }
                 if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count != series[index].Count) return null;
             }
+            // The groups of nested categories cannot leave out single cells.
+            if (changed && seriesList.Any(HasNestedCategories)) return null;
             static OfficeXmlNode CategorySource(OfficeXmlNode element) => IsXySeries(element)
                 ? element.Child(C, "xVal")
                 : element.Child(C, "cat");

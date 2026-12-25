@@ -731,10 +731,10 @@ public static partial class OfficeChartDrawingRenderer {
 
     // OOXML midCat puts every category, bars included, on a tick mark; between centres them in slots.
     // A single category has no tick-mark span, so it is centred, with its label, either way. Nested categories
-    // are always centred between their separators.
+    // and those of a data table are always centred between their separators.
     private static bool UsesTickMarkCategoryPoints(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
         layout.CategoryPointsOnTickMarks && GetCategorySlotCount(snapshot.Data.Categories.Count, layout) > 1 &&
-        layout.PlotDetails?.CategoryLevels is not { Joined: false };
+        layout.PlotDetails?.CategoryLevels is not { Joined: false } && !ReplacesCategoryLabels(snapshot, layout);
 
     private static ValueRange GetFiniteRange(IReadOnlyList<double> values) {
         bool any = false;

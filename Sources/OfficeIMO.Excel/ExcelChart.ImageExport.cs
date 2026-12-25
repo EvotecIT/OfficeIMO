@@ -697,6 +697,7 @@ namespace OfficeIMO.Excel {
 
         private static OfficeXmlNode ResolveImageExportCategoryAxis(OfficeXmlNode plotArea) {
             OfficeXmlNode axis = ResolveCategoryAxis(plotArea, OfficeChartAxisGroup.Primary);
+            if (axis.IsNone) axis = ResolveDateAxis(plotArea, OfficeChartAxisGroup.Primary);
             return axis.Exists ? axis : ResolveScatterXAxis(plotArea);
         }
 
@@ -1253,7 +1254,7 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
 
-                    if (axis.Child(C, "majorUnit").Exists && !valueAxis) {
+                    if (axis.Child(C, "majorUnit").Exists && !valueAxis && !axis.Is(C, "dateAx")) {
                         return true;
                     }
 
@@ -1269,7 +1270,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     string? crossBetween = axis.Child(C, "crossBetween").Val();
-                    if (crossBetween != null && crossBetween != "between") {
+                    if (crossBetween != null && crossBetween is not ("between" or "midCat")) {
                         return true;
                     }
                 }

@@ -386,7 +386,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxCategoryAxisLabels));
+        int stride = GetCategoryLabelStride(categories.Count, horizontalBars: false, layout);
         double slot = plotWidth / categories.Count;
         if (layout.PreventLabelOverlap) {
             // Thin the labels only when the widest one would not fit its step. Comparing with
@@ -425,11 +425,11 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
+        int stride = GetCategoryLabelStride(categories.Count, horizontalBars: true, layout);
         bool onTickMarks = layout.CategoryPointsOnTickMarks && categories.Count > 1;
         double slot = plotHeight / (onTickMarks ? categories.Count - 1 : categories.Count);
         if (layout.PreventLabelOverlap) {
-            stride = EnsureLabelStride(stride, slot, 10D + 2D);
+            stride = EnsureLabelStride(stride, slot, layout.PlotDetails?.OfficeAxisSteps == true ? LeastLabelDistance * layout.AxisLabelFontSize.ToPoints() : 10D + 2D);
         }
 
         for (int i = 0; i < categories.Count; i += stride) {

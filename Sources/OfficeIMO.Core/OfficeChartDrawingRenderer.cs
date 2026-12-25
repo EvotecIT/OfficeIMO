@@ -61,6 +61,7 @@ public static partial class OfficeChartDrawingRenderer {
         ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
         ArgumentNullException.ThrowIfNull(snapshot);
         HashSet<(int Series, int Point)>? missingAreaPoints = GetMissingAreaPoints(snapshot);
+        OfficeChartData storedData = snapshot.Data;
         snapshot = ApplyBlankDisplay(snapshot);
         _renderPassHiddenLabels = GetLabelsOverMaximum(snapshot);
         if (missingAreaPoints != null) {
@@ -692,7 +693,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (layout.PlotDetails?.DataTable != null && !IsScatterChart(snapshot.ChartType)) {
             double tableHeight = CreateDataTable(snapshot, layout, plotWidth).Height;
-            AddDataTable(drawing, snapshot, plotLeft, plotWidth,
+            AddDataTable(drawing, snapshot, storedData, plotLeft, plotWidth,
                 replacesCategoryLabels ? plotBottomY : plotBottomY + labelBandBelow + PlainLabelBand - tableHeight, style, layout);
         }
 
