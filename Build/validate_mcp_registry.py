@@ -3,7 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-from urllib.request import urlopen
+import subprocess
+import tempfile
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -85,8 +86,11 @@ def main():
     else:
         if server.get("$schema") != SCHEMA_URL:
             raise ValueError("Registry metadata must use the pinned official schema")
-        with urlopen(SCHEMA_URL, timeout=30) as response:
-            schema = json.load(response)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "schema.json"
+            subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT / "Build/Ci/Save-CheckDownload.ps1"),
+                            "-Uri", SCHEMA_URL, "-DestinationPath", str(path)], check=True)
+            schema = json.loads(path.read_text(encoding="utf-8"))
         validate_metadata(server, schema)
         validate_subfolder(server)
         plugin = json.loads((ROOT / ".agents/plugins/officeimo-document-tools/plugin.json").read_text())

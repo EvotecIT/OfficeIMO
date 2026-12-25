@@ -38,19 +38,7 @@ foreach ($name in $Tool) {
         try {
             $archive = Join-Path $staging 'package.zip'
             $uri = "https://cdn.powershellgallery.com/packages/$($name.ToLowerInvariant()).$($pin.version).nupkg"
-            for ($attempt = 1; $attempt -le 3; $attempt++) {
-                try {
-                    Invoke-WebRequest -Uri $uri -OutFile $archive -UseBasicParsing -TimeoutSec 90
-                    break
-                } catch {
-                    if ($attempt -eq 3) { throw }
-                    Write-Warning "Download of $name failed; retrying ($attempt/3)."
-                    Start-Sleep -Seconds 2
-                }
-            }
-            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $pin.sha256) {
-                throw "The $name archive does not match powershell-tools.json."
-            }
+            & (Join-Path $PSScriptRoot 'Save-CheckDownload.ps1') -Uri $uri -DestinationPath $archive -Sha256 $pin.sha256
             $expanded = Join-Path $staging 'module'
             Expand-Archive -LiteralPath $archive -DestinationPath $expanded
             $metadata = Import-PowerShellDataFile -LiteralPath (Join-Path $expanded "$name.psd1")
