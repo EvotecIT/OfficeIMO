@@ -21,7 +21,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
     // Adding the colors of both operands (plus) has no equivalent in a drawing.
     private static bool IsPaintedCompositeMode(int mode) => mode is >= 0 and <= 11 or >= 13 and <= 27;
 
-    /// <summary>Returns the drawing of a paint graph with its box in font units, or null when it paints nothing.</summary>
+    /// <summary>Returns the drawing of a paint graph with its box in font units, or null when it has no extent.</summary>
     internal OfficeBitmapGlyphImage? CreateDrawing(int glyphId, string? palette, OfficeColor foreground, OfficeGlyphOutlineReader readOutline) {
         if (!_graphs.TryGetValue(glyphId, out PaintNode[]? nodes)) return null;
         var outlines = new Dictionary<PaintClip, List<List<OfficePoint>>>();
@@ -60,7 +60,8 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         var painter = new GraphPainter(outlines, _palettes[ResolvePaletteIndex(palette)], foreground, left, bottom, side);
         var drawing = new OfficeDrawing(DrawingSize, DrawingSize);
         painter.Paint(nodes, drawing);
-        return drawing.Elements.Count == 0 ? null : new OfficeBitmapGlyphImage(drawing, left, bottom, side, side);
+        // An empty drawing is still the artwork of the glyph: it paints nothing, not the base outline.
+        return new OfficeBitmapGlyphImage(drawing, left, bottom, side, side);
     }
 
     private bool TryGetClipBox(int glyphId, out double left, out double bottom, out double right, out double top) {

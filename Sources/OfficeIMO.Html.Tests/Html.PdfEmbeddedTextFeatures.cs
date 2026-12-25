@@ -166,6 +166,23 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         Put(component + 12, 20_000);
     }
 
+    [Fact]
+    public void TranslucentTextBesideAColorGlyphKeepsItsOpacity() {
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false };
+        options.Fonts.Add("ColorLigature", ManagedTextShapingTestAssets.CreateColorLigatureFont('f', 'i'));
+        byte[] pdf = HtmlConversionDocument.Parse("<p style='margin:0;font:64px ColorLigature;color:rgba(0,0,0,.4)'>ffi</p>")
+            .ConvertToPdfWithEvidence(options).ToBytes();
+
+        OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfCore.PdfDocument.Load(pdf).Render.Drawing(1), 2D, OfficeColor.White);
+        int gray = 0;
+        for (int y = 0; y < page.Height; y++)
+            for (int x = 0; x < page.Width; x++) {
+                OfficeColor color = page.GetPixel(x, y);
+                if (color.R == color.G && color.G == color.B && color.R is > 150 and < 156) gray++;
+            }
+        Assert.True(gray > 500, "The plain letter is painted at 40% black.");
+    }
+
     private sealed class SwappingProvider(bool oneCluster) : IOfficeTextShapingProvider {
         public OfficeTextShapingResult? ShapeText(OfficeTextShapingRequest request) => request.Text != "AB" ? null
             : new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(3, "B", 1, 600), new OfficeShapedGlyph(2, "A", 0, 600) }, advanceAdjustments: null,

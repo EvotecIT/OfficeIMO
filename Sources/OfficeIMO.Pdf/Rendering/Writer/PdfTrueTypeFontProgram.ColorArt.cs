@@ -13,7 +13,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         new(() => new ColorGlyphSource(data, cmap), LazyThreadSafetyMode.ExecutionAndPublication);
 
     // COLR layers, glyph pictures and unreadable color artwork come from the Core reader of the same font bytes,
-    // or from the font that wrote them without its color tables.
+    // or from the variable font that wrote them, which has the outlines.
     private sealed class ColorGlyphSource {
         private readonly Dictionary<(int Glyph, string? Palette), PdfColorGlyphArt?> _art = new();
 

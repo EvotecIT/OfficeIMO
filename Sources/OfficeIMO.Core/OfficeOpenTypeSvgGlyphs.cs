@@ -13,6 +13,8 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
     private const int MaximumDocumentBytes = 16 * 1024 * 1024;
     private const int MaximumGlyphElements = 10_000;
     private const int MaximumParsedDocuments = 16;
+    // Copying an element recurses into its children.
+    private const int MaximumNestingDepth = 256;
     // The drawing covers this many units around the em square, which keeps artwork that overshoots it.
     private const double Em = 1000D, Margin = 1000D, Extent = Em + 2D * Margin;
     private const double InkProbePixels = 192D;
@@ -24,6 +26,7 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
     // Ordered by first glyph.
     private readonly (int First, int Last, int Offset, int Length)[] _documents;
     private readonly Dictionary<int, GlyphDocument?> _parsed = new();
+    private long _parsedBytes;
 
     private OfficeOpenTypeSvgGlyphs(OfficeOpenTypeReader reader, (int First, int Last, int Offset, int Length)[] documents) {
         _reader = reader;
@@ -117,8 +120,13 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
             } catch (Exception exception) when (exception is XmlException or InvalidDataException or IOException or ArgumentException) {
                 // An unreadable document leaves its glyphs without artwork.
             }
-            if (_parsed.Count >= MaximumParsedDocuments) _parsed.Clear();
+            int size = document?.Size ?? 0;
+            if (_parsed.Count >= MaximumParsedDocuments || _parsedBytes + size > MaximumDocumentBytes) {
+                _parsed.Clear();
+                _parsedBytes = 0;
+            }
             _parsed.Add(offset, document);
+            _parsedBytes += size;
             return document;
         }
     }
@@ -128,11 +136,18 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
         if (length > 2 && _reader.Data[offset] == 0x1F && _reader.Data[offset + 1] == 0x8B) source = Inflate(source);
         using (source) {
             if (source.Length > MaximumDocumentBytes) return null;
-            using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumDocumentBytes
-            });
+            var settings = new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumDocumentBytes, CloseInput = false
+            };
+            using (XmlReader depth = XmlReader.Create(source, settings)) {
+                while (depth.Read())
+                    if (depth.Depth > MaximumNestingDepth) throw new InvalidDataException("An SVG glyph document exceeds the managed nesting limit.");
+            }
+            int size = (int)source.Length;
+            source.Position = 0;
+            using XmlReader reader = XmlReader.Create(source, settings);
             XElement? root = XDocument.Load(reader).Root;
-            return root == null || root.Name.LocalName != "svg" ? null : new GlyphDocument(root);
+            return root == null || root.Name.LocalName != "svg" ? null : new GlyphDocument(root, size);
         }
     }
 
@@ -152,14 +167,18 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
         private readonly XElement _root;
         private readonly Dictionary<string, XElement> _elements = new(StringComparer.Ordinal);
 
-        internal GlyphDocument(XElement root) {
+        internal GlyphDocument(XElement root, int size) {
             _root = root;
+            Size = size;
             foreach (XElement element in root.DescendantsAndSelf()) {
                 if (element.Attribute("id")?.Value is string id && !_elements.ContainsKey(id)) _elements.Add(id, element);
                 foreach (XAttribute attribute in element.Attributes()) UsesForeground |= NamesForeground(attribute.Value);
                 if (element.Name.LocalName == "style") UsesForeground |= NamesForeground(element.Value);
             }
         }
+
+        /// <summary>The bytes of the document's text.</summary>
+        internal int Size { get; }
 
         /// <summary>Whether any part of the document paints with the text color.</summary>
         internal bool UsesForeground { get; }

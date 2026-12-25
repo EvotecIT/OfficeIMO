@@ -167,6 +167,7 @@ public sealed class DrawingColorEmojiGlyphTests {
 
     // COLR v1 compositing: a red box of 600 units over, inside, outside or blended with a blue one of 400 units.
     [Theory]
+    [InlineData(0, "00000000", "00000000")]
     [InlineData(5, "FF0000FF", "00000000")]
     [InlineData(7, "00000000", "FF0000FF")]
     [InlineData(23, "000000FF", "FF0000FF")]

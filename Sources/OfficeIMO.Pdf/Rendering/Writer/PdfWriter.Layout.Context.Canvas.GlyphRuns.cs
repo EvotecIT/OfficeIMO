@@ -28,7 +28,8 @@ internal static partial class PdfWriter {
             double baseline = currentOpts.PageHeight.ToPoints() - item.Baseline;
             var content = new ContentStreamBuilder(sb).SaveState();
             if (opacityState != null) content.GraphicsState(opacityState);
-            content.FillColor(ToPdfColor(color) ?? OfficeColor.Black).BeginText();
+            // The graphics state or the group applies the alpha, so color artwork must not find it in the fill too.
+            content.FillColor(color.A == 0 ? OfficeColor.Black : OfficeColor.FromRgb(color.R, color.G, color.B)).BeginText();
             bool scaled = Math.Abs(item.HorizontalScale - 1D) > 0.00001D;
             if (scaled) content.HorizontalTextScaling(item.HorizontalScale * 100D);
             // Color artwork replaces the alpha of the graphics state, so it needs the product.
