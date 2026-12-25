@@ -678,10 +678,18 @@ foreach (EmailDocument item in imported.Value)
   `EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK` says when the clocks change during an occurrence. `DURATION:P1D` is a calendar
   day in both.
 - An Outlook item has one reminder. It is taken from the first alarm that shows or plays something, and the others are
-  reported.
+  reported. Outlook counts it in minutes: when the clocks change between a `TRIGGER:-P1D` and an occurrence of a series,
+  `EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE` says that this reminder is an hour off.
+- A recurring task keeps its times in UTC. One with times in a time zone blocks the conversion under the default policy,
+  because Outlook repeats a task by date and has no zone for it.
 - An Outlook item has one subject and one text. Without a `SUMMARY` or `DESCRIPTION`, a calendar made from the item takes
-  those of the message, and `EMAIL_CALENDAR_TEXT_FROM_MESSAGE` says so.
-- `EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE` names the properties an Outlook item can't hold.
+  those of the message, and `EMAIL_CALENDAR_TEXT_FROM_MESSAGE` says so. An HTML description, `X-ALT-DESC`, becomes the
+  HTML body of an imported item.
+- What an Outlook item can't hold is found by writing the calendar again from the item and comparing both: the
+  occurrences, people, reminder, status and text. `EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE` names every difference and
+  blocks the conversion under the default policy. An endless series is compared by its occurrences for more than two years
+  after its last listed date, and then by its rule. Bookkeeping such as `CREATED`, and what Google, Exchange, Teams or
+  Apple calendars repeat in properties of their own, is left out without a report.
 
 ### Calendar occurrences
 
