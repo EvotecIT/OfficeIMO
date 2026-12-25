@@ -12,10 +12,11 @@ internal sealed class ProfileState {
 
     /// <param name="describe">Describes the profile's files or bookmarks, now and again for every comparison.</param>
     /// <param name="cancellationToken">Cancels reading them.</param>
-    internal ProfileState(Func<CancellationToken, string> describe, CancellationToken cancellationToken) {
-        _describe = describe;
-        _planned = describe(cancellationToken);
-    }
+    internal ProfileState(Func<CancellationToken, string> describe, CancellationToken cancellationToken) : this(describe, describe(cancellationToken)) { }
+
+    /// <param name="describe">Describes the profile's bookmarks for every comparison.</param>
+    /// <param name="planned">The same description of the bookmarks the plan was made from.</param>
+    internal ProfileState(Func<CancellationToken, string> describe, string planned) => (_describe, _planned) = (describe, planned);
 
     internal void ThrowIfChanged(CancellationToken cancellationToken) {
         if (_describe(cancellationToken) != _planned) throw Changed();

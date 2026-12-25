@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 namespace OfficeIMO.Browser;
 
 /// <summary>History in a browser's SQLite database. Only the tables named in the subclasses are read.</summary>
@@ -16,7 +18,7 @@ internal abstract class DatabaseHistory : HistorySource {
         try {
             HistorySource source = profile.Browser switch {
                 BrowserKind.Firefox => new FirefoxHistory(database),
-                BrowserKind.Safari => new SafariHistory(database, profile.FileIn(SafariHistory.DownloadsFile), options.MaxInputBytes),
+                BrowserKind.Safari => new SafariHistory(database, profile.FileIn(SafariHistory.DownloadsFile), options.MaxInputBytes, cancellationToken),
                 _ => new ChromiumHistory(database)
             };
             return source;
@@ -210,6 +212,7 @@ internal sealed class FirefoxHistory : DatabaseHistory {
                 visited[place] = Math.Max(last, row.Integer("visit_date") ?? 0);
         }
         foreach (var (place, address, added) in found) {
+            cancellationToken.ThrowIfCancellationRequested();
             DateTimeOffset? started = BookmarkText.FromUnixMicroseconds(visited[place] > 0 ? visited[place] : added);
             string url = Place(place)?.Url ?? string.Empty;
             if (!filter.Includes(started) || !filter.IncludesAddress(url)) continue;
@@ -258,10 +261,21 @@ internal sealed class SafariHistory : DatabaseHistory {
     internal const string DownloadsFile = "Downloads.plist";
     private static readonly DateTimeOffset AppleEpoch = new(2001, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private readonly string _downloads;
-    private readonly long _maximumBytes;
+    // Read when the history is opened, like the database, so that later changes don't show.
+    private readonly byte[]? _downloads;
+    private readonly ExceptionDispatchInfo? _problem;
 
-    internal SafariHistory(SqliteDatabase database, string downloads, long maximumBytes) : base(database) => (_downloads, _maximumBytes) = (downloads, maximumBytes);
+    internal SafariHistory(SqliteDatabase database, string downloads, long maximumBytes, CancellationToken cancellationToken) : base(database) {
+        try {
+            using var stream = new FileStream(downloads, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            _downloads = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, maximumBytes);
+        } catch (FileNotFoundException) {
+            // Safari makes the file with the first download.
+        } catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException) {
+            // The visits can still be read. Asking for the downloads tells the problem.
+            _problem = ExceptionDispatchInfo.Capture(exception);
+        }
+    }
 
     internal override IEnumerable<BrowserVisit> Visits(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
         SqliteTable items = Table("history_items");
@@ -287,16 +301,12 @@ internal sealed class SafariHistory : DatabaseHistory {
     }
 
     internal override IEnumerable<BrowserDownload> Downloads(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
-        byte[] bytes;
-        try {
-            using var stream = new FileStream(_downloads, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, _maximumBytes);
-        } catch (FileNotFoundException) {
-            yield break;
-        }
-        object? list = new PropertyListReader("DownloadEntryBookmarkBlob", 5_000_000, 16, cancellationToken).Read(bytes);
+        _problem?.Throw();
+        if (_downloads == null) yield break;
+        object? list = new PropertyListReader("DownloadEntryBookmarkBlob", 5_000_000, 16, cancellationToken).Read(_downloads);
         if (list is not Dictionary<string, object?> top || !top.TryGetValue("DownloadHistory", out object? history) || history is not List<object?> entries) yield break;
         foreach (Dictionary<string, object?> entry in entries.OfType<Dictionary<string, object?>>()) {
+            cancellationToken.ThrowIfCancellationRequested();
             var started = entry.TryGetValue("DownloadEntryDateAddedKey", out object? added) ? added as DateTimeOffset? : null;
             var ended = entry.TryGetValue("DownloadEntryDateFinishedKey", out object? finished) ? finished as DateTimeOffset? : null;
             string url = entry.TryGetValue("DownloadEntryURL", out object? address) && address is string text ? text : string.Empty;

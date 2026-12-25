@@ -51,7 +51,17 @@ internal abstract class BookmarkStore {
     /// The profile's current bookmarks for a plan that only makes an import file, or null when they can't be read. The plan then
     /// lists everything as new and says why.
     /// </summary>
-    private protected StoredBookmarks? Current(List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
+    /// <param name="diagnostics">Receives what the plan has to say about them.</param>
+    /// <param name="state">What the plan depends on: exactly the bookmarks returned here.</param>
+    /// <param name="cancellationToken">Cancels reading them.</param>
+    private protected virtual StoredBookmarks? Current(List<OfficeDiagnostic> diagnostics, out ProfileState state, CancellationToken cancellationToken) {
+        state = new ProfileState(DescribeState, cancellationToken);
+        StoredBookmarks? current = TryRead(diagnostics, cancellationToken);
+        state.ThrowIfChanged(cancellationToken);
+        return current;
+    }
+
+    private protected StoredBookmarks? TryRead(List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
         try {
             StoredBookmarks current = Read(new BrowserBookmarksLoadOptions().Snapshot(), cancellationToken);
             diagnostics.AddRange(current.Bookmarks.LoadDiagnostics.Where(static diagnostic => diagnostic.LossKind == OfficeConversionLossKind.None));
@@ -67,9 +77,12 @@ internal abstract class BookmarkStore {
     /// be read are the current ones, they may still hold what the user deleted since. The file then has everything, and the plan
     /// says what can end up twice.
     /// </summary>
-    private protected BrowserRestorePlan PlanHtmlImport(ProfileState state, BrowserBookmarks source, BrowserRestoreOptions options,
+    private protected BrowserRestorePlan PlanHtmlImport(BrowserBookmarks source, BrowserRestoreOptions options,
         List<OfficeDiagnostic> diagnostics, string nextStep, CancellationToken cancellationToken) {
-        StoredBookmarks? known = options.Mode == BrowserRestoreMode.Merge ? Current(diagnostics, cancellationToken) : null;
+        StoredBookmarks? known = null;
+        ProfileState state;
+        if (options.Mode == BrowserRestoreMode.Merge) known = Current(diagnostics, out state, cancellationToken);
+        else state = new ProfileState(DescribeState, cancellationToken);
         BrowserBookmarks additions = BrowserBookmarks.Create();
         additions.Chromium = source.Chromium;
         BrowserBookmarkChanges changes = known is { IsCurrent: true } ? additions.Merge(source, known.Bookmarks.GetBookmarks()) : additions.ReplaceWith(source);
@@ -121,6 +134,10 @@ internal abstract class BookmarkStore {
             return new BrowserRestoreReport(BrowserRestoreMethod.ImportFile, path, items, diagnostics, Array.Empty<string>(), nextStep);
         });
     }
+
+    /// <summary>A replacement with nothing is allowed, but it must not look like any other.</summary>
+    private protected static void AddEmptyNotice(List<OfficeDiagnostic> diagnostics, string message) =>
+        diagnostics.Add(BookmarkFindings.Diagnostic("There are no bookmarks to restore. " + message, OfficeConversionLossKind.None));
 
     private protected static string NothingToDo(BrowserBookmarkChanges changes) =>
         changes.AlreadyPresent.Count > 0 ? "The browser already has these bookmarks." : "There are no bookmarks to restore.";

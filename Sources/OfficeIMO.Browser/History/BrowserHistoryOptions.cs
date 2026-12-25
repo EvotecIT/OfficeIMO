@@ -24,11 +24,19 @@ public sealed class BrowserHistoryLoadOptions {
     /// <summary>Maximum size of the browser's database, together with its log. Defaults to 1 GiB.</summary>
     public long MaxInputBytes { get; set; } = 1024L * 1024L * 1024L;
 
-    internal BrowserHistoryLoadOptions Snapshot() {
+    /// <summary>An independent copy the caller can go on changing.</summary>
+    internal BrowserHistoryLoadOptions Copy() {
         var copy = (BrowserHistoryLoadOptions)MemberwiseClone();
+        copy.Hosts = new List<string>(Hosts);
+        return copy;
+    }
+
+    /// <summary>A checked copy for one run.</summary>
+    internal BrowserHistoryLoadOptions Snapshot() {
+        BrowserHistoryLoadOptions copy = Copy();
         ArgumentOutOfRangeException.ThrowIfLessThan(copy.MaxInputBytes, 1);
         if (copy.From >= copy.Until) throw new ArgumentException("From must be before Until.", nameof(Until));
-        copy.Hosts = Hosts.Select(HistoryAddress.FilterHost).ToArray();
+        copy.Hosts = copy.Hosts.Select(HistoryAddress.FilterHost).ToArray();
         return copy;
     }
 }

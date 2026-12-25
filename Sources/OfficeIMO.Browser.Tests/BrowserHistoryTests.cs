@@ -48,6 +48,28 @@ public sealed class BrowserHistoryTests {
     }
 
     [Fact]
+    public void SafarisDownloadsAreThoseOfTheMomentItWasOpened() {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Safari);
+        string path = folder.Write("Safari/Downloads.plist", HistoryFiles.SafariDownloads);
+        using var cancellation = new CancellationTokenSource();
+        using (BrowserHistory history = profile.LoadHistory()) {
+            File.WriteAllText(path, "changed");
+            Assert.Equal(2, history.GetDownloads().Count());
+            File.Delete(path);
+            using IEnumerator<BrowserDownload> downloads = history.GetDownloads(cancellation.Token).GetEnumerator();
+            Assert.True(downloads.MoveNext());
+            cancellation.Cancel();
+            Assert.ThrowsAny<OperationCanceledException>(() => downloads.MoveNext());
+        }
+        // A list that can't be read doesn't take the visits away.
+        folder.Write("Safari/Downloads.plist", new byte[200_000]);
+        using BrowserHistory limited = profile.LoadHistory(new BrowserHistoryLoadOptions { MaxInputBytes = 150_000 });
+        Assert.Equal(3, limited.GetVisits().Count());
+        Assert.ThrowsAny<IOException>(() => limited.GetDownloads().ToArray());
+    }
+
+    [Fact]
     public void FiltersKeepAPeriodAndSites() {
         using var folder = new TemporaryFolder();
         BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Chromium);
@@ -134,6 +156,21 @@ public sealed class BrowserHistoryTests {
         Assert.Throws<ObjectDisposedException>(() => history.GetVisits());
     }
 
+    [Fact]
+    public void HtmlSaysWhichTextItCannotHold() {
+        using var folder = new TemporaryFolder();
+        using BrowserHistory history = HistoryFiles.Profile(folder, BrowserKind.Chromium, engine => engine.Run("DELETE FROM visits WHERE id>1").Run("UPDATE urls SET title=$1 WHERE id=1", "a\u0001b\u0002")
+            .Run("UPDATE downloads SET target_path=$1 WHERE id=1", "/home/me/\u0001.pdf")).LoadHistory();
+        var strict = new BrowserHistorySaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        foreach (OfficeConversionReport report in new[] { history.SaveVisits(folder.At("a.html")), history.SaveDownloads(folder.At("b.html")) }) {
+            OfficeDiagnostic lost = Assert.Single(report.Diagnostics);
+            Assert.Equal((OfficeConversionLossKind.Omission, true), (lost.LossKind, lost.Message.Contains("Control characters are removed (1 item)")));
+        }
+        Assert.Throws<OfficeConversionException>(() => history.SaveVisits(folder.At("c.html"), strict));
+        Assert.Throws<OfficeConversionException>(() => history.SaveDownloads(folder.At("c.html"), strict));
+        history.SaveVisits(folder.At("c.json"), strict);
+    }
+
     [Theory]
     [InlineData(BrowserHistoryFormat.Csv, "Started,Ended,FileName,Path,Url,State,ReceivedBytes,TotalBytes")]
     [InlineData(BrowserHistoryFormat.Json, "{\"browser\":\"Safari\",\"downloads\":[]}")]
@@ -170,7 +207,8 @@ public sealed class BrowserHistoryTests {
     [Fact]
     public void ABackupHoldsHistoryOnlyWhenAsked() {
         using var folder = new TemporaryFolder();
-        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Chromium);
+        // The longest visit is one of 60 years.
+        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Chromium, engine => engine.Run("UPDATE visits SET visit_duration=1900000000123456 WHERE id=1"));
         folder.Write("Chromium/Default/Bookmarks", File.ReadAllBytes(BrowserTestFiles.Fixture("chrome-159.json")));
         BrowserBackupProfile without = Assert.Single(BrowserBackup.Create(new[] { profile }, folder.At("plain.zip")).Profiles);
         Assert.False(without.HasHistory);
@@ -188,6 +226,7 @@ public sealed class BrowserHistoryTests {
         Assert.Contains(backup.Diagnostics, diagnostic => diagnostic.Message.Contains("no longer knows"));
         using BrowserHistory saved = Assert.Single(backup.Profiles).LoadHistory(), live = profile.LoadHistory(new BrowserHistoryLoadOptions { RemoveQueryStrings = true });
         Assert.Equal(live.GetVisits().Select(Show), saved.GetVisits().Select(Show));
+        Assert.Equal(TimeSpan.FromTicks(19000000001234560), saved.GetVisits().First().Duration);
         Assert.Equal(live.GetDownloads().Select(Show), saved.GetDownloads().Select(Show));
         Assert.Equal(4, backup.Profiles[0].LoadBookmarks().GetBookmarks().Count);
     }
@@ -209,10 +248,45 @@ public sealed class BrowserHistoryTests {
         Assert.Contains("\"postData\":\"q=%s\"", BrowserTestFiles.Text(bookmarks, BrowserBookmarkFormat.FirefoxJson).Replace(" ", ""));
 
         // A database that can't be read leaves the older backup, which says how old it is.
-        File.WriteAllText(folder.At("Firefox/places.sqlite"), new string('x', 5000));
-        BrowserBookmarks older = profile.LoadBookmarks();
-        Assert.Contains(older.GetBookmarks(), bookmark => bookmark.Title == "Tagged");
-        Assert.Contains(older.LoadDiagnostics, diagnostic => diagnostic.Message.Contains("backup from 2026-03-01") && diagnostic.Message.Contains("isn't an SQLite database"));
+        string path = folder.At("Firefox/places.sqlite");
+        byte[] newer = File.ReadAllBytes(path);
+        newer[19] = 3;
+        using (var engine = new SqliteEngine(path)) engine.Run("PRAGMA writable_schema=ON").Run("UPDATE sqlite_master SET sql='CREATE TABLE moz_bookmarks(a GENERATED AS)' WHERE name='moz_bookmarks'");
+        AssertOlder("defined in a way this library can't read");
+        File.WriteAllBytes(path, newer);
+        AssertOlder("newer SQLite version");
+        File.WriteAllText(path, new string('x', 5000));
+        AssertOlder("isn't an SQLite database");
+
+        void AssertOlder(string reason) {
+            BrowserBookmarks older = profile.LoadBookmarks();
+            Assert.Contains(older.GetBookmarks(), bookmark => bookmark.Title == "Tagged");
+            Assert.Contains(older.LoadDiagnostics, diagnostic => diagnostic.Message.Contains("backup from 2026-03-01") && diagnostic.Message.Contains(reason));
+        }
+    }
+
+    [Fact]
+    public void AnImportIsPlannedWithTheBookmarksItsStateDescribes() {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Firefox);
+        BrowserBookmarks source = BrowserBookmarks.Create();
+        source.Toolbar.AddBookmark("Has it", "https://example.com/a");
+        using var engine = new SqliteEngine(folder.At("Firefox/places.sqlite"));
+        int copies = 0;
+        // Firefox takes the bookmark out after the first reading and puts it back after planning.
+        SqliteSnapshot.StepForTests.Value = step => {
+            if (step == SqliteSnapshot.Step.Copied) copies++;
+            else if (step == SqliteSnapshot.Step.Copying && copies == 1) engine.Run("UPDATE moz_bookmarks SET fk=2 WHERE id=7");
+        };
+        BrowserRestorePlan plan;
+        try {
+            plan = profile.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("import.html") });
+        } finally {
+            SqliteSnapshot.StepForTests.Value = null;
+        }
+        engine.Run("UPDATE moz_bookmarks SET fk=1 WHERE id=7");
+        Assert.Empty(plan.Changes.Added);
+        Assert.Null(plan.Apply().OutputPath);
     }
 
     [Fact]

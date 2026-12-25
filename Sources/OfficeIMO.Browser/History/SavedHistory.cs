@@ -2,6 +2,7 @@ namespace OfficeIMO.Browser;
 
 /// <summary>History in a backup: one JSON object per line, with the fields of the JSON export.</summary>
 internal sealed class SavedHistory : HistorySource {
+    private const decimal LongestSeconds = (decimal)long.MaxValue / TimeSpan.TicksPerSecond;
     private readonly byte[] _visits, _downloads;
 
     internal SavedHistory(byte[] visits, byte[] downloads) => (_visits, _downloads) = (visits, downloads);
@@ -28,7 +29,7 @@ internal sealed class SavedHistory : HistorySource {
                 Time = time,
                 Type = Enum.TryParse(line.Text("type"), out BrowserVisitType type) && OfficeRuntimeCompatibility.IsDefined(type) ? type : BrowserVisitType.Unknown,
                 VisitCount = line.Whole("visitCount") ?? 0,
-                Duration = line.TryGetProperty("durationSeconds", out JsonData duration) && duration.Kind == JsonDataKind.Number && duration.TryGetDecimal(out decimal seconds) && seconds is >= 0 and < 1_000_000_000
+                Duration = line.TryGetProperty("durationSeconds", out JsonData duration) && duration.Kind == JsonDataKind.Number && duration.TryGetDecimal(out decimal seconds) && seconds is >= 0 and <= LongestSeconds
                     ? TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond)) : null,
                 IsSynced = Flag(line, "isSynced"),
                 IsHidden = Flag(line, "isHidden") == true

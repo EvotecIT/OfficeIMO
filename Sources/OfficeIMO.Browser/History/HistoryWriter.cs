@@ -65,7 +65,7 @@ internal static class HistoryWriter {
         return format switch {
             BrowserHistoryFormat.Csv => Csv(table, items, text, findings),
             BrowserHistoryFormat.Json => Json(table, items, text, browser),
-            _ => Html(table, items, text, browser, summary)
+            _ => Html(table, items, text, browser, summary, findings)
         };
     }
 
@@ -73,6 +73,18 @@ internal static class HistoryWriter {
         string?[] row = values.Select(Text).ToArray();
         // A spreadsheet would run a title or address that looks like a formula.
         if (row.Any(BookmarkWriter.IsFormula)) findings.LikeFormula++;
+        return row;
+    }
+
+    /// <summary>The values as text that is safe in HTML, which has no place for control characters.</summary>
+    internal static string[] HtmlRow(object?[] values, HistoryFindings findings) {
+        bool isShorter = false;
+        string[] row = values.Select(value => {
+            string text = Text(value) ?? string.Empty, printable = BookmarkText.Printable(text);
+            isShorter |= printable.Length != text.Length;
+            return printable.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
+        }).ToArray();
+        if (isShorter) findings.WithControls++;
         return row;
     }
 
@@ -100,7 +112,7 @@ internal static class HistoryWriter {
         return count;
     }
 
-    private static long Html<T>(HistoryTable<T> table, IEnumerable<T> items, TextWriter text, BrowserKind browser, HistorySummary? summary) {
+    private static long Html<T>(HistoryTable<T> table, IEnumerable<T> items, TextWriter text, BrowserKind browser, HistorySummary? summary, HistoryFindings findings) {
         string title = browser + (table.Name == "visits" ? " history" : " downloads");
         text.Write("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">\n<meta name=\"referrer\" content=\"no-referrer\">\n"
@@ -108,24 +120,27 @@ internal static class HistoryWriter {
             + "<style>body{font:14px system-ui,sans-serif;margin:2em}table{border-collapse:collapse;margin-bottom:2em}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f3f3f3}</style>\n"
             + "</head>\n<body>\n<h1>" + title + "</h1>\n");
         if (summary != null) {
+            // What is missing here is counted with the visits below.
+            var counted = new HistoryFindings();
             text.Write("<h2>Most visited sites</h2>\n");
-            HtmlTable(text, new[] { "Site", "Visits", "First visit", "Last visit" }, summary.TopSites(20).Select(static site => new object?[] { site.Host, site.VisitCount, site.FirstVisit, site.LastVisit }));
+            HtmlTable(text, new[] { "Site", "Visits", "First visit", "Last visit" }, summary.TopSites(20).Select(static site => new object?[] { site.Host, site.VisitCount, site.FirstVisit, site.LastVisit }), counted);
             text.Write("<h2>Visits per day</h2>\n");
-            HtmlTable(text, new[] { "Day", "Visits", "Sites" }, summary.Days().Select(static day => new object?[] { day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), day.VisitCount, day.SiteCount }));
+            HtmlTable(text, new[] { "Day", "Visits", "Sites" }, summary.Days().Select(static day => new object?[] { day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), day.VisitCount, day.SiteCount }), counted);
             text.Write("<h2>All visits</h2>\n");
         }
-        long count = HtmlTable(text, table.Columns, items.Select(table.Values));
+        long count = HtmlTable(text, table.Columns, items.Select(table.Values), findings);
         text.Write("</body>\n</html>\n");
         return count;
     }
 
-    private static long HtmlTable(TextWriter text, string[] columns, IEnumerable<object?[]> rows) {
+    private static long HtmlTable(TextWriter text, string[] columns, IEnumerable<object?[]> rows, HistoryFindings findings) {
         text.Write("<table>\n<tr>" + string.Concat(columns.Select(static column => "<th>" + column + "</th>")) + "</tr>\n");
         long count = 0;
         foreach (object?[] row in rows) {
+            string[] cells = HtmlRow(row, findings);
             text.Write("<tr>");
             for (int index = 0; index < row.Length; index++) {
-                string value = Escape(Text(row[index]) ?? string.Empty);
+                string value = cells[index];
                 text.Write("<td>");
                 if (columns[index] == "Url" && BookmarkText.Scheme((string)row[index]!) is "http" or "https") text.Write("<a href=\"" + value + "\">" + value + "</a>");
                 else text.Write(value);
@@ -137,6 +152,4 @@ internal static class HistoryWriter {
         text.Write("</table>\n");
         return count;
     }
-
-    private static string Escape(string text) => BookmarkText.Printable(text).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 }

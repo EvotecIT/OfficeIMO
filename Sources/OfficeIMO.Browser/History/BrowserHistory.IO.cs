@@ -72,8 +72,10 @@ public sealed partial class BrowserHistory {
         OfficeSaveReport saved, CancellationToken cancellationToken) {
         if (settings.LossPolicy != OfficeLossPolicy.Fail) return;
         var findings = new HistoryFindings();
-        foreach (T item in read(findings, cancellationToken))
+        foreach (T item in read(findings, cancellationToken)) {
             if (settings.Format == BrowserHistoryFormat.Csv) HistoryWriter.CsvRow(table.Values(item), findings);
+            else if (settings.Format == BrowserHistoryFormat.Html) HistoryWriter.HtmlRow(table.Values(item), findings);
+        }
         var checkedSave = new OfficeSaveReport(HistoryFindings.Format);
         checkedSave.Add(findings.Diagnostics);
         checkedSave.ThrowIfRefused(settings.LossPolicy, "The history holds entries that can't be exported complete.");

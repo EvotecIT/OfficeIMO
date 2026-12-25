@@ -88,9 +88,12 @@ internal sealed class HistoryFindings {
 
     internal int LikeFormula { get; set; }
 
+    internal int WithControls { get; set; }
+
     internal IEnumerable<OfficeDiagnostic> Diagnostics {
         get {
             if (WithoutPage > 0) yield return Diagnostic("Visits whose page the browser no longer knows are left out", WithoutPage, OfficeConversionLossKind.Omission);
+            if (WithControls > 0) yield return Diagnostic("Control characters are removed", WithControls, OfficeConversionLossKind.Omission);
             if (LikeFormula > 0) yield return Diagnostic("Text that starts like a formula gets a leading apostrophe", LikeFormula, OfficeConversionLossKind.Approximation);
         }
     }

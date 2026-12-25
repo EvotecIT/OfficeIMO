@@ -82,7 +82,7 @@ internal sealed class ChromiumStore : BookmarkStore {
         if (Has(EncryptedBookmarks) && (!Has(Bookmarks) || IsOutdated(Bookmarks, EncryptedBookmarks))) {
             diagnostics.Add(BookmarkFindings.Diagnostic("The browser keeps this profile's newest bookmarks encrypted, so the restore goes through its own import.", OfficeConversionLossKind.None));
             AddSyncNotice(diagnostics, syncs);
-            return PlanHtmlImport(state, source, options, diagnostics, ImportStep, cancellationToken);
+            return PlanHtmlImport(source, options, diagnostics, ImportStep, cancellationToken);
         }
 
         BrowserBookmarksLoadOptions loading = new BrowserBookmarksLoadOptions { Format = BrowserBookmarkFormat.ChromiumJson }.Snapshot();
@@ -101,12 +101,16 @@ internal sealed class ChromiumStore : BookmarkStore {
             if (options.Mode == BrowserRestoreMode.Replace)
                 diagnostics.Add(BookmarkFindings.Diagnostic("Bookmarks the browser keeps for the signed-in account stay as they are.", OfficeConversionLossKind.None));
         }
+        // What was read above must be what the state describes.
+        state.ThrowIfChanged(cancellationToken);
 
         var findings = new BookmarkFindings();
         BookmarkWriter.AddExtraRootLoss(source, findings);
         FormatLosses.ReportKeptRoots(source, target, new[] { source.Menu, source.ReadingList }.Where(static root => root.Children.Count > 0).ToArray(), findings);
         BrowserBookmarks adapted = ChromiumBookmarkWriter.Adapt(source, findings);
         BrowserBookmarkChanges changes = options.Mode == BrowserRestoreMode.Merge ? target.Merge(adapted, account) : target.ReplaceWith(adapted);
+        if (changes.Removed.Count > 0 && !target.Nodes().Any())
+            AddEmptyNotice(diagnostics, $"The restore removes everything the profile has: {changes.Removed.Count.ToString(CultureInfo.InvariantCulture)} bookmarks, folders and separators.");
         byte[] bytes = ChromiumBookmarkWriter.Write(target, findings, cancellationToken);
         FormatLosses.Chromium.AddItems(source.Nodes().Where(static node => node is BrowserBookmarkSeparator).Concat(target.Nodes()), findings);
         diagnostics.AddRange(findings.Diagnostics);

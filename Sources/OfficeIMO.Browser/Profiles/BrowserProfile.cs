@@ -77,6 +77,7 @@ public sealed class BrowserProfile {
     /// <param name="bookmarks">Bookmarks from any browser, file or <see cref="BrowserBackup"/>.</param>
     /// <param name="options">Merge or replace, and where an import file goes, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the planning.</param>
+    /// <exception cref="InvalidOperationException">The browser changed its bookmarks while they were read for the plan.</exception>
     public BrowserRestorePlan PlanRestore(BrowserBookmarks bookmarks, BrowserRestoreOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bookmarks);
         return BookmarkStore.For(this).PlanRestore(bookmarks, BrowserRestoreOptions.Snapshot(options), cancellationToken);
