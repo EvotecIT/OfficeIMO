@@ -115,8 +115,7 @@ internal sealed class HtmlRenderFontFaceLoader {
             if (!hasRule && string.Equals(existing.FamilyName, face.FamilyName, StringComparison.OrdinalIgnoreCase)) beforeCaller = false;
             if (hasRule && beforeCaller && existingOrder <= order) position = index + 1;
         }
-        _fonts.InsertFace(position, face, replace);
-        _usage!.RegisterAvailable(_fonts, face.FamilyName, face.Descriptor, face.UnicodeRanges, order, Array.Empty<int>());
+        _usage!.SetDefinitionOrder(_fonts.InsertFace(position, face, replace), order);
     }
 
     private OfficeFontFaceCollection CreateCollection() => new() {
@@ -342,7 +341,7 @@ internal sealed class HtmlRenderFontFaceLoader {
                         out acceptedDecodedBytes, out fontError);
                 if (added) {
                     resources.AcceptDecodedFontBytes(acceptedDecodedBytes);
-                    usage.RegisterAvailable(fonts, definition.FamilyName, descriptor, ranges, definitionOrder, definitionDiagnostics);
+                    usage.DiscountRejectedSources(definitionDiagnostics);
                     descriptors.Remove(descriptor);
                     continue;
                 }

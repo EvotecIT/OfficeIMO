@@ -22,17 +22,13 @@ internal sealed class HtmlRenderFontFaceUsage {
         _diagnostics = diagnostics;
     }
 
-    internal void RegisterAvailable(OfficeFontFaceCollection fonts, string family, OfficeFontFaceDescriptor descriptor, OfficeFontUnicodeRangeSet ranges, int order,
-        IEnumerable<int> diagnosticIndices) {
-        // Earlier rejected candidates do not degrade a face that subsequently loaded successfully.
+    /// <summary>Records the position of the CSS rule that supplied one registered face.</summary>
+    internal void SetDefinitionOrder(OfficeFontFace face, int order) => _definitionOrder[face] = order;
+
+    /// <summary>Earlier rejected candidates do not degrade a face that subsequently loaded successfully.</summary>
+    internal void DiscountRejectedSources(IEnumerable<int> diagnosticIndices) {
         foreach (int index in diagnosticIndices) {
             if (CanAttribute(_diagnostics[index])) _diagnostics.Replace(index, WithImpact(_diagnostics[index], used: false));
-        }
-        foreach (OfficeFontFace face in fonts.Faces) {
-            if (face.Descriptor == descriptor && ReferenceEquals(face.UnicodeRanges, ranges)
-                && string.Equals(face.FamilyName, family, StringComparison.OrdinalIgnoreCase)) {
-                _definitionOrder[face] = order;
-            }
         }
     }
 

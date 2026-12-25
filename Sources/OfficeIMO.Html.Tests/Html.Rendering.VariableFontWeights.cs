@@ -85,6 +85,7 @@ public sealed class HtmlVariableFontWeightTests {
     [InlineData("<textarea placeholder='Hint'></textarea>")]
     [InlineData("<input type='file'>")]
     [InlineData("<p style='opacity:0'>Transparent</p>")]
+    [InlineData("<p style='width:10ch'></p>")]
     public void TextWithoutPaintedTextNodesPreparesItsWeight(string body) {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 1000",
             "<style>select,textarea,input,p{font-family:Variable;font-weight:850}</style>" + body));
@@ -179,6 +180,18 @@ public sealed class HtmlVariableFontWeightTests {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-stretch:75% 125%",
             "<p>A<span style='font-stretch:75%;" + css + "'> </span>B</p>"));
         Assert.Contains(rendered.Fonts.Faces, face => face.Descriptor.StretchPercent == 75D);
+    }
+
+    [Fact]
+    public void CallerBoldFontWinsOverWeightsFromTwoRules() {
+        var options = new HtmlRenderOptions();
+        options.Fonts.Add("Variable", ReadFont("SourceSansPro-Regular.otf"), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument(
+            new[] { "font-weight:100 900", "font-weight:100 900;unicode-range:U+0041" },
+            "<style>.row{display:flex}.box{flex:0 0 200px;container-type:inline-size}"
+            + "@container (max-width:250px){p{font-weight:700}}</style><div class='row'><div class='box'><p>A</p></div></div>"), options);
+        Assert.True(rendered.Fonts.TryResolveFaceForText("A", "Variable", out OfficeFontFace? face, new OfficeFontFaceDescriptor(700)));
+        Assert.Equal(ReadFont("SourceSansPro-Regular.otf"), face!.Bytes);
     }
 
     [Fact]

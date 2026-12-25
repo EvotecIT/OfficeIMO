@@ -49,6 +49,8 @@ internal static partial class HtmlRenderSystemFontLoader {
                 || (IsInline(element, computed) || computed.GetValue("white-space").Trim().StartsWith("pre", StringComparison.OrdinalIgnoreCase))
                     && element.ChildNodes.OfType<IText>().Any(text => text.Data.Length > 0)) {
                 RequestText(font, computed, opened.BlockText);
+            } else if (HtmlRenderStyleResolver.UsesCharacterUnit(computed)) {
+                Request(font.Families, font.Descriptor);
             }
             foreach (HtmlPseudoElementKind kind in Pseudos) {
                 if (kind is HtmlPseudoElementKind.FirstLetter or HtmlPseudoElementKind.FirstLine) continue;
