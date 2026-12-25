@@ -15,11 +15,17 @@ internal static class MboxSelectedMessageReader {
         long length = buffered.Length - start;
         if (length > options.MessageOptions.MaxInputBytes)
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), length, options.MessageOptions.MaxInputBytes);
-        MboxVariant variant = options.Variant == MboxVariant.Auto ? DetectVariant(buffered, cancellationToken) : options.Variant;
+        long bodyEnd = MboxFraming.UsesLength(options.Variant)
+            ? FindBodyEnd(buffered, options.MessageOptions.MaxHeaderBytes, cancellationToken) : -1;
+        // Indexing already reported an unusable Content-Length for this entry.
+        long end = bodyEnd >= 0 ? bodyEnd : buffered.Length;
+        buffered.Position = start;
+        MboxVariant variant = options.Variant == MboxVariant.Auto
+            ? DetectVariant(buffered, end - start, framed: bodyEnd >= 0, cancellationToken) : options.Variant;
         buffered.Position = start;
         using FileStream spool = OfficeTemporaryFile.Create("OfficeIMO.Email.Mbox.", ".eml", FileOptions.SequentialScan, out _);
         using (var output = new BufferedStream(spool, 64 * 1024)) {
-            Unescape(buffered, output, variant, cancellationToken);
+            Unescape(buffered, end - start, output, variant, cancellationToken);
             output.Flush();
             output.Position = 0;
             EmailReadResult result = EmailMailboxReader.ReadEntryMessage(new EmailDocumentReader(options.MessageOptions),
@@ -53,35 +59,75 @@ internal static class MboxSelectedMessageReader {
         return raw;
     }
 
-    private static MboxVariant DetectVariant(Stream input, CancellationToken cancellationToken) {
+    // Mirrors the length check made while indexing: the entry must end at most two line endings after the declared body.
+    private static long FindBodyEnd(Stream input, int maximumHeaderBytes, CancellationToken cancellationToken) {
+        using var headers = new MemoryStream();
+        bool lineStart = true;
+        int value;
+        while ((value = input.ReadByte()) >= 0) {
+            if ((headers.Length & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+            if (value == '\r' || value == '\n') {
+                if (value == '\r') {
+                    int next = input.ReadByte();
+                    if (next >= 0 && next != '\n') input.Position--;
+                }
+                if (lineStart) {
+                    long length = MboxFraming.ReadLength(headers.GetBuffer(), 0, (int)headers.Length);
+                    long bodyStart = input.Position;
+                    if (length < 0 || length > input.Length - bodyStart) return -1;
+                    input.Position = bodyStart + length;
+                    var tail = new byte[MboxFraming.TailLength];
+                    int count = 0;
+                    while (count < tail.Length && (value = input.ReadByte()) >= 0) tail[count++] = (byte)value;
+                    return MboxFraming.EndsMessage(tail, 0, count, precededByLineEnding: false) ? bodyStart + length : -1;
+                }
+                headers.WriteByte((byte)'\n');
+                lineStart = true;
+            } else {
+                if (headers.Length >= maximumHeaderBytes) return -1;
+                headers.WriteByte((byte)value);
+                lineStart = false;
+            }
+        }
+        return -1;
+    }
+
+    private static MboxVariant DetectVariant(Stream input, long length, bool framed, CancellationToken cancellationToken) {
         long visited = 0;
         long angles = 0;
         int matched = 0;
         bool prefix = true;
+        bool rd = false;
         int value;
-        while ((value = input.ReadByte()) >= 0) {
+        while (length-- > 0 && (value = input.ReadByte()) >= 0) {
             if ((visited++ & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (value == '\r' || value == '\n') { angles = 0; matched = 0; prefix = true; }
             else if (prefix && matched == 0 && value == '>') angles++;
-            else if (prefix && angles > 1 && value == "From "[matched]) {
-                if (++matched == 5) return MboxVariant.Mboxrd;
+            else if (prefix && angles != 1 && value == "From "[matched]) {
+                if (++matched < 5) continue;
+                prefix = false;
+                if (angles > 1) rd = true;
+                // An unescaped line inside a declared body means that nothing in it was escaped.
+                else if (framed) return MboxVariant.Mboxcl2;
+                if (rd && !framed) return MboxVariant.Mboxrd;
             } else prefix = false;
         }
-        return MboxVariant.Mboxo;
+        return rd ? MboxVariant.Mboxrd : MboxVariant.Mboxo;
     }
 
-    private static void Unescape(Stream input, Stream output, MboxVariant variant, CancellationToken cancellationToken) {
+    private static void Unescape(Stream input, long length, Stream output, MboxVariant variant, CancellationToken cancellationToken) {
+        int Next() => length-- > 0 ? input.ReadByte() : -1;
         bool lineStart = true;
         long visited = 0;
         byte[] prefix = new byte[5];
         byte[] anglesBuffer = new byte[4096];
         for (int index = 0; index < anglesBuffer.Length; index++) anglesBuffer[index] = (byte)'>';
         int value;
-        while ((value = input.ReadByte()) >= 0) {
+        while ((value = Next()) >= 0) {
             if ((visited++ & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (lineStart && value == '>') {
+            if (lineStart && value == '>' && variant != MboxVariant.Mboxcl2) {
                 long angles = 1;
-                while ((value = input.ReadByte()) == '>') {
+                while ((value = Next()) == '>') {
                     if ((visited++ & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
                     angles++;
                 }
@@ -89,7 +135,7 @@ internal static class MboxSelectedMessageReader {
                 while (value >= 0 && captured < prefix.Length) {
                     prefix[captured++] = (byte)value;
                     if (value == '\r' || value == '\n' || captured == prefix.Length) break;
-                    value = input.ReadByte();
+                    value = Next();
                 }
                 bool from = captured == 5;
                 for (int index = 0; from && index < 5; index++) from = prefix[index] == "From "[index];

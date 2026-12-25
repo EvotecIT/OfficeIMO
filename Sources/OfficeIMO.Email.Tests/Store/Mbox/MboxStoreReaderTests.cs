@@ -39,6 +39,24 @@ public sealed class MboxStoreReaderTests {
         Assert.Equal(2, session.EnumerateItems().Count());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StatedMboxcl2KeepsSeparatorLinesInsideMessages(bool streamAttachments) {
+        const string body = "quoted\n\nFrom x@example.com Fri Jul 10 12:00:00 2026\nSubject: Quoted\n\nend\n";
+        byte[] bytes = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\nContent-Length: " + body.Length +
+            "\n\n" + body + "\nFrom b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\nContent-Length: 5\n\nlast\n");
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), "archive.mbox",
+            new EmailStoreReaderOptions { MboxVariant = MboxVariant.Mboxcl2 });
+
+        EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference,
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = streamAttachments })).ToArray();
+
+        Assert.Equal(new[] { "First", "Second" }, items.Select(item => item.Document.Subject));
+        Assert.Contains("Subject: Quoted", items[0].Document.Body.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information);
+    }
+
     [Fact]
     public void PerMessageLimitReportsTheStoreMaxMessageBytesOption() {
         using var stream = new MemoryStream(CreateMailboxBytes());
