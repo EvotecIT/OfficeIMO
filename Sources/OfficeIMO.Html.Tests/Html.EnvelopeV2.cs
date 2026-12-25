@@ -96,7 +96,7 @@ public partial class Html {
     public void ImageLargerThanWordStoresKeepsItsProportions() {
         const string pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=";
         using WordDocument word = HtmlConversionDocument.Parse(
-            "<img width='300000' height='150000' style='max-width:400px' src='data:image/png;base64," + pixel + "'>").ToWordDocument();
+            "<img width='300000' height='150000' style='max-width:400px' src='data:image/png;base64," + pixel + "'>").ToWord();
         WordImage image = Assert.Single(word.Images);
         Assert.Equal(400D, image.Width!.Value.ToPixels(), 1);
         Assert.Equal(200D, image.Height!.Value.ToPixels(), 1);
