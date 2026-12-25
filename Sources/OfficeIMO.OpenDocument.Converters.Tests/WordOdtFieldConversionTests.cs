@@ -526,7 +526,7 @@ public sealed class WordOdtFieldConversionTests {
     }
 
     [Fact]
-    public void HandledHyperlinkFieldDoesNotHideInspectedDrawingField() {
+    public void LinkedAndPageAnchoredFieldsKeepTheirText() {
         OdtDocument source = OdtDocument.Create();
         source.AddParagraph();
         XNamespace text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
@@ -551,8 +551,7 @@ public sealed class WordOdtFieldConversionTests {
         Assert.Equal("Linked date", string.Concat(linkedField.Descendants<Text>().Select(text => text.Text)));
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "source-text-fields" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        Assert.Contains(target.Paragraphs, paragraph => paragraph.Text == "Drawing date");
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
             new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }

@@ -80,6 +80,53 @@ internal static class PdfByteSearch {
         return -1;
     }
 
+    /// <summary>
+    /// Returns every position <see cref="IndexOfUpperCaseName"/> would find, one after the other. Dictionaries hold
+    /// several names in one block, so the block is searched once for all of them.
+    /// </summary>
+    internal ref struct UpperCaseNames {
+        private readonly ReadOnlySpan<byte> _bytes;
+        private int _next;
+#if NET8_0_OR_GREATER
+        private int _block;
+        private ulong _found;
+#endif
+
+        internal UpperCaseNames(ReadOnlySpan<byte> bytes) {
+            this = default;
+            _bytes = bytes;
+        }
+
+        /// <summary>Returns the next position before <paramref name="end"/>, or -1. The end never moves back.</summary>
+        internal int Next(int end) {
+#if NET8_0_OR_GREATER
+            if (_found == 0 && Vector128.IsHardwareAccelerated) {
+                ref byte first = ref MemoryMarshal.GetReference(_bytes);
+                int last = Math.Min(end, _bytes.Length - 1) - 64;
+                while (_found == 0 && _next <= last) {
+                    Vector128<byte> one = NameStarts(ref first, _next), two = NameStarts(ref first, _next + 16);
+                    Vector128<byte> three = NameStarts(ref first, _next + 32), four = NameStarts(ref first, _next + 48);
+                    if ((one | two | three | four) != Vector128<byte>.Zero) {
+                        _block = _next;
+                        _found = one.ExtractMostSignificantBits() | (ulong)two.ExtractMostSignificantBits() << 16 |
+                            (ulong)three.ExtractMostSignificantBits() << 32 | (ulong)four.ExtractMostSignificantBits() << 48;
+                    }
+                    _next += 64;
+                }
+            }
+            if (_found != 0) {
+                int position = _block + System.Numerics.BitOperations.TrailingZeroCount(_found);
+                _found &= _found - 1;
+                return position;
+            }
+#endif
+            if (_next >= end) return -1;
+            int rest = IndexOfUpperCaseName(_bytes, _next, end - _next);
+            _next = rest < 0 ? end : rest + 1;
+            return rest;
+        }
+    }
+
 #if NET8_0_OR_GREATER
     private static Vector128<byte> NameStarts(ref byte first, int index) {
         var slashes = Vector128.Equals(

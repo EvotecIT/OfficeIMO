@@ -98,15 +98,19 @@ public static partial class PdfLogicalMarkdownExtensions {
     /// </summary>
     public static string ExtractMarkdown(this PdfDocumentReadResult document, PdfLogicalMarkdownOptions? options = null) {
         Guard.NotNull(document, nameof(document));
+        return RenderPages(document.Pages, options);
+    }
+
+    internal static string RenderPages(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions? options) {
         options ??= new PdfLogicalMarkdownOptions();
 
         var builder = new StringBuilder();
-        for (int i = 0; i < document.Pages.Count; i++) {
+        for (int i = 0; i < pages.Count; i++) {
             if (i > 0 && options.IncludePageSeparators) {
                 AppendBlock(builder, options.PageSeparator);
             }
 
-            AppendPage(builder, document.Pages[i], options);
+            AppendPage(builder, pages[i], options);
         }
 
         return builder.ToString().TrimEnd();

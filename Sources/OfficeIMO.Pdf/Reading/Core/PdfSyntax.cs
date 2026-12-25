@@ -61,6 +61,9 @@ internal static partial class PdfSyntax {
             retainOwnedStreamSlices: true,
             cancellationToken);
 
+    // Most of the few objects in a small file are read anyway, so checking them first would only read them twice.
+    private const int MaximumEagerObjects = 32;
+
     internal static (Dictionary<int, PdfIndirectObject> Map, string TrailerRaw) ParseObjectsCore(
         PdfByteContentText text,
         PdfLoadOptions? options,
@@ -112,7 +115,7 @@ internal static partial class PdfSyntax {
 
         // Plain dictionaries of an owned input are validated here and built on first use, like the
         // objects of object streams. Borrowed input could change after loading, so it is parsed eagerly.
-        PdfDeferredObjectSource? classicDeferredSource = retainOwnedStreamSlices && !text.IsSeekable
+        PdfDeferredObjectSource? classicDeferredSource = retainOwnedStreamSlices && !text.IsSeekable && matches.Length > MaximumEagerObjects
             ? PdfDeferredObjectSource.ForClassicDictionaries(text, limits)
             : null;
         DeferredObjectScan? classicDeferredScan = classicDeferredSource is null ? null : new DeferredObjectScan();

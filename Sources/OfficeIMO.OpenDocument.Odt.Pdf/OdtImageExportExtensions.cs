@@ -13,7 +13,7 @@ public static partial class OdtImageExportExtensions {
     private static OfficeImageExportResult Export(OdtDocument source, OfficeImageExportFormat format, WordImageExportOptions effective,
         OdtWordExportOptions? conversionOptions, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(conversionOptions);
+        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(conversionOptions, forRendering: true);
         using (conversion.Value) {
             OfficeImageExportResult image = WordPageImageExport.Render(conversion.Value, format, effective, cancellationToken);
             return effective.EnsureAccepted(OdfImageExportDiagnostics.Attach(image, conversion.Report));
@@ -23,7 +23,7 @@ public static partial class OdtImageExportExtensions {
     private static void ExportEach(OdtDocument source, OfficeImageExportFormat format, WordImageExportOptions effective,
         OdtWordExportOptions? conversionOptions, OfficeImageExportConsumer consumer, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(conversionOptions);
+        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(conversionOptions, forRendering: true);
         using (conversion.Value) {
             WordPageImageExport.RenderPages(conversion.Value, format, effective,
                 result => consumer(effective.EnsureAccepted(OdfImageExportDiagnostics.Attach(result, conversion.Report))),
