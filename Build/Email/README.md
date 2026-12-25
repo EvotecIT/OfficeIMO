@@ -32,6 +32,7 @@ when Windows and Linux validate the same mounted source checkout.
 | ScanPst | Six scan-only PSTs covering a basic store, OLE, row indexes, a full final row block, FMap and a 60,000-row folder | Microsoft Inbox Repair Tool (SCANPST.EXE) on Windows |
 | ScanPstLarge | Scan-only multi-gigabyte PST, resumed from a checkpoint, with an FPMap trailer check and attachment reopen | SCANPST.EXE on Windows and at least 5 GB of scratch space for the generated PST and scan copy |
 | NativeOutlookMailbox | Interrupted and resumed migration from a synthetic classic Outlook PST, with independent MIME and attachment readback of its Thunderbird mailbox tree | `OFFICEIMO_EMAIL_NATIVE_OUTLOOK_MAILBOX_CORPUS` pointing to the fixture directory produced below |
+| Zimbra | Four pinned exports written by Zimbra servers between 2011 and 2016, read against independently listed contents and converted to a new archive | `OFFICEIMO_EMAIL_ZIMBRA_CORPUS` containing the four files described below |
 | Smime | Caller-provided real Outlook signed/encrypted artifacts | `OFFICEIMO_EMAIL_SMIME_CORPUS`; follow the existing corpus test's certificate/expected-result contract |
 | PrivateStores | Bounded read of caller-owned PST/OST stores | `OFFICEIMO_EMAIL_STORE_CORPUS` |
 | PrivateStoreConversion | Bounded conversion, strict semantic verification and source preservation | The store corpus plus `OFFICEIMO_EMAIL_STORE_CORPUS_CONVERT=1` |
@@ -65,6 +66,13 @@ files from `test/__testdata/input` into the same relative paths under the corpus
 This qualifies that storage example; the fixture does not identify its Apple Mail
 version and does not qualify current native Mail import/export. No downloaded fixture
 is required by the runtime package or ordinary tests.
+
+The `Zimbra` files are test data in Zimbra's public `zm-selenium` and `zm-soap-harness`
+repositories, at the revisions and hashes in the producer catalog. Copy the four files
+into one directory. The repositories state no licence for them, so they are not
+redistributed here. `5-0-18.tgz` fails its own gzip checksum, so it also shows that a damaged export stays
+readable. The lane shows that these exports are read; it does not import a
+written archive into a server.
 
 Each requested lane must produce a TRX result with at least one test, no skips or
 failures, and every named test executed. A missing prerequisite, zero-test selection,
