@@ -207,6 +207,8 @@ internal static partial class PdfWriter {
                     flowYBeforeTable = y;
                     pageBeforeTable = currentPage;
                     tableFrameHasBodyContent = false;
+                    // Margins and alignment can change sides between odd and even pages.
+                    xOrigin = PositionTableX(verticalPosition, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
                 }
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.

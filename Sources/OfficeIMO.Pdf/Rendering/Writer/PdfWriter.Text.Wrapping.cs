@@ -1394,13 +1394,13 @@ internal static partial class PdfWriter {
                         PdfTextLineBreakRules rules = currentRunBreakRules ?? GetDefaultLineBreakRules(options);
                         int end = start + length;
                         if (end == token.Length) {
-                            if (continuation.Parts == null || rules.BreaksBetween(token[end - 1], continuation.Parts[0].Text[0])) return 0;
+                            if (continuation.Parts == null || rules.BreaksBetween(token[end - 1], continuation.Parts[0].Text, 0)) return 0;
                             double room = CurrentMaxWidth() + RichTextWidthTolerance - lineWidth - chunkWidthOf(start, length);
                             if (FindDashBreakAcrossRuns(string.Empty, 0D, continuation.Parts, room, string.Empty, _ => 0D, options, null, cancellationToken).Consumed > 0 ||
                                 continuation.Width <= room) return 0;
                         }
                         for (int index = Math.Min(end, token.Length - 1); index > start; index--)
-                            if (rules.BreaksBetween(token[index - 1], token[index])) return index - start;
+                            if (rules.BreaksBetween(token[index - 1], token, index)) return index - start;
                         return 0;
                     }
 

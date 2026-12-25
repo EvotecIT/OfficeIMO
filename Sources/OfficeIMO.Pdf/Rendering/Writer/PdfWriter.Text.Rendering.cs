@@ -521,6 +521,8 @@ internal static partial class PdfWriter {
                         syntheticBold, runFontSize, textRise, color ?? global::OfficeIMO.OfficeColor.Black, isLinkLeadingWhitespace: false);
                 }
                 if (s.InlineElement != null) {
+                    // The rise is graphics state, which outlasts the text object.
+                    if (Math.Abs(currentTextRise) > 0.0001) content.TextRise(0D);
                     content.EndText();
                     if (textMarkedContentOpen) {
                         AppendMarkedContentEnd(sb, markedContentId);

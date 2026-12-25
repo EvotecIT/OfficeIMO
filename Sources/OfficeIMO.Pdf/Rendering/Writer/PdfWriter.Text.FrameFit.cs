@@ -17,6 +17,7 @@ internal static partial class PdfWriter {
                     GetInlineFormWidgetLineMetrics(widget, baseFont, fontSize, options, spacing,
                         out _, out double runDescent);
                     descent = Math.Max(descent, runDescent);
+                    raised.Add(0D, runDescent, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                     hasDescent = true;
                 }
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {

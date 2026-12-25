@@ -38,6 +38,19 @@ public partial class Word {
         Assert.InRange(FitColumn(pdf, "i", "j") - word - (FitTextWidth - 2D * word) * left / (left + right), -.2D, .2D);
     }
 
+    // The caller's own table style bounds the columns that their content would make narrower or wider.
+    [Theory]
+    [InlineData(100D, null, 0, 100D)]
+    [InlineData(null, 60D, 8000, 60D)]
+    [InlineData(100D, 120D, 8000, 120D)]
+    [InlineData(null, null, 8000, 200D)]
+    public void SaveAsPdf_AutomaticColumnsKeepTheBoundsOfTheCallersTableStyle(double? smallest, double? largest, int tableWidth, double expected) {
+        static List<OfficeLength?>? Bound(double? points) => points.HasValue ? new List<OfficeLength?> { OfficeLength.Points(points.Value) } : null;
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(tableWidth, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnMinWidths = Bound(smallest), ColumnMaxWidths = Bound(largest) });
+        Assert.Equal(expected, FitColumn(pdf, "i", "j"), 0.5D);
+    }
+
     // Neither word fits on the page, the second being about twice as long. The words shrink alike; the cell margins stay.
     [Fact]
     public void SaveAsPdf_AutomaticColumnsThatCannotHoldTheirWordsShrinkWithoutTheirMargins() {

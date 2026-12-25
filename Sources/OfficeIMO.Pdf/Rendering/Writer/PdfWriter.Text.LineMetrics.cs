@@ -121,6 +121,7 @@ internal static partial class PdfWriter {
                 GetInlineFormWidgetLineMetrics(widget, baseFont, fontSize, options, spacing,
                     out double runAscent, out double runDescent);
                 ascent = Math.Max(ascent, runAscent);
+                raised.Add(runAscent, segment.ContributesLineBoxDescent ? runDescent : 0D, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                 if (segment.ContributesLineBoxDescent) {
                     bodyAscent = Math.Max(bodyAscent, runAscent);
                     descent = Math.Max(descent, runDescent);

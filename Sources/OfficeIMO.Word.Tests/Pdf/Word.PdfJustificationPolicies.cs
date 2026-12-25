@@ -225,14 +225,30 @@ public sealed class WordPdfJustificationPolicyTests {
         Assert.Equal(natural.Space * spaceShare, natural.Space - squeezed.Space - (natural.Letter - squeezed.Letter), 1);
     }
 
+    // The text after a tab starts at its tab stop, 36 points in, and only that text is squeezed.
+    [Fact]
+    public void SaveAsPdf_WordPerfectJustificationKeepsTheTextBeforeATab() {
+        using var pdf = RenderWordPerfectJustification(true, "Courier", "xxx\taaaaaaaa aaaaaaaa aaaaaaa bbbb cccc dddd", "0");
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var before = Assert.Single(words, word => word.Text == "xxx");
+        var field = words.First(word => word.Text == "aaaaaaaa");
+        Assert.Equal(before.Letters[0].StartBaseLine.Y, Assert.Single(words, word => word.Text == "bbbb").Letters[0].StartBaseLine.Y, 3);
+        Assert.Equal(14.4D, before.Letters[2].StartBaseLine.X - before.Letters[0].StartBaseLine.X, 2);
+        Assert.Equal(36D, field.Letters[0].StartBaseLine.X - before.Letters[0].StartBaseLine.X, 2);
+        Assert.InRange(field.Letters[7].StartBaseLine.X - field.Letters[0].StartBaseLine.X, 45D, 50D);
+    }
+
     private static PdfPigDocument RenderWordPerfectJustification(bool wordPerfect, string font, string text, string rightIndent) {
         using WordDocument document = WordDocument.Create();
         if (wordPerfect)
             WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
+        var run = new W.Run(new W.RunProperties(new W.RunFonts { Ascii = font, HighAnsi = font }, new W.FontSize { Val = "24" }));
+        foreach (string part in text.Split('\t')) {
+            if (run.Elements<W.Text>().Any()) run.Append(new W.TabChar());
+            run.Append(new W.Text(part));
+        }
         var paragraph = new W.Paragraph(
-            new W.ParagraphProperties(new W.Indentation { Right = rightIndent }, new W.Justification { Val = W.JustificationValues.Both }),
-            new W.Run(new W.RunProperties(new W.RunFonts { Ascii = font, HighAnsi = font }, new W.FontSize { Val = "24" }),
-                new W.Text(text)));
+            new W.ParagraphProperties(new W.Indentation { Right = rightIndent }, new W.Justification { Val = W.JustificationValues.Both }), run);
         document.AddParagraph();
         WordPartXml.EditBody(document, body => {
             W.Paragraph target = body.Elements<W.Paragraph>().Last();

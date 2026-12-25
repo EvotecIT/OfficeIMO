@@ -11,7 +11,7 @@ public static partial class WordPdfConverterExtensions {
         double LeftInset, double TopInset, double RightInset, double BottomInset,
         bool ParagraphRelative, double? MarginOrigin, bool BehindDocument, long ZOrder,
         PdfCore.PdfImageTextExclusion? Exclusion, double CornerRadius = 0D, double InlineHeight = 0D, double Rotation = 0D,
-        bool FirstLineRelative = false);
+        bool FirstLineRelative = false, string? VerticalAlignment = null);
 
     /// <summary>
     /// Lays out anchored header, footer and body text boxes as Word does: each box keeps its own position,
@@ -234,10 +234,8 @@ public static partial class WordPdfConverterExtensions {
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
-            // A body box that resizes to fit its text grows downward from its top with its fill and outline, so
-            // text past the stored height stays inside the box. Header and footer boxes keep their stored frame.
-            bool growsWithText = defaults.RunningContentContext == null &&
-                GrowsNativeTextBoxWithText(box);
+            // A box that resizes to fit its text keeps the side its position aligns, or its top, and takes its fill and outline along.
+            bool growsWithText = GrowsNativeTextBoxWithText(box);
             // A stored height no taller than the insets still grows to its text.
             if (growsWithText) contentHeight = Math.Max(contentHeight, 1D);
             IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
@@ -252,14 +250,14 @@ public static partial class WordPdfConverterExtensions {
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
                     0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
-                    unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box), growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height);
+                    unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box), growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height,
+                    heightAnchor: frame.VerticalAlignment switch { "center" => .5D, "bottom" => 1D, _ => 0D });
             } else {
                 if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                        0D, 0D, frame.Width, frame.Height, contentAlignment: GetNativeTextBoxContentAlignment(box),
-                        unwrappedAnchor: decoration == null ? GetNativeUnwrappedTextBoxAnchor(box) : null);
+                        0D, 0D, frame.Width, frame.Height, contentAlignment: GetNativeTextBoxContentAlignment(box));
             }
             IReadOnlyList<PdfCore.PdfCanvasItem> items = content.Items;
             if (frame.Rotation != 0D && items.Count > 0) {
@@ -279,8 +277,7 @@ public static partial class WordPdfConverterExtensions {
                     new PdfCore.PdfCanvasBlock(items), frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
                         frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion) {
-                        FittedContent = GrowsNativeTextBoxWithText(box) && frame.Rotation == 0D ? content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault() : null,
-                        FittedContentBottomInset = frame.BottomInset + outline
+                        FittedContent = growsWithText && frame.Rotation == 0D ? content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault() : null
                     } });
                 continue;
             }
@@ -568,7 +565,8 @@ public static partial class WordPdfConverterExtensions {
             ParagraphRelative: verticalReference == "paragraph",
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
             BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion, CornerRadius: corner,
-            InlineHeight: inlineHeight, Rotation: rotation, FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line");
+            InlineHeight: inlineHeight, Rotation: rotation, FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line",
+            VerticalAlignment: inline.Exists ? null : layout.VerticalAlignment);
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(box, width - left - right - 2D * outline)) return false;
