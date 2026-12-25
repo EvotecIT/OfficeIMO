@@ -1,0 +1,47 @@
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    // The note's only line is 750 points tall and the page holds 698. Word starts a new page for its reference, goes on
+    // with the text there and gives the note the page after it, which used to stop the conversion.
+    [Theory]
+    [InlineData("<w:spacing w:line=\"15000\" w:lineRule=\"exact\"/>", "TALL")]
+    [InlineData("<w:keepLines/>", "LONG")]
+    public void SaveAsPdf_FootnoteTallerThanAPageGoesOnThePageAfterItsReference(string properties, string name) {
+        string text = name == "TALL" ? name : name + string.Concat(Enumerable.Repeat(" words", 900));
+        string Line(string word, string more = "") => $"<w:p><w:r><w:t>{word}</w:t></w:r>{more}</w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(Line("BEFORE") + Line("REFERENCE", "<w:r><w:footnoteReference w:id=\"1\"/></w:r>") + Line("AFTER"),
+            string.Format(TextFlowDefaults, string.Empty),
+            footnotes: $"<w:footnote w:id=\"1\"><w:p><w:pPr>{properties}</w:pPr><w:r><w:t>{text}</w:t></w:r></w:p></w:footnote>");
+
+        int Page(string word) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(item => item.Text.StartsWith(word, StringComparison.Ordinal))).Number;
+        Assert.Equal(new[] { 1, 2, 2, 3 }, new[] { Page("BEFORE"), Page("REFERENCE"), Page("AFTER"), Page(name) });
+    }
+
+    // The page holds a note and has room for one more line, but not for that line's note. Up to Word 2010 the line stays,
+    // ends the page and its note opens the next one, unless the paragraph can break before it. Word 2013 always moves the
+    // line along with its note.
+    [Theory]
+    [InlineData(14, false, 1)]
+    [InlineData(14, true, 2)]
+    [InlineData(15, false, 2)]
+    public void SaveAsPdf_LineWhoseNoteHasNoRoomEndsThePageInOlderLayouts(int mode, bool insideParagraph, int expected) {
+        string opening = insideParagraph ? string.Concat(Enumerable.Repeat("OPENING</w:t><w:br/><w:t>", 5)) : string.Empty;
+        string rest = insideParagraph ? "<w:r><w:br/><w:t>REST</w:t><w:br/><w:t>REST</w:t></w:r>" : string.Empty;
+        string Line(string word, int height, string more = "") =>
+            $"<w:p><w:pPr><w:spacing w:line=\"{height}\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>{word}</w:t></w:r>{more}</w:p>";
+        string Reference(int id) => $"<w:r><w:footnoteReference w:id=\"{id}\"/></w:r>";
+        using PdfPigDocument pdf = RenderTextFlow(Line("START", 400, Reference(1)) + string.Concat(Enumerable.Repeat(Line("FILL", 400), insideParagraph ? 29 : 32)) +
+            Line(opening + "NOTED", 240, Reference(2) + rest) + Line("AFTER", 20), string.Format(TextFlowDefaults, string.Empty), compatibilityMode: mode,
+            footnotes: string.Concat(Enumerable.Range(1, 2).Select(id => $"<w:footnote w:id=\"{id}\"><w:p><w:r><w:t>NOTE{id}</w:t></w:r></w:p></w:footnote>")));
+
+        int Page(string word) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(item => item.Text.StartsWith(word, StringComparison.Ordinal))).Number;
+        Assert.Equal(new[] { 1, expected, 2, 2 }, new[] { Page("NOTE1"), Page("NOTED"), Page("AFTER"), Page("NOTE2") });
+    }
+
+}

@@ -48,7 +48,9 @@ internal static partial class PdfWriter {
                 double advance = 0D;
                 for (int line = start; line < mandatoryEnd; line++) advance += heights[line];
                 double bottom = y - before - advance - (mandatoryEnd == lines.Count ? closingPadding : 0D);
-                if (!TryReserveFootnotes(lines, start, mandatoryEnd - start, bottom, commit: false)) {
+                // A line moves along with its note where the paragraph may break before it.
+                bool breaksBefore = index - start >= Math.Max(1, minimumLines) && lines.Count - index >= minimumTailLines;
+                if (!TryReserveFootnotes(lines, start, mandatoryEnd - start, bottom, commit: false, mayLeaveNotes: !breaksBefore)) {
                     // Paint only body preceding the reference. The reference and its first legal
                     // note fragment move together; previews have not consumed either identity.
                     take = minimumLines >= lines.Count - start ? 0 : index - start;

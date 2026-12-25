@@ -281,7 +281,8 @@ internal static partial class PdfWriter {
                 TryReserveFootnotes(tableHasFootnotes ? GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
-                    y - height - extraBottom, commit);
+                    y - height - extraBottom, commit,
+                    mayLeaveNotes: count <= GetRequiredSegmentLineCount(row, start, !GetTableRowAllowBreakAcrossPages(style!, row)));
             bool TryReserveTableGroup(int firstRow, int count, double groupTop, double bodyBottom, bool commit) =>
                 !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableGroupFootnoteSegments(tb, style, preparedRows, cols,

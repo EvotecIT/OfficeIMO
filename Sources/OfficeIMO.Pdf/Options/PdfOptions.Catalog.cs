@@ -105,6 +105,10 @@ public sealed partial class PdfCreateOptions {
     internal bool LineSpaceMayRunIntoFootnotes { get; set; }
     /// <summary>Imported Word 2010 and earlier layout: a header or footer runs under or over its own wrapped pictures, which only the body keeps clear of, and a wrapped body picture can reach down to the page edge.</summary>
     internal bool UsesWord2010PictureLayout { get; set; }
+    /// <summary>Imported document policy: a footnote whose first lines or row fit on no page starts on the page after its reference, and runs past the top of the page if it has to.</summary>
+    internal bool DefersOversizedFootnotes { get; set; }
+    /// <summary>A line stays on a page that already holds notes when its own note has no room there. The page ends with it and the note opens the next one.</summary>
+    internal bool KeepsLinesOfDeferredFootnotes { get; set; }
     /// <summary>
     /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
     /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.

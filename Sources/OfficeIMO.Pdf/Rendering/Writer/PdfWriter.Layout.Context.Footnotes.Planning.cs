@@ -53,9 +53,45 @@ internal static partial class PdfWriter {
             return fragments;
         }
 
+        /// <summary>
+        /// A reference that already starts a page leaves notes that do not fit below it to the next page, where they
+        /// have all the room there is. The body text goes on in the meantime, as in Word.
+        /// </summary>
+        private bool TryDeferFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, bool mayLeaveNotes, ref double reservedHeight) {
+            if (currentOpts.KeepsLinesOfDeferredFootnotes && HasPageFootnotes) {
+                if (!mayLeaveNotes) return false;
+                // The notes that do fit stay with the line; the first that does not takes the rest along.
+                if (notes.Count > 1) TryReservePreparedFootnotes(notes.Take(notes.Count - 1).ToList(), bodyBottom, commit, out reservedHeight);
+                if (commit) {
+                    DeferFootnotes(notes.Skip(notes.Count - 1));
+                    deferredFootnoteBodyBottom = bodyBottom;
+                }
+                return true;
+            }
+            if (!currentOpts.DefersOversizedFootnotes || HasCurrentPageBodyContent() || CanLayPageOverPictures) return false;
+            if (commit) DeferFootnotes(notes);
+            return true;
+        }
+
+        private void DeferFootnotes(IEnumerable<PreparedFootnote> notes) {
+            foreach (PreparedFootnote note in notes) {
+                scheduledFootnotes.Add(note.Definition);
+                continuedFootnotes.Add(new FootnoteCursor(note, 0));
+            }
+        }
+
+        /// <summary>
+        /// The part of a note for a page that is all its own: a paragraph kept together splits after all, and a line
+        /// or row that is taller than the page takes the page by itself.
+        /// </summary>
+        private FootnoteFragment? FitOversizedFootnoteUnits(FootnoteCursor cursor, double available) =>
+            FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, available, clipTrailingSpacing: true, relaxOversizedParagraphKeeps: true) ??
+            FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, double.PositiveInfinity, clipTrailingSpacing: true,
+                minimumOnly: true, relaxOversizedParagraphKeeps: true);
+
         private FootnoteFragment? FitFootnoteUnits(PreparedFootnote note, int start, TableFlowCursor? tableCursor,
-            double available, bool clipTrailingSpacing, bool minimumOnly = false) {
-            NoteFlowFragment? flow = FitNoteFlowUnits(note.Units, start, tableCursor, available, clipTrailingSpacing, minimumOnly);
+            double available, bool clipTrailingSpacing, bool minimumOnly = false, bool relaxOversizedParagraphKeeps = false) {
+            NoteFlowFragment? flow = FitNoteFlowUnits(note.Units, start, tableCursor, available, clipTrailingSpacing, minimumOnly, relaxOversizedParagraphKeeps);
             return flow == null ? null : new FootnoteFragment(note, flow);
         }
 

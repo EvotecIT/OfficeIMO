@@ -18,6 +18,8 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
             pdfOptions.UsesWord2010PictureLayout = !UsesModernNativeWordLayout(document);
+            pdfOptions.DefersOversizedFootnotes = true;
+            pdfOptions.KeepsLinesOfDeferredFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
             pdfOptions.CompressLastJustifiedLine = CompressesNativeUnjustifiedSpaces(document);
