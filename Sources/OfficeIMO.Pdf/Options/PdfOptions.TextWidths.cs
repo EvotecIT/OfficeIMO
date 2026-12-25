@@ -13,7 +13,7 @@ public sealed partial class PdfCreateOptions {
     /// </remarks>
     internal bool IsVerifiedGlyphRun(PdfGlyphRun run, PdfStandardFont font) {
         VerifiedGlyphRunMemo? memo = _verifiedGlyphRuns;
-        return memo != null && ReferenceEquals(memo.Owner, this) && memo.Runs.Contains(new VerifiedGlyphRun(run, font));
+        return memo != null && ReferenceEquals(memo.Owner, this) && memo.Runs.ContainsKey(new VerifiedGlyphRun(run, font));
     }
 
     internal void RememberVerifiedGlyphRun(PdfGlyphRun run, PdfStandardFont font) {
@@ -22,53 +22,23 @@ public sealed partial class PdfCreateOptions {
             memo = new VerifiedGlyphRunMemo(this);
             _verifiedGlyphRuns = memo;
         }
-        memo.Runs.Add(new VerifiedGlyphRun(run, font));
+        var key = new VerifiedGlyphRun(run, font);
+        if (!memo.Runs.ContainsKey(key)) memo.Runs.Add(key, null);
     }
 
-    private SpaceShowCommandMemo? _spaceShowCommands;
-
-    /// <summary>Returns the space command this document already built for a verified run in <paramref name="font"/>.</summary>
+    /// <summary>Returns the command this document already built for a verified run in <paramref name="font"/>.</summary>
     /// <remarks>Nothing changes a command after it is built; adjustments copy it. A copy of the options keeps its own memo.</remarks>
-    internal bool TryGetSpaceShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, out PdfTextShowCommand? command) {
-        SpaceShowCommandMemo? memo = _spaceShowCommands;
-        if (memo != null && ReferenceEquals(memo.Owner, this)) {
-            for (int index = 0; index < memo.Count; index++) {
-                SpaceShowCommand entry = memo.Entries[index];
-                if (ReferenceEquals(entry.Run, run) && entry.Font == font && entry.FontMetricScale.Equals(fontMetricScale)) {
-                    command = entry.Command;
-                    return true;
-                }
-            }
-        }
+    internal bool TryGetShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, out PdfTextShowCommand? command) {
+        VerifiedGlyphRunMemo? memo = _verifiedGlyphRuns;
+        if (memo != null && ReferenceEquals(memo.Owner, this) && memo.Runs.TryGetValue(new VerifiedGlyphRun(run, font), out command) &&
+            command != null && command.FontMetricScale.Equals(fontMetricScale)) return true;
         command = null;
         return false;
     }
 
-    internal void RememberSpaceShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, PdfTextShowCommand command) {
-        SpaceShowCommandMemo? memo = _spaceShowCommands;
-        if (memo == null || !ReferenceEquals(memo.Owner, this)) _spaceShowCommands = memo = new SpaceShowCommandMemo(this);
-        // A few fonts and scales cover a document; past that, the oldest entry makes room.
-        memo.Entries[memo.Next] = new SpaceShowCommand(run, font, fontMetricScale, command);
-        memo.Next = (memo.Next + 1) % memo.Entries.Length;
-        if (memo.Count < memo.Entries.Length) memo.Count++;
-    }
-
-    private sealed class SpaceShowCommandMemo {
-        internal SpaceShowCommandMemo(PdfCreateOptions owner) { Owner = owner; }
-        internal PdfCreateOptions Owner { get; }
-        internal SpaceShowCommand[] Entries { get; } = new SpaceShowCommand[4];
-        internal int Count;
-        internal int Next;
-    }
-
-    private readonly struct SpaceShowCommand {
-        internal SpaceShowCommand(PdfGlyphRun run, PdfStandardFont font, double fontMetricScale, PdfTextShowCommand command) {
-            Run = run; Font = font; FontMetricScale = fontMetricScale; Command = command;
-        }
-        internal PdfGlyphRun Run { get; }
-        internal PdfStandardFont Font { get; }
-        internal double FontMetricScale { get; }
-        internal PdfTextShowCommand Command { get; }
+    internal void RememberShowCommand(PdfGlyphRun run, PdfStandardFont font, PdfTextShowCommand command) {
+        VerifiedGlyphRunMemo? memo = _verifiedGlyphRuns;
+        if (memo != null && ReferenceEquals(memo.Owner, this)) memo.Runs[new VerifiedGlyphRun(run, font)] = command;
     }
 
     private sealed class VerifiedGlyphRunMemo {
@@ -76,7 +46,8 @@ public sealed partial class PdfCreateOptions {
         internal const int Limit = 16384;
         internal VerifiedGlyphRunMemo(PdfCreateOptions owner) { Owner = owner; }
         internal PdfCreateOptions Owner { get; }
-        internal HashSet<VerifiedGlyphRun> Runs { get; } = new();
+        // Each run with the command that shows it, once the run has been shown a second time.
+        internal Dictionary<VerifiedGlyphRun, PdfTextShowCommand?> Runs { get; } = new();
     }
 
     private readonly struct VerifiedGlyphRun : IEquatable<VerifiedGlyphRun> {

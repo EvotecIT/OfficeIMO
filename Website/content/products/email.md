@@ -40,6 +40,7 @@ message.Save("message.msg");
 | PST and OST | Yes | New PST export | Folder-aware extraction, store conversion, and migration verification |
 | Outlook for Mac OLM | Yes | New PST export | Archive discovery and cross-platform migration workflows |
 | Zimbra TGZ exports | Yes | Import archive or PST export | Moving mail, contacts, and calendars out of or into Zimbra |
+| HCL Notes and Domino NSF | Yes, file versions 43 and 52 | Message or PST export | Moving mail out of Notes without a Notes client |
 | EMLX, Apple Mail, Maildir, and mailbox directories | Yes | Message or PST export | File-based archive ingestion and normalization |
 | ICS, vCalendar, and vCard | Yes | Yes | Calendars, recurrence, reminders, contacts, and standards-based interchange |
 | Outlook Offline Address Book | Yes | Search and validation results | Offline identity discovery and resolution |
@@ -81,7 +82,7 @@ The source is not modified. The conversion report records converted and skipped 
 | Guide | Use it for |
 |---|---|
 | [Messages and conversion](/docs/email/messages-and-conversion/) | EML, MIME, MSG, OFT, TNEF, attachments, streaming, and loss analysis |
-| [Mailbox stores](/docs/email/mailbox-stores/) | PST, OST, OLM, Zimbra TGZ, mbox, EMLX, Apple Mail, Maildir, extraction, and PST export |
+| [Mailbox stores](/docs/email/mailbox-stores/) | PST, OST, OLM, Zimbra TGZ, Notes NSF, mbox, EMLX, Apple Mail, Maildir, extraction, and PST export |
 | [Calendars and contacts](/docs/email/calendars-and-contacts/) | ICS, vCard, appointments, recurrence, tasks, and Outlook personal information |
 | [Safety and verification](/docs/email/safety-and-verification/) | Bounded input, diagnostics, protected messages, comparison, and migration proof |
 | [Email API reference](/api/email/) | Complete types, methods, parameters, and return models |

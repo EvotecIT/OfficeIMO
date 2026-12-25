@@ -68,7 +68,8 @@ internal sealed class OfficeType2CharStringInterpreter {
     private readonly OfficeCffOperationBudget _operationBudget;
     private readonly int _seacDepth;
     private readonly List<double> _stack = new List<double>();
-    private readonly double[] _transient = new double[32];
+    private double[]? _transient;
+    private double[] Transient => _transient ??= new double[32];
     private double _x;
     private double _y;
     private int _stemCount;
@@ -568,14 +569,14 @@ internal sealed class OfficeType2CharStringInterpreter {
     private void PutTransient() {
         int index = ToInteger(Pop(), "CFF transient-array index");
         double value = Pop();
-        if (index < 0 || index >= _transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
-        _transient[index] = value;
+        if (index < 0 || index >= Transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
+        Transient[index] = value;
     }
 
     private void GetTransient() {
         int index = ToInteger(Pop(), "CFF transient-array index");
-        if (index < 0 || index >= _transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
-        Push(_transient[index]);
+        if (index < 0 || index >= Transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
+        Push(Transient[index]);
     }
 
     private sealed class TranslatedPathSink : IOfficeCffPathSink {

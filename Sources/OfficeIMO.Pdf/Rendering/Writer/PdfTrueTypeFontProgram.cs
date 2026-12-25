@@ -252,6 +252,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
     }
 
     private void ReplayGlyphRunUsage(PdfGlyphRun run) {
+        // Recording the same glyphs again changes nothing until the usage is reset, which starts a new generation.
+        object generation = Volatile.Read(ref _usageGeneration);
+        if (ReferenceEquals(Volatile.Read(ref run.UsageRecordedIn), generation)) return;
         IReadOnlyList<PdfGlyphInfo> glyphs = run.Glyphs;
         // Same records as RecordGlyphUsage per glyph, under one acquisition of the usage lock.
         lock (_usageLock) {
@@ -262,6 +265,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
             }
             PdfGlyphClusters.ReportClusterText(glyphs, _recordClusterGlyphTextHoldingLock ??= RecordClusterGlyphTextHoldingLock);
         }
+        Volatile.Write(ref run.UsageRecordedIn, generation);
     }
 
     private PdfGlyphRun ShapeUncachedText(string text, PdfTextShapingOptions options) {

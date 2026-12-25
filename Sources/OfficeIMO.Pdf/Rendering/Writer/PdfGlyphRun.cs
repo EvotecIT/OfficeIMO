@@ -19,6 +19,9 @@ internal sealed class PdfGlyphRun {
         IsScalarBidi = isScalarBidi;
     }
 
+    /// <summary>The usage generation of the font program that last recorded these glyphs; see <c>ReplayGlyphRunUsage</c>.</summary>
+    internal object? UsageRecordedIn;
+
     internal bool PreserveGlyphUnicode { get; }
     internal bool IsAutomaticallyShaped { get; }
     internal bool IsScalarBidi { get; }

@@ -10,7 +10,7 @@ caller-selected output directory. A requested lane must execute every named test
 [CmdletBinding()]
 param(
     [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'ScanPst', 'ScanPstLarge', 'Smime',
-        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox', 'Zimbra')]
+        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'Nsf', 'NativeKeychain', 'NativeOutlookMailbox', 'Zimbra')]
     [string[]] $Lane = @('Managed'),
     [ValidateSet('net10.0', 'net472')]
     [string] $Framework = 'net10.0',
@@ -49,6 +49,11 @@ $stores = 'OfficeIMO.Email.Store.Tests.'
 $lanes = [ordered] @{
     Managed = @()
     ApplePartial = @($stores + 'ExternalApplePartialEmlxCorpusTests.RecoversPinnedIndependentSiblingAndPreservesDecodedBytesThroughEmlExport')
+    Nsf = @(
+        $tests + 'NsfCorpusTests.MatchesTheContentThatTheSendersSigned'
+        $tests + 'NsfCorpusTests.ReadsEveryMessageCompletely'
+        $tests + 'NsfCorpusTests.ReadsTheRichTextOfAnOds52Database'
+    )
     NativeKeychain = @($tests + 'NativeMacKeychainTests.CallerSelectedNonExtractableIdentitySignsDecryptsAndHonorsKeychainAuthorization')
     MsgReader = @($tests + 'ExternalEmailCorpusTests.ProcessesAllMsgReaderSamplesWhenCorpusIsAvailable')
     MimeKit = @(

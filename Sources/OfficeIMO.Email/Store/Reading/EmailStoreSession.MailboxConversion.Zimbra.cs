@@ -63,7 +63,7 @@ public sealed partial class EmailStoreSession {
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
             document = item.Document;
-            AddOstContentAvailabilityDiagnostic(item, "export-zimbra", diagnostics);
+            AddContentAvailabilityDiagnostic(item, "export-zimbra", diagnostics);
             extension = ZimbraFolderPaths.GetExtension(document, folder);
             if (extension == null) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_ZIMBRA_ITEM_KIND_UNSUPPORTED",

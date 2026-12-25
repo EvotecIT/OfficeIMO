@@ -77,6 +77,18 @@ public static partial class HtmlContentSafety {
         return result;
     }
 
+    /// <summary>
+    /// Inspects a parsed document and adds the nodes a reader does not see: elements hidden with all their content, and text
+    /// nodes whose own text is hidden while child elements can be visible. Text whose rendering is uncertain is not added.
+    /// </summary>
+    internal static OfficeContentSafetyReport Inspect(IHtmlDocument document, OfficeContentSafetyOptions options,
+        HtmlConversionLimits limits, ISet<INode> hiddenNodes, CancellationToken cancellationToken) {
+        var builder = new OfficeContentSafetyBuilder("HTML", options);
+        InspectDocument(document, builder, targets: null, locationPrefix: null, ignoredElements: null, limits, cancellationToken,
+            hiddenNodes: hiddenNodes);
+        return builder.Build();
+    }
+
     private static OfficeContentSafetyReport InspectDocument(
         IHtmlDocument document,
         OfficeContentSafetyOptions? options,
@@ -95,7 +107,8 @@ public static partial class HtmlContentSafety {
         ISet<IElement>? ignoredElements,
         HtmlConversionLimits? limits = null,
         CancellationToken cancellationToken = default,
-        bool allowComputedStyleCleanup = true) {
+        bool allowComputedStyleCleanup = true,
+        ISet<INode>? hiddenNodes = null) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlComputedStyleSet styleSet = HtmlComputedStyleEngine.ComputeForContentSafety(document, limits);
         IReadOnlyDictionary<IElement, HtmlComputedStyle> styles = styleSet.Elements;
@@ -116,7 +129,8 @@ public static partial class HtmlContentSafety {
             locationPrefix,
             ignoredElements,
             cancellationToken,
-            allowComputedStyleCleanup);
+            allowComputedStyleCleanup,
+            hiddenNodes);
         InspectComments(document, builder, targets, locationPrefix, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
     }
@@ -132,7 +146,8 @@ public static partial class HtmlContentSafety {
         string? locationPrefix,
         ISet<IElement>? ignoredElements,
         CancellationToken cancellationToken,
-        bool allowComputedStyleCleanup) {
+        bool allowComputedStyleCleanup,
+        ISet<INode>? hiddenNodes = null) {
         cancellationToken.ThrowIfCancellationRequested();
         if (ignoredElements != null && ignoredElements.Contains(element)) return;
         string location = PrefixLocation(locationPrefix, BuildLocation(element, siblingPositions));
@@ -141,6 +156,10 @@ public static partial class HtmlContentSafety {
 
         Concealment? concealment = ancestorConcealed ? null : FindElementConcealment(element, style, styles, builder.Options);
         if (concealment != null) {
+            if (hiddenNodes != null && !concealment.ReportOnly && (allowComputedStyleCleanup || !concealment.IsComputedStyle)) {
+                if (concealment.DescendantsMayOverride) AddHiddenText(element, hiddenNodes);
+                else hiddenNodes.Add(element);
+            }
             string text = concealment.DescendantsMayOverride
                 ? string.Concat(element.ChildNodes.Where(node => node.NodeType == NodeType.Text).Select(node => node.TextContent))
                 : element.TextContent ?? string.Empty;
@@ -198,7 +217,7 @@ public static partial class HtmlContentSafety {
             }
             if (!concealment.DescendantsMayOverride) return;
             foreach (IElement child in element.Children) {
-                Traverse(child, styles, styleSet, builder, targets, siblingPositions, ancestorConcealed: false, locationPrefix, ignoredElements, cancellationToken, allowComputedStyleCleanup);
+                Traverse(child, styles, styleSet, builder, targets, siblingPositions, ancestorConcealed: false, locationPrefix, ignoredElements, cancellationToken, allowComputedStyleCleanup, hiddenNodes);
             }
             return;
         }
@@ -235,6 +254,7 @@ public static partial class HtmlContentSafety {
             if (!string.IsNullOrWhiteSpace(directText)) {
                 Concealment? lowContrast = FindLowContrast(element, style, styles, builder.Options);
                 if (lowContrast != null) {
+                    if (hiddenNodes != null && !lowContrast.ReportOnly && allowComputedStyleCleanup) AddHiddenText(element, hiddenNodes);
                     OfficeContentCleanupCapability capability = allowComputedStyleCleanup && !lowContrast.ReportOnly
                         ? OfficeContentCleanupCapability.RemoveText
                         : OfficeContentCleanupCapability.ReportOnly;
@@ -279,7 +299,7 @@ public static partial class HtmlContentSafety {
         }
 
         foreach (IElement child in element.Children) {
-            Traverse(child, styles, styleSet, builder, targets, siblingPositions, ancestorConcealed: false, locationPrefix, ignoredElements, cancellationToken, allowComputedStyleCleanup);
+            Traverse(child, styles, styleSet, builder, targets, siblingPositions, ancestorConcealed: false, locationPrefix, ignoredElements, cancellationToken, allowComputedStyleCleanup, hiddenNodes);
         }
     }
 
@@ -334,6 +354,12 @@ public static partial class HtmlContentSafety {
         foreach (INode child in node.ChildNodes) {
             if (child is IText text) textNodes.Add(text);
             else CollectHtmlTextNodes(child, textNodes);
+        }
+    }
+
+    private static void AddHiddenText(IElement element, ISet<INode> hiddenNodes) {
+        foreach (INode node in element.ChildNodes) {
+            if (node.NodeType == NodeType.Text) hiddenNodes.Add(node);
         }
     }
 

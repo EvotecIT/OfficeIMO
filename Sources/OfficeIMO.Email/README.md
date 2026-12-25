@@ -15,7 +15,7 @@ using EmailDocument message = EmailDocument.Load("message.msg", new EmailLoadOpt
 Console.WriteLine(message.Subject);
 ```
 
-Offline archives (PST, OST, OLM, DBX, Zimbra TGZ exports, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
+Offline archives (PST, OST, OLM, DBX, Zimbra TGZ exports, Notes NSF, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
 
 ## Attachment extraction and draft composition
 
@@ -427,10 +427,12 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 
 Reading detects the variant of each message. A `Content-Length` counts only when it ends exactly at the next `From ` line
 or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
-does no harm. A line inside the declared body that looks like a full separator, with a time and a year, still starts a new
-message. When you know that a file is mboxcl or mboxcl2, set `EmailMailboxLoadOptions.Variant` (or
-`EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the message, and a message whose length
-is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
+does no harm. A line inside the declared body that starts with `From ` and contains a time such as `12:30` and a four-digit
+number still starts a new message, even in ordinary prose. When you know that a file is mboxcl or mboxcl2, set
+`EmailMailboxLoadOptions.Variant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
+message. A length that is missing, or that does not end at a `From ` line or at the end of the file, is reported as
+`EMAIL_MBOX_CONTENT_LENGTH_INVALID`, and the message ends at the next separator. A wrong length that happens to end at a later
+`From ` line is accepted without a warning, and the messages before that line stay inside the first one.
 
 For a large mailbox, enumerate or write one entry at a time:
 
@@ -750,6 +752,80 @@ for one selector, never passes. Signatures with an `l=` body length limit are ev
 failures report `TempError` (DKIM) or `NotVerified` (ARC), never a failure or a pass. Bare LF line endings from files
 saved on disk are treated as CRLF and reported in the diagnostics.
 
+## Explain a message
+
+`EmailExplainer.ExplainAsync` takes a loaded EML or MSG message or a store item and describes how it travelled, what
+authenticates it and what stands out. It works offline, changes nothing and never says whether a message is safe: every
+finding is an observation with a stable code, a severity, a sentence in plain language and its evidence.
+
+```csharp
+using OfficeIMO.Email;
+using OfficeIMO.Security;
+
+EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
+EmailExplanation explanation = await EmailExplainer.ExplainAsync(message, new EmailExplanationOptions {
+    HtmlInspector = new EmailHtmlInspector(),                 // OfficeIMO.Email.Html: links and hidden text in HTML
+    KeyResolver = new EmailDkimStaticKeyResolver()            // your DKIM and ARC keys
+        .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq..."),
+    SignatureVerifier = OfficeSecurityProvider.Default        // OfficeIMO.Security
+});
+
+foreach (EmailDeliveryHop hop in explanation.Delivery.Hops)
+    Console.WriteLine($"{hop.From} -> {hop.By}: {hop.Delay}");
+foreach (EmailFinding finding in explanation.Findings)
+    Console.WriteLine($"{finding.Severity} {finding.Code}: {finding.Message}");
+foreach (EmailExplanationCoverage area in explanation.Coverage.Where(area => area.Status != EmailExplanationStatus.Completed))
+    Console.WriteLine($"{area.Area}: {area.Message}");
+```
+
+All options are optional. `Coverage` names each area that was checked only partly or not at all, such as an HTML body
+without an `HtmlInspector` or a message above a limit, so an empty list of findings is never mistaken for a full check.
+The result serializes with `System.Text.Json`.
+
+`EmailFinding.Basis` keeps three kinds of evidence apart:
+
+- `VerifiedHere`: a signature was checked in this call with your keys. It needs an unedited EML message loaded with
+  `PreserveRawSource`.
+- `HeaderClaim`: an `Authentication-Results` field states it. Anyone can add such a field, so trust it only from your own
+  mail server.
+- `MessageContent`: read from the message itself. The delivery path is of this kind too, because a sender can add
+  `Received` fields.
+
+| Codes | What they report |
+| --- | --- |
+| `EMAIL_DELIVERY_NO_PATH`, `EMAIL_DELIVERY_DATE_MISSING`, `EMAIL_DELIVERY_DATE_INVALID`, `EMAIL_DELIVERY_DATE_ORDER`, `EMAIL_DELIVERY_SLOW_HOP` | Missing path, unreadable or contradicting dates, and hops slower than `SlowHopThreshold` |
+| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere |
+| `EMAIL_AUTH_DKIM_NONE`, `EMAIL_AUTH_DKIM_PASSED`, `EMAIL_AUTH_DKIM_FAILED`, `EMAIL_AUTH_DKIM_NOT_VERIFIED`, `EMAIL_AUTH_DKIM_PARTIAL_BODY`, `EMAIL_AUTH_DKIM_OTHER_DOMAIN` | DKIM signatures checked here, and whether they belong to the author's domain |
+| `EMAIL_AUTH_ARC_PASSED`, `EMAIL_AUTH_ARC_FAILED`, `EMAIL_AUTH_ARC_NOT_VERIFIED`, `EMAIL_AUTH_CLAIM_CONFLICT` | ARC chain checked here, and header fields that contradict the DKIM result |
+| `EMAIL_SENDER_FROM_MISSING`, `EMAIL_SENDER_MULTIPLE_FROM`, `EMAIL_SENDER_REPLY_TO_DIFFERS`, `EMAIL_SENDER_SENDER_DIFFERS`, `EMAIL_SENDER_RETURN_PATH_DIFFERS`, `EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS` | Sender fields that disagree, and display names that contain another address |
+| `EMAIL_SENDER_HOST_MIXED_SCRIPT`, `EMAIL_SENDER_HOST_INTERNATIONAL`, `EMAIL_LINK_HOST_MIXED_SCRIPT`, `EMAIL_LINK_HOST_INTERNATIONAL` | Host names that mix alphabets or use international characters |
+| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address, or that have a user name before the host |
+| `EMAIL_HTML_HIDDEN_TEXT` | Text a reader does not see; a warning when it reads like instructions to a program or an assistant |
+| `EMAIL_ATTACHMENT_EXTENSION_MISMATCH`, `EMAIL_ATTACHMENT_TYPE_MISMATCH`, `EMAIL_ATTACHMENT_DOUBLE_EXTENSION`, `EMAIL_ATTACHMENT_EXECUTABLE`, `EMAIL_ATTACHMENT_MACRO_CAPABLE`, `EMAIL_ATTACHMENT_HAS_MACROS` | Attachments whose content, name and declared type disagree, and files that can run code |
+| `EMAIL_REPORT_DELIVERY_STATUS`, `EMAIL_REPORT_DISPOSITION`, `EMAIL_REPORT_FEEDBACK` | The message is a delivery report, a read receipt or an abuse report |
+
+Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target
+differ, and mail services send with their own return path. Content is recognized by its signature for common document,
+archive, picture and program formats. Excel files are searched for VBA macros, not for Excel 4.0 macro sheets. Encrypted or opaque-signed content and `winmail.dat` are not opened, and the coverage says so. VBA macros are searched for in Open XML files and in Word and Excel files
+since Office 97. For other formats that can hold macros, embedded files and files inside archives, the coverage says that they were
+not searched. Attached messages are explained only when you pass their `EmbeddedDocument`.
+
+## Read delivery reports, read receipts and abuse reports
+
+`EmailReport.TryRead` reads the machine-readable part of a report message: delivery status (RFC 3464), read receipts
+(RFC 8098) and abuse reports (RFC 5965).
+
+```csharp
+if (EmailReport.TryRead(message, out EmailReport? report) && report!.DeliveryStatus is { } delivery) {
+    foreach (EmailDeliveryStatusRecipient recipient in delivery.Recipients)
+        Console.WriteLine($"{recipient.FinalRecipient?.Value}: {recipient.Action} {recipient.Status} {recipient.DiagnosticCode?.Value}");
+}
+```
+
+`Disposition` and `Feedback` hold the other two kinds, and `OriginalHeaders` the headers of the message the report is
+about when it includes them. Each report also keeps all its fields in order, including extensions. Reports are as easy to
+forge as any other message. Outlook's own non-delivery items, which hold MAPI properties instead of a report part, are not read.
+
 ## OpenPGP
 
 `EmailPgp.Verify` checks PGP/MIME `multipart/signed` messages (RFC 3156) over the exact bytes of the signed part, and
@@ -1013,6 +1089,35 @@ to the preservation manifest, retaining arrival metadata beside EML files.
 EMLX metadata stores whole-second arrival times. With the manifest disabled,
 export reports an omitted arrival time or loss of sub-second EMLX precision.
 
+### HCL Notes and Domino NSF
+
+Read the mail of a local Notes or Domino database without Notes installed. All messages are in one folder, and the
+usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
+
+```csharp
+using OfficeIMO.Email.Store;
+
+using EmailStoreSession source = EmailStoreSession.Open("mail/jdoe.nsf");
+foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
+    EmailStoreItemSummary summary = source.ReadSummary(reference);
+    Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
+}
+EmailStoreExportReport report = source.SaveAsMessages("Exported EML");
+Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+foreach (EmailStoreDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
+```
+
+Internet mail is rebuilt from its stored header fields and MIME parts. Notes rich text becomes plain text and basic
+HTML with character styles, lists, tables, web links and pictures. Attachments are returned with their original
+bytes. A sender or recipient that only has a Notes name, such as `Jane Doe/Example`, has a display name and no address.
+
+The reader supports the file versions (on-disk structure) 43 and 52, the defaults of Notes and Domino 9 and of 10 to
+14.5. Other versions and encrypted databases are refused with an error that says why. Folders, the read state,
+calendar entries and contacts are not read. Encrypted messages, attachments with LZ1 compression and attachments kept
+outside the database are reported in `Diagnostics` as `EMAIL_STORE_NSF_...`, and the item's `ContentAvailability` shows
+that it is incomplete. See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md)
+for what has been verified.
+
 ### Recovering damaged DBX and OLM files
 
 `EmailStoreSalvage` recovers readable items from a DBX message database or an OLM archive that the normal
@@ -1242,15 +1347,15 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Create | 8 | 0 | 0 | 0 | 7 | 0 |
-| Read | 15 | 0 | 0 | 0 | 0 | 0 |
-| Edit | 6 | 0 | 4 | 1 | 4 | 0 |
-| Preserve | 2 | 4 | 0 | 0 | 4 | 0 |
-| Inspect | 15 | 0 | 0 | 0 | 0 | 0 |
-| Validate | 11 | 0 | 0 | 0 | 0 | 3 |
+| Create | 8 | 0 | 0 | 0 | 8 | 0 |
+| Read | 16 | 0 | 0 | 0 | 0 | 0 |
+| Edit | 6 | 0 | 4 | 1 | 5 | 0 |
+| Preserve | 2 | 4 | 0 | 0 | 5 | 0 |
+| Inspect | 16 | 0 | 0 | 0 | 0 | 0 |
+| Validate | 12 | 0 | 0 | 0 | 0 | 3 |
 | Remove | 0 | 0 | 0 | 0 | 1 | 4 |
 | Convert | 12 | 0 | 0 | 0 | 0 | 0 |
-| Export | 6 | 0 | 0 | 0 | 0 | 0 |
+| Export | 7 | 0 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Email` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

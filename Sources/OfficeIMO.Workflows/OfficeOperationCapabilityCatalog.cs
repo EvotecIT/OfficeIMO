@@ -325,7 +325,7 @@ public static partial class OfficeOperationCapabilityCatalog {
         "OfficeIMO.PowerPoint" => extension is ".ppt" or ".pptx" or ".pptm" or ".pot" or ".pps" or ".ppa" or ".potx" or ".potm" or ".ppsx" or ".ppsm" or ".ppam",
         "OfficeIMO.Visio" => extension is ".vsdx" or ".vsdm" or ".vstx" or ".vstm" or ".vssx" or ".vssm",
         "OfficeIMO.OpenDocument" => extension is ".odt" or ".ods" or ".odp",
-        "OfficeIMO.Email" => extension is ".eml" or ".mime" or ".msg" or ".oft" or ".tnef" or ".dat" or ".pst" or ".ost" or ".olm" or ".mbox" or ".mbx" or ".emlx",
+        "OfficeIMO.Email" => extension is ".eml" or ".mime" or ".msg" or ".oft" or ".tnef" or ".dat" or ".pst" or ".ost" or ".olm" or ".mbox" or ".mbx" or ".emlx" or ".nsf",
         "OfficeIMO.OneNote" => extension is ".one" or ".onetoc2" or ".onepkg",
         "OfficeIMO.Rtf" => extension == ".rtf",
         "OfficeIMO.Pdf" => extension == ".pdf",

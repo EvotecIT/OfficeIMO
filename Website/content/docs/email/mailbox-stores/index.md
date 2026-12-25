@@ -21,7 +21,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`EmailStoreSession` (namespace `OfficeIMO.Email.Store`) opens PST, OST, Outlook for Mac OLM, Zimbra TGZ exports, mbox, EMLX, Apple Mail, Maildir, and mailbox directories without Outlook. Items come back as ordinary `EmailDocument` objects, with folder, store metadata, and diagnostics alongside. Set `EmailStoreReaderOptions` limits before opening large or untrusted stores.
+`EmailStoreSession` (namespace `OfficeIMO.Email.Store`) opens PST, OST, Outlook for Mac OLM, Zimbra TGZ exports, Notes and Domino NSF, mbox, EMLX, Apple Mail, Maildir, and mailbox directories without Outlook. Items come back as ordinary `EmailDocument` objects, with folder, store metadata, and diagnostics alongside. Set `EmailStoreReaderOptions` limits before opening large or untrusted stores.
 
 ## List folders and messages in a PST or OST
 
@@ -97,6 +97,29 @@ $mailbox = Open-OfficeEmailMailbox -Path .\archive.mbox -LoadOptions $options
 $mailbox.Messages | ForEach-Object { $_.Document.Subject }
 $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox
 ```
+
+## Read an HCL Notes or Domino database
+
+A local Notes mail database opens without Notes. Search it, export its messages, or convert it to PST like any other store.
+
+### C#
+
+```csharp
+using OfficeIMO.Email.Store;
+
+using EmailStoreSession session = EmailStoreSession.Open("jdoe.nsf");
+EmailStoreExportReport report = session.SaveAsMessages("Exported EML");
+
+Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Succeeded)) {
+    Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
+}
+foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) {
+    Console.WriteLine($"{diagnostic.Location ?? "database"}: {diagnostic.Message}");
+}
+```
+
+The reader supports file versions 43 and 52, the defaults of release 9 and of releases 10 to 14.5. All messages come back in one folder, because Notes folders are not read yet. Encrypted databases are refused, and attachments or messages that cannot be read are listed in the diagnostics. Internet mail and its attachments were checked against public databases with file version 43. Notes rich-text mail and mail with file version 52 were only tested with generated databases so far, so compare a few messages before a large migration.
 
 ## Convert an OST, OLM, or mbox store to PST
 

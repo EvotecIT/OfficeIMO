@@ -260,7 +260,7 @@ public static class EmailArc {
     }
 
     /// <summary>Reads the mandatory leading "i=N;" of an ARC-Authentication-Results value; zero when absent or invalid.</summary>
-    private static int ReadAuthenticationResultsInstance(string value, out string? payload) {
+    internal static int ReadAuthenticationResultsInstance(string value, out string? payload) {
         payload = null;
         int position = 0;
         while (position < value.Length && EmailDkimTagList.IsFws(value[position])) position++;

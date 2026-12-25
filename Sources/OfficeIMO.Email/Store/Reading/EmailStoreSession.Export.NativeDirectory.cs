@@ -113,7 +113,7 @@ public sealed partial class EmailStoreSession {
         DateTimeOffset? receivedAt = null;
         try {
             EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
-            AddOstContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
+            AddContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
                 reference.Id.Value, diagnostics);
@@ -216,6 +216,7 @@ public sealed partial class EmailStoreSession {
         DateTimeOffset? receivedAt = null;
         try {
             EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
+            AddContentAvailabilityDiagnostic(item, "export-emlx", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Emlx, writesManifest,
                 reference.Id.Value, diagnostics, includeEmlxMetadata: includeMetadata);
