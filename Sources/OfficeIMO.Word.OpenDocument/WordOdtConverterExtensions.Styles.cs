@@ -46,7 +46,7 @@ public static partial class WordOdtConverterExtensions {
             if (chain.Length == 0) return null;
             if (_written.TryGetValue(chain[0].WAttr("styleId") ?? string.Empty, out StyleState? known)) return known;
             StyleState? parent = null;
-            foreach (OfficeXmlNode style in chain.Reverse()) {
+            foreach (OfficeXmlNode style in Enumerable.Reverse(chain)) {
                 string id = style.WAttr("styleId") ?? string.Empty;
                 if (_written.TryGetValue(id, out known)) {
                     parent = known;

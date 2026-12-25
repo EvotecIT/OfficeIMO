@@ -79,6 +79,67 @@ namespace OfficeIMO.Word.Pdf {
                 _eastAsianSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
                     ? substitutes : Array.Empty<string>();
 
+            /// <summary>Whether the font table describes the family as an East Asian font, or null when it has no entry. Word ignores such an entry for a Latin font it knows.</summary>
+            public bool? HasEastAsianCharset(string familyName) =>
+                _eastAsianSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
+                    ? substitutes.Count > 0 && !PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _) : null;
+
+            /// <summary>Whether a run holds Arabic or Hebrew letters.</summary>
+            /// <summary>The Arabic and Hebrew characters of the text.</summary>
+            public HashSet<int> RightToLeftText { get; } = new();
+
+            // Each family has one entry per face, because its faces can cover different characters.
+            private readonly Dictionary<string, NativeRightToLeftSubstitute?[]> _rightToLeftSubstitutes = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<PdfCore.PdfStandardFont, NativeRightToLeftSubstitute?[]> _rightToLeftSlotSubstitutes = new();
+            private PdfCore.PdfStandardFont _defaultFontSlot;
+
+            public NativeRightToLeftSubstitute? GetRightToLeftSubstitute(string? registeredFamily, PdfCore.PdfStandardFont? slot, bool bold, bool italic) {
+                NativeRightToLeftSubstitute?[]? faces;
+                if (registeredFamily != null) _rightToLeftSubstitutes.TryGetValue(registeredFamily, out faces);
+                else _rightToLeftSlotSubstitutes.TryGetValue(slot.HasValue ? PdfCore.PdfStandardFontMapper.GetFontFamily(slot.Value) : _defaultFontSlot, out faces);
+                return faces?[(bold ? 1 : 0) + (italic ? 2 : 0)];
+            }
+
+            /// <summary>Finds the fonts that draw Arabic and Hebrew letters for the registered families without them.</summary>
+            public void RegisterRightToLeftSubstitutes(PdfCore.PdfCreateOptions options, Action<string> register) {
+                foreach (string family in _namedFontFamilies.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()) {
+                    string name = OfficeFontFamilyParser.Quote(family);
+                    _rightToLeftSubstitutes[name] = FindFaces((bold, italic) =>
+                        options.TryResolveNamedFontFace(name, bold, italic, out PdfCore.PdfNamedFontFace face) &&
+                        options.TryGetNamedFontData(face, out byte[]? data, out _) ? data : null);
+                }
+                _defaultFontSlot = PdfCore.PdfStandardFontMapper.GetFontFamily(options.DefaultFont);
+                foreach (PdfCore.PdfStandardFont slot in _fontSlots.Values.Concat(new[] { _defaultFontSlot }).Distinct().ToArray()) {
+                    _rightToLeftSlotSubstitutes[slot] = FindFaces((bold, italic) =>
+                        options.TryGetEmbeddedStandardFont(PdfCore.PdfStandardFontMapper.GetStyledFont(slot, bold, italic), out PdfCore.PdfEmbeddedFont? embedded) ||
+                        options.TryGetEmbeddedStandardFont(slot, out embedded) ? embedded!.DataSnapshot : null);
+                }
+
+                NativeRightToLeftSubstitute?[] FindFaces(Func<bool, bool, byte[]?> read) {
+                    var fonts = new byte[]?[4];
+                    var faces = new NativeRightToLeftSubstitute?[4];
+                    for (int face = 0; face < faces.Length; face++) {
+                        fonts[face] = read((face & 1) != 0, (face & 2) != 0);
+                        // A face the family lacks is drawn with one of its others.
+                        int known = Array.FindIndex(fonts, 0, face, font => ReferenceEquals(font, fonts[face]));
+                        faces[face] = known >= 0 ? faces[known] : fonts[face] is { } data ? Find(data) : null;
+                    }
+                    return faces;
+                }
+
+                NativeRightToLeftSubstitute? Find(byte[] font) {
+                    if (OfficeOpenTypeReader.TryCreate(font) is not { } own || own.MapGlyph(0x0628) != 0 && own.MapGlyph(0x05D0) != 0 && RightToLeftText.All(codePoint => own.MapGlyph(codePoint) != 0)) return null;
+                    string name = GetNativeRightToLeftSubstitute(own);
+                    register(name);
+                    PdfCore.PdfStandardFont? slot = null;
+                    if (!TryGetNamedFontFamily(name, out string? named)) {
+                        if (!TryGetFontSlot(name, out PdfCore.PdfStandardFont standard) || !options.HasEmbeddedStandardFontFamily(standard)) return null;
+                        slot = standard;
+                    }
+                    return new NativeRightToLeftSubstitute(own, named, slot);
+                }
+            }
+
             /// <summary>Whether missing fonts and East Asian characters take the installed fonts Word would use; otherwise only registered ones.</summary>
             public bool UsesInstalledFonts { get; set; }
 

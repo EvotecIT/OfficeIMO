@@ -20,7 +20,7 @@ internal static partial class PdfWriter {
             double availableHeight = Math.Max(0D, content.Height - padTop - padBottom - (verticalOffsetOverride ?? 0D));
             int visibleCount = cell.TextRotation != 0 ? (sourceStartLine == 0 ? 1 : 0) :
                 LimitTableCellLineCountToHeight(lines, sourceStartLine, requestedLineCount, rowLeading,
-                    availableHeight, style.PreservePartialCellLines);
+                    availableHeight, style.PreservesPartialLinesInRow(rowIndex));
             double verticalOffset = verticalOffsetOverride ?? 0D;
             double visibleTextHeight = 0D;
             if (visibleCount > 0) {
@@ -44,7 +44,7 @@ internal static partial class PdfWriter {
                     if (alignment == OfficeTextVerticalAlignment.Center) {
                         // Text that does not fit as a whole keeps its place at the top.
                         // Partial lines are kept in exact-height rows, so there every line can be visible without fitting.
-                        bool fits = isComplete && (cell.TextRotation != 0 || !style.PreservePartialCellLines ||
+                        bool fits = isComplete && (cell.TextRotation != 0 || !style.PreservesPartialLinesInRow(rowIndex) ||
                             contentHeight - trailing <= availableHeight + .001D);
                         if (fits || style.CentersCompleteLineBoxes)
                             verticalOffset = alignsPicture ? unused / 2D

@@ -105,10 +105,14 @@ public static partial class WordOdtConverterExtensions {
     /// <summary>Shows the bullet of an ODT list level in the font that has it.</summary>
     private static void ApplyBullet(XElement source, WordListLevel target) {
         string? bullet = (string?)source.Attribute(OdfNamespaces.Text + "bullet-char");
-        // Word already shows the usual bullet.
-        if (string.IsNullOrEmpty(bullet) || bullet == "\u2022") return;
+        if (string.IsNullOrEmpty(bullet)) return;
         XElement? properties = source.Element(OdfNamespaces.Style + "text-properties");
         string? font = (string?)properties?.Attribute(OdfNamespaces.Style + "font-name") ?? (string?)properties?.Attribute(OdfNamespaces.Fo + "font-family");
+        // The usual bullet, the way Word writes it.
+        if (bullet == "\u2022") {
+            bullet = "\uF0B7";
+            font = "Symbol";
+        }
         bool symbol = bullet![0] is >= '\uE000' and <= '\uF8FF';
         if (symbol && string.IsNullOrEmpty(font)) return;
         target.LevelText = bullet;

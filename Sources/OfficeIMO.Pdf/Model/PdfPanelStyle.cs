@@ -35,6 +35,8 @@ public sealed class PdfPanelStyle {
 
     internal double? PaddingTopOverride { get; set; }
     internal double? ContinuationPaddingTopOverride { get; set; }
+    /// <summary>The bottom padding of a repeated decoration while its content continues, when only its end takes the whole padding.</summary>
+    internal double? ContinuationPaddingBottomOverride { get; set; }
     // A joined frame can restore the preceding separator when a new element
     // starts on a fresh page or column. Continuing an element stays undecorated.
     internal double? FrameStartPaddingTopOverride { get; set; }
@@ -144,9 +146,10 @@ public sealed class PdfPanelStyle {
         RepeatFragmentDecoration ? ContinuationPaddingTopOverride ?? TopPadding : 0D;
 
     internal double GetFragmentBottomPadding(bool continues) =>
-        RepeatFragmentDecoration || !continues ? BottomPadding : 0D;
+        !continues ? BottomPadding : RepeatFragmentDecoration ? ContinuationPaddingBottomOverride ?? BottomPadding : 0D;
 
-    internal double FragmentPaddingReservation => RepeatFragmentDecoration ? Math.Max(0D, BottomPadding - FragmentBottomInset.ToPoints()) : 0D;
+    internal double FragmentPaddingReservation =>
+        Math.Max(0D, GetFragmentBottomPadding(continues: true) - FragmentBottomInset.ToPoints());
 
     internal double FullFragmentPaddingReservation => FragmentPaddingReservation +
         Math.Max(0D, GetFragmentTopPadding(isContinuation: true) - FragmentBottomInset.ToPoints());
@@ -203,6 +206,7 @@ public sealed class PdfPanelStyle {
             BorderColor = BorderColor,
             PaddingTopOverride = PaddingTopOverride,
             ContinuationPaddingTopOverride = ContinuationPaddingTopOverride,
+            ContinuationPaddingBottomOverride = ContinuationPaddingBottomOverride,
             FrameStartPaddingTopOverride = FrameStartPaddingTopOverride,
             FrameStartTopBorder = FrameStartTopBorder?.Clone(),
             BorderContinuesWithNext = BorderContinuesWithNext,

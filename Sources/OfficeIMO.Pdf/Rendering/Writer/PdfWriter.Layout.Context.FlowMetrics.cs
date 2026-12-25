@@ -123,7 +123,7 @@ internal static partial class PdfWriter {
             var wrap = HasParagraphPictures(paragraphStyle) || HasPictureExclusions
                 ? WrapPictureParagraph(paragraph, frameX, frameWidth, fontSize,
                     y - (suppressSpacingBefore ? 0D : ResolveTopLevelSpacingBefore(spacingBefore)))
-                : WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+                : WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, GetParagraphTabStops(paragraphStyle, frameWidth), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
             if (wrap.LineHeights.Count == 0) {
                 return (spacingBefore, PdfKeepTogetherOverflowBehavior.Reject);
             }
@@ -223,6 +223,7 @@ internal static partial class PdfWriter {
                 double startY = y;
                 double deepest = y;
                 int inspectedBlocks = 0;
+                IPdfBlock? precedingBlock = continuationLead == null ? GetPrecedingFlowBlock(blocks, startIndex) : null;
                 foreach (IPdfBlock block in EnumerateFollowingKeepBlocks(blocks, startIndex)) {
                     if (IsNonVisualFlowMarker(block)) {
                         continue;
@@ -233,11 +234,12 @@ internal static partial class PdfWriter {
                     inspectedBlocks++;
 
                     bool keepWithNext = KeepsWithNext(block);
-                    if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom)) {
+                    if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom, precedingBlock)) {
                         deepest = Math.Min(deepest, floatingBottom);
                         if (!keepWithNext) break;
                         continue;
                     }
+                    if (precedingBlock != null) precedingBlock = block;
                     double blockHeight;
                     if (keepWithNext) {
                         double? measured = MeasureWholeBlockHeight(block, frameX, frameWidth, fontSize);
@@ -348,8 +350,8 @@ internal static partial class PdfWriter {
             double spacingAfter = GetHeadingSpacingAfter(headingStyle, headingLeading);
             global::OfficeIMO.OfficeColor? headingColor = heading.Color ?? headingStyle?.Color;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(heading, headingStyle, headingColor);
-            double indentLeft = Math.Max(0D, headingStyle?.LeftIndent ?? 0D);
-            double indentRight = Math.Max(0D, headingStyle?.RightIndent ?? 0D);
+            double indentLeft = headingStyle?.LeftIndent ?? 0D;
+            double indentRight = headingStyle?.RightIndent ?? 0D;
             if (indentLeft + indentRight > frameWidth - 36D) {
                 indentLeft = 0D;
                 indentRight = 0D;
@@ -368,7 +370,7 @@ internal static partial class PdfWriter {
             double spacingBefore = ResolveTopLevelSpacingBefore(GetParagraphSpacingBefore(paragraphStyle));
             double spacingAfter = GetParagraphSpacingAfter(paragraphStyle, leading);
             var textFrame = GetParagraphTextFrame(paragraphStyle, frameX, frameWidth);
-            var wrap = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+            var wrap = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, GetParagraphTabStops(paragraphStyle, frameWidth), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
             return spacingBefore + wrap.LineHeights.Sum() + spacingAfter;
         }
 

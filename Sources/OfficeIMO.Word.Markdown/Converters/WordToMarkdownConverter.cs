@@ -48,23 +48,23 @@ namespace OfficeIMO.Word.Markdown {
         // after export (a Word bookmark "quick_start" on "Quick start" becomes "#quick-start").
         [ThreadStatic] private static Dictionary<string, string>? _headingAnchorSlugs;
 
-        // The visible number of each numbered heading ("1 ", "2.1 "), keyed by paragraph. A numbered heading stays a
-        // heading, with Word's number written before its text, instead of becoming a list item.
-        private Dictionary<OfficeXmlNode, string>? _headingNumbers;
-        private WordDocument? _headingNumbersDocument;
+        // The labels written as text ("1 ", "2.1 ", "Note: "), keyed by paragraph. A numbered heading stays a heading, with
+        // Word's number before its text, and a list level whose label is only literal text has no Markdown list marker.
+        private Lazy<Dictionary<OfficeXmlNode, string>> _writtenLabels = new(() => new());
 
-        private void UseHeadingNumbers(WordDocument document,
-            IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers) {
-            _headingNumbers = BuildHeadingNumbers(listMarkers);
-            _headingNumbersDocument = document;
-        }
+        /// <summary>
+        /// Gives paragraphs converted on their own, such as chunks, the labels they have in the whole document, which is
+        /// numbered when the first of them asks for its label.
+        /// </summary>
+        internal void UseWrittenLabels(WordDocument document, CancellationToken cancellationToken) =>
+            _writtenLabels = new(() => BuildWrittenLabels(WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken)));
 
-        private static Dictionary<OfficeXmlNode, string> BuildHeadingNumbers(
+        private static Dictionary<OfficeXmlNode, string> BuildWrittenLabels(
             IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers) {
             var numbers = new Dictionary<OfficeXmlNode, string>();
             foreach (KeyValuePair<WordParagraph, WordDocumentTraversal.ResolvedListMarker> item in listMarkers) {
-                if (!IsHeading(item.Key)) continue;
                 WordDocumentTraversal.ResolvedListMarker marker = item.Value;
+                if (!IsHeading(item.Key) && IsListItem(marker.Info)) continue;
                 if (!marker.Info.MarkerVisible || string.IsNullOrEmpty(marker.Marker)) continue;
                 // Word follows the number with a tab or a space unless its level says nothing.
                 numbers[item.Key.Node()] = marker.Marker + (marker.Info.LevelSuffix == WordListLevelSuffix.Nothing ? string.Empty : " ");
@@ -72,18 +72,26 @@ namespace OfficeIMO.Word.Markdown {
             return numbers;
         }
 
+        /// <summary>Whether Markdown can show the paragraph as a list item. A level without a number or bullet has at most a literal label.</summary>
+        private static bool IsListItem(WordDocumentTraversal.ListInfo info) =>
+            info.MarkerVisible && (info.NumberFormat != WordNumberFormat.None || info.PictureBulletId.HasValue);
+
         private static bool IsHeading(WordParagraph paragraph) =>
             paragraph.Style.HasValue && WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value) > 0;
 
-        /// <summary>The number Word draws before a numbered heading, followed by its separator, or null.</summary>
-        internal string? GetHeadingNumber(WordParagraph paragraph) {
-            if (!ReferenceEquals(_headingNumbersDocument, paragraph._document)) {
-                // A paragraph converted on its own, such as a chunk, numbers its heading from the whole document.
-                using (WordDocumentTraversal.UseListNumberingCatalog(paragraph._document))
-                    UseHeadingNumbers(paragraph._document, WordDocumentTraversal.BuildResolvedListMarkers(paragraph._document));
-            }
-            return _headingNumbers!.TryGetValue(paragraph.Node(), out string? number) ? number : null;
-        }
+        /// <summary>The label Word draws before a numbered heading or a paragraph with a literal label, followed by its separator, or null.</summary>
+        private string? GetWrittenLabel(WordParagraph paragraph) =>
+            _writtenLabels.Value.TryGetValue(paragraph.Node(), out string? number) ? number : null;
+
+        // A label is literal text: one with "<" or "&" would otherwise read as HTML or a character reference.
+        private static bool HoldsHtmlSyntax(string label) => label.IndexOfAny(['<', '&']) >= 0;
+
+        private static IMarkdownInline CreateLabelInline(string label) =>
+            HoldsHtmlSyntax(label) ? new DecodedHtmlEntityTextRun(label) : new MarkdownTextRun(label);
+
+        /// <summary>Writes a label as <see cref="CreateLabelInline"/>'s inline is written. The caller escapes markers at the start of a block.</summary>
+        private static string RenderLabel(string? label) =>
+            label != null && HoldsHtmlSyntax(label) ? MarkdownEscaper.EscapeLiteralText(label) : MarkdownEscaper.EscapeText(label);
 
         private static Dictionary<string, string> BuildHeadingAnchorSlugs(WordDocument document,
             IReadOnlyDictionary<OfficeXmlNode, string> headingNumbers) {

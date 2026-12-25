@@ -156,6 +156,22 @@ public sealed class PdfWordCompressionAdmissionTests {
         }
     }
 
+    // The line gives up more than its spaces hold, so its letters move closer as well, also those of the right-to-left words.
+    [Fact]
+    public void ContractedLineWithRightToLeftWordsEndsAtItsFrame() {
+        const string text = "AB \u05D0\u05D1\u05D2\u05D3 BA \u05D3\u05D2\u05D1\u05D0 AB";
+        byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(text.Select(character => (int)character).Distinct().ToArray());
+        List<Letter> Line(double width, bool native) {
+            PdfCreateOptions options = Options(width).FontFamily(new PdfEmbeddedFontFamily("Contracted", font));
+            options.WordJustificationOverflowEms = 1D;
+            byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => { paragraph.BaseDirection = OfficeIMO.Drawing.OfficeTextDirection.LeftToRight; paragraph.AddText(text); },
+                native ? OfficeAlignment.Justify : OfficeAlignment.Left, style: new PdfParagraphStyle { UseWordJustificationSpacing = native, TextWhitespaceMode = PdfTextWhitespaceMode.Preserve }).ToBytes();
+            return Assert.Single(Lines(bytes, "contracted-rtl"));
+        }
+        double natural = Span(Line(400D, false)), frame = natural - 11D;
+        Assert.Equal(frame, Span(Line(frame, true)), 1);
+    }
+
     private static (double Narrow, double Wide, List<Letter> Control) CandidateQualityFrames(
         PdfTextRun[] runs, PdfTextWhitespaceMode whitespace, string label) {
         List<Letter> control = Assert.Single(Lines(Render(runs, 600D, false, whitespace), "quality-natural-" + label));

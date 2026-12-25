@@ -26,8 +26,8 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal double ClipHeight { get; }
 
     /// <summary>
-    /// An optional rectangle painted under the frame at the clip rectangle. It grows downward with the
-    /// content, as a box that resizes to fit its text does, and the clip grows with it.
+    /// An optional rectangle painted under the frame at the clip rectangle. Its lower edge follows
+    /// the content, as in a box that resizes to fit its text, and the clip goes with it.
     /// </summary>
     internal OfficeIMO.Drawing.OfficeShape? GrowingBackground { get; init; }
 
@@ -43,6 +43,19 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
 
     /// <summary>The stored height that the surrounding canvas turns, measured from the top of the clip rectangle.</summary>
     internal double StoredFrameHeight { get; init; }
+
+    /// <summary>
+    /// The share of the change from the stored height to the height of the content that moves the upper edge of a frame that
+    /// resizes to its content. 0 keeps the upper edge, 0.5 the centre and 1 the lower edge. A turned frame does not use it.
+    /// </summary>
+    internal double HeightAnchor { get; init; }
+
+    /// <summary>The height of a frame that resizes to content of the given height.</summary>
+    internal double FitHeight(double contentHeight) => Y - ClipY + contentHeight + GrowingBackgroundBottomInset;
+
+    /// <summary>How far such a frame moves down from its stored place.</summary>
+    internal double FitOffset(double contentHeight) =>
+        GrowingFrameTurn == 0D ? (StoredFrameHeight - FitHeight(contentHeight)) * HeightAnchor : 0D;
 
     /// <summary>
     /// The share of the content rectangle's free height placed above the content: 0 keeps it at the top,
@@ -62,7 +75,7 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
         double shift = -change * (UnwrappedAnchor ?? 0D);
         return new PdfCanvasFlowItem(Blocks, X + shift, Y, width, Height, ClipX + shift, ClipY, ClipWidth + change, ClipHeight) {
             GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment,
-            GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight
+            GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight, HeightAnchor = HeightAnchor
         };
     }
 }
@@ -75,7 +88,8 @@ public sealed partial class PdfPageCanvas {
     internal PdfPageCanvas PlacedFlow(IReadOnlyList<IPdfBlock> blocks, double x, double y, double width, double height,
         double clipX, double clipY, double clipWidth, double clipHeight,
         OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
-        double contentAlignment = 0D, double? unwrappedAnchor = null, double growingFrameTurn = 0D, double storedFrameHeight = 0D) {
+        double contentAlignment = 0D, double? unwrappedAnchor = null, double growingFrameTurn = 0D, double storedFrameHeight = 0D,
+        double heightAnchor = 0D) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
@@ -87,7 +101,8 @@ public sealed partial class PdfPageCanvas {
             ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D,
             UnwrappedAnchor = unwrappedAnchor,
             GrowingFrameTurn = IsFinite(growingFrameTurn) ? growingFrameTurn : 0D,
-            StoredFrameHeight = IsFinite(storedFrameHeight) ? storedFrameHeight : 0D
+            StoredFrameHeight = IsFinite(storedFrameHeight) ? storedFrameHeight : 0D,
+            HeightAnchor = heightAnchor
         });
         return this;
 

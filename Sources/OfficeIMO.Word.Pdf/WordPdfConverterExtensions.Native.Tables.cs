@@ -146,6 +146,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.PageContinuationSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             ApplyNativeTableRowOptions(table, style);
+            style.RowKeepWithNext = GetNativeTableRowKeeps(table, layout, nativeDefaults, tableStyleDefaults);
             SuppressNativeTableRoleBoundariesCrossedByRowSpans(style, layout);
             ApplyNativeTableCellBackgrounds(table, layout, style);
             return style;
@@ -351,19 +352,19 @@ namespace OfficeIMO.Word.Pdf {
                 GetNativeHorizontalBandStyle(table, tableStyleDefaults, rowIndex, headerRowCount, footerStartRowIndex));
             result = ApplyNativeTableConditionalStyleDefaults(result,
                 GetNativeVerticalBandStyle(table, tableStyleDefaults, rowIndex, logicalColumnIndex, headerRowCount, footerStartRowIndex));
-            if (table.ConditionalFormattingFirstRow == true && rowIndex == 0) {
-                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.FirstRowStyle);
-            }
-            if (table.ConditionalFormattingLastRow == true && rowIndex >= footerStartRowIndex) {
-                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.LastRowStyle);
-            }
-
             if (table.ConditionalFormattingFirstColumn == true && logicalColumnIndex == 0) {
                 result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.FirstColumnStyle);
             }
 
             if (table.ConditionalFormattingLastColumn == true && columnCount > 0 && logicalColumnIndex + columnSpan >= columnCount) {
                 result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.LastColumnStyle);
+            }
+
+            if (table.ConditionalFormattingFirstRow == true && rowIndex == 0) {
+                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.FirstRowStyle);
+            }
+            if (table.ConditionalFormattingLastRow == true && rowIndex >= footerStartRowIndex) {
+                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.LastRowStyle);
             }
 
             return result;
@@ -425,6 +426,7 @@ namespace OfficeIMO.Word.Pdf {
                     ComplexScript = runStyle.ComplexScript.Merge(conditionalStyle.ComplexScript),
                     TextSpacing = runStyle.TextSpacing.Merge(conditionalStyle.TextSpacing),
                     SuppressAutoHyphens = conditionalStyle.SuppressAutoHyphens ?? runStyle.SuppressAutoHyphens,
+                    Kinsoku = conditionalStyle.ParagraphSpacing.Kinsoku ?? runStyle.Kinsoku,
                     FontFamily = conditionalStyle.FontFamilies.Inherit(runStyle.FontFamilies).Primary ?? conditionalStyle.FontFamily ?? runStyle.FontFamily,
                     FontFamilies = conditionalStyle.FontFamilies.Inherit(runStyle.FontFamilies),
                     Bold = conditionalStyle.Bold ?? runStyle.Bold,
@@ -470,13 +472,15 @@ namespace OfficeIMO.Word.Pdf {
                 fallback = (fallbackColor, style.BorderWidth.ToPoints());
                 tableBorders = CreateNativeFallbackTableBorders(fallbackColor, fallback.Value.Width);
             }
-            if (border != null && !rowBorderExceptions) {
+            // One grid for the whole table would also draw around the columns that a row leaves out.
+            bool perCell = rowBorderExceptions || border != null && HasNativeRowWithoutAllColumns(TableLayoutCache.GetLayout(table));
+            if (border != null && !perCell) {
                 style.BorderColor = border.Value.Color;
                 style.BorderWidth = global::OfficeIMO.OfficeLength.Points(border.Value.Width);
                 return;
             }
 
-            Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? cellBorders = CreateNativeTableBorderCellMap(table, tableBorders, rowBorderExceptions);
+            Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? cellBorders = CreateNativeTableBorderCellMap(table, tableBorders, rowBorderExceptions, perCell);
             if (cellBorders == null) {
                 if (directBorders.Exists || rowBorderExceptions) {
                     style.BorderColor = null;
@@ -602,8 +606,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>? CreateNativeTableBorderCellMap(WordTable table, OfficeXmlNode borders,
-            bool rowBorderExceptions = false) {
-            if (!rowBorderExceptions && (!HasNativeTableBorder(borders) || GetNativeUniformTableBorder(borders) != null)) {
+            bool rowBorderExceptions, bool perCell) {
+            if (!perCell && (!HasNativeTableBorder(borders) || GetNativeUniformTableBorder(borders) != null)) {
                 return null;
             }
 
@@ -618,6 +622,7 @@ namespace OfficeIMO.Word.Pdf {
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
                 int logicalColumn = GetNativeTableRowStartColumn(layout, rowIndex);
+                int firstColumn = logicalColumn, endColumn = GetNativeTableRowEndColumn(layout, rowIndex);
                 OfficeXmlNode rowBorders = borders;
                 if (rowBorderExceptions && row.Count > 0) {
                     OfficeXmlNode exceptions = row[0].Node().Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblBorders");
@@ -640,9 +645,8 @@ namespace OfficeIMO.Word.Pdf {
                         rowBorders,
                         rowIndex,
                         rowCount,
-                        logicalColumn,
-                        columnCount,
-                        columnSpan,
+                        logicalColumn == firstColumn,
+                        logicalColumn + columnSpan >= endColumn,
                         GetNativeCellRowSpan(cell));
                     if (cellBorder != null) {
                         cellBorders[(rowIndex, logicalColumn)] = cellBorder;
@@ -653,6 +657,13 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             return cellBorders.Count == 0 ? null : cellBorders;
+        }
+
+        private static bool HasNativeRowWithoutAllColumns(TableLayout layout) {
+            int columns = GetNativeTableColumnCount(layout);
+            for (int row = 0; row < layout.Rows.Count; row++)
+                if (GetNativeTableRowStartColumn(layout, row) > 0 || GetNativeTableRowEndColumn(layout, row) < columns) return true;
+            return false;
         }
 
         private static void AddNativeTableGridBeforePlaceholders(List<PdfCore.PdfTableCell> cells, int count) {
@@ -667,11 +678,11 @@ namespace OfficeIMO.Word.Pdf {
         private static void AddNativeTableGridAfterPlaceholders(List<PdfCore.PdfTableCell> cells, int count) =>
             AddNativeTableGridBeforePlaceholders(cells, count);
 
-        private static PdfCore.PdfCellBorder? CreateNativeTableBorderCell(OfficeXmlNode borders, int rowIndex, int rowCount, int columnIndex, int columnCount, int columnSpan, int rowSpan) {
+        private static PdfCore.PdfCellBorder? CreateNativeTableBorderCell(OfficeXmlNode borders, int rowIndex, int rowCount, bool first, bool last, int rowSpan) {
             OfficeXmlNode top = borders.WChild(rowIndex == 0 ? "top" : "insideH");
             OfficeXmlNode bottom = borders.WChild(rowIndex + rowSpan >= rowCount ? "bottom" : "insideH");
-            OfficeXmlNode left = borders.WChild(columnIndex == 0 ? "left" : "insideV");
-            OfficeXmlNode right = borders.WChild(columnIndex + columnSpan >= columnCount ? "right" : "insideV");
+            OfficeXmlNode left = borders.WChild(first ? "left" : "insideV");
+            OfficeXmlNode right = borders.WChild(last ? "right" : "insideV");
             bool hasTop = HasNativeBorder(top.WVal());
             bool hasRight = HasNativeBorder(right.WVal());
             bool hasBottom = HasNativeBorder(bottom.WVal());

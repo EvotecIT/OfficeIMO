@@ -37,6 +37,16 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // A level without a number format hides its counter, not the text its label has around it.
+        private static bool HasLiteralLabel(string? pattern, int level) =>
+            pattern != null && !string.IsNullOrWhiteSpace(pattern.Replace("%CurrentLevel", string.Empty)
+                .Replace("%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), string.Empty));
+
+        // Word leaves out the whole label, its literal text included, when it refers to a level below its own.
+        private static bool ReferencesDeeperLevel(string? pattern, int level) =>
+            pattern != null && pattern.IndexOf('%') >= 0 && Regex.Matches(pattern, "%([0-9]+)").Cast<Match>()
+                .Any(match => int.TryParse(match.Groups[1].Value, out int number) && number > level + 1 && number <= 9);
+
         // Legal numbering preserves decimal padding and hidden counters.
         internal static WordNumberFormat? EffectiveCounterFormat(WordNumberFormat? format, bool legalNumbering) =>
             legalNumbering && format != WordNumberFormat.DecimalZero && format != WordNumberFormat.None
@@ -56,6 +66,7 @@ namespace OfficeIMO.Word {
             new("Word list marker exceeds the supported length of 4096 characters.");
 
         internal static string FormatNumber(int number, WordNumberFormat? format) {
+            if (format == WordNumberFormat.None) return string.Empty;
             if (format == WordNumberFormat.DecimalZero && number >= 1 && number <= 9) {
                 return number.ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
             }

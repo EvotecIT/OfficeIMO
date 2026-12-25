@@ -79,6 +79,8 @@ internal static partial class PdfWriter {
             pageImage.SuppressAccessibilityWrapper = suppressAccessibility;
             page.Images.Add(pageImage);
             pageImage.InlineDrawToken = AllocateInlineImageDrawToken(page);
+            if (inlineImage.SearchableText is { Length: > 0 } searchable)
+                pageImage.SearchableTextContent = CreateSearchableTextContent(searchable, page, options, x, baseline, inlineElement.Width.ToPoints(), inlineElement.Height.ToPoints());
             if (!string.IsNullOrWhiteSpace(inlineElement.AltText)) {
                 pageImage.EquationText = inlineImage.EquationText;
                 if (inlineImage.EquationText != null) RegisterInlineEquationPart(taggingPage, options, inlineImage, pageImage, parentElementIndex);
@@ -261,7 +263,9 @@ internal static partial class PdfWriter {
                 continue;
             }
 
-            double lineY = AdjustRichLineBaseline(startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
+            double authoredBaseline = startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D);
+            double lineY = AdjustRichLineBaseline(authoredBaseline, lines[li], opts, fontSize, baselineFont);
+            RunBackgroundBand band = GetRunBackgroundBand(authoredBaseline, lines[li], li < lineHeights.Count ? lineHeights[li] : defaultLeading, opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, li);
@@ -287,30 +291,15 @@ internal static partial class PdfWriter {
                 if (backgroundBidi != null) {
                     // Word and gap occupy separate visual positions; highlight each.
                     if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && leadingAdvance > 0D) {
-                        double gapFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
-                        double gapBaseline = lineY + TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
-                        double gapAscent = GetAscenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
-                        double gapDescent = GetDescenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
-                        double gapPad = GetRichTextBackgroundPadding(gapFontSize).Vertical;
-                        AddBackground(ref backgrounds, lineXOrigin + dx + backgroundBidi.GapX[si], gapBaseline - gapDescent - gapPad,
-                            leadingAdvance, gapAscent + gapDescent + gapPad * 2D, s.BackgroundColor.Value);
+                        var gapBox = band.GetBox(s, lineXOrigin + dx + backgroundBidi.GapX[si], leadingAdvance, lineY, opts, pad: false);
+                        AddBackground(ref backgrounds, gapBox.X, gapBox.Y, gapBox.Width, gapBox.Height, s.BackgroundColor.Value);
                     }
                     xCursor = dx + backgroundBidi.VisualX[si];
                     leadingAdvance = 0D;
                 }
                 if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && (wSeg > 0 || leadingAdvance > 0)) {
-                    double runFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
-                    double textRise = TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
-                    double asc = GetAscenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    var (padX, padY) = GetRichTextBackgroundPadding(runFontSize);
-                    double baselineY = lineY + textRise;
-                    AddBackground(ref backgrounds,
-                        lineXOrigin + xCursor - leadingAdvance - padX,
-                        baselineY - desc - padY,
-                        wSeg + leadingAdvance + (padX * 2D),
-                        asc + desc + (padY * 2D),
-                        s.BackgroundColor.Value);
+                    var box = band.GetBox(s, lineXOrigin + xCursor - leadingAdvance, wSeg + leadingAdvance, lineY, opts);
+                    AddBackground(ref backgrounds, box.X, box.Y, box.Width, box.Height, s.BackgroundColor.Value);
                 }
 
                 xCursor += wSeg;
@@ -322,10 +311,11 @@ internal static partial class PdfWriter {
         if (backgrounds != null) {
             AppendArtifactBegin(sb, markedContentId.HasValue);
             foreach (var bg in backgrounds) {
+                var (x, y, width, height, color) = bg;
                 new ContentStreamBuilder(sb)
                     .SaveState()
-                    .FillColor(bg.Color)
-                    .Rectangle(bg.X, bg.Y, bg.Width, bg.Height)
+                    .FillColor(color)
+                    .Rectangle(x, y, width, height)
                     .FillPath()
                     .RestoreState();
             }
@@ -351,6 +341,7 @@ internal static partial class PdfWriter {
             .TextLeading(defaultLeading);
 
         double yOffset = 0D;
+        double baselineAscent = GetAscenderForOptions(baselineFont ?? ChooseNormal(opts.DefaultFont), fontSize, opts);
         StringBuilder? uprightCellImages = null;
         for (int li = 0; li < lines.Count; li++) {
             double lineY = AdjustRichLineBaseline(startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
@@ -361,6 +352,8 @@ internal static partial class PdfWriter {
             double wordSpacing = justification[li].WordSpacing;
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
             double pdfWordSpacing = wordSpacing != 0D && !AllUseSimpleFontText(segs, opts) ? 0D : wordSpacing;
+            (double Top, double Bottom) lineInterval = GetRichLineInterval(lines, lineHeights, li,
+                startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D) + baselineAscent, defaultLeading, paragraphSpacingBefore, paragraphSpacingAfter);
             BidiLineLayout? bidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (bidi?.WidthAdjustment ?? 0D);
             double dx = 0;
@@ -394,7 +387,13 @@ internal static partial class PdfWriter {
                 int si = visualRtl == null ? paintIndex : segs.Count - 1 - paintIndex;
                 var s = segs[si];
                 // Line-box struts size the line but paint nothing, so they select no font.
-                if (s.IsLineBoxStrut && s.Text.Length == 0 && s.LeadingAdvance == 0D) continue;
+                if (s.IsLineBoxStrut && s.Text.Length == 0 && s.LeadingAdvance == 0D) {
+                    if (s.LayoutAnchor != null) {
+                        var (above, below) = GetRichLineBand(lines[li], s, EffectiveRichFontSize(s.FontSize, s.Baseline), opts);
+                        AddLayoutAnchorRectangle(annots, s.LayoutAnchor, lineXOrigin + xCursor, lineY - below, lineXOrigin + xCursor, lineY + above, lineInterval);
+                    }
+                    continue;
+                }
                 string fontRes = GetFontResourceName(s.Font, s.NamedFont, ChooseNormal(opts.DefaultFont));
                 double runFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
                 double textRise = TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
@@ -465,7 +464,7 @@ internal static partial class PdfWriter {
                         xCursor += gap;
                         content.BreakTextRun().TextMatrix(lineXOrigin + xCursor, lineY);
                     } else if (s.LeadingTabLeader != PdfTabLeaderStyle.None) {
-                        string leader = inlineLeader ?? BuildTabLeaderText(gap, s, opts);
+                        string leader = BuildTabLeaderText(gap, s, opts, lineXOrigin + xCursor, out double leaderOffset);
                         // Tab stops stay explicit text positions so readers keep the columns.
                         content.BreakTextRun();
                         if (leader.Length > 0) {
@@ -483,8 +482,8 @@ internal static partial class PdfWriter {
 
                             ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             content
-                                .TextMatrix(lineXOrigin + xCursor, lineY)
-                            .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
+                                .TextMatrix(lineXOrigin + xCursor + leaderOffset, lineY)
+                            .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, TabLeaderFeatures(s, opts), s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
                             ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             if (artifactLeader) {
                                 content.EndText();
@@ -522,6 +521,8 @@ internal static partial class PdfWriter {
                         syntheticBold, runFontSize, textRise, color ?? global::OfficeIMO.OfficeColor.Black, isLinkLeadingWhitespace: false);
                 }
                 if (s.InlineElement != null) {
+                    // The rise is graphics state, which outlasts the text object.
+                    if (Math.Abs(currentTextRise) > 0.0001) content.TextRise(0D);
                     content.EndText();
                     if (textMarkedContentOpen) {
                         AppendMarkedContentEnd(sb, markedContentId);
@@ -567,7 +568,12 @@ internal static partial class PdfWriter {
                         }
                         if (s.LayoutAnchor != null)
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
-                                pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints());
+                                pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints(), lineInterval);
+                    }
+                    if (s.InlineElement is PdfInlineBox && (s.Underline || s.Strike)) {
+                        // The gap between a list label and its text is ruled where the label is.
+                        AddSegmentTextRules(ref textRules, s, command: null, opts, inlineX, s.InlineElement.Width.ToPoints(), lineY + textRise, runFontSize,
+                            block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black);
                     }
                     xCursor += s.InlineElement.Width.ToPoints() + s.JustificationAdvance;
                     content = new ContentStreamBuilder(sb)
@@ -619,6 +625,7 @@ internal static partial class PdfWriter {
                 if (HasRichTextSpacing(s.HorizontalTextScaling, s.CharacterSpacing)) {
                     ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
+                if (s.StartsRun) content.RestartGlyphGrid();
                 if (linkMarkedContentId.HasValue) {
                     content.EndText();
                     if (textMarkedContentOpen) {
@@ -672,8 +679,7 @@ internal static partial class PdfWriter {
                     AddRichTextLinkAnnotation(annots, structurePage, x1, y1, x2, y2, s.Uri, s.DestinationName, s.Contents, linkStructElementIndex);
                 }
                 if (s.LayoutAnchor != null) {
-                    double asc = GetAscenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
+                    var (above, below) = GetRichLineBand(lines[li], s, runFontSize, opts);
                     double x1 = lineXOrigin + segmentStartX;
                     double x2 = x1 + wSeg;
                     // A preserved-whitespace fragment has no text; its positioned advance, justification included, is its extent.
@@ -681,7 +687,7 @@ internal static partial class PdfWriter {
                         x1 = lineXOrigin + leadingGapStartX;
                         x2 = x1 + leadingGapAdvance;
                     }
-                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, baselineY - desc, x2, baselineY + asc);
+                    AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, lineY - below, x2, lineY + above, lineInterval);
                 }
                 // The logical space before this word is on its right.
                 if (visualRtl != null && s.LeadingSpace) {
@@ -739,7 +745,7 @@ internal static partial class PdfWriter {
 
         if (textRules != null) {
             if (decorationGraphicsState != null) new ContentStreamBuilder(sb).SaveState().GraphicsState(decorationGraphicsState);
-            AppendTextRules(sb, textRules, markedContentId.HasValue);
+            AppendTextRules(sb, textRules, markedContentId.HasValue, opts);
             if (decorationGraphicsState != null) new ContentStreamBuilder(sb).RestoreState();
         }
 
@@ -919,11 +925,22 @@ internal static partial class PdfWriter {
         annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = uri, DestinationName = destinationName, Contents = contents, StructElementIndex = structElementIndex });
     }
 
+    // The room a line takes on its page, with the spacing before a paragraph's first and after its last line. Heights of
+    // table cell lines hold that spacing already, together with the spacing before the paragraph below.
+    private static (double Top, double Bottom) GetRichLineInterval(List<List<RichSeg>> lines, List<double> lineHeights, int index, double top,
+        double leading, double spacingBefore, double spacingAfter) {
+        double bottom = top - (index < lineHeights.Count ? lineHeights[index] : leading);
+        if (index + 1 < lines.Count) {
+            if (lines[index + 1] is RichLine { IsFirstParagraphLine: true } below) bottom += below.BarSpacingBefore;
+        } else bottom -= spacingAfter;
+        return (top + (index == 0 ? spacingBefore : 0D) + (lines[index] is RichLine { IsFirstParagraphLine: true } first ? first.BarSpacingBefore : 0D), bottom);
+    }
+
     /// <summary>
     /// Records where an anchored run was laid out. The rectangle travels with the page's link
     /// annotations so clipping and transforms apply to it, and the page moves it to its anchor list.
     /// </summary>
-    private static void AddLayoutAnchorRectangle(System.Collections.Generic.List<LinkAnnotation> annots, string anchor, double x1, double y1, double x2, double y2) {
+    private static void AddLayoutAnchorRectangle(System.Collections.Generic.List<LinkAnnotation> annots, string anchor, double x1, double y1, double x2, double y2, (double Top, double Bottom) line) {
         if (y2 <= y1) return;
         for (int index = annots.Count - 1; index >= 0; index--) {
             LinkAnnotation previous = annots[index];
@@ -935,7 +952,7 @@ internal static partial class PdfWriter {
             }
             break;
         }
-        annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = Math.Max(x1, x2), Y2 = y2, LayoutAnchor = anchor });
+        annots.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = Math.Max(x1, x2), Y2 = y2, LayoutAnchor = anchor, LineAbove = line.Top - y2, LineBelow = y1 - line.Bottom });
     }
 
     private static bool TryMergeLinkStructureElements(LayoutResult.Page structurePage, int targetStructElementIndex, int mergedStructElementIndex) {

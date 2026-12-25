@@ -52,7 +52,7 @@ internal static partial class WordRunFormatting {
             if (margin.IsNone) margin = margins.WChild(legacy);
             if (margin.IsNone) return null;
             if (margin.WAttr("type") is not (null or "dxa")) return null;
-            return Math.Max(0, margin.WInt32("w") ?? 0);
+            return Math.Max(0, WordXml.ParseWholeTwips(margin.WAttr("w")) ?? 0);
         }
     }
 

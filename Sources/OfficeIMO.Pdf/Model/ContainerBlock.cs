@@ -17,6 +17,7 @@ internal sealed class ContainerBlock : IPdfBlock {
     internal double FrameTableHorizontalOffset { get; }
     internal PdfCellBorder? FrameTableBorder { get; }
     internal double FrameTableBorderInset { get; }
+    internal double FrameTableContinuationTopPadding { get; }
     internal double FrameTableContinuationBottomPadding { get; }
     internal IReadOnlyList<double>? FrameTableTopOutsets { get; }
 
@@ -33,15 +34,18 @@ internal sealed class ContainerBlock : IPdfBlock {
         bool repeatsHeader = (source.RepeatHeaderRowCount ?? source.HeaderRowCount) > 0 &&
             table.Rows.Count > source.HeaderRowCount;
         double topBorderThickness = frame.Border?.Top == true ? frame.Border.TopBorderSnapshot?.PaintThickness ?? 0D : 0D;
+        // A continued body row starts at half the gap; repeated headers
+        // preserve the first fragment's complete leading spacing.
+        FrameTableContinuationTopPadding = (repeatsHeader ? frame.Spacing : frame.Spacing / 2D) + topBorderThickness;
         Style = new PdfPanelStyle {
             Background = frame.Background,
             Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing), global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing)),
             PaddingTopOverride = frame.Spacing + topBorderThickness,
-            // A continued body row starts at half the gap; repeated headers
-            // preserve the first fragment's complete leading spacing.
-            ContinuationPaddingTopOverride = (repeatsHeader ? frame.Spacing : frame.Spacing / 2D) + topBorderThickness,
+            ContinuationPaddingTopOverride = FrameTableContinuationTopPadding,
             PaddingBottomOverride = frame.Spacing + (frame.Border?.Bottom == true ? frame.Border.BottomBorderSnapshot?.PaintThickness ?? 0D : 0D),
-            FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(frame.Spacing + (frame.Border?.Bottom == true ? frame.Border.BottomBorderSnapshot?.PaintThickness ?? 0D : 0D)),
+            // Only the end of the table needs the whole gap; a fragment that continues closes with half of it.
+            FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(FrameTableContinuationBottomPadding),
+            ContinuationPaddingBottomOverride = FrameTableContinuationBottomPadding,
             SpacingBefore = source.SpacingBefore, SpacingAfter = source.SpacingAfter,
             KeepTogether = source.KeepTogether, KeepWithNext = source.KeepWithNext
         };
@@ -54,6 +58,7 @@ internal sealed class ContainerBlock : IPdfBlock {
             Style.PaddingTopOverride = first;
             Style.ContinuationPaddingTopOverride = first;
             Style.PaddingBottomOverride = last;
+            Style.ContinuationPaddingBottomOverride = null;
             Style.FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(bottomReservation);
             FrameTableContinuationBottomPadding = bottomReservation;
         }

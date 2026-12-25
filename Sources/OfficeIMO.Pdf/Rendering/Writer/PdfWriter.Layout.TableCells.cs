@@ -195,6 +195,9 @@ internal static partial class PdfWriter {
         return style.AllowRowBreakAcrossPages;
     }
 
+    private static bool IsTableRowKeptWithNext(PdfTableStyle style, int rowIndex) =>
+        style.RowKeepWithNext is { } keeps && rowIndex >= 0 && rowIndex < keeps.Count && keeps[rowIndex];
+
     /// <summary>Whether the row starts on a new page.</summary>
     internal static bool GetTableRowPageBreakBefore(PdfTableStyle style, int rowIndex) =>
         style.RowPageBreakBefore is { } breaks && rowIndex >= 0 && rowIndex < breaks.Count && breaks[rowIndex];
@@ -775,46 +778,42 @@ internal static partial class PdfWriter {
     }
 
     private static void ApplyTableRowSpanHeights(TableBlock table, PdfTableStyle style, int columnCount, double[] columnWidths, TableCellTextLayout[][] rowLines, double[] rowHeights, double[] rowLeadings, double columnGap, double rowGap) {
+        var spans = new System.Collections.Generic.List<(int Row, int Count, TableCellLayout Cell)>();
         for (int rowIndex = 0; rowIndex < table.Cells.Count; rowIndex++) {
-            var cells = GetTableCellLayouts(table, rowIndex, columnCount);
-            for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
-                TableCellLayout cell = cells[cellIndex];
-                if (cell.RowSpan <= 1) {
-                    continue;
-                }
-
+            foreach (TableCellLayout cell in GetTableCellLayouts(table, rowIndex, columnCount)) {
                 int rowSpan = System.Math.Min(cell.RowSpan, rowHeights.Length - rowIndex);
-                if (rowSpan <= 1 || cell.Viewport != null) {
-                    continue;
-                }
+                if (rowSpan > 1 && cell.Viewport == null) spans.Add((rowIndex, rowSpan, cell));
+            }
+        }
 
-                TableCellTextLayout lines = rowLines[rowIndex][cell.Column];
-                double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
-                double innerWidth = Math.Max(1D, GetTableCellContentWidth(cell, cellWidth) - GetTableCellPaddingLeft(style, rowIndex, cell.Column) - GetTableCellPaddingRight(style, rowIndex, cell.Column));
-                double requiredHeight = MeasureTableCellContentHeight(cell, lines, 0, lines.LineCount, rowLeadings[rowIndex], innerWidth) +
-                    GetTableCellPaddingTop(style, rowIndex, cell.Column) +
-                    GetTableCellPaddingBottom(style, rowIndex, cell.Column);
-                double currentHeight = GetTableCellHeight(rowHeights, rowIndex, rowSpan, rowGap);
-                if (requiredHeight <= currentHeight + 0.001) {
-                    continue;
-                }
+        // A span that grows only its last row needs the final height of the rows above first.
+        foreach ((int rowIndex, int rowSpan, TableCellLayout cell) in style.GrowLastSpannedRow ? spans.OrderBy(span => span.Row + span.Count) : spans.AsEnumerable()) {
+            TableCellTextLayout lines = rowLines[rowIndex][cell.Column];
+            double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
+            double innerWidth = Math.Max(1D, GetTableCellContentWidth(cell, cellWidth) - GetTableCellPaddingLeft(style, rowIndex, cell.Column) - GetTableCellPaddingRight(style, rowIndex, cell.Column));
+            double requiredHeight = MeasureTableCellContentHeight(cell, lines, 0, lines.LineCount, rowLeadings[rowIndex], innerWidth) +
+                GetTableCellPaddingTop(style, rowIndex, cell.Column) +
+                GetTableCellPaddingBottom(style, rowIndex, cell.Column);
+            double currentHeight = GetTableCellHeight(rowHeights, rowIndex, rowSpan, rowGap);
+            if (requiredHeight <= currentHeight + 0.001) {
+                continue;
+            }
 
-                var flexibleRows = new System.Collections.Generic.List<int>(rowSpan);
-                for (int spanRow = rowIndex; spanRow < rowIndex + rowSpan; spanRow++) {
-                    if (!GetTableRowFixedHeight(style, spanRow).HasValue) {
-                        flexibleRows.Add(spanRow);
-                    }
+            var flexibleRows = new System.Collections.Generic.List<int>(rowSpan);
+            for (int spanRow = rowIndex; spanRow < rowIndex + rowSpan; spanRow++) {
+                if (!GetTableRowFixedHeight(style, spanRow).HasValue) {
+                    flexibleRows.Add(spanRow);
                 }
+            }
 
-                if (flexibleRows.Count == 0) {
-                    continue;
-                }
+            if (flexibleRows.Count == 0) {
+                continue;
+            }
 
-                double extraPerRow = (requiredHeight - currentHeight) / flexibleRows.Count;
-                for (int index = 0; index < flexibleRows.Count; index++) {
-                    int spanRow = flexibleRows[index];
-                    rowHeights[spanRow] += extraPerRow;
-                }
+            if (style.GrowLastSpannedRow) flexibleRows.RemoveRange(0, flexibleRows.Count - 1);
+            double extraPerRow = (requiredHeight - currentHeight) / flexibleRows.Count;
+            foreach (int spanRow in flexibleRows) {
+                rowHeights[spanRow] += extraPerRow;
             }
         }
     }

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.OpenDocument"
+  ],
+  "description": "Word documents and ODT files keep their styles, table layout, borders, list indents, tab stops and picture positions when converted in either direction. Charts and comments are no longer lost on the way to ODT, numbered ODT headings keep their numbers, and large tables convert faster."
+}

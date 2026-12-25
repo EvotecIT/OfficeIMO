@@ -15,21 +15,28 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// The fonts Word draws a missing Latin font with when its font-table entry names no alternate: the faces
-        /// closest to its PANOSE classification, or Calibri when it has neither a usable classification nor a family.
+        /// closest to its PANOSE classification, or Calibri when it has no usable classification and is not recorded as a serif or decorative face.
         /// </summary>
         private static IReadOnlyList<string> GetNativeLatinSubstitutes(OfficeXmlNode font) {
+            // An entry that repeats the font's own name as its alternate names none.
+            string? alternate = font.WChild("altName").WVal();
+            bool namesAlternate = !string.IsNullOrWhiteSpace(alternate) &&
+                !string.Equals(NormalizeNativeFontFamily(alternate!), NormalizeNativeFontFamily(font.WAttr("name") ?? string.Empty), StringComparison.OrdinalIgnoreCase);
             // Word leaves the classification of a font recorded with the Macintosh character set aside.
             if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
                 font.WChild("family").WVal() is null or "auto" or "swiss")
                 return new[] { "Calibri" };
-            if (font.WChild("altName").Exists || font.WChild("pitch").WVal() == "fixed" ||
+            // An Arabic font without a family of its own becomes Arial.
+            if (font.WChild("charset").WAttr("val") == "B2" && !namesAlternate && font.WChild("family").WVal() is null or "auto")
+                return new[] { "Arial" };
+            if (namesAlternate || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
             if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {
                 return NativePanoseCandidates.Where(candidate => candidate.Panose[1] >= 11 == panose[1] >= 11)
                     .OrderBy(candidate => GetNativePanoseDistance(candidate.Panose, panose))
                     .Select(candidate => candidate.Family).ToArray();
             }
-            return font.WChild("family").WVal() is null or "auto" ? new[] { "Calibri" } : Array.Empty<string>();
+            return font.WChild("family").WVal() is null or "auto" or "swiss" ? new[] { "Calibri" } : Array.Empty<string>();
         }
 
         // ANSI and default, then the Greek, Turkish, Vietnamese, Baltic, Cyrillic and Central European
