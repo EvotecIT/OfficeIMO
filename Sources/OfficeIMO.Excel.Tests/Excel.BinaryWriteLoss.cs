@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
@@ -96,10 +97,8 @@ public class ExcelBinaryWriteLossTests {
         Assert.True(Assert.Single(reports).HasLoss);
     }
 
-    [Theory]
-    [InlineData("image")]
-    [InlineData("gradient")]
-    public void Drawing_and_style_edits_to_a_loaded_xlsb_follow_the_loss_policy(string edit) {
+    [Fact]
+    public void Drawing_edits_to_a_loaded_xlsb_follow_the_loss_policy() {
         byte[] source;
         using (ExcelDocument created = ExcelDocument.Create()) {
             ExcelSheet sheet = created.AddSheet("Data");
@@ -108,13 +107,9 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        if (edit == "image") {
-            var image = new OfficeRasterImage(4, 2, OfficeColor.Transparent);
-            image.Fill(OfficeColor.Blue);
-            loaded["Data"].AddImage(3, 2, OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
-        } else {
-            loaded["Data"].Cell(1, 1).GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
-        }
+        var image = new OfficeRasterImage(4, 2, OfficeColor.Transparent);
+        image.Fill(OfficeColor.Blue);
+        loaded["Data"].AddImage(3, 2, OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
@@ -132,17 +127,17 @@ public class ExcelBinaryWriteLossTests {
     }
 
     [Theory]
-    [InlineData(ExcelFileFormat.Xls)]
-    [InlineData(ExcelFileFormat.Xlsb)]
-    public void Workbook_settings_the_format_cant_write_are_reported_by_name(ExcelFileFormat format) {
-        using ExcelDocument document = LoadWithWorkbookProperties("promptedSolutions=\"1\" backupFile=\"1\"");
+    [InlineData(ExcelFileFormat.Xls, "promptedSolutions")]
+    [InlineData(ExcelFileFormat.Xlsb, "allowRefreshQuery")]
+    public void Workbook_settings_the_format_cant_write_are_reported_by_name(ExcelFileFormat format, string setting) {
+        using ExcelDocument document = LoadWithWorkbookProperties(setting + "=\"1\" backupFile=\"1\"");
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
             document.ToBytes(new ExcelSaveOptions { Format = format }));
 
-        OfficeDiagnostic settings = Assert.Single(refusal.Report.Diagnostics, finding => finding.Message.Contains("promptedSolutions"));
+        OfficeDiagnostic settings = Assert.Single(refusal.Report.Diagnostics, finding => finding.Message.Contains(setting));
         Assert.Null(settings.Location);
-        if (format == ExcelFileFormat.Xlsb) Assert.Contains("backupFile", settings.Message);
+        if (format == ExcelFileFormat.Xlsb) Assert.DoesNotContain("backupFile", settings.Message);
         byte[] written = document.ToBytes(new ExcelSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
         Assert.Equal(7d, reopened["Data"].Cell(1, 1).GetValue<double>());
@@ -184,7 +179,7 @@ public class ExcelBinaryWriteLossTests {
         sheet.Cell(3, 1).Value(4d);
         sheet.AddTable("A1:A3", name: "Sales");
         OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(sheet).PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table).Single().Root
-            .Child(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "tableStyleInfo").SetAttribute("name", "CustomSalesStyle");
+            .SetAttribute("connectionId", "1");
         sheet.Cell(1, 3).Formula("SUM(Sales[Amount])");
         document.Calculate();
         Assert.True(sheet.TryGetCachedFormulaValue(1, 3, out string? cached));
@@ -215,6 +210,7 @@ public class ExcelBinaryWriteLossTests {
         byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
 
         Assert.Contains(Assert.Single(reports).Diagnostics, finding => finding.Code == "xlsb-write-formula" && finding.Message.Contains("other workbooks") && finding.Message.Contains("C1"));
+        Assert.DoesNotContain(reports[0].Diagnostics, finding => finding.Code.StartsWith("xls-", StringComparison.Ordinal));
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
         Assert.Equal("A1*2", reopened["Data"].GetFormulaText(1, 2));
         Assert.Equal(9d, reopened["Data"].Cell(1, 3).GetValue<double>());
@@ -223,13 +219,16 @@ public class ExcelBinaryWriteLossTests {
 
     [Fact]
     public void Conditional_formats_leave_with_the_formatting_they_point_at() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).Value(5d).GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
+        sheet.Cell(1, 1).Value(5d);
         sheet.Cell(2, 1).Value(15d);
         sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Range = "A1:A2", Type = ExcelConditionalFormatType.Expression, Formulas = new[] { "A1>10" }, DifferentialFillColor = OfficeColor.Parse("#C6EFCE")
         });
+        // A cell border with an inner line has no place in the binary format.
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
+            package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!.Append(new Border(new VerticalBorder { Style = BorderStyleValues.Thin })));
         var reports = new List<OfficeConversionReport>();
 
         byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
@@ -267,8 +266,8 @@ public class ExcelBinaryWriteLossTests {
         return ExcelDocument.Load(new MemoryStream(package.ToArray()));
     }
 
-    // A custom XML part (workbook content) and, on two worksheets, formulas calling a function neither binary
-    // format can encode, each with a cached result.
+    // Workbook content (custom XML, which .xls leaves out, and a part of an unknown kind, which .xlsb leaves out) and, on two
+    // worksheets, formulas calling a function neither binary format can encode, each with a cached result.
     private static ExcelDocument CreateWorkbookWithLoss() {
         using ExcelDocument created = ExcelDocument.Create();
         ExcelSheet data = created.AddSheet("Data");
@@ -281,9 +280,12 @@ public class ExcelBinaryWriteLossTests {
         other.Cell(1, 1).Value(3d);
         other.Cell(1, 1).Formula("UNKNOWNFUNCTION(1)");
         return SdkPackageSnapshot.EditAndLoad(created, package => {
-            CustomXmlPart part = package.WorkbookPart!.AddCustomXmlPart(CustomXmlPartType.CustomXml);
-            using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<metadata><owner>OfficeIMO</owner></metadata>"));
-            part.FeedData(xml);
+            ExtendedPart part = package.WorkbookPart!.AddExtendedPart("urn:example:relationships/metadata", "application/xml", ".xml");
+            CustomXmlPart custom = package.WorkbookPart.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+            foreach (OpenXmlPart target in new OpenXmlPart[] { part, custom }) {
+                using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<metadata><owner>OfficeIMO</owner></metadata>"));
+                target.FeedData(xml);
+            }
         });
     }
 

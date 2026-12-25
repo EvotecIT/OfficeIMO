@@ -25,12 +25,13 @@ internal sealed class PdfWorkflowArguments {
     internal PdfWatermarkSettings Watermark { get; private set; } = new();
     internal PdfCropSettings Crop { get; private set; } = new();
     internal PdfProtectionSettings Protection { get; private set; } = new();
+    internal PdfSigningSettings Signing { get; private set; } = new();
     internal bool PlanOnly { get; private set; }
 
     /// <summary>Every password variable the command names. The person running it admits them by naming them.</summary>
     internal IReadOnlyList<string> PasswordVariables => new[] {
         Settings.PasswordEnvironmentVariable, Protection.OpenPasswordEnvironmentVariable,
-        Protection.PermissionsPasswordEnvironmentVariable
+        Protection.PermissionsPasswordEnvironmentVariable, Signing.CertificatePasswordEnvironmentVariable
     }.OfType<string>().ToArray();
 
     internal static PdfWorkflowArguments Parse(string[] args) {
@@ -38,12 +39,13 @@ internal sealed class PdfWorkflowArguments {
         if (args.Length == 0 || IsHelp(args[0])) { result.Help = true; return result; }
         result.Operation = args[0].ToLowerInvariant();
         if (result.Operation is not ("extract" or "split" or "decrypt" or "flatten" or "ocr" or "optimize" or "sanitize" or "convert-to-pdfa" or "extract-assets" or "providers" or
-            "page-numbers" or "watermark" or "crop" or "protect" or "repair"))
+            "page-numbers" or "watermark" or "crop" or "protect" or "sign" or "repair"))
             throw new AgentUsageException("Unknown PDF workflow '" + args[0] + "'.");
         string? pages = null, password = null, profile = null, attachments = null, fontSubstitution = null, outputIntent = null, outputCondition = null, imageQuality = null;
         long? targetSize = null;
         var fonts = new List<string>();
-        string? text = null, position = null, direction = null, color = null, openPassword = null, permissionsPassword = null;
+        string? text = null, position = null, direction = null, color = null, openPassword = null, permissionsPassword = null,
+            certificate = null, certificatePassword = null, reason = null, location = null, page = null, image = null, timestampServer = null;
         string[] deny = [];
         int start = 1;
         double fontSize = 10, size = 65, opacity = 25, margin = 0;
@@ -63,7 +65,7 @@ internal sealed class PdfWorkflowArguments {
                 case "--pages-per-document": Only(result.Operation, option, "split"); result.PagesPerDocument = Integer(Value(args, ref index, option), option); break;
                 case "--text": Only(result.Operation, option, "page-numbers", "watermark"); text = TextValue(args, ref index, option); break;
                 case "--start": Only(result.Operation, option, "page-numbers"); start = Integer(Value(args, ref index, option), option); break;
-                case "--position": Only(result.Operation, option, "page-numbers"); position = Value(args, ref index, option); break;
+                case "--position": Only(result.Operation, option, "page-numbers", "sign"); position = Value(args, ref index, option); break;
                 case "--font-size": Only(result.Operation, option, "page-numbers"); fontSize = Number(Value(args, ref index, option), option); break;
                 case "--size": Only(result.Operation, option, "watermark"); size = Number(Value(args, ref index, option), option); break;
                 case "--opacity": Only(result.Operation, option, "watermark"); opacity = Number(Value(args, ref index, option), option); break;
@@ -77,10 +79,17 @@ internal sealed class PdfWorkflowArguments {
                 case "--margin-bottom": Only(result.Operation, option, "crop"); marginBottom = Number(Value(args, ref index, option), option); break;
                 case "--open-password-env": Only(result.Operation, option, "protect"); openPassword = Value(args, ref index, option); break;
                 case "--permissions-password-env": Only(result.Operation, option, "protect"); permissionsPassword = Value(args, ref index, option); break;
+                case "--certificate": Only(result.Operation, option, "sign"); certificate = Value(args, ref index, option); break;
+                case "--certificate-password-env": Only(result.Operation, option, "sign"); certificatePassword = Value(args, ref index, option); break;
+                case "--reason": Only(result.Operation, option, "sign"); reason = TextValue(args, ref index, option); break;
+                case "--location": Only(result.Operation, option, "sign"); location = TextValue(args, ref index, option); break;
+                case "--page": Only(result.Operation, option, "sign"); page = Value(args, ref index, option); break;
+                case "--image": Only(result.Operation, option, "sign"); image = Value(args, ref index, option); break;
+                case "--timestamp-server": Only(result.Operation, option, "sign"); timestampServer = Value(args, ref index, option); break;
                 case "--deny": Only(result.Operation, option, "protect"); deny = Value(args, ref index, option).Split(','); break;
                 case "--plan": Only(result.Operation, option, "repair"); result.PlanOnly = true; break;
                 case "--max-pages":
-                    if (result.Operation is "page-numbers" or "watermark" or "crop" or "protect" or "repair")
+                    if (result.Operation is "page-numbers" or "watermark" or "crop" or "protect" or "sign" or "repair")
                         throw new AgentUsageException(option + " is not supported by " + result.Operation + ".");
                     maxPages = Integer(Value(args, ref index, option), option); break;
                 case "--dpi": Only(result.Operation, option, "flatten", "ocr"); dpi = Number(Value(args, ref index, option), option); break;
@@ -143,6 +152,11 @@ internal sealed class PdfWorkflowArguments {
         result.Protection = new PdfProtectionSettings {
             OpenPasswordEnvironmentVariable = openPassword, PermissionsPasswordEnvironmentVariable = permissionsPassword, Deny = deny
         };
+        result.Signing = new PdfSigningSettings {
+            Certificate = certificate ?? string.Empty, CertificatePasswordEnvironmentVariable = certificatePassword, Reason = reason, Location = location,
+            Page = page, Position = position, Image = image, TimestampServer = timestampServer
+        };
+        if (result.Operation == "sign" && certificate is null) throw new AgentUsageException("sign requires --certificate <file.pfx>.");
         if (result.Operation == "watermark" && text is null) throw new AgentUsageException("watermark requires --text <words>.");
         if (result.PlanOnly) {
             if (result.Input is null || result.Output is not null) throw new AgentUsageException("repair --plan requires one input and writes nothing.");

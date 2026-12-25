@@ -16,8 +16,9 @@ public static class EmailIndexText {
         var diagnostics = new List<EmailDiagnostic>();
         EmailBodySourceKind kind;
         EmailBodyContentSafetyReport? safety = null;
-        if (!string.IsNullOrEmpty(source.Body.Text) && (effective.PreferPlainText ||
-            string.IsNullOrWhiteSpace(source.Body.Html) && string.IsNullOrWhiteSpace(source.Body.Rtf))) {
+        // Some programs send an empty text part next to the HTML that holds the message.
+        if (effective.PreferPlainText && !string.IsNullOrWhiteSpace(source.Body.Text) || !string.IsNullOrEmpty(source.Body.Text) &&
+            string.IsNullOrWhiteSpace(source.Body.Html) && string.IsNullOrWhiteSpace(source.Body.Rtf)) {
             kind = EmailBodySourceKind.PlainText;
             CheckSource(source.Body.Text!);
             if (effective.InspectContentSafety || effective.ConcealedTextPolicy != EmailConcealedTextPolicy.Preserve)

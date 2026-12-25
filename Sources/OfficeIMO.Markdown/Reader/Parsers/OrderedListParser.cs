@@ -93,9 +93,8 @@ internal static partial class MarkdownReader {
 
                 var line = lines.GetSpan(itemStart);
                 if (!IsOrderedListLine(line, options, out var lvlAbs, out _, out var content, out var markerStyle)
-                    || lvlAbs < lvl0Abs
                     || !TryGetOrderedListMarkerInfo(line, options, out int markerIndent, out _, out _, out char delimiter, out _)
-                    || (options.StrictListIndentation && markerIndent - firstMarkerIndent > 3)
+                    || !IsSiblingListItemIndent(markerIndent, lvlAbs, lvl0Abs, options, state)
                     || delimiter != firstDelimiter
                     || markerStyle != firstMarkerStyle) {
                     break;

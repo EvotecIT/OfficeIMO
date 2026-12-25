@@ -11,24 +11,25 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelDocument document,
             ExcelSheet sheet,
             XlsbSheet sourceSheet,
-            int availableCellFormatCount, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null) {
+            int availableCellFormatCount, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null,
+            uint dynamicArrayIndex = 0U) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
             ArgumentNullException.ThrowIfNull(sourceSheet);
 
             ThrowIfUnsupportedWorksheetMutation(sheet, sourceSheet);
-            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, formulas, textRuns: textRuns);
+            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, formulas, textRuns: textRuns, dynamicArrayIndex: dynamicArrayIndex);
         }
 
         internal static IReadOnlyList<XlsbWriteCell> ExtractNew(
             ExcelDocument document,
             ExcelSheet sheet, IXlsbFormulaEncodingContext? formulas = null, XlsbRichTextFontTable? richText = null,
-            XlsbCellTextRuns? textRuns = null) {
+            XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = Biff12.XlsbDynamicArrayMetadata.CreatedIndex) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
 
             ThrowIfUnsupportedNewWorksheetContent(sheet);
-            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, formulas, richText, textRuns);
+            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         private static IReadOnlyList<XlsbWriteCell> ExtractCore(
@@ -36,7 +37,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelSheet sheet,
             XlsbSheet? sourceSheet,
             int? availableCellFormatCount, IXlsbFormulaEncodingContext? formulas, XlsbRichTextFontTable? richText = null,
-            XlsbCellTextRuns? textRuns = null) {
+            XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = 0U) {
             textRuns = richText?.TextRuns ?? textRuns
                 ?? XlsbCellTextRuns.ForWorkbook(document);
             var sourceCells = sourceSheet?.Cells.ToDictionary(cell => (cell.Row, cell.Column))
@@ -102,7 +103,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 int row = left.Row.CompareTo(right.Row);
                 return row != 0 ? row : left.Column.CompareTo(right.Column);
             });
-            return ApplyArrayFormulaGroups(sheet, sheetData, result, formulas).AsReadOnly();
+            return ApplyArrayFormulaGroups(document, sheet, sheetData, result, formulas, dynamicArrayIndex).AsReadOnly();
         }
 
         // Worksheet parts that a feature writer encodes or that the rewrite validates separately: the DrawingML

@@ -1,6 +1,16 @@
+using OfficeIMO.Json;
+
 namespace OfficeIMO.Browser.Tests;
 
 public sealed class BrowserProfileTests {
+    [Fact]
+    public void AnOversizedFileIsNotReadToItsEndForAPlan() {
+        using var folder = new TemporaryFolder();
+        string path = folder.At("Bookmarks");
+        using (FileStream file = File.Create(path)) file.SetLength(new BrowserBookmarksLoadOptions().MaxInputBytes + 1);
+        Assert.EndsWith("|too large", ProfileState.Describe(new[] { new ProfileFile(path, isReadable: true) }, default));
+    }
+
     private static readonly string Chrome = File.ReadAllText(BrowserTestFiles.Fixture("chrome-159.json"));
 
     private static string DataFolder(TemporaryFolder folder, string name = "Google/Chrome/User Data") {
@@ -240,6 +250,77 @@ public sealed class BrowserProfileTests {
         Assert.Equal(Chrome, File.ReadAllText(folder.At("Google/Chrome/User Data/Default/Bookmarks")));
         Assert.Equal("v10 opaque", File.ReadAllText(encrypted));
         Assert.NotNull(plan.Apply().OutputPath);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatTheBrowserSavesDuringARestoreStays(bool hadBookmarks) {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = BrowserProfile.Find(DataFolder(folder))[0];
+        string path = folder.At("Google/Chrome/User Data/Default/Bookmarks");
+        if (!hadBookmarks) File.Delete(path);
+        else folder.Write("Google/Chrome/User Data/Default/EncryptedBookmarks2", "v10 opaque");
+        BrowserRestorePlan plan = profile.PlanRestore(Incoming());
+        string[] before = hadBookmarks ? Files(profile) : new[] { "Bookmarks" };
+
+        ChromiumStore.ReplaceStartingForTests.Value = () => File.WriteAllText(path, "saved by the browser");
+        try {
+            Exception refused = Assert.ThrowsAny<Exception>(() => plan.Apply());
+            if (hadBookmarks) Assert.Contains("Plan it again", refused.Message);
+        } finally {
+            ChromiumStore.ReplaceStartingForTests.Value = null;
+        }
+
+        Assert.Equal("saved by the browser", File.ReadAllText(path));
+        Assert.Equal(before, Files(profile));
+    }
+
+    [Theory]
+    [InlineData(BrowserRestoreMode.Merge)]
+    [InlineData(BrowserRestoreMode.Replace)]
+    public void APlanNamesWhatTheTopFoldersLose(BrowserRestoreMode mode) {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = BrowserProfile.Find(DataFolder(folder))[0];
+        var options = new BrowserRestoreOptions { Mode = mode };
+        Assert.DoesNotContain(profile.PlanRestore(profile.LoadBookmarks(), options).Diagnostics, diagnostic => diagnostic.Message.Contains("top folders"));
+
+        BrowserBookmarks source = BrowserBookmarks.Create();
+        source.Toolbar.Added = source.Mobile.Modified = source.ReadingList.Added = new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        source.Other.Native = NativeFields.From(NativeFormat.Chromium, new[] {
+            new KeyValuePair<string, JsonData>("note", JsonData.CreateString("kept?")), new KeyValuePair<string, JsonData>("empty", JsonData.CreateString("")),
+            new KeyValuePair<string, JsonData>("date_last_used", JsonData.CreateString("13442660565509650"))
+        });
+        Assert.Equal(new[] {
+            (OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None, "The browser's top folders keep their own dates (3 items)."),
+            (OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, "The browser's top folders don't take the source's \"note\" field (1 item).")
+        }, profile.PlanRestore(source, options).Diagnostics.Where(diagnostic => diagnostic.Message.Contains("top folder")).Select(diagnostic => (diagnostic.Severity, diagnostic.LossKind, diagnostic.Message)));
+    }
+
+    [Theory]
+    [InlineData(BrowserRestoreMode.Merge, "chrome-159.json", false)]
+    [InlineData(BrowserRestoreMode.Replace, "chrome-159.json", false)]
+    [InlineData(BrowserRestoreMode.Merge, "edge-159.json", false)]
+    [InlineData(BrowserRestoreMode.Replace, "edge-159.json", false)]
+    [InlineData(BrowserRestoreMode.Merge, "chrome-159.json", true)]
+    [InlineData(BrowserRestoreMode.Replace, "chrome-159.json", true)]
+    public void ABackupOfANormalProfileRestoresWhereNoLossIsAllowed(BrowserRestoreMode mode, string target, bool needsImport) {
+        using var folder = new TemporaryFolder();
+        BrowserBackup.Create(new[] { BrowserProfile.Find(DataFolder(folder))[0] }, folder.At("backup.zip"));
+        BrowserBookmarks saved = BrowserBackup.Load(folder.At("backup.zip")).Profiles[0].LoadBookmarks();
+        BrowserProfile other = BrowserProfile.Find(DataFolder(folder, "Other/User Data"))[0];
+        // Made on another day, with another bookmark.
+        string bookmarks = File.ReadAllText(BrowserTestFiles.Fixture(target)).Replace("\"date_added\": \"1344266", "\"date_added\": \"1344255").Replace("example.org", "other.example");
+        if (needsImport) File.Delete(folder.Write("Other/User Data/Default/Bookmarks", bookmarks));
+        else folder.Write("Other/User Data/Default/Bookmarks", bookmarks);
+        if (needsImport) folder.Write("Other/User Data/Default/EncryptedBookmarks2", "v10 opaque");
+
+        BrowserRestorePlan plan = other.PlanRestore(saved, new BrowserRestoreOptions { Mode = mode, LossPolicy = OfficeLossPolicy.Fail, ImportFilePath = folder.At("import.html") });
+
+        Assert.Equal(needsImport ? BrowserRestoreMethod.ImportFile : BrowserRestoreMethod.WriteProfile, plan.Method);
+        Assert.Contains(plan.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information && diagnostic.Message.Contains("their own dates"));
+        string written = plan.Apply().OutputPath!;
+        Assert.Empty(saved.GetBookmarks().Select(bookmark => bookmark.Url).Except(BrowserBookmarks.Load(written).GetBookmarks().Select(bookmark => bookmark.Url)));
     }
 
     private static bool OperatingSystemIsWindows => Path.DirectorySeparatorChar == '\\';

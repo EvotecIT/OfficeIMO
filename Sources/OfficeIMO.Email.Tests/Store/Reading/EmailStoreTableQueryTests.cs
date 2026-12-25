@@ -77,6 +77,75 @@ public sealed class EmailStoreTableQueryTests {
         Assert.Equal(4, second.MatchesInScan);
     }
 
+    [Theory]
+    [InlineData("file")]
+    [InlineData("stream")]
+    [InlineData("snapshot")]
+    public void Pages_of_a_query_scan_the_store_a_bounded_number_of_times(string source) {
+        const int count = 60;
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-pages-" + Guid.NewGuid().ToString("N") + ".mbox");
+        try {
+            File.WriteAllText(path, string.Concat(Enumerable.Range(0, count).Select(index =>
+                "From a@example.com Mon Jan  5 09:30:00 2026\nSubject: Message " + (index * 7 % count).ToString("00") + "\n\nBody\n\n")));
+            using FileStream? stream = source == "stream" ? File.OpenRead(path) : null;
+            using EmailStoreSession session = source switch {
+                "file" => EmailStoreSession.Open(path),
+                "stream" => EmailStoreSession.Open(stream!, "source.mbox"),
+                _ => EmailStoreSession.OpenSnapshot(path)
+            };
+            int evaluated = 0;
+            var counted = new EmailStoreField<bool>("test.counted", "Counted", _ => {
+                evaluated++;
+                return true;
+            });
+            var query = new EmailStoreTableQuery(filter: counted.EqualTo(true),
+                sorts: new[] { EmailStoreFields.Subject.Ascending() }, pageSize: 7);
+            var subjects = new List<string?>();
+
+            EmailStoreTablePage page = session.SearchPage(query);
+            while (true) {
+                subjects.AddRange(page.Rows.Select(row => row.Get(EmailStoreFields.Subject)));
+                Assert.Equal((count, count), (page.ItemsScanned, page.MatchesInScan));
+                if (page.NextToken == null) break;
+                page = session.SearchPage(query.ContinueFrom(page.NextToken));
+            }
+
+            Assert.Equal(Enumerable.Range(0, count).Select(index => "Message " + index.ToString("00")), subjects);
+            Assert.InRange(evaluated, count, 2 * count);
+        } finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Kept_rows_are_not_returned_for_a_changed_source(bool changesFileTime) {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-pages-" + Guid.NewGuid().ToString("N") + ".mbox");
+        try {
+            byte[] mailbox = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, 4).Select(index =>
+                "From a@example.com Mon Jan  5 09:30:00 2026\nSubject: Message " + index + "\n\nBody\n\n")));
+            File.WriteAllBytes(path, mailbox);
+            DateTime written = File.GetLastWriteTimeUtc(path);
+            // Shared for writing, so that this test can change it on Windows too.
+            using EmailStoreSession session = EmailStoreSession.Open(
+                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite), "source.mbox", leaveOpen: false);
+            var query = new EmailStoreTableQuery(sorts: new[] { EmailStoreFields.Subject.Ascending() }, pageSize: 1);
+            EmailStoreTablePage page = session.SearchPage(query);
+            page = session.SearchPage(query.ContinueFrom(page.NextToken));
+
+            mailbox[mailbox.Length - 3] = (byte)'x';
+            using (var output = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) output.Write(mailbox, 0, mailbox.Length);
+            File.SetLastWriteTimeUtc(path, changesFileTime ? written.AddMinutes(1) : written);
+
+            if (changesFileTime) {
+                Assert.Throws<ArgumentException>(() => session.SearchPage(query.ContinueFrom(page.NextToken)));
+                return;
+            }
+            // Without a new length or file time, the complete comparison at the last page finds the change.
+            page = session.SearchPage(query.ContinueFrom(page.NextToken));
+            Assert.Throws<InvalidOperationException>(() => session.SearchPage(query.ContinueFrom(page.NextToken)));
+        } finally { File.Delete(path); }
+    }
+
     [Fact]
     public void Continuation_is_bound_to_scope_filter_order_and_scan_bound() {
         using EmailStoreSession session = CreateSession(new TableBackend());

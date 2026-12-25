@@ -8,14 +8,17 @@ internal sealed class ChromiumStore : BookmarkStore {
 
     private const string ImportStep = "Open the browser's import settings (chrome://settings/importData, or edge://settings/profiles/importBrowsingData in Edge), choose the bookmarks HTML file, and pick this file.";
 
+    /// <summary>Runs after the last look at the profile and before the file is replaced; tests use it to write to the profile there.</summary>
+    internal static readonly AsyncLocal<Action?> ReplaceStartingForTests = new();
+
     private static readonly HashSet<string> KeptMembers = new(StringComparer.Ordinal) { "checksum", "checksum_sha256", "roots", "version" };
 
     internal ChromiumStore(BrowserProfile profile) : base(profile) { }
 
-    private protected override IEnumerable<ProfileFile> PlannedFiles() => new[] {
+    private protected override string DescribeState(CancellationToken cancellationToken) => ProfileState.Describe(new[] {
         new ProfileFile(Profile.FileIn(Bookmarks), isReadable: true), new ProfileFile(Profile.FileIn(AccountBookmarks), isReadable: true),
         new ProfileFile(Profile.FileIn(EncryptedBookmarks), isReadable: false), new ProfileFile(Profile.FileIn(EncryptedAccountBookmarks), isReadable: false)
-    };
+    }, cancellationToken);
 
     private bool Has(string name) => File.Exists(Profile.FileIn(name));
 
@@ -57,9 +60,10 @@ internal sealed class ChromiumStore : BookmarkStore {
             if (IsOutdated(AccountBookmarks, EncryptedAccountBookmarks))
                 stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The browser's encrypted copy of the account's bookmarks is newer than their file, so recent changes may be missing.", OfficeConversionLossKind.None));
         }
-        if (encrypted && !local) stored!.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The bookmarks stored on this device are encrypted and not included.", OfficeConversionLossKind.Omission));
-        if (encryptedAccount && !account) stored!.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The signed-in account's own bookmarks are encrypted and not included.", OfficeConversionLossKind.Omission));
-        return stored!;
+        stored!.IsCurrent = !(encrypted && (!local || IsOutdated(Bookmarks, EncryptedBookmarks)) || encryptedAccount && (!account || IsOutdated(AccountBookmarks, EncryptedAccountBookmarks)));
+        if (encrypted && !local) stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The bookmarks stored on this device are encrypted and not included.", OfficeConversionLossKind.Omission));
+        if (encryptedAccount && !account) stored.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic("The signed-in account's own bookmarks are encrypted and not included.", OfficeConversionLossKind.Omission));
+        return stored;
     }
 
     /// <summary>The file without its sync data and any other member this library doesn't know.</summary>
@@ -71,14 +75,14 @@ internal sealed class ChromiumStore : BookmarkStore {
     }
 
     internal override BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken) {
-        var state = new ProfileState(PlannedFiles, cancellationToken);
+        var state = new ProfileState(DescribeState, cancellationToken);
         var diagnostics = new List<OfficeDiagnostic>();
         bool syncs = Has(AccountBookmarks) || Has(EncryptedAccountBookmarks);
         // Replacing an outdated plain file would hide the bookmarks only the encrypted one has.
         if (Has(EncryptedBookmarks) && (!Has(Bookmarks) || IsOutdated(Bookmarks, EncryptedBookmarks))) {
             diagnostics.Add(BookmarkFindings.Diagnostic("The browser keeps this profile's newest bookmarks encrypted, so the restore goes through its own import.", OfficeConversionLossKind.None));
             AddSyncNotice(diagnostics, syncs);
-            return PlanHtmlImport(state, source, options, isCurrent: false, diagnostics, ImportStep, cancellationToken);
+            return PlanHtmlImport(source, options, diagnostics, ImportStep, cancellationToken);
         }
 
         BrowserBookmarksLoadOptions loading = new BrowserBookmarksLoadOptions { Format = BrowserBookmarkFormat.ChromiumJson }.Snapshot();
@@ -97,11 +101,16 @@ internal sealed class ChromiumStore : BookmarkStore {
             if (options.Mode == BrowserRestoreMode.Replace)
                 diagnostics.Add(BookmarkFindings.Diagnostic("Bookmarks the browser keeps for the signed-in account stay as they are.", OfficeConversionLossKind.None));
         }
+        // What was read above must be what the state describes.
+        state.ThrowIfChanged(cancellationToken);
 
         var findings = new BookmarkFindings();
         BookmarkWriter.AddExtraRootLoss(source, findings);
+        FormatLosses.ReportKeptRoots(source, target, new[] { source.Menu, source.ReadingList }.Where(static root => root.Children.Count > 0).ToArray(), findings);
         BrowserBookmarks adapted = ChromiumBookmarkWriter.Adapt(source, findings);
         BrowserBookmarkChanges changes = options.Mode == BrowserRestoreMode.Merge ? target.Merge(adapted, account) : target.ReplaceWith(adapted);
+        if (changes.Removed.Count > 0 && !target.Nodes().Any())
+            AddEmptyNotice(diagnostics, $"The restore removes everything the profile has: {changes.Removed.Count.ToString(CultureInfo.InvariantCulture)} bookmarks, folders and separators.");
         byte[] bytes = ChromiumBookmarkWriter.Write(target, findings, cancellationToken);
         FormatLosses.Chromium.AddItems(source.Nodes().Where(static node => node is BrowserBookmarkSeparator).Concat(target.Nodes()), findings);
         diagnostics.AddRange(findings.Diagnostics);
@@ -144,17 +153,24 @@ internal sealed class ChromiumStore : BookmarkStore {
                 isMoved = true;
             }
             isStarted = true;
-            WritePrivate(path, bytes, planned == null ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, CancellationToken.None);
-            if (!File.ReadAllBytes(path).SequenceEqual(bytes)) throw new IOException("The restored bookmarks file doesn't hold what was written.");
+            ReplaceStartingForTests.Value?.Invoke();
+            if (planned == null) WritePrivate(path, bytes, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+            else if (!ReplaceIfUnchanged(path, planned.Content, bytes) && !Holds(path, planned.Content)) throw ProfileState.Changed();
+            if (!Holds(path, bytes)) throw new IOException("The restored bookmarks file doesn't hold what was written.");
         } catch (Exception exception) {
             try {
                 if (isMoved) {
                     File.Move(moved!, encrypted);
                     isMoved = false;
                 }
-                // The swap is one step, so a failed write usually leaves the old file, which may also be the reason it failed.
-                if (isStarted && planned == null) DeleteOwn(path, bytes);
-                else if (isStarted && !IsUnchanged(planned, path)) WritePrivate(path, planned!.Content, OfficeFileConflictPolicy.Replace, CancellationToken.None);
+                // Only what this restore wrote is undone. Anything else in the file is newer than the plan and stays.
+                if (isStarted && planned == null) {
+                    if (Holds(path, bytes)) File.Delete(path);
+                } else if (isStarted && !File.Exists(path)) {
+                    WritePrivate(path, planned!.Content, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+                } else if (isStarted && Holds(path, bytes)) {
+                    ReplaceIfUnchanged(path, bytes, planned!.Content);
+                }
                 if (isCopied) File.Delete(copy!);
             } catch (Exception undo) when (undo is IOException or UnauthorizedAccessException) {
                 throw new IOException("The restore failed and the previous bookmarks couldn't be put back. "
@@ -166,11 +182,16 @@ internal sealed class ChromiumStore : BookmarkStore {
         return new[] { copy, moved }.OfType<string>().ToArray();
     }
 
-    private static bool IsUnchanged(StoredFile? planned, string path) =>
-        planned == null ? !File.Exists(path) : File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(planned.Content);
+    private static bool Holds(string path, byte[] content) => File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(content);
 
-    private static void DeleteOwn(string path, byte[] written) {
-        if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(written)) File.Delete(path);
+    /// <summary>Swaps the file in one step. When the replaced file turns out to be another one, it is put back.</summary>
+    private static bool ReplaceIfUnchanged(string path, byte[] expected, byte[] bytes) {
+        string staged = OfficeFileCommit.StageAllBytesWithCancellation(path, bytes, CancellationToken.None);
+        try {
+            return OfficeFileCommit.TryCommitTemporaryFileAtomicallyIfDestinationUnchanged(staged, path, replaced => Holds(replaced, expected), installed => Holds(installed, bytes));
+        } finally {
+            OfficeFileCommit.DeleteIfExists(staged);
+        }
     }
 
     private void ThrowIfInUse() {

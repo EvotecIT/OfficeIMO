@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Browser;
 
@@ -18,28 +19,38 @@ internal sealed class NetscapeBookmarkReader {
     private BrowserBookmarkFolder? _pending;
     private BrowserBookmark? _last;
     private bool _isFirefox, _isInHeader = true;
+    private int _unclosedComment = int.MaxValue;
 
     private NetscapeBookmarkReader(string html, BookmarkBuilder building) => (_html, _building) = (html, building);
 
-    internal static void Read(byte[] bytes, BookmarkBuilder building) => new NetscapeBookmarkReader(Decode(bytes), building).Read();
+    internal static void Read(byte[] bytes, Encoding? encoding, BookmarkBuilder building) =>
+        new NetscapeBookmarkReader(encoding?.GetString(bytes).TrimStart('\uFEFF') ?? Decode(bytes, building), building).Read();
 
-    private static string Decode(byte[] bytes) {
+    private static string Decode(byte[] bytes, BookmarkBuilder building) {
         try {
-            return BookmarkReader.Json(bytes);
+            string text = BookmarkReader.Json(bytes);
+            // Other encodings hardly ever make valid UTF-8 by chance, while tools that convert a file often leave the old name in it.
+            if (!BookmarkReader.StartsWith(bytes, Encoding.UTF8.GetPreamble()) && text.Any(static character => character > 127) && DeclaredCodePage(bytes) is { } other) {
+                building.Bookmarks.LoadDiagnostics.Add(BookmarkFindings.Diagnostic(
+                    $"The file names {other.WebName} as its encoding, but was read as UTF-8, which its content fits. If titles look wrong, set {nameof(BrowserBookmarksLoadOptions)}.{nameof(BrowserBookmarksLoadOptions.Encoding)}.",
+                    OfficeConversionLossKind.None));
+            }
+            return text;
         } catch (DecoderFallbackException) {
             // Old exports use the system's code page, and some name it.
-            string start = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 4096));
-            int charset = start.IndexOf("charset=", StringComparison.OrdinalIgnoreCase);
-            if (charset >= 0) {
-                string name = new(start.Skip(charset + 8).SkipWhile(static character => character is '"' or '\'').TakeWhile(static character =>
-                    char.IsLetterOrDigit(character) || character is '-' or '_').ToArray());
-                try {
-                    if (!name.Equals("utf-8", StringComparison.OrdinalIgnoreCase)) return OfficeCodePages.GetEncoding(name).GetString(bytes);
-                } catch (ArgumentException) {
-                    // An unknown name says nothing, so the usual code page has to do.
-                }
-            }
-            return OfficeCodePages.GetEncoding(1252).GetString(bytes);
+            return (DeclaredCodePage(bytes) ?? OfficeCodePages.GetEncoding(1252)).GetString(bytes);
+        }
+    }
+
+    /// <summary>The encoding the file names, unless that is unknown or can't be right: UTF-8, plain ASCII, or one in which the name itself would be unreadable.</summary>
+    private static Encoding? DeclaredCodePage(byte[] bytes) {
+        Match charset = Regex.Match(Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 4096)), @"<meta\b[^>]*\bcharset\s*=\s*[""']?([\w-]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!charset.Success) return null;
+        try {
+            Encoding encoding = OfficeCodePages.GetEncoding(charset.Groups[1].Value);
+            return encoding.CodePage is 65001 or 20127 or 1200 or 1201 or 12000 or 12001 ? null : encoding;
+        } catch (Exception exception) when (exception is ArgumentException or NotSupportedException) {
+            return null;
         }
     }
 
@@ -47,8 +58,8 @@ internal sealed class NetscapeBookmarkReader {
         for (int position = _html.IndexOf('<'); position >= 0; position = position < _html.Length ? _html.IndexOf('<', position) : -1) {
             _building.CancellationToken.ThrowIfCancellationRequested();
             if (string.CompareOrdinal(_html, position, "<!--", 0, 4) == 0) {
-                int end = _html.IndexOf("-->", position, StringComparison.Ordinal);
-                position = end < 0 ? _html.Length : end + 3;
+                int end = CommentEnd(position);
+                position = end < 0 ? _html.Length : end;
                 continue;
             }
             bool closing = position + 1 < _html.Length && _html[position + 1] == '/';
@@ -197,24 +208,42 @@ internal sealed class NetscapeBookmarkReader {
         return null;
     }
 
-    /// <summary>Reads text up to <paramref name="end"/>, without the tags inside it.</summary>
+    /// <summary>
+    /// Reads text up to <paramref name="end"/>, without the tags and comments inside it. Where the end is missing, the text stops at the next item, so the list goes on.
+    /// </summary>
     private int Text(int position, string end, out string text) {
-        int stop = _html.IndexOf(end, position, StringComparison.OrdinalIgnoreCase);
-        if (stop < 0) stop = _html.Length;
-        string raw = _html.Substring(position, stop - position);
-        if (raw.IndexOf('<') >= 0) {
-            var plain = new StringBuilder(raw.Length);
-            bool tag = false;
-            foreach (char character in raw) {
-                if (character == '<') tag = true;
-                else if (character == '>' && tag) tag = false;
-                else if (!tag) plain.Append(character);
-            }
-            raw = plain.ToString();
+        var plain = new StringBuilder();
+        bool isTag = false;
+        for (; position < _html.Length; position++) {
+            char character = _html[position];
+            if (character == '<') {
+                if (!isTag && CommentEnd(position) is >= 0 and int after) {
+                    position = after - 1;
+                    continue;
+                }
+                int start = position;
+                if (StartsWith(start, end) || ItemTags.Any(tag => StartsWith(start, tag))) break;
+                isTag = true;
+            } else if (character == '>' && isTag) isTag = false;
+            else if (!isTag) plain.Append(character);
         }
-        text = WebUtility.HtmlDecode(raw);
-        return stop;
+        text = WebUtility.HtmlDecode(plain.ToString());
+        return position;
     }
+
+    /// <summary>The place after the comment that starts here, or -1 when none does or it has no end.</summary>
+    private int CommentEnd(int position) {
+        if (position >= _unclosedComment || !StartsWith(position, "<!--")) return -1;
+        int end = _html.IndexOf("-->", position + 2, StringComparison.Ordinal);
+        if (end >= 0) return end + 3;
+        // No later one has an end either, and looking for it every time would take long.
+        _unclosedComment = position;
+        return -1;
+    }
+
+    private static readonly string[] ItemTags = { "<DT", "<DL", "</DL", "<DD", "<HR" };
+
+    private bool StartsWith(int position, string tag) => string.Compare(_html, position, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0;
 
     /// <summary>Reads the attributes up to the end of the tag. A null list skips them.</summary>
     private int AfterTag(int position, List<KeyValuePair<string, string>>? attributes) {

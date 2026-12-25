@@ -42,6 +42,24 @@ internal sealed class FormatLosses {
         losses.AddItems(bookmarks.Nodes(), findings);
     }
 
+    /// <summary>
+    /// Reports what a restore leaves behind of the source's top folders. A browser has its own, which always have dates, so other
+    /// dates are no loss.
+    /// </summary>
+    /// <param name="source">The bookmarks to restore.</param>
+    /// <param name="target">The bookmarks whose top folders stay.</param>
+    /// <param name="adapted">The source's top folders that become ordinary folders, which report their own.</param>
+    /// <param name="findings">Receives the report.</param>
+    internal static void ReportKeptRoots(BrowserBookmarks source, BrowserBookmarks target, IReadOnlyCollection<BrowserBookmarkFolder> adapted, BookmarkFindings findings) {
+        foreach (var (from, to) in source.Roots.Zip(target.Roots, static (from, to) => (from, to)).Where(pair => !adapted.Contains(pair.from))) {
+            if (from.Added != null && from.Added != to.Added || from.Modified != null && from.Modified != to.Modified)
+                findings.Add("The browser's top folders keep their own dates", OfficeConversionLossKind.None, from, severity: OfficeDiagnosticSeverity.Information);
+            foreach (string name in from.Native?.SetOnTopFolder ?? Array.Empty<string>())
+                if (!JsonData.DeepEquals(from.Native!.Find(name), to.Native?.Find(name)))
+                    findings.Add($"The browser's top folders don't take the source's \"{name}\" field", OfficeConversionLossKind.Omission, from);
+        }
+    }
+
     /// <summary>Reports what the items below the top folders lose.</summary>
     internal void AddItems(IEnumerable<BrowserBookmarkNode> nodes, BookmarkFindings findings) {
         BrowserBookmarkNode[] all = nodes.ToArray();
@@ -97,7 +115,8 @@ internal sealed class FormatLosses {
         bool isAddedLost = lacksAdded && node.Added != null, isModifiedLost = lacksModified && node.Modified != null;
         if (isAddedLost) Add(added, node, findings);
         if (isModifiedLost && !(isAddedLost && added == modified)) Add(modified, node, findings);
-        if (!lacksAdded && node.Added <= _earliest || !lacksModified && node.Modified <= _earliest)
+        // Browsers store the first moment as zero, which means no date. Text holds every date there is.
+        if (_earliest != DateTimeOffset.MinValue && (!lacksAdded && node.Added <= _earliest || !lacksModified && node.Modified <= _earliest))
             Add("dates before " + _earliest.Year.ToString(CultureInfo.InvariantCulture), node, findings);
         if (node.Native == null || holdsNative && node.Native.Format == _native) return;
         foreach (string name in node.Native.Meaningful) Add($"place for the source's \"{name}\" field", node, findings);

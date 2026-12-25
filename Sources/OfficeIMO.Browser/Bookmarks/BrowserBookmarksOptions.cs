@@ -12,9 +12,17 @@ public sealed class BrowserBookmarksCreateOptions {
 public sealed class BrowserBookmarksLoadOptions {
     /// <summary>The file's format, or null to detect it from the content.</summary>
     public BrowserBookmarkFormat? Format { get; set; }
+    /// <summary>
+    /// Encoding of a bookmark HTML file. Null, the default, reads UTF-8 where the bytes are valid UTF-8, and otherwise the encoding
+    /// the file names, or Windows-1252. The other formats have an encoding of their own and ignore this.
+    /// </summary>
+    public Encoding? Encoding { get; set; }
     /// <summary>Receives the report once when a load completes, including when there is nothing to report.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
-    /// <summary>Maximum size of the file, and of the JSON inside a compressed Firefox backup. Defaults to 64 MiB.</summary>
+    /// <summary>
+    /// Maximum size of the file, and of the JSON inside a compressed Firefox backup. Defaults to 64 MiB. Firefox's own database,
+    /// which also holds its history, can have 16 times as much.
+    /// </summary>
     public long MaxInputBytes { get; set; } = 64L * 1024L * 1024L;
     /// <summary>Maximum folder depth. Defaults to 90, about what Chromium browsers can read, and cannot exceed 200.</summary>
     public int MaxDepth { get; set; } = 90;

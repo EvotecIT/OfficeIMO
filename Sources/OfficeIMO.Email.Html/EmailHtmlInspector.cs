@@ -65,9 +65,13 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             var hidden = new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength,
                 TrimDocument(finding.Location), finding.IsInstructionLike);
             // Signals can also come from a wider context than this text. Then it alone does not explain them.
-            if (finding.IsInstructionLike && finding.InspectedText is { } text &&
-                new HashSet<string>(OfficeContentInstructionDetector.Detect(text), StringComparer.Ordinal).SetEquals(finding.InstructionSignals)) {
-                hidden.FullText = text;
+            if (finding.IsInstructionLike && finding.InspectedText is { } text) {
+                var signals = new HashSet<string>(OfficeContentInstructionDetector.Detect(text), StringComparer.Ordinal);
+                if (finding.InspectedReadText is { } readText) signals.UnionWith(OfficeContentInstructionDetector.Detect(readText));
+                if (signals.SetEquals(finding.InstructionSignals)) {
+                    hidden.FullText = text;
+                    hidden.FullReadText = finding.InspectedReadText;
+                }
             }
             hiddenText.Add(hidden);
         }

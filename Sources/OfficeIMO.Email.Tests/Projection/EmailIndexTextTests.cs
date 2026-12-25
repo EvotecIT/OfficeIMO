@@ -1,6 +1,32 @@
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailIndexTextTests {
+    [Theory]
+    [InlineData("Plain", "<p>Rich</p>", null, "Plain\n")]
+    [InlineData(null, "<p>First &amp; <b>second</b></p><p>Third</p>", null, "First & second\nThird\n")]
+    [InlineData("\r\n", "<p>Rich</p>", null, "Rich\n")]
+    [InlineData(null, null, @"{\rtf1\ansi First\par Second}", "First\nSecond\n")]
+    [InlineData(" ", null, @"{\rtf1\ansi First}", "First\n")]
+    [InlineData(null, null, null, "")]
+    public void PlainTextComesFromWhicheverBodyHoldsTheMessage(string? text, string? html, string? rtf, string expected) {
+        var source = EmailDocument.Create();
+        source.Body.Text = text;
+        source.Body.Html = html;
+        source.Body.Rtf = rtf;
+        Assert.Equal(expected, source.ToPlainText());
+    }
+
+    [Fact]
+    public void PlainTextIsRefusedRatherThanCutOff() {
+        var source = EmailDocument.Create();
+        // Above the default size that EmailIndexText cuts text off at.
+        source.Body.Text = new string('a', 300 * 1024);
+        Assert.Equal(300 * 1024 + 1, source.ToPlainText().Length);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ToPlainText(new EmailIndexTextOptions { MaxTextChars = 100 }));
+        source.Body.Text = "Hello\r\n> Quoted";
+        Assert.Equal("Hello\n", source.ToPlainText(new EmailIndexTextOptions { ExcludeQuotes = true }));
+    }
+
     [Fact]
     public void SharedBodySourceBudgetRejectsBeforeGeneratedHtmlIsParsed() {
         var source = EmailDocument.Create();

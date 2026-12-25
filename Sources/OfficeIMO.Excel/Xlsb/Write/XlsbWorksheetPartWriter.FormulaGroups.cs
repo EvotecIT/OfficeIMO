@@ -44,6 +44,7 @@ internal static partial class XlsbWorksheetPartWriter {
             if (!ExcelErrorCode.TryGetCode(error, out byte code)) throw new InvalidDataException("The native XLSB formula cache has an invalid error value.");
             value = code;
         }
-        return new XlsbWriteCell(cell.Row, cell.Column, cell.StyleIndex, kind, value, formula) { FormulaGroup = cell.FormulaGroup };
+        return new XlsbWriteCell(cell.Row, cell.Column, cell.StyleIndex, kind, value, formula) { FormulaGroup = cell.FormulaGroup, CellMetadataIndex = cell.CellMetadataIndex,
+            KeepsSourceMetadata = cell.KeepsSourceMetadata };
     }
 }

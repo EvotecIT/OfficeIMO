@@ -19,6 +19,10 @@ internal sealed partial class PstStoreWriterCore {
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeUndecodedContent(document, writesMime: false,
             OfficeLossPolicy.Report));
+        // In a store report every warning stands for a loss, so a note about a value that is kept becomes information.
+        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeOutlookProjection(document, OfficeLossPolicy.Report).Select(diagnostic =>
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning && diagnostic.LossKind == OfficeConversionLossKind.None
+                ? new EmailDiagnostic(diagnostic.Code, diagnostic.Message, OfficeDiagnosticSeverity.Information, diagnostic.Location) : diagnostic));
         PstMailboxMetadata.ReportLostFlags(document, emailDiagnostics);
         PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(
@@ -334,7 +338,10 @@ internal sealed partial class PstStoreWriterCore {
                     : diagnostic.Severity == OfficeDiagnosticSeverity.Information
                         ? OfficeDiagnosticSeverity.Information
                         : OfficeDiagnosticSeverity.Warning,
-                diagnostic.Location));
+                diagnostic.Location, diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
+                diagnostic.MaximumValue, diagnostic.Disposition,
+                diagnostic.LossKind == OfficeConversionLossKind.Omission ? EmailDataLossRisk.Confirmed : diagnostic.DataLossRisk,
+                diagnostic.SuggestedAction, diagnostic.IsRetryable));
         }
     }
 

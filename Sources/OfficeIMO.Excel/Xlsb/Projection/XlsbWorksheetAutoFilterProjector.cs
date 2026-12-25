@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
-    /// <summary>Projects and compares XLSB worksheet AutoFilters: equality lists, custom, top 10, dynamic and icon criteria.</summary>
+    /// <summary>Projects and compares XLSB worksheet AutoFilters: equality lists, date groups, custom, top 10, dynamic, color and icon criteria.</summary>
     internal static class XlsbWorksheetAutoFilterProjector {
         internal static void Apply(ExcelSheet sheet, XlsbAutoFilter? source) {
             ArgumentNullException.ThrowIfNull(sheet);
@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (!columns.MoveNext()) return false;
 
                 // A changed value count makes the filters different without serializing either tree.
-                if (column.CriterionMarkup.IsNone) {
+                if (column.HasValueList && column.CriterionMarkup.IsNone) {
                     OfficeXmlNode values = columns.Current.Child(spreadsheet, "filters");
                     if (values.IsNone || values.Children(spreadsheet, "filter").Count != column.Values.Count) return false;
                 }
@@ -48,16 +48,27 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (sourceColumn.HasUnsupportedContent) continue;
                 OfficeXmlNode column = XlsbWorksheetMarkup.Append(filter, "filterColumn");
                 column.SetUInt32Attribute("colId", sourceColumn.ColumnId);
+                if (sourceColumn.HiddenButton) column.SetBooleanAttribute("hiddenButton", true);
+                if (sourceColumn.HasNoButton) column.SetBooleanAttribute("showButton", false);
                 if (sourceColumn.CriterionMarkup.Exists) {
                     column.Append(sourceColumn.CriterionMarkup);
-                } else {
+                } else if (sourceColumn.HasValueList) {
                     OfficeXmlNode values = XlsbWorksheetMarkup.Append(column, "filters");
                     values.SetBooleanAttribute("blank", sourceColumn.IncludeBlank);
                     foreach (string value in sourceColumn.Values) {
                         XlsbWorksheetMarkup.Append(values, "filter").SetAttribute("val", value);
                     }
+                    foreach (uint[] group in sourceColumn.DateGroups) WriteDateGroup(XlsbWorksheetMarkup.Append(values, "dateGroupItem"), group);
                 }
             }
+            if (source.SortState.Exists) filter.Append(source.SortState);
+        }
+
+        private static void WriteDateGroup(OfficeXmlNode item, uint[] group) {
+            string[] parts = Biff12.XlsbAutoFilterCriteria.DateParts;
+            uint level = group[parts.Length];
+            for (int index = 0; index <= level; index++) item.SetUInt32Attribute(parts[index], group[index]);
+            item.SetAttribute("dateTimeGrouping", parts[level]);
         }
     }
 }

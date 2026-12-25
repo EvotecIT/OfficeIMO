@@ -490,7 +490,12 @@ namespace OfficeIMO.Tests {
             AssertColumn(columns[3], 4, 4, 8D, hidden: true, outlineLevel: 0, collapsed: false);
 
             IReadOnlyDictionary<int, ExcelRowInfo> rows = sheet.GetRowDefinitions().ToDictionary(row => row.Index);
-            Assert.Equal(3, rows.Count);
+            // Rows 2 to 5 have an automatic height of 15 points, which differs from the 18-point sheet default.
+            Assert.Equal(5, rows.Count);
+            Assert.All(rows.Values.Where(row => row.Index > 1), row => {
+                Assert.Equal(15D, row.Height?.ToPoints());
+                Assert.False(row.CustomHeight);
+            });
             Assert.Equal(30D, (rows[1].Height?.ToPoints()));
             Assert.True(rows[1].CustomHeight);
             Assert.True(rows[3].Hidden);

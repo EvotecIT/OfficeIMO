@@ -68,7 +68,8 @@ internal static class EmailReportReader {
         bool unreadable = false;
         string[] addresses = values.SelectMany(value => {
                 cancellationToken.ThrowIfCancellationRequested();
-                return MimeAddressParser.ParseMany(value, problems, "headers/x-failed-recipients");
+                // A repaired display name loses no recipient, so its problems do not count.
+                return MimeAddressParser.ParseMany(value, problems, new List<EmailDiagnostic>(), "headers/x-failed-recipients");
             })
             .Select(address => {
                 string? normalized = EmailSmtpAddress.NormalizeValue(address.Address);
@@ -83,12 +84,15 @@ internal static class EmailReportReader {
             .Select(group => group.First()).Take(MaxGroups).ToArray();
         if (addresses.Length == 0) return null;
         var diagnostics = new List<EmailDiagnostic>();
-        // One diagnostic for the field: it can hold any number of entries.
-        if (unreadable || problems.Count > 0) {
+        // One diagnostic of each kind for the field: it can hold any number of entries.
+        if (unreadable || problems.Any(problem => problem.Code == MimeAddressParser.InvalidAddressCode)) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_RECIPIENT_INVALID",
                 "Some failed recipients could not be read; they remain only in the header field.",
                 OfficeDiagnosticSeverity.Warning, "headers/x-failed-recipients"));
         }
+        // An address that is encoded itself can differ from the real one after a repair.
+        diagnostics.AddRange(problems.Where(problem => problem.Code != MimeAddressParser.InvalidAddressCode)
+            .GroupBy(problem => problem.Code, StringComparer.Ordinal).Select(group => group.First()));
         if (addresses.Length == MaxGroups) {
             Array.Resize(ref addresses, MaxGroups - 1);
             diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_TRUNCATED", "The bounce names more failed recipients than are read; the rest were left out.",

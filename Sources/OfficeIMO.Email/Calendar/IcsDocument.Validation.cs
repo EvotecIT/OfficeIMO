@@ -627,7 +627,7 @@ public sealed partial class IcsDocument {
         return ValidateDuration(value, allowNegative: false, requireNonZero: true);
     }
 
-    private static bool ValidateDuration(string value, bool allowNegative, bool requireNonZero) {
+    internal static bool ValidateDuration(string value, bool allowNegative, bool requireNonZero) {
         if (value.Length < 2) return false;
         int index = 0;
         if (value[index] == '+' || value[index] == '-') {

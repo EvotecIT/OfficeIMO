@@ -1,6 +1,9 @@
 namespace OfficeIMO.Email;
 
 internal static class MimeAddressParser {
+    /// <summary>Code of the diagnostic for an entry that is no address. Others are about decoded text.</summary>
+    internal const string InvalidAddressCode = "EMAIL_MIME_ADDRESS_INVALID";
+
     private enum AddressListBoundary { GroupStart, GroupEnd, GroupMember, Separator, Semicolon }
 
     internal static IEnumerable<EmailAddress> ParseMany(string? input) {
@@ -12,10 +15,15 @@ internal static class MimeAddressParser {
     }
 
     internal static IEnumerable<EmailAddress> ParseMany(string? input, IList<EmailDiagnostic> diagnostics,
-        string location) {
+        string location) => ParseMany(input, diagnostics, diagnostics, location);
+
+    /// <summary>Reads a list of mailboxes, with the problems of decoded display names apart from those of the addresses.</summary>
+    internal static IEnumerable<EmailAddress> ParseMany(string? input, IList<EmailDiagnostic> diagnostics,
+        IList<EmailDiagnostic> nameDiagnostics, string location) {
         if (string.IsNullOrWhiteSpace(input)) yield break;
         foreach (string item in SplitMailboxes(input!)) {
             EmailAddress? address = ParseOne(item,
+                value => DecodeDisplayName(MimeTextCodec.DecodeHeader(value, nameDiagnostics, location)),
                 value => DecodeDisplayName(MimeTextCodec.DecodeHeader(value, diagnostics, location)));
             if (address != null) yield return address;
             else AddInvalidAddressDiagnostic(diagnostics, location);
@@ -48,7 +56,7 @@ internal static class MimeAddressParser {
     internal static EmailAddress? SelectAuthor(IReadOnlyList<EmailAddress> authors) =>
         authors.FirstOrDefault(author => author.Address != null) ?? authors.FirstOrDefault();
 
-    private static EmailAddress? ParseOne(string? input, Func<string, string> decodeDisplayName) {
+    private static EmailAddress? ParseOne(string? input, Func<string, string> decodeDisplayName, Func<string, string>? decodeMailbox = null) {
         if (string.IsNullOrWhiteSpace(input)) return null;
         string raw = input!.Trim();
         if (IsCommentOnly(raw)) return null;
@@ -57,7 +65,7 @@ internal static class MimeAddressParser {
         if (raw.IndexOf('>') >= 0) return null;
         if (TryParseAddressWithTrailingComment(raw, decodeDisplayName, out EmailAddress? commented)) return commented;
         if (IsPlausibleBareAddress(raw)) return new EmailAddress(raw, null, raw);
-        return ParseLooseAddress(raw, decodeDisplayName);
+        return ParseLooseAddress(raw, decodeDisplayName, decodeMailbox ?? decodeDisplayName);
     }
 
     private static EmailAddress? ParseAngleAddress(string raw, int less, Func<string, string> decodeDisplayName) {
@@ -81,7 +89,7 @@ internal static class MimeAddressParser {
     }
 
     /// <summary>Recovers a mailbox written without angle brackets around the address.</summary>
-    private static EmailAddress? ParseLooseAddress(string raw, Func<string, string> decodeDisplayName) {
+    private static EmailAddress? ParseLooseAddress(string raw, Func<string, string> decodeDisplayName, Func<string, string> decodeMailbox) {
         string withoutComments = RemoveComments(raw, out string? comment).Trim();
         string address = NormalizeAddress(withoutComments);
         string? display = comment;
@@ -92,7 +100,7 @@ internal static class MimeAddressParser {
                 display = withoutComments.Substring(0, separator);
             } else {
                 // Some mailers encode the whole mailbox. It is used only when it decodes to exactly one address.
-                string decoded = MimeTextCodec.ContainsEncodedWord(raw) ? decodeDisplayName(raw).Trim() : string.Empty;
+                string decoded = MimeTextCodec.ContainsEncodedWord(raw) ? decodeMailbox(raw).Trim() : string.Empty;
                 int less = decoded.IndexOf('<');
                 bool angle = less >= 0 && decoded[decoded.Length - 1] == '>';
                 address = angle ? decoded.Substring(less + 1, decoded.Length - less - 2) : decoded;
@@ -476,7 +484,7 @@ internal static class MimeAddressParser {
     }
 
     private static void AddInvalidAddressDiagnostic(IList<EmailDiagnostic> diagnostics, string location) {
-        diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ADDRESS_INVALID",
+        diagnostics.Add(new EmailDiagnostic(InvalidAddressCode,
             "A malformed address-list entry was retained only in the ordered source header.",
             OfficeDiagnosticSeverity.Warning, location));
     }

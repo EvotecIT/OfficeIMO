@@ -52,7 +52,7 @@ Without an installation, clients launch a pinned package through `dotnet dnx`; t
 | `officeimo_export_images` | Pages, slides or worksheets of Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email and EPUB files as images |
 | `officeimo_extract_pdf_pages`, `officeimo_decrypt_pdf`, `officeimo_flatten_pdf`, `officeimo_optimize_pdf`, `officeimo_sanitize_pdf` | Extract pages, decrypt, flatten, optimize (also to a target size) or sanitize into a separate PDF |
 | `officeimo_add_pdf_page_numbers`, `officeimo_add_pdf_watermark`, `officeimo_crop_pdf` | Number, watermark or crop the pages of a separate PDF |
-| `officeimo_protect_pdf` | An encrypted copy, with passwords only from admitted environment variables |
+| `officeimo_protect_pdf`, `officeimo_sign_pdf` | An encrypted or signed copy, with passwords only from admitted environment variables |
 | `officeimo_plan_pdf_repair`, `officeimo_repair_pdf` | Check a damaged PDF and write a repaired copy |
 | `officeimo_convert_pdf_to_pdfa` | PDF/A copy, or the reasons it can't be converted |
 | `officeimo_split_pdf`, `officeimo_assemble_pdf`, `officeimo_export_pdf_pages`, `officeimo_extract_pdf_assets` | Split, assemble PDFs and images, export page images and save embedded assets |
@@ -65,14 +65,15 @@ Every tool name starts with a verb: `officeimo_<verb>` or `officeimo_<verb>_<obj
 
 ## Trusted startup options
 
-OCR providers and password variables are set when the server starts, not by tool calls:
+OCR providers, password variables and timestamp servers are set when the server starts, not by tool calls:
 
 ```shell
 officeimo mcp serve --stdio --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll --ocr-option executable=/usr/local/bin/tesseract --ocr-option tessdata=/usr/local/share/tessdata
 officeimo mcp serve --stdio --pdf-password-env PDF_OWNER_PASSWORD
+officeimo mcp serve --stdio --pdf-timestamp-server https://timestamp.example.com
 ```
 
-Tool calls can choose a registered provider, language, confidence and pages, but cannot load assemblies or set executable paths. A PDF tool can read only password variables admitted with `--pdf-password-env`; none are admitted by default, and password values never appear in arguments or results.
+Tool calls can choose a registered provider, language, confidence and pages, but cannot load assemblies or set executable paths. A PDF tool can read only password variables admitted with `--pdf-password-env`; none are admitted by default, and password values never appear in arguments or results. `officeimo_sign_pdf` can contact only a timestamp server admitted with `--pdf-timestamp-server`; none is admitted by default.
 
 ## Agent commands
 

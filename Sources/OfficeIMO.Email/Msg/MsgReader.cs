@@ -80,6 +80,10 @@ internal static class MsgReader {
         MsgParserState state, EmailDocument document, MapiStringEncodingContext inheritedEncoding) {
         List<MapiProperty> properties = MsgPropertyReader.Read(
             compound, path, MsgPropertyStreamKind.ChildObject, names, state, inheritedEncoding, out _);
+        document.RecipientList.Add(CreateRecipient(properties));
+    }
+
+    internal static EmailRecipient CreateRecipient(IList<MapiProperty> properties) {
         EmailAddress? address = MsgAddressProjection.ReadAddress(
             properties,
             displayNameKey: MapiKnownProperties.PidTag.DisplayName,
@@ -97,7 +101,7 @@ internal static class MsgReader {
             MapiDisplayTypeEx = mapi.GetNullableValue(MapiKnownProperties.PidTag.DisplayTypeEx)
         };
         foreach (MapiProperty property in properties) recipient.MapiProperties.Add(property);
-        document.RecipientList.Add(recipient);
+        return recipient;
     }
 
     private static void ReadAttachment(OfficeCompoundFile compound, string path, MsgNamedPropertyMap names,

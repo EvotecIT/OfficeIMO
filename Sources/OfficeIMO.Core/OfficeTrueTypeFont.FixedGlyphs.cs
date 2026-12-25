@@ -6,7 +6,10 @@ public sealed partial class OfficeTrueTypeFont {
     private sealed class FixedGlyphTables {
         internal readonly int VerticalHeader, VerticalHeaderLength, VerticalMetrics, VerticalMetricsLength;
         internal readonly int Os2, Os2Length, GlyphLength, LocationLength, HorizontalLength;
+        internal readonly IReadOnlyDictionary<string, int> Offsets, Lengths;
         internal FixedGlyphTables(Dictionary<string, int> offsets, IReadOnlyDictionary<string, int> lengths) {
+            Offsets = offsets;
+            Lengths = lengths;
             VerticalHeader = offsets.TryGetValue("vhea", out int vh) ? vh : -1;
             VerticalHeaderLength = lengths.TryGetValue("vhea", out int vl) ? vl : 0;
             VerticalMetrics = offsets.TryGetValue("vmtx", out int vm) ? vm : -1;

@@ -20,12 +20,14 @@ internal static partial class MarkdownReader {
                 : null;
             int j = i;
             bool sawQuotedLine = false;
+            var nestedQuoteEnd = (Line: -1, IsOpen: false);
             var literalBlock = new QuotedLiteralBlockState(state);
             while (j < lines.Length) {
                 var ln = lines[j];
                 var ltrim = ln.TrimStart();
-                if (ltrim.StartsWith(">", StringComparison.Ordinal)) {
-                    if (CountLeadingIndentColumns(ln) > 3) break;
+                bool isIndentedPastMarker = CountLeadingIndentColumns(ln) > 3;
+                if (ltrim.StartsWith(">", StringComparison.Ordinal) && !(isIndentedPastMarker && options.StrictListIndentation)) {
+                    if (isIndentedPastMarker) break;
 
                     // Strip one level
                     var expanded = ExpandWhitespaceAfterContainerMarker(ln, ln.IndexOf('>') + 1);
@@ -52,7 +54,7 @@ internal static partial class MarkdownReader {
                         contentStartColumn += leadingColumns - CountLeadingIndentColumns(stripped);
                     }
                     if (inner.Count > 0 &&
-                        TryNormalizeQuotedNestedQuoteContinuation(inner[inner.Count - 1], stripped, options, out var normalizedNestedQuoteLine)) {
+                        TryNormalizeQuotedNestedQuoteContinuation(inner, stripped, options, ref nestedQuoteEnd, out var normalizedNestedQuoteLine)) {
                         stripped = normalizedNestedQuoteLine;
                     } else if (inner.Count > 0 &&
                         TryNormalizeQuotedListContinuationLine(inner[inner.Count - 1], stripped, options, out var normalizedQuotedLine)) {
@@ -67,6 +69,7 @@ internal static partial class MarkdownReader {
                         stripped,
                         state.SourceLineOffset + j + 1,
                         contentStartColumn,
+                        isLazyQuoteContinuation: state.LazyQuoteContinuationLines.Contains(j) && TryGetSetextHeadingUnderlineLevel(stripped, out _),
                         isQuoteContainerLine: true));
                     var markerSourceSpan = CreateQuoteMarkerSourceSpan(ln, state.SourceLineOffset + j + 1, state);
                     if (markerSourceSpan.HasValue && markerSourceSpans != null) {
@@ -88,14 +91,16 @@ internal static partial class MarkdownReader {
                     // Only continue lazily when both sides look like paragraph content.
                     // A non-quoted list/item/code starter should end the blockquote instead of being swallowed into it.
                     if (inner.Count > 0) {
-                        if (LooksLikeQuoteLazyContinuationPredecessor(inner, inner.Count - 1, options)) {
+                        // An indented line that was taken as continuation text keeps the paragraph open.
+                        if (innerSourceLines[inner.Count - 1].IsLazyQuoteContinuation && CountLeadingIndentColumns(inner[inner.Count - 1]) >= 4
+                            || LooksLikeQuoteLazyContinuationPredecessor(inner, inner.Count - 1, options)) {
                             if (!TryNormalizeQuoteLazyContinuationLine(lines, j, options, out var normalizedLazyLine)) break;
 
                             inner.Add(normalizedLazyLine);
                             innerSourceLines.Add(new MarkdownSourceLineSlice(
                                 normalizedLazyLine,
                                 state.SourceLineOffset + j + 1,
-                                CountLeadingIndentColumns(ln) + 1,
+                                GetLazyLineStartColumn(ln, options),
                                 isLazyQuoteContinuation: true,
                                 isQuoteContainerLine: true));
                             j++;
@@ -107,19 +112,19 @@ internal static partial class MarkdownReader {
                             innerSourceLines.Add(new MarkdownSourceLineSlice(
                                 normalizedListLazyLine,
                                 state.SourceLineOffset + j + 1,
-                                CountLeadingIndentColumns(ln) + 1,
+                                GetLazyLineStartColumn(ln, options),
                                 isLazyQuoteContinuation: true,
                                 isQuoteContainerLine: true));
                             j++;
                             continue;
                         }
 
-                        if (TryNormalizeQuotedNestedQuoteContinuation(inner[inner.Count - 1], ln, options, out var normalizedNestedLazyLine)) {
+                        if (TryNormalizeQuotedNestedQuoteContinuation(inner, ln, options, ref nestedQuoteEnd, out var normalizedNestedLazyLine)) {
                             inner.Add(normalizedNestedLazyLine);
                             innerSourceLines.Add(new MarkdownSourceLineSlice(
                                 normalizedNestedLazyLine,
                                 state.SourceLineOffset + j + 1,
-                                CountLeadingIndentColumns(ln) + 1,
+                                GetLazyLineStartColumn(ln, options),
                                 isLazyQuoteContinuation: true,
                                 isQuoteContainerLine: true));
                             j++;
@@ -177,7 +182,7 @@ internal static partial class MarkdownReader {
                     || LooksLikeHr(line)
                     || IsUnorderedListLine(line)
                     || IsOrderedListLine(line, options)
-                    || HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(line, options)
+                    || HtmlBlockParser.IsHtmlBlockStart(line, options)
                     || TryGetSetextHeadingUnderlineLevel(line, out _)
                     || LooksLikeReferenceDefinition(line)
                     || MayStartExtensionBlock(line, options)
@@ -277,25 +282,32 @@ internal static partial class MarkdownReader {
     }
 
     private static bool LooksLikeQuoteLazyContinuationPredecessor(IReadOnlyList<string>? lines, int index, MarkdownLoadOptions options) {
-        if (LooksLikeParagraphLine(lines, index, options)) return true;
         if (lines == null || index < 0 || index >= lines.Count) return false;
-
         var line = lines[index] ?? string.Empty;
+        // An HTML block that cannot interrupt a paragraph is one when no paragraph is open before it.
+        if (!EndsWithOpenParagraph(line, options)
+            || ((index == 0 || !EndsWithOpenParagraph(lines[index - 1] ?? string.Empty, options)) && HtmlBlockParser.IsHtmlBlockStart(line, options))) {
+            return false;
+        }
+        if (LooksLikeParagraphLine(lines, index, options)) return true;
+
         if (string.IsNullOrWhiteSpace(line)) return false;
         if (CountLeadingSpaces(line) >= 4) return false;
 
         return LooksLikeTableRow(line.TrimStart());
     }
 
-    private static bool TryNormalizeQuotedNestedQuoteContinuation(string? previousLine, string? currentLine, MarkdownLoadOptions options, out string normalized) {
+    private static bool TryNormalizeQuotedNestedQuoteContinuation(IReadOnlyList<string> previousLines, string? currentLine, MarkdownLoadOptions options, ref (int Line, bool IsOpen) decided, out string normalized) {
         normalized = currentLine ?? string.Empty;
+        string previousLine = previousLines[previousLines.Count - 1];
         if (string.IsNullOrWhiteSpace(previousLine) || string.IsNullOrWhiteSpace(currentLine)) return false;
 
-        int previousQuoteDepth = GetLeadingQuoteMarkerDepth(previousLine!);
+        int previousQuoteDepth = GetLeadingQuoteMarkerDepth(previousLine);
         if (previousQuoteDepth == 0) return false;
 
         int currentQuoteDepth = GetLeadingQuoteMarkerDepth(currentLine);
         if (currentQuoteDepth >= previousQuoteDepth) return false;
+        if (!NestedQuoteEndsWithOpenParagraph(previousLines, options, ref decided)) return false;
 
         var contentCandidate = StripLeadingQuoteMarkers(currentLine!, currentQuoteDepth);
         if (!TryNormalizeQuoteLazyContinuationLine(new[] { contentCandidate }, 0, options, out var normalizedCurrent)) return false;
@@ -312,6 +324,20 @@ internal static partial class MarkdownReader {
         var source = lines != null && index >= 0 && index < lines.Count ? (lines[index] ?? string.Empty) : string.Empty;
         normalized = source;
         if (string.IsNullOrWhiteSpace(source)) return false;
+        if (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(source, options)) return false;
+
+        if (options.StrictListIndentation) {
+            int indentColumns = CountLeadingIndentColumns(source);
+            if (indentColumns >= 4) {
+                // Too far in to start a block, so any text continues the paragraph. Four columns keep that true
+                // when the quote's content is parsed.
+                normalized = "    " + source.TrimStart(' ', '\t');
+                return true;
+            }
+
+            // The line is outside the quote, so its marker starts a list whatever its number.
+            if (IsUnorderedListLine(source) || IsOrderedListLine(source, options)) return false;
+        }
 
         int leadingSpaces = CountLeadingSpaces(source);
         if (leadingSpaces == 0) {
@@ -342,6 +368,15 @@ internal static partial class MarkdownReader {
         return true;
     }
 
+    private static int GetLazyLineStartColumn(string line, MarkdownLoadOptions options) =>
+        GetLazyLineStartColumn(line, options.StrictListIndentation && CountLeadingIndentColumns(line) >= 4);
+
+    // Continuation text is trimmed, or keeps four columns of its indentation.
+    private static int GetLazyLineStartColumn(string line, bool keepsIndent) {
+        int indentColumns = CountLeadingIndentColumns(line);
+        return keepsIndent ? indentColumns - 3 : indentColumns + 1;
+    }
+
     private static bool TryNormalizeQuoteLazyContinuationAfterListItem(string? previousLine, IReadOnlyList<string>? lines, int index, MarkdownLoadOptions options, out string normalized) {
         normalized = string.Empty;
         if (string.IsNullOrWhiteSpace(previousLine)) return false;
@@ -352,6 +387,7 @@ internal static partial class MarkdownReader {
             !IsOrderedListLine(previous, options)) {
             return false;
         }
+        if (!EndsWithOpenParagraph(previous, options)) return false;
 
         int continuationIndent = GetListContinuationIndent(previous, options);
         normalized = new string(' ', Math.Max(continuationIndent, 1)) + normalizedLazyLine;
@@ -367,6 +403,7 @@ internal static partial class MarkdownReader {
             !IsOrderedListLine(previous, options)) {
             return false;
         }
+        if (!EndsWithOpenParagraph(previous, options)) return false;
 
         int currentIndent = CountLeadingIndentColumns(currentLine!);
         var trimmed = currentLine!.TrimStart();
@@ -426,6 +463,67 @@ internal static partial class MarkdownReader {
 
         normalized = trimmed;
         return true;
+    }
+
+    // A tag that cannot interrupt a paragraph goes on with the one before it in the same quote. The answer for the
+    // last line asked about is kept, so a long run of tag lines is read once.
+    private static bool NestedQuoteEndsWithOpenParagraph(IReadOnlyList<string> lines, MarkdownLoadOptions options, ref (int Line, bool IsOpen) decided) {
+        bool isOpen = false;
+        for (int index = lines.Count - 1; index >= 0; index--) {
+            if (index == decided.Line) {
+                isOpen = decided.IsOpen;
+                break;
+            }
+
+            string line = lines[index] ?? string.Empty;
+            if (EndsWithOpenParagraph(line, options)) {
+                isOpen = true;
+                break;
+            }
+
+            int depth = GetLeadingQuoteMarkerDepth(line);
+            if (depth == 0 || index == 0 || GetLeadingQuoteMarkerDepth(lines[index - 1]) < depth) break;
+            string content = StripLeadingQuoteMarkers(line, depth);
+            if (!HtmlBlockParser.IsHtmlBlockStart(content, options) || HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(content, options)) break;
+        }
+
+        decided = (lines.Count - 1, isOpen);
+        return isOpen;
+    }
+
+    // Only a paragraph takes a lazy continuation line. Looks through the quote and list markers of the
+    // line for the block its containers end with.
+    private static bool EndsWithOpenParagraph(string line, MarkdownLoadOptions options) {
+        ReadOnlySpan<char> rest = line.AsSpan().TrimEnd();
+        // Only this much of the line's end can be a thematic break, so the check runs at most once.
+        int breakLength = 0;
+        if (!rest.IsEmpty && rest[rest.Length - 1] is '-' or '*' or '_') {
+            char marker = rest[rest.Length - 1];
+            while (breakLength < rest.Length && (rest[rest.Length - 1 - breakLength] == marker || rest[rest.Length - 1 - breakLength] is ' ' or '\t')) breakLength++;
+        }
+
+        bool startsContainer = false;
+        while (true) {
+            rest = rest.TrimStart();
+            if (rest.IsEmpty) return false;
+            if (rest.Length <= breakLength && LooksLikeHr(rest.ToString())) return false;
+            if (rest[0] == '>') {
+                rest = rest.Slice(1);
+                startsContainer = true;
+                continue;
+            }
+
+            if (TryGetIndentedCodeListLead(rest, options, out _, out _, out _)) return false;
+            if (!TryGetRawListItemContentStartIndex(rest, out int contentStart, options)) break;
+            rest = rest.Slice(contentStart);
+            startsContainer = true;
+        }
+
+        string content = rest.ToString();
+        return !IsAtxHeading(content, out _, out _) && !IsCodeFenceOpen(content, out _, out _, out _)
+            && !(startsContainer
+                ? HtmlBlockParser.IsHtmlBlockStart(content, options)
+                : HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(content, options));
     }
 
     private static int GetLeadingQuoteMarkerDepth(string? line) {

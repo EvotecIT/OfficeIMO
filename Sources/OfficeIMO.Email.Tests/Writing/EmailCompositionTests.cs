@@ -63,6 +63,171 @@ public sealed class EmailCompositionTests {
     }
 
     [Fact]
+    public void ForwardTakesReadableAttachmentsAlongAndNamesTheOnesItLeavesOut() {
+        var nested = EmailDocument.Create().Subject("Attached message");
+        nested.Body.Text = "Nested body";
+        var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject("Topic");
+        source.Body.Text = "Body";
+        source.AddAttachment(Encoding.UTF8.GetBytes("Zażółć"), "notes.txt", new EmailAttachmentOptions { ContentType = "text/plain" })
+            .ContentTypeParameters["charset"] = "utf-8";
+        source.AddAttachment(new EmailAttachment { FileName = "logo.png", ContentType = "image/png", Content = new byte[] { 1, 2 }, IsInline = true, IsHidden = true, ContentId = "logo" });
+        source.AddAttachment(new EmailAttachment { FileName = "original.eml", EmbeddedDocument = nested });
+        source.AddAttachment(new EmailAttachment { FileName = "hidden.bin", Content = new byte[] { 3 }, IsHidden = true });
+        source.AddAttachment(new EmailAttachment { FileName = "linked.bin", LinkedPath = "C:/linked.bin" });
+        var options = new EmailCompositionOptions { IncludeAttachments = true };
+
+        EmailCompositionResult forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", options);
+
+        Assert.Equal(new[] { "attachments/3", "attachments/4" },
+            forward.Diagnostics.Where(item => item.Code == "EMAIL_COMPOSITION_ATTACHMENT_OMITTED").Select(item => item.Location));
+        using EmailDocument sent = EmailDocument.Load(forward.Document.ToBytes());
+        Assert.Equal(new[] { "notes.txt", "logo.png", "original.eml" }, sent.Attachments.Select(item => item.FileName));
+        Assert.All(sent.Attachments, item => Assert.False(item.IsInline));
+        Assert.Equal("Zażółć", EmailAttachmentTextReader.Read(sent.Attachments[0], 100).Text);
+        Assert.Equal("utf-8", sent.Attachments[0].ContentTypeParameters["charset"]);
+        Assert.Equal(new byte[] { 1, 2 }, sent.Attachments[1].Content);
+        Assert.Equal("Attached message", sent.Attachments[2].EmbeddedDocument!.Subject);
+        Assert.Empty(EmailComposer.ReplyAll(source, new EmailAddress("me@example.test"), "Thanks", options).Document.Attachments);
+        Assert.Equal("logo", source.Attachments[1].ContentId);
+    }
+
+    [Fact]
+    public void ForwardOfAClearSignedMessageLeavesTheSignatureOut() {
+        byte[] signed = Encoding.ASCII.GetBytes("From: a@example.test\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; micalg=sha-256; boundary=s\r\n\r\n" +
+            "--s\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\nContent-Type: text/plain\r\n\r\nHello\r\n" +
+            "--m\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=report.pdf\r\n\r\nPDF\r\n--m--\r\n" +
+            "--s\r\nContent-Type: application/pkcs7-signature; name=smime.p7s\r\nContent-Disposition: attachment; filename=smime.p7s\r\n\r\nSIG\r\n--s--\r\n");
+        using EmailDocument source = EmailDocument.Load(signed);
+        EmailCompositionResult forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true });
+        Assert.Equal("report.pdf", Assert.Single(forward.Document.Attachments).FileName);
+        Assert.Contains(forward.Diagnostics, item => item.Code == "EMAIL_COMPOSITION_SIGNATURE_OMITTED");
+        using EmailDocument sent = EmailDocument.Load(forward.Document.ToBytes());
+        Assert.Equal("report.pdf", Assert.Single(sent.Attachments).FileName);
+    }
+
+    [Fact]
+    public void ForwardOfAClearSignedMessageKeepsAFileThatLooksLikeASignature() {
+        byte[] signed = Encoding.ASCII.GetBytes("From: a@example.test\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; micalg=sha-256; boundary=s\r\n\r\n" +
+            "--s\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\nContent-Type: text/plain\r\n\r\nHello\r\n" +
+            "--m\r\nContent-Type: application/pkcs7-signature; name=contract.p7s\r\nContent-Disposition: attachment; filename=contract.p7s\r\n\r\nDOC\r\n--m--\r\n" +
+            "--s\r\nContent-Type: application/pkcs7-signature; name=smime.p7s\r\nContent-Disposition: attachment; filename=smime.p7s\r\n\r\nSIG\r\n--s--\r\n");
+        using EmailDocument source = EmailDocument.Load(signed);
+        Assert.Equal("smime.p7s", source.Protection.PayloadAttachment!.FileName);
+        EmailCompositionResult forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true });
+        Assert.Equal("contract.p7s", Assert.Single(forward.Document.Attachments).FileName);
+        Assert.Equal("attachments/1", Assert.Single(forward.Diagnostics, item => item.Code == "EMAIL_COMPOSITION_SIGNATURE_OMITTED").Location);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ForwardKeepsTheBytesOfAnUneditedAttachedMessage(bool edited) {
+        const string attached = "DKIM-Signature: v=1; a=rsa-sha256; d=example.test;\r\n\ts=x; h=from; bh=AAAA; b=AAAA\r\nfrom:  Carl <carl@example.test>\r\nSubject: Inner\r\n\r\nInner text  \r\n";
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage(attached));
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        if (edited) {
+            forward.Attachments[0].EmbeddedDocument!.Subject = "Changed";
+            Assert.Throws<OfficeConversionException>(() => forward.ToBytes());
+            return;
+        }
+        using EmailDocument sent = EmailDocument.Load(forward.ToBytes());
+        EmailAttachment message = Assert.Single(sent.Attachments);
+        Assert.Equal(attached, Encoding.ASCII.GetString(message.Content!));
+        Assert.Equal("Inner", message.EmbeddedDocument!.Subject);
+    }
+
+    [Theory]
+    [InlineData("replaced")]
+    [InlineData("edited in place")]
+    [InlineData("both edited")]
+    public void ForwardRefusesToChooseWhenTheContentOfAnAttachedMessageChanged(string change) {
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage("From: carl@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n"));
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        EmailAttachment attachment = forward.Attachments[0];
+        if (change == "edited in place") attachment.Content![6] = (byte)'k';
+        else attachment.Content = Encoding.ASCII.GetBytes("From: carl@example.test\r\nSubject: Other\r\n\r\nOther text\r\n");
+        if (change == "both edited") attachment.EmbeddedDocument!.Subject = "Third";
+
+        Assert.Contains("EMAIL_ATTACHED_MESSAGE_CONTENT_CONFLICT", Assert.Throws<OfficeConversionException>(() => forward.ToBytes()).Message);
+        byte[] content = attachment.Content!;
+        EmailDocument message = attachment.EmbeddedDocument!;
+        attachment.EmbeddedDocument = null;
+        Assert.Equal(content, Assert.Single(EmailDocument.Load(forward.ToBytes()).Attachments).Content);
+        attachment.EmbeddedDocument = message;
+        attachment.Content = null;
+        Assert.Equal(message.Subject, Assert.Single(EmailDocument.Load(forward.ToBytes()).Attachments).EmbeddedDocument!.Subject);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ForwardNeverChangesTheLineEndingsOfASignedMessage(bool signed) {
+        string attached = (signed ? "DKIM-Signature: v=1; d=example.test; b=AAAA\n" : "") + "From: carl@example.test\nSubject: Inner\n\nInner text\n";
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage(attached));
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        using EmailDocument sent = EmailDocument.Load(forward.ToBytes());
+        EmailAttachment message = Assert.Single(sent.Attachments);
+        if (signed) Assert.Equal(attached, Encoding.ASCII.GetString(message.Content!));
+        else Assert.Equal("Inner", message.EmbeddedDocument!.Subject);
+        Assert.Equal("inner.eml", message.FileName);
+    }
+
+    [Theory]
+    [InlineData(true, "contains a cycle")]
+    [InlineData(false, "MaxNestedMessageDepth")]
+    public void ForwardOfACyclicOrVeryDeepMessageFailsWithoutEndingTheProcess(bool cycle, string expected) {
+        var source = EmailDocument.Create().From(new EmailAddress("a@example.test"));
+        source.AddAttachment(new EmailAttachment { FileName = "inner.eml", Content = new byte[] { 1 }, EmbeddedDocument = CreateCyclicOrDeepMessage(cycle) });
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        Exception exception = Assert.ThrowsAny<Exception>(() => forward.ToBytes());
+        Assert.Contains(expected, exception.Message);
+    }
+
+    internal static EmailDocument CreateCyclicOrDeepMessage(bool cycle) {
+        var message = EmailDocument.Create().Subject("Innermost");
+        if (cycle) {
+            message.AddAttachment(new EmailAttachment { FileName = "self.eml", Content = new byte[] { 1 }, EmbeddedDocument = message });
+            return message;
+        }
+        for (int depth = 0; depth < 20_000; depth++) {
+            var outer = EmailDocument.Create();
+            outer.AddAttachment(new EmailAttachment { FileName = "inner.eml", Content = new byte[] { 1 }, EmbeddedDocument = message });
+            message = outer;
+        }
+        return message;
+    }
+
+    [Fact]
+    public void ForwardDoesNotRevealTheBccFieldOfAnAttachedMessage() {
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage("From: carl@example.test\r\nBcc: secret@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n"));
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        string sent = Encoding.ASCII.GetString(forward.ToBytes());
+        Assert.Contains("Subject: Inner", sent);
+        Assert.DoesNotContain("secret@example.test", sent);
+    }
+
+    internal static byte[] MessageWithAttachedMessage(string attached) => Encoding.ASCII.GetBytes(
+        "From: a@example.test\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nHello\r\n" +
+        "--b\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=inner.eml\r\n\r\n" + attached + "\r\n--b--\r\n");
+
+    [Fact]
+    public void ForwardOfAnInvitationKeepsItAsACalendarFile() {
+        byte[] invitation = Encoding.ASCII.GetBytes("From: a@example.test\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=b\r\n\r\n" +
+            "--b\r\nContent-Type: text/plain\r\n\r\nPlanning\r\n--b\r\nContent-Type: text/calendar; method=REQUEST; charset=utf-8\r\n\r\n" +
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:1@example.test\r\nDTSTAMP:20260105T080000Z\r\n" +
+            "DTSTART:20260106T090000Z\r\nDTEND:20260106T100000Z\r\nSUMMARY:Planning\r\nORGANIZER:mailto:a@example.test\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n--b--\r\n");
+        using EmailDocument source = EmailDocument.Load(invitation);
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        using EmailDocument sent = EmailDocument.Load(forward.ToBytes());
+        EmailAttachment calendar = Assert.Single(sent.Attachments);
+        Assert.Equal("invite.ics", calendar.FileName);
+        Assert.Contains("SUMMARY:Planning", Encoding.UTF8.GetString(calendar.Content!));
+        Assert.Contains("See below", sent.Body.Text);
+    }
+
+    [Fact]
     public void QuoteAndReferencesAreBoundedAndHtmlOnlyContentIsReported() {
         var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).MessageId("<parent@example.test>");
         source.Body.Text = "A\U0001f600Z";

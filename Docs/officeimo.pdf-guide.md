@@ -2085,7 +2085,7 @@ PdfSignatureValidationReport report = contract.Security.ValidateSignatures(crypt
 
 Set `SubFilter = PdfExternalSignatureSubFilter.CadesDetached` in the signature options for PAdES B-B. The built-in signer emits signing-certificate-v2 and omits CMS signing-time for that subfilter. Both RSA and ECDSA certificates are supported. For B-T, set `CmsSigningOptions.SignatureTimestampProvider` to an RFC 3161 token provider, such as `Rfc3161TimestampClient.GetTimestamp`; its transport and trust policy belong to the caller. Document timestamps use a separate RFC 3161 signer.
 
-Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font` containing an embedded TrueType font. Image-only appearances do not require it.
+Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font` containing an embedded TrueType font. Image-only appearances do not require it. Long text wraps, then gets smaller to fit; set `TextBesideImage` to keep the image on the left and the text on the right. On a rotated page the appearance reads upright, as the page is displayed.
 
 #### Long-term validation, revocation and PAdES levels
 

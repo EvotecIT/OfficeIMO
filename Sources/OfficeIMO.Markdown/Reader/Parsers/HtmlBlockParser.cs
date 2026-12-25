@@ -131,7 +131,15 @@ internal static partial class MarkdownReader {
             return true;
         }
 
-        internal static bool IsParagraphInterruptingHtmlBlockStart(string line, MarkdownLoadOptions options) {
+        /// <summary>Whether the line starts an HTML block of any kind, including those that cannot interrupt a paragraph.</summary>
+        internal static bool IsHtmlBlockStart(string line, MarkdownLoadOptions options) =>
+            TryGetHtmlBlockStart(line, options, out _);
+
+        internal static bool IsParagraphInterruptingHtmlBlockStart(string line, MarkdownLoadOptions options) =>
+            TryGetHtmlBlockStart(line, options, out var blockState) && blockState.Kind != HtmlBlockKind.Type7;
+
+        private static bool TryGetHtmlBlockStart(string line, MarkdownLoadOptions options, out HtmlBlockState blockState) {
+            blockState = default;
             if (options?.HtmlBlocks != true) return false;
             if (string.IsNullOrEmpty(line)) return false;
 
@@ -141,9 +149,7 @@ internal static partial class MarkdownReader {
             string trimmed = indent == 0 ? line : line.Substring(indent);
             if (trimmed.Length == 0 || trimmed[0] != '<') return false;
             if (TryParseAngleAutolink(trimmed, 0, out _, out _, out _)) return false;
-            if (!TryGetHtmlBlockState(trimmed, options, out var blockState)) return false;
-
-            return blockState.Kind != HtmlBlockKind.Type7;
+            return TryGetHtmlBlockState(trimmed, options, out blockState);
         }
 
         internal static bool TryGetHtmlBlockLineCount(
@@ -312,8 +318,7 @@ internal static partial class MarkdownReader {
 
         private static bool IsType4Start(string trimmedLine) {
             if (!trimmedLine.StartsWith("<!", StringComparison.Ordinal) || trimmedLine.Length < 3) return false;
-            char next = trimmedLine[2];
-            return next is >= 'A' and <= 'Z';
+            return IsAsciiLetter(trimmedLine[2]);
         }
 
         private static bool IsType6Start(string trimmedLine, MarkdownLoadOptions options, out string? tagName, out bool allowsBlankLines) {
@@ -323,7 +328,7 @@ internal static partial class MarkdownReader {
             string? parsedName;
             bool isClosing;
             bool parsed = options.AllowLooseHtmlBlockStartTags
-                ? TryReadHtmlTagNamePrefix(trimmedLine, out parsedName, out isClosing, out _)
+                ? TryReadHtmlTagNamePrefix(trimmedLine, out parsedName, out isClosing, out _, allowLineEnd: true)
                 : TryParseTag(trimmedLine, out parsedName, out isClosing, out var endIndex) && endIndex >= 0;
             if (!parsed) return false;
             if (!s_BlockTags.Contains(parsedName!)) return false;

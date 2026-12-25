@@ -189,6 +189,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 worksheetCells[i] = ExtractCells(sheets[i], sharedStringItems, i, styleTable, document.DateSystem, formulaNameIndex, fontTable);
             }
 
+            // Charts add fonts, colors and number formats, so they come before those tables are written.
+            LegacyXlsDrawingTable drawings = LegacyXlsDrawingTable.Create(sheets, new LegacyXlsChartWriter.Resources(fontTable, styleTable, formulaNameIndex,
+                sheets.Length, ExcelPartRef.Workbook(document).Theme.Root.Child(OfficeXmlNamespaces.DrawingML, "themeElements").Child(OfficeXmlNamespaces.DrawingML, "clrScheme")));
             LegacyXlsSharedStringTable sharedStrings = LegacyXlsSharedStringTable.Create(worksheetCells);
             const int main = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode workbook = ExcelPartRef.Workbook(document).Root;
@@ -292,7 +295,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            LegacyXlsDrawingTable drawings = LegacyXlsDrawingTable.Create(sheets, fontTable);
             if (drawings.GroupPayload.Length != 0) {
                 WriteContinuedRecord(stream, 0x00eb, drawings.GroupPayload);
             }

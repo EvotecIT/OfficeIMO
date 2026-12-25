@@ -27,6 +27,12 @@ internal sealed class NsfFields {
     /// <summary>True when a stored value was incomplete, so a part of it is missing.</summary>
     internal bool HasDamagedValues { get; private set; }
 
+    /// <summary>Names of the fields that were left out because they are over the limit, or null when such a field stops the read.</summary>
+    internal SortedSet<string>? OverLimitFields { get; private set; }
+
+    /// <summary>Leaves out fields that are over the limit from now on, instead of stopping at the first one.</summary>
+    internal void SkipOverLimit() => OverLimitFields ??= new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+
     internal void ReportDamagedValue() => HasDamagedValues = true;
 
     internal IEnumerable<NsfNote.NsfItemEntry> Named(string name) {
@@ -37,13 +43,17 @@ internal sealed class NsfFields {
 
     internal NsfValue Read(NsfNote.NsfItemEntry item) => _note.ReadValue(item, _maximumDecodedBytes, _cancellationToken);
 
-    /// <summary>Reads a value, or reports it as damaged.</summary>
+    /// <summary>Reads a value, or notes that it is damaged or over the limit.</summary>
     internal bool TryRead(NsfNote.NsfItemEntry item, out NsfValue value) {
         try {
             value = Read(item);
             return true;
         } catch (InvalidDataException) {
             ReportDamagedValue();
+            value = default;
+            return false;
+        } catch (OfficeLimitExceededException) when (OverLimitFields != null) {
+            OverLimitFields.Add(item.Name);
             value = default;
             return false;
         }

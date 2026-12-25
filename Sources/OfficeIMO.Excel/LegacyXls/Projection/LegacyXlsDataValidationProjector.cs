@@ -136,22 +136,22 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (validation.ShowInputMessage
                     && (!string.IsNullOrWhiteSpace(validation.PromptTitle) || !string.IsNullOrWhiteSpace(validation.Prompt))) {
                     node.SetBooleanAttribute("showInputMessage", true);
-                    node.SetAttribute("promptTitle", validation.PromptTitle);
-                    node.SetAttribute("prompt", validation.Prompt);
+                    node.SetAttribute("promptTitle", ExcelSheet.WriteDataValidationText(validation.PromptTitle));
+                    node.SetAttribute("prompt", ExcelSheet.WriteDataValidationText(validation.Prompt));
                 }
                 if (validation.ShowErrorMessage
                     && (!string.IsNullOrWhiteSpace(validation.ErrorTitle) || !string.IsNullOrWhiteSpace(validation.Error))) {
                     node.SetBooleanAttribute("showErrorMessage", true);
-                    node.SetAttribute("errorTitle", validation.ErrorTitle);
-                    node.SetAttribute("error", validation.Error);
+                    node.SetAttribute("errorTitle", ExcelSheet.WriteDataValidationText(validation.ErrorTitle));
+                    node.SetAttribute("error", ExcelSheet.WriteDataValidationText(validation.Error));
                 }
 
                 node.SetBooleanAttribute("showInputMessage", validation.ShowInputMessage);
                 node.SetBooleanAttribute("showErrorMessage", validation.ShowErrorMessage);
-                node.SetAttribute("promptTitle", validation.PromptTitle);
-                node.SetAttribute("prompt", validation.Prompt);
-                node.SetAttribute("errorTitle", validation.ErrorTitle);
-                node.SetAttribute("error", validation.Error);
+                node.SetAttribute("promptTitle", ExcelSheet.WriteDataValidationText(validation.PromptTitle));
+                node.SetAttribute("prompt", ExcelSheet.WriteDataValidationText(validation.Prompt));
+                node.SetAttribute("errorTitle", ExcelSheet.WriteDataValidationText(validation.ErrorTitle));
+                node.SetAttribute("error", ExcelSheet.WriteDataValidationText(validation.Error));
                 if (validation.ErrorStyle != LegacyXlsDataValidationErrorStyle.Stop) {
                     node.SetAttribute("errorStyle", ToDataValidationErrorStyle(validation.ErrorStyle));
                 }

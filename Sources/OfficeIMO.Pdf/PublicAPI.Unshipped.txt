@@ -3187,3 +3187,6 @@ static OfficeIMO.Pdf.PdfFormDataSet.ParseFdf(byte[]! fdf, int maxFields = 100000
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.ReadOnlyFields(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, OfficeIMO.Pdf.PdfReadOnlyFieldHandling value) -> OfficeIMO.Pdf.PdfFormFillerOptions!
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.SkipUnknownFields(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, bool value = true) -> OfficeIMO.Pdf.PdfFormFillerOptions!
 static OfficeIMO.Pdf.PdfTextSearchOptionsFluent.Sources(this OfficeIMO.Pdf.PdfTextSearchOptions! pdfTextSearchOptions, OfficeIMO.Pdf.PdfTextSearchSources value) -> OfficeIMO.Pdf.PdfTextSearchOptions!
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.get -> bool
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.set -> void
+static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.TextBesideImage(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, bool value = true) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!

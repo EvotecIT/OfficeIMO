@@ -79,6 +79,8 @@ internal static class EmlSourceMetadata {
         0x8214, 0x8241, 0x8244, 0x8245, 0x8256, 0x8257, 0x8259
     };
     private const uint IntendedBusyStatus = 0x8224;
+    private const uint SeriesTimeZone = 0x8233;
+    private const uint SeriesTimeZoneDefinition = 0x8260;
 
     /// <summary>
     /// Reports the values EML does not carry. Losing stored Outlook data follows the loss policy. Bcc recipients and
@@ -265,6 +267,11 @@ internal static class EmlSourceMetadata {
                 name.PropertySet == MapiPropertySets.Appointment && text == "ResponseModeInternal" && IsUnset(value);
         }
         uint id = name.LocalId.GetValueOrDefault();
+        if (document.OutlookItemKind == OutlookItemKind.Appointment && document.Appointment is { IsAllDay: true } allDay && value is DateTimeOffset time) {
+            // The calendar part holds the dates of an all-day item, which read back as midnight in another time zone.
+            if (MapiKnownProperties.PidLid.AppointmentStartWhole.Name!.Equals(name) || MapiKnownProperties.PidLid.CommonStart.Name!.Equals(name)) return time == allDay.Start;
+            if (MapiKnownProperties.PidLid.AppointmentEndWhole.Name!.Equals(name) || MapiKnownProperties.PidLid.CommonEnd.Name!.Equals(name)) return time == allDay.End;
+        }
         if (name.PropertySet == MapiPropertySets.Common) {
             return CommonStoredCopy.Contains(id) || CommonLostWhenSet.Contains(id) && IsUnset(value);
         }
@@ -273,7 +280,9 @@ internal static class EmlSourceMetadata {
         }
         if (name.PropertySet == MapiPropertySets.Appointment && document.OutlookItemKind == OutlookItemKind.Appointment) {
             return AppointmentDerived.Contains(id) || AppointmentLostWhenSet.Contains(id) && IsUnset(value) ||
-                id == IntendedBusyStatus && value is -1;
+                id == IntendedBusyStatus && value is -1 ||
+                // MS-OXOCAL 2.2.1.39 and 2.2.1.41: the zone of a series. It says nothing more about a single item, whose start and end are written.
+                id is SeriesTimeZone or SeriesTimeZoneDefinition && document.Appointment is { Recurrence: null, RecurrenceState: null };
         }
         return name.PropertySet == MapiPropertySets.Task && IsUnset(value) && (TaskLostWhenSet.Contains(id) ||
             document.OutlookItemKind == OutlookItemKind.Task && TaskItemLostWhenSet.Contains(id));

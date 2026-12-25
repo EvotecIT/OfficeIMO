@@ -121,6 +121,12 @@ public sealed class OutlookRecurrenceException {
     /// <summary>Whether an embedded exception carries an exceptional body.</summary>
     public bool HasExceptionalBody { get => _hasExceptionalBody; set { _hasExceptionalBody = value; Changed(); } }
 
+    internal OutlookRecurrenceException Clone() => new OutlookRecurrenceException {
+        OriginalStart = OriginalStart, Start = Start, End = End, Subject = Subject, Location = Location, MeetingType = MeetingType,
+        ReminderDeltaMinutes = ReminderDeltaMinutes, ReminderIsSet = ReminderIsSet, BusyStatus = BusyStatus,
+        HasAttachments = HasAttachments, IsAllDay = IsAllDay, AppointmentColor = AppointmentColor, HasExceptionalBody = HasExceptionalBody
+    };
+
     internal void SetChangeTracker(Action changed) => _changed = changed;
     private void Changed() => _changed?.Invoke();
     private static DateTime AsLocal(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Unspecified);

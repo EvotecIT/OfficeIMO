@@ -513,7 +513,7 @@ internal sealed partial class PstStoreReader {
 
     private static uint ParseId(string id) {
         if (id == null || id.Length != 12 || !id.StartsWith("pst:", StringComparison.Ordinal)) {
-            throw new ArgumentException("The value is not a valid PST/OST item or folder identifier.", nameof(id));
+            throw UnknownId();
         }
         uint nid = 0;
         for (int index = 4; index < id.Length; index++) {
@@ -523,13 +523,16 @@ internal sealed partial class PstStoreReader {
                 : character >= 'a' && character <= 'f' ? character - 'a' + 10
                 : -1;
             if (digit < 0) {
-                throw new ArgumentException(
-                    "The value is not a valid PST/OST item or folder identifier.", nameof(id));
+                throw UnknownId();
             }
             nid = checked((nid << 4) | (uint)digit);
         }
         return nid;
     }
+
+    // An identifier of another store is unknown here, whatever it looks like.
+    private static KeyNotFoundException UnknownId() =>
+        new KeyNotFoundException("The item or folder identifier does not belong to this PST/OST session.");
 
     private ISet<ushort> GetSummaryPropertyIds() {
         var result = new HashSet<ushort>(SummaryPropertyIds);

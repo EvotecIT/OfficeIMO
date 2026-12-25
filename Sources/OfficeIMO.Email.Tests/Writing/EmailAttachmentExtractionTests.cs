@@ -3,6 +3,95 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailAttachmentExtractionTests {
+    [Theory]
+    [InlineData("Quarterly report (final).pdf", "Quarterly report (final).pdf")]
+    [InlineData("Zażółć 報告.docx", "Zażółć 報告.docx")]
+    [InlineData("../../etc/pass:wd", "_.._etc_pass_wd")]
+    [InlineData("C:\\Users\\ada\\report.pdf", "C_Users_ada_report.pdf")]
+    [InlineData("aux.txt", "_aux.txt")]
+    [InlineData("invoice\u202Efdp.exe", "invoice_fdp.exe")]
+    [InlineData("report.pdf ", "report.pdf")]
+    [InlineData("report.", "report")]
+    [InlineData("nul.", "_nul")]
+    [InlineData(null, "attachment")]
+    public void OriginalNamesStayRecognizableAndSafe(string? name, string expected) {
+        InDirectory(root => {
+            var document = EmailDocument.Create();
+            document.AddAttachment(new EmailAttachment { FileName = name, Content = new byte[] { 1 } });
+            var entry = Assert.Single(document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { UseOriginalNames = true }).Entries);
+            Assert.Equal(expected, Path.GetFileName(entry.OutputPath));
+            Assert.Equal(expected, Path.GetFileName(Assert.Single(Directory.GetFiles(root))));
+        });
+    }
+
+    [Fact]
+    public void OriginalNamesThatAreTakenGetANumberAndNothingIsOverwritten() {
+        InDirectory(root => {
+            File.WriteAllText(Path.Combine(root, "report.pdf"), "existing");
+            var nested = EmailDocument.Create().Subject("Release 1.5: notes");
+            nested.AddAttachment(new byte[] { 3 }, "report.pdf");
+            var document = EmailDocument.Create();
+            document.AddAttachment(new byte[] { 1 }, "report.pdf");
+            document.AddAttachment(new byte[] { 2 }, "REPORT.pdf");
+            document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
+            document.AddAttachment(new byte[] { 4 }, new string('n', 400) + ".pdf");
+            document.AddAttachment(new byte[] { 5 }, new string('n', 400) + ".pdf");
+            var options = new EmailAttachmentExtractionOptions { UseOriginalNames = true, RecurseEmbeddedMessages = true };
+            string[] names = document.ExtractAttachments(root, options).Entries.Select(entry => Path.GetFileName(entry.OutputPath)!).ToArray();
+            Assert.Equal(new[] { "report (2).pdf", "REPORT (3).pdf", "Release 1.5_ notes.eml", "report (4).pdf" }, names.Take(4));
+            Assert.EndsWith("n.pdf", names[4]);
+            Assert.Equal(names[4].Replace(".pdf", " (2).pdf"), names[5]);
+            Assert.All(names, name => Assert.True(File.Exists(Path.Combine(root, name))));
+            Assert.Equal("existing", File.ReadAllText(Path.Combine(root, "report.pdf")));
+
+            options.FileNamePrefix = "message 7";
+            options.SelectedAttachmentIndexes = new[] { 0 };
+            Assert.Equal("message 7-report.pdf", Path.GetFileName(Assert.Single(document.ExtractAttachments(root, options).Entries).OutputPath));
+        });
+    }
+
+    [Fact]
+    public void OriginalNamesThatOtherSystemsTreatAsEqualAreTaken() {
+        const string composed = "Caf\u00E9.pdf";
+        const string decomposed = "Cafe\u0301.pdf";
+        InDirectory(root => {
+            File.WriteAllText(Path.Combine(root, "Report.pdf"), "existing");
+            File.WriteAllText(Path.Combine(root, decomposed), "existing");
+            var document = EmailDocument.Create();
+            document.AddAttachment(new byte[] { 1 }, "REPORT.PDF");
+            document.AddAttachment(new byte[] { 2 }, composed);
+            document.AddAttachment(new byte[] { 3 }, decomposed);
+            string[] names = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { UseOriginalNames = true })
+                .Entries.Select(entry => Path.GetFileName(entry.OutputPath)!).ToArray();
+            Assert.Equal(new[] { "REPORT (2).PDF", "Caf\u00E9 (2).pdf", "Cafe\u0301 (3).pdf" }, names);
+            Assert.Equal(5, Directory.GetFiles(root).Length);
+        });
+    }
+
+    [Fact]
+    public void AttachedMessageWithASignatureIsSavedWithItsOriginalBytes() {
+        const string attached = "DKIM-Signature: v=1; d=example.test; b=AAAA\r\nfrom:  carl@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n";
+        InDirectory(root => {
+            using EmailDocument document = EmailDocument.Load(EmailCompositionTests.MessageWithAttachedMessage(attached));
+            EmailAttachmentExtractionEntry entry = Assert.Single(document.ExtractAttachments(root).Entries);
+            Assert.Equal(attached, File.ReadAllText(entry.OutputPath!));
+        });
+    }
+
+    [Theory]
+    [InlineData(true, "cycle")]
+    [InlineData(false, "MaxDepth")]
+    public void CyclicOrVeryDeepAttachedMessageIsReportedAndNotSaved(bool cycle, string expected) {
+        InDirectory(root => {
+            var document = EmailDocument.Create();
+            document.AddAttachment(new EmailAttachment { FileName = "inner.eml", Content = new byte[] { 1 }, EmbeddedDocument = EmailCompositionTests.CreateCyclicOrDeepMessage(cycle) });
+            EmailAttachmentExtractionEntry entry = Assert.Single(document.ExtractAttachments(root).Entries);
+            Assert.Null(entry.OutputPath);
+            Assert.Contains(entry.Diagnostics, diagnostic => diagnostic.Message.Contains(expected));
+            Assert.Empty(Directory.GetFiles(root));
+        });
+    }
+
     [Fact]
     public void EmbeddedExportsShareTheOperationWideAttachmentVisitBudget() {
         InDirectory(root => {

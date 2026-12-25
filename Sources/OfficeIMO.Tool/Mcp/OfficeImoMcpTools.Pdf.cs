@@ -209,6 +209,32 @@ internal sealed partial class OfficeImoMcpTools {
             },
             Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
 
+    [McpServerTool(Name = "officeimo_sign_pdf", Title = "Create a signed PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = false, OpenWorld = true, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write a copy of a PDF signed with a certificate file, with an invisible signature or one shown on a page, and optionally a trusted timestamp. Earlier signatures stay valid. Only a timestamp server that the host admitted is contacted; it receives a hash, not the PDF. The certificate password comes only from an environment variable that the host admitted. The source is never changed.")]
+    public Task<CallToolResult> SignPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Local .pfx or .p12 certificate file with a private key, within allowed roots.")] string certificatePath,
+        [Description("Host-admitted environment-variable name containing the certificate password.")] string? certificatePasswordEnvironmentVariable = null,
+        [Description("Optional reason recorded in the signature.")] string? reason = null,
+        [Description("Optional place recorded in the signature.")] string? location = null,
+        [Description("Page that shows the signature: a number or last. Giving page, position or imagePath makes the signature visible; the default page is 1.")] string? page = null,
+        [Description("Place of a visible signature: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right (default), or its distance from the left and top page edges in points, such as 72,600. It is 200 by 64 points and shows signer, reason, location and date.")] string? position = null,
+        [Description("Optional local picture within allowed roots, shown beside the text of a visible signature.")] string? imagePath = null,
+        [Description("Host-admitted RFC 3161 timestamp server address. Without it nothing is contacted. If no trusted timestamp is obtained, nothing is written.")] string? timestampServer = null,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.SignPdfAsync(path, outputPath,
+            new PdfSigningSettings {
+                Certificate = certificatePath, CertificatePasswordEnvironmentVariable = certificatePasswordEnvironmentVariable, Reason = reason, Location = location,
+                Page = page, Position = position, Image = imagePath, TimestampServer = timestampServer
+            },
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
+
     [McpServerTool(Name = "officeimo_repair_pdf", Title = "Create a repaired PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Write a repaired copy of a PDF with a damaged structure, after checking that it reads cleanly. Signed, encrypted and undamaged PDFs are refused. The source is never changed.")]

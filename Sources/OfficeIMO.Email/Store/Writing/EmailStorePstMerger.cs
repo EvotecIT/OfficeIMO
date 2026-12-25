@@ -263,7 +263,7 @@ internal sealed class EmailStorePstMerger {
         while (true) {
             _cancellationToken.ThrowIfCancellationRequested();
             try {
-                EmailStoreItem item = session.ReadItem(reference, readOptions, _cancellationToken);
+                EmailStoreItem item = session.ReadStreamedItem(reference, readOptions, _cancellationToken);
                 byte[]? digest = createDigest
                     ? CreateDeduplicationDigest(item.Document, reference.IsAssociated)
                     : null;
@@ -487,7 +487,7 @@ internal sealed class EmailStorePstMerger {
                     _session.BeginItemStream(cancellationToken);
                 }
                 if (_session == null) return null;
-                EmailStoreItem item = _session.ReadItem(mapping.Source, readOptions, cancellationToken);
+                EmailStoreItem item = _session.ReadStreamedItem(mapping.Source, readOptions, cancellationToken);
                 byte[] fingerprint = EmailSemanticComparer.CreateFingerprint(item.Document, _options, cancellationToken).Digest;
                 return fingerprint.SequenceEqual(mapping.SourceFingerprint!) ? item : null;
             } catch (Exception exception) when (exception is IOException or InvalidDataException or

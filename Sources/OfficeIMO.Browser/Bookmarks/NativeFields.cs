@@ -36,6 +36,9 @@ internal sealed class NativeFields {
     internal IEnumerable<string> Meaningful =>
         _values.Where(value => !Housekeeping.Contains(value.Key) && !IsEmpty(value.Value) && !(Counters.Contains(value.Key) && IsZero(value.Value))).Select(value => value.Key);
 
+    /// <summary>The meaningful fields a browser doesn't write to its top folders by itself.</summary>
+    internal IEnumerable<string> SetOnTopFolder => Meaningful.Where(static name => !Counters.Contains(name));
+
     private static bool IsZero(JsonData value) =>
         value.Kind == JsonDataKind.String ? value.GetString() == "0" : value.Kind == JsonDataKind.Number && value.TryGetDecimal(out decimal number) && number == 0;
 

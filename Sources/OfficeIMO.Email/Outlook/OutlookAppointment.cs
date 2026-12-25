@@ -22,6 +22,10 @@ public sealed class OutlookAppointment {
     public int? BusyStatus { get; set; }
     /// <summary>Meeting-status flags.</summary>
     public int? MeetingStatus { get; set; }
+    /// <summary>
+    /// The organizer, when a calendar service or another person sent the message for them. Null means the sender is the organizer.
+    /// </summary>
+    public EmailAddress? Organizer { get; set; }
     /// <summary>Response-status numeric value.</summary>
     public int? ResponseStatus { get; set; }
     /// <summary>Appointment update sequence.</summary>

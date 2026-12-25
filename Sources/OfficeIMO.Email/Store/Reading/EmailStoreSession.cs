@@ -153,7 +153,20 @@ public sealed partial class EmailStoreSession : IDisposable {
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
         options.Validated();
-        (_backend as IEmailStoreBulkReadBackend)?.Resources.ReleasePreviousItem();
+        return ReadItemCore(reference, options, cancellationToken);
+    }
+
+    /// <summary>Reads the next item of an operation that called <see cref="BeginItemStream"/>. Its files are deleted at the next one.</summary>
+    internal EmailStoreItem ReadStreamedItem(EmailStoreItemReference reference, EmailStoreItemReadOptions options,
+        CancellationToken cancellationToken) {
+        ThrowIfDisposed();
+        return _backend is IEmailStoreBulkReadBackend bulk
+            ? bulk.Resources.ReadStreamed(() => ReadItemCore(reference, options, cancellationToken))
+            : ReadItemCore(reference, options, cancellationToken);
+    }
+
+    private EmailStoreItem ReadItemCore(EmailStoreItemReference reference, EmailStoreItemReadOptions options,
+        CancellationToken cancellationToken) {
         try {
             return _backend.ReadItem(reference, options, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (
@@ -251,11 +264,11 @@ public sealed partial class EmailStoreSession : IDisposable {
         Format == EmailStoreFormat.Dbx ? BeginBulkRead(cancellationToken) : null;
 
     /// <summary>
-    /// Starts a bulk read for an operation that finishes with each item before it reads the next one. Temporary attachment
-    /// files of an item are deleted then, so an export needs room for one item and not for the whole store.
+    /// Starts a bulk read for an operation that finishes with each item before it reads the next one with
+    /// <see cref="ReadStreamedItem"/>, so an export needs room for the files of one item and not of the whole store.
     /// </summary>
     internal IDisposable BeginItemStream(CancellationToken cancellationToken) =>
-        new ItemStreamScope(BeginBulkRead(cancellationToken), (_backend as IEmailStoreBulkReadBackend)?.Resources.BeginItemRelease());
+        new ItemStreamScope(BeginBulkRead(cancellationToken), (_backend as IEmailStoreBulkReadBackend)?.Resources.BeginItemStream());
 
     private sealed class ItemStreamScope : IDisposable {
         private readonly IDisposable? _bulkRead;

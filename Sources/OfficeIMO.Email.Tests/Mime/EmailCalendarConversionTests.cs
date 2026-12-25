@@ -512,7 +512,7 @@ public sealed class EmailCalendarConversionTests {
     }
 
     [Fact]
-    public void MarksEndRelativeAlarmsIncompleteForStoreConversion() {
+    public void ResolvesAlarmsBeforeTheEndForStoreConversion() {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Content-Type: text/calendar; charset=utf-8\r\n\r\nBEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
             "BEGIN:VEVENT\r\nUID:end-alarm@example.com\r\nDTSTART:20260801T100000Z\r\n" +
@@ -523,9 +523,9 @@ public sealed class EmailCalendarConversionTests {
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.OutlookMsg);
 
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
+        // A quarter before the end is 45 minutes after the start.
+        Assert.True(report.CanWrite);
+        Assert.Equal(-45, document.Appointment!.ReminderDeltaMinutes);
     }
 
     [Theory]
@@ -731,7 +731,7 @@ public sealed class EmailCalendarConversionTests {
             "Content-Type: text/calendar; charset=utf-8\r\n\r\n" +
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:r@example.com\r\n" +
             "DTSTART:20260801T100000Z\r\nDTEND:20260801T110000Z\r\n" +
-            "RRULE:FREQ=WEEKLY;COUNT=4\r\nSUMMARY:Recurring\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+            "RRULE:FREQ=HOURLY;COUNT=4\r\nSUMMARY:Recurring\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
         var writer = new EmailDocumentWriter();
 

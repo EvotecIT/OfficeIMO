@@ -269,6 +269,34 @@ public sealed class PstMimeSourceFidelityTests {
     private static string PropertyList(string entries) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>" + entries + "</dict></plist>\n";
 
+    [Theory]
+    [InlineData("X-SOCIALPROFILE:https://social.example/ada", "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE", "X-SOCIALPROFILE", true)]
+    [InlineData("ADR:;;1 Main;Town;;;\r\nADR:;;2 Main;Town;;;", "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE", "ADR (more than one of a type)", true)]
+    [InlineData("PHOTO;VALUE=uri:https://pictures.example/ada.jpg", "EMAIL_VCARD_PHOTO_ADDRESS_NOT_PROJECTED", "web address", true)]
+    [InlineData("UID:contact-123", "EMAIL_VCARD_DETAILS_NOT_PROJECTED", "UID", false)]
+    public void Contact_card_data_a_pst_cannot_hold_is_reported(string property, string code, string detail, bool isLost) => WithRoot(root => {
+        using VCardDocument cards = VCardDocument.Load(Encoding.UTF8.GetBytes(
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\n" + property + "\r\nEND:VCARD\r\n"));
+        EmailDocument contact = Assert.Single(EmailPortableContentImport.FromVCards(cards).Value);
+        string path = Path.Combine(root, "contacts.pst");
+
+        using (EmailStorePstWriter strict = EmailStorePstWriter.Create(path)) {
+            strict.AddItem(strict.AddFolder("Contacts"), contact);
+            if (isLost) Assert.Throws<InvalidOperationException>(() => strict.Complete());
+            else strict.Complete();
+        }
+        Assert.Equal(!isLost, File.Exists(path));
+
+        using EmailStorePstWriter writer = EmailStorePstWriter.Create(Path.Combine(root, "reported.pst"),
+            new EmailStorePstWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        writer.AddItem(writer.AddFolder("Contacts"), contact);
+        EmailStorePstWriteReport report = writer.Complete();
+
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, value => value.Code == code);
+        Assert.Contains(detail, diagnostic.Message);
+        Assert.Equal(isLost ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.None, diagnostic.LossKind);
+    });
+
     private static void WithRoot(Action<string> test) {
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO.Email.PstMime." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

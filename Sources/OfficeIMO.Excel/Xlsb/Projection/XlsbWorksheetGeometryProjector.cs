@@ -112,10 +112,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         private static void ApplyRowMetadata(ExcelGridRow row, XlsbRowInfo? source) {
             if (source == null) return;
-            if (source.CustomHeight) {
-                row.Height = source.HeightTwips / 20D;
-                row.CustomHeight = true;
-            }
+            if (source.StoresHeight) row.Height = source.HeightTwips / 20D;
+            if (source.CustomHeight) row.CustomHeight = true;
             if (source.Hidden) row.Hidden = true;
             if (source.OutlineLevel != 0) row.OutlineLevel = source.OutlineLevel;
             if (source.Collapsed) row.Collapsed = true;
@@ -123,6 +121,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 row.StyleIndex = source.StyleIndex;
                 row.CustomFormat = true;
             }
+            if (source.ThickTop) row.Markup.SetBooleanAttribute("thickTop", true);
+            if (source.ThickBottom) row.Markup.SetBooleanAttribute("thickBot", true);
+            if (source.Phonetic) row.Markup.SetBooleanAttribute("ph", true);
         }
 
         private static void ValidateSingleElement(OfficeXmlNode worksheet, OfficeXmlNode expected, string localName,

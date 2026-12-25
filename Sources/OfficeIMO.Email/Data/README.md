@@ -7,7 +7,7 @@ or AddressBook public type.
 ```csharp
 using OfficeIMO.Email.Data;
 
-using EmailDataOpenResult result = EmailDataArtifact.Open(path);
+using EmailDataOpenResult result = EmailDataArtifact.Open("unknown-file");
 
 switch (result.Kind) {
     case EmailDataArtifactKind.EmailDocument:

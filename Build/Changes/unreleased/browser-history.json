@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4848,
+  "packages": [
+    "OfficeIMO.Browser"
+  ],
+  "description": "`OfficeIMO.Browser` reads the history and download list of a Chromium, Firefox or Safari profile you name, also while Chrome runs. Entries can be filtered by date and site, counted per site and day, and exported to CSV, JSON and HTML, without query strings when asked. Firefox bookmarks now come from its current database, and a backup can include history as an option. History can't be put back into a browser."
+}

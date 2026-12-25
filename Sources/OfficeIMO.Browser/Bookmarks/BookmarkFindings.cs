@@ -7,6 +7,7 @@ internal sealed class BookmarkFindings {
     private sealed class Finding {
         internal int Count;
         internal OfficeConversionLossKind Kind;
+        internal OfficeDiagnosticSeverity Severity;
         internal string? Location;
     }
 
@@ -20,11 +21,12 @@ internal sealed class BookmarkFindings {
     /// <param name="kind">How the output differs from the source.</param>
     /// <param name="node">The item it happened to.</param>
     /// <param name="count">How many items it concerns.</param>
-    internal void Add(string message, OfficeConversionLossKind kind, BrowserBookmarkNode? node = null, int count = 1) {
+    /// <param name="severity">How much attention it needs.</param>
+    internal void Add(string message, OfficeConversionLossKind kind, BrowserBookmarkNode? node = null, int count = 1, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning) {
         if (count == 0) return;
         if (!_findings.TryGetValue(message, out Finding? finding)) {
             string? location = node == null ? null : (node.Parent == null ? string.Empty : node.FolderPath + "/") + BookmarkText.PathSegment(node.Title);
-            _findings[message] = finding = new Finding { Kind = kind, Location = location };
+            _findings[message] = finding = new Finding { Kind = kind, Severity = severity, Location = location };
         }
         finding.Count += count;
     }
@@ -36,14 +38,15 @@ internal sealed class BookmarkFindings {
 
     internal IEnumerable<OfficeDiagnostic> Diagnostics => _findings.Select(entry => {
         string count = entry.Value.Count == 1 ? " (1 item)." : " (" + entry.Value.Count.ToString(CultureInfo.InvariantCulture) + " items).";
-        return Diagnostic(entry.Key + count, entry.Value.Kind, entry.Value.Location);
+        return Diagnostic(entry.Key + count, entry.Value.Kind, entry.Value.Location, severity: entry.Value.Severity);
     });
 
-    /// <summary>A finding that loses nothing uses <see cref="OfficeConversionLossKind.None"/> and is a warning for the reader.</summary>
-    internal static OfficeDiagnostic Diagnostic(string message, OfficeConversionLossKind kind, string? location = null) => new(
+    /// <summary>A finding that loses nothing uses <see cref="OfficeConversionLossKind.None"/> and is there for the reader.</summary>
+    internal static OfficeDiagnostic Diagnostic(string message, OfficeConversionLossKind kind, string? location = null, string format = Format,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning) => new(
         kind switch {
             OfficeConversionLossKind.None => "browser-notice",
             OfficeConversionLossKind.Approximation => OfficeDiagnosticCodes.ContentApproximated,
             _ => OfficeDiagnosticCodes.ContentOmitted
-        }, OfficeDiagnosticSeverity.Warning, message, location, Format, kind);
+        }, severity, message, location, format, kind);
 }

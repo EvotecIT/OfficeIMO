@@ -150,6 +150,7 @@
     { "name": "officeimo_add_pdf_watermark", "writes": true, "detail": "Save a copy with words written across all or chosen pages" },
     { "name": "officeimo_crop_pdf", "writes": true, "detail": "Save a copy with cropped pages; the cropped content is hidden, not removed" },
     { "name": "officeimo_protect_pdf", "writes": true, "detail": "Save a copy that needs a password or restricts printing, copying and changes" },
+    { "name": "officeimo_sign_pdf", "writes": true, "detail": "Save a copy signed with a certificate file, with an optional visible signature and timestamp" },
     { "name": "officeimo_repair_pdf", "writes": true, "detail": "Save a repaired copy of a damaged PDF" },
     { "name": "officeimo_plan_pdf_repair", "writes": false, "detail": "Check whether a PDF is damaged and can be repaired" },
     { "name": "officeimo_convert_pdf_to_pdfa", "writes": true, "detail": "Convert a PDF to PDF/A, reporting its changes or the reasons it can't be converted" },

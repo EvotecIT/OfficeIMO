@@ -536,7 +536,8 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        internal void SetLegacyArrayFormula(string a1Range, string formula, System.Threading.CancellationToken cancellationToken = default) {
+        internal void SetLegacyArrayFormula(string a1Range, string formula, System.Threading.CancellationToken cancellationToken = default,
+            bool dynamic = false) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
             string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, document: _excelDocument);
             int r2;
@@ -561,6 +562,10 @@ namespace OfficeIMO.Excel {
                 }
                 var topLeft = GetCell(r1, c1);
                 bool retainsCachedValue = topLeft.ValueText != null;
+                if (dynamic) {
+                    topLeft.CellMetadataIndex = EnsureDynamicArrayMetadata();
+                    InvalidateDynamicArrayWriteIndex();
+                }
                 topLeft.CellFormula = new ExcelGridFormula(safeFormula) {
                     FormulaType = ExcelFormulaKind.Array,
                     Reference = a1Range

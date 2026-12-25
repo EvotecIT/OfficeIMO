@@ -80,13 +80,16 @@ public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
     public bool DateOnly { get; set; }
     /// <summary>Policy for a series end that lands in an ambiguous local time.</summary>
     public OutlookAmbiguousTimePolicy AmbiguousTimePolicy { get; set; } = OutlookAmbiguousTimePolicy.EarlierUtc;
+    /// <summary>Names the zone of local values when the caller resolved it from the item.</summary>
+    internal string? TimeZoneId { get; set; }
 
     /// <summary>Creates a copy. <see cref="TimeZone"/> is source data and is shared, not copied.</summary>
     public OutlookRecurrenceIcsExportOptions Clone() => (OutlookRecurrenceIcsExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new OutlookRecurrenceIcsExportOptions { TimeZone = TimeZone, DateOnly = DateOnly, AmbiguousTimePolicy = AmbiguousTimePolicy };
+        var copy = new OutlookRecurrenceIcsExportOptions { TimeZone = TimeZone, DateOnly = DateOnly, AmbiguousTimePolicy = AmbiguousTimePolicy,
+            TimeZoneId = TimeZoneId };
         CopyOutputOptionsTo(copy);
         return copy;
     }

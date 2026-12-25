@@ -45,7 +45,8 @@ public sealed class McpOutputSchemaTests {
             string locked = File("locked.pdf");
             const string PasswordVariable = "OFFICEIMO_SCHEMA_TEST_PDF_PASSWORD";
             Environment.SetEnvironmentVariable(PasswordVariable, "synthetic-owner");
-            string damaged = File("damaged.pdf");
+            string certificate = File("signer.pfx"), damaged = File("damaged.pdf");
+            PdfEditCommandTests.WriteCertificate(certificate, "synthetic-owner");
             await System.IO.File.WriteAllBytesAsync(damaged, PdfEditCommandTests.DamagedPdf());
             await System.IO.File.WriteAllBytesAsync(locked, PdfDocument.Load(System.IO.File.ReadAllBytes(pdf)).Security
                 .Encrypt(new("synthetic-reader") { OwnerPassword = "synthetic-owner" }).Pdf);
@@ -82,6 +83,7 @@ public sealed class McpOutputSchemaTests {
                 ("officeimo_add_pdf_watermark", await tools.AddPdfWatermarkAsync(pdf, File("marked.pdf"), "DRAFT")),
                 ("officeimo_crop_pdf", await tools.CropPdfAsync(pdf, File("cropped.pdf"), margin: 5)),
                 ("officeimo_protect_pdf", await tools.ProtectPdfAsync(pdf, File("protected.pdf"), PasswordVariable)),
+                ("officeimo_sign_pdf", await tools.SignPdfAsync(pdf, File("signed.pdf"), certificate, PasswordVariable)),
                 ("officeimo_repair_pdf", await tools.RepairPdfAsync(damaged, File("repaired.pdf"))),
                 ("officeimo_plan_pdf_repair", await tools.PlanPdfRepairAsync(damaged)),
                 ("officeimo_flatten_pdf", await tools.FlattenPdfAsync(pdf, File("flattened.pdf"), acknowledgeRasterOutput: true, pages: "1", dpi: 72)),

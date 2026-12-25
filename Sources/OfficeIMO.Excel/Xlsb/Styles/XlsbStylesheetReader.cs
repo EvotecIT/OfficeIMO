@@ -66,8 +66,23 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             var styleRecords = new List<XlsbRecord>();
             bool inStyles = false;
             var differentialFormats = new DifferentialFormatCollectionReader(stylesheet, workbook, partName, options);
+            List<XlsbRecord>? block = null;
             foreach (XlsbRecord record in records) {
+                if (block != null) {
+                    block.Add(record);
+                    if (record.Type != (block[0].Type == XlsbStyleExtrasCodec.BrtBeginTableStyles
+                        ? XlsbStyleExtrasCodec.BrtEndTableStyles : XlsbStyleExtrasCodec.BrtEndColorPalette)) continue;
+                    if (!TryProjectBlock(stylesheet, block, options)) {
+                        foreach (XlsbRecord item in block) PreserveRecord(options, workbook, partName, item);
+                    }
+                    block = null;
+                    continue;
+                }
                 if (active == CollectionKind.None && differentialFormats.TryRead(record)) continue;
+                if (active == CollectionKind.None && record.Type is XlsbStyleExtrasCodec.BrtBeginTableStyles or XlsbStyleExtrasCodec.BrtBeginColorPalette) {
+                    block = new List<XlsbRecord> { record };
+                    continue;
+                }
                 switch (record.Type) {
                     case BrtBeginStyleSheet:
                         if (record.Offset != 0 || record.Data.Length != 0) {
@@ -126,19 +141,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                         actualCount++;
                         break;
                     case BrtFill when active == CollectionKind.Fills:
-                        XlsbFill fill = ReadFill(record);
-                        stylesheet.AddFill(fill);
+                        stylesheet.AddFill(ReadFill(record));
                         actualCount++;
-                        if (fill.GradientStopCount > 0) {
-                            workbook.AddDiagnostic(new XlsbImportDiagnostic(
-                                "xlsb-style-gradient-preserved",
-                                OfficeDiagnosticSeverity.Warning,
-                                "Preserved an XLSB gradient fill whose stop collection is not yet projected into the editable Open XML style model.",
-                                partName,
-                                record.Type,
-                                record.Offset));
-                            PreserveRecord(options, workbook, partName, record);
-                        }
                         break;
                     case BrtBorder when active == CollectionKind.Borders:
                         stylesheet.AddBorder(ReadBorder(record));
@@ -166,8 +170,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
             }
 
-            if (active != CollectionKind.None) {
-                throw new InvalidDataException($"The XLSB styles part '{partName}' ended inside the {active} collection.");
+            if (active != CollectionKind.None || block != null) {
+                throw new InvalidDataException($"The XLSB styles part '{partName}' ended inside the {(block != null ? "table style or color" : active.ToString())} collection.");
             }
             differentialFormats.Complete();
 
@@ -177,6 +181,22 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 foreach (XlsbRecord record in styleRecords) PreserveRecord(options, workbook, partName, record);
             }
             return stylesheet;
+        }
+
+        // Table styles and palettes that hold anything unexpected stay native records instead of failing the load.
+        private static bool TryProjectBlock(XlsbStylesheet stylesheet, List<XlsbRecord> block, XlsbImportOptions options) {
+            try {
+                if (block[0].Type == XlsbStyleExtrasCodec.BrtBeginTableStyles) {
+                    if (stylesheet.TableStyles.Exists) return false;
+                    stylesheet.TableStyles = XlsbStyleExtrasCodec.ReadTableStyles(block, options);
+                    return stylesheet.TableStyles.Exists;
+                }
+                if (stylesheet.Colors.Exists) return false;
+                stylesheet.Colors = XlsbStyleExtrasCodec.ReadColors(block);
+                return stylesheet.Colors.Exists;
+            } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
+                return false;
+            }
         }
 
         // Projects BrtStyle (MS-XLSB 2.4.811). A collection that cannot be represented as Open XML cell styles
@@ -301,14 +321,14 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                     Background = ReadColor(cursor),
                     GradientType = cursor.ReadInt32()
                 };
-                cursor.Skip(8 * 5);
-                fill.GradientStopCount = cursor.ReadUInt32();
-                if (fill.GradientStopCount > MaxStyleItems) {
+                for (int index = 0; index < fill.GradientNumbers.Length; index++) fill.GradientNumbers[index] = cursor.ReadDouble();
+                uint stopCount = cursor.ReadUInt32();
+                if (stopCount > MaxStyleItems) {
                     throw new InvalidDataException($"The XLSB fill record at offset {record.Offset} declares too many gradient stops.");
                 }
-                for (uint index = 0; index < fill.GradientStopCount; index++) {
-                    cursor.ReadDouble();
-                    ReadColor(cursor);
+                for (uint index = 0; index < stopCount; index++) {
+                    XlsbColor color = ReadColor(cursor);
+                    fill.GradientStops.Add(new XlsbGradientStop(cursor.ReadDouble(), color));
                 }
                 if (cursor.Remaining != 0) {
                     throw new InvalidDataException($"The XLSB fill record at offset {record.Offset} has unexpected trailing data.");

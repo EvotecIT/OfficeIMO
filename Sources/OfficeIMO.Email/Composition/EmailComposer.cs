@@ -10,7 +10,8 @@ public static class EmailComposer {
     public static EmailCompositionResult ReplyAll(EmailDocument original, EmailAddress from, string text,
         EmailCompositionOptions? options = null) => Compose(original, from, text, true, false, options);
 
-    /// <summary>Creates a quoted forward with no recipients or attachments. Add intended recipients and attachments explicitly.</summary>
+    /// <summary>Creates a quoted forward without recipients. Add them before saving, and set
+    /// <see cref="EmailCompositionOptions.IncludeAttachments"/> to take the original attachments along.</summary>
     public static EmailCompositionResult Forward(EmailDocument original, EmailAddress from, string text,
         EmailCompositionOptions? options = null) => Compose(original, from, text, false, true, options);
 
@@ -74,7 +75,43 @@ public static class EmailComposer {
                     string.Join("\r\n", quote.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(line => "> " + line));
             }
         }
+        if (forward && effective.IncludeAttachments) CopyAttachments(original, draft, diagnostics);
         return new EmailCompositionResult(draft, diagnostics.AsReadOnly());
+    }
+
+    private static void CopyAttachments(EmailDocument original, EmailDocument draft, List<EmailDiagnostic> diagnostics) {
+        for (int index = 0; index < original.Attachments.Count; index++) {
+            EmailAttachment attachment = original.Attachments[index];
+            string location = "attachments/" + index.ToString(CultureInfo.InvariantCulture);
+            if (attachment.IsDetachedSignature) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_SIGNATURE_OMITTED", "The signature of the original message does not apply to the forward and was left out.", OfficeDiagnosticSeverity.Information, location));
+                continue;
+            }
+            // Outlook also hides inline pictures; those belong to the message.
+            if (attachment.IsHidden && !attachment.IsInline) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_ATTACHMENT_OMITTED", "An attachment that Outlook hides was not copied.", location: location));
+                continue;
+            }
+            if (attachment.EmbeddedDocument == null && attachment.Content == null && attachment.ContentSource == null) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_ATTACHMENT_OMITTED", "The attachment has no readable content and was not copied. Linked paths are never opened.", location: location));
+                continue;
+            }
+            if (attachment.HasUndecodedContent) diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_CONTENT_NOT_DECODED",
+                "The attachment could not be decoded when the message was read, so its encoded source was copied as its content.", location: location));
+            var copy = new EmailAttachment {
+                FileName = attachment.FileName ?? (attachment.IsProjectedSemanticContent
+                    ? string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase) ? "invite.ics" : "contact.vcf"
+                    : attachment.EmbeddedDocument != null ? "message.eml" : null),
+                ContentType = attachment.ContentType,
+                Content = attachment.Content,
+                ContentSource = attachment.ContentSource,
+                Length = attachment.Length,
+                EmbeddedDocument = attachment.EmbeddedDocument
+            };
+            foreach (KeyValuePair<string, string> parameter in attachment.ContentTypeParameters) copy.ContentTypeParameters[parameter.Key] = parameter.Value;
+            copy.KeepOriginalMessage();
+            draft.AttachmentList.Add(copy);
+        }
     }
 
     private static EmailAddress CopyAddress(EmailAddress address, string smtp) => new EmailAddress(smtp, address.DisplayName) { AddressType = "SMTP" };

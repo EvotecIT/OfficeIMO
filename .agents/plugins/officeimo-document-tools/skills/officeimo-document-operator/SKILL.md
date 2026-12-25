@@ -35,9 +35,13 @@ the user's requested raster copy covers that loss.
 
 Use `officeimo_add_pdf_page_numbers`, `officeimo_add_pdf_watermark` and
 `officeimo_crop_pdf` for page edits. Cropping hides content and keeps it in the
-file, so never present it as removal. `officeimo_protect_pdf` takes the names of
-environment variables the host admitted, never a password; ask the user to set one
-when none is admitted. Page edits, protection and repair refuse a signed PDF. For a damaged PDF, call `officeimo_plan_pdf_repair` before
+file, so never present it as removal. `officeimo_protect_pdf` and
+`officeimo_sign_pdf` take the names of environment variables the host admitted,
+never a password; ask the user to set one when none is admitted. Sign last, and
+only with the certificate the user named: page edits, protection and repair refuse
+a signed PDF. A visible signature needs `page`, `position` or `imagePath`; ask where
+it goes when the user didn't say. Pass `timestampServer` only when the user asked for
+a timestamp and the host admitted that server. For a damaged PDF, call `officeimo_plan_pdf_repair` before
 `officeimo_repair_pdf`.
 
 Use `officeimo_convert_pdf_to_pdfa` for an archival PDF/A copy. Keep the default

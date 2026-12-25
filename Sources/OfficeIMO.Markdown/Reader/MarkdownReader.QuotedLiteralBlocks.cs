@@ -94,9 +94,8 @@ internal static partial class MarkdownReader {
             OpenHtmlBlock(run, index, options);
         }
 
-        // HTML blocks only matter for callout boundaries, so they are not measured when callouts are off.
         private static bool StartsHtmlBlock(string content, MarkdownLoadOptions options) =>
-            options.Callouts && HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(content, options);
+            HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(content, options);
 
         private void OpenHtmlBlock(QuotedContentRun run, int index, MarkdownLoadOptions options) {
             int offset = run.OffsetOf(index);

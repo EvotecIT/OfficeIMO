@@ -21,7 +21,10 @@ internal static class EmailOutputPreflight {
         if (document.Body.Html != null) total = Add(total, document.Body.Html.Length, maxOutputBytes);
         IEnumerable<EmailAttachment> attachments = format == EmailFileFormat.Eml ? document.Attachments :
             OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(document);
+        // A card that has to be written again needs the photo, encoded in its text.
+        EmailAttachment? photoInCard = retainProjectedMimeSources ? MimeWriter.FindPhotoLeftToCard(document, true) : null;
         foreach (EmailAttachment attachment in attachments) {
+            if (ReferenceEquals(attachment, photoInCard)) continue;
             if (attachment.IsProjectedSemanticContent && !retainProjectedMimeSources) continue;
             if (attachment.EmbeddedDocument != null) {
                 total = Add(total, CountRetainedPayloadBytes(attachment.EmbeddedDocument, format, visited, maxOutputBytes),

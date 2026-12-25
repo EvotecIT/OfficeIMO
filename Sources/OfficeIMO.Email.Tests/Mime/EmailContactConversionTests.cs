@@ -612,6 +612,29 @@ public sealed class EmailContactConversionTests {
     }
 
     [Fact]
+    public void APictureHeldByTheCardIsNotCountedTwiceAgainstTheOutputLimit() {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Attachments[0].Content = new byte[9000];
+        EmailDocument read = EmailDocument.Load(source.ToBytes());
+        byte[] written = read.ToBytes();
+
+        Assert.Equal(written, read.ToBytes(new EmailSaveOptions { MaxOutputBytes = written.Length }));
+    }
+
+    [Fact]
+    public void APictureForANewCardThatExceedsTheOutputLimitIsNotRead() {
+        EmailDocument source = ContactWithPhoto("image/png");
+        source.Body.Text = new string('x', 400000);
+        source.Attachments[0].Content = null;
+        source.Attachments[0].ContentSource = new UnreadableSource();
+        source.Attachments[0].Length = 1 << 20;
+
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => source.ToBytes(new EmailSaveOptions { MaxOutputBytes = 1200000 }));
+
+        Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
+    }
+
+    [Fact]
     public void AnalysisNamesOtherDataOfThePictureWithoutReadingThePicture() {
         EmailDocument source = ContactWithPhoto("image/png");
         source.Attachments[0].Content = null;
@@ -784,9 +807,12 @@ public sealed class EmailContactConversionTests {
     [InlineData("EMAIL:a@example.com\r\nEMAIL:b@example.com\r\nEMAIL:c@example.com\r\nEMAIL:a@example.com\r\nEMAIL:d@example.com", true)]
     [InlineData("NOTE:Call\\: first\r\nNOTE:Call: first", false)]
     [InlineData("NOTE:Call first\r\nNOTE:Call later", true)]
+    [InlineData("NOTE:Call\r\nNOTE:Call;", true)]
+    [InlineData("ORG:Engines;Sales\r\nORG:Engines;Sales;", false)]
     [InlineData("ORG:Engines;Sales\r\nORG:Engines\\;Sales", true)]
     [InlineData("ANNIVERSARY:20010506\r\nX-MS-ANNIVERSARY:2001-05-06", false)]
     [InlineData("ANNIVERSARY:20010506\r\nX-MS-ANNIVERSARY:2001-05-07", true)]
+    [InlineData("ANNIVERSARY:20010506\r\nX-MS-ANNIVERSARY;X-PLACE=Turin:2001-05-06", true)]
     [InlineData("item1.X-ABDATE:2001-05-06\r\nitem1.X-ABLABEL:_$!<Anniversary>!$_\r\nANNIVERSARY:20010506", false)]
     public void ARepeatedValueIsLostOnlyWhenItSaysSomethingElse(string properties, bool lost) {
         EmailDocument document = ReadCard(properties);

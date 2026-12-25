@@ -465,13 +465,11 @@ internal static partial class MarkdownReader {
         return Math.Max(startColumn, sourceColumn - 1);
     }
 
-    private static string ConsumeTrailingBackslashHardBreak(string trimmed, MarkdownLoadOptions options, out bool hardBreak) {
-        hardBreak = false;
-        if (options == null || !options.BackslashHardBreaks) return trimmed ?? string.Empty;
-        if (string.IsNullOrEmpty(trimmed)) return string.Empty;
-        if (trimmed[trimmed.Length - 1] != '\\') return trimmed;
-        hardBreak = true;
-        return trimmed.Substring(0, trimmed.Length - 1);
+    // "\\" before a line ending is an escaped backslash, so only an odd run breaks the line.
+    private static bool EndsWithUnescapedBackslash(string line) {
+        int start = line.Length;
+        while (start > 0 && line[start - 1] == '\\') start--;
+        return ((line.Length - start) & 1) != 0;
     }
 
     private static ParagraphLineJoinInfo GetParagraphLineJoinInfo(
@@ -489,11 +487,13 @@ internal static partial class MarkdownReader {
         }
 
         bool spaceHardBreak = EndsWithTwoSpacesLine(raw);
-        var trimmed = raw.TrimEnd();
-        bool backslashHardBreak = false;
-        var text = hasFollowingLine
-            ? ConsumeTrailingBackslashHardBreak(trimmed, options, out backslashHardBreak)
-            : trimmed;
+        // Only spaces and tabs are layout here; a no-break space is content.
+        var trimmed = raw.TrimEnd(' ', '\t');
+        bool backslashHardBreak = hasFollowingLine
+            && options?.BackslashHardBreaks == true
+            && trimmed.Length == raw.Length
+            && EndsWithUnescapedBackslash(raw);
+        var text = backslashHardBreak ? trimmed.Substring(0, trimmed.Length - 1) : trimmed;
 
         if (backslashHardBreak) {
             var markerColumn = AdvanceParagraphSourceColumn(startColumn, trimmed, Math.Max(0, trimmed.Length - 1));
