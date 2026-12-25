@@ -385,8 +385,8 @@ namespace OfficeIMO.Core.Internal {
             }
         }
 
-        private sealed partial class DeflateBitReader {
-            private readonly byte[] _bytes;
+        private sealed partial class DeflateBitReader : IDisposable {
+            private byte[] _bytes;
             private readonly long _start;
             private readonly long _end;
             private long _byteOffset;
@@ -418,9 +418,13 @@ namespace OfficeIMO.Core.Internal {
                 _end = count;
             }
 
-            /// <summary>Gives a stream reader's input buffer back. The reader can't be used afterwards.</summary>
-            internal void ReturnBuffer() {
-                if (_stream != null) ReturnBytes(_bytes);
+            /// <summary>Gives a stream reader's input buffer back, once. The reader can't be used afterwards.</summary>
+            public void Dispose() {
+                if (_stream == null || _bytes.Length == 0) return;
+                byte[] rented = _bytes;
+                _bytes = Array.Empty<byte>();
+                _streamBufferCount = 0;
+                ReturnBytes(rented);
             }
 
             internal long ConsumedBytes => _byteOffset - _start + (_bitOffset == 0 ? 0 : 1);

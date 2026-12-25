@@ -298,7 +298,7 @@ internal static partial class OfficeDeflateStreamValidator {
 #if NET8_0_OR_GREATER
                 _fast?.Dispose();
 #endif
-                _reader.ReturnBuffer();
+                _reader.Dispose();
                 ReturnBytes(_history);
                 _source.Dispose();
             }

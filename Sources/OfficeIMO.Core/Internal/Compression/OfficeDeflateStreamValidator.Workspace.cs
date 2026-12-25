@@ -15,9 +15,10 @@ namespace OfficeIMO.Core.Internal {
             new byte[length];
 #endif
 
+        // Cleared, because decoded content can come from an encrypted archive.
         private static void ReturnBytes(byte[] buffer) {
 #if NET8_0_OR_GREATER
-            ArrayPool<byte>.Shared.Return(buffer);
+            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
 #endif
         }
 
