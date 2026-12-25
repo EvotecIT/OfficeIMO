@@ -88,6 +88,15 @@ public sealed class HtmlPdfTests {
         Assert.DoesNotContain("#details", info.LinkUris);
     }
 
+    /// <summary>Tables of contents often style the space between a title and its page number separately.</summary>
+    [Fact]
+    public void HtmlPdf_ExportsInternalLinksThatContainAStyledSpace() {
+        byte[] pdf = HtmlConversionDocument.Parse("<p><a href='#intro'>Introduction<b>&nbsp;</b>3</a></p><h1 id='intro'>Introduction</h1>").ToPdf().ToBytes();
+
+        PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
+        Assert.Contains("html-fragment:intro", info.LinkDestinationNames);
+    }
+
     [Fact]
     public void HtmlToPdf_InlineSvgLinksRemainInteractivePdfAnnotations() {
         const string html = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' style='width:80px;height:40px'>"
