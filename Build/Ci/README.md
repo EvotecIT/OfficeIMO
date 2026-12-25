@@ -64,6 +64,11 @@ The ordinary library build uses maintained solution membership; opt-in
 verification and comparison executables outside that solution keep their own
 validation routes and dependencies.
 
+`master-build.yml` compiles the libraries each merge affects, for `net10.0` and
+without analyzers. Full master runs queue behind each other and only the newest
+waiting one is kept, so this is what shows within minutes that two merged pull
+requests don't compile together.
+
 Master pushes, nightly runs, manual dispatch and the `full-ci` PR label retain
 the full managed matrices and managed/native AOT qualification. Adding or
 removing that label reevaluates PR jobs. Full runs retain all native scenario
