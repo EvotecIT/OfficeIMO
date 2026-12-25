@@ -301,7 +301,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
                 foreach (string id in _storiesById.Keys) {
                     if (!referencedIds.Contains(id)) {
-                        throw new NotSupportedException($"Native DOC saving cannot write unreferenced comment id '{id}'.");
+                        OmitOrRefuse($"Native DOC saving cannot write unreferenced comment id '{id}'.",
+                            copy => LegacyDocWriteOmissions.RemoveComment(copy, id), restart: true);
                     }
                 }
             }

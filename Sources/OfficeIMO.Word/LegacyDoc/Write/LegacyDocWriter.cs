@@ -38,6 +38,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private const ushort SprmCRgLid0 = 0x486D;
         private const ushort SprmCRgLid1 = 0x486E;
         private const ushort SprmCRgFtc0 = 0x4A4F;
+        private const ushort SprmCRgFtc1 = 0x4A50;
+        private const ushort SprmCRgFtc2 = 0x4A51;
+        private const ushort SprmCFtcBi = 0x4A5E;
         private const ushort SprmCFDStrike = 0x2A53;
         private const ushort SprmCCv = 0x6870;
         private const ushort SprmCFRMarkDel = 0x0800;

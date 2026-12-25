@@ -43,10 +43,16 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             int cstd = LegacyDocFib.ReadUInt16(tableStream, stshifOffset);
             int cbStdBaseInFile = LegacyDocFib.ReadUInt16(tableStream, stshifOffset + 2);
-            string? defaultFont = null;
+            LegacyDocFontSet? defaultFonts = null;
             if (cbStshi >= 18) {
-                int fontIndex = LegacyDocFib.ReadUInt16(tableStream, stshifOffset + 12);
-                if (fontIndex < fontFamilies.Count) defaultFont = fontFamilies[fontIndex];
+                string? ReadDefaultFont(int position) {
+                    int fontIndex = LegacyDocFib.ReadUInt16(tableStream, stshifOffset + position);
+                    return fontIndex < fontFamilies.Count ? fontFamilies[fontIndex] : null;
+                }
+                string? ascii = ReadDefaultFont(12);
+                // The complex-script default follows the fixed fields and can be left out.
+                defaultFonts = LegacyDocFontSet.Create(ascii, ReadDefaultFont(16), ReadDefaultFont(14),
+                    cbStshi >= 20 ? ReadDefaultFont(18) : ascii);
             }
             if (cstd < 0 || cbStdBaseInFile < 8) {
                 warning = "The DOC stylesheet header contains an unsupported standard style base size.";
@@ -69,7 +75,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     break;
                 }
 
-                if (TryReadParagraphStyle(tableStream, offset, cbStd, cbStdBaseInFile, styleIndex, usedStyleIds, fontFamilies, defaultFont, out LegacyDocParagraphStyle? style)) {
+                if (TryReadParagraphStyle(tableStream, offset, cbStd, cbStdBaseInFile, styleIndex, usedStyleIds, fontFamilies, defaultFonts, out LegacyDocParagraphStyle? style)) {
                     styles[styleIndex] = style!;
                     // MS-DOC UpxChpx excludes properties preserved when sprmCIstd is applied.
                     if (style!.CharacterFormat.IsSpecified(LegacyDocCharacterFormatProperties.Highlight)) {
@@ -96,7 +102,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             ushort styleIndex,
             HashSet<string> usedStyleIds,
             IReadOnlyList<string> fontFamilies,
-            string? defaultFont,
+            LegacyDocFontSet? defaultFonts,
             out LegacyDocParagraphStyle? style) {
             style = null;
             if (count < cbStdBaseInFile) {
@@ -132,7 +138,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 fontFamilies,
                 out LegacyDocParagraphFormat paragraphFormat,
                 out LegacyDocCharacterFormat characterFormat);
-            if (styleIndex == 0) characterFormat = characterFormat.WithDefaultFont(defaultFont);
+            if (styleIndex == 0) characterFormat = characterFormat.WithDefaultFonts(defaultFonts);
 
             if (TryMapBuiltInParagraphStyle(sti, name!, out WordParagraphStyle builtInStyle)) {
                 style = LegacyDocParagraphStyle.ForBuiltIn(styleIndex, name!, builtInStyle, basedOnStyleIndex, nextParagraphStyleIndex, paragraphFormat, characterFormat);

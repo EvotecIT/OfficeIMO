@@ -12,6 +12,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(group);
             children = ReadGroupChildrenForWrite(group, out reason);
             if (reason != null) return false;
+            if (OmitsLoss) children = children.Where(CanWriteOrOmitsGroupChild).ToArray();
             OfficeXmlNode groupElement = ShapeXml(group);
             OfficeXmlNode properties = groupElement.Child(LegacyPptXml.P,
                 "grpSpPr");
@@ -58,6 +59,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             reason = null;
             return true;
+        }
+
+        /// <summary>Whether a shape inside a group can be written; one that can't is reported and left out.</summary>
+        private static bool CanWriteOrOmitsGroupChild(PowerPointShape child) {
+            if (child is not (PowerPointAutoShape or PowerPointConnector or PowerPointGroupShape)
+                || IsSupportedShape(child)) return true;
+            OmitOrRefuse(Legacy.PptFeature.AutoShapes, "ppt-write-shape",
+                "A shape inside a group has no classic OfficeArt equivalent.");
+            return false;
         }
 
         private static bool HasGroupTransformChildOtherThanPoints(

@@ -70,13 +70,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 PlcfBkl = resolvedBookmarks.PlcfBkl;
                 FontFamilies = styleSheet.FontFamilies
                     .Concat(ReadNumberingFontFamilies(numbering))
-                    .Concat(formattedRuns.Select(run => run.Formatting.FontFamily))
-                    .Concat(FootnoteFormattedRuns.Select(run => run.Formatting.FontFamily))
-                    .Concat(HeaderFooterFormattedRuns.Select(run => run.Formatting.FontFamily))
-                    .Concat(CommentFormattedRuns.Select(run => run.Formatting.FontFamily))
-                    .Concat(EndnoteFormattedRuns.Select(run => run.Formatting.FontFamily))
-                    .Where(fontFamily => !string.IsNullOrWhiteSpace(fontFamily))
-                    .Select(fontFamily => fontFamily!)
+                    .Concat(formattedRuns.SelectMany(run => FontNames(run.Formatting)))
+                    .Concat(FootnoteFormattedRuns.SelectMany(run => FontNames(run.Formatting)))
+                    .Concat(HeaderFooterFormattedRuns.SelectMany(run => FontNames(run.Formatting)))
+                    .Concat(CommentFormattedRuns.SelectMany(run => FontNames(run.Formatting)))
+                    .Concat(EndnoteFormattedRuns.SelectMany(run => FontNames(run.Formatting)))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
                 FontFamilyIndexes = FontFamilies

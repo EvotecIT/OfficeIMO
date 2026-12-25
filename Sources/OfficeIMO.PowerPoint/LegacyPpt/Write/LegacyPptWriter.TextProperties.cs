@@ -27,10 +27,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 WriteUInt32(output, 0);
                 return true;
             }
-            if (!HasOnlyAttributes(properties, excludeRuler ? ParagraphRulerAttributes : null, "algn", "marL", "indent",
-                    "defTabSz", "fontAlgn", "rtl", "eaLnBrk",
-                    "latinLnBrk", "hangingPunct")) {
-                reason = "A master paragraph style uses attributes outside the base binary text-property contract.";
+            foreach (string name in AttributeLocalNames(properties)) {
+                if (name is "algn" or "marL" or "indent" or "defTabSz" or "fontAlgn" or "rtl" or "eaLnBrk"
+                        or "latinLnBrk" or "hangingPunct"
+                    || excludeRuler && ParagraphRulerAttributes.Contains(name)
+                    || IsNeutralParagraphAttribute(name, properties.Attribute(name))) continue;
+                reason = $"A paragraph uses '{name}', which the binary paragraph style has no field for.";
                 return false;
             }
             if (!HasAtMostOneOfEachParagraphChild(properties, excludeRuler)) {
@@ -75,14 +77,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 masks |= 1U << 1;
                 hasBulletFlags = true;
                 if (!bulletFont.IsNone) {
-                    if (!HasOnlyAttributes(bulletFont, "typeface")
-                        || HasChildElements(bulletFont)) {
-                        reason = "A master bullet font contains metadata that has no base binary equivalent.";
-                        return false;
-                    }
                     bulletFlags |= 1 << 1;
-                    if (!fonts.TryGetOrAdd(bulletFont.Attribute("typeface"),
-                            out ushort index, out reason)) return false;
+                    if (!TryReadFont(bulletFont, fonts, out ushort index, out reason)) return false;
                     bulletFontIndex = index;
                     masks |= 1U << 4;
                 }
@@ -315,14 +311,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 WriteUInt32(output, 0);
                 return true;
             }
-            if (!properties.IsNone && !HasOnlyAttributes(properties,
-                    excludeMetadata ? CharacterMetadataAttributes : null, "b", "i", "u", "kumimoji",
-                    "sz", "baseline")) {
-                reason = "A text run uses attributes outside the base binary character-style contract.";
+            foreach (string name in AttributeLocalNames(properties)) {
+                if (name is "b" or "i" or "u" or "kumimoji" or "sz" or "baseline"
+                    || excludeMetadata && CharacterMetadataAttributes.Contains(name)
+                    || IsNeutralCharacterAttribute(name, properties.Attribute(name))) continue;
+                reason = $"A text run uses '{name}', which the binary character style has no field for.";
                 return false;
             }
             foreach (OfficeXmlNode child in properties.Children()) {
-                if (excludeMetadata && IsHyperlinkChild(child)) continue;
+                if (excludeMetadata && IsHyperlinkChild(child) || IsNeutralCharacterChild(child, fonts)) continue;
                 if (!child.Is(A, "solidFill") && !child.Is(A, "latin")
                     && !child.Is(A, "ea") && !child.Is(A, "sym")) {
                     reason = $"A text run contains unsupported '{child.LocalName}' content.";
@@ -369,30 +366,21 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ushort? latinFont = null;
             OfficeXmlNode latin = properties.Child(A, "latin");
             if (!latin.IsNone) {
-                if (!HasOnlyAttributes(latin, "typeface")
-                    || HasChildElements(latin)
-                    || !fonts.TryGetOrAdd(latin.Attribute("typeface"),
-                        out ushort index, out reason)) return false;
+                if (!TryReadFont(latin, fonts, out ushort index, out reason)) return false;
                 latinFont = index;
                 masks |= 1U << 16;
             }
             ushort? eastAsianFont = null;
             OfficeXmlNode eastAsian = properties.Child(A, "ea");
             if (!eastAsian.IsNone) {
-                if (!HasOnlyAttributes(eastAsian, "typeface")
-                    || HasChildElements(eastAsian)
-                    || !fonts.TryGetOrAdd(eastAsian.Attribute("typeface"),
-                        out ushort index, out reason)) return false;
+                if (!TryReadFont(eastAsian, fonts, out ushort index, out reason)) return false;
                 eastAsianFont = index;
                 masks |= 1U << 21;
             }
             ushort? symbolFont = null;
             OfficeXmlNode symbol = properties.Child(A, "sym");
             if (!symbol.IsNone) {
-                if (!HasOnlyAttributes(symbol, "typeface")
-                    || HasChildElements(symbol)
-                    || !fonts.TryGetOrAdd(symbol.Attribute("typeface"),
-                        out ushort index, out reason)) return false;
+                if (!TryReadFont(symbol, fonts, out ushort index, out reason)) return false;
                 symbolFont = index;
                 masks |= 1U << 23;
             }
@@ -575,6 +563,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (raw < 0) {
                     reason = "A master paragraph point spacing cannot be represented exactly by the binary 1/8-point field.";
                     return false;
+                }
+                // The field counts points below zero, so no space at all is zero percent.
+                if (raw == 0) {
+                    value = 0;
+                    return true;
                 }
                 long binary = -(long)Math.Round(raw / 12.5D,
                     MidpointRounding.AwayFromZero);
