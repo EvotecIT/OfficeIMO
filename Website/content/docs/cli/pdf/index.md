@@ -66,11 +66,18 @@ Page numbers and watermarks stay on one line and inside the page: long text gets
 
 ```shell
 officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --reason Approved
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --page 2 --position bottom-right --image signature.png --timestamp-server https://timestamp.example.com
 officeimo pdf repair damaged.pdf --plan
 officeimo pdf repair damaged.pdf --output repaired.pdf
 ```
 
-`sign` adds an invisible signature with a `.pfx` or `.p12` certificate and keeps earlier signatures valid. Sign last: page numbers, watermarks, cropping, protection and repair refuse a signed PDF, because the change would break its signature. `repair --plan` reports whether a repair is needed and possible without writing a file.
+`sign` signs with a `.pfx` or `.p12` certificate and keeps earlier signatures valid. Sign last: page numbers, watermarks, cropping, protection and repair refuse a signed PDF, because the change would break its signature.
+
+The signature is invisible unless you give `--page`, `--position` or `--image`. A visible one is a box of 200 by 64 points with the signer's name, reason, location and date, on page 1 at the bottom right by default. `--position` takes `top-left` to `bottom-right`, or the distance from the left and top edges in points, such as `72,600`. An image goes beside the text.
+
+`--timestamp-server` adds a trusted timestamp from the RFC 3161 server you name. It is the only network call, and sends a hash of the signature, not the document. Nothing is written when the server fails or this computer doesn't trust its certificate.
+
+`repair --plan` reports whether a repair is needed and possible without writing a file.
 
 ## Protected PDFs
 

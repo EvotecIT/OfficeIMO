@@ -39,7 +39,9 @@ Usage:
   officeimo pdf protect <input.pdf> --output <copy.pdf> [--open-password-env <name>]
              [--permissions-password-env <name>] [--deny printing,copying,changes] [--password-env <name>] [--force]
   officeimo pdf sign <input.pdf> --output <copy.pdf> --certificate <file.pfx> [--certificate-password-env <name>]
-             [--reason <text>] [--location <text>] [--password-env <name>] [--force]
+             [--reason <text>] [--location <text>] [--page <number>|last]
+             [--position top-left|top-center|top-right|bottom-left|bottom-center|bottom-right|<left>,<top>]
+             [--image <picture>] [--timestamp-server <url>] [--password-env <name>] [--force]
   officeimo pdf repair <input.pdf> --output <copy.pdf> [--force]
   officeimo pdf repair <input.pdf> --plan
   officeimo pdf providers [--ocr-provider-assembly <provider.dll>]
@@ -56,7 +58,11 @@ Numbering counts from the first page of the document, also when --pages leaves s
 Crop margins are distances from the page edges as displayed. Cropped content is hidden, not removed; use redact to remove it.
 Page numbers, watermark, crop, protect and repair refuse a signed PDF, because the change would break its signature.
 Restrictions (--deny) need --permissions-password-env. Without --open-password-env, anybody can open the copy.
-Signing adds an invisible signature; earlier signatures stay valid. The certificate is a .pfx or .p12 file.
+Signing keeps earlier signatures valid. The certificate is a .pfx or .p12 file.
+The signature is invisible unless --page, --position or --image is given. Then a box of 200 by 64 points shows the signer,
+reason, location, date and image, by default at the bottom right of page 1. <left>,<top> are points from the page edges.
+--timestamp-server adds a trusted RFC 3161 timestamp. Only that server is contacted, and it receives a hash, not the PDF.
+If the timestamp can't be obtained or its authority isn't trusted on this computer, nothing is written.
 repair --plan reports whether a repair is needed and possible, without writing a file.
 OCR adds searchable text to the source pages; recognition confidence is provider evidence, not a correctness guarantee.
 Optimization is lossless unless --image-quality or --target-size allows photos and scans to lose detail. A target size keeps
@@ -82,7 +88,8 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
             var catalog = ocrCatalog ?? new OcrEngineCatalog();
             PdfOcrProviderLoader.LoadExplicitAssemblies(catalog, parsed.ProviderAssemblies);
             var service = new OfficeImoAgentService(new AgentPathPolicy(), pdfOcrCatalog: catalog, pdfOcrProviderOptions: parsed.ProviderOptions,
-                pdfPasswordEnvironmentVariables: parsed.PasswordVariables);
+                pdfPasswordEnvironmentVariables: parsed.PasswordVariables,
+                pdfTimestampServers: parsed.Signing.TimestampServer is { } timestampServer ? [timestampServer] : null);
             if (parsed.Operation == "providers") {
                 await output.WriteLineAsync(AgentJson.Serialize(service.PdfOcrProviders().ToArray())).ConfigureAwait(false); return 0;
             }
