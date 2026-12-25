@@ -419,10 +419,16 @@ internal static partial class PdfWriter {
 
         // What an anchor marks at the start or the end of its run stays with the first or the last piece of a run that wraps.
         void KeepRunAnchorEdges() {
+            // A space of the run before can be among them; it keeps its own anchor.
             var pieces = lines.Skip(runStartLine).SelectMany((line, index) => index == 0 ? line.Skip(runStartSegment) : line)
-                .Where(segment => segment.LayoutAnchor != null).ToList();
+                .Where(segment => segment.LayoutAnchor == currentRunAnchor).ToList();
+            // A space at the end of a line can still go, so the last word keeps what marks the end as well.
+            int first = pieces.FindIndex(HasContent), last = pieces.FindLastIndex(HasContent);
+            if (first < 0) return;
             for (int index = 0; index < pieces.Count; index++)
-                pieces[index].LayoutAnchor = PdfTextRun.KeepLayoutAnchorEdges(pieces[index].LayoutAnchor, index == 0, index == pieces.Count - 1);
+                pieces[index].LayoutAnchor = PdfTextRun.KeepLayoutAnchorEdges(pieces[index].LayoutAnchor, index <= first, index >= last);
+
+            static bool HasContent(RichSeg segment) => segment.Text.Length > 0 || segment.InlineElement != null;
         }
 
         void StartNewLine(bool forceRow = false) {
