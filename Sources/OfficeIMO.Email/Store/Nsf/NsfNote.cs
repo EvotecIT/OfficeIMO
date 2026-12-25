@@ -24,6 +24,7 @@ internal sealed class NsfNote {
     private const int StatusHidden = 0x0040;
     private const int StatusInTrash = 0x8000;
     private const int DocumentClass = 0x0001;
+    private const int ViewClass = 0x0008;
     private const int FlagSummary = 0x0004;
     private const int FlagTypeImplied = 0x0008;
     private const int FlagEncrypted = 0x0010;
@@ -40,6 +41,7 @@ internal sealed class NsfNote {
     private NsfRecord? _nonSummaryRecord;
     private long _nonSummaryStart;
     private string? _nonSummaryFailure;
+    private bool _readsValuesAlone;
     private bool _isNonSummaryInline;
     private readonly HashSet<int> _decodedItems = new HashSet<int>();
     private long _decodedBytes;
@@ -55,13 +57,16 @@ internal sealed class NsfNote {
 
     internal uint Identifier { get; }
     internal bool IsDocument => (NsfSource.UInt16(_header, 40) & DocumentClass) != 0;
+    /// <summary>True for the design note of a view or folder.</summary>
+    internal bool IsView => !IsDocument && (NsfSource.UInt16(_header, 40) & ViewClass) != 0;
     internal bool IsDeleted => (Status & (StatusDeleted | StatusInTrash)) != 0;
     internal bool IsInTrash => (Status & StatusInTrash) != 0;
     internal bool IsHidden => (Status & StatusHidden) != 0;
     internal bool IsTruncated => (Status & StatusTruncated) != 0;
-    internal DateTimeOffset? Modified => NsfText.DecodeTime(_header, 42);
     internal IReadOnlyList<NsfItemEntry> Items => _items ?? throw new InvalidOperationException("The item table is not loaded.");
     private int Status => NsfSource.UInt16(_header, 38);
+
+    internal DateTimeOffset? ReadModified(out bool isDamaged) => NsfText.DecodeTime(_header, 42, out isDamaged);
 
     /// <summary>Opens a note. Objects, deletion stubs and unused identifiers return null.</summary>
     internal static NsfNote? Open(NsfDatabase database, uint identifier, CancellationToken cancellationToken) {
@@ -118,6 +123,13 @@ internal sealed class NsfNote {
     /// <summary>True to apply the limit to the body and to the other values separately.</summary>
     internal bool CountsBodySeparately { get; set; }
 
+    /// <summary>Reads only the type of a value, which does not count towards the limit of decoded bytes.</summary>
+    internal int ReadType(NsfItemEntry item, CancellationToken cancellationToken) {
+        if ((item.Flags & FlagTypeImplied) != 0 || item.Length < 2) return item.Field.Type;
+        byte[] type = item.IsSummary ? _record.Read(item.Offset, 2, cancellationToken) : ReadNonSummary(item.Offset, 2, 0, cancellationToken);
+        return NsfSource.UInt16(type, 0);
+    }
+
     /// <summary>Reads one value.</summary>
     /// <param name="item">Entry of this note.</param>
     /// <param name="maximumDecodedBytes">Most bytes all values read from this note may have together.</param>
@@ -129,7 +141,7 @@ internal sealed class NsfNote {
         if (item.IsSummary) {
             bytes = _record.Read(item.Offset, item.Length, cancellationToken);
         } else {
-            bytes = ReadNonSummary(item, maximumDecodedBytes, cancellationToken);
+            bytes = ReadNonSummary(item.Offset, item.Length, maximumDecodedBytes, cancellationToken);
         }
         int type = item.Field.Type;
         int start = 0;
@@ -161,21 +173,28 @@ internal sealed class NsfNote {
         total += length;
     }
 
-    // All values are read together once. When they are larger than the limit, each value is read alone, so that a large
-    // body does not hide a small field next to it.
-    private byte[] ReadNonSummary(NsfItemEntry item, long maximumDecodedBytes, CancellationToken cancellationToken) {
+    // All values are read together once. When they are larger than the limit, or their end is missing, each value is read
+    // alone, so that a large or damaged body does not hide a small field next to it.
+    private byte[] ReadNonSummary(long offset, int length, long maximumDecodedBytes, CancellationToken cancellationToken) {
         if (_nonSummaryFailure != null) throw new InvalidDataException(_nonSummaryFailure);
-        try {
-            _nonSummaryRecord ??= OpenNonSummary(cancellationToken);
-            if (_nonSummary == null && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength))
-                _nonSummary = _nonSummaryRecord.Read(_nonSummaryStart, (int)NonSummaryLength, cancellationToken);
-            if (_nonSummary == null) return _nonSummaryRecord.Read(_nonSummaryStart + item.Offset, item.Length, cancellationToken);
-        } catch (InvalidDataException exception) {
-            _nonSummaryFailure = exception.Message;
-            throw;
+        if (_nonSummaryRecord == null) {
+            try {
+                _nonSummaryRecord = OpenNonSummary(cancellationToken);
+            } catch (InvalidDataException exception) {
+                _nonSummaryFailure = exception.Message;
+                throw;
+            }
         }
-        var bytes = new byte[item.Length];
-        Buffer.BlockCopy(_nonSummary, (int)item.Offset, bytes, 0, bytes.Length);
+        if (_nonSummary == null && !_readsValuesAlone && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength)) {
+            try {
+                _nonSummary = _nonSummaryRecord.Read(_nonSummaryStart, (int)NonSummaryLength, cancellationToken);
+            } catch (InvalidDataException) {
+                _readsValuesAlone = true;
+            }
+        }
+        if (_nonSummary == null) return _nonSummaryRecord.Read(_nonSummaryStart + offset, length, cancellationToken);
+        var bytes = new byte[length];
+        Buffer.BlockCopy(_nonSummary, (int)offset, bytes, 0, length);
         return bytes;
     }
 
@@ -212,6 +231,8 @@ internal sealed class NsfNote {
         internal bool IsSummary => (Flags & FlagSummary) != 0;
         internal bool IsEncrypted => (Flags & FlagEncrypted) != 0;
         internal bool IsPlaceholder => (Flags & FlagPlaceholder) != 0;
+        /// <summary>True when the value has more than its type.</summary>
+        internal bool HasContent => Length > ((Flags & FlagTypeImplied) != 0 ? 0 : 2);
         internal bool Is(string name) => string.Equals(Name, name, StringComparison.OrdinalIgnoreCase);
     }
 }

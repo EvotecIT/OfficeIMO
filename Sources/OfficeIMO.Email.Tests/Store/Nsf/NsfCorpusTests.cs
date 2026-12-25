@@ -59,6 +59,59 @@ public sealed class NsfCorpusTests {
             diagnostic.Severity != OfficeDiagnosticSeverity.Information);
     }
 
+    // An analysis of the view index, which has the rows of each folder apart from the lists that the reader uses, gave the
+    // same messages.
+    [EnvironmentFact(Corpus, requireDirectory: true)]
+    public void ListsTheMessagesInTheirFolders() {
+        CheckFolders("SampleNSF.nsf", "0d71b76912ed8f448394ea9d2f77d93d5e2dc43465425f3b62b677f67340c03b", "Inbox 45, Drafts 0, Sent 0, Junk 0, Trash 0, Parus 0");
+        CheckFolders("sample.nsf", "b30cafe86aa44446159b5e4ab3b0e2d1bdcab70a56e4835ba6f8ae73c1b06f90", "Inbox 2, Drafts 0, Sent 0, Junk 0, Trash 0");
+        CheckFolders("SignedMail.nsf", "06aca6944ef7d6d04af8fc43e734a24e06effe0dde6217f0d72fd5d4281e2a8e", "Inbox 2, Drafts 0, Sent 0, Junk 0, Trash 0, Drafts 0, Sent Items 0");
+        CheckFolders("admin.nsf", "fb48fb483a738593f4da7a27f1a6e3eae6e0d351ea6a748f120aabab48bb53c2", "Inbox 1, Drafts 0, Sent 0, Junk 0, Trash 0");
+    }
+
+    private static void CheckFolders(string file, string hash, string expected) {
+        using EmailStoreSession session = Open(file, hash);
+
+        Assert.Equal(expected, string.Join(", ", session.Folders.Select(folder => folder.Name + " " + folder.ItemCount)));
+        Assert.All(session.EnumerateItems(), reference => Assert.Equal(new[] { "Inbox" },
+            session.ReadItem(reference).Document.Properties["Nsf:Folders"]));
+        Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_FOLDER_UNREADABLE");
+    }
+
+    // One of the 18 documents of this ODS 52 database is in the folder.
+    [EnvironmentFact(Corpus, requireDirectory: true)]
+    public void FindsTheDocumentInAFolderOfAnApplication() {
+        string path = Verify("jnx-sample.nsf", "2976eb426639692b2058c6ac469135db345a514bd1025d773686d5a0652a0e1f");
+        using FileStream stream = File.OpenRead(path);
+        var database = new NsfDatabase(new NsfSource(stream), _ => Assert.Fail("The index is damaged."), default);
+        var folders = new NsfFolderIndex(database, new EmailStoreReaderOptions());
+        var documents = new Dictionary<uint, EmailStoreSpecialFolderKind>();
+        foreach (uint identifier in database.EnumerateIdentifiers(() => Assert.Fail("The index is damaged."), default)) {
+            NsfNote? note = NsfNote.Open(database, identifier, default);
+            if (note is { IsDeleted: false, IsView: true }) folders.AddDesign(note, default);
+            if (note is { IsDeleted: false, IsDocument: true }) documents.Add(identifier, EmailStoreSpecialFolderKind.Unknown);
+        }
+        folders.Build(documents, "Documents", default);
+
+        Assert.Equal(18, documents.Count);
+        Assert.Equal(new uint[] { 0x926 }, documents.Keys.Where(identifier => folders.FolderPaths(identifier).Length > 0));
+        Assert.Equal(new[] { "Backup Role for Student" }, folders.FolderPaths(0x926));
+    }
+
+    // The only ODS 52 mail database among the samples. Its attachment has LZ1 compression and consists of zero bytes.
+    [EnvironmentFact(Corpus, requireDirectory: true)]
+    public void ReadsMailWithAnLz1AttachmentFromOds52() {
+        using EmailStoreSession session = Open("admin.nsf", "fb48fb483a738593f4da7a27f1a6e3eae6e0d351ea6a748f120aabab48bb53c2");
+        EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
+
+        EmailAttachment attachment = Assert.Single(item.Document.Attachments);
+        Assert.Equal("intro.c", attachment.FileName);
+        Assert.Equal(new byte[6034], attachment.Content);
+        Assert.NotNull(item.Document.Date);
+        Assert.Equal("this is a test file, contains two attachments as below:", item.Document.Body.Text);
+        Assert.False(item.ContentAvailability.IsPotentiallyPartial);
+    }
+
     // This database has no mail. Its documents show whether ODS 52 and Notes rich text are read without a gap.
     [EnvironmentFact(Corpus, requireDirectory: true)]
     public void ReadsTheRichTextOfAnOds52Database() {

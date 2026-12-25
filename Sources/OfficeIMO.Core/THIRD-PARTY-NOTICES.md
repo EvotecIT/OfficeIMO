@@ -42,6 +42,15 @@ Encoding uses exact reverse matches; the source's `WCTABLE` best-fit aliases are
 The Unicode License V3 copyright and permission notice is retained in
 `Licenses/Unicode-LICENSE.txt`. This data introduces no runtime encoding provider dependency.
 
+## Lotus character mapping data
+
+The tables in `Internal/OfficeLmbcsCharacterData.cs` are taken from two mapping files of
+[ICU at `37111b824325da8a7d0500c7073372d2d65c0334`](https://github.com/unicode-org/icu/tree/37111b824325da8a7d0500c7073372d2d65c0334/icu4c/source/data/mappings):
+`ibm-851_P100-1995.ucm` (code page 851, SHA-256 `574110AFE2BD3D47A47230A001815D111247408D6EDF0C9E96086B28E5E05B00`) and
+`lmb-excp.ucm` (LMBCS exceptions, SHA-256 `00D997212A95F5C3869C9B292FD5425F91C45F07E312E3D4CC964E907DE881A4`).
+Mappings to private-use characters are left out. ICU is licensed under the Unicode License V3, which is
+retained in `Licenses/Unicode-LICENSE.txt`.
+
 ## Hyphenation patterns
 
 The embedded US English and reformed German resources are derived from

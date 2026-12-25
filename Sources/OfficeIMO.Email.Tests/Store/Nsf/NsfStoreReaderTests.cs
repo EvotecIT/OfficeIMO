@@ -47,14 +47,16 @@ public sealed class NsfStoreReaderTests {
             TextList("INetSendTo", "john.roe@example.com", "."),
             // Group 1 is code page 850, group 14 is UTF-16.
             RichText(Paragraph, TextRun(new byte[] { (byte)'C', (byte)'a', (byte)'f', 0x01, 0x82 }, fontFlags: 1),
-                Paragraph, TextRun(new byte[] { 0x14, 0x20, 0xAC, (byte)' ', (byte)'<', (byte)'5' })),
+                Paragraph, TextRun(new byte[] { 0x14, 0x20, 0xAC, (byte)' ', (byte)'<', (byte)'5' }), FileIcon()),
             attachment
         });
 
         using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
-        EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems()),
-            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
+        EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()),
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
+        EmailDocument document = item.Document;
 
+        Assert.False(item.ContentAvailability.IsPotentiallyPartial);
         Assert.Equal("Jane Doe/Example", document.From?.DisplayName);
         Assert.Null(document.From?.Address);
         Assert.Equal(new[] { "john.roe@example.com", "ada@example.com" }, document.Recipients.Select(recipient => recipient.Address.Address));
@@ -108,14 +110,217 @@ public sealed class NsfStoreReaderTests {
         Assert.StartsWith("3 ", others.Message);
     }
 
+    // In real databases the second or a later index bucket often begins before the end of the one before it.
+    [Fact]
+    public void ReadsAnIndexWhoseBucketsOverlap() {
+        var builder = new NsfTestDatabase { FirstIndexLength = 2 };
+        string[] subjects = { "One", "Two", "Three", "Four" };
+        foreach (string subject in subjects) builder.AddNote(Memo(subject));
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+
+        Assert.Equal(subjects, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
+        Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public void ListsEachMessageOnceInItsNotesFolder() {
+        var builder = new NsfTestDatabase();
+        uint inbox = builder.AddNote(Received("Inbox"));
+        uint filed = builder.AddNote(Received("Filed"));
+        uint filedTwice = builder.AddNote(Received("Filed twice"));
+        uint trashed = builder.AddNote(Received("Trashed"));
+        uint hidden = builder.AddNote(Memo("Sent and hidden"));
+        builder.AddNote(Memo("Sent"));
+        builder.AddNote(Memo("Not in Sent").Append(TextList("ExcludeFromView", "S")));
+        builder.AddNote(new[] { Text("Form", "Memo"), Text("Subject", "Draft"), Text("From", "CN=Jane Doe/O=Example") });
+        uint deleted = builder.AddNote(Received("Deleted"), status: 0x0001);
+        uint removed = 0x1102;
+        // The list of a folder keeps the identifiers of messages that no longer exist.
+        builder.AddFolder("($Inbox)", new[] { inbox, filed, filedTwice, trashed, deleted, removed });
+        builder.AddFolder("Work \\ Beta | beta", new[] { filedTwice });
+        builder.AddFolder("Alpha", new[] { filed, filedTwice });
+        builder.AddFolder("(Papierkorb)|($Trash)", new[] { trashed });
+        builder.AddFolder("(Group Calendars)|Group Calendars", new[] { hidden });
+        // Older versions made a folder of the user with this name.
+        builder.AddFolder("Drafts", Array.Empty<uint>());
+        builder.AddView("($Sent)");
+        builder.AddView("($Drafts)|$Drafts");
+        builder.AddView("By Date");
+
+        string destination = Path.Combine(Path.GetTempPath(), "officeimo-nsf-folders-" + Guid.NewGuid().ToString("N"));
+        try {
+            using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "jdoe.nsf");
+            Assert.Equal(new[] {
+                ("Inbox", null, EmailStoreSpecialFolderKind.Inbox, "Inbox"),
+                ("Drafts", null, EmailStoreSpecialFolderKind.Drafts, "Draft"),
+                ("Sent", null, EmailStoreSpecialFolderKind.SentItems, "Sent and hidden, Sent"),
+                ("Trash", null, EmailStoreSpecialFolderKind.DeletedItems, "Trashed"),
+                ("Alpha", null, EmailStoreSpecialFolderKind.Unknown, "Filed, Filed twice"),
+                ("Drafts", null, EmailStoreSpecialFolderKind.Drafts, string.Empty),
+                ("Work", (string?)null, EmailStoreSpecialFolderKind.Unknown, string.Empty),
+                ("Beta", "Work", EmailStoreSpecialFolderKind.Unknown, string.Empty),
+                ("jdoe", null, EmailStoreSpecialFolderKind.Unknown, "Not in Sent")
+            }, session.Folders.Select(folder => (folder.Name, session.Folders.SingleOrDefault(parent => parent.Id == folder.ParentId)?.Name,
+                folder.SpecialFolderKind, string.Join(", ", session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = folder.Id })
+                    .Select(reference => session.ReadSummary(reference).Subject)))));
+            Assert.All(session.Folders, folder => Assert.Equal(folder.ItemCount,
+                session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = folder.Id }).Count()));
+
+            string[]? FoldersOf(string subject) => session.EnumerateItems().Select(reference => session.ReadItem(reference).Document)
+                .Single(document => document.Subject == subject).Properties.TryGetValue("Nsf:Folders", out object? value) ? (string[]?)value : null;
+            Assert.Equal(new[] { "Alpha", "Work\\Beta", "Inbox" }, FoldersOf("Filed twice"));
+            Assert.Equal(new[] { "(Group Calendars)" }, FoldersOf("Sent and hidden"));
+            Assert.Null(FoldersOf("Sent"));
+            Assert.StartsWith("3 ", Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_SEVERAL_FOLDERS").Message);
+
+            Directory.CreateDirectory(destination);
+            session.SaveAsPst(Path.Combine(destination, "mail.pst"));
+            using EmailStoreSession exported = EmailStoreSession.Open(Path.Combine(destination, "mail.pst"));
+            Assert.Equal(new[] {
+                "Alpha/Filed", "Alpha/Filed twice", "Deleted Items/Trashed", "Drafts/Draft", "Inbox/Inbox", "Sent/Sent", "Sent/Sent and hidden",
+                "jdoe/Not in Sent"
+            }, exported.EnumerateItems().Select(reference => exported.Folders.Single(folder => folder.Id == reference.FolderId).Name + "/" +
+                exported.ReadSummary(reference).Subject).OrderBy(path => path, StringComparer.Ordinal));
+        } finally {
+            if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("signature")]
+    [InlineData("count")]
+    [InlineData("order")]
+    [InlineData("runs")]
+    [InlineData("object")]
+    public void KeepsMessagesWhoseFolderCannotBeRead(string damage) {
+        var builder = new NsfTestDatabase();
+        uint first = builder.AddNote(Received("First"));
+        builder.AddNote(Received("Second"));
+        uint third = builder.AddNote(Received("Third"));
+        uint folder = builder.AddFolder("Projects", new[] { first, third }, table => {
+            if (damage == "signature") table[0] = 5;
+            else if (damage == "count") table[4] = 3;
+            else if (damage == "order") UInt32(table, 24, first);
+            else if (damage == "runs") table[6] = 200;
+        });
+        byte[] database = builder.ToArray();
+        // The note after the list of identifiers is the folder.
+        if (damage == "object") database[builder.Offsets[(int)(folder - 0x102) / 4 - 1]] = 0x70;
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+
+        Assert.Equal(new[] { "First", "Second", "Third" }, session.EnumerateItems().Select(reference => session.ReadSummary(reference).Subject));
+        Assert.Equal(new[] { ("Projects", (int?)0), ("mail", 3) }, session.Folders.Select(item => (item.Name, item.ItemCount)));
+        EmailStoreDiagnostic diagnostic = Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FOLDER_UNREADABLE");
+        Assert.Contains("Projects", diagnostic.Message);
+        Assert.Equal(EmailDataLossRisk.Possible, diagnostic.DataLossRisk);
+    }
+
+    // The expected characters come from the ICU table of LMBCS exceptions and the code page that ICU assigns to each group.
+    [Theory]
+    [InlineData("02 A6 02 9D 02 E3 02 9B", "\u0393\u03AD\u03B9\u03AC")]
+    [InlineData("02 B7 02 B8 02 ED 02 FF 02 F7", "\u039C\u039D\u03C2\u00A0\u00B8")]
+    [InlineData("02 01 02 06 02 05 02 1A 02 72", "\u037A\u0384\u2015\u21D2\u2265")]
+    [InlineData("01 07 01 37 01 40 01 63 01 76 01 7E", "\u2022\u201A\u0152\uFB02\u2122\u20A4")]
+    [InlineData("06 01 06 2E 06 1C 06 A5", "\u0101\u0100\u013B\u0105")]
+    [InlineData("03 F9 03 EC 05 CF 04 D3 08 FE 0B A1", "\u05E9\u05DC\u041F\u0633\u015F\u0E01")]
+    [InlineData("10 93 FA 11 C7 D1 12 A4 A4 13 D6 D0 10 10 B1", "\u65E5\uD55C\u4E2D\u4E2D\uFF71")]
+    [InlineData("41 0F 29 42 0F 85", "A\tB\u0085")]
+    public void DecodesTheCharacterGroupsOfNotesText(string stored, string expected) {
+        byte[] bytes = stored.Split(' ').Select(value => byte.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+        bool hasUnknown = false;
+
+        Assert.Equal(expected, NsfText.Decode(bytes, 0, bytes.Length, ref hasUnknown));
+        Assert.False(hasUnknown);
+    }
+
+    [Theory]
+    [InlineData("02 91")]
+    [InlineData("02 30")]
+    [InlineData("03 D9")]
+    [InlineData("07 41")]
+    [InlineData("0F 60")]
+    public void ReportsCodesWithoutACharacter(string stored) {
+        byte[] bytes = stored.Split(' ').Select(value => byte.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+        bool hasUnknown = false;
+
+        Assert.Equal("\uFFFD", NsfText.Decode(bytes, 0, bytes.Length, ref hasUnknown));
+        Assert.True(hasUnknown);
+    }
+
+    [Fact]
+    public void ReadsAttachmentsWithLz1Compression() {
+        var random = new Random(20260302);
+        var content = new List<byte>();
+        var chunks = new List<byte[]>();
+        var letters = new byte[2500];
+        random.NextBytes(letters);
+        // Every kind of distance and length, at the limits of its range. Repeated bytes can overlap the ones they produce.
+        (int Distance, int Length)[] references = {
+            (1, 2), (128, 9), (129, 10), (1920, 25), (1921, 26), (2500, 73), (2, 74), (7, 329), (1000, 330), (3000, 1097), (6015, 9)
+        };
+        for (int chunk = 0; chunk < 2; chunk++) {
+            int start = content.Count;
+            var bits = new List<bool>();
+            foreach (byte letter in letters) {
+                Write(bits, letter, 9);
+                content.Add(letter);
+            }
+            // The longest distance needs more bytes before it.
+            foreach ((int distance, int length) in Enumerable.Repeat((2500, 1097), 4).Concat(references)) {
+                if (distance <= 128) Write(bits, 0x100 | distance - 1, 9);
+                else if (distance <= 1920) Write(bits, 0x1800 | distance - 129, 13);
+                else Write(bits, 0x1F000 | distance - 1921, 17);
+                if (length < 10) Write(bits, length - 2, 4);
+                else if (length < 74) Write(bits, 0x80 + length - 10, 8);
+                else Write(bits, 0xC00 + length - 74, 12);
+                for (int index = 0; index < length; index++) content.Add(content[content.Count - distance]);
+            }
+            Write(bits, 0x1FFFF, 17);
+            var packed = new byte[(bits.Count + 7) / 8];
+            for (int index = 0; index < bits.Count; index++) if (bits[index]) packed[index / 8] |= (byte)(0x80 >> index % 8);
+            chunks.Add(Chunk(packed, content.Count - start, 1));
+        }
+        chunks.Add(Chunk(Encoding.ASCII.GetBytes("unchanged"), 9, 2 | 4));
+        content.AddRange(Encoding.ASCII.GetBytes("unchanged"));
+        byte[] stored = Join(chunks);
+        byte[] tooEarly = (byte[])stored.Clone();
+        // The first code refers to a byte before the start of the chunk.
+        tooEarly[10] |= 0x80;
+
+        var builder = new NsfTestDatabase { Version = 52 };
+        builder.AddNote(Memo("Complete").Append(builder.AddFile("plan.bin", stored, content.Count, compression: 2, hash: Sha1(stored))));
+        builder.AddNote(Memo("Longer").Append(builder.AddFile("plan.bin", stored, content.Count + 1, compression: 2)));
+        builder.AddNote(Memo("Reference").Append(builder.AddFile("plan.bin", tooEarly, content.Count, compression: 2)));
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
+
+        Assert.Equal(content, Assert.Single(items[0].Document.Attachments).Content);
+        Assert.Equal(new[] { false, true, true }, items.Select(item => item.ContentAvailability.IsPotentiallyPartial));
+        Assert.All(items.Skip(1), item => Assert.Null(Assert.Single(item.Document.Attachments).Content));
+
+        static void Write(List<bool> bits, int value, int count) {
+            while (count-- > 0) bits.Add((value >> count & 1) != 0);
+        }
+        static byte[] Chunk(byte[] data, int length, int flags) {
+            var header = new byte[10];
+            UInt32(header, 0, (uint)data.Length);
+            UInt32(header, 4, (uint)length);
+            UInt16(header, 8, flags);
+            return Join(new[] { header, data });
+        }
+    }
+
     [Theory]
     [InlineData("lz1")]
+    [InlineData("other compression")]
     [InlineData("external")]
     [InlineData("checksum")]
     public void ReportsAttachmentsItCannotRestore(string problem) {
         byte[] file = Encoding.ASCII.GetBytes("original bytes");
         var builder = new NsfTestDatabase { Version = 52 };
-        Item attachment = builder.AddFile("plan.txt", file, file.Length, compression: problem == "lz1" ? 2 : 0,
+        Item attachment = builder.AddFile("plan.txt", file, file.Length, compression: problem == "lz1" ? 2 : problem == "other compression" ? 3 : 0,
             hash: problem == "checksum" ? new string('0', 40) : null);
         if (problem == "external") UInt32(attachment.Value, 2, 0x10000);
         builder.AddNote(Memo("Plan").Append(attachment));
@@ -224,8 +429,8 @@ public sealed class NsfStoreReaderTests {
         var builder = new NsfTestDatabase();
         builder.AddNote(Memo("Complete"));
         builder.AddNote(Memo("Truncated"), status: 0x0010);
-        // The second byte has no known character in this group.
-        builder.AddNote(Memo("Replaced").Append(RichText(Paragraph, TextRun(new byte[] { 65, 0x02, 0x80 }))));
+        // The second byte has no character in this group.
+        builder.AddNote(Memo("Replaced").Append(RichText(Paragraph, TextRun(new byte[] { 65, 0x02, 0x91 }))));
         string root = Path.Combine(Path.GetTempPath(), "officeimo-nsf-export-" + Guid.NewGuid().ToString("N"));
         try {
             foreach (OfficeLossPolicy policy in new[] { OfficeLossPolicy.Fail, OfficeLossPolicy.Report }) {
@@ -314,6 +519,84 @@ public sealed class NsfStoreReaderTests {
         Assert.Null(found[0].HasAttachments);
         Exception? failure = Record.Exception(() => session.ReadItem(session.EnumerateItems().First()));
         Assert.IsType(isDamaged ? typeof(InvalidDataException) : typeof(OfficeLimitExceededException), failure);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldOverTheLimitDoesNotHideTheHeaderFieldsAfterIt(bool isHeader) {
+        var builder = new NsfTestDatabase();
+        string large = new string('t', 1500);
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), isHeader ? Header("Received", "Received", large) : Text("$Other", large),
+            Header("PostedDate", "Date", "Mon, 2 Mar 2026 11:15:30 +0100"),
+            MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", "Text")
+        });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+            new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 1000 });
+        EmailStoreItemSummary summary = session.ReadSummary(Assert.Single(session.EnumerateItems()));
+
+        Assert.Equal(new DateTimeOffset(Posted), summary.SentAt);
+        // Only a header field is needed for the message, so only that one is reported.
+        Assert.Equal(isHeader, session.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE"));
+    }
+
+    [Fact]
+    public void ADamagedValueDoesNotHideTheValuesNextToIt() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] {
+            Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), Text("Subject", "Plan") with { Flags = 0 },
+            RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes(new string('t', 2000)))), Text("Importance", "1") with { Flags = 0 }
+        }, hasSeparateContent: true);
+        byte[] database = builder.ToArray();
+        // The file ends inside the body.
+        Array.Resize(ref database, database.Length - 1024);
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+
+        EmailStoreItemSummary found = Assert.Single(session.Search(new EmailStoreQuery(subjectContains: "Plan")).Results).Summary;
+        Assert.Equal("Plan", found.Subject);
+        Assert.Null(found.HasAttachments);
+        Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
+    }
+
+    [Theory]
+    [InlineData("posted")]
+    [InlineData("delivered")]
+    [InlineData("modified")]
+    [InlineData("attachment")]
+    public void ReportsADamagedDateThatAnotherValueReplaces(string damaged) {
+        static byte[] Impossible() {
+            byte[] value = Time("Date", Posted).Value;
+            UInt32(value, 0, 24 * 60 * 60 * 100);
+            return value;
+        }
+        byte[] file = Encoding.ASCII.GetBytes("original bytes");
+        var builder = new NsfTestDatabase();
+        Item attachment = builder.AddFile("plan.txt", file, file.Length);
+        if (damaged == "attachment") Impossible().CopyTo(attachment.Value, 28);
+        // The header line is intact, while the date next to it can be damaged.
+        Item date = Header("PostedDate", "Date", "Mon, 2 Mar 2026 11:15:30 +0100");
+        byte[] stored = damaged == "posted" ? Impossible() : Time("Date", Posted).Value;
+        date = date with { Value = date.Value.Take(14).Concat(stored).Concat(date.Value.Skip(14 + date.Value[6])).ToArray() };
+        date.Value[2] = 1;
+        UInt16(date.Value, 6, stored.Length);
+        Item delivered = Time("DeliveredDate", Posted);
+        if (damaged == "delivered") Impossible().CopyTo(delivered.Value, 0);
+        builder.AddNote(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Header("Received", "Received", "by example.com; Mon, 2 Mar 2026 10:15:31 +0000"), date,
+            delivered, MimePart(2, string.Empty, "Content-Type: text/plain\r\n\r\n", "Text"), attachment
+        });
+        byte[] database = builder.ToArray();
+        if (damaged == "modified") Impossible().CopyTo(database, builder.Offsets[1] + 42);
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(database), "mail.nsf");
+        EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
+
+        Assert.Equal(new DateTimeOffset(Posted), item.Document.Date);
+        Assert.True(item.ContentAvailability.IsPotentiallyPartial);
+        Assert.Single(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
     }
 
     [Fact]
@@ -511,7 +794,9 @@ public sealed class NsfStoreReaderTests {
     }
 
     [Theory]
-    [InlineData(55u, 0u, "55")]
+    [InlineData(20u, 0u, "version 20 is not supported")]
+    [InlineData(53u, 0u, "version 53 is not supported")]
+    [InlineData(55u, 0u, "version 55 is not supported")]
     [InlineData(43u, 0x81010000u, "encrypted")]
     public void RefusesDatabasesItCannotReadWithTheReason(uint version, uint trailer, string reason) {
         var builder = new NsfTestDatabase { Version = version, EncryptionTrailer = trailer };
@@ -543,10 +828,16 @@ public sealed class NsfStoreReaderTests {
         var richText = new NsfTestDatabase();
         richText.AddNote(Memo("Rich text").Append(TextList("SendTo", "ada@example.com", "grace@example.com"))
             .Append(RichText(Paragraph, Picture(new byte[] { 1, 2, 3, 4 }, 4))), inBucket: true);
-        byte[][] originals = { CreateMimeDatabase(inBucket: true), richText.ToArray() };
+        var folders = new NsfTestDatabase();
+        // One chunk with the letter a, repeated three times.
+        Item file = folders.AddFile("letters.txt", new byte[] { 5, 0, 0, 0, 4, 0, 0, 0, 5, 0, 0x30, 0xC0, 0x07, 0xFF, 0xFE }, 4, compression: 2);
+        uint message = folders.AddNote(Memo("Filed").Append(file));
+        folders.AddFolder("($Inbox)", new[] { message });
+        folders.AddFolder("Work\\Projects", new[] { message, message + 4 });
+        byte[][] originals = { CreateMimeDatabase(inBucket: true), richText.ToArray(), folders.ToArray() };
         var random = new Random(20260302);
-        for (int round = 0; round < 800; round++) {
-            byte[] original = originals[round / 4 % 2];
+        for (int round = 0; round < 1200; round++) {
+            byte[] original = originals[round / 4 % 3];
             byte[] database = (byte[])original.Clone();
             if (round % 4 == 0) Array.Resize(ref database, random.Next(1, database.Length));
             else for (int change = 0; change < 1 + round % 3; change++) {
@@ -570,6 +861,8 @@ public sealed class NsfStoreReaderTests {
         Text("Form", "Memo"), Text("Subject", subject), Text("From", "CN=Jane Doe/O=Example"), Time("PostedDate", Posted),
         RichText(Paragraph, TextRun(Encoding.ASCII.GetBytes("Text")))
     };
+
+    private static IEnumerable<Item> Received(string subject) => Memo(subject).Append(Time("DeliveredDate", Posted));
 
     private static byte[] CreateMimeDatabase(bool inBucket) {
         const string boundary = "--part\r\n";

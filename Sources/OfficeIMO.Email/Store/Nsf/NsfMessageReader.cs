@@ -85,7 +85,8 @@ internal sealed class NsfMessageReader {
         var writer = new NsfMimeWriter(fields, Array.Empty<NsfAttachment>(), headers, _options.MaxMessageBytes, _cancellationToken);
         var diagnostics = new List<EmailDiagnostic>();
         try {
-            writer.WriteHeaders(note);
+            string? failure = writer.WriteHeaders(note, skipOverLimit: true);
+            if (failure != null) ReportUnavailable("An internet header field cannot be read: " + failure);
             try {
                 writer.WriteParts(parts, headersOnly: true);
             } catch (InvalidDataException) {
@@ -132,7 +133,7 @@ internal sealed class NsfMessageReader {
         return isComplete ? false : null;
     }
 
-    internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, EmailStoreItemReadOptions options,
+    internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, string[] folders, EmailStoreItemReadOptions options,
         EmailStoreReadResources resources) {
         long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
             _options.MaxDecodedPropertyBytesPerItem);
@@ -173,6 +174,7 @@ internal sealed class NsfMessageReader {
             document.Properties["EmailStore:Format"] = EmailStoreFormat.Nsf.ToString();
             document.Properties["EmailStore:FolderId"] = folderId;
             document.Properties["EmailStore:ItemId"] = itemId;
+            if (folders.Length > 0) document.Properties["Nsf:Folders"] = folders;
             if (_unavailableParts > 0) document.Properties["Nsf:UnavailablePartCount"] = _unavailableParts;
             if (_attachmentsIncomplete) document.Properties["Nsf:AttachmentsIncomplete"] = true;
 
@@ -257,6 +259,7 @@ internal sealed class NsfMessageReader {
                 continue;
             }
             if (attachment == null) continue;
+            if (attachment.HasDamagedTime) fields.ReportDamagedValue();
             attachments.Add(attachment);
         }
         return attachments;
@@ -416,8 +419,14 @@ internal sealed class NsfMessageReader {
         document.MessageClass ??= "IPM.Note";
         document.Subject ??= fields.Text("Subject");
         document.MessageId ??= fields.Text("$MessageID");
-        document.Date ??= fields.Time("PostedDate");
-        document.ReceivedDate ??= fields.Time("DeliveredDate");
+        // The stored dates are read even when the header has them, so that a damaged one is reported.
+        DateTimeOffset? posted = fields.Time("PostedDate");
+        DateTimeOffset? delivered = fields.Time("DeliveredDate");
+        DateTimeOffset? created = fields.Time("$Created");
+        DateTimeOffset? modified = note.ReadModified(out bool isModifiedDamaged);
+        if (isModifiedDamaged) fields.ReportDamagedValue();
+        document.Date ??= posted;
+        document.ReceivedDate ??= delivered;
         if (document.From == null) {
             EmailAddress? author = Addresses(fields, "From", "INetFrom").FirstOrDefault();
             EmailAddress? principal = Addresses(fields, "Principal", "INetPrincipal").FirstOrDefault();
@@ -431,8 +440,8 @@ internal sealed class NsfMessageReader {
         AddMissingRecipients(document, fields, "ReplyTo", "INetReplyTo", EmailRecipientKind.ReplyTo);
 
         EmailMessageMetadata metadata = document.MessageMetadata;
-        metadata.CreatedDate ??= fields.Time("$Created");
-        metadata.ModifiedDate ??= note.Modified;
+        metadata.CreatedDate ??= created;
+        metadata.ModifiedDate ??= modified;
         metadata.InReplyToId ??= fields.Text("In_Reply_To");
         metadata.InternetReferences ??= fields.Text("References");
         metadata.Importance ??= fields.Text("Importance") switch {

@@ -20,8 +20,11 @@ internal sealed class NsfRichText {
     private const int SectionTitle = 0xFFAC;
     private const int HotspotBegin = 0xFFAD;
     private const int HotspotEnd = 0x01AE;
+    private const int ObjectHotspotBegin = 0xFFA9;
+    private const int ObjectHotspotEnd = 0x01AA;
 
     private const int LinkHotspotType = 11;
+    private const int FileHotspotType = 4;
     private const uint LinkAddressFlag = 0x1000;
     private const uint SectionColorFlag = 0x04000000;
     private const uint SectionFormulaFlag = 0x2000;
@@ -39,6 +42,7 @@ internal sealed class NsfRichText {
     private MemoryStream? _image;
     private long _imageLength;
     private bool _graphicPending;
+    private bool _inFileIcon;
     private int _styleFlags;
     private int _listNumber;
     private bool _inParagraph;
@@ -103,9 +107,13 @@ internal sealed class NsfRichText {
         if (type != ImageSegment) FinishImage();
         // A picture starts with a graphic record. Without an image header its format is older than image files in Notes.
         if (_graphicPending && type != ImageHeader) UnsupportedImageCount++;
+        _graphicPending = false;
+        // The place of an attachment shows an icon with the file name. The file itself is an attachment of the message.
+        if (_inFileIcon && type is Graphic or ImageHeader or ImageSegment) return;
         _graphicPending = type == Graphic;
         switch (type) {
             case Paragraph:
+                _inFileIcon = false;
                 StartParagraph();
                 break;
             case ParagraphStyle:
@@ -156,6 +164,12 @@ internal sealed class NsfRichText {
                 break;
             case SectionTitle:
                 AppendSectionTitle(bytes, offset, length);
+                break;
+            case ObjectHotspotBegin:
+                _inFileIcon = length >= 2 && NsfSource.UInt16(bytes, offset) == FileHotspotType;
+                break;
+            case ObjectHotspotEnd:
+                _inFileIcon = false;
                 break;
             case HotspotBegin:
                 BeginHotspot(bytes, offset, length);

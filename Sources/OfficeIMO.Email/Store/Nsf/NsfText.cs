@@ -42,10 +42,7 @@ internal static class NsfText {
         return text.ToString();
     }
 
-    /// <summary>Decodes a point in time. Values without a date, or with an impossible one, return null.</summary>
-    internal static DateTimeOffset? DecodeTime(byte[] bytes, int offset) => DecodeTime(bytes, offset, out _);
-
-    /// <summary>Decodes a point in time and tells an impossible value from one that has no date.</summary>
+    /// <summary>Decodes a point in time, or returns null. An impossible value is damaged, one without a date is not.</summary>
     internal static DateTimeOffset? DecodeTime(byte[] bytes, int offset, out bool isDamaged) {
         isDamaged = false;
         if (offset > bytes.Length - 8) return null;
@@ -67,8 +64,9 @@ internal static class NsfText {
         if (offset + 1 >= end) return 0;
         byte first = bytes[offset + 1];
         if (group == 0x0F) {
-            if (first < 0x20) return 0;
-            text.Append((char)(first - 0x20));
+            // Control characters below 0x20 are moved up by 0x20. Those from 0x80 on are stored as they are.
+            if (first < 0x20 || first >= 0x40 && first < 0x80 || first >= 0xA0) return 0;
+            text.Append((char)(first < 0x40 ? first - 0x20 : first));
             return 2;
         }
         if (group == 0x14) {
@@ -85,10 +83,10 @@ internal static class NsfText {
                 ? AppendCodePage(bytes, offset + 2, 1, codePage, text) ? 3 : 0
                 : AppendCodePage(bytes, offset + 1, 2, codePage, text) ? 3 : 0;
         }
-        if (first < 0x80) {
-            char extra = MapExtraCharacter(group, first);
-            if (extra == Unknown) return 0;
-            text.Append(extra);
+        if (first < 0x80 || group == 0x02) {
+            char character = first < 0x80 ? OfficeLmbcsCharacterData.Extra(group, first) : OfficeLmbcsCharacterData.Greek(first);
+            if (character == OfficeLmbcsCharacterData.Unassigned) return 0;
+            text.Append(character);
             return 2;
         }
         int singleByteCodePage = group switch {
@@ -99,7 +97,6 @@ internal static class NsfText {
             0x06 => 852,
             0x08 => 1254,
             0x0B => 874,
-            // Group 2 is code page 851 (Greek), which .NET does not provide.
             _ => 0
         };
         return singleByteCodePage != 0 && AppendCodePage(bytes, offset + 1, 1, singleByteCodePage, text) ? 2 : 0;
@@ -108,25 +105,10 @@ internal static class NsfText {
     private static bool AppendCodePage(byte[] bytes, int offset, int count, int codePage, StringBuilder text) {
         string value = GetEncoding(codePage).GetString(bytes, offset, count);
         if (value.Length == 0 || value.IndexOf(Unknown) >= 0) return false;
+        // .NET returns a control or private-use character for a single byte that its code page does not assign.
+        if (count == 1 && (value[0] >= '\u0080' && value[0] < '\u00A0' || value[0] >= '\uE000' && value[0] <= '\uF8FF')) return false;
         text.Append(value);
         return true;
-    }
-
-    // Typographic characters outside the code pages, as Notes stores them.
-    private static char MapExtraCharacter(byte group, byte value) {
-        if (group == 0x02) return value == 0x1A ? '\u21D2' : Unknown;
-        if (group != 0x01) return Unknown;
-        return value switch {
-            0x07 => '\u2022',
-            0x26 => '\u201C',
-            0x28 => '\u2026',
-            0x29 => '\u2013',
-            0x2A => '\u2014',
-            0x2B => '\u2018',
-            0x2C => '\u2019',
-            0x38 => '\u201D',
-            _ => Unknown
-        };
     }
 
     private static Encoding GetEncoding(int codePage) => OfficeCodePages.GetEncoding(codePage);
