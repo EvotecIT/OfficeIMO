@@ -18,6 +18,13 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
             .OrderBy(item => item.Order).Select(item => item.Element);
     private static long ReadZIndex(XElement element, int ordinal) =>
         long.TryParse((string?)element.Attribute(OdfNamespaces.Draw + "z-index"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long index) && index >= 0 ? index : ordinal;
+    /// <summary>The shapes as they are painted, with a link at the place of the shape it holds.</summary>
+    internal IEnumerable<OdgShape> InPaintOrder() => (_parent.Name == OdfNamespaces.Draw + "g" ? NativeElements
+        : NativeElements.Select((element, ordinal) => (Element: element, Order: ReadZIndex(FindPainted(element), ordinal)))
+            .OrderBy(static item => item.Order).Select(static item => item.Element)).Select(element => new OdgShape(_document, element));
+    /// <summary>A link usually has no order of its own.</summary>
+    private static XElement FindPainted(XElement element) => element.Name != OdfNamespaces.Draw + "a" || element.Attribute(OdfNamespaces.Draw + "z-index") != null ? element
+        : element.Elements().FirstOrDefault(static child => child.Name.Namespace == OdfNamespaces.Draw) ?? element;
     /// <summary>Number of shapes.</summary>
     public int Count => Elements.Count();
     /// <summary>Shape at a zero-based paint-order position.</summary>

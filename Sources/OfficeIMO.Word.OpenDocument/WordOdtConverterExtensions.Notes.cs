@@ -3,6 +3,7 @@ using OfficeIMO.Word;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Globalization;
+using System.Xml.Linq;
 using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.OpenDocument;
@@ -483,21 +484,23 @@ public static partial class WordOdtConverterExtensions {
     private static IEnumerable<OfficeXmlNode> NoteDescendants(OfficeXmlNode root, string name) =>
         WordMarkupSelection.Descendants(root).Where(child => child.Is(W, name));
 
-    private static void CopyOdtNote(OdtNote source, WordParagraph target, NoteMappingStats notes) {
+    private static void CopyOdtNote(OdtNote source, WordParagraph target, OdtImportContext context) {
+        NoteMappingStats notes = context.Notes;
         notes.SeenOdtNotes++;
-        if (!source.Kind.HasValue || !source.HasOnlyParagraphs || source.Paragraphs.Count == 0) {
+        XElement? body = source.Element.Element(OdfNamespaces.Text + "note-body");
+        List<OdtParagraph> paragraphs = body == null ? new() : EnumerateStoryParagraphs(context.Document, body).ToList();
+        if (!source.Kind.HasValue || paragraphs.Count == 0) {
             if (source.Kind == OdtNoteKind.Endnote) notes.UnsupportedEndnotes++;
             else notes.UnsupportedFootnotes++;
             return;
         }
-        IReadOnlyList<OdtParagraph> paragraphs = source.Paragraphs;
         if (paragraphs.Any(paragraph => ContainsInlineKind(paragraph.InlineNodes, OdtInlineNodeKind.Note))) {
             CountUnsupported(source.Kind.Value, notes);
             return;
         }
         if (paragraphs.Any(paragraph => ContainsUnsupportedNoteBodyInline(paragraph.InlineNodes)))
             notes.UnsupportedBodyContent++;
-        string text = OdfTextCodec.ReadJoined(paragraphs.Select(paragraph => paragraph.Element));
+        string text = ReadNoteText(body!, context);
         if (source.Kind == OdtNoteKind.Footnote) {
             target.AddFootnote(text);
             notes.ConvertedFootnotes++;
@@ -511,7 +514,8 @@ public static partial class WordOdtConverterExtensions {
                 source.Citation != notes.ConvertedEndnotes.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 notes.ApproximatedCitations++;
         }
-        if (notes.HasOdtDefaultNoteBodyFormatting || paragraphs.Count != 1 || paragraphs.Any(paragraph => paragraph.StyleName != null ||
+        foreach (XElement comment in body!.Descendants().Where(IsAnnotation)) CopyOdtComment(comment, target, context);
+        if (notes.HasOdtDefaultNoteBodyFormatting || !source.HasOnlyParagraphs || paragraphs.Count != 1 || paragraphs.Any(paragraph => paragraph.StyleName != null ||
             paragraph.InlineNodes.Any(node => node.Kind != OdtInlineNodeKind.Text))) notes.ApproximatedBodies++;
     }
 
@@ -519,7 +523,7 @@ public static partial class WordOdtConverterExtensions {
         nodes.Any(node => node.Kind == kind || ContainsInlineKind(node.Children, kind));
 
     private static bool ContainsUnsupportedNoteBodyInline(IReadOnlyList<OdtInlineNode> nodes) =>
-        nodes.Any(node => node.Kind is OdtInlineNodeKind.Image or OdtInlineNodeKind.Other ||
+        nodes.Any(node => node.Kind == OdtInlineNodeKind.Image || node.Kind == OdtInlineNodeKind.Other && !IsAnnotation(node.Element!) ||
             ContainsUnsupportedNoteBodyInline(node.Children));
 
     private static bool HasOdtDefaultNoteBodyFormatting(OdtDocument source) {

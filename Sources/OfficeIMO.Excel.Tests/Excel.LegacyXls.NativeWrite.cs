@@ -3835,12 +3835,12 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksFutureFunctionAliasesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("future-function aliases", (document, sheet) => {
+            AssertNativeXlsSaveNotSupported("function newer than BIFF8", (document, sheet) => {
                 sheet.Cell(1, 1).Value("North");
                 sheet.Cell(2, 1).Value("South");
                 sheet.Cell(1, 2).Value(10d);
                 sheet.Cell(2, 2).Value(20d);
-                sheet.Cell(1, 3).Formula("_xlfn.XLOOKUP(A1,A1:A2,B1:B2)");
+                sheet.Cell(1, 3).Formula("_xlfn.LET(_xlpm.x,B1,_xlpm.x+B2)");
             });
         }
 
@@ -4244,7 +4244,8 @@ namespace OfficeIMO.Tests {
             Assert.True(formulaIndex == 0 || formulaIndex == 1);
             ushort firstFormulaLength = ReadUInt16(payload, 2);
             ushort secondFormulaLength = ReadUInt16(payload, 4);
-            int offset = 6;
+            // The formulas end the record, after a format of any length.
+            int offset = payload.Length - firstFormulaLength - secondFormulaLength;
             if (formulaIndex == 1) {
                 offset += firstFormulaLength;
             }

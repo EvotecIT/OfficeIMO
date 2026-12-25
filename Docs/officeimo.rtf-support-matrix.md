@@ -93,9 +93,10 @@ Each producer entry identifies whether its bytes are redistributed, verified ext
 | Nested tables | Broad | Broad | Flattened + diagnostic | Flattened + diagnostic | Flattened + diagnostic |
 | Images | Broad | Resolver or trusted data URI | Export callback | PNG/JPEG/DIB; WMF/EMF callback | Visual placeholder |
 | Notes | Broad | Broad | Markdown footnotes | Appended semantic notes | Extractive |
-| Headers/footers | Broad | Broad | Omitted + diagnostic | Broad text mapping | Extractive |
+| Headers/footers | Broad | Round-trip profile; otherwise omitted + diagnostic | Omitted + diagnostic | Broad text mapping | Extractive |
+| Equations | Text on one line | Text on one line | Text on one line | Text on one line | Text on one line |
 | Section layout | Broad | Metadata plus CSS subset | Flattened + diagnostic | Page-starting geometry and equal-width columns; named limits | Extractive |
-| Objects/shapes | Omitted + report where unsupported | Metadata/text subset | Omitted + diagnostic | Text/image subset + report | Text/placeholder subset |
+| Objects/shapes | Omitted + report where unsupported | Metadata/text subset | Text + diagnostic | Text/image subset + report | Text/placeholder subset |
 
 ## Paragraph layout boundaries
 

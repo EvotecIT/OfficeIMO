@@ -128,6 +128,8 @@ internal static partial class OpenDocumentReaderAdapter {
             _remaining = _maximum = maximum;
         }
 
+        internal void RestoreCharacters() => _remaining = _maximum;
+
         internal void LimitRemainingCharacters(long remaining) => _remaining = Math.Min(_remaining, remaining);
 
         internal string ReadParagraph(OdtParagraph paragraph, ref int remainingInCell) {

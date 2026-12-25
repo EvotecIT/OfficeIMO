@@ -16,7 +16,8 @@ internal static partial class LegacyXlsWorkbookProjector {
             _ => null
         };
         if (workbook.SaveBackup == null && workbook.DoNotSaveExternalLinkValues == null && display == null
-            && workbook.HideBordersForInactiveTables == null && !workbook.HasRefreshAllMarker) {
+            && workbook.HideBordersForInactiveTables == null && !workbook.HasRefreshAllMarker
+            && !workbook.RemovesPersonalInformation) {
             return;
         }
 
@@ -25,6 +26,7 @@ internal static partial class LegacyXlsWorkbookProjector {
         if (workbook.DoNotSaveExternalLinkValues.HasValue) properties.SetBooleanAttribute("saveExternalLinkValues", !workbook.DoNotSaveExternalLinkValues.Value);
         if (display != null) properties.SetAttribute("showObjects", display);
         if (workbook.HideBordersForInactiveTables.HasValue) properties.SetBooleanAttribute("showBorderUnselectedTables", !workbook.HideBordersForInactiveTables.Value);
+        if (workbook.RemovesPersonalInformation) properties.SetBooleanAttribute("filterPrivacy", true);
         if (workbook.HasRefreshAllMarker) properties.SetBooleanAttribute("refreshAllConnections", true);
     }
 

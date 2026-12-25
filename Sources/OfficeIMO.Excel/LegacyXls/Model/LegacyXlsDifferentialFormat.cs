@@ -150,6 +150,12 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// </summary>
         public LegacyXlsDifferentialBorder? Border { get; }
 
+        /// <summary>Gets the BIFF underline code, when the format sets one.</summary>
+        public byte? FontUnderline { get; init; }
+
+        /// <summary>Gets whether the format sets strikethrough, when it says so.</summary>
+        public bool? FontStrikethrough { get; init; }
+
         /// <summary>
         /// Gets the decoded number format id, when present.
         /// </summary>

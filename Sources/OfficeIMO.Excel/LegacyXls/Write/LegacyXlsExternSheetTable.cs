@@ -2,6 +2,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
+using OfficeIMO.Excel.LegacyXls.Biff;
+
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsExternSheetTable {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
@@ -39,13 +41,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Array.Empty<SupportingLinkRecord>(),
             Array.Empty<byte>());
 
+        /// <summary>Position of each Analysis ToolPak function the workbook calls, in the external names of the add-in book.</summary>
+        private Dictionary<string, ExternalNameIndex> AddInFunctions { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
         internal string[] SheetNames { get; }
 
         internal IReadOnlyList<SupportingLinkRecord> SupportingLinkRecords { get; }
 
         internal byte[] Payload { get; }
 
-        internal static LegacyXlsExternSheetTable Create(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
+        // addInFunctions adds a name for each Analysis ToolPak function; only a new .xls workbook calls them that way.
+        internal static LegacyXlsExternSheetTable Create(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, bool addInFunctions = false) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheets);
 
@@ -110,7 +116,39 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            return new LegacyXlsExternSheetTable(sheetNames, rangeIndexes, externalSheetIndexes, externalNameIndexes, supportingLinkRecords, BuildPayload(entries), linkTargets);
+            var addInFunctionIndexes = new Dictionary<string, ExternalNameIndex>(StringComparer.OrdinalIgnoreCase);
+            if (addInFunctions) {
+                AddAddInFunctions(document, sheets, supportingLinkRecords, entries, addInFunctionIndexes);
+            }
+
+            return new LegacyXlsExternSheetTable(sheetNames, rangeIndexes, externalSheetIndexes, externalNameIndexes, supportingLinkRecords, BuildPayload(entries), linkTargets) {
+                AddInFunctions = addInFunctionIndexes
+            };
+        }
+
+        private static void AddAddInFunctions(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets,
+            List<SupportingLinkRecord> supportingLinkRecords, List<ExternSheetEntry> entries, Dictionary<string, ExternalNameIndex> indexes) {
+            const ushort workbookScope = 0xFFFE;
+            ushort externSheetIndex = checked((ushort)entries.Count);
+            ushort supBookIndex = checked((ushort)supportingLinkRecords.Count(record => record.RecordType == 0x01ae));
+            foreach (string formula in EnumerateFormulaTexts(document, sheets)) {
+                foreach (string name in BiffNamedFunctions.EnumerateCalls(formula)) {
+                    if (!BiffNamedFunctions.IsAddInFunction(name) || indexes.ContainsKey(name)) continue;
+                    if (indexes.Count == 0) {
+                        supportingLinkRecords.Add(new SupportingLinkRecord(0x01ae, [0x01, 0x00, 0x01, 0x3a]));
+                        entries.Add(new ExternSheetEntry(supBookIndex, workbookScope, workbookScope));
+                    }
+                    indexes.Add(name, new ExternalNameIndex(externSheetIndex, checked((uint)(indexes.Count + 1))));
+                    supportingLinkRecords.Add(new SupportingLinkRecord(0x0023, BuildAddInNamePayload(name.ToUpperInvariant())));
+                }
+            }
+        }
+
+        internal bool TryGetAddInFunctionIndex(string name, out ushort externSheetIndex, out uint oneBasedNameIndex) {
+            bool found = AddInFunctions.TryGetValue(name, out ExternalNameIndex index);
+            externSheetIndex = found ? index.ExternSheetIndex : (ushort)0;
+            oneBasedNameIndex = found ? index.OneBasedNameIndex : 0;
+            return found;
         }
 
         internal static LegacyXlsExternSheetTable CreateDirectTabular(string sheetName) {
@@ -383,7 +421,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static IEnumerable<string> EnumerateFormulaTexts(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
+        internal static IEnumerable<string> EnumerateFormulaTexts(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
             IReadOnlyList<string> definedNames = document.ReadWorkbookMarkup(workbook =>
                 workbook.Child(Spreadsheet, "definedNames").Children(Spreadsheet, "definedName")
                     .ToList().Select(name => name.InnerText).ToArray());
@@ -793,6 +831,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.WriteByte(checked((byte)name.Length));
             WriteUnicodeStringNoCch(stream, name);
             WriteUInt16(stream, 0);
+            return stream.ToArray();
+        }
+
+        /// <summary>An add-in function name: no flags, no value, and the #REF! formula such a name always has.</summary>
+        private static byte[] BuildAddInNamePayload(string name) {
+            using var stream = new MemoryStream();
+            WriteUInt16(stream, 0);
+            WriteUInt16(stream, 0);
+            WriteUInt16(stream, 0);
+            stream.WriteByte(checked((byte)name.Length));
+            WriteUnicodeStringNoCch(stream, name);
+            WriteUInt16(stream, 2);
+            stream.WriteByte(0x1c);
+            stream.WriteByte(0x17);
             return stream.ToArray();
         }
 

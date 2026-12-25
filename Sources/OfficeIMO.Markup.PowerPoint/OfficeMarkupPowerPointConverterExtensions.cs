@@ -83,8 +83,11 @@ public static class OfficeMarkupPowerPointConverterExtensions {
         MarkupPowerPointExportOptions options) {
         var diagnostics = new List<OfficeMarkupDiagnostic>(OfficeMarkupValidator.Validate(document));
         foreach (OfficeMarkupBlock block in document.DescendantsAndSelf()) {
-            if (block is OfficeMarkupCodeBlock || block is OfficeMarkupRawMarkdownBlock) {
-                diagnostics.Add(Omitted(block));
+            if (block is OfficeMarkupRawMarkdownBlock) {
+                diagnostics.Add(options.IncludeUnsupportedBlocksAsText
+                    ? new OfficeMarkupDiagnostic(OfficeDiagnosticSeverity.Warning,
+                        "Markdown without a PowerPoint equivalent is represented as its source text.", block, OfficeConversionLossKind.Approximation)
+                    : Omitted(block));
             } else if (block is OfficeMarkupExtensionBlock) {
                 diagnostics.Add(new OfficeMarkupDiagnostic(
                     OfficeDiagnosticSeverity.Warning,

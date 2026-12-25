@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -19,6 +20,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly HashSet<int> _reservedPaletteSlots = new();
         private readonly LegacyXlsThemeColorResolver? _themeColors;
         private List<string>? _paletteColors;
+        private bool _ownsPalette;
+        private string?[] _indexedColors = [];
 
         private LegacyXlsFontTable() => AddRequiredDefaultFonts();
 
@@ -27,12 +30,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (addDefaults) AddRequiredDefaultFonts();
         }
 
+        /// <summary>The formats that conditional formatting rules refer to by position.</summary>
+        internal IReadOnlyList<OfficeXmlNode> DifferentialFormats { get; private init; } = Array.Empty<OfficeXmlNode>();
+
         internal IReadOnlyList<byte[]> FontRecords => _entries.Select(BuildFontPayload).ToArray();
 
         internal byte[]? PaletteRecord => _paletteColors == null ? null : BuildPalettePayload(_paletteColors);
 
         internal static LegacyXlsFontTable Create(ExcelDocument document) {
-            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document));
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document)) {
+                _ownsPalette = true,
+                _indexedColors = ExcelStylesheet.StyleChildren(ExcelStylesheet.IndexedPalette(stylesheet), "rgbColor")
+                    .Select(color => NormalizeArgb(color.Attribute("rgb") ?? string.Empty)).ToArray(),
+                DifferentialFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "dxfs"), "dxf").ToArray()
+            };
         }
 
         internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason) =>
@@ -183,7 +195,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 colorIndex = checked((ushort)indexedColor);
-                return true;
+                return !_ownsPalette || TryMapIndexedColor(ref colorIndex, out reason);
             }
 
             string? rgb = color.Attribute("rgb");
@@ -210,6 +222,39 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            return true;
+        }
+
+        internal readonly record struct PaletteState(string[]? Colors, int[] ReservedSlots);
+
+        internal PaletteState SavePalette() => new(_paletteColors?.ToArray(), _reservedPaletteSlots.ToArray());
+
+        /// <summary>Gives back the palette slots taken since the state was saved, for content that is left out after all.</summary>
+        internal void RestorePalette(PaletteState state) {
+            _reservedPaletteSlots.Clear();
+            _reservedPaletteSlots.UnionWith(state.ReservedSlots);
+            _paletteColors = state.Colors?.ToList();
+            IndexPaletteColors();
+        }
+
+        /// <summary>
+        /// Keeps the color an index stands for: the workbook can redefine the indexed colors, and the palette slot of the
+        /// index can already hold another color.
+        /// </summary>
+        private bool TryMapIndexedColor(ref ushort colorIndex, out string? reason) {
+            reason = null;
+            if (colorIndex < _indexedColors.Length && _indexedColors[colorIndex] is string redefined) {
+                return TryMapArgbColor(redefined, out colorIndex, out reason);
+            }
+
+            int slot = colorIndex - 8;
+            if (slot < 0 || slot >= BiffColorPalette.DefaultPaletteColors.Count) return true;
+            string argb = BiffColorPalette.DefaultPaletteColors[slot];
+            if (_paletteColors != null && !string.Equals(_paletteColors[slot], argb, StringComparison.OrdinalIgnoreCase)) {
+                return TryMapArgbColor(argb, out colorIndex, out reason);
+            }
+
+            _reservedPaletteSlots.Add(slot);
             return true;
         }
 
@@ -270,7 +315,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void ReplacePaletteColor(int slot, string argb) {
             _paletteColors![slot] = argb;
+            IndexPaletteColors();
+        }
+
+        private void IndexPaletteColors() {
             _customColorIndexes.Clear();
+            if (_paletteColors == null) return;
             for (int index = 0; index < _paletteColors.Count; index++)
                 if (!_customColorIndexes.ContainsKey(_paletteColors[index]))
                     _customColorIndexes.Add(_paletteColors[index], checked((ushort)(index + 8)));

@@ -5,13 +5,17 @@ namespace OfficeIMO.Reader.OpenDocument;
 internal static partial class OpenDocumentReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadPresentation(OdpDocument document, string sourceName, ReaderOptions options, ReaderOpenDocumentOptions formatOptions, ProjectionBudget budget,
         CancellationToken cancellationToken) {
+        var readShared = new HashSet<XElement>();
         for (int slideIndex = 0; slideIndex < document.Slides.Count; slideIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             OdpSlide slide = document.Slides[slideIndex];
             var paragraphs = new List<string>();
             var tables = new List<ReaderTable>();
             var warnings = new List<string>();
-            CollectSlideContent(slide.Shapes, sourceName, slideIndex, options, paragraphs, tables, warnings, budget, cancellationToken);
+            var tableElements = new HashSet<XElement>();
+            CollectSlideTables(slide.Shapes, sourceName, slideIndex, options, tableElements, tables, warnings, budget, cancellationToken);
+            ReadDrawingPageText(document, slide.Element, slide.MasterPageName == null ? null : OdfTextOutsideBlocks.FindMasterPage(document, slide.MasterPageName),
+                tableElements, readShared, paragraphs, budget, cancellationToken);
             var notes = formatOptions.IncludeSpeakerNotes
                 ? slide.SpeakerNotes?.Paragraphs.Select(paragraph => budget.Read(paragraph.Text).Trim()).Where(text => text.Length > 0).ToArray()
                 : null;
@@ -38,12 +42,12 @@ internal static partial class OpenDocumentReaderAdapter {
         }
     }
 
-    private static void CollectSlideContent(IEnumerable<OdpShape> shapes, string sourceName, int slideIndex, ReaderOptions options,
-        List<string> paragraphs, List<ReaderTable> tables, List<string> warnings, ProjectionBudget budget, CancellationToken cancellationToken) {
+    private static void CollectSlideTables(IEnumerable<OdpShape> shapes, string sourceName, int slideIndex, ReaderOptions options,
+        HashSet<XElement> tableElements, List<ReaderTable> tables, List<string> warnings, ProjectionBudget budget, CancellationToken cancellationToken) {
         foreach (OdpShape shape in shapes) {
             cancellationToken.ThrowIfCancellationRequested();
-            paragraphs.AddRange(shape.TextParagraphs.Select(paragraph => budget.Read(paragraph.Text).Trim()).Where(text => text.Length > 0));
             if (shape is OdpTable table) {
+                tableElements.Add(table.Element.Element(OdfNamespaces.Table + "table")!);
                 tables.Add(BuildPresentationTable(table, sourceName, slideIndex, tables.Count, options, budget, cancellationToken,
                     out bool rowsTruncated, out bool columnsTruncated));
                 if (rowsTruncated && !warnings.Contains("Table rows were truncated due to MaxTableRows.")) {
@@ -53,7 +57,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     warnings.Add("Table columns were truncated to 256 columns for bounded extraction.");
                 }
             } else if (shape is OdpGroup group) {
-                CollectSlideContent(group.Shapes, sourceName, slideIndex, options, paragraphs, tables, warnings, budget, cancellationToken);
+                CollectSlideTables(group.Shapes, sourceName, slideIndex, options, tableElements, tables, warnings, budget, cancellationToken);
             }
         }
     }

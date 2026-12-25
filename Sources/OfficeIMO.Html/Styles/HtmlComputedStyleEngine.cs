@@ -413,6 +413,12 @@ public static partial class HtmlComputedStyleEngine {
         return ComputeStyleSet(document, environment, false, false, options.Limits).Elements;
     }
 
+    internal static HtmlComputedStyleSet ComputeWithPseudoElements(
+        IHtmlDocument document,
+        HtmlCssMediaContext mediaContext,
+        HtmlConversionLimits limits) =>
+        ComputeStyleSet(document, MediaEnvironment.CreateDefault(mediaContext), true, false, limits);
+
     internal static HtmlComputedStyleSet ComputeForProvenance(
         IHtmlDocument document,
         HtmlResourcePipelineOptions options) {

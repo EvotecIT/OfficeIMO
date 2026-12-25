@@ -248,7 +248,9 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Workbook extension metadata");
             }, (package, worksheetPart) => {
                 package.WorkbookPart!.Workbook.Append(new WorkbookExtensionList(
-                    new WorkbookExtension { Uri = "{4F3E2D1C-0000-4000-8000-000000000001}" }));
+                    new WorkbookExtension(new OpenXmlUnknownElement("test", "content", "urn:officeimo:test")) {
+                        Uri = "{4F3E2D1C-0000-4000-8000-000000000001}"
+                    }));
                 package.WorkbookPart!.Workbook.Save();
             });
         }

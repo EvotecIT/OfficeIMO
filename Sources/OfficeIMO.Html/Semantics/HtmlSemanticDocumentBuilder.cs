@@ -20,9 +20,9 @@ internal static class HtmlSemanticDocumentBuilder {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(limits);
 
-        IReadOnlyDictionary<IElement, HtmlComputedStyle> styles =
-            HtmlComputedStyleEngine.Compute(document, mediaContext, limits);
-        (document, styles) = RemoveHiddenElements(document, styles);
+        IReadOnlyDictionary<IElement, HtmlComputedStyle> styles;
+        (document, styles) = HtmlSemanticVisibleDocument.Create(document,
+            HtmlComputedStyleEngine.ComputeWithPseudoElements(document, mediaContext, limits), limits);
         var sections = new List<HtmlSemanticSection>();
         var resources = new List<HtmlSemanticResource>();
         foreach (HtmlGenericSectionProjection projection in HtmlGenericDocumentProjector.CreateSections(document)) {
@@ -66,37 +66,7 @@ internal static class HtmlSemanticDocumentBuilder {
             sections.AsReadOnly(),
             rootTables.AsReadOnly(),
             resourceOccurrences,
-            DeduplicateResources(resources));
-    }
-
-    // Adapters read both the semantic blocks and their source elements, so hidden content has to leave the
-    // document they share. Removal runs on a copy, keeping the cascade computed for the authored tree.
-    private static (IHtmlDocument Document, IReadOnlyDictionary<IElement, HtmlComputedStyle> Styles) RemoveHiddenElements(
-        IHtmlDocument document,
-        IReadOnlyDictionary<IElement, HtmlComputedStyle> styles) {
-        List<IElement> elements = document.All.ToList();
-        if (!elements.Any(element => IsHidden(element, document, styles))) return (document, styles);
-
-        IHtmlDocument visible = HtmlDocumentParser.CloneDocument(document);
-        List<IElement> copies = visible.All.ToList();
-        var visibleStyles = new Dictionary<IElement, HtmlComputedStyle>(styles.Count);
-        var hidden = new List<IElement>();
-        for (int index = 0; index < elements.Count; index++) {
-            if (styles.TryGetValue(elements[index], out HtmlComputedStyle? style)) visibleStyles[copies[index]] = style;
-            if (IsHidden(elements[index], document, styles)) hidden.Add(copies[index]);
-        }
-        foreach (IElement element in hidden) element.Remove();
-        return (visible, visibleStyles);
-    }
-
-    private static bool IsHidden(IElement element, IHtmlDocument document, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles) {
-        if (HtmlGenericDocumentProjector.IsIgnoredElement(element) || document.Body?.Contains(element) != true) return false;
-        styles.TryGetValue(element, out HtmlComputedStyle? style);
-        string display = (style?.GetValue("display") ?? string.Empty).Trim();
-        if (display.Equals("none", StringComparison.OrdinalIgnoreCase)) return true;
-        return element.HasAttribute("hidden")
-            && !string.Equals(element.GetAttribute("hidden")?.Trim(), "until-found", StringComparison.OrdinalIgnoreCase)
-            && (style == null || !(style.IsSpecifiedValue("display") || style.IsInheritedValue("display")));
+            DeduplicateResources(resources)) { VisibleDocument = document };
     }
 
     private static HtmlSemanticBlock BuildBlock(
@@ -304,6 +274,16 @@ internal static class HtmlSemanticDocumentBuilder {
             return;
         }
 
+        if (HtmlGenericDocumentProjector.GetInputText(element) is { } inputText) {
+            if (pendingBlockBreak && runs.Count > 0) runs.Add(CreateLineBreakRun(state, state.Location));
+            pendingBlockBreak = false;
+            runs.Add(new HtmlSemanticRun(" " + inputText + " ", state.Hyperlink, state.Bold, state.Italic,
+                state.Underline, state.UnderlineStyle, state.Strikethrough, state.StrikethroughStyle,
+                state.Superscript, state.Subscript,
+                state.Style, HtmlSemanticSourceLocation.FromElement(element), isLineBreak: false, state.DataAttributes, state.BackgroundColor));
+            return;
+        }
+
         bool isBlock = !isRoot && BlockBoundaryElements.Contains(element.LocalName);
         pendingBlockBreak |= isBlock;
         styles.TryGetValue(element, out HtmlComputedStyle? style);
@@ -320,12 +300,6 @@ internal static class HtmlSemanticDocumentBuilder {
             state.Superscript, state.Subscript,
             state.Style, location, isLineBreak: true, state.DataAttributes, state.BackgroundColor);
 
-    private static HtmlSemanticRun CopyRun(HtmlSemanticRun run, string text) =>
-        new HtmlSemanticRun(text, run.Hyperlink, run.Bold, run.Italic, run.Underline, run.UnderlineStyle,
-            run.Strikethrough, run.StrikethroughStyle, run.Superscript, run.Subscript,
-            run.Style, run.SourceLocation, run.IsLineBreak,
-            run.DataAttributes, run.BackgroundColor);
-
     private static IReadOnlyList<HtmlSemanticRun> NormalizeRuns(
         IReadOnlyList<HtmlSemanticRun> source,
         bool preserveWhitespace,
@@ -337,7 +311,7 @@ internal static class HtmlSemanticDocumentBuilder {
         foreach (HtmlSemanticRun run in source) {
             if (run.IsLineBreak) {
                 TrimTrailingSpace(result);
-                if (result.Count > 0 && result[result.Count - 1].Text != "\n") result.Add(CopyRun(run, "\n"));
+                if (result.Count > 0 && result[result.Count - 1].Text != "\n") result.Add(run.WithText("\n"));
                 hasVisibleText = false;
                 pendingSpace = false;
                 continue;
@@ -364,11 +338,11 @@ internal static class HtmlSemanticDocumentBuilder {
             if (pendingSpace && hasVisibleText) {
                 if (builder.Length > 0 && builder[builder.Length - 1] != '\n') builder.Append(' ');
                 else if (builder.Length == 0 && (result.Count == 0 || !EndsWithWhitespace(result[result.Count - 1].Text))) {
-                    result.Add(CopyRun(run, " "));
+                    result.Add(run.WithText(" "));
                 }
                 pendingSpace = false;
             }
-            if (builder.Length > 0) result.Add(CopyRun(run, builder.ToString()));
+            if (builder.Length > 0) result.Add(run.WithText(builder.ToString()));
         }
         TrimTrailingSpace(result);
         while (result.Count > 0 && result[result.Count - 1].Text == "\n") result.RemoveAt(result.Count - 1);
@@ -380,7 +354,7 @@ internal static class HtmlSemanticDocumentBuilder {
         HtmlSemanticRun last = runs[runs.Count - 1];
         string text = last.Text.TrimEnd(' ', '\t', '\r');
         if (text.Length == 0) runs.RemoveAt(runs.Count - 1);
-        else if (text.Length != last.Text.Length) runs[runs.Count - 1] = CopyRun(last, text);
+        else if (text.Length != last.Text.Length) runs[runs.Count - 1] = last.WithText(text);
     }
 
     private static bool EndsWithWhitespace(string text) =>
@@ -452,7 +426,8 @@ internal static class HtmlSemanticDocumentBuilder {
             ReadPixels(element.GetAttribute("width") ?? style?.GetValue("width")),
             ReadPixels(element.GetAttribute("height") ?? style?.GetValue("height")),
             location,
-            FindEnclosingHyperlink(element));
+            FindEnclosingHyperlink(element),
+            element.GetAttribute("alt"));
     }
 
     private static string? FindEnclosingHyperlink(IElement element) {

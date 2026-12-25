@@ -84,10 +84,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 style, containingWidth, containingHeight, element), style, element));
         }
         if (style.Display == "flex" && TryLayoutFlexContainer(element, containingWidth, style, depth, continuationTarget, pageBoundary, out HtmlRenderFlowBlock flexBlock)) {
+            if (_rowsIgnoringBreaks.Contains(element)) {
+                // The margins beside an ignored break collapse as in ordinary flow.
+                using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+                TryLayoutFlexContainer(element, containingWidth, style, depth, continuationTarget, pageBoundary, out flexBlock);
+            }
             flexBlock = ApplyElementSemantics(flexBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(flexBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         }
         if (style.Display == "grid" && TryLayoutGridContainer(element, containingWidth, style, depth, pageBoundary, out HtmlRenderFlowBlock gridBlock)) {
+            if (_rowsIgnoringBreaks.Contains(element)) {
+                // The margins beside an ignored break collapse as in ordinary flow.
+                using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+                TryLayoutGridContainer(element, containingWidth, style, depth, pageBoundary, out gridBlock);
+            }
             gridBlock = ApplyElementSemantics(gridBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(gridBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         }

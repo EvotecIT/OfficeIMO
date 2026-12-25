@@ -24,7 +24,7 @@ public partial class ExcelDocument {
 
         ExcelLoadOptions settings = options.Snapshot();
         settings.LoadCancellationToken = cancellationToken;
-        return CompleteCancellableLoad(LoadFromByteArray(bytes, settings, filePath: null), cancellationToken);
+        return CompleteCancellableLoad(OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => LoadFromByteArray(bytes, settings, filePath: null)), cancellationToken);
     }
 
     private static ExcelDocument CompleteCancellableLoad(ExcelDocument document, CancellationToken cancellationToken) {

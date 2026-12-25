@@ -68,6 +68,9 @@ public sealed class HtmlSemanticDocument {
     /// <summary>Normalized document title.</summary>
     public string Title { get; }
 
+    /// <summary>The document the blocks were read from, without the elements a page hides.</summary>
+    internal IParentNode? VisibleDocument { get; init; }
+
     /// <summary>Declared document language.</summary>
     public string Language { get; }
 
@@ -292,6 +295,11 @@ public sealed class HtmlSemanticRun {
     /// <summary>Nearest effective nontransparent inline background color, suitable for native text highlighting.</summary>
     public string? BackgroundColor { get; }
 
+    /// <summary>The same run with other text.</summary>
+    internal HtmlSemanticRun WithText(string text) =>
+        new(text, Hyperlink, Bold, Italic, Underline, UnderlineStyle, Strikethrough, StrikethroughStyle, Superscript, Subscript,
+            Style, SourceLocation, IsLineBreak, DataAttributes, BackgroundColor);
+
     private static OfficeTextDecorationStyle NormalizeDecorationStyle(OfficeTextDecorationStyle value) =>
         value == OfficeTextDecorationStyle.None ? OfficeTextDecorationStyle.Single : value;
 
@@ -376,9 +384,10 @@ public sealed class HtmlSemanticTableCell {
 public sealed class HtmlSemanticResource {
     internal HtmlSemanticResource(HtmlResourceKind kind, string source, string alternateText,
         string mediaType, double? widthPixels, double? heightPixels,
-        HtmlSemanticSourceLocation? sourceLocation, string? hyperlink = null) {
+        HtmlSemanticSourceLocation? sourceLocation, string? hyperlink = null, string? fallbackText = null) {
         Kind = kind;
         Source = source;
+        FallbackText = fallbackText;
         AlternateText = alternateText;
         MediaType = mediaType;
         WidthPixels = widthPixels;
@@ -403,4 +412,6 @@ public sealed class HtmlSemanticResource {
     public HtmlSemanticSourceLocation? SourceLocation { get; }
     /// <summary>Policy-normalized hyperlink on the nearest enclosing HTML anchor, when present.</summary>
     public string? Hyperlink { get; }
+    /// <summary>The words a browser shows in place of an image it cannot load: its <c>alt</c>, not its accessible name.</summary>
+    internal string? FallbackText { get; }
 }

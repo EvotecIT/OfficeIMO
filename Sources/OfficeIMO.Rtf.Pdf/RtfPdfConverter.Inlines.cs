@@ -259,7 +259,7 @@ internal static partial class RtfPdfConverter {
             decorationColor: run.Underline && !run.Strikethrough ? RtfPdfMapping.ToPdfColor(document, run.UnderlineColorIndex) : null,
             color: foreground,
             italic: run.Italic,
-            strikethroughStyle: run.StrikethroughStyle,
+            strikethroughStyle: run.RevisionKind == RtfRevisionKind.Deleted && !run.Strikethrough ? OfficeTextDecorationStyle.Single : run.StrikethroughStyle,
             fontSize: run.FontSize,
             standardFont: font,
             fontFamily: state.ResolveFontFamily(run.FontId),

@@ -49,6 +49,52 @@ public sealed partial class HtmlRenderingTests {
         for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
     }
 
+    /// <summary>A forced page break in the main column keeps the sidebar beside it, unless the sidebar continues past the break.</summary>
+    [Theory]
+    [InlineData("display:grid;grid-template-columns:100px 1fr", 1, 100D)]
+    [InlineData("display:flex", 1, 100D)]
+    [InlineData("display:grid;grid-template-columns:100px 1fr", 6, 0D)]
+    [InlineData("display:flex", 6, 0D)]
+    public void HtmlPagedBody_KeepsAForcedBreakInOneColumn(string style, int sideLines, double mainX) {
+        HtmlRenderDocument rendered = RenderArrangedBody(style, "<aside style='width:100px'>"
+            + string.Concat(Enumerable.Repeat("<p>Side</p>", sideLines))
+            + "</aside><main><p>One</p><p style='break-before:page'>Two</p></main>");
+
+        Assert.Equal(2, rendered.Pages.Count);
+        Assert.Equal(mainX, FindBodyText(rendered, 0, "One").X, 1);
+        Assert.Equal(0D, FindBodyText(rendered, 1, "Two").Y, 0);
+    }
+
+    /// <summary>Children are stacked where a grid would lose a repeated header, with nothing left over from the grid.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(";padding:10px")]
+    [InlineData(";margin:5px auto;max-width:350px")]
+    public void HtmlPagedBody_StacksAGridThatCannotRepeatItsTableHeader(string box) {
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr" + box,
+            "<p>Top</p><div style='position:absolute'>Loose</div><p>Next</p><p>Side</p><div style='display:table'>"
+            + "<div style='display:table-header-group'><div style='display:table-row'><div style='display:table-cell'>Header</div></div></div>"
+            + string.Concat(Enumerable.Repeat("<div style='display:table-row'><div style='display:table-cell'>Row</div></div>", 20)) + "</div>");
+
+        Assert.Equal(20D, FindBodyText(rendered, 0, "Loose").Y - FindBodyText(rendered, 0, "Top").Y, 0);
+        Assert.True(rendered.Pages.Count > 1);
+        for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
+    }
+
+    /// <summary>Only a loss that stacking repairs stacks the body: a table beside a sidebar on pages with different margins does, a nested grid does not.</summary>
+    [Theory]
+    [InlineData("@page:left{margin-top:20px}", "", 0D, true)]
+    [InlineData("", "display:grid;grid-template-columns:50px 1fr", 150D, false)]
+    public void HtmlPagedBody_StacksOnlyForALossThatThisRepairs(string rules, string main, double tableX, bool repeats) {
+        HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr", "<style>" + rules + "</style>"
+            + "<aside><p>Side</p></aside><main style='" + main + "'>" + (main.Length > 0 ? "<p>A</p><p>B</p><p>C</p>" : "")
+            + "<table style='border-spacing:0'><thead><tr><th style='padding:0;text-align:left'>Header</th></tr></thead><tbody>"
+            + string.Concat(Enumerable.Repeat("<tr><td>Row</td></tr>", 20)) + "</tbody></table></main>");
+
+        Assert.Equal(tableX, FindBodyText(rendered, 0, "Header").X, 1);
+        Assert.Equal(repeats, rendered.Pages[1].Visuals.OfType<HtmlRenderText>().Any(text => text.Text == "Header"));
+    }
+
     [Theory]
     [InlineData("body")]
     [InlineData("section")]

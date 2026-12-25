@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 4790,
   "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
-  "description": "`display: grid` and a `display: flex` row on `<body>` take effect in HTML to PDF and paged image output, so a CV keeps its sidebar beside the text and a cover page can be centred. Bodies with forced page breaks inside are still stacked."
+  "description": "`display: grid` and a `display: flex` row on `<body>` take effect in HTML to PDF and paged image output, so a CV keeps its sidebar beside the text and a cover page can be centred."
 }

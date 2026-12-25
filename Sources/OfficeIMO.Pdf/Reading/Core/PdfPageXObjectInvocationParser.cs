@@ -1858,31 +1858,31 @@ internal static partial class PdfPageXObjectInvocationParser {
             HasSoftMask = hasSoftMask;
         }
 
-        public Matrix2D Transform { get; }
+        public Matrix2D Transform { get; init; }
 
-        public PdfPageClipPath? ClipPath { get; }
+        public PdfPageClipPath? ClipPath { get; init; }
 
-        public OfficeColor FillColor { get; }
+        public OfficeColor FillColor { get; init; }
 
-        public PdfPageColorSpace FillColorSpace { get; }
+        public PdfPageColorSpace FillColorSpace { get; init; }
 
         public double? FillOpacity { get; }
 
-        public OfficeColor StrokeColor { get; }
+        public OfficeColor StrokeColor { get; init; }
 
-        public PdfPageColorSpace StrokeColorSpace { get; }
+        public PdfPageColorSpace StrokeColorSpace { get; init; }
 
         public double? StrokeOpacity { get; }
 
-        public double StrokeWidth { get; }
+        public double StrokeWidth { get; init; }
 
-        public OfficeStrokeDashStyle? StrokeDashStyle { get; }
+        public OfficeStrokeDashStyle? StrokeDashStyle { get; init; }
 
-        public PdfStrokeDashPattern? StrokeDashPattern { get; }
+        public PdfStrokeDashPattern? StrokeDashPattern { get; init; }
 
-        public OfficeStrokeLineCap? StrokeLineCap { get; }
+        public OfficeStrokeLineCap? StrokeLineCap { get; init; }
 
-        public OfficeStrokeLineJoin? StrokeLineJoin { get; }
+        public OfficeStrokeLineJoin? StrokeLineJoin { get; init; }
 
         public OfficeBlendMode BlendMode { get; }
 
@@ -1943,33 +1943,33 @@ internal static partial class PdfPageXObjectInvocationParser {
                 hasSoftMask,
                 imagePaintEffectState);
 
-        public GraphicsState WithTransform(Matrix2D transform) => new GraphicsState(transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithTransform(Matrix2D transform) => this with { Transform = transform };
 
-        public GraphicsState WithClipPath(PdfPageClipPath clipPath) => new GraphicsState(Transform, clipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithClipPath(PdfPageClipPath clipPath) => this with { ClipPath = clipPath };
 
-        public GraphicsState WithFillColor(OfficeColor color) => new GraphicsState(Transform, ClipPath, color, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithFillColor(OfficeColor color) => this with { FillColor = color };
 
-        public GraphicsState WithFillColor(OfficeColor color, PdfPageColorSpace colorSpace) => new GraphicsState(Transform, ClipPath, color, colorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithFillColor(OfficeColor color, PdfPageColorSpace colorSpace) => this with { FillColor = color, FillColorSpace = colorSpace };
 
-        public GraphicsState WithFillColorSpace(PdfPageColorSpace colorSpace) => new GraphicsState(Transform, ClipPath, FillColor, colorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithFillColorSpace(PdfPageColorSpace colorSpace) => this with { FillColorSpace = colorSpace };
 
-        public GraphicsState WithStrokeColor(OfficeColor color) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, color, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeColor(OfficeColor color) => this with { StrokeColor = color };
 
-        public GraphicsState WithStrokeColor(OfficeColor color, PdfPageColorSpace colorSpace) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, color, colorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeColor(OfficeColor color, PdfPageColorSpace colorSpace) => this with { StrokeColor = color, StrokeColorSpace = colorSpace };
 
-        public GraphicsState WithStrokeColorSpace(PdfPageColorSpace colorSpace) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, colorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeColorSpace(PdfPageColorSpace colorSpace) => this with { StrokeColorSpace = colorSpace };
 
-        public GraphicsState WithStrokeWidth(double strokeWidth) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, strokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeWidth(double strokeWidth) => this with { StrokeWidth = strokeWidth };
 
-        public GraphicsState WithStrokeDashStyle(OfficeStrokeDashStyle? strokeDashStyle) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, strokeDashStyle, null, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeDashStyle(OfficeStrokeDashStyle? strokeDashStyle) => this with { StrokeDashStyle = strokeDashStyle, StrokeDashPattern = null };
 
-        public GraphicsState WithStrokeDash(OfficeStrokeDashStyle? strokeDashStyle, PdfStrokeDashPattern strokeDashPattern) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, strokeDashStyle, strokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeDash(OfficeStrokeDashStyle? strokeDashStyle, PdfStrokeDashPattern strokeDashPattern) => this with { StrokeDashStyle = strokeDashStyle, StrokeDashPattern = strokeDashPattern };
 
-        public GraphicsState WithStrokeDashPattern(PdfStrokeDashPattern strokeDashPattern) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, strokeDashPattern, StrokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeDashPattern(PdfStrokeDashPattern strokeDashPattern) => this with { StrokeDashPattern = strokeDashPattern };
 
-        public GraphicsState WithStrokeLineCap(OfficeStrokeLineCap? strokeLineCap) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, strokeLineCap, StrokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeLineCap(OfficeStrokeLineCap? strokeLineCap) => this with { StrokeLineCap = strokeLineCap };
 
-        public GraphicsState WithStrokeLineJoin(OfficeStrokeLineJoin? strokeLineJoin) => new GraphicsState(Transform, ClipPath, FillColor, FillColorSpace, FillOpacity, StrokeColor, StrokeColorSpace, StrokeOpacity, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, strokeLineJoin, BlendMode, AuthoredBlendMode, HasUnsupportedBlendMode, HasUnsupportedPaintState, HasUnsupportedImagePaintEffect, HasSoftMask, ImagePaintEffectState);
+        public GraphicsState WithStrokeLineJoin(OfficeStrokeLineJoin? strokeLineJoin) => this with { StrokeLineJoin = strokeLineJoin };
 
         public GraphicsState WithGraphicsStateResource(PdfPageGraphicsStateResource resource) {
             PdfPageImagePaintEffectState imagePaintEffectState = ImagePaintEffectState.Apply(resource);

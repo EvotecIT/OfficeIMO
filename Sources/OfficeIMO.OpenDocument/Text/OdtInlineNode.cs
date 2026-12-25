@@ -35,7 +35,7 @@ public sealed class OdtInlineNode {
     private OdtInlineNode(OdtInlineNodeKind kind, string? text, OdtSpan? span = null,
         OdtHyperlink? hyperlink = null, OdtImage? image = null, OdtField? field = null, OdtNote? note = null, string? name = null,
         string? qualifiedName = null, IReadOnlyList<OdtInlineNode>? children = null,
-        string? textContribution = null) {
+        string? textContribution = null, XElement? element = null) {
         Kind = kind;
         _text = text;
         _textContribution = textContribution;
@@ -46,6 +46,7 @@ public sealed class OdtInlineNode {
         Note = note;
         Name = name;
         QualifiedName = qualifiedName;
+        Element = element;
         Children = children ?? Array.Empty<OdtInlineNode>();
     }
 
@@ -74,6 +75,8 @@ public sealed class OdtInlineNode {
     public string? Name { get; }
     /// <summary>Expanded XML name for an unrepresented element.</summary>
     public string? QualifiedName { get; }
+    /// <summary>The unrepresented element itself.</summary>
+    internal XElement? Element { get; }
     /// <summary>Ordered content inside a span or hyperlink; empty for leaf nodes.</summary>
     public IReadOnlyList<OdtInlineNode> Children { get; }
 
@@ -140,7 +143,7 @@ public sealed class OdtInlineNode {
                     note: new OdtNote(document, element, partPath)));
             } else {
                 result.Add(new OdtInlineNode(OdtInlineNodeKind.Other, decoded.Read(element, ref remainingCharacters),
-                    qualifiedName: element.Name.ToString()));
+                    qualifiedName: element.Name.ToString(), element: element));
             }
         }
         FlushPlain(ref remainingCharacters);

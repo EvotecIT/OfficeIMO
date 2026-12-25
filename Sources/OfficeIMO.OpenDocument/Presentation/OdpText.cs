@@ -41,6 +41,7 @@ public sealed class OdpParagraph {
     private readonly OdpDocument _presentation;
     private XElement _element; private Func<XElement>? _materializeForEdit;
     internal OdpParagraph(OdpDocument presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }
+    internal XElement Element => _element;
     /// <summary>Decoded paragraph text.</summary>
     public string Text { get => OdfTextCodec.Read(_element); set { OdfTextCodec.Replace(EnsureMaterialized(), value); Dirty(); } }
     /// <summary>Referenced paragraph style name.</summary>

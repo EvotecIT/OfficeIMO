@@ -20,7 +20,7 @@ options.LossPolicy = OfficeLossPolicy.Fail;
 OfficeConversionReport report = rtf.SaveAsMarkdown("output.md", options);
 ```
 
-Footnotes and endnotes become Markdown footnote references and definitions. Tables, lists, rich inline formatting, links, and supported images have semantic mappings. Nested tables are flattened inside Markdown table cells; annotations and headers/footers are diagnostic omissions.
+Footnotes and endnotes become Markdown footnote references and definitions. Tables, lists, rich inline formatting, links, and supported images have semantic mappings. Nested tables are flattened inside Markdown table cells; annotations become footnotes labelled `comment1`, `comment2` and so on, and shapes keep the text of their text box or WordArt. Headers and footers are omitted with a diagnostic.
 
 Convert the other direction with `markdown.ToRtf(options)` or `markdown.SaveAsRtf(path, options)`. `ToMarkdown` returns the `MarkdownDocument` model; call its `ToMarkdown()` for text.
 

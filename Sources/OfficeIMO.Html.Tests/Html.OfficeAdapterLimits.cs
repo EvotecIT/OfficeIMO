@@ -129,7 +129,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
     [Fact]
     public void PowerPointHtml_GenericMalformedImageDoesNotConsumeTheSharedShapeBudget() {
         const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAEAQH/69DjmQAAAABJRU5ErkJggg==";
-        string html = "<img src='data:image/png;base64,!!!!' alt='Malformed'>"
+        string html = "<img src='data:image/png;base64,!!!!' alt=''>"
             + "<img src='data:image/png;base64," + png + "' alt='Would otherwise be accepted'>";
         HtmlImportLimits limits = new HtmlImportLimits();
         limits.MaxImages = 1;

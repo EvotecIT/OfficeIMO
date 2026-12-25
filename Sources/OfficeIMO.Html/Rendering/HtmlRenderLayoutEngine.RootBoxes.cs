@@ -115,6 +115,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private HtmlRenderBoxStyle RootBoxStyle(IElement root, HtmlRenderBoxStyle style) {
         var boxStyle = style.Clone();
+        // The items follow each other when their arrangement would lose a break or a table header.
+        if (_stacksRootItems) boxStyle.Display = "block";
         // The canvas owns a propagated background. Paint the root border and content
         // without compositing a translucent background a second time over that canvas.
         if (ReferenceEquals(_surfaceRootElement, root)) {

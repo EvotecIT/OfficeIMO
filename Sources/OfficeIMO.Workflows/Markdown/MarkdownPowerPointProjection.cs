@@ -1,7 +1,11 @@
+using System.Text.RegularExpressions;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markup;
 using OfficeIMO.Markup.PowerPoint;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Html;
+using OfficeIMO.Markdown.Html;
+using System.Globalization;
 
 namespace OfficeIMO.Workflows;
 
@@ -54,15 +58,76 @@ internal static partial class MarkdownPowerPointProjection {
         IList<OfficeMarkupDiagnostic> diagnostics, MarkdownLoadOptions reading, List<OfficeDiagnostic> findings, CancellationToken token) {
         foreach (IMarkdownBlock block in blocks) {
             token.ThrowIfCancellationRequested();
-            if (block is QuoteBlock quote) {
-                if (quote.ChildBlocks.Count > 0) MapVisibleBlocks(quote.ChildBlocks, target, diagnostics, reading, findings, token);
-                else target.Add(new OfficeMarkupParagraphBlock(string.Join("\n", quote.Lines)));
+            if (ExpandToSlideBlocks(block, findings) is { } content) {
+                MapVisibleBlocks(content, target, diagnostics, reading, findings, token);
             } else {
                 int start = target.Count;
-                OfficeMarkupParser.MapMarkdownBlocks(new[] { block }, target, OfficeMarkupProfile.Presentation, diagnostics, reading);
+                OfficeMarkupParser.MapMarkdownBlocks(new[] { block }, target, OfficeMarkupProfile.Presentation, diagnostics, reading,
+                    nested => ExpandToSlideBlocks(nested, findings));
                 if (block is MarkdownObject source && target.Count > start) InspectInlines(source, target[start], findings, token);
             }
         }
+    }
+
+    private static readonly Regex DisplayStyle = new("(?:^|;)\\s*display\\s*:\\s*([\\w-]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>The headings, paragraphs, lists and tables that show the words of a block slides have no equivalent for.</summary>
+    private static IReadOnlyList<IMarkdownBlock>? ExpandToSlideBlocks(IMarkdownBlock block, List<OfficeDiagnostic> findings) {
+        switch (block) {
+            case QuoteBlock quote:
+                return quote.ChildBlocks.Count > 0 ? quote.ChildBlocks : [Paragraph(string.Join("\n", quote.Lines))];
+            case CalloutBlock callout:
+                // A title with links or other formatting keeps it, so that what slides cannot show is still reported.
+                return [new ParagraphBlock(callout.TitleInlines.Nodes.Any(node => node is not MarkdownTextRun) ? callout.TitleInlines
+                    : new InlineSequence().Bold(callout.Title.Length > 0 ? callout.Title
+                        : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(callout.Kind.ToLowerInvariant()))), .. callout.ChildBlocks];
+            case FootnoteDefinitionBlock note:
+                return [Paragraph(note.Label + "."), .. note.ChildBlocks];
+            case CustomContainerBlock container:
+                return container.ChildBlocks;
+            case DetailsBlock details:
+                return details.Summary == null ? details.ChildBlocks : [new ParagraphBlock(details.Summary.Inlines), .. details.ChildBlocks];
+            case DefinitionListBlock definitions:
+                return definitions.Groups.SelectMany(group => group.Terms.Select(term => (IMarkdownBlock)new ParagraphBlock(term))
+                    .Concat(group.Definitions.SelectMany(definition => definition.ChildBlocks))).ToArray();
+            case MathBlock math:
+                findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.SimplifiedBlock, OfficeDiagnosticSeverity.Warning,
+                    "A display equation is shown as its TeX source.", math.Content, "Markdown", OfficeConversionLossKind.Approximation));
+                return [Paragraph(math.Content)];
+            case HtmlCommentBlock:
+                return [];
+            case HtmlRawBlock html:
+                return ExpandHtml(html.Html, findings);
+            default:
+                return null;
+        }
+
+        static ParagraphBlock Paragraph(string text) => new(new InlineSequence().Text(text));
+    }
+
+    private static IReadOnlyList<IMarkdownBlock> ExpandHtml(string html, List<OfficeDiagnostic> findings) {
+        HtmlConversionDocument visible = HtmlConversionDocument.Parse(html).Edit(document => {
+            foreach (OfficeIMO.Html.Dom.HtmlElement element in document.QuerySelectorAll("[hidden], [popover], dialog, [style*='display']")) {
+                if (IsHidden(element)) element.Remove();
+            }
+            foreach (OfficeIMO.Html.Dom.HtmlElement element in document.QuerySelectorAll("video, audio, iframe, object, embed, canvas")) {
+                findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.SimplifiedBlock, OfficeDiagnosticSeverity.Warning,
+                    "HTML content that slides cannot hold, such as a video or an embedded page, is omitted.",
+                    element.LocalName + " " + element.GetAttribute("src"), "Markdown", OfficeConversionLossKind.Omission));
+                element.Remove();
+            }
+        });
+        // Elements Markdown has no form for, such as custom ones, still show the words inside them. Comments show nothing.
+        return visible.ToMarkdown(new HtmlMarkdownExportOptions {
+            UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass, OnReport = report => findings.AddRange(report.Diagnostics)
+        }).Blocks.Where(block => block is not HtmlRawBlock).ToArray();
+    }
+
+    // A display value in the element's own style decides over its attributes.
+    private static bool IsHidden(OfficeIMO.Html.Dom.HtmlElement element) {
+        string? display = DisplayStyle.Matches(element.GetAttribute("style") ?? string.Empty).Cast<Match>().LastOrDefault()?.Groups[1].Value;
+        return display != null ? display.Equals("none", StringComparison.OrdinalIgnoreCase)
+            : element.HasAttribute("hidden") || element.HasAttribute("popover") || element.LocalName == "dialog" && !element.HasAttribute("open");
     }
 
     // Markup text blocks have one style, not an inline-run model. Keep common formatting

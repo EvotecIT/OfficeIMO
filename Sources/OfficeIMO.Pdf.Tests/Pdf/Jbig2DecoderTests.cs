@@ -26,11 +26,11 @@ public sealed class Jbig2DecoderTests {
         Assert.Equal(entry.GetProperty("sha256").GetString(), Sha256(bytes));
         int width = entry.GetProperty("width").GetInt32(), height = entry.GetProperty("height").GetInt32();
 
-        byte[] rows = Jbig2Decoder.Decode(ToEmbedded(bytes), null, width, height, 64 * 1024 * 1024, CancellationToken.None);
+        byte[] rows = Jbig2Decoder.Decode(Jbig2EmbeddedStream.FromFile(bytes), null, width, height, 64 * 1024 * 1024, CancellationToken.None);
         for (int index = 0; index < rows.Length; index++) rows[index] = (byte)~rows[index];
         ClearPadding(rows, width, height);
         Assert.Equal(entry.GetProperty("rowsSha256").GetString(), Sha256(rows));
-        Assert.Null(Jbig2Decoder.FindUnsupportedFeature(ToEmbedded(bytes)));
+        Assert.Null(Jbig2Decoder.FindUnsupportedFeature(Jbig2EmbeddedStream.FromFile(bytes)));
     }
 
     // Untrusted input: truncated and corrupted streams must fail with InvalidDataException or decode within budget.
@@ -40,7 +40,7 @@ public sealed class Jbig2DecoderTests {
     [InlineData("bitmap-symbol-texthuffrefinecustom.jbig2")]
     [InlineData("bitmap-refine-template1-tpgron.jbig2")]
     public void MalformedInputFailsClosed(string file) {
-        byte[] original = ToEmbedded(File.ReadAllBytes(Path.Combine(Folder, file)));
+        byte[] original = Jbig2EmbeddedStream.FromFile(File.ReadAllBytes(Path.Combine(Folder, file)));
         var random = new Random(file.Length);
         for (int round = 0; round < 400; round++) {
             byte[] mutated = round < 100 ? original.Take(original.Length * round / 100).ToArray() : (byte[])original.Clone();
@@ -56,57 +56,25 @@ public sealed class Jbig2DecoderTests {
     }
 
     [Fact]
-    public void DecodingObservesCancellation() {
-        byte[] embedded = ToEmbedded(File.ReadAllBytes(Path.Combine(Folder, "bitmap-halftone.jbig2")));
-        Assert.ThrowsAny<OperationCanceledException>(() =>
-            Jbig2Decoder.Decode(embedded, null, 399, 400, 64 * 1024 * 1024, new CancellationToken(true)));
+    public void SmallImageCannotUseTheWorkOfALargeOne() {
+        // Each generic region covers 4 megapixels on a 16-pixel page and takes a few bytes to describe.
+        var stream = new List<byte> { 0, 0, 0, 0, 48, 0, 1, 0, 0, 0, 19, 0, 0, 0, 16, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        for (byte number = 1; number <= 2; number++) {
+            stream.AddRange(new byte[] { 0, 0, 0, number, 38, 0, 1, 0, 0, 0, 28 });
+            stream.AddRange(new byte[] { 0, 0, 8, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+            stream.AddRange(new byte[] { 3, 0xFF, 0xFD, 0xFF, 2, 0xFE, 0xFE, 0xFE, 0, 0 });
+        }
+        byte[] data = stream.ToArray();
+        var exception = Assert.Throws<InvalidDataException>(() => Jbig2Decoder.Decode(data, null, 16, 16, 64 * 1024 * 1024, CancellationToken.None));
+        Assert.Contains("work budget", exception.Message, StringComparison.Ordinal);
+        Assert.NotEmpty(Jbig2Decoder.Decode(data, null, 2048, 2048, 64 * 1024 * 1024, CancellationToken.None));
     }
 
-    // Annex D file organisations (sequential or random access) to the embedded PDF organisation for page 1 (D.3).
-    private static byte[] ToEmbedded(byte[] file) {
-        int position = 8;
-        int flags = file[position++];
-        if ((flags & 2) == 0) position += 4;
-        bool sequential = (flags & 1) != 0;
-        var output = new MemoryStream();
-        var headers = new List<(int Start, int Length, uint DataLength, uint Page)>();
-        while (position < file.Length) {
-            int start = position;
-            uint number = ReadUInt32(file, position);
-            position += 4;
-            int segmentFlags = file[position++];
-            int referred = file[position] >> 5;
-            if (referred == 7) {
-                referred = (int)(ReadUInt32(file, position) & 0x1FFFFFFF);
-                position += 4 + (referred + 8) / 8;
-            } else {
-                position++;
-            }
-            position += referred * (number <= 256 ? 1 : number <= 65536 ? 2 : 4);
-            uint page = (segmentFlags & 0x40) != 0 ? ReadUInt32(file, position) : file[position];
-            position += (segmentFlags & 0x40) != 0 ? 4 : 1;
-            uint dataLength = ReadUInt32(file, position);
-            position += 4;
-            var header = (start, position - start, dataLength, page);
-            if (sequential) {
-                if (page <= 1) {
-                    output.Write(file, start, position - start);
-                    output.Write(file, position, (int)dataLength);
-                }
-                position += (int)dataLength;
-            } else {
-                headers.Add(header);
-            }
-            if ((segmentFlags & 0x3F) == 51) break;
-        }
-        foreach (var header in headers) {
-            if (header.Page <= 1) {
-                output.Write(file, header.Start, header.Length);
-                output.Write(file, position, (int)header.DataLength);
-            }
-            position += (int)header.DataLength;
-        }
-        return output.ToArray();
+    [Fact]
+    public void DecodingObservesCancellation() {
+        byte[] embedded = Jbig2EmbeddedStream.FromFile(File.ReadAllBytes(Path.Combine(Folder, "bitmap-halftone.jbig2")));
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            Jbig2Decoder.Decode(embedded, null, 399, 400, 64 * 1024 * 1024, new CancellationToken(true)));
     }
 
     private static void ClearPadding(byte[] rows, int width, int height) {
@@ -114,9 +82,6 @@ public sealed class Jbig2DecoderTests {
         if (bits == 0) return;
         for (int y = 0; y < height; y++) rows[y * stride + stride - 1] &= (byte)(0xFF << (8 - bits));
     }
-
-    private static uint ReadUInt32(byte[] data, int offset) =>
-        (uint)(data[offset] << 24 | data[offset + 1] << 16 | data[offset + 2] << 8 | data[offset + 3]);
 
     private static string Sha256(byte[] data) {
         using var hash = SHA256.Create();
