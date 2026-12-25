@@ -36,7 +36,8 @@ public static partial class OfficeImageReader {
     /// <summary>Identifies whole bounded still items without decoding their entropy payload.</summary>
     private static bool TryReadAvif(byte[] bytes, CancellationToken cancellationToken, out OfficeImageInfo info) {
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
-        if (!OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out var container))
+        // The container reader rejects other formats by throwing, and every image of another format passes here.
+        if (!HasAvifSignature(bytes, cancellationToken) || !OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out var container))
             return false;
         info = new OfficeImageInfo(OfficeImageFormat.Avif, container!.Color.Width, container.Color.Height);
         return true;

@@ -87,6 +87,9 @@ public static partial class HtmlComputedStyleEngine {
         "text-anchor",
         "dominant-baseline"
     };
+
+    internal static IReadOnlyCollection<string> SupportedPropertyNames => SupportedProperties;
+
     private static readonly HashSet<string> SupportedProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "all",
         "-webkit-text-emphasis",

@@ -149,13 +149,13 @@ internal static partial class HtmlPdfRenderedConverter {
         if (options.TryGetNamedFontProgram(face, out PdfCore.PdfTrueTypeFontProgram? trueType)
             && trueType != null
             && CoverageMemo.Covers(trueType, text, static (program, value) =>
-                PdfCore.PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, (PdfCore.PdfTrueTypeFontProgram)program).Count == 0)) {
+                PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(value, (PdfCore.PdfTrueTypeFontProgram)program))) {
             return true;
         }
         return options.TryGetNamedOpenTypeCffFontProgram(face, out PdfCore.PdfOpenTypeCffFontProgram? cff)
             && cff != null
             && CoverageMemo.Covers(cff, text, static (program, value) =>
-                PdfCore.PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, (PdfCore.PdfOpenTypeCffFontProgram)program).Count == 0);
+                PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(value, (PdfCore.PdfOpenTypeCffFontProgram)program));
     }
 
     /// <summary>
@@ -448,11 +448,11 @@ internal static partial class HtmlPdfRenderedConverter {
             if (element is OfficeDrawingText text) {
                 yield return text;
             } else if (element is OfficeDrawingGroup group) {
-                foreach (OfficeDrawingText child in EnumerateDrawingText(group.Drawing.Elements)) yield return child;
+                foreach (OfficeDrawingText child in EnumerateDrawingText(group.InnerDrawing.Elements)) yield return child;
             } else if (element is OfficeDrawingEffectGroup effectGroup) {
-                foreach (OfficeDrawingText child in EnumerateDrawingText(effectGroup.Drawing.Elements)) yield return child;
+                foreach (OfficeDrawingText child in EnumerateDrawingText(effectGroup.InnerDrawing.Elements)) yield return child;
             } else if (element is OfficeDrawingTilingPattern tilingPattern) {
-                foreach (OfficeDrawingText child in EnumerateDrawingText(tilingPattern.Tile.Elements)) yield return child;
+                foreach (OfficeDrawingText child in EnumerateDrawingText(tilingPattern.InnerTile.Elements)) yield return child;
             }
         }
     }
@@ -577,9 +577,9 @@ internal static partial class HtmlPdfRenderedConverter {
             if (element is OfficeDrawingText drawingText) {
                 text.Append(drawingText.Text);
             } else if (element is OfficeDrawingEffectGroup effectGroup) {
-                AppendDrawingText(effectGroup.Drawing.Elements, text);
+                AppendDrawingText(effectGroup.InnerDrawing.Elements, text);
             } else if (element is OfficeDrawingTilingPattern tilingPattern) {
-                AppendDrawingText(tilingPattern.Tile.Elements, text);
+                AppendDrawingText(tilingPattern.InnerTile.Elements, text);
             }
         }
     }
@@ -611,7 +611,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
     private static PdfCore.PdfEmbeddedFontFamily? TryCompleteInstalledFamily(string family, byte[] regular) =>
         PdfCore.PdfEmbeddedFontFamily.TryFromSystem(family, out PdfCore.PdfEmbeddedFontFamily? installed)
-            && installed != null && installed.Regular.AsSpan().SequenceEqual(regular) ? installed : null;
+            && installed != null && installed.RegularSnapshot.AsSpan().SequenceEqual(regular) ? installed : null;
 
     private static OfficeFontFace? FindFace(IReadOnlyList<OfficeFontFace> faces, OfficeFontStyle style) {
         OfficeFontStyle normalized = style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic);
