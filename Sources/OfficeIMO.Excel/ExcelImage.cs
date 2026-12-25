@@ -374,6 +374,16 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
+        /// <summary>Gives an imported picture its rotation and the size of its anchor, which surrounds the turned picture.</summary>
+        internal void SetImportedFrame(long anchorWidth, long anchorHeight, double degrees) {
+            OfficeXmlNode transform = EnsureTransform();
+            if (transform.IsNone) return;
+            if (degrees != 0D) transform.SetInt32Attribute("rot", ExcelDrawingAnchorGeometry.RotationUnits(degrees));
+            var frame = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((0L, 0L, anchorWidth, anchorHeight), transform);
+            ExcelDrawingAnchorGeometry.SetFrame(transform, 0L, 0L, frame.Width, frame.Height);
+            Save();
+        }
+
         /// <summary>
         /// Sets image crop ratios, where 0 means no crop and 1 means the full source dimension.
         /// </summary>

@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
                     using Stream stream = _worksheetPart.OpenWorksheetSnapshot();
                     root = ExcelReaderPackage.ReadPartRoot(stream, _opt.CancellationToken, validateMarkup: true);
                 }
-                if (!root.Is(SpreadsheetXml, "worksheet")) throw new InvalidOperationException("Worksheet is null.");
+                if (!root.Is(SpreadsheetXml, "worksheet")) throw new OfficeInvalidFileException(OfficeLimitOwners.Excel, "The worksheet part has no worksheet element.");
                 if (!_hasLiveWorksheetPart) _packageWorksheetRoot = root;
                 return root;
             }

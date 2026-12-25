@@ -358,7 +358,7 @@ internal static partial class RtfSemanticReader {
                     state.VerticalPosition = RtfVerticalPosition.Baseline;
                     return;
                 case "fs":
-                    if (control.Parameter.HasValue) {
+                    if (control.Parameter is > 0) {
                         state.FontSize = control.Parameter.Value / 2d;
                     }
                     return;

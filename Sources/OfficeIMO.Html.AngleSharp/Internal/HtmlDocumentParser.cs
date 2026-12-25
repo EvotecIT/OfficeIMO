@@ -52,8 +52,61 @@ internal static class HtmlDocumentParser {
         // The document keeps its finished tree builder, whose pooled text buffer is as long as the source.
         // The tree holds its own strings, so the buffer can go back to the pool now.
         ((AngleSharp.Html.Construction.IConstructableDocument)document).Builder?.Dispose();
+        RemoveControlCharacters(html, document, cancellationToken);
         return document;
     }
+
+    /// <summary>
+    /// Removes control characters from the text. HTML keeps them, but no document format can store them and browsers draw
+    /// nothing for them. In content written without escapes, such as comments and scripts, and in attribute values they become
+    /// U+FFFD instead, because removing one can join its neighbors to an end tag, a comment end or a script address.
+    /// At both ends of an attribute value they are removed, as browsers do for an address.
+    /// Only a source that holds one, or a numeric character reference, is searched.
+    /// </summary>
+    private static void RemoveControlCharacters(string html, INode root, CancellationToken cancellationToken) {
+        if (html.IndexOf("&#", StringComparison.Ordinal) < 0 && !HasControlCharacter(html)) return;
+        var pending = new Stack<INode>();
+        pending.Push(root);
+        while (pending.Count != 0) {
+            cancellationToken.ThrowIfCancellationRequested();
+            INode node = pending.Pop();
+            if (node is ICharacterData text) {
+                if (HasControlCharacter(text.Data)) {
+                    bool escaped = node.NodeType == NodeType.Text && node.ParentElement?.LocalName is not ("script" or "style"
+                        or "xmp" or "iframe" or "noembed" or "noframes" or "noscript" or "plaintext");
+                    text.Data = WithoutControlCharacters(text.Data, escaped ? null : '\uFFFD');
+                }
+            } else if (node is IElement element) {
+                foreach (IAttr attribute in element.Attributes) {
+                    if (HasControlCharacter(attribute.Value)) attribute.Value = WithoutControlCharacters(attribute.Value, '\uFFFD', removeAtEnds: true);
+                }
+                if (element is IHtmlTemplateElement template) pending.Push(template.Content);
+            }
+            foreach (INode child in node.ChildNodes) pending.Push(child);
+        }
+    }
+
+    private static bool HasControlCharacter(string value) {
+        foreach (char character in value) if (IsRemovedCharacter(character)) return true;
+        return false;
+    }
+
+    private static string WithoutControlCharacters(string value, char? replacement, bool removeAtEnds = false) {
+        int start = 0, end = value.Length;
+        if (removeAtEnds) {
+            while (start < end && value[start] <= ' ') start++;
+            while (end > start && value[end - 1] <= ' ') end--;
+        }
+        var kept = new StringBuilder(value.Length);
+        for (int index = 0; index < value.Length; index++) {
+            if (!IsRemovedCharacter(value[index])) kept.Append(value[index]);
+            else if (replacement.HasValue && index >= start && index < end) kept.Append(replacement.Value);
+        }
+        return kept.ToString();
+    }
+
+    private static bool IsRemovedCharacter(char value) => value < ' ' ? value is not ('\t' or '\n' or '\r' or '\f')
+        : value >= '\u007F' && (value <= '\u009F' || value >= '\uFFFE');
 
     /// <summary>Parses an HTML fragment using the supplied element and its ancestors as context.</summary>
     public static HtmlFragmentParseResult ParseFragment(string html, IElement contextElement, CancellationToken cancellationToken) {

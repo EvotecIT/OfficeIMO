@@ -197,6 +197,64 @@ internal static class SeedGenerator {
         writer.Write(content);
     }
 
+    public static IEnumerable<(string Name, byte[] Data)> AsciiDoc() {
+        yield return ("document.adoc", Encoding.UTF8.GetBytes("""
+            = Document title
+            :toc:
+
+            == Section
+
+            Text with *bold*, _italic_, `code`, footnote:[A note] and https://example.org[a link].
+
+            * Item
+            ** Nested item
+            . Numbered
+
+            [cols="1,2",options="header"]
+            |===
+            |Name |Value
+            |A 2+|Spans
+            |===
+
+            [source,csharp]
+            ----
+            int value = 1;
+            ----
+
+            NOTE: An admonition.
+
+            image::missing.png[Alternative text,100,50]
+            """));
+    }
+
+    public static IEnumerable<(string Name, byte[] Data)> Mhtml() {
+        yield return ("page.mht", Encoding.UTF8.GetBytes("""
+            MIME-Version: 1.0
+            Content-Type: multipart/related; boundary="part"; type="text/html"
+
+            --part
+            Content-Type: text/html; charset="utf-8"
+            Content-Transfer-Encoding: quoted-printable
+            Content-Location: http://example.org/index.html
+
+            <html><head><link rel=3D"stylesheet" href=3D"style.css"></head><body><h1>Title</h1>=
+            <table border=3D"1"><tr><td colspan=3D"2">A</td></tr><tr><td>B</td><td>C</td></tr></table>=
+            <img src=3D"cid:pixel" width=3D"20" height=3D"20"></body></html>
+            --part
+            Content-Type: text/css
+            Content-Location: http://example.org/style.css
+
+            h1 { font-size: 20px; margin: 4px } td { padding: 3px; border: 1px solid #333 }
+            --part
+            Content-Type: image/gif
+            Content-Transfer-Encoding: base64
+            Content-ID: <pixel>
+
+            R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7
+            --part--
+            """.ReplaceLineEndings("\r\n")));
+    }
+
     private static IEnumerable<string> EmlFixtures() =>
         Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "Sources"), "*.eml", SearchOption.AllDirectories)
             .Where(path => new FileInfo(path).Length <= 64 * 1024)

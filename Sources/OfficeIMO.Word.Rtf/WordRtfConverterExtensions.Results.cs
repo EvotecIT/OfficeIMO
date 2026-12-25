@@ -36,6 +36,7 @@ public static partial class WordRtfConverterExtensions {
         AddRtfParagraphFrameDiagnostics(document, report);
         AddRtfTableCellGapDiagnostics(document, report);
         AddRtfNotePolicyDiagnostics(document, report);
+        AddRtfSettingRangeDiagnostics(document, report);
         if (document.Styles.Count > 0) {
             report.Add(
                 OfficeDiagnosticSeverity.Information,
@@ -76,6 +77,17 @@ public static partial class WordRtfConverterExtensions {
         }
 
         AddUnsupportedRtfDiagnostics(report, losses);
+    }
+
+    private static void AddRtfSettingRangeDiagnostics(RtfDocument document, RtfConversionReport report) {
+        int omitted = document.Settings.DefaultTabWidth is { } tabWidth && !IsStorableTabWidth(tabWidth) ? 1 : 0;
+        foreach (RtfPageSetup setup in document.Sections.Select(section => section.PageSetup).Append(document.PageSetup).Distinct()) {
+            omitted += new[] { setup.PaperWidthTwips, setup.PaperHeightTwips, setup.MarginLeftTwips, setup.MarginRightTwips,
+                setup.GutterWidthTwips, setup.HeaderDistanceTwips, setup.FooterDistanceTwips }.Count(value => value < 0);
+        }
+        if (omitted > 0) report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordSettingsOutOfRangeOmitted",
+            "Page and tab settings outside the range Word can store are omitted; Word's defaults apply.",
+            RtfConversionAction.Omitted, feature: "settings-range", count: omitted);
     }
 
     private sealed class RtfWordLosses {

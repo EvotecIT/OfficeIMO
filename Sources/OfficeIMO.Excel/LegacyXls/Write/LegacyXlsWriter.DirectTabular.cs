@@ -239,7 +239,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(stream, 0x002b, BuildUInt16Payload(0));
             WriteRecord(stream, 0x0082, BuildUInt16Payload(1));
             WriteRecord(stream, 0x0080, new byte[8]);
-            WriteRecord(stream, 0x0225, [0x00, 0x00, 0xff, 0x00]);
+            WriteRecord(stream, 0x0225, BuildDefaultRowHeightPayload(StandardRowHeightPoints, hidden: false));
             WriteRecord(stream, 0x0081, BuildUInt16Payload(0x0104));
             WriteRecord(stream, 0x0014, Array.Empty<byte>());
             WriteRecord(stream, 0x0015, Array.Empty<byte>());
@@ -271,7 +271,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(output, position + 4, row);
             WriteUInt16(output, position + 6, firstColumn);
             WriteUInt16(output, position + 8, checked((ushort)(lastColumn + 1)));
-            WriteUInt16(output, position + 10, 0x00ff);
+            WriteUInt16(output, position + 10, (ushort)(StandardRowHeightPoints * 20d));
             WriteUInt16(output, position + 12, 0);
             WriteUInt16(output, position + 14, 0);
             WriteUInt16(output, position + 16, 0x0100);

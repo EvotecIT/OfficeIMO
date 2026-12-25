@@ -303,6 +303,8 @@ public static partial class PdfPowerPointConverterExtensions {
         return true;
     }
 
+    private const double MaximumOutlineWidth = 1584D;
+
     private static void ApplyEditableShapeStyle(PptCore.PowerPointShape target, OfficeShape source) {
         if (source.Kind != OfficeShapeKind.Line) {
             target.FillColor = source.FillColor.HasValue
@@ -312,7 +314,8 @@ public static partial class PdfPowerPointConverterExtensions {
         target.StrokeColor = source.StrokeColor.HasValue
             ? OfficeColorTransforms.ModulateAlpha(source.StrokeColor.Value, source.StrokeOpacity ?? 1D)
             : OfficeColor.Transparent;
-        target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, source.StrokeWidth));
+        // A PDF can draw a line wider than DrawingML allows, for example to paint a whole page with one stroke.
+        target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(Math.Min(MaximumOutlineWidth, Math.Max(0D, source.StrokeWidth)));
         target.StrokeDashStyle = source.StrokeDashStyle switch {
             OfficeStrokeDashStyle.Dash => OfficeStrokeDashStyle.Dash,
             OfficeStrokeDashStyle.Dot => OfficeStrokeDashStyle.Dot,

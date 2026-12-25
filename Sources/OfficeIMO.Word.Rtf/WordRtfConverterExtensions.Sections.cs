@@ -110,20 +110,20 @@ public static partial class WordRtfConverterExtensions {
         if (pageSetup.DirectLandscape.HasValue)
             destination.PageSetup.Orientation = pageSetup.Landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
 
-        if (pageSetup.PaperWidthTwips.HasValue) {
-            destination.PageSetup.Size.Width= ((ToUInt32Value(pageSetup.PaperWidthTwips.Value)) is { } wordLength6282 ? global::OfficeIMO.OfficeLength.Points((wordLength6282) / 20D) : (global::OfficeIMO.OfficeLength?)null);
+        if (pageSetup.PaperWidthTwips is > 0) {
+            destination.PageSetup.Size.Width = OfficeLength.Points(pageSetup.PaperWidthTwips.Value / 20D);
         }
 
-        if (pageSetup.PaperHeightTwips.HasValue) {
-            destination.PageSetup.Size.Height= ((ToUInt32Value(pageSetup.PaperHeightTwips.Value)) is { } wordLength6438 ? global::OfficeIMO.OfficeLength.Points((wordLength6438) / 20D) : (global::OfficeIMO.OfficeLength?)null);
+        if (pageSetup.PaperHeightTwips is > 0) {
+            destination.PageSetup.Size.Height = OfficeLength.Points(pageSetup.PaperHeightTwips.Value / 20D);
         }
 
-        if (pageSetup.MarginLeftTwips.HasValue) {
-            destination.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(pageSetup.MarginLeftTwips.Value)) / 20D);
+        if (pageSetup.MarginLeftTwips is >= 0) {
+            destination.PageSetup.Margins.Left = OfficeLength.Points(pageSetup.MarginLeftTwips.Value / 20D);
         }
 
-        if (pageSetup.MarginRightTwips.HasValue) {
-            destination.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(pageSetup.MarginRightTwips.Value)) / 20D);
+        if (pageSetup.MarginRightTwips is >= 0) {
+            destination.PageSetup.Margins.Right = OfficeLength.Points(pageSetup.MarginRightTwips.Value / 20D);
         }
 
         if (pageSetup.MarginTopTwips.HasValue) {
@@ -134,16 +134,16 @@ public static partial class WordRtfConverterExtensions {
             destination.PageSetup.Margins.Bottom= ((pageSetup.MarginBottomTwips.Value) is { } wordLength7020 ? global::OfficeIMO.OfficeLength.Points((wordLength7020) / 20D) : (global::OfficeIMO.OfficeLength?)null);
         }
 
-        if (pageSetup.GutterWidthTwips.HasValue) {
-            destination.PageSetup.Margins.Gutter = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(pageSetup.GutterWidthTwips.Value)) / 20D);
+        if (pageSetup.GutterWidthTwips is >= 0) {
+            destination.PageSetup.Margins.Gutter = OfficeLength.Points(pageSetup.GutterWidthTwips.Value / 20D);
         }
 
-        if (pageSetup.HeaderDistanceTwips.HasValue) {
-            destination.PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(pageSetup.HeaderDistanceTwips.Value)) / 20D);
+        if (pageSetup.HeaderDistanceTwips is >= 0) {
+            destination.PageSetup.Margins.HeaderDistance = OfficeLength.Points(pageSetup.HeaderDistanceTwips.Value / 20D);
         }
 
-        if (pageSetup.FooterDistanceTwips.HasValue) {
-            destination.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points((ToUInt32Value(pageSetup.FooterDistanceTwips.Value)) / 20D);
+        if (pageSetup.FooterDistanceTwips is >= 0) {
+            destination.PageSetup.Margins.FooterDistance = OfficeLength.Points(pageSetup.FooterDistanceTwips.Value / 20D);
         }
 
         ApplyFirstPageHeaderFooterSelection(destination, pageSetup.DifferentFirstPageHeaderFooter);

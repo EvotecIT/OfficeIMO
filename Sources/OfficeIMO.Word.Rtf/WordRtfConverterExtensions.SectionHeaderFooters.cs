@@ -26,7 +26,10 @@ public static partial class WordRtfConverterExtensions {
             if (index == 0) declarations = source.HeaderFooters.Where(header => !owned.Contains(header)).Concat(declarations);
             foreach (RtfHeaderFooter declaration in declarations) {
                 WordHeaderFooter headerFooter = GetSectionHeaderFooter(destination, sections[index], declaration.Kind);
-                foreach (WordParagraph existing in headerFooter.Paragraphs.ToArray()) existing.Remove();
+                // Several of these can be runs of one paragraph, which can leave with the first of them.
+                foreach (WordParagraph existing in headerFooter.Paragraphs.ToArray()) {
+                    if (!existing.ParagraphNode.Parent.IsNone) existing.Remove();
+                }
                 foreach (RtfParagraph paragraph in declaration.Paragraphs) AppendParagraph(headerFooter, paragraph, source, numbering);
             }
         }

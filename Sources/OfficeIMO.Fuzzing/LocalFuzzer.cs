@@ -162,9 +162,12 @@ internal sealed unsafe class LocalFuzzer {
             newCoverage = false;
             return false;
         }
+        // Both are measured before a record is written, because writing one allocates as well.
+        long milliseconds = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        long bytes = GC.GetTotalAllocatedBytes() - allocated;
         _executions++;
-        KeepRecord("slowest", (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, input, ref _slowestMilliseconds);
-        KeepRecord("most-allocated", GC.GetTotalAllocatedBytes() - allocated, input, ref _mostAllocatedBytes);
+        KeepRecord("slowest", milliseconds, input, ref _slowestMilliseconds);
+        KeepRecord("most-allocated", bytes, input, ref _mostAllocatedBytes);
         newCoverage = MergeCoverage();
         if (_failure is not null && !ContractExceptions.IsExpected(_failure)) RecordFinding(input, _failure);
         return true;

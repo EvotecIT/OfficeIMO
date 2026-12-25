@@ -144,9 +144,9 @@ internal static partial class RtfSemanticReader {
                     }
                 } else if (node is RtfGroup group) {
                     if (group.Destination == "leveltext") {
-                        levelText = RtfListTextCodec.DecodeText(CollectPlainText(group, ansiCodePage, unicodeSkipCount));
+                        levelText = RtfListTextCodec.DecodeText(CollectListText(group, ansiCodePage, unicodeSkipCount));
                     } else if (group.Destination == "levelnumbers") {
-                        levelNumbers = RtfListTextCodec.DecodeNumbers(CollectPlainText(group, ansiCodePage, unicodeSkipCount));
+                        levelNumbers = RtfListTextCodec.DecodeNumbers(CollectListText(group, ansiCodePage, unicodeSkipCount));
                     }
                 }
             }

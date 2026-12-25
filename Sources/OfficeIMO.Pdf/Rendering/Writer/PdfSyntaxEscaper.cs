@@ -128,9 +128,12 @@ internal static class PdfSyntaxEscaper {
     /// <summary>Serializes a URI action as escaped ASCII URI bytes, not a PDF text string.</summary>
     internal static string UriString(string value) {
         Guard.UriAction(value, nameof(value));
-        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.Length > 0 && uri.Host != uri.IdnHost) {
-            var builder = new UriBuilder(uri) { Host = uri.IdnHost };
-            value = builder.Uri.AbsoluteUri;
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.Length > 0) {
+            try {
+                if (uri.Host != uri.IdnHost) value = new UriBuilder(uri) { Host = uri.IdnHost }.Uri.AbsoluteUri;
+            } catch (UriFormatException) {
+                // The host has no ASCII form, so the link keeps the text it has.
+            }
         }
         var ascii = new StringBuilder(value.Length);
         foreach (byte b in Encoding.UTF8.GetBytes(value)) {

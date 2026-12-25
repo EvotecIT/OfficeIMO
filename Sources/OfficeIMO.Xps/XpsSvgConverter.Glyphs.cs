@@ -80,6 +80,7 @@ internal sealed partial class XpsSvgConverter {
                     int scalar = char.ConvertToUtf32(text, textIndex);
                     _ = font.TryGetGlyphMetrics(scalar, out glyph, out _);
                 }
+                if ((uint)glyph >= (uint)font.GlyphCount) throw new InvalidDataException("XPS glyph index is outside the font.");
                 double topX = 0, topY = 0;
                 double nativeAdvance = sideways
                     ? font.FixedGlyphVerticalMetrics(glyph, size, out topX, out topY)

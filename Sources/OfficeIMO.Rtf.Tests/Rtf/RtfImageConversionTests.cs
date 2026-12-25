@@ -61,4 +61,11 @@ public sealed class RtfImageConversionTests {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsImagesAsync(folder, cancellationToken: cancellation.Token));
         Assert.False(Directory.Exists(folder));
     }
+
+    [Fact]
+    public async Task LayoutLimitKeepsItsOwnException() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1 Text}");
+        var options = new RtfImageExportOptions { LayoutOptions = new RtfPdfExportOptions { MaxOutputBytes = 1 } };
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.SaveAsImagesAsync(Path.GetTempPath(), options));
+    }
 }
