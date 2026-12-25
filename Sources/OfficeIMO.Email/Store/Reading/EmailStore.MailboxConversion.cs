@@ -187,7 +187,7 @@ public sealed partial class EmailStore {
             folderOptions.MaxItems = remaining;
             // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
             int attemptedBefore = attempted;
-            EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, throwOnFailure: false, cancellationToken,
+            EmailStoreExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, throwOnFailure: false, cancellationToken,
                 count => budget.ReportItem(options, attemptedBefore + count, destination));
             remaining -= report.Entries.Count;
             if (budget.Exceeded) remaining = 0;

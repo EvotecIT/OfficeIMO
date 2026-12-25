@@ -217,14 +217,14 @@ internal static partial class IcsCalendarCodec {
                 continue;
             }
             if (!(series.FindOccurrence(id.Value) is DateTime original)) {
-                if (!series.HasUnresolvedValue && !IsCancelled(component)) {
+                if (!series.HasUnresolvedValue && !IsCanceled(component)) {
                     report("EMAIL_ICALENDAR_EXCEPTION_NOT_IN_RULE",
                         "A changed occurrence does not belong to the series, so Outlook has no place for it.",
                         "RECURRENCE-ID outside the RRULE");
                 }
                 continue;
             }
-            if (IsCancelled(component)) {
+            if (IsCanceled(component)) {
                 options.ExcludedDates.Add(IcsTemporalValue.Floating(original));
                 continue;
             }

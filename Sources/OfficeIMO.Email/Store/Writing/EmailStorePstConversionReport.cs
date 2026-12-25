@@ -2,7 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Outcome of converting a supported store into a new Unicode PST.</summary>
 public sealed class EmailStorePstExportReport : OfficeConversionReport {
-    private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
+    private IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
     internal EmailStorePstExportReport(EmailStoreFormat sourceFormat,
         EmailStorePstWriteReport writeReport, int sourceFolders, int convertedItems,
@@ -46,6 +46,8 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
     public EmailStoreFormat SourceFormat { get; }
     /// <summary>Final PST creation report.</summary>
     public EmailStorePstWriteReport WriteReport { get; }
+    /// <summary>Size of the source in bytes. Compare it with <see cref="EmailStorePstWriteReport.BytesWritten"/> on <see cref="WriteReport"/> to see what a compaction saved.</summary>
+    public long SourceBytes => SourceIdentity.Length;
     /// <summary>Number of source folders considered.</summary>
     public int SourceFolders { get; }
     /// <summary>Number of source item references processed across the complete migration, including resume.</summary>
@@ -64,14 +66,17 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
     public EmailStoreSourceIdentity SourceIdentity { get; }
     /// <summary>True when this run continued an integrity-checked migration checkpoint.</summary>
     public bool WasResumed { get; }
-    /// <summary>Strict final loss disposition.</summary>
-    public EmailStoreMigrationDisposition Disposition => !WasTruncated && SkippedItems == 0 && !HasLoss
-        ? EmailStoreMigrationDisposition.Completed
-        : EmailStoreMigrationDisposition.CompletedWithAcceptedLoss;
     /// <summary>Category-preserving Store conversion diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;
     /// <summary>True when conversion approximated, omitted, or failed to preserve source content.</summary>
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
+
+    /// <summary>The same outcome with one more finding.</summary>
+    internal EmailStorePstExportReport With(OfficeDiagnostic diagnostic) {
+        var copy = (EmailStorePstExportReport)MemberwiseClone();
+        copy._fidelityDiagnostics = EmailStoreFidelityProjection.Append(_fidelityDiagnostics, diagnostic);
+        return copy;
+    }
 }

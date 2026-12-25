@@ -19,11 +19,3 @@ public sealed class EmailStoreSourceIdentity {
     /// <summary>SHA-256 fingerprint of all persisted source bytes.</summary>
     public string DurableFingerprint { get; }
 }
-
-/// <summary>Final strict-loss disposition of a Store migration.</summary>
-public enum EmailStoreMigrationDisposition {
-    /// <summary>Every selected item was written and any requested verification succeeded.</summary>
-    Completed = 0,
-    /// <summary>The caller allowed one or more selected items to be skipped with diagnostics.</summary>
-    CompletedWithAcceptedLoss = 1
-}

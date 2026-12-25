@@ -40,8 +40,11 @@ internal sealed class EmailStoreFolder {
     /// <summary>Well-known folder role, or <see cref="EmailStoreSpecialFolderKind.Unknown"/>.</summary>
     public EmailStoreSpecialFolderKind SpecialFolderKind { get; }
 
-    /// <summary>Evidence used for the well-known classification.</summary>
-    public EmailStoreFolderClassificationSource ClassificationSource { get; }
+    /// <summary>Whether the file itself states <see cref="SpecialFolderKind"/>. False when it was guessed from the folder name or is unknown.</summary>
+    public bool IsRoleFromSource => ClassificationSource is EmailStoreFolderClassificationSource.SourceIdentifier
+        or EmailStoreFolderClassificationSource.SourcePath;
+
+    internal EmailStoreFolderClassificationSource ClassificationSource { get; }
 
     /// <summary>MAPI container class when supplied by the source.</summary>
     public string? ContainerClass { get; }

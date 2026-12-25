@@ -223,7 +223,7 @@ public sealed class PstMutationPlanTests {
                     folder => folder.Name == "Project");
                 EmailStorePstFolderCopyResult copy = transaction.CopyFolder(
                     project.Id, transaction.RootFolderId, includeDescendants: true,
-                    conflictPolicy: EmailStorePstCopyConflictPolicy.AllowDuplicate);
+                    allowDuplicateName: true);
                 var patch = new EmailStoreItemPatch()
                     .ReadState(true)
                     .Importance(EmailMessageImportance.High)

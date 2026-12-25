@@ -111,7 +111,7 @@ public sealed partial class EmailStore {
                     status = "MISMATCH";
                     if (comparison != null) differences = comparison.Differences;
                     AddVerificationIssue(issues, ref issuesTruncated, maxVerificationIssues,
-                        new EmailStorePstVerificationIssue(mapping.Source.Id.Value,
+                        EmailStorePstVerificationIssue.ForItem(mapping.Source.Id.Value,
                             mapping.DestinationItemId, mapping.Source.IsAssociated,
                             "EMAIL_STORE_PST_VERIFY_MISMATCH", differences));
                 }
@@ -122,7 +122,7 @@ public sealed partial class EmailStore {
                 failed++;
                 status = "FAILED";
                 AddVerificationIssue(issues, ref issuesTruncated, maxVerificationIssues,
-                    new EmailStorePstVerificationIssue(mapping.Source.Id.Value,
+                    EmailStorePstVerificationIssue.ForItem(mapping.Source.Id.Value,
                         mapping.DestinationItemId, mapping.Source.IsAssociated,
                         "EMAIL_STORE_PST_VERIFY_ITEM_FAILED", Array.Empty<EmailSemanticDifference>()));
             }

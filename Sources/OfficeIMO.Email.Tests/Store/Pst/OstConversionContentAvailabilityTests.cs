@@ -19,7 +19,7 @@ public sealed class OstConversionContentAvailabilityTests {
             Assert.True(report.Verification?.IsSuccessful);
             Assert.Equal(OfficeConversionLossKind.Omission,
                 Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode).LossKind);
-            Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
+            Assert.True(report.HasLoss);
 
             string strictDestination = Path.Combine(root, "strict.pst");
             Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source,
@@ -42,7 +42,7 @@ public sealed class OstConversionContentAvailabilityTests {
                 Path.Combine(root, "strict.pst"),
                 conversionOptions: new EmailStorePstExportOptions { IncludeSearchFolders = false });
 
-            Assert.Equal(EmailStoreMigrationDisposition.Completed, report.Disposition);
+            Assert.False(report.HasLoss);
             Assert.True(report.Verification?.IsSuccessful);
             Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode);
             if (markedForDownload) {

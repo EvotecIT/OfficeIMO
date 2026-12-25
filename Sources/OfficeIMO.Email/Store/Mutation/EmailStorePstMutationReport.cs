@@ -6,7 +6,7 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
 
     internal EmailStorePstMutationReport(string sourcePath, string? backupPath,
         EmailStorePstMutationPlan plan,
-        EmailStorePstWriteReport writeReport, EmailStorePstMutationVerificationReport? verification,
+        EmailStorePstWriteReport writeReport, EmailStorePstVerificationReport? verification,
         int createdFolders, int renamedFolders, int movedFolders, int deletedFolders,
         int addedItems, int copiedItems, int replacedItems, int patchedItems, int movedItems, int deletedItems,
         IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> folderIdMap,
@@ -60,7 +60,7 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
     public EmailStorePstWriteReport WriteReport { get; }
 
     /// <summary>Post-write semantic verification, or null when explicitly disabled.</summary>
-    public EmailStorePstMutationVerificationReport? Verification { get; }
+    public EmailStorePstVerificationReport? Verification { get; }
 
     /// <summary>Number of folders created by the transaction.</summary>
     public int CreatedFolders { get; }

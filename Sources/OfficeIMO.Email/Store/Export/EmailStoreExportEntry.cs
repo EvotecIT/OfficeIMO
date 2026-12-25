@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Outcome for one item in a directory export.</summary>
+/// <summary>Outcome for one item of a store export.</summary>
 public sealed class EmailStoreExportEntry {
     internal EmailStoreExportEntry(EmailStoreItemReference reference, string? destinationPath,
         long bytesWritten, IReadOnlyList<EmailDiagnostic> diagnostics,
@@ -16,7 +16,10 @@ public sealed class EmailStoreExportEntry {
     /// <summary>Stable source item reference.</summary>
     public EmailStoreItemReference Reference { get; }
 
-    /// <summary>Absolute destination path, or null when no artifact was created.</summary>
+    /// <summary>
+    /// Absolute path the item was written to, or null when it was not written. In an mbox export this is the mailbox file, and
+    /// <see cref="EmailStoreExportReport.DestinationPath"/> says whether that file was published.
+    /// </summary>
     public string? DestinationPath { get; }
 
     /// <summary>Serialized artifact length.</summary>

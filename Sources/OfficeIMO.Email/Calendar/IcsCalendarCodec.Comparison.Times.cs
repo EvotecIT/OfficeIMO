@@ -35,7 +35,7 @@ internal static partial class IcsCalendarCodec {
             var result = new Dictionary<ContentLineComponent, ContentLineComponent?>();
             Dictionary<long, ContentLineComponent> written = FindLatestOverrides(_written, _writtenZones);
             foreach (KeyValuePair<long, ContentLineComponent> pair in FindLatestOverrides(Item, _source.Zones)) {
-                if (IsCancelled(pair.Value)) continue; // It takes no place, so its details do not matter.
+                if (IsCanceled(pair.Value)) continue; // It takes no place, so its details do not matter.
                 result.Add(pair.Value, written.TryGetValue(pair.Key, out ContentLineComponent? component) ? component : null);
             }
             return result;
@@ -46,7 +46,7 @@ internal static partial class IcsCalendarCodec {
                 if (HasRange(component)) Lose("RECURRENCE-ID;RANGE=THISANDFUTURE");
             }
             // Expansion gives a task without DUE the length of a date or a moment, which can be that of the series.
-            if (!Item.IsEvent && _overrides.Any(component => !IsCancelled(component) && HasTaskEnd(component) != HasTaskEnd(Item.Component) &&
+            if (!Item.IsEvent && _overrides.Any(component => !IsCanceled(component) && HasTaskEnd(component) != HasTaskEnd(Item.Component) &&
                 (HasTaskEnd(component) || component.GetFirstProperty("DTSTART") != null))) Lose("DUE" + OfChangedOccurrence);
             if (Item.IsEvent && Item.Component.GetFirstProperty("DTSTART") == null) {
                 Lose("an event without DTSTART");
@@ -118,7 +118,7 @@ internal static partial class IcsCalendarCodec {
             .Any(parameter => string.Equals(parameter.Name, "RANGE", StringComparison.OrdinalIgnoreCase)) == true;
 
         /// <summary>A time that is the same clock time everywhere becomes one instant in Outlook.</summary>
-        private bool HasFloatingTime() => new[] { Item.Component }.Concat(_overrides.Where(component => !IsCancelled(component)))
+        private bool HasFloatingTime() => new[] { Item.Component }.Concat(_overrides.Where(component => !IsCanceled(component)))
             .SelectMany(component => component.Properties)
             .Any(property => property.Name.ToUpperInvariant() is "DTSTART" or "DTEND" or "DUE" && IcsTemporalValue.TryParse(property, out IcsTemporalValue value) &&
                 value.Kind == IcsTemporalValueKind.FloatingDateTime);
@@ -180,7 +180,7 @@ internal static partial class IcsCalendarCodec {
 
         /// <summary>Leaves out the occurrences a series no longer has. An event that is cancelled as a whole stays.</summary>
         private static IEnumerable<IcsOccurrence> TakePlace(IReadOnlyList<IcsOccurrence> occurrences, CalendarItem item) =>
-            occurrences.Where(occurrence => ReferenceEquals(occurrence.Component, item.Component) || !occurrence.IsCancelled);
+            occurrences.Where(occurrence => ReferenceEquals(occurrence.Component, item.Component) || !occurrence.IsCanceled);
 
         private bool HasSameTimes(OccurrenceTime[] expected, OccurrenceTime[] actual, out DateTime different) {
             different = default;

@@ -227,9 +227,7 @@ public sealed class EmailSmimeTests {
 
         Assert.True(result.IsSuccessful);
         Assert.Equal(OfficeSecurityProvider.Default.Name, result.ProviderName);
-        Assert.Equal(
-            new[] { EmailSmimeProcessingStage.Decrypt, EmailSmimeProcessingStage.Verify },
-            result.ProcessingOrder);
+        Assert.NotNull(result.Verification);
         Assert.True(result.Verification?.IsCryptographicallyValid);
         Assert.Equal("Nested confidential body", result.Content?.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic =>
@@ -252,7 +250,7 @@ public sealed class EmailSmimeTests {
             read.Document, recipient, OfficeSecurityProvider.Default);
 
         Assert.True(result.IsSuccessful);
-        Assert.Equal(new[] { EmailSmimeProcessingStage.Decrypt }, result.ProcessingOrder);
+        Assert.Null(result.Verification);
         Assert.Null(result.Verification);
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.Content?.Protection.Kind);
         Assert.Contains(result.Diagnostics, diagnostic =>

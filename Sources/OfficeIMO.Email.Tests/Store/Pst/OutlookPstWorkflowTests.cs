@@ -58,9 +58,9 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     public void CompactingKeepsEveryItem() {
         string destination = Path.Combine(_root, "compact.pst");
         using (EmailStore session = EmailStore.Open(_source)) {
-            EmailStorePstCompactionReport report = session.CompactToPst(destination);
-            Assert.True(report.IsVerified);
-            Assert.False(report.HasLoss, Describe(report.Conversion.NativeDiagnostics));
+            EmailStorePstExportReport report = session.CompactToPst(destination);
+            Assert.True(report.Verification!.IsSuccessful);
+            Assert.False(report.HasLoss, Describe(report.NativeDiagnostics));
         }
         Assert.Equal(Subjects(_source), Subjects(destination));
     }

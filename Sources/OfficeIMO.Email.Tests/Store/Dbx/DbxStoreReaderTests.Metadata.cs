@@ -266,7 +266,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(hasMimeReceived, Assert.IsType<EmailStoreExportReport>(refused.Report).Entries.Last().Succeeded);
 
             // mbox carries the exact native time in its own header.
-            EmailStoreMboxExportReport mbox = session.SaveAsMbox(Path.Combine(root, "Inbox.mbox"));
+            EmailStoreExportReport mbox = session.SaveAsMbox(Path.Combine(root, "Inbox.mbox"));
             string[] receivedCodes = mbox.Entries.SelectMany(entry => entry.Diagnostics)
                 .Select(diagnostic => diagnostic.Code)
                 .Where(code => code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal))

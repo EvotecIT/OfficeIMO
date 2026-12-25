@@ -37,9 +37,9 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
     /// <summary>Discovery, source, export, and manifest diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Successfully preserved recovered items.</summary>
-    public int RecoveredCount => Entries.Count(entry => entry.Succeeded);
+    public int SucceededCount => Entries.Count(entry => entry.Succeeded);
     /// <summary>Recovered references that could not be read or serialized.</summary>
-    public int FailedCount => Entries.Count - RecoveredCount;
+    public int FailedCount => Entries.Count - SucceededCount;
     /// <summary>Whether discovery covered its selected scope and every discovered item was preserved.</summary>
     public bool IsComplete => !Discovery.StoppedAtLimit && FailedCount == 0;
     /// <summary>Whether discovery, export, or manifest processing produced an error.</summary>

@@ -12,7 +12,7 @@ public sealed partial class EmailStore {
     /// <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>. The destination is unchanged.</exception>
     /// <exception cref="OfficeLimitExceededException">The mailbox exceeds <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The destination is unchanged.</exception>
     /// <exception cref="IOException">The destination exists and <see cref="OfficeOutputOptions.FileConflict"/> is Fail, or it cannot be written.</exception>
-    public EmailStoreMboxExportReport SaveAsMbox(string destinationPath,
+    public EmailStoreExportReport SaveAsMbox(string destinationPath,
         EmailStoreMboxExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationPath);
@@ -24,7 +24,7 @@ public sealed partial class EmailStore {
 
     // throwOnFailure is false for one folder of a mailbox conversion, which decides about loss and failure once, over all folders.
 
-    private EmailStoreMboxExportReport SaveAsMbox(string destinationPath, EmailStoreMboxExportOptions effective,
+    private EmailStoreExportReport SaveAsMbox(string destinationPath, EmailStoreMboxExportOptions effective,
         EmailStoreExportBudget budget, bool throwOnFailure, CancellationToken cancellationToken, Action<int>? reportItem = null) {
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "Mbox export");
@@ -38,13 +38,13 @@ public sealed partial class EmailStore {
                 "The destination mailbox already exists and FileConflict is Fail.",
                 OfficeDiagnosticSeverity.Error,
                 destination));
-            return new EmailStoreMboxExportReport(
-                null, false, Array.Empty<EmailStoreMboxExportEntry>(),
-                Diagnostics.Concat(reportDiagnostics).ToArray());
+            return new EmailStoreExportReport(
+                null, false, manifestPath: null, Array.Empty<EmailStoreExportEntry>(),
+                Diagnostics.Concat(reportDiagnostics).ToArray(), isMbox: true);
         }
 
         string temporary = OfficeFileCommit.CreateTemporaryPath(destination);
-        var entries = new List<EmailStoreMboxExportEntry>();
+        var entries = new List<EmailStoreExportEntry>();
         bool truncated = false;
         bool commit = false;
         string? refusal = null;
@@ -66,8 +66,8 @@ public sealed partial class EmailStore {
                         break;
                     }
                     attempted++;
-                    EmailStoreMboxExportEntry entry = AppendMboxEntry(
-                        reference, writer, output, budget, cancellationToken);
+                    EmailStoreExportEntry entry = AppendMboxEntry(
+                        reference, destination, writer, output, budget, cancellationToken);
                     entries.Add(entry);
                     if (reportItem == null) budget.ReportItem(effective, entries.Count, destination);
                     else reportItem(entries.Count);
@@ -85,8 +85,8 @@ public sealed partial class EmailStore {
 
             IReadOnlyList<EmailDiagnostic> candidateDiagnostics =
                 Diagnostics.Concat(reportDiagnostics).ToArray();
-            var candidateReport = new EmailStoreMboxExportReport(
-                destination, truncated, entries, candidateDiagnostics);
+            var candidateReport = new EmailStoreExportReport(
+                destination, truncated, manifestPath: null, entries, candidateDiagnostics, isMbox: true);
             if (throwOnFailure && effective.LossPolicy == OfficeLossPolicy.Fail && candidateReport.HasLoss) {
                 refusal = EmailStoreFidelityProjection.BlockedMessage("Mbox export",
                     candidateDiagnostics.Concat(entries.SelectMany(static entry => entry.Diagnostics)));
@@ -130,7 +130,7 @@ public sealed partial class EmailStore {
             }
         }
 
-        var report = new EmailStoreMboxExportReport(
+        var report = new EmailStoreExportReport(
             commit ? destination : null,
             truncated,
             entries,
@@ -331,7 +331,7 @@ public sealed partial class EmailStore {
         return new EmailStoreExportEntry(reference, destinationPath, bytesWritten, diagnostics, receivedAt: receivedAt);
     }
 
-    private EmailStoreMboxExportEntry AppendMboxEntry(EmailStoreItemReference reference,
+    private EmailStoreExportEntry AppendMboxEntry(EmailStoreItemReference reference, string destination,
         EmailMailboxWriter writer, Stream output, EmailStoreExportBudget budget, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailDiagnostic>();
         long bytesWritten = 0;
@@ -377,7 +377,7 @@ public sealed partial class EmailStore {
                 OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id.Value)));
         }
-        return new EmailStoreMboxExportEntry(reference, bytesWritten, diagnostics);
+        return new EmailStoreExportEntry(reference, bytesWritten > 0 ? destination : null, bytesWritten, diagnostics);
     }
 
     internal static EmailMailboxEntry CreateMboxEntry(EmailDocument document) => new EmailMailboxEntry(document) {

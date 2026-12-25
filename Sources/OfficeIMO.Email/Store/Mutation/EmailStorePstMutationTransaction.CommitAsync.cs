@@ -73,7 +73,7 @@ public sealed partial class EmailStorePstMutationTransaction {
 
             await FlushFileAsync(stagingPath, cancellationToken).ConfigureAwait(false);
             FailOnFidelityDiagnostics();
-            EmailStorePstMutationVerificationReport? verification = _options.VerifyAfterWrite
+            EmailStorePstVerificationReport? verification = _options.VerifyAfterWrite
                 ? VerifyStagedPst(stagingPath, folderMap, folderParentMap,
                     verificationMappings, cancellationToken)
                 : null;

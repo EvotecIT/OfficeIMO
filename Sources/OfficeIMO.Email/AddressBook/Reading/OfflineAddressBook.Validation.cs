@@ -3,10 +3,16 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.AddressBook;
 
 public sealed partial class OfflineAddressBook {
+    private const long ValidationProgressBytes = 64L * 1024 * 1024;
+    private const int ValidationProgressEntries = 10_000;
+
     /// <summary>Runs an explicit checksum, record-framing, or full-decode integrity pass.</summary>
+    /// <param name="options">Address list, checks and limits.</param>
+    /// <param name="progress">Receives the entries read as <see cref="OfficeProgress.CompletedCount"/>, the bytes checked as <see cref="OfficeProgress.CompletedBytes"/> and the current address list as its name.</param>
+    /// <param name="cancellationToken">Stops the check.</param>
     public OfflineAddressBookValidationReport Validate(
         OfflineAddressBookValidationOptions? options = null,
-        IProgress<OfflineAddressBookValidationProgress>? progress = null,
+        IProgress<OfficeProgress>? progress = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
         OfflineAddressBookValidationOptions effective = (options ?? new OfflineAddressBookValidationOptions()).Validated();
@@ -26,11 +32,11 @@ public sealed partial class OfflineAddressBook {
                 checksum = OabCrc32.Compute(
                     selected.Source,
                     effective.MaxChecksumBytesPerFile,
-                    effective.ProgressByteInterval,
+                    ValidationProgressBytes,
                     bytes => {
                         totalBytesHashed = before + bytes;
-                        ReportValidationProgress(progress, sourceIndex,
-                            totalBytesHashed, totalEntriesScanned, totalEntriesSkipped);
+                        ReportValidationProgress(progress, sourceIndex, selectedSources.Length,
+                            totalBytesHashed, totalEntriesScanned);
                     },
                     cancellationToken);
                 if (checksum.Value != selected.Info.Serial) {
@@ -51,7 +57,7 @@ public sealed partial class OfflineAddressBook {
                 ValidateRecords(selected, effective, diagnostics,
                     ref recordsScanned, ref recordsDecoded, ref recordsSkipped,
                     out framingComplete, out consumedDeclaredPayload,
-                    sourceIndex, progress, totalBytesHashed,
+                    sourceIndex, selectedSources.Length, progress, totalBytesHashed,
                     ref totalEntriesScanned, ref totalEntriesSkipped,
                     cancellationToken);
             }
@@ -59,8 +65,8 @@ public sealed partial class OfflineAddressBook {
             results.Add(new OfflineAddressBookValidationResult(
                 selected.Info, checksum, recordsScanned, recordsDecoded, recordsSkipped,
                 framingComplete, consumedDeclaredPayload, diagnostics));
-            ReportValidationProgress(progress, sourceIndex + 1,
-                totalBytesHashed, totalEntriesScanned, totalEntriesSkipped);
+            ReportValidationProgress(progress, sourceIndex + 1, selectedSources.Length,
+                totalBytesHashed, totalEntriesScanned);
         }
         return new OfflineAddressBookValidationReport(results);
     }
@@ -74,7 +80,8 @@ public sealed partial class OfflineAddressBook {
         out bool framingComplete,
         out bool consumedDeclaredPayload,
         int completedSources,
-        IProgress<OfflineAddressBookValidationProgress>? progress,
+        int sourceCount,
+        IProgress<OfficeProgress>? progress,
         long totalBytesHashed,
         ref long totalEntriesScanned,
         ref long totalEntriesSkipped,
@@ -121,9 +128,9 @@ public sealed partial class OfflineAddressBook {
                             string.Concat(selected.Info.Id, ":", offset.ToString(CultureInfo.InvariantCulture))));
                     }
                 }
-                if (recordsScanned % options.ProgressEntryInterval == 0) {
-                    ReportValidationProgress(progress, completedSources,
-                        totalBytesHashed, totalEntriesScanned, totalEntriesSkipped);
+                if (recordsScanned % ValidationProgressEntries == 0) {
+                    ReportValidationProgress(progress, completedSources, sourceCount,
+                        totalBytesHashed, totalEntriesScanned);
                 }
             }
 
@@ -150,11 +157,15 @@ public sealed partial class OfflineAddressBook {
     }
 
     private static void ReportValidationProgress(
-        IProgress<OfflineAddressBookValidationProgress>? progress,
+        IProgress<OfficeProgress>? progress,
         int addressListsCompleted,
+        int addressLists,
         long bytesHashed,
-        long entriesScanned,
-        long entriesSkipped) =>
-        progress?.Report(new OfflineAddressBookValidationProgress(
-            addressListsCompleted, bytesHashed, entriesScanned, entriesSkipped));
+        long entriesScanned) =>
+        progress?.Report(new OfficeProgress(
+            addressListsCompleted == addressLists ? OfficeProgressStage.Completed : OfficeProgressStage.Rendering,
+            (int)Math.Min(int.MaxValue, entriesScanned),
+            name: string.Format(CultureInfo.InvariantCulture, "Address list {0} of {1}",
+                Math.Min(addressListsCompleted + 1, addressLists), addressLists),
+            completedBytes: bytesHashed));
 }

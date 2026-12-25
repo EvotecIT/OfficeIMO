@@ -172,7 +172,7 @@ public sealed class MboxStoreReaderTests {
             using var stream = new MemoryStream(CreateMailboxBytes());
             using EmailStore session = EmailStore.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
             EmailMailbox mailbox = EmailMailbox.Load(destination);
 
             Assert.False(report.WasTruncated);
@@ -200,7 +200,7 @@ public sealed class MboxStoreReaderTests {
             using var stream = new MemoryStream(source);
             using EmailStore session = EmailStore.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
             EmailMailboxEntry exported = Assert.Single(EmailMailbox.Load(destination).Messages);
 
             Assert.Equal(1, report.SucceededCount);
@@ -246,7 +246,7 @@ public sealed class MboxStoreReaderTests {
             using var stream = new MemoryStream(sourceMailbox.ToBytes());
             using EmailStore session = EmailStore.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
+            EmailStoreExportReport report = session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report, MessageOptions = { MaxOutputBytes = 4_096 } });
 
             Assert.Equal(2, report.Entries.Count);

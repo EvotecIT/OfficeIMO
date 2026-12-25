@@ -93,14 +93,6 @@ public sealed class EmailStorePstMutationOperationResult {
     public bool IsSuccessful => true;
 }
 
-/// <summary>Deterministic handling of an existing same-name folder during a copy.</summary>
-public enum EmailStorePstCopyConflictPolicy {
-    /// <summary>Reject the copy before staging any copy operation.</summary>
-    Fail = 0,
-    /// <summary>Create a distinct folder with the same display name.</summary>
-    AllowDuplicate = 1
-}
-
 /// <summary>Transaction-local mappings produced by a folder or subtree copy.</summary>
 public sealed class EmailStorePstFolderCopyResult {
     internal EmailStorePstFolderCopyResult(EmailStoreFolderId rootFolderId,

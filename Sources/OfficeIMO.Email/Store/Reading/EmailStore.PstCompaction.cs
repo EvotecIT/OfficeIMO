@@ -104,7 +104,7 @@ public sealed partial class EmailStore {
     /// Rewrites the selected live PST data to a distinct destination, reopens it, compares every written item,
     /// and commits only after verification. This method never replaces the open source PST.
     /// </summary>
-    public EmailStorePstCompactionReport CompactToPst(string destinationPath,
+    public EmailStorePstExportReport CompactToPst(string destinationPath,
         EmailStorePstCompactionOptions? options = null,
         CancellationToken cancellationToken = default) {
         EmailStorePstCompactionPlan plan = PlanPstCompaction(
@@ -128,6 +128,12 @@ public sealed partial class EmailStore {
         };
         EmailStorePstExportReport conversion = SaveAsPst(
             plan.DestinationPath, conversionOptions, cancellationToken);
-        return new EmailStorePstCompactionReport(plan, conversion);
+        return conversion.Verification?.IsSuccessful == true && conversion.ConvertedItems == plan.SelectedItems && conversion.SkippedItems == 0
+            ? conversion
+            : conversion.With(EmailStoreFidelityProjection.Create(
+                "EMAIL_STORE_PST_COMPACTION_VERIFICATION_FAILED",
+                "The compacted PST did not contain and verify every selected item.",
+                OfficeConversionLossKind.Failure,
+                "verification"));
     }
 }

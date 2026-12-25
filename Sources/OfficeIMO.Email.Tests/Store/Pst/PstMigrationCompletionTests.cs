@@ -45,7 +45,7 @@ public sealed class PstMigrationCompletionTests {
             new EmailStorePstExportOptions { IncludeSearchFolders = false, MaxItems = 3 });
         Assert.False(report.WasTruncated);
         Assert.Equal(3, report.InspectedItems);
-        Assert.Equal(EmailStoreMigrationDisposition.Completed, report.Disposition);
+        Assert.False(report.HasLoss);
         Assert.True(report.Verification?.IsSuccessful);
 
         using EmailStore output = EmailStore.Open(complete);
@@ -118,7 +118,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.Equal(2, report.InspectedItems);
         Assert.Equal(2, report.ConvertedItems);
         Assert.Equal(0, report.SkippedItems);
-        Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
+        Assert.True(report.HasLoss);
         Assert.True(report.Verification?.IsSuccessful);
         Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONVERT_ITEM_LIMIT");
         Assert.False(File.Exists(checkpoint));
@@ -149,7 +149,7 @@ public sealed class PstMigrationCompletionTests {
         EmailStorePstExportReport report = input.SaveAsPst(destination,
             new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(0, report.ConvertedItems);
-        Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
+        Assert.True(report.HasLoss);
         Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID");
     }
 

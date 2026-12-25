@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Identifies which bytes were selected for an email artifact write.</summary>
-public enum EmailArtifactSourceSelection {
+internal enum EmailArtifactSourceSelection {
     /// <summary>No artifact was produced because policy blocked the operation.</summary>
     None = 0,
     /// <summary>The unchanged source artifact was emitted byte for byte.</summary>
@@ -13,7 +13,7 @@ public enum EmailArtifactSourceSelection {
 }
 
 /// <summary>Describes the final disposition of known semantic loss.</summary>
-public enum EmailConversionLossDisposition {
+internal enum EmailConversionLossDisposition {
     /// <summary>No known semantic loss was required by the completed operation.</summary>
     None = 0,
     /// <summary>Known semantic loss was explicitly accepted by the configured policy.</summary>
@@ -23,7 +23,7 @@ public enum EmailConversionLossDisposition {
 }
 
 /// <summary>Describes how attachment content sources participated in one write.</summary>
-public enum EmailAttachmentContentLifetime {
+internal enum EmailAttachmentContentLifetime {
     /// <summary>Attachment sources were not opened because preserved source bytes were reused or writing was blocked.</summary>
     NotAccessed = 0,
     /// <summary>

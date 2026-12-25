@@ -56,7 +56,7 @@ public sealed class IcsOccurrence {
     /// <summary>Whether a component with a <c>RECURRENCE-ID</c> replaced the values from the series.</summary>
     public bool IsOverride { get; }
     /// <summary>Whether the component is marked with <c>STATUS:CANCELLED</c>.</summary>
-    public bool IsCancelled => string.Equals(Component.GetFirstProperty("STATUS")?.Value.Trim(), "CANCELLED",
+    public bool IsCanceled => string.Equals(Component.GetFirstProperty("STATUS")?.Value.Trim(), "CANCELLED",
         StringComparison.OrdinalIgnoreCase);
 }
 

@@ -382,7 +382,7 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStore session = EmailStore.Open(source, "archive.pst");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination, new EmailStoreMboxExportOptions {
+            EmailStoreExportReport report = session.SaveAsMbox(destination, new EmailStoreMboxExportOptions {
                 LossPolicy = OfficeLossPolicy.Report
             });
 
@@ -425,7 +425,7 @@ public sealed class EmailStoreSessionTests {
         try {
             using EmailStore session = CreateSession(new AttachmentAccessDeniedBackend());
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
+            EmailStoreExportReport report = session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions());
 
             Assert.Equal(2, report.Entries.Count);
@@ -452,7 +452,7 @@ public sealed class EmailStoreSessionTests {
 
             var refused = Assert.Throws<OfficeConversionException>(() => session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-            var report = Assert.IsType<EmailStoreMboxExportReport>(refused.Report);
+            var report = Assert.IsType<EmailStoreExportReport>(refused.Report);
 
             Assert.Null(report.DestinationPath);
             Assert.False(File.Exists(destination));
@@ -485,7 +485,7 @@ public sealed class EmailStoreSessionTests {
             using EmailStore session = CreateSession(
                 new ReceivedTimeBackend(nativeReceived, hasReceivedHeader ? headerReceived : null));
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
 
             Assert.Equal(1, report.SucceededCount);
             Assert.False(report.HasLoss);
@@ -510,7 +510,7 @@ public sealed class EmailStoreSessionTests {
         try {
             using EmailStore session = CreateSession(new ReceivedTimeBackend(nativeReceived, null));
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
 
             Assert.DoesNotContain(report.Entries.SelectMany(entry => entry.Diagnostics), item =>
                 item.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));

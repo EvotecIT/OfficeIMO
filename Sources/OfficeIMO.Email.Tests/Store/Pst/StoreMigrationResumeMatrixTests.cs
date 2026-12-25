@@ -52,10 +52,6 @@ public sealed class StoreMigrationResumeMatrixTests {
             Assert.Equal(format, report.SourceIdentity.Format);
             Assert.True(report.ConvertedItems >= 1);
             Assert.Equal(0, report.SkippedItems);
-            Assert.Equal(report.HasLoss
-                    ? EmailStoreMigrationDisposition.CompletedWithAcceptedLoss
-                    : EmailStoreMigrationDisposition.Completed,
-                report.Disposition);
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(
                 report.Verification);
             Assert.Equal(report.ConvertedItems, verification.AttemptedItems);

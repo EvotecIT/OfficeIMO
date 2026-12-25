@@ -12,8 +12,8 @@ public sealed class EmailStoreFidelityReportTests {
         var failedEntry = new EmailStoreExportEntry(reference, null, 0, new[] { skipped });
         var directory = new EmailStoreExportReport(
             "export", true, manifestPath: null, new[] { failedEntry }, Array.Empty<EmailDiagnostic>());
-        var mbox = new EmailStoreMboxExportReport(
-            "export.mbox", true, Array.Empty<EmailStoreMboxExportEntry>(), Array.Empty<EmailDiagnostic>());
+        var mbox = new EmailStoreExportReport(
+            "export.mbox", true, Array.Empty<EmailStoreExportEntry>(), Array.Empty<EmailDiagnostic>());
         var discovery = new EmailStoreRecoveryReport(
             itemsScanned: 1,
             stoppedAtLimit: true,
@@ -55,9 +55,9 @@ public sealed class EmailStoreFidelityReportTests {
             "export", false, manifestPath: null,
             entries: Array.Empty<EmailStoreExportEntry>(),
             diagnostics: Array.Empty<EmailDiagnostic>());
-        var mbox = new EmailStoreMboxExportReport(
+        var mbox = new EmailStoreExportReport(
             "export.mbox", false,
-            entries: Array.Empty<EmailStoreMboxExportEntry>(),
+            entries: Array.Empty<EmailStoreExportEntry>(),
             diagnostics: Array.Empty<EmailDiagnostic>());
         var discovery = new EmailStoreRecoveryReport(
             itemsScanned: 0,
@@ -225,7 +225,7 @@ public sealed class EmailStoreFidelityReportTests {
         OfficeConversionReport common = report;
         OfficeDiagnostic diagnostic = Assert.Single(common.Diagnostics);
 
-        Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
+        Assert.True(report.HasLoss);
         Assert.True(report.HasLoss);
         Assert.Equal("EMAIL_STORE_ITEMS_SKIPPED", diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
@@ -256,21 +256,6 @@ public sealed class EmailStoreFidelityReportTests {
             diagnostics: Array.Empty<EmailDiagnostic>(),
             sourceIdentity,
             wasResumed: false);
-        var compactionPlan = new EmailStorePstCompactionPlan(
-            "compacted.pst",
-            new EmailStorePstCompactionOptions(),
-            sourceBytes: 128,
-            itemsScanned: 2,
-            selectedItems: 2,
-            associatedItems: 0,
-            orphanedItems: 0,
-            excludedSearchFolderItems: 0,
-            unknownSizeItems: 0,
-            estimatedOutputBytes: 64,
-            itemLimitReached: false,
-            diagnostics: Array.Empty<EmailDiagnostic>());
-        var compaction = new EmailStorePstCompactionReport(compactionPlan, conversion);
-
         var mutationPlan = new EmailStorePstMutationPlan(
             "source.pst",
             Array.Empty<EmailStorePstMutationPlanOperation>(),
@@ -278,7 +263,7 @@ public sealed class EmailStoreFidelityReportTests {
             resultingItemCount: 1,
             estimatedRewriteBytes: 128,
             diagnostics: Array.Empty<EmailDiagnostic>());
-        var mutationVerification = new EmailStorePstMutationVerificationReport(
+        var mutationVerification = new EmailStorePstVerificationReport(
             attemptedFolders: 1,
             matchedFolders: 0,
             mismatchedFolders: 1,
@@ -288,8 +273,9 @@ public sealed class EmailStoreFidelityReportTests {
             matchedItems: 0,
             mismatchedItems: 1,
             failedItems: 0,
-            issues: Array.Empty<EmailStorePstMutationVerificationIssue>(),
-            issuesTruncated: false);
+            issues: Array.Empty<EmailStorePstVerificationIssue>(),
+            issuesTruncated: false,
+            manifestPath: null);
         var mutation = new EmailStorePstMutationReport(
             "source.pst",
             backupPath: null,
@@ -311,7 +297,7 @@ public sealed class EmailStoreFidelityReportTests {
             operationResults: Array.Empty<EmailStorePstMutationOperationResult>(),
             diagnostics: Array.Empty<EmailDiagnostic>());
 
-        foreach (OfficeConversionReport report in new OfficeConversionReport[] { conversion, compaction, mutation }) {
+        foreach (OfficeConversionReport report in new OfficeConversionReport[] { conversion, mutation }) {
             Assert.True(report.HasLoss);
             Assert.Contains(report.Diagnostics,
                 diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);

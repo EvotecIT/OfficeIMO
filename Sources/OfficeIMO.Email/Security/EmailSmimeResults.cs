@@ -71,25 +71,16 @@ public sealed class EmailSmimeDecryptionResult {
     public bool Decrypted => Cryptography?.Decrypted == true;
 }
 
-/// <summary>Ordered stage in an S/MIME protected-entity workflow.</summary>
-public enum EmailSmimeProcessingStage {
-    /// <summary>CMS EnvelopedData was decrypted first.</summary>
-    Decrypt = 0,
-    /// <summary>The protected entity exposed by decryption was then signature-verified.</summary>
-    Verify = 1
-}
-
 /// <summary>Result of decrypting an S/MIME envelope and then verifying protected signed content.</summary>
 public sealed class EmailSmimeProcessingResult {
     internal EmailSmimeProcessingResult(string providerName,
         EmailSmimeDecryptionResult decryption, EmailSmimeVerificationResult? verification,
-        EmailDocument? content, IReadOnlyList<EmailSmimeProcessingStage> processingOrder,
+        EmailDocument? content,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         ProviderName = providerName;
         Decryption = decryption;
         Verification = verification;
         Content = content;
-        ProcessingOrder = processingOrder;
         Diagnostics = diagnostics;
     }
 
@@ -101,8 +92,6 @@ public sealed class EmailSmimeProcessingResult {
     public EmailSmimeVerificationResult? Verification { get; }
     /// <summary>Verified signed content when available; otherwise the decrypted MIME content.</summary>
     public EmailDocument? Content { get; }
-    /// <summary>Stages actually performed in strict order.</summary>
-    public IReadOnlyList<EmailSmimeProcessingStage> ProcessingOrder { get; }
     /// <summary>Combined extraction, trust-policy, and processing diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>True when decryption succeeded and any discovered inner signature validated.</summary>

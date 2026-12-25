@@ -191,7 +191,6 @@ public static partial class EmailSmime {
         EmailSmimeDecryptionResult decryption = Decrypt(document, recipientCertificate,
             securityProvider, envelopeOptions, contentReaderOptions);
         var diagnostics = new List<EmailDiagnostic>(decryption.Diagnostics);
-        var order = new List<EmailSmimeProcessingStage> { EmailSmimeProcessingStage.Decrypt };
         EmailSmimeVerificationResult? verification = null;
         EmailDocument? content = decryption.DecryptedContent;
         CmsVerificationOptions effectiveVerificationOptions =
@@ -211,7 +210,6 @@ public static partial class EmailSmime {
                 OfficeDiagnosticSeverity.Information,
                 "message/protection"));
             verification = Verify(content, securityProvider, effectiveVerificationOptions, contentReaderOptions);
-            order.Add(EmailSmimeProcessingStage.Verify);
             diagnostics.AddRange(verification.Diagnostics);
             content = verification.SignedContent ?? content;
         } else if (content?.Protection.Kind == EmailProtectionKind.SmimeOpaque) {
@@ -225,7 +223,7 @@ public static partial class EmailSmime {
                 "message/protection/decrypted-content"));
         }
         return new EmailSmimeProcessingResult(securityProvider.Name, decryption, verification,
-            content, order.AsReadOnly(), diagnostics.AsReadOnly());
+            content, diagnostics.AsReadOnly());
     }
 
     private static void AddTrustDiagnostics(CmsVerificationResult result,

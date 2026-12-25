@@ -14,7 +14,7 @@ public enum EmailStoreReminderState {
     ActiveWithoutSignalTime = 3
 }
 /// <summary>Evidence used to establish the queue signal time.</summary>
-public enum EmailStoreReminderSignalSource {
+internal enum EmailStoreReminderSignalSource {
     /// <summary>No signal time could be established.</summary>
     Missing = 0,
     /// <summary>PidLidReminderSignalTime.</summary>
@@ -49,8 +49,7 @@ public sealed class EmailStoreReminderQueueItem {
     public OutlookReminder Reminder { get; }
     /// <summary>Effective signal time, if it can be established without guessing.</summary>
     public DateTimeOffset? SignalTime { get; }
-    /// <summary>Evidence used for <see cref="SignalTime"/>.</summary>
-    public EmailStoreReminderSignalSource SignalSource { get; }
+    internal EmailStoreReminderSignalSource SignalSource { get; }
     /// <summary>Reminder state at the queue's explicit as-of instant.</summary>
     public EmailStoreReminderState State { get; }
 }

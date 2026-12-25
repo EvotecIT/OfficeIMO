@@ -80,7 +80,7 @@ public sealed class EmailStoreOutputLimitTests {
     private static int Export(EmailStore session, string target, string destination,
         long maxOutputBytes, IProgress<OfficeProgress>? progress) {
         if (target == "mbox") {
-            EmailStoreMboxExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
+            EmailStoreExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress

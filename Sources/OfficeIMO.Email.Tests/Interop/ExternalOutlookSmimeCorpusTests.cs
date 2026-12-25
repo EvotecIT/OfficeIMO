@@ -59,8 +59,7 @@ public sealed class ExternalOutlookSmimeCorpusTests {
                 OfficeSecurityProvider.Default);
             Assert.True(nestedResult.Decryption.Decrypted,
                 Describe(nestedResult.Decryption.Cryptography));
-            Assert.Equal(new[] { EmailSmimeProcessingStage.Decrypt, EmailSmimeProcessingStage.Verify },
-                nestedResult.ProcessingOrder);
+            Assert.NotNull(nestedResult.Verification);
             Assert.True(nestedResult.Verification?.IsCryptographicallyValid,
                 Describe(nestedResult.Verification?.Cryptography));
             Assert.Contains(nestedResult.Diagnostics, diagnostic =>

@@ -40,17 +40,11 @@ public sealed class EmailSaveReport : OfficeConversionReport {
         }
     }
 
-    /// <summary>Whether preserved bytes or regenerated model content produced the artifact.</summary>
-    public EmailArtifactSourceSelection SourceSelection { get; }
+    internal EmailArtifactSourceSelection SourceSelection { get; }
 
-    /// <summary>Final disposition of known semantic loss.</summary>
-    public EmailConversionLossDisposition LossDisposition { get; }
+    internal EmailConversionLossDisposition LossDisposition { get; }
 
-    /// <summary>Lifetime applied to attachment content sources during this operation.</summary>
-    public EmailAttachmentContentLifetime AttachmentContentLifetime { get; }
-
-    /// <summary>Stable diagnostic codes in emission order.</summary>
-    public IReadOnlyList<string> DiagnosticCodes => NativeDiagnostics.Select(diagnostic => diagnostic.Code).ToArray();
+    internal EmailAttachmentContentLifetime AttachmentContentLifetime { get; }
 
     /// <summary>True when the original preserved bytes were emitted verbatim.</summary>
     public bool UsedPreservedSource => SourceSelection == EmailArtifactSourceSelection.PreservedSource;

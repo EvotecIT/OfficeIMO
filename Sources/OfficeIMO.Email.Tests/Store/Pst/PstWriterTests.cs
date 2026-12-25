@@ -598,7 +598,7 @@ public sealed class PstWriterTests {
             Assert.Equal(64, report.SourceIdentity.DurableFingerprint.Length);
             Assert.Equal(3, report.ConvertedItems);
             Assert.Equal(0, report.SkippedItems);
-            Assert.Equal(EmailStoreMigrationDisposition.Completed, report.Disposition);
+            Assert.False(report.HasLoss);
             Assert.False(report.HasLoss);
             Assert.Null(report.Verification);
             Assert.False(File.Exists(checkpoint));

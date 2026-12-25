@@ -19,7 +19,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
 
             Assert.Equal(2, report.Discovery.RecoveredItems.Count);
             Assert.Equal(2, report.Entries.Count);
-            Assert.Equal(1, report.RecoveredCount);
+            Assert.Equal(1, report.SucceededCount);
             Assert.Equal(1, report.FailedCount);
             Assert.False(report.IsComplete);
             Assert.NotNull(report.ManifestPath);
@@ -192,11 +192,12 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             Assert.Equal(before.LongLength, plan.SourceBytes);
             Assert.False(File.Exists(destination));
 
-            EmailStorePstCompactionReport report = session.CompactToPst(destination);
+            EmailStorePstExportReport report = session.CompactToPst(destination);
 
-            Assert.True(report.IsVerified);
+            Assert.True(report.Verification!.IsSuccessful);
+            Assert.Equal(new FileInfo(source).Length, report.SourceBytes);
             Assert.False(report.HasLoss);
-            Assert.Equal(3, report.Conversion.Verification!.MatchedItems);
+            Assert.Equal(3, report.Verification!.MatchedItems);
             Assert.Equal(before, File.ReadAllBytes(source));
             using EmailStore compacted = EmailStore.Open(destination);
             Assert.Equal(3, compacted.EnumerateItems().Count());

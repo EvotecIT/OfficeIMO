@@ -73,7 +73,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             }
 
             FailOnFidelityDiagnostics();
-            EmailStorePstMutationVerificationReport? verification = _options.VerifyAfterWrite
+            EmailStorePstVerificationReport? verification = _options.VerifyAfterWrite
                 ? VerifyStagedPst(stagingPath, folderMap, folderParentMap,
                     verificationMappings, cancellationToken)
                 : null;
@@ -128,7 +128,7 @@ public sealed partial class EmailStorePstMutationTransaction {
 
     private EmailStorePstMutationReport CreateCommittedReport(string? committedBackupPath,
         EmailStorePstMutationPlan plan, EmailStorePstWriteReport writeReport,
-        EmailStorePstMutationVerificationReport? verification,
+        EmailStorePstVerificationReport? verification,
         Dictionary<string, string> folderMap, Dictionary<string, string> itemMap) {
         int createdFolders = _folders.Values.Count(folder => folder.IsCreated && !folder.Deleted);
         int renamedFolders = _folders.Values.Count(folder => !folder.IsCreated && !folder.Deleted &&
@@ -394,7 +394,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         foreach (FolderState child in children) ready.Enqueue(child);
     }
 
-    private EmailStorePstMutationVerificationReport VerifyStagedPst(string stagingPath,
+    private EmailStorePstVerificationReport VerifyStagedPst(string stagingPath,
         IReadOnlyDictionary<string, string> folderMap,
         IReadOnlyDictionary<string, string?> folderParentMap,
         IReadOnlyList<VerificationMapping> mappings,
@@ -407,7 +407,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         int mismatchedItems = 0;
         int failedItems = 0;
         bool issuesTruncated = false;
-        var issues = new List<EmailStorePstMutationVerificationIssue>();
+        var issues = new List<EmailStorePstVerificationIssue>();
         var readerOptions = new EmailStoreReaderOptions {
             MaxFolders = _options.MaxFolders,
             MaxItems = _options.MaxItems,
@@ -427,11 +427,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                 cancellationToken.ThrowIfCancellationRequested();
                 unexpectedFolders++;
                 AddIssue(issues, ref issuesTruncated,
-                    new EmailStorePstMutationVerificationIssue(
-                        EmailStorePstMutationVerificationEntity.Folder,
-                        string.Empty, unexpected.Id.Value,
-                        "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_UNEXPECTED",
-                        Array.Empty<EmailSemanticDifference>()));
+                    EmailStorePstVerificationIssue.ForFolder(null, unexpected.Id.Value,
+                        "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_UNEXPECTED"));
             }
             foreach (FolderState folder in _folders.Values.Where(folder => !folder.Deleted)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -439,11 +436,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                 if (!destinationFolders.TryGetValue(destinationId, out EmailStoreFolderInfo? actual)) {
                     failedFolders++;
                     AddIssue(issues, ref issuesTruncated,
-                        new EmailStorePstMutationVerificationIssue(
-                            EmailStorePstMutationVerificationEntity.Folder,
-                            folder.Id, destinationId,
-                            "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_MISSING",
-                            Array.Empty<EmailSemanticDifference>()));
+                        EmailStorePstVerificationIssue.ForFolder(folder.Id, destinationId,
+                        "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_MISSING"));
                     continue;
                 }
                 string? expectedParent = folderParentMap[folder.Id];
@@ -463,11 +457,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                 else {
                     mismatchedFolders++;
                     AddIssue(issues, ref issuesTruncated,
-                        new EmailStorePstMutationVerificationIssue(
-                            EmailStorePstMutationVerificationEntity.Folder,
-                            folder.Id, destinationId,
-                            "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_MISMATCH",
-                            Array.Empty<EmailSemanticDifference>()));
+                        EmailStorePstVerificationIssue.ForFolder(folder.Id, destinationId,
+                        "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_MISMATCH"));
                 }
             }
 
@@ -495,9 +486,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                     else {
                         mismatchedItems++;
                         AddIssue(issues, ref issuesTruncated,
-                            new EmailStorePstMutationVerificationIssue(
-                                EmailStorePstMutationVerificationEntity.Item,
-                                mapping.Item.Id, mapping.DestinationItemId,
+                            EmailStorePstVerificationIssue.ForItem(
+                                mapping.Item.Id, mapping.DestinationItemId, mapping.Item.IsAssociated,
                                 "EMAIL_STORE_PST_MUTATE_VERIFY_ITEM_MISMATCH",
                                 comparison.Differences));
                     }
@@ -508,9 +498,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                     exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
                     failedItems++;
                     AddIssue(issues, ref issuesTruncated,
-                        new EmailStorePstMutationVerificationIssue(
-                            EmailStorePstMutationVerificationEntity.Item,
-                            mapping.Item.Id, mapping.DestinationItemId,
+                        EmailStorePstVerificationIssue.ForItem(
+                            mapping.Item.Id, mapping.DestinationItemId, mapping.Item.IsAssociated,
                             "EMAIL_STORE_PST_MUTATE_VERIFY_ITEM_FAILED",
                             Array.Empty<EmailSemanticDifference>()));
                 }
@@ -530,15 +519,14 @@ public sealed partial class EmailStorePstMutationTransaction {
                 "One or more staged items could not be reopened with the intended semantic projection.",
                 OfficeDiagnosticSeverity.Error, stagingPath));
         }
-        return new EmailStorePstMutationVerificationReport(
-            _folders.Values.Count(folder => !folder.Deleted),
-            matchedFolders, mismatchedFolders, failedFolders, unexpectedFolders,
-            mappings.Count, matchedItems, mismatchedItems, failedItems,
-            issues.AsReadOnly(), issuesTruncated);
+        return new EmailStorePstVerificationReport(
+            mappings.Count, matchedItems, mismatchedItems, failedItems, issues.AsReadOnly(), issuesTruncated, manifestPath: null,
+            attemptedFolders: _folders.Values.Count(folder => !folder.Deleted), matchedFolders: matchedFolders,
+            mismatchedFolders: mismatchedFolders, failedFolders: failedFolders, unexpectedFolders: unexpectedFolders);
     }
 
-    private void AddIssue(ICollection<EmailStorePstMutationVerificationIssue> issues,
-        ref bool truncated, EmailStorePstMutationVerificationIssue issue) {
+    private void AddIssue(ICollection<EmailStorePstVerificationIssue> issues,
+        ref bool truncated, EmailStorePstVerificationIssue issue) {
         if (issues.Count < _options.MaxVerificationIssues) issues.Add(issue);
         else truncated = true;
     }

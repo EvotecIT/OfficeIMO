@@ -164,19 +164,20 @@ public sealed partial class EmailStorePstMutationTransaction {
         return copyId;
     }
 
-    /// <summary>Copies a source folder, optionally including its complete subtree and items.</summary>
+    /// <summary>
+    /// Copies a source folder, optionally including its complete subtree and items. A folder of the same name below the
+    /// destination refuses the copy unless <paramref name="allowDuplicateName"/> is true.
+    /// </summary>
     public EmailStorePstFolderCopyResult CopyFolder(EmailStoreFolderId folderId, EmailStoreFolderId destinationParentFolderId,
         bool includeDescendants = true,
-        EmailStorePstCopyConflictPolicy conflictPolicy = EmailStorePstCopyConflictPolicy.Fail,
+        bool allowDuplicateName = false,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         FolderState sourceRoot = GetFolder(folderId);
         FolderState destinationParent = GetFolder(destinationParentFolderId);
         if (destinationParent.IsSearchFolder)
             throw new InvalidOperationException("A folder cannot be copied below a search folder.");
-        if (!Enum.IsDefined(typeof(EmailStorePstCopyConflictPolicy), conflictPolicy))
-            throw new ArgumentOutOfRangeException(nameof(conflictPolicy));
-        if (conflictPolicy == EmailStorePstCopyConflictPolicy.Fail && _folders.Values.Any(folder =>
+        if (!allowDuplicateName && _folders.Values.Any(folder =>
             !folder.Deleted && string.Equals(folder.ParentId, destinationParent.Id, StringComparison.Ordinal) &&
             string.Equals(folder.Name, sourceRoot.Name, StringComparison.OrdinalIgnoreCase))) {
             throw new InvalidOperationException("The destination already contains a folder with the copied display name.");
