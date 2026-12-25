@@ -1,10 +1,13 @@
 """Reachable selection contracts: transitive consumers, shared inputs and full CI."""
 import importlib.util
+import fnmatch
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 spec = importlib.util.spec_from_file_location("ci_selection", Path(__file__).with_name("select.py"))
 selection = importlib.util.module_from_spec(spec)
@@ -267,6 +270,17 @@ class SelectionTests(unittest.TestCase):
         self.stage()
         result = self.choose("Sources/OfficeIMO.Word/Save.cs")
         self.assertIn(path.relative_to(self.root).as_posix(), result["projects"])
+
+    def test_other_jobs_skip_analyzers_only_for_libraries_the_pr_build_analyzes(self):
+        root = Path(__file__).resolve().parents[2]
+        build = (root / "Build/Ci/Invoke-PrBuild.ps1").read_text()
+        included, excluded = re.search(r"-like '([^']+)' -and \$_ -notmatch '([^']+)'", build).groups()
+        targets = (root / "Directory.Build.targets").read_text()
+        skipped, kept = re.findall(r"IsMatch\('\$\(_OfficeIMOProjectPath\)', '([^']+)'\)", targets)
+        projects = [p.get("Path") for p in ET.parse(root / "OfficeIMO.slnx").iter("Project") if p.get("Path").endswith(".csproj")]
+        analyzed = {p for p in projects if fnmatch.fnmatchcase(p, included) and not re.search(excluded, p, re.I)}
+        self.assertTrue(analyzed)
+        self.assertEqual(analyzed, {p for p in projects if re.search(skipped, p) and not re.search(kept, p)})
 
 
 if __name__ == "__main__":

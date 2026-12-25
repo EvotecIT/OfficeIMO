@@ -22,6 +22,8 @@ env:
   BUILD_CONFIGURATION: 'Release'
   TEST_VERBOSITY: minimal # set to 'detailed' to restore full test output
   SUMMARIZE_FAILURES: true # set to 'false' to disable summarizing failing tests
+  # The Ubuntu cross-platform build analyzes the affected libraries once for every job.
+  OfficeIMOLibrariesAnalyzedSeparately: 'true'
 
 jobs:
   coverage:
@@ -536,6 +538,9 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.full == 'true' && (github.event_name != 'pull_request' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest","windows-latest"]') || '["ubuntu-latest"]') }}
     timeout-minutes: 45
+    env:
+      # This Ubuntu job is where the libraries are analyzed. It runs whenever a project is affected.
+      OfficeIMOLibrariesAnalyzedSeparately: ${{ matrix.os != 'ubuntu-latest' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -2079,6 +2084,8 @@ jobs:
     if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      OfficeIMOLibrariesAnalyzedSeparately: 'false'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

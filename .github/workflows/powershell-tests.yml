@@ -12,6 +12,8 @@ on:
 
 env:
   BUILD_CONFIGURATION: 'Debug'
+  # The Ubuntu cross-platform build in dotnet-tests.yml analyzes the affected libraries.
+  OfficeIMOLibrariesAnalyzedSeparately: 'true'
   PSWRITEOFFICE_FOUNDATION_TEST_ASSEMBLY: '${{ github.workspace }}/PowerShell/PSWriteOffice/Sources/PSWriteOffice.Tests/bin/Debug/net10.0/PSWriteOffice.Tests.dll'
 
 defaults:

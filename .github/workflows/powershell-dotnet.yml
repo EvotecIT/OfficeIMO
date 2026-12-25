@@ -13,6 +13,8 @@ on:
 
 env:
   BUILD_CONFIGURATION: 'Debug'
+  # The Ubuntu cross-platform build in dotnet-tests.yml analyzes the affected libraries.
+  OfficeIMOLibrariesAnalyzedSeparately: 'true'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.run_attempt == 1 && github.ref || github.run_id }}
