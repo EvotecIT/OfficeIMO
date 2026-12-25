@@ -139,6 +139,9 @@ internal static partial class PdfSyntax {
             return null;
         }
 
+        if (text[first] == '[' && TryParseCompleteContainer(text, first, trimmedLength, isArray: true, effectiveLimits,
+            trackEncodedStringSourceSpans, cancellationToken) is { } array) return array;
+
         using var tokens = Tokenize(text, first, trimmedLength, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken);
         if (tokens.Count == 0) return null;
         try {
@@ -197,11 +200,8 @@ internal static partial class PdfSyntax {
         }
 
         if (start < 0 || length < 0 || start > source.Length - length) throw new ArgumentOutOfRangeException(nameof(start));
-        bool trackOffsets = typeof(TText) == typeof(PdfByteContentText);
-        PdfDictionary? complete = trackOffsets && ((PdfByteContentText)(object)source).TryGetWholeArray(out byte[]? array)
-            ? TryParseCompleteDictionary(new PdfByteArrayContentText(array!), start, length, effectiveLimits, trackEncodedStringSourceSpans, trackOffsets, cancellationToken)
-            : TryParseCompleteDictionary(source, start, length, effectiveLimits, trackEncodedStringSourceSpans, trackOffsets, cancellationToken);
-        if (complete is not null) return complete;
+        if (TryParseCompleteContainer(source, start, length, isArray: false, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken)
+            is PdfDictionary complete) return complete;
 
         using var tokens = Tokenize(source, start, length, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken);
         // Object bodies usually arrive without their opening delimiter. Size them like a nested dictionary.

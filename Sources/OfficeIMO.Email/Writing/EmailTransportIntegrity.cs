@@ -41,6 +41,9 @@ internal static class EmailTransportIntegrity {
                 diagnostics.Add(CreateSignatureDiagnostic(options.SignatureMutationPolicy, item.Path, writesMime));
             }
             ReportPayloadHeaders(item.Document.Headers, item.Path);
+            // The portable envelope omits every address that is not one mailbox.
+            if (writesMime && !options.RequirePortableMailboxAddresses) ReportAddresses(item.Document, item.Path);
+            if (writesMime) ReportOverlongHeaders(item.Document.Headers, item.Path);
             ReportPayloadHeaders(item.Document.Body.HtmlMimeHeaders, item.Path + "/html");
             IList<EmailAttachment> attachments = writesMime ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
@@ -74,6 +77,38 @@ internal static class EmailTransportIntegrity {
                     ? "Transport signature headers are removed from regenerated output."
                     : "Transport signature markup is retained by explicit policy; its validity is not preserved by regeneration.",
                 OfficeDiagnosticSeverity.Warning, location, lossKind: OfficeConversionLossKind.Omission);
+        }
+
+        void ReportAddresses(EmailDocument document, string location) {
+            ReportAddress(document.From, location + "/from");
+            ReportAddress(document.Sender, location + "/sender");
+            for (int index = 0; index < document.Recipients.Count; index++) {
+                EmailRecipient recipient = document.Recipients[index];
+                bool isWritten = recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.ReplyTo ||
+                    recipient.Kind == EmailRecipientKind.Bcc && options.IncludeBccHeader;
+                if (isWritten) ReportAddress(recipient.Address, location + "/recipient/" + index);
+            }
+        }
+
+        void ReportAddress(EmailAddress? address, string location) {
+            if (address == null) return;
+            if (MimeWriter.IsNameOnly(address)) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_ADDRESS_SYNTAX_INVALID",
+                    "A recipient or author has a name but no address. The name is written as an empty group, which receives no mail.",
+                    OfficeDiagnosticSeverity.Information, location));
+            } else if (MimeWriter.NeedsQuoting(address)) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_ADDRESS_SYNTAX_INVALID",
+                    "An address is not a single mailbox. It is written as one quoted value, so it does not add other recipients.",
+                    OfficeDiagnosticSeverity.Warning, location));
+            }
+        }
+
+        void ReportOverlongHeaders(IEnumerable<EmailHeader> headers, string location) {
+            foreach (EmailHeader header in headers.Where(header => !ShouldOmit(header.Name, options) && MimeWriter.HasOverlongLine(header))) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_HEADER_LINE_TOO_LONG",
+                    string.Concat("Header '", header.Name, "' has a value that cannot be folded into lines of 998 characters. Mail servers can refuse or cut it."),
+                    OfficeDiagnosticSeverity.Warning, location));
+            }
         }
 
         void ReportPayloadHeaders(IEnumerable<EmailHeader> headers, string location) {

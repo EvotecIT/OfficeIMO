@@ -685,18 +685,18 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private int ScanHexString(out int length) {
-            _index++;
-            int start = _index;
-            while (_index < _content.Length && _content[_index] != '>') {
-                _index++;
-            }
+            TText content = _content;
+            int start = _index + 1;
+            int end = start;
+            while (end < content.Length && content[end] != '>') end++;
 
-            length = _index - start;
-            if (_index < _content.Length) {
-                _index++;
+            length = end - start;
+            if (end < content.Length) {
+                end++;
             } else {
                 _hasInvalidOperand = true;
             }
+            _index = end;
 
             return start;
         }
@@ -787,10 +787,17 @@ internal static class PdfContentStreamInterpreter {
 
         // One pass of DecodeHexBytes with the same handling of invalid characters.
         private int DecodeHexInto(int start, int length, byte[] bytes, int offset) {
+            TText content = _content;
             int end = start + length;
             int highNibble = -1;
             int byteIndex = offset;
-            for (int i = start; i < end; i++) {
+            int first = start;
+            // Nearly every string is only pairs of digits. The loop below takes over at the first character that is not.
+            for (; first + 1 < end; first += 2) {
+                if (!TryHexNibble(content[first], out int high) || !TryHexNibble(content[first + 1], out int low)) break;
+                bytes[byteIndex++] = (byte)((high << 4) | low);
+            }
+            for (int i = first; i < end; i++) {
                 char ch = _content[i];
                 if (char.IsWhiteSpace(ch)) continue;
                 // Viewers skip stray characters in hex strings instead of failing the content stream.
@@ -808,14 +815,13 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private static bool TryHexNibble(char c, out int nibble) {
-            if (c >= '0' && c <= '9') nibble = c - '0';
-            else if (c >= 'a' && c <= 'f') nibble = 10 + (c - 'a');
-            else if (c >= 'A' && c <= 'F') nibble = 10 + (c - 'A');
-            else {
-                nibble = 0;
-                return false;
-            }
-            return true;
+            nibble = c - '0';
+            if ((uint)nibble <= 9) return true;
+            // The lower-case letters differ from the upper-case ones by a single bit.
+            nibble = (c | 0x20) - 'a' + 10;
+            if ((uint)(nibble - 10) <= 5) return true;
+            nibble = 0;
+            return false;
         }
 
         private bool EqualsAt(int start, string value) {

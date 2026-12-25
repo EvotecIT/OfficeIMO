@@ -182,9 +182,7 @@ internal sealed partial class EmailDocumentReader {
                 : EmailFileFormat.Unknown;
         }
         if (StartsWith(data, TnefSignature)) return EmailFileFormat.Tnef;
-        if (data.Length >= 5 && data[0] == 'F' && data[1] == 'r' && data[2] == 'o' && data[3] == 'm' && data[4] == ' ') {
-            return EmailFileFormat.Mbox;
-        }
+        if (StartsWithSeparator(data)) return EmailFileFormat.Mbox;
         return LooksLikeMessage(data) ? EmailFileFormat.Eml : EmailFileFormat.Unknown;
     }
 
@@ -243,6 +241,9 @@ internal sealed partial class EmailDocumentReader {
         }
 
         EmailFileFormat format = DetectFormat(data);
+        // Some programs save one message with the separator of the mailbox it came from.
+        if (format == EmailFileFormat.Mbox && LooksLikeMessage(data) &&
+            !MboxFraming.HasSecondMessage(new MemoryStream(data, writable: false), cancellationToken)) format = EmailFileFormat.Eml;
         switch (format) {
             case EmailFileFormat.Eml:
                 document = MimeParser.Parse(data, _options, diagnostics, cancellationToken, budget);
@@ -350,7 +351,9 @@ internal sealed partial class EmailDocumentReader {
             prefixRead += read;
         }
         stream.Position = start;
-        if (LooksLikeMessage(prefix)) {
+        bool isMailbox = StartsWithSeparator(prefix) && MboxFraming.HasSecondMessage(stream, cancellationToken);
+        stream.Position = start;
+        if (!isMailbox && LooksLikeMessage(prefix)) {
             var diagnostics = new List<EmailDiagnostic>();
             EmailDocument document = MimeStreamingParser.Parse(stream, _options, diagnostics,
                 cancellationToken, workspace, budget);
@@ -453,6 +456,14 @@ internal sealed partial class EmailDocumentReader {
         return true;
     }
 
+    // "From : name" is a header field with the space that RFC 822 allowed before the colon.
+    private static bool StartsWithSeparator(byte[] data) {
+        if (!MboxFraming.IsFromLine(data, 0, data.Length)) return false;
+        int position = 5;
+        while (position < data.Length && (data[position] == ' ' || data[position] == '\t')) position++;
+        return position == data.Length || data[position] != ':';
+    }
+
     private static bool LooksLikeMessage(byte[] data) {
         int limit = Math.Min(data.Length, 64 * 1024);
         int lineStart = data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF ? 3 : 0;
@@ -464,6 +475,9 @@ internal sealed partial class EmailDocumentReader {
                 // A calendar or contact file begins with a line that otherwise reads as a header.
                 if (data[i] == ':' && i > lineStart) return GetContentLineObject(data, lineStart, lineEnd) == null;
                 if (IsHeaderNameCharacter(data[i])) continue;
+                int colon = i;
+                while (colon < lineEnd && (data[colon] == ' ' || data[colon] == '\t')) colon++;
+                if (i > lineStart && colon < lineEnd && data[colon] == ':') return true;
                 // Mail stores and archives are binary, and a later run of their bytes can read as a header.
                 if (Array.IndexOf(data, (byte)0, i, lineEnd - i) >= 0) return false;
                 break;

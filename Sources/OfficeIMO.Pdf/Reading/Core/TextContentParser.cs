@@ -706,98 +706,14 @@ internal static partial class TextContentParser {
                 case "Tz": if (args.Count >= 1) { hScale = args.NumberOrZero(args.Count - 1) / 100.0; args.Clear(); } break;
                 case "Ts": if (args.Count >= 1) { textRise = args.NumberOrZero(args.Count - 1); args.Clear(); } break;
                 case "Tr": if (args.Count >= 1) { textRenderingMode = ReadTextRenderingMode(args.NumberOrZero(args.Count - 1)); args.Clear(); } break;
-                case "cm": if (args.Count >= 6) { var m2 = new Matrix2D(args.NumberOrZero(args.Count - 6), args.NumberOrZero(args.Count - 5), args.NumberOrZero(args.Count - 4), args.NumberOrZero(args.Count - 3), args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1)); ctm = Matrix2D.Multiply(ctm, m2); args.Clear(); } break;
+                case "cm": if (args.Count >= 6) { ConcatenateMatrix(); args.Clear(); } break;
                 case "w": if (args.Count >= 1) strokeWidth = args.NumberOrZero(args.Count - 1); args.Clear(); break;
                 case "J": if (args.Count >= 1) strokeLineCap = (int)args.NumberOrZero(args.Count - 1); args.Clear(); break;
                 case "j": if (args.Count >= 1) strokeLineJoin = (int)args.NumberOrZero(args.Count - 1); args.Clear(); break;
                 case "M": if (args.Count >= 1) miterLimit = args.NumberOrZero(args.Count - 1); args.Clear(); break;
-                case "re":
-                    if (args.Count >= 4) {
-                        clipPathBuilder.AddRectanglePath(
-                            ctm,
-                            args.NumberOrZero(args.Count - 4),
-                            args.NumberOrZero(args.Count - 3),
-                            args.NumberOrZero(args.Count - 2),
-                            args.NumberOrZero(args.Count - 1));
-                    }
-
-                    args.Clear();
-                    break;
-                case "m":
-                    if (args.Count >= 2) {
-                        clipPathBuilder.MoveTo(ctm, args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1));
-                    }
-
-                    args.Clear();
-                    break;
-                case "l":
-                    if (args.Count >= 2) {
-                        clipPathBuilder.LineTo(ctm, args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1));
-                    }
-
-                    args.Clear();
-                    break;
-                case "c":
-                    if (args.Count >= 6) {
-                        clipPathBuilder.CubicTo(
-                            ctm,
-                            args.NumberOrZero(args.Count - 6),
-                            args.NumberOrZero(args.Count - 5),
-                            args.NumberOrZero(args.Count - 4),
-                            args.NumberOrZero(args.Count - 3),
-                            args.NumberOrZero(args.Count - 2),
-                            args.NumberOrZero(args.Count - 1));
-                    }
-
-                    args.Clear();
-                    break;
-                case "v":
-                    if (args.Count >= 4) {
-                        clipPathBuilder.CubicToWithCurrentFirstControl(
-                            ctm,
-                            args.NumberOrZero(args.Count - 4),
-                            args.NumberOrZero(args.Count - 3),
-                            args.NumberOrZero(args.Count - 2),
-                            args.NumberOrZero(args.Count - 1));
-                    }
-
-                    args.Clear();
-                    break;
-                case "y":
-                    if (args.Count >= 4) {
-                        clipPathBuilder.CubicToWithEndSecondControl(
-                            ctm,
-                            args.NumberOrZero(args.Count - 4),
-                            args.NumberOrZero(args.Count - 3),
-                            args.NumberOrZero(args.Count - 2),
-                            args.NumberOrZero(args.Count - 1));
-                    }
-
-                    args.Clear();
-                    break;
-                case "h":
-                    clipPathBuilder.ClosePath();
-                    args.Clear();
-                    break;
-                case "n":
-                    clipPathBuilder.Clear();
-                    args.Clear();
-                    break;
-                case "f":
-                case "F":
-                case "f*":
-                case "S":
-                case "B":
-                case "B*":
-                    clipPathBuilder.Clear();
-                    args.Clear();
-                    break;
-                case "s":
-                case "b":
-                case "b*":
-                    clipPathBuilder.ClosePath();
-                    clipPathBuilder.Clear();
-                    args.Clear();
+                case "re": case "m": case "l": case "c": case "v": case "y": case "h": case "n":
+                case "f": case "F": case "f*": case "S": case "B": case "B*": case "s": case "b": case "b*":
+                    InterpretPathOperator(op);
                     break;
                 case "Tj": if (args.Count >= 1) { ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); args.Clear(); } break;
                 case "TJ": if (args.Count >= 1) { ShowTextArray(args[args.Count - 1], paintOrder); args.Clear(); } break;
@@ -890,6 +806,106 @@ internal static partial class TextContentParser {
                 CloseTextClips(-1, CurrentContentOrderKey());
             }
             args.Clear();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void ConcatenateMatrix() {
+            var m2 = new Matrix2D(args.NumberOrZero(args.Count - 6), args.NumberOrZero(args.Count - 5), args.NumberOrZero(args.Count - 4), args.NumberOrZero(args.Count - 3), args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1));
+            ctm = Matrix2D.Multiply(ctm, m2);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void InterpretPathOperator(string op) {
+            switch (op) {
+                case "re":
+                    if (args.Count >= 4) {
+                        clipPathBuilder.AddRectanglePath(
+                            ctm,
+                            args.NumberOrZero(args.Count - 4),
+                            args.NumberOrZero(args.Count - 3),
+                            args.NumberOrZero(args.Count - 2),
+                            args.NumberOrZero(args.Count - 1));
+                    }
+
+                    args.Clear();
+                    break;
+                case "m":
+                    if (args.Count >= 2) {
+                        clipPathBuilder.MoveTo(ctm, args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1));
+                    }
+
+                    args.Clear();
+                    break;
+                case "l":
+                    if (args.Count >= 2) {
+                        clipPathBuilder.LineTo(ctm, args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1));
+                    }
+
+                    args.Clear();
+                    break;
+                case "c":
+                    if (args.Count >= 6) {
+                        clipPathBuilder.CubicTo(
+                            ctm,
+                            args.NumberOrZero(args.Count - 6),
+                            args.NumberOrZero(args.Count - 5),
+                            args.NumberOrZero(args.Count - 4),
+                            args.NumberOrZero(args.Count - 3),
+                            args.NumberOrZero(args.Count - 2),
+                            args.NumberOrZero(args.Count - 1));
+                    }
+
+                    args.Clear();
+                    break;
+                case "v":
+                    if (args.Count >= 4) {
+                        clipPathBuilder.CubicToWithCurrentFirstControl(
+                            ctm,
+                            args.NumberOrZero(args.Count - 4),
+                            args.NumberOrZero(args.Count - 3),
+                            args.NumberOrZero(args.Count - 2),
+                            args.NumberOrZero(args.Count - 1));
+                    }
+
+                    args.Clear();
+                    break;
+                case "y":
+                    if (args.Count >= 4) {
+                        clipPathBuilder.CubicToWithEndSecondControl(
+                            ctm,
+                            args.NumberOrZero(args.Count - 4),
+                            args.NumberOrZero(args.Count - 3),
+                            args.NumberOrZero(args.Count - 2),
+                            args.NumberOrZero(args.Count - 1));
+                    }
+
+                    args.Clear();
+                    break;
+                case "h":
+                    clipPathBuilder.ClosePath();
+                    args.Clear();
+                    break;
+                case "n":
+                    clipPathBuilder.Clear();
+                    args.Clear();
+                    break;
+                case "f":
+                case "F":
+                case "f*":
+                case "S":
+                case "B":
+                case "B*":
+                    clipPathBuilder.Clear();
+                    args.Clear();
+                    break;
+                case "s":
+                case "b":
+                case "b*":
+                    clipPathBuilder.ClosePath();
+                    clipPathBuilder.Clear();
+                    args.Clear();
+                    break;
+            }
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
