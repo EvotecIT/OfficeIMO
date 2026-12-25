@@ -50,6 +50,7 @@
 .imo-bench-toc a { display: inline-block; padding: 4px 10px; border: 1px solid var(--imo-border); border-radius: 999px; background: var(--imo-surface); color: var(--imo-text); font-size: .84rem; font-weight: 600; text-decoration: none; }
 .imo-bench-toc a:hover { border-color: var(--imo-border-strong); color: var(--imo-accent); }
 .imo-bench-comparisons { display: grid; gap: 0; min-width: 0; }
+.imo-bench-comparisons h2 { margin: 0 0 1rem; font-size: 1.5rem; }
 .imo-bench-area-page .pf-bench { margin: 0; padding: clamp(1.25rem, 3vw, 1.75rem) 0; border-top: 1px solid var(--imo-border); scroll-margin-top: 6rem; }
 .imo-bench-area-page .pf-bench__title { font-size: clamp(1.15rem, 1.05rem + .5vw, 1.4rem); }
 .imo-bench-area-page .pf-bench__table-wrap { background: var(--imo-surface); }

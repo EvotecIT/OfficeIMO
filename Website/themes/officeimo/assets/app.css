@@ -176,7 +176,7 @@ pre code{background:none;padding:0;color:inherit}
 .pricing-btn-primary:hover{color:var(--imo-on-accent,#fff);box-shadow:var(--imo-shadow-glow)}
 .pricing-btn-secondary{background:var(--imo-glass);backdrop-filter:blur(12px);color:var(--imo-text);border:1px solid var(--imo-glass-border-hover)}
 .pricing-btn-secondary:hover{border-color:var(--imo-accent);box-shadow:var(--imo-shadow-glow-sm)}
-.imo-pricing-note{max-width:600px;margin:2rem auto 0;text-align:center;font-size:0.9rem;color:var(--imo-text-secondary)}
+.imo-pricing-note{max-width:600px;margin:2rem auto 0;text-align:center;font-size:0.9rem;color:var(--imo-text-secondary)} .imo-pricing-note h2{font-size:1.35rem}
 
 /* Blog */
 .imo-editorial-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2rem}
