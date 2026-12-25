@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 0,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "`RowsAsParallel` reads Excel rows into classes and records up to twice as fast when the workbook is opened with `InferSchema`, and with less memory. It used to be slower than `RowsAs` for most workbooks because it copied every row to another thread only to fill in its properties."
+}
