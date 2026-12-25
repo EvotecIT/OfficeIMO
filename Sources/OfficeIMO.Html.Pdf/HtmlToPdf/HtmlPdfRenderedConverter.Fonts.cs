@@ -293,8 +293,9 @@ internal static partial class HtmlPdfRenderedConverter {
         int loadedFamilyCount = 0;
         var attemptedFaces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach ((string text, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor) in
-                 EnumerateUsedFaces(rendered.Pages.SelectMany(page => page.Visuals))) {
+        // Registrations are capped, so drawing text only takes what HTML text leaves.
+        foreach ((string text, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor, _) in
+                 EnumerateUsedFaces(rendered.Pages.SelectMany(page => page.Visuals)).OrderBy(static usage => usage.InDrawing)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!NeedsNumericSystemFace(descriptor)) continue;
             foreach (string familyName in EnumerateBoundedSystemFamilies(font.FamilyName)) {
@@ -418,14 +419,14 @@ internal static partial class HtmlPdfRenderedConverter {
     private static IEnumerable<(string Text, OfficeFontInfo Font)> EnumerateUsedText(IEnumerable<HtmlRenderVisual> visuals) =>
         EnumerateUsedFaces(visuals).Select(static usage => (usage.Text, usage.Font));
 
-    private static IEnumerable<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Descriptor)> EnumerateUsedFaces(
+    private static IEnumerable<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Descriptor, bool InDrawing)> EnumerateUsedFaces(
         IEnumerable<HtmlRenderVisual> visuals) {
         foreach (HtmlRenderVisual visual in EnumerateVisuals(visuals)) {
             if (visual is HtmlRenderText text) {
-                yield return (text.Text, text.Font, text.FontDescriptor);
+                yield return (text.Text, text.Font, text.FontDescriptor, false);
             } else if (visual is HtmlRenderDrawing drawing) {
                 foreach (OfficeDrawingText drawingText in EnumerateDrawingText(drawing.Drawing.Elements)) {
-                    yield return (drawingText.Text, drawingText.Font, drawingText.Font.Face);
+                    yield return (drawingText.Text, drawingText.Font, drawingText.Font.Face, true);
                 }
             }
         }

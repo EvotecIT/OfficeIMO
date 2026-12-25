@@ -46,12 +46,15 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("font-stretch='wider'", "", 112.5D)]
-    [InlineData("font-stretch='narrower'", "", 87.5D)]
-    [InlineData("", "font-stretch:wider", 112.5D)]
-    [InlineData("font-stretch='semi-expanded'", "", 112.5D)]
-    public void SvgRelativeStretchIsResolvedOnceBeforeNestedTextInheritance(string attribute, string inline, double expected) {
-        string html = $"<svg width='240' height='80'><g {attribute} style='{inline}'><text x='2' y='35'>Outer"
+    [InlineData("normal", "font-stretch='wider'", "", 112.5D)]
+    [InlineData("normal", "font-stretch='narrower'", "", 87.5D)]
+    [InlineData("normal", "", "font-stretch:wider", 112.5D)]
+    [InlineData("normal", "font-stretch='semi-expanded'", "", 112.5D)]
+    [InlineData("condensed", "font-stretch='wider'", "", 87.5D)]
+    [InlineData("125%", "", "font-stretch:narrower", 112.5D)]
+    public void SvgRelativeStretchIsResolvedOnceBeforeNestedTextInheritance(
+        string inherited, string attribute, string inline, double expected) {
+        string html = $"<svg width='240' height='80' font-stretch='{inherited}'><g {attribute} style='{inline}'><text x='2' y='35'>Outer"
             + "<tspan>Inner<tspan>Deep</tspan></tspan></text></g></svg>";
 
         OfficeDrawingText[] runs = InlineSvgTextRuns(html);
