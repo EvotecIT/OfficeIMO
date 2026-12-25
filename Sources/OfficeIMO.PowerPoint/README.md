@@ -76,7 +76,7 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 
 ## Limits
 
-`.pptx` is the native format. Legacy `.ppt` loads into the same model and saves natively within a documented subset. `PowerPointSlideReader` reads text as written on each slide and doesn't read inside SmartArt or charts; encrypted and `.ppt` files need `PowerPointDocument.Load`. The [legacy PPT contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/powerpoint-legacy-ppt.md) and the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) list exactly what is supported, preserved or rejected.
+`.pptx` is the native format. Legacy `.ppt` loads into the same model and saves natively within a documented subset. `PowerPointSlideReader` reads text as written on each slide; the Markdown chunks it returns also hold the words of charts, SmartArt and equations, and shorten long lists of chart names first, with a warning, when a slide does not fit `MaxChars`; encrypted and `.ppt` files need `PowerPointDocument.Load`. The [legacy PPT contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/powerpoint-legacy-ppt.md) and the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) list exactly what is supported, preserved or rejected.
 
 ## Learn more
 

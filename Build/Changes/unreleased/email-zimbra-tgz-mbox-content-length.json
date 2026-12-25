@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Email"],
+  "description": "`EmailStoreSession` opens Zimbra TGZ mailbox exports with their folders, messages, contacts, calendars, tasks, flags, tags and dates, and `EmailStoreConverter.ConvertMailbox` creates a TGZ archive for Zimbra's import. Mbox files can be read and written as mboxcl and mboxcl2, which mark the end of a message with `Content-Length`.",
+  "pr": 4789
+}

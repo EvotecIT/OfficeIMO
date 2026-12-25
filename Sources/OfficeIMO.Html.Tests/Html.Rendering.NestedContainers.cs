@@ -54,7 +54,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(original.HasSameValues(original.Clone()));
 
         var missed = new List<string>();
-        foreach (FieldInfo field in typeof(HtmlRenderBoxStyle).GetFields(members).Where(field => !field.Name.StartsWith("_", StringComparison.Ordinal))) {
+        foreach (FieldInfo field in typeof(HtmlRenderBoxStyle).GetFields(members)
+                     // Origin records the declarations behind the values.
+                     .Where(field => !field.Name.StartsWith("_", StringComparison.Ordinal) && field.Name != nameof(HtmlRenderBoxStyle.Origin))) {
             HtmlRenderBoxStyle changed = original.Clone();
             field.SetValue(changed, Different(field.FieldType, field.GetValue(changed)));
             if (original.HasSameValues(changed)) missed.Add(field.Name);

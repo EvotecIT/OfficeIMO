@@ -127,37 +127,8 @@ public sealed partial class IcsDocument {
                 name == "STANDARD" || name == "DAYLIGHT")
                 ValidateSingle(component, "RRULE", required: false, issues);
 
-            foreach (ContentLineProperty ruleProperty in component.GetProperties("RRULE")) {
-                try {
-                    IcsRecurrenceRule rule = IcsRecurrenceRule.Parse(ruleProperty.Value);
-                    var seenParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var reportedDuplicateParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (IcsRecurrencePart part in rule.Parts) {
-                        if (!seenParts.Add(part.Name) && reportedDuplicateParts.Add(part.Name)) {
-                            issues.Add(Issue("ICAL_RRULE_PART_DUPLICATE",
-                                "RRULE " + part.Name.ToUpperInvariant() + " must not occur more than once.",
-                                OfficeDiagnosticSeverity.Error, component, ruleProperty));
-                        }
-                    }
-                    if (!RecurrenceFrequencies.Contains(rule.Frequency!))
-                        issues.Add(Issue("ICAL_RRULE_FREQUENCY_INVALID", "RRULE FREQ is not a registered frequency.",
-                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
-                    if (rule.GetValue("COUNT") != null && rule.GetValue("UNTIL") != null)
-                        issues.Add(Issue("ICAL_RRULE_COUNT_UNTIL_CONFLICT", "RRULE cannot contain both COUNT and UNTIL.",
-                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
-                    if (rule.GetValue("COUNT") != null && !rule.Count.HasValue)
-                        issues.Add(Issue("ICAL_RRULE_COUNT_INVALID", "RRULE COUNT must be a positive integer.",
-                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
-                    if (rule.GetValue("INTERVAL") != null && !rule.Interval.HasValue)
-                        issues.Add(Issue("ICAL_RRULE_INTERVAL_INVALID", "RRULE INTERVAL must be a positive integer.",
-                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
-                    ValidateRegisteredRecurrenceParts(component, ruleProperty, rule, issues);
-                    ValidateRecurrenceUntil(component, ruleProperty, rule, issues);
-                } catch (FormatException exception) {
-                    issues.Add(Issue("ICAL_RRULE_INVALID", exception.Message, OfficeDiagnosticSeverity.Error,
-                        component, ruleProperty));
-                }
-            }
+            foreach (ContentLineProperty ruleProperty in component.GetProperties("RRULE"))
+                ValidateRecurrenceRule(component, ruleProperty, issues);
 
             if (name == "VEVENT" || name == "VTODO") {
                 ValidateDurations(component, issues);
@@ -199,6 +170,39 @@ public sealed partial class IcsDocument {
                 ValidateComponent(child, component, issues, active, recurrenceMasters, depth + 1);
         } finally {
             active.Remove(component);
+        }
+    }
+
+    private static void ValidateRecurrenceRule(ContentLineComponent component, ContentLineProperty ruleProperty,
+        ICollection<ContentLineValidationIssue> issues) {
+        try {
+            IcsRecurrenceRule rule = IcsRecurrenceRule.Parse(ruleProperty.Value);
+            var seenParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var reportedDuplicateParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (IcsRecurrencePart part in rule.Parts) {
+                if (!seenParts.Add(part.Name) && reportedDuplicateParts.Add(part.Name)) {
+                    issues.Add(Issue("ICAL_RRULE_PART_DUPLICATE",
+                        "RRULE " + part.Name.ToUpperInvariant() + " must not occur more than once.",
+                        OfficeDiagnosticSeverity.Error, component, ruleProperty));
+                }
+            }
+            if (!RecurrenceFrequencies.Contains(rule.Frequency!))
+                issues.Add(Issue("ICAL_RRULE_FREQUENCY_INVALID", "RRULE FREQ is not a registered frequency.",
+                    OfficeDiagnosticSeverity.Error, component, ruleProperty));
+            if (rule.GetValue("COUNT") != null && rule.GetValue("UNTIL") != null)
+                issues.Add(Issue("ICAL_RRULE_COUNT_UNTIL_CONFLICT", "RRULE cannot contain both COUNT and UNTIL.",
+                    OfficeDiagnosticSeverity.Error, component, ruleProperty));
+            if (rule.GetValue("COUNT") != null && !rule.Count.HasValue)
+                issues.Add(Issue("ICAL_RRULE_COUNT_INVALID", "RRULE COUNT must be a positive integer.",
+                    OfficeDiagnosticSeverity.Error, component, ruleProperty));
+            if (rule.GetValue("INTERVAL") != null && !rule.Interval.HasValue)
+                issues.Add(Issue("ICAL_RRULE_INTERVAL_INVALID", "RRULE INTERVAL must be a positive integer.",
+                    OfficeDiagnosticSeverity.Error, component, ruleProperty));
+            ValidateRegisteredRecurrenceParts(component, ruleProperty, rule, issues);
+            ValidateRecurrenceUntil(component, ruleProperty, rule, issues);
+        } catch (FormatException exception) {
+            issues.Add(Issue("ICAL_RRULE_INVALID", exception.Message, OfficeDiagnosticSeverity.Error,
+                component, ruleProperty));
         }
     }
 

@@ -49,7 +49,8 @@ public static partial class PowerPointPdfConverterExtensions {
         int slideNumber,
         PowerPointPdfExportOptions options,
         IReadOnlyList<OfficeXmlNode>? tableDefaults = null,
-        double? fallbackFontSize = null) {
+        double? fallbackFontSize = null,
+        bool displayCase = true) {
         IReadOnlyList<OfficeXmlNode> sources = ResolveTableTextPropertySources(cell, paragraph, directProperties, tableDefaults);
         int? characterSpacing = sources.Select(source => source.Int32Attribute("spc")).FirstOrDefault(value => value.HasValue);
         if (!string.IsNullOrEmpty(text) && characterSpacing.GetValueOrDefault() != 0)
@@ -65,7 +66,7 @@ public static partial class PowerPointPdfConverterExtensions {
         string? language = sources
             .Select(source => source.Attribute("lang"))
             .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-        if (capitalization is "all" or "small") {
+        if (displayCase && capitalization is ("all" or "small")) {
             text = ApplyPowerPointDisplayCase(
                 text,
                 capitalization == "small"

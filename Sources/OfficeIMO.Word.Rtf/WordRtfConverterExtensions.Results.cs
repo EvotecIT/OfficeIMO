@@ -248,6 +248,19 @@ public static partial class WordRtfConverterExtensions {
                 count: equationCount);
         }
 
+        int flattenedTables = storyRoots
+            .Where(story => !story.OmittedByConverter && !story.Root.IsW("document") && !story.Root.IsW("comment"))
+            .Sum(story => story.Root.ModelDescendants("tbl").Count(table => table.Ancestor(WordXml.W, "txbxContent").IsNone));
+        if (flattenedTables > 0) {
+            report.Add(
+                OfficeDiagnosticSeverity.Warning,
+                "WordRtfStoryTablesFlattened",
+                "RTF headers, footers and notes hold paragraphs only; the text of their table cells was written as paragraphs.",
+                RtfConversionAction.Flattened,
+                feature: "table",
+                count: flattenedTables);
+        }
+
         var unsupported = elements
             .Where(IsUnsupportedWordElement)
             .GroupBy(element => element.GetType().Name, StringComparer.Ordinal)
@@ -408,10 +421,9 @@ public static partial class WordRtfConverterExtensions {
 
     private static bool IsParagraphConvertedFromStoryRoot(OfficeXmlNode root, OfficeXmlNode paragraph) {
         if (root.IsW("document")) return true;
-        // The Word-to-RTF bridge reads only the direct paragraph collections exposed by
-        // headers, footers, notes, and comments. Nested table/text-box paragraphs are inventoried
-        // for diagnostics but are not emitted by those specialized story converters.
-        return paragraph.Parent == root;
+        // Comments contribute their direct paragraphs; headers, footers and notes also the ones inside
+        // content controls and table cells. Text-box paragraphs are inventoried for diagnostics only.
+        return paragraph.Parent == root || !root.IsW("comment") && paragraph.Ancestor(WordXml.W, "txbxContent").IsNone;
     }
 
     private static IEnumerable<WordStoryRootCandidate> EnumerateConvertibleWordStoryRoots(WordDocument document) {
@@ -546,6 +558,10 @@ public static partial class WordRtfConverterExtensions {
                 case "hyperlink":
                 case "sdt":
                 case "sdtContent":
+                case "smartTag":
+                case "customXml":
+                case "bdo":
+                case "dir":
                     foreach ((OfficeXmlNode Run, bool OmittedByConverter) nested in EnumerateConvertibleWordRuns(
                                  child,
                                  nestedRevisionIsOmitted: true,
@@ -567,7 +583,6 @@ public static partial class WordRtfConverterExtensions {
         List<(OfficeXmlNode Run, bool OmittedByConverter)> candidates = EnumerateConvertibleWordRuns(container).ToList();
         var omittedByFieldState = new bool[candidates.Count];
         var complexFieldResults = new List<bool>();
-        var complexFieldStarts = new List<int>();
         int fieldsAwaitingResult = 0;
         for (int index = 0; index < candidates.Count; index++) {
             (OfficeXmlNode Run, bool OmittedByConverter) candidate = candidates[index];
@@ -577,7 +592,6 @@ public static partial class WordRtfConverterExtensions {
             if (markerType == "begin") {
                 omitted = true;
                 complexFieldResults.Add(false);
-                complexFieldStarts.Add(index);
                 fieldsAwaitingResult++;
             } else if (complexFieldResults.Count > 0) {
                 omitted |= fieldsAwaitingResult > 0;
@@ -593,19 +607,9 @@ public static partial class WordRtfConverterExtensions {
                     int last = complexFieldResults.Count - 1;
                     if (!complexFieldResults[last]) fieldsAwaitingResult--;
                     complexFieldResults.RemoveAt(last);
-                    complexFieldStarts.RemoveAt(last);
                 }
             }
             omittedByFieldState[index] = omitted;
-        }
-
-        // Unterminated complex fields are never completed into the RTF paragraph, so their
-        // accumulated result runs are omitted even when a Separate marker was present.
-        if (complexFieldStarts.Count > 0) {
-            int firstUnterminatedField = complexFieldStarts[0];
-            for (int index = firstUnterminatedField; index < omittedByFieldState.Length; index++) {
-                omittedByFieldState[index] = true;
-            }
         }
 
         for (int index = 0; index < candidates.Count; index++) {
