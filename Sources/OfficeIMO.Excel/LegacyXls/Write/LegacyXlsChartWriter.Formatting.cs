@@ -1,0 +1,344 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
+
+namespace OfficeIMO.Excel.LegacyXls.Write {
+    internal sealed partial class LegacyXlsChartWriter {
+        private const double EmusPerPoint = 12700d;
+        private const string DefaultFontName = "Calibri";
+        private static readonly OfficeColor White = OfficeColor.FromRgb(255, 255, 255), Black = OfficeColor.FromRgb(0, 0, 0), Gray = OfficeColor.FromRgb(128, 128, 128);
+
+        private readonly IOfficeChartPart _chartPart;
+        private readonly OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext _automaticColors;
+
+        private enum TextKind { Label, AxisTitle, ChartTitle }
+
+        /// <summary>A color as chart records hold it: its red, green and blue, and its place in the workbook palette.</summary>
+        private readonly record struct ChartColor(uint Rgb, ushort Index);
+
+        /// <summary>A line: its color, or null for no line; its dash and its width as the format numbers them.</summary>
+        private readonly record struct Line(ChartColor? Color, ushort Dash, short Width);
+
+        private readonly record struct TextStyle(ushort Font, ChartColor Color, ushort? Rotation);
+
+        private ChartColor ToChartColor(OfficeColor color) {
+            ushort index = _resources.Fonts.GetNearestColorIndex(color, out bool isExact);
+            if (!isExact) Lose("exact colors, because the workbook already uses the 56 the format has room for");
+            return new ChartColor((uint)(color.R | color.G << 8 | color.B << 16), index);
+        }
+
+        private OfficeColor? ResolveColor(OfficeXmlNode fill) {
+            if (fill.Descendants(A, "alpha").Any(alpha => alpha.Val() is not ("100000" or "100%"))) Lose("transparency");
+            return OfficeOpenXmlThemeColorResolver.ResolveColor(fill, _scheme, colorMap: OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(_chartPart));
+        }
+
+        /// <summary>The color a shape is filled with, or null for no fill.</summary>
+        private OfficeColor? ReadFill(OfficeXmlNode properties, OfficeColor? automatic) {
+            if (properties.Child(A, "effectLst").FirstChild.Exists || properties.Child(A, "effectDag").FirstChild.Exists
+                || properties.Child(A, "sp3d").FirstChild.Exists) Lose("shadows, glow and other effects");
+            if (properties.Child(A, "noFill").Exists) return null;
+            if (properties.Child(A, "solidFill") is var solid && solid.Exists) return ResolveColor(solid) ?? automatic;
+            OfficeXmlNode gradient = properties.Child(A, "gradFill"), pattern = properties.Child(A, "pattFill");
+            if (gradient.IsNone && pattern.IsNone && properties.Child(A, "blipFill").IsNone) return automatic;
+            Lose("gradient, pattern and picture fills, which become one color");
+            return (gradient.Exists ? ResolveColor(gradient.Child(A, "gsLst").Child(A, "gs"))
+                : pattern.Exists ? ResolveColor(pattern.Child(A, "fgClr")) : null) ?? automatic;
+        }
+
+        private Line ReadLine(OfficeXmlNode properties, OfficeColor? automatic, double automaticWidth = 0.75d) {
+            OfficeXmlNode line = properties.Child(A, "ln");
+            OfficeColor? color = line.Child(A, "noFill").Exists ? null : line.Child(A, "solidFill") is var solid && solid.Exists ? ResolveColor(solid) ?? automatic : automatic;
+            if (line.Child(A, "gradFill").Exists || line.Child(A, "pattFill").Exists) Lose("gradient and pattern lines");
+            if (color == null) return new Line(null, 5, -1);
+            double width = line.Int64Attribute("w") / EmusPerPoint ?? automaticWidth;
+            // The format has four widths: a hairline and about 0.75, 1.5 and 2.25 points.
+            short weight = width < 0.375d ? (short)-1 : width < 1.125d ? (short)0 : width < 1.875d ? (short)1 : (short)2;
+            if (width > 3d) Lose("lines wider than about 2 points");
+            ushort dash = line.ChildVal(A, "prstDash") switch {
+                "dash" or "sysDash" or "lgDash" => 1,
+                "dot" or "sysDot" => 2,
+                "dashDot" or "sysDashDot" or "lgDashDot" => 3,
+                "lgDashDotDot" or "sysDashDotDot" => 4,
+                _ => 0
+            };
+            if (line.Child(A, "custDash").Exists) Lose("custom dashes");
+            return new Line(ToChartColor(color.Value), dash, weight);
+        }
+
+        private void WriteLine(Line line, int flags = 0) {
+            using var stream = new MemoryStream();
+            WriteUInt32(stream, line.Color?.Rgb ?? 0U);
+            WriteUInt16(stream, line.Dash);
+            WriteUInt16(stream, unchecked((ushort)line.Width));
+            WriteUInt16(stream, (ushort)(flags | (line.Color == null ? 8 : 0)));
+            WriteUInt16(stream, line.Color?.Index ?? 0x4d);
+            WriteRecord(0x1007, stream.ToArray());
+        }
+
+        private void WriteArea(OfficeColor? fill, bool invertsNegative = false) {
+            ChartColor? color = fill == null ? null : ToChartColor(fill.Value);
+            using var stream = new MemoryStream();
+            WriteUInt32(stream, color?.Rgb ?? 0x00ffffffU);
+            WriteUInt32(stream, color == null ? 0U : 0x00ffffffU);
+            WriteUInt16(stream, (ushort)(color == null ? 0 : 1));
+            WriteUInt16(stream, (ushort)(invertsNegative && color != null ? 2 : 0));
+            WriteUInt16(stream, color?.Index ?? 0x4e);
+            WriteUInt16(stream, (ushort)(color == null ? 0x4d : 9));
+            WriteRecord(0x100a, stream.ToArray());
+        }
+
+        private void WriteFrame(OfficeXmlNode properties, bool sizesItself, OfficeColor? defaultFill, OfficeColor? defaultLine) {
+            WriteRecord(0x1032, 0, sizesItself ? 3 : 2);
+            Begin();
+            WriteLine(ReadLine(properties, defaultLine));
+            WriteArea(ReadFill(properties, defaultFill));
+            End();
+        }
+
+        private bool VariesColors(Group group) => group.Node.Child(C, "varyColors") is var vary && vary.Exists && vary.BoolVal() != false
+            && (group.Kind == "pieChart" || _series.Count == 1 && group.Kind != "areaChart");
+
+        private void WriteSeriesFormat(Series series, int index) {
+            Group group = _groups[series.Group];
+            OfficeXmlNode properties = series.Node.Child(C, "spPr");
+            OfficeColor automatic = OfficeOpenXmlChartAutomaticColors.ResolveSeries(series.Node, _scheme, _automaticColors, useSpreadsheetDefaultTheme: true) ?? Gray;
+            WriteDataFormat(series, group, index, null, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0);
+
+            OfficeColor[]? pointColors = VariesColors(group)
+                ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, series.Values.Count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart) : null;
+            // A slice without its own color takes the next one of the chart's palette, unless the series has a color.
+            bool usesPalette = pointColors != null && !HasFill(properties);
+            var points = new Dictionary<uint, OfficeXmlNode>();
+            foreach (OfficeXmlNode point in series.Node.Children(C, "dPt")) {
+                if (point.Child(C, "idx").UInt32Val() is uint number && number < series.Values.Count) points[number] = point;
+            }
+            for (uint number = 0; number < Math.Min(series.Values.Count, MaximumFormattedPoints); number++) {
+                bool hasOwnFormat = points.TryGetValue(number, out OfficeXmlNode point);
+                if (!hasOwnFormat && !usesPalette) continue;
+                OfficeXmlNode own = point.Child(C, "spPr");
+                WriteDataFormat(series, group, index, (int)number, own.Exists ? own : properties, usesPalette ? pointColors![number] : automatic,
+                    point.Child(C, "marker") is var marker && marker.Exists ? marker : series.Node.Child(C, "marker"),
+                    point.Child(C, "explosion").Int32Val() ?? series.Node.Child(C, "explosion").Int32Val() ?? 0);
+            }
+        }
+
+        private static bool HasFill(OfficeXmlNode properties) => properties.Child(A, "solidFill").Exists || properties.Child(A, "gradFill").Exists
+            || properties.Child(A, "pattFill").Exists || properties.Child(A, "blipFill").Exists || properties.Child(A, "noFill").Exists;
+
+        private void WriteDataFormat(Series series, Group group, int index, int? point, OfficeXmlNode properties, OfficeColor automatic, OfficeXmlNode marker, int explosion) {
+            bool isLine = group.Kind is "lineChart" or "scatterChart";
+            WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
+            Begin();
+            Line line = ReadLine(properties, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
+            WriteLine(line);
+            OfficeXmlNode invert = series.Node.Child(C, "invertIfNegative");
+            if (isLine) {
+                ReadFill(properties, null);
+                WriteArea(null);
+            } else {
+                WriteArea(ReadFill(properties, automatic), invertsNegative: group.Kind == "barChart" && invert.Exists && invert.BoolVal() != false);
+            }
+            WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
+            if (isLine) {
+                OfficeXmlNode smooth = series.Node.Child(C, "smooth");
+                bool isSmooth = smooth.Exists ? smooth.BoolVal() != false : group.Node.ChildVal(C, "scatterStyle") is "smooth" or "smoothMarker";
+                if (isSmooth) WriteRecord(0x105d, 1);
+                WriteMarker(series, marker, line.Color == null ? automatic : ResolveLineColor(properties) ?? automatic);
+            }
+            if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
+            End();
+        }
+
+        private OfficeColor? ResolveLineColor(OfficeXmlNode properties) =>
+            properties.Child(A, "ln").Child(A, "solidFill") is var fill && fill.Exists ? ResolveColor(fill) : null;
+
+        private void WriteMarker(Series series, OfficeXmlNode marker, OfficeColor automatic) {
+            string? symbol = marker.ChildVal(C, "symbol");
+            if (symbol == "picture") Lose("picture markers");
+            int kind = symbol switch {
+                "none" => 0,
+                "square" => 1,
+                "diamond" => 2,
+                "triangle" => 3,
+                "x" => 4,
+                "star" => 5,
+                "dot" => 6,
+                "dash" => 7,
+                "circle" => 8,
+                "plus" => 9,
+                _ => OfficeOpenXmlChartAutomaticColors.ResolveMarker(series.Node.Child(C, "idx").UInt32Val() ?? 0U) switch {
+                    OfficeChartMarkerShape.Square => 1,
+                    OfficeChartMarkerShape.Diamond => 2,
+                    OfficeChartMarkerShape.Triangle => 3,
+                    OfficeChartMarkerShape.X => 4,
+                    OfficeChartMarkerShape.Star => 5,
+                    OfficeChartMarkerShape.Dot => 6,
+                    OfficeChartMarkerShape.Dash => 7,
+                    OfficeChartMarkerShape.Circle => 8,
+                    _ => 9
+                }
+            };
+            OfficeXmlNode properties = marker.Child(C, "spPr");
+            // Crosses, stars and pluses are drawn with lines only.
+            OfficeColor? fill = kind is 0 or 4 or 5 or 9 ? null : ReadFill(properties, automatic);
+            OfficeColor? border = properties.Child(A, "ln").Child(A, "noFill").Exists ? null : ResolveLineColor(properties) ?? automatic;
+            ChartColor inside = ToChartColor(fill ?? White), outside = ToChartColor(border ?? White);
+            using var stream = new MemoryStream();
+            WriteUInt32(stream, outside.Rgb);
+            WriteUInt32(stream, inside.Rgb);
+            WriteUInt16(stream, (ushort)kind);
+            WriteUInt16(stream, (ushort)((fill == null ? 0x10 : 0) | (border == null ? 0x20 : 0)));
+            WriteUInt16(stream, outside.Index);
+            WriteUInt16(stream, inside.Index);
+            int size = marker.Child(C, "size").Int32Val() ?? OfficeOpenXmlChartAutomaticColors.AutomaticMarkerSize;
+            WriteUInt32(stream, (uint)(Math.Max(2, Math.Min(size, 72)) * 20));
+            WriteRecord(0x1009, stream.ToArray());
+        }
+
+        private static OfficeXmlNode LabelsOf(OfficeXmlNode series) {
+            OfficeXmlNode own = series.Child(C, "dLbls");
+            return own.Exists ? own : series.Parent.Child(C, "dLbls");
+        }
+
+        // 1 value, 2 percent, 4 category and percent, 16 category, 64 series name.
+        private int ReadLabelFlags(Series series) {
+            OfficeXmlNode labels = LabelsOf(series.Node);
+            if (series.Node.Child(C, "dLbls").Child(C, "dLbl").Exists) Lose("labels of single points");
+            if (labels.IsNone || labels.Child(C, "delete").BoolVal() == true) return 0;
+            bool Shows(string name) => labels.Child(C, name) is var show && show.Exists && show.BoolVal() != false;
+            bool isPie = _groups[series.Group].Kind == "pieChart", category = Shows("showCatName"), percent = isPie && Shows("showPercent");
+            return (Shows("showVal") ? 1 : 0) | (percent ? 2 : 0) | (percent && category ? 4 : 0) | (category ? 0x10 : 0) | (Shows("showSerName") ? 0x40 : 0);
+        }
+
+        // The font, place and number format of a series' labels are a text linked to all its points.
+        private void WriteLabelText(Series series, int index) {
+            int flags = ReadLabelFlags(series);
+            if (flags == 0) return;
+            OfficeXmlNode labels = LabelsOf(series.Node), format = labels.Child(C, "numFmt");
+            if (labels.Child(C, "separator").Exists) Lose("separator of label parts");
+            int textFlags = 0x10 | (labels.Child(C, "showLegendKey").BoolVal() == true ? 2 : 0) | ((flags & 1) != 0 ? 4 : 0)
+                | ((flags & 4) != 0 ? 0x0800 : 0) | ((flags & 2) != 0 ? 0x1000 : 0) | ((flags & 0x10) != 0 ? 0x4000 : 0);
+            int place = labels.ChildVal(C, "dLblPos") switch {
+                "outEnd" => 1, "inEnd" => 2, "ctr" => 3, "inBase" => 4, "t" => 5, "b" => 6, "l" => 7, "r" => 8, "bestFit" => 9, _ => 0
+            };
+            int? numberFormat = format.Exists && format.BooleanAttribute("sourceLinked") != true ? FindNumberFormat(format) : null;
+            WriteText(ReadTextStyle(labels.Child(C, "txPr"), TextKind.Label), (4, index, 0xffff), null, labels.Child(C, "spPr"), textFlags, place, numberFormat);
+        }
+
+        private void WriteChartTitle() {
+            OfficeXmlNode title = _chart.Child(C, "title");
+            string? automatic = OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(_chart, _series.Count == 1 ? _series[0].NameText : null);
+            if ((ReadTitleText(title) ?? automatic) is not string text) return;
+            WriteText(ReadTextStyle(title, TextKind.ChartTitle), (1, 0, 0), text, title.Child(C, "spPr"), automatic != null ? 0x10 : 0);
+        }
+
+        private string? ReadTitleText(OfficeXmlNode title) {
+            OfficeXmlNode source = title.Child(C, "tx");
+            if (source.Child(C, "strRef") is var reference && reference.Exists) {
+                Lose("titles that follow a cell, which keep the current text");
+                return ReadCachedText(reference.Child(C, "strCache"));
+            }
+            string text = string.Join("\n", source.Child(C, "rich").Children(A, "p").ToList()
+                .Select(paragraph => string.Concat(paragraph.Descendants(A, "t").Select(item => item.InnerText))));
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+
+        /// <summary>Reads the text style of an owner: its own runs first, then its defaults and those of the chart.</summary>
+        private TextStyle ReadTextStyle(OfficeXmlNode owner, TextKind kind) {
+            OfficeXmlNode rich = owner.Child(C, "tx").Child(C, "rich"), body = owner.Child(C, "txPr");
+            if (owner.LocalName == "txPr") body = owner;
+            OfficeXmlNode[] runs = rich.Descendants(A, "rPr").ToArray();
+            if (runs.Length > 1 && runs.Skip(1).Any(run => run.OuterXmlText() != runs[0].OuterXmlText())) Lose("different fonts within one title");
+            OfficeXmlNode[] own = runs.Take(1).Concat(rich.Descendants(A, "defRPr").Take(1)).Concat(body.Descendants(A, "defRPr").Take(1)).ToArray();
+            OfficeXmlNode shared = _chartSpace.Child(C, "txPr").Descendants(A, "defRPr").FirstOrDefault();
+            OfficeXmlNode[] all = own.Concat(new[] { shared }).ToArray();
+
+            string? Read(string name) => all.Select(node => node.Attribute(name)).FirstOrDefault(value => value != null);
+            bool? ReadFlag(string name) => all.Select(node => node.BooleanAttribute(name)).FirstOrDefault(value => value != null);
+            double size = own.Select(node => node.Int64Attribute("sz")).FirstOrDefault(value => value != null) / 100d
+                ?? (shared.Int64Attribute("sz") / 100d is double inherited ? kind == TextKind.ChartTitle ? inherited * 1.2d : inherited : kind == TextKind.ChartTitle ? 18d : 10d);
+            string name = all.Select(node => node.Child(A, "latin").Attribute("typeface")).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "+mn-lt";
+            OfficeXmlNode fill = all.Select(node => node.Child(A, "solidFill")).FirstOrDefault(node => node.Exists);
+            ChartColor color = ToChartColor((fill.Exists ? ResolveColor(fill) : null)
+                ?? OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(_scheme, "dk1") ?? Black);
+            ushort font = _resources.Fonts.GetChartFontIndex(name.StartsWith("+", StringComparison.Ordinal) ? DefaultFontName : name,
+                name.StartsWith("+mj", StringComparison.Ordinal) ? "major" : name.StartsWith("+mn", StringComparison.Ordinal) ? "minor" : null,
+                Math.Max(1d, Math.Min(size, 409d)), color.Index, ReadFlag("b") ?? kind != TextKind.Label, ReadFlag("i") ?? false,
+                Read("u") is { } underline and not "none" ? underline == "dbl" ? (byte)2 : (byte)1 : (byte)0, Read("strike") is { } strike and not "noStrike");
+
+            // The chart holds counter-clockwise degrees as 0 to 90, clockwise ones as 91 to 180, and stacked letters as 255.
+            OfficeXmlNode layout = rich.Child(A, "bodyPr") is var richBody && richBody.Exists ? richBody : body.Child(A, "bodyPr");
+            ushort? rotation = null;
+            if (layout.Attribute("vert") is "wordArtVert" or "wordArtVertRtl") rotation = 255;
+            else if (layout.Int64Attribute("rot") is long angle && Math.Abs(angle) <= 5400000L) {
+                int degrees = (int)Math.Round(angle / 60000d);
+                rotation = (ushort)(degrees <= 0 ? -degrees : 90 + degrees);
+            }
+            return new TextStyle(font, color, rotation);
+        }
+
+        /// <summary>Writes a text: one of the chart's defaults, or a title or label linked to what it describes.</summary>
+        private void WriteText(TextStyle style, (int Object, int Series, int Point)? link, string? text = null, OfficeXmlNode shape = default,
+            int flags = 0, int place = 0, int? numberFormat = null) {
+            using (var stream = new MemoryStream()) {
+                stream.WriteByte(2);
+                stream.WriteByte(2);
+                WriteUInt16(stream, 1);
+                WriteUInt32(stream, style.Color.Rgb);
+                stream.Write(new byte[16], 0, 16);
+                WriteUInt16(stream, (ushort)(link == null ? 0x30 : flags));
+                WriteUInt16(stream, style.Color.Index);
+                WriteUInt16(stream, (ushort)place);
+                WriteUInt16(stream, style.Rotation ?? 0);
+                WriteRecord(0x1025, stream.ToArray());
+            }
+            Begin();
+            WritePosition(2, 2, 0, 0, 0, 0);
+            WriteRecord(0x1026, style.Font);
+            WriteDataSource(0, null, isText: true, (ushort)(numberFormat ?? 0), numberFormat != null);
+            if (text != null) WriteRecord(0x100d, BuildText(text));
+            if (link is { } target) {
+                if (shape.Exists) WriteFrame(shape, sizesItself: true, defaultFill: null, defaultLine: null);
+                WriteRecord(0x1027, target.Object, target.Series, target.Point);
+            }
+            End();
+        }
+
+        private void WriteLegend() {
+            OfficeXmlNode legend = _chart.Child(C, "legend");
+            if (legend.IsNone) return;
+            if (legend.Child(C, "legendEntry").Exists) Lose("hidden legend entries");
+            string position = legend.ChildVal(C, "legendPos") ?? "r";
+            bool isVertical = position is not ("t" or "b");
+            TextStyle style = ReadTextStyle(legend.Child(C, "txPr"), TextKind.Label);
+
+            // The program places the legend itself; these are its estimated place and size in 1/4000 of the chart.
+            double lineHeight = 14d, letterWidth = 5.5d;
+            int[] lengths = _groups[0].Kind == "pieChart"
+                ? _series[0].Categories?.Cache.Children(C, "pt").ToList().Select(point => (point.ChildText(C, "v") ?? "").Length).ToArray() ?? new[] { 2 }
+                : _series.Select(series => (series.NameText ?? "Series").Length).ToArray();
+            if (lengths.Length == 0) lengths = new[] { 4 };
+            double width = isVertical ? lengths.Max() * letterWidth + 34d : lengths.Sum(length => length * letterWidth + 34d);
+            double height = isVertical ? lengths.Length * lineHeight + 6d : lineHeight + 6d;
+            int spanX = (int)Math.Min(3600d, width / _width * 4000d), spanY = (int)Math.Min(3600d, height / _height * 4000d);
+            int x = position switch { "l" => 60, "t" or "b" => (4000 - spanX) / 2, _ => 3940 - spanX };
+            int y = position switch { "t" => 500, "tr" => 60, "b" => 3940 - spanY, _ => (4000 - spanY) / 2 };
+            // A left or right legend is recognized by the half of the chart it starts in, so a wide one keeps to it.
+            if (position is "r" or "tr") x = Math.Max(x, 2040);
+
+            using (var stream = new MemoryStream()) {
+                foreach (int value in new[] { x, y, spanX, spanY }) WriteUInt32(stream, (uint)value);
+                stream.WriteByte(position switch { "b" => 0, "tr" => 1, "t" => 2, "l" => 4, _ => 3 });
+                stream.WriteByte(1);
+                WriteUInt16(stream, (ushort)(isVertical ? 0x1f : 0x0f));
+                WriteRecord(0x1015, stream.ToArray());
+            }
+            Begin();
+            WritePosition(5, 2, x, y, 0, 0);
+            WriteText(style, link: null);
+            WriteFrame(legend.Child(C, "spPr"), sizesItself: true, defaultFill: null, defaultLine: null);
+            End();
+        }
+    }
+}

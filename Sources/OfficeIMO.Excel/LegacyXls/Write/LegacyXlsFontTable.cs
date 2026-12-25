@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
@@ -223,6 +224,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return true;
+        }
+
+        /// <summary>The palette index of a chart color, or of the closest color when the palette has no room for another one.</summary>
+        internal ushort GetNearestColorIndex(OfficeColor color, out bool isExact) {
+            isExact = TryMapArgbColor(NormalizeArgb(color.ToRgbHex()), out ushort index, out _);
+            if (isExact) return index;
+            int Distance(string argb) => OfficeColor.TryParse("#" + argb.Substring(2), out OfficeColor other)
+                ? (other.R - color.R) * (other.R - color.R) + (other.G - color.G) * (other.G - color.G) + (other.B - color.B) * (other.B - color.B) : int.MaxValue;
+            return checked((ushort)(8 + Enumerable.Range(0, _paletteColors!.Count).OrderBy(slot => Distance(_paletteColors[slot])).First()));
+        }
+
+        /// <summary>The index of a font that only charts use. The scheme is "major" or "minor" for a theme font.</summary>
+        internal ushort GetChartFontIndex(string name, string? scheme, double size, ushort colorIndex, bool bold, bool italic, byte underlineStyle, bool strikeout) {
+            name = _themeColors?.ResolveFontName(name, scheme) ?? name;
+            if (name.Length > byte.MaxValue) name = DefaultFontName;
+            return GetOrAddRichTextFont(new FontKey(name, ToTwips(size), colorIndex, bold, italic, underlineStyle, strikeout, outline: false,
+                shadow: false, condense: false, extend: false, LegacyXlsFontEscapement.None, family: 0, characterSet: 1));
         }
 
         internal readonly record struct PaletteState(string[]? Colors, int[] ReservedSlots);

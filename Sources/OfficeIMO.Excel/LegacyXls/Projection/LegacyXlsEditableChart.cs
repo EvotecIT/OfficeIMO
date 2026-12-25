@@ -14,8 +14,13 @@ internal sealed class LegacyXlsEditableChart {
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
         internal ushort? Order;
-        internal bool PointLabels;
+        internal bool PointLabels, Smooth;
+        internal int? Point;
+        internal readonly SortedDictionary<int, string> PointColors = new();
     }
+
+    /// <summary>The most points a chart series of an .xls workbook reads its own point colors for.</summary>
+    private const int MaximumPoints = 4000;
 
     private readonly ExcelChartOptions _options;
     private readonly OfficeChartType _type;
@@ -133,10 +138,8 @@ internal sealed class LegacyXlsEditableChart {
         if (groups.Count > 1 && groups.Values.Any(group => group.Type is OfficeChartType.Pie or OfficeChartType.Scatter
                 or OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100))
             return null;
-        // Point-level labels, bubble-size labels and a reordered plot order have no projection; scatter axis titles
-        // cannot be told apart by axis kind.
+        // Point-level labels, bubble-size labels and a reordered plot order have no projection.
         if (series.Any(item => item.PointLabels || item.Labels?.ShowBubbleSizes == true)
-            || primary.Type == OfficeChartType.Scatter && axisTitles.Count > 0
             || !InPlotOrder(series))
             return null;
 
@@ -186,8 +189,13 @@ internal sealed class LegacyXlsEditableChart {
                 if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
                 else if (series.Marker is { Automatic: false } marker && MarkerShape(marker.MarkerType) is { } shape)
                     chart.SetSeriesMarker(index, shape);
+                if (series.Smooth) chart.SetSeriesSmooth(index);
             } else if (OfficeColor.TryParse(series.Color, out OfficeColor color)) {
                 chart.SetSeriesFillColor(index, color);
+            }
+            if (_type == OfficeChartType.Pie || series.Type is OfficeChartType.ColumnClustered or OfficeChartType.ColumnStacked or OfficeChartType.ColumnStacked100
+                    or OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100) {
+                chart.SetLegacyPointColors(index, series.PointColors);
             }
         }
         for (int index = 0; index < _series.Length; index++) {
@@ -262,22 +270,29 @@ internal sealed class LegacyXlsEditableChart {
         if (record.SeriesChartGroupReference is { } group) series.GroupIndex = group.ChartGroupIndex;
         if (record.DataFormatPointIndex.HasValue) {
             wholeSeriesFormat = record.DataFormatPointIndex.Value == 0xFFFF;
+            series.Point = wholeSeriesFormat ? null : record.DataFormatPointIndex.Value;
             if (wholeSeriesFormat && record.DataFormatOrder.HasValue) series.Order = record.DataFormatOrder;
         }
         if (!wholeSeriesFormat) {
             if (record.AttachedLabel is { } pointLabels && ShowsLabels(pointLabels)) series.PointLabels = true;
+            if (series.Point is int point && point < MaximumPoints && FillColor(record) is { } pointColor) series.PointColors[point] = pointColor;
             return;
         }
         if (record.AttachedLabel != null) series.Labels = record.AttachedLabel;
         if (record.LineFormat != null) series.Line = record.LineFormat;
         if (record.MarkerFormat != null) series.Marker = record.MarkerFormat;
-        if (record.AreaFormat is { Pattern: 1, Automatic: false } fill)
-            series.Color = fill.ForegroundRgbHex;
+        if (record.SeriesFormat?.SmoothLine == true) series.Smooth = true;
+        series.Color = FillColor(record) ?? series.Color;
+    }
+
+    private static string? FillColor(LegacyXlsChartRecord record) {
+        if (record.AreaFormat is { Pattern: 1, Automatic: false } fill) return fill.ForegroundRgbHex;
         if (record.GelFrame?.ShapeProperties.FirstOrDefault(property => property.PropertyId == 0x0181) is { } color
             && (color.Value & 0xfd000000u) == 0) {
             uint rgb = color.Value;
-            series.Color = $"#{rgb & 255:X2}{(rgb >> 8) & 255:X2}{(rgb >> 16) & 255:X2}";
+            return $"#{rgb & 255:X2}{(rgb >> 8) & 255:X2}{(rgb >> 16) & 255:X2}";
         }
+        return null;
     }
 
     private static OfficeChartType? ChartType(LegacyXlsChartRecord record) {

@@ -74,6 +74,7 @@ getters retain the original serial after date getters.
 | AutoFilter, sort, validation, and conditional formatting | Projected for supported records |
 | Page setup, headers/footers, and supported header/footer images | Projected |
 | Worksheet images and supported drawings | Projected |
+| Column, bar, line, area, pie and scatter charts on worksheets | Projected as charts; others diagnosed |
 | Chart sheets and their supported chart metadata | Projected as chart-sheet parts |
 | Supported table/list definitions and styles | Projected |
 | Workbook and document properties | Projected |
@@ -99,7 +100,13 @@ BIFF8 has no tables and no spilling formulas, so with `OfficeLossPolicy.Report` 
 - A table becomes plain cells with the look of its built-in style, and references such as `Sales[Qty]` become cell ranges. Filter buttons and automatic growth are gone, and the look of a custom table style is left out.
 - A spilling formula becomes an array formula over the cells it fills at the time of saving, and `A1#` becomes that range. It no longer grows when it returns more values. When the claimed range is far larger than the data in the workbook, the formula fills only its first cell, and a table leaves its missing cells without a format. Both are reported.
 
-Pictures keep their image, place, size, name, alternative text, crop, rotation and flips. PNG, JPEG, BMP, TIFF, EMF and WMF images are stored as they are. Other raster images, such as GIF, are stored as PNG with the same pixels, and an animation keeps its first frame, which is reported. An SVG picture is saved as the PNG image stored with it, and one without such an image is reported and left out. The switch to that image is reported, and borders, shapes, tiling, transparency, effects, titles, the decorative mark, links to an image file and locks other than the aspect ratio of a picture are dropped and reported as approximations. Hidden pictures stay hidden. A picture that reaches before the first cell or past column IV or row 65,536 ends there, which is reported too. Charts, shapes, groups and links on pictures are reported and left out.
+Pictures keep their image, place, size, name, alternative text, crop, rotation and flips. PNG, JPEG, BMP, TIFF, EMF and WMF images are stored as they are. Other raster images, such as GIF, are stored as PNG with the same pixels, and an animation keeps its first frame, which is reported. An SVG picture is saved as the PNG or JPEG image stored with it, which is reported; it is left out only when it has neither. Borders, shapes, tiling, transparency, effects, titles, the decorative mark, links to an image file and locks other than the aspect ratio of a picture are dropped and reported as approximations. Hidden pictures stay hidden. A picture that reaches before the first cell or past column IV or row 65,536 ends there, which is reported too. Shapes, groups and links on pictures are reported and left out.
+
+Column, bar, line, area, pie and scatter charts, and combinations of columns, lines and areas, stay charts that follow their cells. They keep their place and size, title, axis titles, scales, gridlines, number formats, legend, data labels, series and point colors, markers, smooth lines, exploded slices, secondary axes and the values they showed last.
+
+- Doughnut, bubble, stock, radar, surface, 3-D and newer chart types, logarithmic axes, and series that aren't a single row or column of cells in the workbook have no writer yet. The chart is reported and left out.
+- Trendlines, error bars, drop lines, up/down bars, a data table, labels set for single points, a title beside the alternative text, the decorative mark, gradients, transparency, shadows and own positions of the title, legend or plot area are left out of a chart, and a date axis becomes a category axis. They are reported as approximations.
+- `.xls` has room for 56 colors in a workbook. When the cells and charts use more, a chart takes the closest one, which is reported.
 
 Conditional formatting rules keep their font style and color, borders and fill. A number format, font name or font size set by a rule, and a gradient fill, are reported.
 
