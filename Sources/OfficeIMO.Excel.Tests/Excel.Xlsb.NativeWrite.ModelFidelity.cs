@@ -69,7 +69,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         xlsx = EditXlsx(xlsx, package => {
             Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.CellStyleFormats!.Append(
-                new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U },
+                new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U, ApplyProtection = true, Protection = new Protection { Locked = false } },
                 new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 10U, ApplyNumberFormat = true, ApplyFont = false });
             styles.CellStyles!.RemoveAllChildren();
             styles.CellStyles.Append(
@@ -87,6 +87,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         CellFormat reportTotal = stylesheet.CellStyleFormats!.Elements<CellFormat>().ElementAt(2);
         Assert.False(reportTotal.ApplyFont?.Value);
         Assert.NotEqual(false, reportTotal.ApplyNumberFormat?.Value);
+        Assert.False(stylesheet.CellStyleFormats!.Elements<CellFormat>().ElementAt(1).Protection?.Locked?.Value);
         CellStyle[] cellStyles = stylesheet.CellStyles!.Elements<CellStyle>().ToArray();
         Assert.Equal(new[] { "Normal", "Good", "Report total" }, cellStyles.Select(style => style.Name?.Value));
         Assert.Equal(new uint?[] { 0U, 1U, 2U }, cellStyles.Select(style => style.FormatId?.Value));

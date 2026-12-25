@@ -433,7 +433,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static XlsbNewWorkbookFormulaContext CreateFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode workbook) {
             IReadOnlyList<XlsbDefinedNameSource> names = XlsbDefinedNameWriter.Read(workbook, sheets), all = names;
             while (true) {
-                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names);
+                HashSet<string> leftOutTables = LeftOutTableSheets(document, sheets, names, all.Except(names));
                 var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOutTables, all.Except(names));
                 var kept = names.Where(name => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null,
                     () => XlsbDefinedNameWriter.Validate(name, sheets, probe))).ToArray();
@@ -446,14 +446,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Worksheets whose tables a collecting save will leave out. Formulas are encoded before the table writer runs, so
         /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
         /// </summary>
-        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names) {
+        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, IReadOnlyList<XlsbDefinedNameSource> names,
+            IEnumerable<XlsbDefinedNameSource> leftOutNames) {
             var leftOut = new HashSet<string>(StringComparer.Ordinal);
             if (!XlsbWriteLoss.Collecting) return leftOut;
             // A calculated column can name a table on another worksheet, so repeat until no more tables drop out.
             bool changed = true;
             while (changed) {
                 changed = false;
-                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOut);
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, names, leftOut, leftOutNames);
                 for (int index = 0; index < sheets.Count; index++) {
                     ExcelSheet sheet = sheets[index];
                     if (leftOut.Contains(sheet.Name)) continue;

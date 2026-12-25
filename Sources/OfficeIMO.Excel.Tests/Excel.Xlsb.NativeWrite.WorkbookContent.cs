@@ -33,6 +33,21 @@ public sealed class ExcelXlsbWorkbookContentTests {
         Assert.Equal(expected, reloaded["Data"].GetFormulaText(1, 5));
     }
 
+    [Theory]
+    [InlineData("GCD")]
+    [InlineData("_xlfn.CONCAT")]
+    public void A_call_with_more_than_127_arguments_survives_xlsb(string function) {
+        string formula = function + "(" + string.Join(",", Enumerable.Repeat("A1", 130)) + ")";
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value(4);
+        sheet.Cell(1, 2).Formula(formula);
+
+        using ExcelDocument reloaded = Load(ToXlsb(document));
+
+        Assert.Equal(formula, reloaded["Data"].GetFormulaText(1, 2));
+    }
+
     [Fact]
     public void A_computed_reference_inside_another_is_counted_in_its_length() {
         using ExcelDocument document = ExcelDocument.Create();
@@ -111,6 +126,54 @@ public sealed class ExcelXlsbWorkbookContentTests {
         Assert.Equal("SUM('First:Last'!$A$1)", names.Single(name => name.Name == "Across").Text);
         Assert.Equal("Rate*2", names.Single(name => name.Name == "Twice").Text);
         Assert.Equal(2, names.Count(name => name.Name == "Rate"));
+    }
+
+    [Fact]
+    public void Removing_a_sheet_with_a_local_name_keeps_dynamic_arrays_on_the_other_sheets() {
+        byte[] xlsx;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            created.AddSheet("Old").Cell(1, 1).Value(1);
+            ExcelSheet sheet = created.AddSheet("Data");
+            for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Value(row);
+            sheet.SetDynamicArrayFormula("C1", "_xlfn._xlws.SORT(A1:A3)");
+            xlsx = SdkPackageSnapshot.Edit(created, package => {
+                Workbook workbook = package.WorkbookPart!.Workbook!;
+                workbook.InsertAfter(new DefinedNames(new DefinedName("'Old'!$A$1") { Name = "Rate", LocalSheetId = 0U }), workbook.Sheets);
+            });
+        }
+
+        using ExcelDocument edited = Load(ToXlsb(Load(xlsx)));
+        Assert.True(edited.RemoveSheet("Old"));
+        using ExcelDocument reloaded = Load(ToXlsb(edited));
+
+        ExcelFormulaCellInfo formula = Assert.Single(reloaded["Data"].InspectFormulas().Formulas);
+        Assert.True(formula.IsDynamicArray);
+    }
+
+    [Fact]
+    public void A_formula_is_left_out_with_the_table_it_names() {
+        byte[] xlsx;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Sales");
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(1, 2).Value("Double");
+            sheet.Cell(2, 1).Value(5);
+            sheet.AddTable("A1:B2", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
+            created.AddSheet("Report").Cell(1, 1).Formula("SUM(Sales[Amount])");
+            xlsx = SdkPackageSnapshot.Edit(created, package => {
+                WorkbookPart workbook = package.WorkbookPart!;
+                workbook.Workbook!.InsertAfter(new DefinedNames(
+                    new DefinedName("'Report'!$B$1") { Name = "Rate" },
+                    new DefinedName("[1]Sheet1!$A$1") { Name = "Rate", LocalSheetId = 0U }), workbook.Workbook.Sheets);
+                Table table = workbook.WorksheetParts.SelectMany(part => part.TableDefinitionParts).Single().Table!;
+                table.TableColumns!.Elements<TableColumn>().Last().Append(new CalculatedColumnFormula("Rate*2"));
+            });
+        }
+
+        using ExcelDocument reloaded = Load(Load(xlsx).ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Empty(reloaded["Report"].InspectFormulas().Formulas);
+        Assert.Empty(reloaded.SdkSnapshot().WorkbookPart!.WorksheetParts.SelectMany(part => part.TableDefinitionParts));
     }
 
     [Fact]

@@ -175,11 +175,10 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (source.ReadingOrder != 0) alignment.SetUInt32Attribute("readingOrder", source.ReadingOrder);
             }
 
-            if (source.Locked || source.Hidden || !styleFormat && (source.ApplyFlags & 32) != 0) {
-                OfficeXmlNode protection = Add(node, "protection");
-                protection.SetBooleanAttribute("locked", source.Locked);
-                if (source.Hidden) protection.SetBooleanAttribute("hidden", true);
-            }
+            // A format without this element is locked, so an unlocked one always needs it.
+            OfficeXmlNode protection = Add(node, "protection");
+            protection.SetBooleanAttribute("locked", source.Locked);
+            if (source.Hidden) protection.SetBooleanAttribute("hidden", true);
         }
 
         private static void WriteCellStyles(OfficeXmlNode sheet, IReadOnlyList<XlsbCellStyle> source) {

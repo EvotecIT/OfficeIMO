@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         /// <summary>The one-based cell-metadata blocks that mark an array formula as dynamic.</summary>
-        internal static HashSet<uint> Read(IReadOnlyList<XlsbRecord> records) {
+        internal static HashSet<uint> Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options) {
             var typeNames = new List<string>();
             var dynamicValues = new HashSet<uint>();
             var result = new HashSet<uint>();
@@ -73,11 +73,11 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case BrtMdtinfo:
                         cursor.ReadUInt32();
                         cursor.ReadUInt32();
-                        typeNames.Add(cursor.ReadWideString(65_535));
+                        typeNames.Add(cursor.ReadWideString(options, 65_535));
                         break;
                     case BrtBeginEsfmd:
                         cursor.ReadUInt32();
-                        inDynamicStore = cursor.ReadWideString(65_535) == TypeName;
+                        inDynamicStore = cursor.ReadWideString(options, 65_535) == TypeName;
                         futureCount = 0;
                         break;
                     case BrtEndEsfmd:

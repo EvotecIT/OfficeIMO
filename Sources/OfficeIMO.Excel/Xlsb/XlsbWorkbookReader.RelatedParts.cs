@@ -101,7 +101,7 @@ internal static partial class XlsbWorkbookReader {
         if (relationship == null) return;
         string partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
         if (parts.GetContentType(partName) != XlsbDynamicArrayMetadata.ContentType) return;
-        workbook.DynamicArrayBlocks = XlsbDynamicArrayMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget));
+        workbook.DynamicArrayBlocks = XlsbDynamicArrayMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
     }
 
     /// <summary>

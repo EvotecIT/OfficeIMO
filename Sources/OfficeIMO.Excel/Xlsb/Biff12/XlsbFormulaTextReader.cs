@@ -318,7 +318,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private static bool ApplyVariableFunction(Stack<FormulaExpression> stack, byte count, ushort functionBits) {
             if ((functionBits & 0x8000) != 0) return false;
             ushort functionId = (ushort)(functionBits & 0x7FFF);
-            if (functionId == 0x00FF) return ApplyFutureFunction(stack, count & 0x7F);
+            if (functionId == 0x00FF) return ApplyFutureFunction(stack, count);
             if (!XlsbFunctions.TryGetName(functionId, out string? name)
                 || !XlsbFunctions.IsSupportedArgumentCount(functionId, count)
                 || stack.Count < count) return false;

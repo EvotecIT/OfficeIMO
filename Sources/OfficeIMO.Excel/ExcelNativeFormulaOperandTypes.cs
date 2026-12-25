@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
                     if (token >= 0x20 && kind is 1 or 2) {
                         int at = operand + (kind == 2 ? 1 : 0);
                         function = (ushort)((bytes[at] | bytes[at + 1] << 8) & 0x7fff);
-                        if (kind == 2) count = bytes[operand] & 0x7f;
+                        if (kind == 2) count = bytes[operand]; // all eight bits, unlike BIFF8
                         else if (XlsbFunctions.TryGetFixed(function.Value, out _, out int arity)) count = arity;
                     }
                     tokens.Add(new TypeToken(offset, token, function, count));
