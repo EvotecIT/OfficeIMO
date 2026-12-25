@@ -19,8 +19,12 @@ internal static partial class OpenDocumentReaderAdapter {
         void ProjectRemainder(XElement story, string kind, ReaderLocation location, bool isNote = false) {
             foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadAll(document, story, string.Empty, token))
                 // The comments and shapes of a note are already part of the document text.
-                if ((!isNote || item.Kind == OdfOutsideTextKind.Note || string.IsNullOrEmpty(item.Label)) && projected.Add(item.Source)) blocks.Add(item.Text, kind, location);
+                if ((!isNote || item.Kind == OdfOutsideTextKind.Note || string.IsNullOrEmpty(item.Label)) && !IsCutTableText(item) && projected.Add(item.Source)) blocks.Add(item.Text, kind, location);
         }
+        // Rows and columns past the table limits stay out.
+        static bool IsCutTableText(OdfOutsideText item) => string.IsNullOrEmpty(item.Label) &&
+            item.Source.Ancestors(OdfNamespaces.Table + "table").Any() &&
+            !item.Source.Ancestors(OdfNamespaces.Text + "note").Any();
         void ProjectStory(IEnumerable<OdtContentBlock> source, string story, string? anchor, bool retainText) {
             int index = 0;
             foreach (OdtContentBlock block in source) {

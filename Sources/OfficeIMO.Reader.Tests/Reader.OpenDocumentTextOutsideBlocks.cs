@@ -25,6 +25,21 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
         }
     }
 
+    [Fact]
+    public void Reader_KeepsSlideFootersAndLeavesRowsPastTheLimitOut() {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
+        const string Row = "<table:table-row><table:table-cell><text:p>{0}</text:p></table:table-cell></table:table-row>";
+        byte[] text = Text("<style:header><table:table>" + string.Format(Row, "Rowone") + string.Format(Row, "Rowtwo") + "</table:table></style:header>", "<text:p>Body</text:p>");
+        OfficeDocumentReadResult document = reader.ReadDocument(text, "sample.fodt", new ReaderOptions { MaxTableRows = 1 });
+        Assert.Contains(document.Blocks, block => block.Text.Contains("Rowone", StringComparison.Ordinal));
+        Assert.DoesNotContain(document.Blocks, block => block.Text.Contains("Rowtwo", StringComparison.Ordinal));
+
+        byte[] slides = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Text(string.Empty, "<presentation:footer-decl presentation:name=\"f\">Footerword</presentation:footer-decl><draw:page draw:name=\"p\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>"))
+            .Replace("opendocument.text\"", "opendocument.presentation\"").Replace("office:text>", "office:presentation>")
+            .Replace("<office:document ", "<office:document xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" "));
+        Assert.Contains(reader.ReadDocument(slides, "sample.fodp").Blocks, block => block.Text == "Footer: Footerword" && block.Location.Slide == 1);
+    }
+
     private static byte[] Text(string headers, string body) {
         return Encoding.UTF8.GetBytes("<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +

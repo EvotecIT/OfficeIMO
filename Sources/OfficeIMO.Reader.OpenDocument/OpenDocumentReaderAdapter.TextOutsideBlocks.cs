@@ -46,16 +46,22 @@ internal static partial class OpenDocumentReaderAdapter {
     private static void ReadDrawingPageText(OdfDocument document, XElement page, XElement? master, ICollection<XElement> readTables,
         HashSet<XElement> readShared, List<string> lines, ProjectionBudget budget, CancellationToken token) {
         foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, page, readTables, token)) lines.Add(BuildLine(item, budget));
+        foreach ((XElement value, string text) in ReadDeclarations(page))
+            if (readShared.Add(value)) lines.Add(budget.Read(text));
+        if (master != null && readShared.Add(master))
+            foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, master, Array.Empty<XElement>(), token))
+                lines.Add(budget.Read("Master " + (item.Label == null ? "text" : item.Label.ToLowerInvariant()) + ": " + item.Text));
+    }
+
+    /// <summary>The header, footer and date that a slide takes from the declarations of the presentation.</summary>
+    private static IEnumerable<(XElement Source, string Text)> ReadDeclarations(XElement page) {
         foreach ((string label, string reference, string declaration) in new[] {
             ("Header", "use-header-name", "header-decl"), ("Footer", "use-footer-name", "footer-decl"), ("Date", "use-date-time-name", "date-time-decl") }) {
             string? name = (string?)page.Attribute(OdfNamespaces.Presentation + reference);
             XElement? value = name == null ? null : page.Parent?.Elements(OdfNamespaces.Presentation + declaration)
                 .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Presentation + "name") == name);
-            if (value != null && !string.IsNullOrWhiteSpace(value.Value) && readShared.Add(value)) lines.Add(budget.Read(label + ": " + value.Value.Trim()));
+            if (value != null && !string.IsNullOrWhiteSpace(value.Value)) yield return (value, label + ": " + value.Value.Trim());
         }
-        if (master != null && readShared.Add(master))
-            foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, master, Array.Empty<XElement>(), token))
-                lines.Add(budget.Read("Master " + (item.Label == null ? "text" : item.Label.ToLowerInvariant()) + ": " + item.Text));
     }
 
     private static bool IsHeaderFooter(XElement element) => element.Name.Namespace == OdfNamespaces.Style &&

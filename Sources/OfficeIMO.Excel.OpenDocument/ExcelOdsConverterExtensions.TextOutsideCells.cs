@@ -55,7 +55,11 @@ public static partial class ExcelOdsConverterExtensions {
                 .Select(region => ReadHeaderFooter(story.Element(OdfNamespaces.Style + region))).ToArray();
             // A header without regions is centered.
             if (sections.All(static section => section.Length == 0)) sections[1] = ReadHeaderFooter(story);
-            if (sections.All(static section => section.Length == 0)) continue;
+            if (sections.All(static section => section.Length == 0)) {
+                // An empty first or left page header means that those pages show none of the ordinary one.
+                ExcelHeaderFooter common = kind.StartsWith("header", StringComparison.Ordinal) ? setup.Header : setup.Footer;
+                if (kind is "header" or "footer" || string.IsNullOrEmpty(common.Left.Text + common.Center.Text + common.Right.Text)) continue;
+            }
             if (sections.Sum(static section => section.Length == 0 ? 0 : section.Length + 2) > MaximumHeaderFooterLength) {
                 shortenedHeaders++;
                 continue;

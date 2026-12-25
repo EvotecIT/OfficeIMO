@@ -36,14 +36,17 @@ public sealed class OpenDocumentTextOutsideBlocksTests {
     }
 
     [Fact]
-    public void Spreadsheet_EvenPagesKeepTheCommonFooter() {
+    public void Spreadsheet_PageVariantsKeepTheCommonFooterOrShowNone() {
         byte[] file = Flat("spreadsheet", string.Empty,
-            "<style:header-left><text:p>Even</text:p></style:header-left><style:footer><text:p>Common</text:p></style:footer>",
+            "<style:header-left><text:p>Even</text:p></style:header-left><style:footer-first><text:p/></style:footer-first><style:footer><text:p>Common</text:p></style:footer>",
             "<table:table table:name=\"Data\"><table:table-row><table:table-cell/></table:table-row></table:table>");
         using ExcelDocument workbook = OdsDocument.Load(new MemoryStream(file)).ToExcel();
 
         ExcelSheetPageSetup setup = workbook.Sheets[0].PageSetup;
         Assert.Equal(("Even", "Common", "Common"), (setup.EvenPageHeader.Center.Text, setup.EvenPageFooter.Center.Text, setup.Footer.Center.Text));
+        // An empty footer for the first page means that it has none.
+        Assert.True(setup.DifferentFirstPage);
+        Assert.Equal(string.Empty, setup.FirstPageFooter.Center.Text ?? string.Empty);
     }
 
     [Fact]

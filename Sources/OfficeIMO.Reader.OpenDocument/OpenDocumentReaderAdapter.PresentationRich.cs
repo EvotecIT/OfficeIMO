@@ -14,6 +14,8 @@ internal static partial class OpenDocumentReaderAdapter {
             foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, slide.Element, read, token))
                 blocks.Add(item.Label == null ? item.Text : item.Label + ": " + item.Text, "paragraph",
                     new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "shape-text" });
+            foreach ((XElement value, string text) in ReadDeclarations(slide.Element))
+                if (read.Add(value)) blocks.Add(text, "paragraph", new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "shape-text" });
             if (formatOptions.IncludeSpeakerNotes && slide.SpeakerNotes != null)
                 foreach (OdpParagraph paragraph in slide.SpeakerNotes.Paragraphs)
                     ProjectParagraph(paragraph, new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "speaker-notes" }, null);
