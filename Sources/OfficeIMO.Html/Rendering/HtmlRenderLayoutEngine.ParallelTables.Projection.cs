@@ -6,11 +6,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// Source rows advance independently; repeated paint occupies destination space only.
     /// </summary>
     private bool TryProjectParallelTableBands(IReadOnlyList<HtmlRenderFlowBlock> blocks,
-        ParallelTableProjectionContext context, out IReadOnlyList<HtmlRenderFlowBlock> projected) {
+        ParallelTableProjectionContext context, out IReadOnlyList<HtmlRenderFlowBlock> projected,
+        IReadOnlyList<double>? contentEnds = null) {
         projected = blocks;
         // A single item may itself contain parallel floats or neighboring text.
         // Qualify that shared source interval before a footer can consume it.
-        var cursors = blocks.Select(block => new ParallelTableCursor(QualifySharedTableRepetition(block))).ToArray();
+        var cursors = blocks.Select((block, index) => new ParallelTableCursor(QualifySharedTableRepetition(block)) {
+            ContentEnd = contentEnds?[index] ?? double.PositiveInfinity
+        }).ToArray();
         double bandStart = 0D;
         double capacity = context.Boundary.RemainingHeight;
         int band = 0;
@@ -40,7 +43,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (cursor.Offset <= 0.0001D && cursor.Block.AvoidBreakInside
                         && cursor.Block.Height <= context.PageHeight + 0.0001D
                         && cursor.Block.Height > available + 0.0001D) break;
-                    PagedBlockFragment? fragment = PlanPagedFragment(cursor.Block, cursor.Offset,
+                    // Below its content a stretched item is empty, so it can fill any space.
+                    PagedBlockFragment? fragment = cursor.Offset >= cursor.ContentEnd - 0.0001D
+                        ? new PagedBlockFragment(null, null, Math.Min(cursor.Block.Height, cursor.Offset + available), available,
+                            false, false, false, null)
+                        : PlanPagedFragment(cursor.Block, cursor.Offset,
                         available, context.PageHeight,
                         canForceFragment: used <= 0.0001D && capacity >= context.PageHeight - 0.0001D);
                     if (fragment == null || fragment.End <= cursor.Offset + 0.0001D) break;
@@ -51,17 +58,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         used += fragment.HeaderHeight;
                     }
                     double sourceStart = cursor.Offset;
-                    IReadOnlyList<HtmlRenderVisual> body = SliceBlockVisuals(cursor.Block, sourceStart, fragment.End,
+                    double sourceEnd = fragment.End < cursor.ContentEnd - 0.0001D ? fragment.End
+                        : Math.Max(fragment.End, Math.Min(cursor.Block.Height, sourceStart + fragment.Available));
+                    IReadOnlyList<HtmlRenderVisual> body = SliceBlockVisuals(cursor.Block, sourceStart, sourceEnd,
                         ResolvePagedBackgroundWindow(sourceStart, fragment));
                     AppendParallelTablePaint(cursor, body, bandStart + used);
                     foreach (HtmlCssRunningStringAssignment assignment in cursor.Block.RunningStringAssignments) {
                         ChargeLayoutOperation("parallel table running-string projection");
                         if (assignment.Offset >= sourceStart - 0.0001D
-                            && assignment.Offset < fragment.End - 0.0001D)
+                            && assignment.Offset < sourceEnd - 0.0001D)
                             cursor.Assignments.Add(assignment.Translate(bandStart + used - sourceStart));
                     }
-                    used += fragment.End - sourceStart;
-                    cursor.Offset = fragment.End;
+                    used += sourceEnd - sourceStart;
+                    cursor.Offset = sourceEnd;
                     bool consumedFooter = false;
                     if (fragment.Footer != null) {
                         AppendParallelTablePaint(cursor, fragment.Footer.Visuals, bandStart + used);
@@ -127,6 +136,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlRenderFlowBlock Block { get; }
         internal double Offset { get; set; }
         internal double End { get; set; }
+        internal double ContentEnd { get; init; }
         internal bool Complete => Offset >= Block.Height - 0.0001D;
         internal List<HtmlRenderVisual> Visuals { get; } = new();
         internal List<double> Breaks { get; } = new();

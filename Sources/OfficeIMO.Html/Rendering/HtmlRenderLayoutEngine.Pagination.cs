@@ -237,6 +237,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 consumedBoundaries, includeProjectedBoundaries: true)
                                 && footerBreak!.Offset <= blockOffset + 0.0001D) authoredBreak = footerBreak;
                         }
+                        if (authoredBreak == null && !finishedTableFooter
+                            && TryGetNextForcedBreak(block.ForcedBreaks, blockOffset, out HtmlRenderForcedBreak? gapBreak, out int inspectedGapBreaks,
+                                consumedBoundaries, includeProjectedBoundaries: true)
+                            && gapBreak!.GapBefore > 0D && blockOffset >= gapBreak.Offset - gapBreak.GapBefore - 0.0001D) {
+                            // The page ends in the gap before a forced break, so this page change is that break.
+                            ChargeLayoutOperations(inspectedGapBreaks, "page gap boundary cursor");
+                            blockOffset = gapBreak.Offset;
+                            authoredBreak = gapBreak;
+                        }
                         // A wrapper can contain content after the completed table.
                         // Let that content use the space after its final footer.
                         if (finishedTableFooter
