@@ -63,7 +63,7 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
     /// <summary>Link annotation contents.</summary>
     [Parameter] public string? LinkContents { get; set; }
     /// <summary>Standalone paragraph alignment.</summary>
-    [Parameter] public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
+    [Parameter] public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Start;
     /// <summary>Emit the updated live document.</summary>
     [Parameter(ParameterSetName = "Document")] public SwitchParameter PassThru { get; set; }
     /// <inheritdoc />

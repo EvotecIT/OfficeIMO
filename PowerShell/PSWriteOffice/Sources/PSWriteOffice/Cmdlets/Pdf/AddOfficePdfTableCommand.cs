@@ -108,7 +108,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
 
     /// <summary>Table alignment.</summary>
     [Parameter]
-    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
+    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Start;
 
     /// <summary>OfficeIMO table style preset or supported Word table style name.</summary>
     [Parameter]

@@ -416,7 +416,7 @@ Decorated elements use a scoped flow frame rather than a second layout engine. R
 
 #### Rotate, scale or shrink an element
 
-`Rotate` turns an element clockwise by any angle, `Scale` resizes it with its text, borders and links, and `ShrinkToFit` makes it smaller until it fits the space left on the page or in the column:
+`Rotate` turns an element clockwise by any angle, `Scale` resizes it with its text, borders and links, and `ShrinkToFit` makes it smaller until it fits the space left on the page or in the column. Text in a rotated element runs as wide as on a full page; set `MaxWidth` to wrap it earlier:
 
 ```csharp
 document.Content
@@ -427,7 +427,7 @@ document.Content
     .Element(element => element.ShrinkToFit(minimumScale: 0.7).Content(content => content.Table(wideRows)));
 ```
 
-A transformed element takes the space of its bounding box, stays whole and moves to the next page when it doesn't fit. When `ShrinkToFit` would have to go below `minimumScale` (0.5 by default), the element moves to the next page at the size that fits there. Content that is too large for a whole page throws an exception naming its size and the available space. Links and tags follow the element. Form fields can be scaled and turned by 90, 180 or 270 degrees; other angles are rejected because PDF fields can't show them.
+A transformed element takes the space of its bounding box, stays whole and moves to the next page when it doesn't fit. When `ShrinkToFit` would have to go below `minimumScale` (0.5 by default), the element moves to the next page at the size that fits there. Content that is too large for a whole page, or at the minimum scale, throws an exception that says what to change. Links and tags follow the element. Form fields can be scaled and turned by 90, 180 or 270 degrees; other angles are rejected because PDF fields can't show them.
 
 #### Show content once, skip it once or repeat it
 
@@ -438,12 +438,12 @@ page.Header(header => header.Content(content => content
     .Flow(flow => flow.Paragraph("Letterhead"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.ShowOnce })
     .Flow(flow => flow.Paragraph("Annual report"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.SkipOnce })));
 
-content.Panel(panel => panel
+content.Element(element => element.Content(order => order
     .Flow(flow => flow.Paragraph("Order lines"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.Repeat })
-    .Table(orderLines));
+    .Table(orderLines)));
 ```
 
-`Repeat` works inside a panel, element, row column or multi-column flow: the content is painted again at the top of each page or column its container continues on. Tagged output reads it once and marks the copies as artifacts. Repeated content that leaves no room for the content after it throws an exception.
+`Repeat` works inside an element, row column, multi-column flow or a panel with `KeepTogether = false`: the content is painted again at the top of each page or column its container continues on. Tagged output reads it once and marks the copies as artifacts. Repeated content that leaves no room for the content after it throws an exception.
 
 `MinimumRemainingHeight` starts a new page when less than that height is left. The check happens once, so a value larger than the page starts at most one new page.
 

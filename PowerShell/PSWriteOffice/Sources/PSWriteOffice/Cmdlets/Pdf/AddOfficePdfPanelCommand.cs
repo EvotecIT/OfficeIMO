@@ -49,7 +49,7 @@ public sealed class AddOfficePdfPanelCommand : PSCmdlet
 
     /// <summary>Panel alignment.</summary>
     [Parameter]
-    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
+    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Start;
 
     /// <summary>Emit the updated document.</summary>
     [Parameter(ParameterSetName = ParameterSetDocument)]

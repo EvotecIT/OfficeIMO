@@ -5,5 +5,5 @@
     "OfficeIMO.Pdf",
     "PSWriteOffice"
   ],
-  "description": "PDF elements can be rotated, scaled or shrunk to the space available with `Rotate`, `Scale` and `ShrinkToFit`. `PdfFlowOptions.Occurrence` shows content once, skips its first occurrence in headers and footers, or repeats it on every page its container continues on. `PdfCreateOptions.ContentDirection` and `Element(...).ContentDirection(...)` lay out rows, tables, lists and columns from right to left, and `New-OfficePdf` has a matching `-ContentDirection` parameter."
+  "description": "PDF elements can be rotated, scaled or shrunk to the space available with `Rotate`, `Scale` and `ShrinkToFit`. `PdfFlowOptions.Occurrence` shows content once, skips its first occurrence in headers and footers, or repeats it on every page its container continues on. `PdfCreateOptions.ContentDirection` and `Element(...).ContentDirection(...)` lay out rows, tables, lists and columns from right to left, and `New-OfficePdf` has a matching `-ContentDirection` parameter. `Add-OfficePdf*` cmdlets now align to the start of the text direction instead of always left, so right-to-left paragraphs without `-Alignment` go to the right edge."
 }

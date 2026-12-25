@@ -11,16 +11,16 @@ internal static partial class PdfWriter {
 
         private const int TransformSearchSteps = 12;
 
-        private TransformPlan? PlanTransform(TransformBlock block, double availableWidth, double availableHeight) {
+        private TransformPlan? PlanTransform(TransformBlock block, double availableWidth, double availableHeight, double requiredWidth = 0D) {
             if (availableWidth <= .001D || availableHeight <= .001D) return null;
-            TransformPlan? plan = PlanTransformAt(block, block.Scale, availableWidth, availableHeight);
+            TransformPlan? plan = PlanTransformAt(block, block.Scale, availableWidth, availableHeight, requiredWidth);
             if (plan != null || block.MinimumFitScale is not { } minimum || minimum >= 1D) return plan;
-            plan = PlanTransformAt(block, block.Scale * minimum, availableWidth, availableHeight);
+            plan = PlanTransformAt(block, block.Scale * minimum, availableWidth, availableHeight, requiredWidth);
             if (plan == null) return null;
             double low = minimum, high = 1D;
             for (int step = 0; step < TransformSearchSteps; step++) {
                 double middle = (low + high) / 2D;
-                if (PlanTransformAt(block, block.Scale * middle, availableWidth, availableHeight) is { } better) {
+                if (PlanTransformAt(block, block.Scale * middle, availableWidth, availableHeight, requiredWidth) is { } better) {
                     plan = better;
                     low = middle;
                 } else high = middle;
@@ -28,7 +28,14 @@ internal static partial class PdfWriter {
             return plan;
         }
 
-        private TransformPlan? PlanTransformAt(TransformBlock block, double scale, double availableWidth, double availableHeight) {
+        /// <summary>
+        /// The text of a turned element runs along the page height. It keeps the width it has on a full page instead of being
+        /// squeezed into the space that happens to be left.
+        /// </summary>
+        private double GetRequiredTransformWidth(TransformBlock block, double availableWidth, double fullHeight) =>
+            block.Rotation % 180D == 0D ? 0D : PlanTransform(block, availableWidth, fullHeight)?.FrameWidth ?? 0D;
+
+        private TransformPlan? PlanTransformAt(TransformBlock block, double scale, double availableWidth, double availableHeight, double requiredWidth = 0D) {
             cancellationToken.ThrowIfCancellationRequested();
             double radians = block.Rotation * Math.PI / 180D;
             double cos = Math.Abs(Math.Cos(radians)), sin = Math.Abs(Math.Sin(radians));
@@ -37,7 +44,7 @@ internal static partial class PdfWriter {
             // The longest line and the tallest stack of lines that can fit after the transform.
             double widest = Math.Min(cos > 0D ? availableWidth / cos : double.MaxValue, sin > 0D ? availableHeight / sin : double.MaxValue) / scale;
             double tallest = Math.Min(sin > 0D ? availableWidth / sin : double.MaxValue, cos > 0D ? availableHeight / cos : double.MaxValue) / scale;
-            double narrowest = MeasureFixedContentWidth(block.Blocks);
+            double narrowest = Math.Max(requiredWidth, MeasureFixedContentWidth(block.Blocks));
             if (narrowest > widest + .001D) return null;
             double contentWidth = Math.Min(block.MaxWidth ?? double.MaxValue, widest);
             // Rotated text has no page edge to fill, so it takes its own width.
@@ -92,7 +99,8 @@ internal static partial class PdfWriter {
         private double MeasureTransformHeight(TransformBlock block, double frameWidth) {
             double before = ResolveTopLevelSpacingBefore(block.SpacingBefore);
             double full = GetMaximumBlockContinuationHeight() - block.SpacingAfter;
-            TransformPlan? plan = PlanTransform(block, frameWidth, y - FootnoteBodyBottom - before - block.SpacingAfter) ?? PlanTransform(block, frameWidth, full);
+            TransformPlan? plan = PlanTransform(block, frameWidth, y - FootnoteBodyBottom - before - block.SpacingAfter,
+                GetRequiredTransformWidth(block, frameWidth, full)) ?? PlanTransform(block, frameWidth, full);
             // Content that fits nowhere is reported when it is placed; until then it must not look like it fits.
             return before + (plan?.BoxHeight ?? full + 1D) + block.SpacingAfter;
         }
@@ -100,12 +108,17 @@ internal static partial class PdfWriter {
         private void RenderTransformBlock(TransformBlock block, IPdfBlock? nextBlock, IList<IPdfBlock> blockList, int blockIndex) {
             double before = ResolveTopLevelSpacingBefore(block.SpacingBefore);
             double after = block.SpacingAfter + GetClosingContainerPadding();
-            if (activeColumnFlow == null && PlanTransform(block, width, GetMaximumBlockContinuationHeight() - after) == null) throw TransformDoesNotFit(block);
+            double full = GetMaximumBlockContinuationHeight() - after;
+            if (activeColumnFlow == null && PlanTransform(block, width, full) == null) throw TransformDoesNotFit(block);
             int moves = 0;
             TransformPlan? plan;
             while (true) {
                 double available = y - FootnoteBodyBottom - before - after;
-                plan = PlanTransform(block, width, available);
+                bool canMove = isolatedFrameDepth == 0 && (HasPageFootnotes || y < GetCurrentFramePageStartY() - .001D || IsPartialPhysicalColumnFrame() ||
+                    activeColumnFlow is { } columns && moves < columns.Widths.Length);
+                // One move reaches a full frame, except in columns, where the rest of a partly filled page comes first.
+                bool waitForFullWidth = canMove && moves < (activeColumnFlow?.Widths.Length ?? 1);
+                plan = PlanTransform(block, width, available, waitForFullWidth ? GetRequiredTransformWidth(block, width, full) : 0D);
                 if (plan != null && block.KeepWithNext && nextBlock != null && moves == 0) {
                     double next = MeasureCurrentFrameKeepNextHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
                         currentOpts.DefaultFontSize.ToPoints(), before + plan.BoxHeight + after);
@@ -113,8 +126,6 @@ internal static partial class PdfWriter {
                         plan = PlanTransform(block, width, available - next);
                 }
                 if (plan != null) break;
-                bool canMove = isolatedFrameDepth == 0 && (HasPageFootnotes || y < GetCurrentFramePageStartY() - .001D || IsPartialPhysicalColumnFrame() ||
-                    activeColumnFlow is { } columns && moves < columns.Widths.Length);
                 if (!canMove) throw TransformDoesNotFit(block);
                 NewBlockFrame();
                 moves++;
@@ -141,7 +152,9 @@ internal static partial class PdfWriter {
             double before = ResolveColumnSpacingBefore(block.SpacingBefore, consumed);
             double after = block.SpacingAfter + closingPadding;
             double full = GetFullPageContentHeight() - activeGroups.Sum(group => group.Style?.FullFragmentPaddingReservation ?? 0D) - after;
-            TransformPlan? plan = PlanTransform(block, item.ColumnWidth, remaining - before - after);
+            bool canMove = isolatedFrameDepth == 0 && (consumed > .001D || y < GetCurrentFramePageStartY() - .001D);
+            TransformPlan? plan = PlanTransform(block, item.ColumnWidth, remaining - before - after,
+                canMove ? GetRequiredTransformWidth(block, item.ColumnWidth, full) : 0D);
             if (plan == null) {
                 if (PlanTransform(block, item.ColumnWidth, full) == null) throw TransformDoesNotFit(block);
                 return false;
