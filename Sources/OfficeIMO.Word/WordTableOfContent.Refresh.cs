@@ -102,10 +102,7 @@ namespace OfficeIMO.Word {
 
             var entries = new List<TocHeadingEntry>();
             var bookmarks = new TocBookmarkState(body);
-            var styles = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode style in GetTocStylesRoot().Children(W, "style")) {
-                if (style.Attribute(W, "styleId") is { } id && !styles.ContainsKey(id)) styles.Add(id, style);
-            }
+            Dictionary<string, OfficeXmlNode> styles = ReadTocStyles();
 
             OfficeXmlNode control = SdtNode;
             var sectionStarts = new WordSectionPageStarts(body);
@@ -439,6 +436,14 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode GetTocStylesRoot() =>
             WordPackageView.For(_document).Main?.FirstPart(WordPackageView.StylesRelationshipType)
                 ?.RootNamed(TocNamespace, "styles") ?? default;
+
+        private Dictionary<string, OfficeXmlNode> ReadTocStyles() {
+            var styles = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode style in GetTocStylesRoot().Children(TocNamespace, "style")) {
+                if (style.Attribute(TocNamespace, "styleId") is { } id && !styles.ContainsKey(id)) styles.Add(id, style);
+            }
+            return styles;
+        }
 
         private void AddCustomStyleAliases(Dictionary<string, int> levels, IReadOnlyDictionary<string, int> requestedNames) {
             const int W = TocNamespace;

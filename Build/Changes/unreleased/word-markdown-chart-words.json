@@ -2,8 +2,7 @@
   "kind": "fixed",
   "pr": 4822,
   "packages": [
-    "OfficeIMO.Word.Markdown",
-    "OfficeIMO.Reader.Word"
+    "OfficeIMO.Word.Markdown"
   ],
-  "description": "Word to Markdown, and the text the Reader returns for Word files, now keep the words in charts and SmartArt: the title, axis titles, series and categories of a chart and the text of each SmartArt node. This text gets longer for documents with charts. The conversion report now also lists comments, which Markdown leaves out, so `LossPolicy.Fail` rejects documents that have them. It also notes a table of contents rebuilt from the headings, which counts as a loss only when the table lists entries that are not headings."
+  "description": "Word to Markdown and `ExtractMarkdownChunks` now keep the words in charts and SmartArt: the title, axis titles, series and categories of a chart and the text of each SmartArt node. This text gets longer for documents with charts. The conversion report now also lists comments, which Markdown leaves out, and tables inside table cells, which become text in the cell, so `LossPolicy.Fail` rejects documents that have either. It also notes a table of contents rebuilt from the headings, which counts as a loss only when the table lists entries that are not headings. `ExtractMarkdownChunks` leaves out hidden text, as the full conversion does, and reports it."
 }

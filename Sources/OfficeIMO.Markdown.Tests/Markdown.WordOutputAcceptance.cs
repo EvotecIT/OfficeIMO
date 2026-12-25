@@ -77,7 +77,10 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         source.AddParagraph("After");
         using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
             var main = package.MainDocumentPart!;
-            using (var part = main.ChartParts.Single().GetStream(FileMode.Create)) part.Write("<c:chartSpace"u8);
+            using (var part = main.ChartParts.Single().GetStream(FileMode.Create)) {
+                byte[] damaged = Encoding.UTF8.GetBytes("<c:chartSpace");
+                part.Write(damaged, 0, damaged.Length);
+            }
             if (textBeforeChart) {
                 var run = main.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().Ancestors<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
                 run.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("Lead")));
@@ -88,8 +91,47 @@ public sealed class WordMarkdownOutputAcceptanceTests {
 
         Assert.Contains("Before", markdown.ToMarkdown());
         Assert.Contains("After", markdown.ToMarkdown());
+        Assert.Equal(textBeforeChart, markdown.ToMarkdown().Contains("Lead"));
         Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "chart");
         Assert.Contains("After", string.Concat(word.ExtractMarkdownChunks().Select(chunk => chunk.Markdown)));
+    }
+
+    [Fact]
+    public void AChartDrawnAsAnImageKeepsTheWordsOfTheNextGraphicInItsParagraph() {
+        using var source = WordDocument.Create();
+        foreach (string title in new[] { "Drawn", "Second" })
+            source.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries("Orders", new double[] { 10 }) }),
+                new WordChartOptions { Title = title });
+        using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
+            var runs = package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>()
+                .Select(drawing => drawing.Ancestors<DocumentFormat.OpenXml.Wordprocessing.Run>().First()).ToArray();
+            runs[1].Remove();
+            runs[0].InsertAfterSelf(runs[1]);
+        });
+
+        string markdown = word.ToMarkdown(new WordMarkdownExportOptions { VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri }).ToMarkdown();
+
+        Assert.Contains("![Drawn](data:image/svg+xml", markdown);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(markdown, "Series: Orders").Cast<System.Text.RegularExpressions.Match>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AChartWordDoesNotShowIsLeftOut(bool inFieldInstruction) {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Body");
+        source.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries("Orders", new double[] { 10 }) }));
+        using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
+            var run = package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().Ancestors<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
+            if (inFieldInstruction) {
+                run.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin }));
+                run.InsertAfterSelf(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End }));
+            } else run.RunProperties = new DocumentFormat.OpenXml.Wordprocessing.RunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish());
+        });
+
+        Assert.DoesNotContain("Orders", word.ToMarkdown().ToMarkdown());
+        Assert.DoesNotContain("Orders", string.Concat(word.ExtractMarkdownChunks().Select(chunk => chunk.Markdown)));
     }
 
     [Fact]
@@ -124,23 +166,47 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         }
         body.AddComment("Reviewer", "R", "Check this");
         Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(options));
+        Assert.Throws<OfficeConversionException>(() => word.ExtractMarkdownChunks(markdownOptions: options).ToList());
     }
 
     [Theory]
-    [InlineData(@" TOC \o ""1-3"" \h \z \u ", OfficeConversionLossKind.None)]
-    [InlineData(@" TOC \o ""1-3"" \t ""Appendix,1"" ", OfficeConversionLossKind.Approximation)]
-    [InlineData(@" TOC \f ", OfficeConversionLossKind.Approximation)]
-    public void ATableOfContentsIsALossOnlyWhenItListsMoreThanHeadings(string instruction, OfficeConversionLossKind loss) {
+    [InlineData(@" TOC \o ""1-3"" \h \z \u ", "", OfficeConversionLossKind.None)]
+    [InlineData(@" TOC \o ""1-3"" \h \z \u ", "outline", OfficeConversionLossKind.Approximation)]
+    [InlineData(@" TOC \o ""1-3"" ", "outline", OfficeConversionLossKind.None)]
+    [InlineData(@" TOC \t ""Heading 1,1,Quote,2"" ", "", OfficeConversionLossKind.None)]
+    [InlineData(@" TOC \t ""Heading 1,1,Quote,2"" ", "Quote", OfficeConversionLossKind.Approximation)]
+    [InlineData(@" TOC \o ""1-3"" \f ", "", OfficeConversionLossKind.None)]
+    [InlineData(@" TOC \o ""1-3"" \f ", "entry field", OfficeConversionLossKind.Approximation)]
+    public void ATableOfContentsIsALossOnlyWhenItListsMoreThanHeadings(string instruction, string other, OfficeConversionLossKind loss) {
         using var source = WordDocument.Create();
         source.AddTableOfContents();
+        source.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
+        source.AddParagraph("Other").Edit(paragraph => {
+            if (other == "outline") paragraph.PrependChild(new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties(new DocumentFormat.OpenXml.Wordprocessing.OutlineLevel { Val = 0 }));
+            if (other == "Quote") paragraph.PrependChild(new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties(new DocumentFormat.OpenXml.Wordprocessing.ParagraphStyleId { Val = "Quote" }));
+            if (other == "entry field") paragraph.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.SimpleField { Instruction = @" TC ""Entry"" " });
+        });
         using WordDocument word = OfficeIMO.Tests.WordPackageFixture.Edit(source, package => {
             foreach (var code in package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.FieldCode>()) code.Text = instruction;
-            foreach (var field in package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.SimpleField>()) field.Instruction = instruction;
+            foreach (var field in package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.SimpleField>().Where(field => field.Instruction!.Value!.Contains("TOC"))) field.Instruction = instruction;
         });
 
         using var markdown = word.ToMarkdown(new WordMarkdownExportOptions(), out var report);
 
         Assert.Equal(loss, Assert.Single(report.Diagnostics, d => d.Location == "TableOfContents").LossKind);
+    }
+
+    [Fact]
+    public void ATableInsideATableCellKeepsItsTextAndIsReported() {
+        using var word = WordDocument.Create();
+        WordTable outer = word.AddTable(2, 1);
+        outer.Rows[1].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Inner words";
+        OfficeConversionReport? report = null;
+
+        string markdown = word.ToMarkdown(new WordMarkdownExportOptions { OnReport = value => report = value }).ToMarkdown();
+
+        Assert.Contains("Inner words", markdown, StringComparison.Ordinal);
+        Assert.Single(report!.Diagnostics, item => item.Message.Contains("table inside a Word table cell", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,5 +1,5 @@
+using System.Globalization;
 using System.Xml.Linq;
-using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
@@ -17,13 +17,13 @@ internal sealed class WordGraphicText {
     internal IReadOnlyList<string> Nodes { get; private set; } = Array.Empty<string>();
 
     /// <summary>Whether the paragraph shows a chart or SmartArt diagram of its own.</summary>
-    internal static bool IsIn(WordParagraph paragraph) => Drawings(paragraph.Node().Elements()).Any();
+    internal static bool IsIn(WordParagraph paragraph) => ShownDrawings(paragraph).Any();
 
     /// <summary>The charts and diagrams a paragraph itself shows, in document order, without those of its text boxes. A
     /// graphic whose part is missing or damaged is listed without words.</summary>
     internal static IReadOnlyList<WordGraphicText> Read(WordParagraph paragraph) {
         var graphics = new List<WordGraphicText>();
-        foreach (OfficeXmlNode drawing in Drawings(paragraph.Node().Elements())) {
+        foreach (OfficeXmlNode drawing in ShownDrawings(paragraph)) {
             if (GraphicUri(drawing) == WordSmartArt.DiagramGraphicDataUri)
                 Add("SmartArt", () => new WordGraphicText {
                     Kind = "SmartArt",
@@ -49,13 +49,19 @@ internal sealed class WordGraphicText {
 
     private static string? GraphicUri(OfficeXmlNode drawing) => WordSmartArt.GraphicDataNode(drawing).Attribute("uri");
 
+    // Word doesn't show a drawing between a field's begin and separate marks.
+    private static IEnumerable<OfficeXmlNode> ShownDrawings(WordParagraph paragraph) =>
+        Drawings(paragraph.Node().Elements()).Where(drawing =>
+            WordComplexFieldRunVisibility.BeforeRun(paragraph.Node(), drawing.Ancestor(WordXml.W, "r")).IsVisible);
+
     // Follows the branch Word shows of each compatibility block, and leaves out deleted content and nested paragraphs.
     private static IEnumerable<OfficeXmlNode> Drawings(IEnumerable<OfficeXmlNode> content) {
         foreach (OfficeXmlNode element in content) {
             if (!WordXml.IsWordStoryMarkup(element) || element.IsW("del") || element.IsW("moveFrom") || element.IsW("p")) continue;
             if (element.IsW("drawing")) {
-                if (GraphicUri(element) is "http://schemas.openxmlformats.org/drawingml/2006/chart" or OfficeOpenXmlChartExWriter.Namespace
-                    or WordSmartArt.DiagramGraphicDataUri) yield return element;
+                // Chart data written into the drawing itself refers to no chart, and Word shows nothing for it.
+                if (GraphicUri(element) is WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace ||
+                    WordParagraph.DrawingNodeOwnsChart(element)) yield return element;
                 continue;
             }
             OfficeXmlNode parent = element.Is(WordXml.Mc, "AlternateContent") ? WordAlternateContentResolver.SelectChartBranch(element) : element;
@@ -79,7 +85,8 @@ public partial class WordSmartArt {
         List<XElement> points = data.Descendants(dgm + "pt").Where(point => (string?)point.Attribute("type") is null or "node" or "asst").ToList();
         ILookup<string?, string?> children = data.Descendants(dgm + "cxn")
             .Where(connection => (string?)connection.Attribute("type") is null or "parOf")
-            .OrderBy(connection => (long?)connection.Attribute("srcOrd") ?? long.MaxValue)
+            // Nodes with a damaged position keep their words and come last.
+            .OrderBy(connection => long.TryParse((string?)connection.Attribute("srcOrd"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long order) ? order : long.MaxValue)
             .ToLookup(connection => (string?)connection.Attribute("srcId"), connection => (string?)connection.Attribute("destId"));
         var order = new Dictionary<string, int>(StringComparer.Ordinal);
         var pending = new Stack<string?>(data.Descendants(dgm + "pt").Where(point => (string?)point.Attribute("type") == "doc")

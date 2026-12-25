@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             AppendFootnotes(document, markdown, options);
-            if (document.Comments.Count > 0) ReportOmission(options, "Word comments were left out of Markdown.", "Comments");
+            ReportOmittedComments(document, options);
         }
 
         private void AppendHeaderFooterSemanticBlocks(
@@ -1345,6 +1345,9 @@ namespace OfficeIMO.Word.Markdown {
             bool damagedChart = graphics.Any(graphic => graphic.Kind == "chart" && graphic.Chart == null);
             if (!damagedChart && TryCreateVisualFallbackBlock(paragraph, options, out var visualBlock)) {
                 blocks.Add(visualBlock);
+                // The image shows the first chart; the other graphics of the paragraph keep their words.
+                WordGraphicText? drawn = graphics.FirstOrDefault(graphic => graphic.Kind == "chart");
+                foreach (WordGraphicText graphic in graphics.Where(graphic => graphic != drawn)) AddGraphicWords(blocks, graphic, options);
                 return blocks;
             }
 
@@ -1792,6 +1795,8 @@ namespace OfficeIMO.Word.Markdown {
             bool hasTableBorders = HasAuthoredTableBorders(table);
             if (hasMergedCells)
                 options.Warn("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
+            if (table.HasNestedTables)
+                options.Warn("A table inside a Word table cell cannot be represented by a Markdown table; it was written as text in the cell.");
             if (hasCellBorders || hasTableBorders)
                 options.Warn("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
 

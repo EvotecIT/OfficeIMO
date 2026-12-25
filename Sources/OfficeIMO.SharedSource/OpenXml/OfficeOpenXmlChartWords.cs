@@ -1,6 +1,6 @@
-using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
-namespace OfficeIMO.Core.Internal.OpenXml;
+namespace OfficeIMO.OpenXml.Internal;
 
 /// <summary>The words a chart shows, read from its part for text outputs.</summary>
 internal sealed class OfficeOpenXmlChartWords {

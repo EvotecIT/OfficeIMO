@@ -75,10 +75,31 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Whether this table also lists paragraphs of other styles or TC entry fields, which the headings don't hold.</summary>
-        internal bool ListsMoreThanHeadings => ContentNode is { IsNone: false } content && EnumerateFieldInstructions(content).Any(code =>
-            GetFieldType(code.Instruction) == WordFieldType.TOC && WordFieldInventory.ParseInstruction(code.Instruction) is var parsed
-            && (HasTocSwitch(parsed, "\\t") || HasTocSwitch(parsed, "\\f") || HasTocSwitch(parsed, "\\l")));
+        /// <summary>
+        /// Whether this table also lists TC entry fields or paragraphs without a heading style, which the headings don't hold.
+        /// Reads what a refresh would list, without changing the document.
+        /// </summary>
+        internal bool ListsMoreThanHeadings {
+            get {
+                if (ContentNode.IsNone) return false;
+                string instruction = GetTocInstruction();
+                IReadOnlyDictionary<string, int> customStyleLevels = GetTocCustomStyleLevels(instruction);
+                TocSourceOptions sourceOptions = GetTocSourceOptions(instruction, customStyleLevels);
+                Dictionary<string, OfficeXmlNode> styles = ReadTocStyles();
+                (int minLevel, int maxLevel) = GetConfiguredLevels();
+                OfficeXmlNode body = WordFieldInventory.BodyNode(_document);
+                HashSet<OfficeXmlNode>? scope = GetTocBookmarkScope(instruction) is { } name ? FindScopedHeadingParagraphs(body, name) : null;
+                foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(body)) {
+                    if (!paragraph.Is(TocNamespace, "p") || scope?.Contains(paragraph) == false) continue;
+                    if (sourceOptions.IncludeTocEntryFields && EnumerateTocEntryInstructions(paragraph).Any()) return true;
+                    if (GetHeadingLevel(paragraph, customStyleLevels, sourceOptions, styles) is { } entry &&
+                        (!entry.ApplyLevelRange || (entry.Level >= minLevel && entry.Level <= maxLevel)) &&
+                        (WordParagraph.Wrap(_document, paragraph).Style is not { } style || WordHeadingStyleMapper.GetLevelForHeadingStyle(style) == 0) &&
+                        !string.IsNullOrWhiteSpace(GetParagraphText(paragraph))) return true;
+                }
+                return false;
+            }
+        }
 
         /// <summary>
         /// Reads instructions from their simple field or complex field begin marker.
