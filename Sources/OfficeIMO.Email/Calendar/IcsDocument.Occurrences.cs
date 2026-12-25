@@ -379,6 +379,11 @@ public sealed partial class IcsDocument {
                     clock = master.Clock;
                 }
                 long utcTicks = clock.Resolve(original.Value).UtcTicks;
+                // A change without DTSTART starts and lasts as the series does, whichever form RECURRENCE-ID has.
+                if (master != null) {
+                    DateTime local = ReferenceEquals(clock, master.Clock) ? original.Value : master.Clock.ToLocal(utcTicks);
+                    if (master.Clock.Resolve(local).UtcTicks == utcTicks) original = WithLocal(master.Start, local);
+                }
                 if (latest.TryGetValue(utcTicks, out var existing) &&
                     CompareRevision(source.Component, existing.Source.Component) < 0) continue;
                 latest[utcTicks] = (source, id, original);

@@ -49,6 +49,7 @@ internal sealed class IcsRecurrencePattern {
     private readonly int[]? _minutes;
     private readonly int[]? _seconds;
     private readonly int[]? _positions;
+    private readonly int _firstYear;
 
     /// <summary>Compiles a rule that already passed validation.</summary>
     internal IcsRecurrencePattern(IcsRecurrenceRule rule, DateTime start) {
@@ -70,6 +71,8 @@ internal sealed class IcsRecurrencePattern {
         // A clock without leap seconds reads second 60 as second 59 (RFC 5545 section 3.3.5).
         _seconds = ParseList(rule, "BYSECOND")?.Select(value => Math.Min(value, 59)).Distinct().ToArray();
         _positions = ParseList(rule, "BYSETPOS");
+        // INTERVAL counts from the year DTSTART is an occurrence of, which its week number can move by one.
+        _firstYear = _weekNumbers != null && MatchesWeekNumber(start) ? WeekYear(start.Ticks) : start.Year;
 
         // Whatever the rule leaves open comes from DTSTART.
         if (_monthDays == null && _yearDays == null && _weekdays == null) {
@@ -181,7 +184,7 @@ internal sealed class IcsRecurrencePattern {
 
     private long FirstPeriod(DateTime lowest) {
         if (lowest <= _start) return 0;
-        if (_unit == Unit.Year) return (lowest.Year - _start.Year) / _interval;
+        if (_unit == Unit.Year) return Math.Max(0, YearOf(lowest) - _firstYear) / _interval;
         if (_unit == Unit.Month) return (MonthIndex(lowest) - MonthIndex(_start)) / _interval;
         return (lowest.Ticks - BaseTicks) / StepTicks;
     }
@@ -193,6 +196,12 @@ internal sealed class IcsRecurrencePattern {
 
     private bool TryGetPeriodStart(long index, out long ticks) {
         ticks = 0;
+        if (_weekNumbers != null) {
+            long year = _firstYear + index * _interval;
+            if (year > 9999) return false;
+            ticks = StartOfWeek(new DateTime((int)year, 1, 4).Ticks);
+            return true;
+        }
         if (_unit == Unit.Year || _unit == Unit.Month) {
             // Both operands stay far below the overflow point: the index ends at year 9999.
             long month = _unit == Unit.Year
@@ -206,6 +215,21 @@ internal sealed class IcsRecurrencePattern {
         if (index != 0 && index > (DateTime.MaxValue.Ticks - start) / StepTicks) return false;
         ticks = start + index * StepTicks;
         return ticks <= DateTime.MaxValue.Ticks;
+    }
+
+    /// <summary>The year a date counts in. Numbered weeks, which only yearly rules have, can cross into the next year.</summary>
+    private int YearOf(DateTime value) => _weekNumbers == null ? value.Year : WeekYear(value.Ticks);
+
+    /// <summary>A week belongs to the year of its fourth day, so its first days can be in the December before.</summary>
+    private int WeekYear(long ticks) {
+        long fourth = StartOfWeek(ticks) + 3 * TimeSpan.TicksPerDay;
+        return fourth < 0 ? 1 : fourth > DateTime.MaxValue.Ticks ? 10000 : new DateTime(fourth).Year;
+    }
+
+    /// <summary>First day of a week. Day zero of the calendar is a Monday.</summary>
+    private long StartOfWeek(long ticks) {
+        long day = ticks / TimeSpan.TicksPerDay;
+        return (day - (day + 8 - (int)_weekStart) % 7) * TimeSpan.TicksPerDay;
     }
 
     private static long MonthIndex(DateTime value) => (value.Year - 1) * 12L + value.Month - 1;
@@ -236,7 +260,11 @@ internal sealed class IcsRecurrencePattern {
 
     private DateTime[] SelectDays(long periodTicks, IcsExpansionBudget budget) {
         var days = new List<DateTime>();
-        if (_unit == Unit.Year) {
+        if (_weekNumbers != null) {
+            const long week = 7 * TimeSpan.TicksPerDay;
+            bool isLong = WeekYear(periodTicks + 52 * week) == WeekYear(periodTicks + week);
+            AddDays(periodTicks, isLong ? 53 * 7 : 52 * 7);
+        } else if (_unit == Unit.Year) {
             int year = new DateTime(periodTicks).Year;
             for (int month = 1; month <= 12; month++) {
                 if (_months != null && !_months.Contains(month)) continue;

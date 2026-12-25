@@ -5,7 +5,8 @@ namespace OfficeIMO.Email;
 public sealed class IcsOccurrenceExpansionOptions {
     /// <summary>
     /// The zone in which values without a time zone are placed on the time line: <c>DATE</c> values, which start at
-    /// midnight, and floating date-times. Defaults to UTC.
+    /// midnight, and floating date-times. Defaults to UTC. A floating <c>RDATE</c>,
+    /// <c>EXDATE</c> or <c>RECURRENCE-ID</c> uses the zone of the series' <c>DTSTART</c> when it has one.
     /// </summary>
     public TimeZoneInfo FloatingTimeZone { get; set; } = TimeZoneInfo.Utc;
     /// <summary>Maximum number of returned occurrences. The earliest ones are kept.</summary>

@@ -539,7 +539,8 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics)
   `EXDATE` and `RECURRENCE-ID` changes, single or `RANGE=THISANDFUTURE`. Components that don't recur are returned once.
 - `Start` and `End` keep the form the calendar uses. `StartInstant` and `EndInstant` place them in time. A `TZID` is
   read from the calendar's own `VTIMEZONE`, or from the system time zones when the calendar doesn't define it.
-  `FloatingTimeZone` places dates and times without a zone; it defaults to UTC.
+  `FloatingTimeZone` places dates and times without a zone; it defaults to UTC. An `RDATE`, `EXDATE` or
+  `RECURRENCE-ID` time without a zone belongs to a series that has one and uses the zone of its `DTSTART`.
 - A local time repeated when clocks go back is its first occurrence. One skipped when clocks go forward keeps the
   offset from before the change, so 02:30 becomes 03:30 that day. Set `OmitSkippedLocalTimes` to leave it out instead.
 - Rules repeat by the local clock, `HOURLY` and shorter ones included, so the second pass of a repeated hour has no

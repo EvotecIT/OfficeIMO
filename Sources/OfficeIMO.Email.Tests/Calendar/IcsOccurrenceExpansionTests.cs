@@ -318,6 +318,34 @@ public sealed class IcsOccurrenceExpansionTests {
         Assert.Equal(TimeSpan.FromHours(4), occurrence.EndInstant - occurrence.StartInstant);
     }
 
+    [Theory]
+    [InlineData("20260307T120000")]
+    [InlineData("20260307T170000Z")]
+    public void ChangeWithoutStartFollowsTheClockOfTheSeries(string recurrenceId) {
+        // One New York day across the change to daylight time is 23 hours.
+        TimeZoneInfo floating = TimeZoneInfo.CreateCustomTimeZone("Plus two", TimeSpan.FromHours(2), "Plus two", "Plus two");
+        IcsOccurrence occurrence = Assert.Single(Expand(NewYork +
+            Event("UID:z", "DTSTART;TZID=America/New_York:20260307T120000", "DURATION:P1D", "RRULE:FREQ=DAILY;COUNT=1") +
+            Event("UID:z", "RECURRENCE-ID:" + recurrenceId, "STATUS:CANCELLED"), "20260301", "20260401",
+            new IcsOccurrenceExpansionOptions { FloatingTimeZone = floating }).Occurrences);
+
+        Assert.True(occurrence.IsCancelled);
+        Assert.Equal("2026-03-07T12:00:00-05:00", Instant(occurrence));
+        Assert.Equal(TimeSpan.FromHours(23), occurrence.EndInstant - occurrence.StartInstant);
+    }
+
+    [Theory]
+    [InlineData("20240101T090000Z", 1, "20240101", "20290102", "20240101T090000,20251229T090000,20280103T090000")]
+    [InlineData("20241230T090000Z", 1, "20240101", "20290102", "20241230T090000,20270104T090000,20290101T090000")]
+    [InlineData("20240101T090000Z", 1, "20251229", "20251230", "20251229T090000")]
+    [InlineData("20270101T090000Z", 20, "20270101", "20300101", "20270101T090000,20270517T090000,20290514T090000")]
+    public void NumberedWeeksBelongToTheirOwnYear(string start, int week, string from, string to, string expected) {
+        // Week 1 of 2026 starts in December 2025. The second case starts in week 1 of 2025.
+        // The last one starts in week 53 of 2026, which its rule does not name, so 2027 is its first year.
+        Assert.Equal(expected, Starts(Expand(Event("DTSTART:" + start,
+            "RRULE:FREQ=YEARLY;INTERVAL=2;BYDAY=MO;UNTIL=20291231T000000Z;BYWEEKNO=" + week.ToString(CultureInfo.InvariantCulture)), from, to)));
+    }
+
     [Fact]
     public void OmittedStartNeitherCountsNorHidesTheTimeItWouldMoveTo() {
         IcsOccurrenceExpansionResult result = Expand(NewYork + Event("DTSTART;TZID=America/New_York:20260308T023000",
@@ -413,7 +441,7 @@ public sealed class IcsOccurrenceExpansionTests {
         IcsOccurrenceExpansionResult result = Expand(content, "20260602", "20260621");
 
         Assert.Equal(new[] {
-            "2026-06-03T13:00:00+00:00 override cancelled", "2026-06-04T09:00:00-04:00", "2026-06-04T15:00:00+00:00 override",
+            "2026-06-03T09:00:00-04:00 override cancelled", "2026-06-04T09:00:00-04:00", "2026-06-04T15:00:00+00:00 override",
             "2026-06-05T09:00:00-04:00", "2026-06-20T14:00:00-04:00 override"
         }, result.Occurrences.Select(item => Instant(item) + (item.IsOverride ? " override" : "") +
             (item.IsCancelled ? " cancelled" : "")));
