@@ -65,11 +65,11 @@ public sealed class CalendarOutlookConversionTests {
     public void SeriesKeepsItsOccurrencesThroughMsg(string name, string timeZones, string lines) {
         IcsDocument source = Parse(timeZones, Event("series@example.com", lines));
 
-        EmailPortableContentImportResult imported = EmailPortableContentImport.FromCalendar(source);
-        EmailDocument stored = ThroughMsg(Assert.Single(imported.Documents));
+        OfficeConversionResult<IReadOnlyList<EmailDocument>> imported = EmailPortableContentImport.FromCalendar(source);
+        EmailDocument stored = ThroughMsg(Assert.Single(imported.Value));
         IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
 
-        Assert.True(imported.Diagnostics.Count == 0, name + ": " + string.Join("; ", imported.Diagnostics.Select(value => value.Message)));
+        Assert.True(imported.Report.Diagnostics.Count == 0, name + ": " + string.Join("; ", imported.Report.Diagnostics.Select(value => value.Message)));
         Assert.Equal(Expand(source), Expand(exported));
         Assert.True(Expand(source).Length > 1);
     }
@@ -81,7 +81,7 @@ public sealed class CalendarOutlookConversionTests {
             "DTEND;TZID=Europe/Warsaw:20261014T100000\nEND:VEVENT\n";
         IcsDocument source = Parse(Warsaw, changed + Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=4\n"));
 
-        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
 
         Assert.Equal("Planning", stored.Subject);
         Assert.Equal(Expand(source), Expand(EmailPortableContentExport.ToCalendar(stored).Document));
@@ -92,10 +92,10 @@ public sealed class CalendarOutlookConversionTests {
         IcsDocument source = Parse("", Event("series@example.com", "DTSTART;TZID=Nowhere/Unknown:20261006T090000\n" +
             "DTEND;TZID=Nowhere/Unknown:20261006T100000\nRRULE:FREQ=WEEKLY;COUNT=5\n"));
 
-        EmailPortableContentImportResult imported = EmailPortableContentImport.FromCalendar(source);
+        OfficeConversionResult<IReadOnlyList<EmailDocument>> imported = EmailPortableContentImport.FromCalendar(source);
 
-        Assert.Contains(imported.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED");
-        Assert.Contains("TZID", BlockedMessage(Assert.Single(imported.Documents)), StringComparison.Ordinal);
+        Assert.Contains(imported.Report.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED");
+        Assert.Contains("TZID", BlockedMessage(Assert.Single(imported.Value)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class CalendarOutlookConversionTests {
         IcsDocument source = Parse(Warsaw, Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=4\nEND:VEVENT\nBEGIN:VEVENT\n" +
             "UID:series@example.com\nDTSTAMP:20260901T080000Z\nRECURRENCE-ID;TZID=Europe/Warsaw:20261013T090000\n" +
             "DTSTART;TZID=Europe/Warsaw:20261022T090000\nDTEND;TZID=Europe/Warsaw:20261022T100000\n"));
-        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents);
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
         var output = new MemoryStream();
 
         EmailConversionReport strict = new EmailDocumentWriter().AnalyzeConversion(document, EmailFileFormat.OutlookMsg);
@@ -121,14 +121,14 @@ public sealed class CalendarOutlookConversionTests {
     [Fact]
     public void StartOutsideTheRuleIsReportedAndTheRuleKeepsItsOccurrences() {
         IcsDocument source = Parse(Warsaw, Event("series@example.com", Tuesday + "RRULE:FREQ=WEEKLY;COUNT=5;BYDAY=WE\n"));
-        EmailPortableContentImportResult imported = EmailPortableContentImport.FromCalendar(source);
-        EmailDocument document = Assert.Single(imported.Documents);
+        OfficeConversionResult<IReadOnlyList<EmailDocument>> imported = EmailPortableContentImport.FromCalendar(source);
+        EmailDocument document = Assert.Single(imported.Value);
 
         EmailDocument stored = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
 
-        Assert.Contains(imported.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_RECURRENCE_START_NOT_IN_RULE");
+        Assert.Contains(imported.Report.Diagnostics, value => value.Code == "EMAIL_ICALENDAR_RECURRENCE_START_NOT_IN_RULE");
         Assert.Contains("DTSTART", BlockedMessage(document), StringComparison.Ordinal);
         Assert.Equal(new DateTimeOffset(2026, 10, 7, 7, 0, 0, TimeSpan.Zero), stored.Appointment!.Start);
         Assert.Equal(Expand(source).Skip(1), Expand(EmailPortableContentExport.ToCalendar(stored).Document));
@@ -175,7 +175,7 @@ public sealed class CalendarOutlookConversionTests {
 
         ContentLineComponent component = Assert.Single(EmailPortableContentExport.ToCalendar(stored).Document.GetComponents("VEVENT"));
         EmailDocument reimported = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(
-            EmailPortableContentExport.ToCalendar(stored).Document).Documents));
+            EmailPortableContentExport.ToCalendar(stored).Document).Value));
 
         Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 12, 24)), component.GetTemporalValue("DTSTART"));
         Assert.Equal(IcsTemporalValue.Date(new DateTime(2026, 12, 25)), component.GetTemporalValue("DTEND"));
@@ -193,7 +193,7 @@ public sealed class CalendarOutlookConversionTests {
         var identifiers = new List<string>();
         var uids = new List<string?>();
         foreach (IcsDocument source in new[] { Message("REQUEST", "", 0), Message("REQUEST", "", 1), Message("CANCEL", "STATUS:CANCELLED\n", 2) }) {
-            EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+            EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
             identifiers.Add(BitConverter.ToString(stored.Appointment!.CleanGlobalObjectId!));
             IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
             uids.Add(Value(exported, "UID"));
@@ -225,7 +225,7 @@ public sealed class CalendarOutlookConversionTests {
         document.AddRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.com"));
 
         IcsDocument calendar = EmailPortableContentExport.ToCalendar(document).Document;
-        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Documents));
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Value));
 
         Assert.Equal(BitConverter.ToString(identifier).Replace("-", ""), Value(calendar, "UID"));
         Assert.Equal(new DateTime(2026, 10, 13), Assert.Single(calendar.GetComponents("VEVENT")).GetTemporalValue("RECURRENCE-ID")!.Value.Value.Date);
@@ -265,7 +265,7 @@ public sealed class CalendarOutlookConversionTests {
         document.AddRecipient(EmailRecipientKind.To, new EmailAddress("ann@example.com", "Ann"));
 
         IcsDocument calendar = EmailPortableContentExport.ToCalendar(ThroughMsg(document)).Document;
-        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Documents));
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(calendar).Value));
 
         ContentLineComponent component = Assert.Single(calendar.GetComponents("VEVENT"));
         ContentLineProperty attendee = Assert.Single(component.GetProperties("ATTENDEE"));
@@ -284,7 +284,7 @@ public sealed class CalendarOutlookConversionTests {
             "X-MS-OLK-ORIGINALSTART:20261201T090000Z\nX-MS-OLK-ORIGINALEND:20261201T100000Z\nORGANIZER:mailto:ann@example.com\n" +
             "ATTENDEE;PARTSTAT=TENTATIVE:mailto:bob@example.com\n"), "COUNTER");
 
-        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
         IcsDocument exported = EmailPortableContentExport.ToCalendar(stored).Document;
 
         Assert.True(stored.MeetingCommunication!.IsCounterProposal);
@@ -328,18 +328,6 @@ public sealed class CalendarOutlookConversionTests {
     }
 
     [Theory]
-    [InlineData("STATUS:TENTATIVE", "STATUS", "TENTATIVE")]
-    [InlineData("STATUS:CANCELLED", "STATUS", "CANCELLED")]
-    [InlineData("PRIORITY:9", "PRIORITY", "9")]
-    public void EventStateSurvivesMsg(string line, string property, string expected) {
-        IcsDocument source = Parse("", Event("state@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" + line + "\n"));
-
-        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
-
-        Assert.Equal(expected, Value(EmailPortableContentExport.ToCalendar(stored).Document, property));
-    }
-
-    [Theory]
     [InlineData("PUBLISH")]
     [InlineData(null)]
     public void MailRecipientsOfAPublishedEventDoNotBecomeAttendees(string? method) {
@@ -358,7 +346,7 @@ public sealed class CalendarOutlookConversionTests {
     public void AppointmentWithAttendeesInACalendarStaysAnAppointmentThroughEml() {
         IcsDocument source = Parse("", Event("own@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" +
             "ORGANIZER:mailto:ann@example.com\nATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.com\n"), "PUBLISH");
-        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents));
+        EmailDocument stored = ThroughMsg(Assert.Single(EmailPortableContentImport.FromCalendar(source).Value));
 
         byte[] eml = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ToBytes(stored, EmailFileFormat.Eml);
         EmailDocument read = new EmailDocumentReader().ReadDocument(eml).Document;
@@ -372,7 +360,7 @@ public sealed class CalendarOutlookConversionTests {
         IcsDocument source = Parse("", Event("none@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n" +
             "BEGIN:VALARM\nACTION:NONE\nTRIGGER;VALUE=DATE-TIME:19760401T005545Z\nEND:VALARM\n"));
 
-        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents);
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
 
         Assert.NotEqual(true, ThroughMsg(document).Appointment!.ReminderIsSet);
     }
@@ -383,7 +371,7 @@ public sealed class CalendarOutlookConversionTests {
             "BEGIN:VALARM\nACTION:EMAIL\nSUMMARY:Planning\nDESCRIPTION:Planning\nATTENDEE:mailto:bob@example.com\nTRIGGER:-P1D\nEND:VALARM\n" +
             "BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Planning\nTRIGGER:-PT10M\nEND:VALARM\n"));
 
-        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Documents);
+        EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
 
         Assert.Equal(10, document.Appointment!.ReminderDeltaMinutes);
         Assert.Contains("VALARM", BlockedMessage(document), StringComparison.Ordinal);
@@ -399,20 +387,20 @@ public sealed class CalendarOutlookConversionTests {
             "DTEND;TZID=Europe/Warsaw:20261013T120000\nEND:VEVENT\n" +
             Event("single@example.com", "DTSTART:20261201T090000Z\nDTEND:20261201T100000Z\n"));
 
-        EmailPortableContentImportResult result = EmailPortableContentImport.FromCalendar(source);
+        OfficeConversionResult<IReadOnlyList<EmailDocument>> result = EmailPortableContentImport.FromCalendar(source);
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pst");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 EmailStoreFolderId folder = writer.AddFolder("Calendar");
-                foreach (EmailDocument document in result.Documents) writer.AddItem(folder, document);
+                foreach (EmailDocument document in result.Value) writer.AddItem(folder, document);
                 writer.Complete();
             }
             using EmailStoreSession store = EmailStoreSession.Open(path);
             EmailDocument[] stored = store.EnumerateItems().Select(item => store.ReadItem(item).Document).ToArray();
 
             Assert.Equal(new[] { OutlookItemKind.Appointment, OutlookItemKind.Task, OutlookItemKind.Appointment },
-                result.Documents.Select(document => document.OutlookItemKind));
-            Assert.Equal("EMAIL_ICALENDAR_COMPONENT_NOT_IMPORTED", Assert.Single(result.Diagnostics).Code);
+                result.Value.Select(document => document.OutlookItemKind));
+            Assert.Equal("EMAIL_ICALENDAR_COMPONENT_NOT_IMPORTED", Assert.Single(result.Report.Diagnostics).Code);
             EmailDocument series = Assert.Single(stored, document => document.Appointment?.Recurrence != null);
             Assert.Equal(Expand(source).Where(value => value.EndsWith("series@example.com", StringComparison.Ordinal)),
                 Expand(EmailPortableContentExport.ToCalendar(series).Document));

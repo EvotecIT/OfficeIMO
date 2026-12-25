@@ -2,23 +2,6 @@ using System.Diagnostics;
 
 namespace OfficeIMO.Email;
 
-/// <summary>The Outlook items read from a calendar and what was found on the way.</summary>
-public sealed class EmailPortableContentImportResult {
-    internal EmailPortableContentImportResult(IReadOnlyList<EmailDocument> documents, IReadOnlyList<EmailDiagnostic> diagnostics, TimeSpan elapsed) {
-        Documents = documents;
-        Diagnostics = diagnostics;
-        Report = new OfficeConversionReport("iCalendar", "Email", itemsWritten: documents.Count, elapsed: elapsed,
-            diagnostics: EmailConversionReport.Project(diagnostics));
-    }
-
-    /// <summary>One appointment, meeting message or task per event or task, in the order of the calendar.</summary>
-    public IReadOnlyList<EmailDocument> Documents { get; }
-    /// <summary>Values that could not be read as written, and components that Outlook items cannot hold.</summary>
-    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
-    /// <summary>What was imported and what was left out.</summary>
-    public OfficeConversionReport Report { get; }
-}
-
 /// <summary>Turns standalone calendars into Outlook items that can be saved as MSG or added to a PST.</summary>
 public static class EmailPortableContentImport {
     /// <summary>
@@ -27,12 +10,13 @@ public static class EmailPortableContentImport {
     /// </summary>
     /// <remarks>
     /// Each item keeps the calendar text it was read from. Saving it to an Outlook format reports what that format cannot hold,
-    /// and <see cref="EmailPortableContentExport.ToCalendar"/> returns the text while the item is unchanged.
+    /// and <see cref="EmailPortableContentExport.ToCalendar"/> returns the text while the item is unchanged. The report names the
+    /// values that could not be read as written, those the item has no field for, and components that are not items.
     /// </remarks>
     /// <param name="calendar">The calendar to read.</param>
     /// <param name="maxItems">The most items to create, up to 10,000.</param>
     /// <param name="cancellationToken">Cancels the import.</param>
-    public static EmailPortableContentImportResult FromCalendar(IcsDocument calendar, int maxItems = 1000,
+    public static OfficeConversionResult<IReadOnlyList<EmailDocument>> FromCalendar(IcsDocument calendar, int maxItems = 1000,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(calendar);
         if (maxItems <= 0 || maxItems > 10000) throw new ArgumentOutOfRangeException(nameof(maxItems));
@@ -51,6 +35,13 @@ public static class EmailPortableContentImport {
             string location = "items/" + documents.Count.ToString(CultureInfo.InvariantCulture) + "/";
             diagnostics.AddRange(found.Select(diagnostic => new EmailDiagnostic(diagnostic.Code, diagnostic.Message,
                 diagnostic.Severity, location + diagnostic.Location, diagnostic.LossKind)));
+            if (document.MimeSemanticProjectionIsIncomplete) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_PROPERTIES_NOT_PROJECTED",
+                    document.MimeSemanticProjectionLosses is { Count: > 0 } losses
+                        ? string.Concat("The Outlook item has no place for these details of the calendar entry: ", string.Join(", ", losses), ". The source text keeps them.")
+                        : "The Outlook item has no place for some details of the calendar entry. The source text keeps them.",
+                    OfficeDiagnosticSeverity.Warning, location + "calendar", OfficeConversionLossKind.Omission));
+            }
             documents.Add(document);
         }
         foreach (string name in calendar.Calendars.SelectMany(root => root.Components)
@@ -60,6 +51,7 @@ public static class EmailPortableContentImport {
                 string.Concat("The calendar has ", name, " components, which were not imported. Only events and tasks become Outlook items."),
                 OfficeDiagnosticSeverity.Warning, "calendar/" + name, OfficeConversionLossKind.Omission));
         }
-        return new EmailPortableContentImportResult(documents.AsReadOnly(), diagnostics.AsReadOnly(), timer.Elapsed);
+        return new OfficeConversionResult<IReadOnlyList<EmailDocument>>(documents.AsReadOnly(), new OfficeConversionReport("iCalendar", "Email",
+            itemsWritten: documents.Count, elapsed: timer.Elapsed, diagnostics: EmailConversionReport.Project(diagnostics)));
     }
 }
