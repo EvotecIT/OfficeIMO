@@ -140,9 +140,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // translucent paint and keeps its alpha in white instead.
                 static OfficeColor Gray(OfficeColor color) => OfficeColor.FromRgb(color.A, color.A, color.A);
                 static OfficeColor White(OfficeColor color) => OfficeColor.FromRgba(255, 255, 255, color.A);
-                byte[]? Pixels(byte[] bytes) => MapImagePixels(bytes, Gray, layerSource);
-                var gray = new HtmlRenderColorMap(Gray, Pixels);
-                var white = new HtmlRenderColorMap(White, Pixels);
+                var gray = new HtmlRenderColorMap(Gray, bytes => MapImagePixels(bytes, Gray, layerSource));
+                var white = new HtmlRenderColorMap(White, bytes => MapImagePixels(bytes, White, layerSource));
                 foreach (HtmlRenderVisual visual in image) paint.AddRange((ContainsDrawing(visual) ? white : gray).Apply(new[] { visual }));
             }
             return paint.Select((visual, order) => visual.Translate(0D, 0D, order)).ToArray();

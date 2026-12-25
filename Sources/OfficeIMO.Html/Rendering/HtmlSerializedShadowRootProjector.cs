@@ -95,7 +95,7 @@ internal static class HtmlSerializedShadowRootProjector {
                 && lightBySlot.TryGetValue(name, out List<INode>? matches)
                 ? matches.ToArray()
                 : Array.Empty<INode>();
-            if (tree != null) foreach (IElement child in assigned.OfType<IElement>()) HtmlShadowScope.MarkSlotted(child, tree);
+            if (tree != null) foreach (IElement child in assigned.OfType<IElement>()) HtmlShadowScope.MarkSlotted(child, tree, name);
             if (IsInsideNestedShadowHost(slot, host, nestedShadowHosts)) {
                 if (assigned.Length > 0) {
                     foreach (INode child in slot.ChildNodes.ToArray()) slot.RemoveChild(child);

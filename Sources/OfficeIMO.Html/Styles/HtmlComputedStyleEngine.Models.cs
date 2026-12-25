@@ -246,7 +246,7 @@ public static partial class HtmlComputedStyleEngine {
             _tree = tree;
             if (tree == null) return;
             MatchesComposedTree = HtmlShadowScope.MentionsHostOrSlotted(Selector);
-            _selectsAnyTree = MatchesComposedTree && HtmlShadowScope.SelectsAcrossTrees(Selector.Substring(FindRightmostCompoundStart(Selector.TrimEnd())));
+            _selectsAnyTree = MatchesComposedTree && StylesHostOrSlotted(Selector);
             // The page decides over what a shadow tree says about its host and slotted nodes, whatever the specificity.
             if (_selectsAnyTree) LayerOrder = LayerOrder?.InsideShadowTree() ?? CascadeLayerOrder.ShadowTree;
         }

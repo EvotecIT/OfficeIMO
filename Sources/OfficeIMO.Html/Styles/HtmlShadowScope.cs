@@ -11,11 +11,26 @@ internal static class HtmlShadowScope {
     internal const string TreeAttribute = "data-officeimo-shadow-tree";
     internal const string HostAttribute = "data-officeimo-shadow-host";
     private const string SlottedAttribute = "data-officeimo-shadow-slotted";
+    private const string SlotAttribute = "data-officeimo-shadow-slot";
 
     internal static void MarkHost(IElement host, string scope) => host.SetAttribute(HostAttribute, scope);
 
-    internal static void MarkSlotted(IElement element, string scope) =>
-        element.SetAttribute(SlottedAttribute, element.GetAttribute(SlottedAttribute) is { Length: > 0 } existing ? existing + " " + scope : scope);
+    internal static void MarkSlotted(IElement element, string scope, string slot) {
+        AddToken(element, SlottedAttribute, scope);
+        if (!slot.Any(char.IsWhiteSpace)) AddToken(element, SlotAttribute, scope + ":" + slot);
+
+        static void AddToken(IElement target, string attribute, string token) =>
+            target.SetAttribute(attribute, target.GetAttribute(attribute) is { Length: > 0 } existing ? existing + " " + token : token);
+    }
+
+    /// <summary>Restricts slotted nodes to the slot that <c>slot[name=x]</c> or <c>slot:not([name])</c> names before the function.</summary>
+    private static string SlotRestriction(string slot, string scope) {
+        string? name = null;
+        int start = slot.IndexOf("[name=", StringComparison.OrdinalIgnoreCase), end = start < 0 ? -1 : slot.IndexOf(']', start);
+        if (end > 0) name = slot.Substring(start + 6, end - start - 6).Trim('"', '\'');
+        else if (slot.IndexOf(":not([name])", StringComparison.OrdinalIgnoreCase) >= 0) name = string.Empty;
+        return name == null || name.IndexOfAny(new[] { '"', '\\' }) >= 0 ? string.Empty : "[" + SlotAttribute + "~=\"" + scope + ":" + name + "\"]";
+    }
 
     /// <summary>
     /// Finds the parent an element has in its own tree. A shadow tree ends at its host, and composed content of other
@@ -34,16 +49,13 @@ internal static class HtmlShadowScope {
     internal static bool MentionsHostOrSlotted(string selector) =>
         selector.IndexOf(HostAttribute, StringComparison.Ordinal) >= 0 || selector.IndexOf(SlottedAttribute, StringComparison.Ordinal) >= 0;
 
-    /// <summary>
-    /// Whether the elements a rewritten selector styles are the host or nodes placed into its slots, which belong to
-    /// another tree. In <c>:host .item</c> or <c>:not(:host)</c> they are elements of the shadow tree itself.
-    /// </summary>
-    internal static bool SelectsAcrossTrees(string subject) =>
-        subject.StartsWith(":is([" + HostAttribute, StringComparison.Ordinal) || subject.StartsWith(":is([" + SlottedAttribute, StringComparison.Ordinal);
+    /// <summary>Whether a compound selector starts with the mark of a host or of slotted nodes.</summary>
+    internal static bool StartsWithMark(string compound) =>
+        compound.StartsWith("[" + HostAttribute, StringComparison.Ordinal) || compound.StartsWith("[" + SlottedAttribute, StringComparison.Ordinal);
 
     /// <summary>
-    /// Rewrites the shadow selectors of a stylesheet to the marks. A rewritten selector starts with the mark, so that
-    /// <see cref="SelectsAcrossTrees"/> recognizes it. Rewriting the result again changes nothing.
+    /// Rewrites the shadow selectors of a stylesheet to the marks. A mark comes first in its compound, so that
+    /// <see cref="StartsWithMark"/> recognizes it. Rewriting the result again changes nothing.
     /// </summary>
     internal static string RewriteSelectors(string css, string scope) {
         string host = "[" + HostAttribute + "~=\"" + scope + "\"]", slotted = "[" + SlottedAttribute + "~=\"" + scope + "\"]";
@@ -57,11 +69,12 @@ internal static class HtmlShadowScope {
                 result.Append(css, index, end - index);
                 index = end;
             } else if (current == ':' && TryReadFunction(css, index, "::slotted", out string argument, out end)) {
-                // Slots are replaced by their nodes, so a slot named before the function no longer exists.
+                // Slots are replaced by their nodes, which remember the name of their slot.
                 int length = result.Length;
                 while (length > 0 && !char.IsWhiteSpace(result[length - 1]) && ",{}>+~;/".IndexOf(result[length - 1]) < 0) length--;
+                string restriction = SlotRestriction(result.ToString(length, result.Length - length), scope);
                 result.Length = length;
-                result.Append(":is(").Append(slotted).Append(":is(").Append(argument).Append("))");
+                result.Append(":is(").Append(slotted).Append(restriction).Append(":is(").Append(argument).Append("))");
                 index = end;
             } else if (current == ':' && TryReadFunction(css, index, ":host-context", out argument, out end)) {
                 result.Append(":is(").Append(host).Append(":is(").Append(argument).Append("),:is(").Append(argument).Append(") ").Append(host).Append(')');

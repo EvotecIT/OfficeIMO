@@ -389,6 +389,7 @@ internal readonly struct HtmlCssCascadePriority : IEquatable<HtmlCssCascadePrior
     // Compares two of an element's own declarations, an explicit inherit among them, by cascade order.
     internal bool OutranksOrEqualsAsDeclaration(HtmlCssCascadePriority existing) {
         if (Important != existing.Important) return Important;
+        if (Important && CascadeLayerOrder.IsShadowTree(LayerOrder) != CascadeLayerOrder.IsShadowTree(existing.LayerOrder)) return CascadeLayerOrder.IsShadowTree(LayerOrder);
         if (Important && Inline != existing.Inline) return Inline;
         if ((LayerOrder != null) != (existing.LayerOrder != null)) {
             return Important ? LayerOrder != null : LayerOrder == null;

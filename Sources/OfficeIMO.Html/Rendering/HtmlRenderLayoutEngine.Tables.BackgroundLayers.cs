@@ -3,6 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    private bool _reportedSplitTableFilter;
+
     private static double ResolveTableRowOpacity(HtmlRenderBoxStyle? style) =>
         style is { OpacityWasSpecified: true } && style.UnsupportedOpacity.Length == 0 ? Math.Min(1D, style.Opacity) : 1D;
 
@@ -16,6 +18,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private List<HtmlRenderVisual> ApplyTableGroupEffects(List<HtmlRenderVisual> visuals, HtmlRenderBoxStyle? style, HtmlRenderRectangle box,
         double x, double y, double width, double height, string source) {
         if (style == null || !PaintsAsTableGroup(style) || visuals.Count == 0) return visuals;
+        // Rows are painted cell by cell so that they can break across pages, and a blur then fades at every cell.
+        if (!_reportedSplitTableFilter && (box.Width > width + 0.01D || box.Height > height + 0.01D)
+            && style.BoxEffects?.Filters.Any(filter => filter.Kind is HtmlCssFilterKind.Blur or HtmlCssFilterKind.DropShadow) == true) {
+            _reportedSplitTableFilter = true;
+            AddUnsupported(HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "A CSS blur or drop shadow of a table row or row group was applied to each cell.", source, "filter");
+        }
         double opacity = ResolveTableRowOpacity(style);
         IReadOnlyList<HtmlRenderVisual> flattened = ReplaceDescendantFormFieldsForPaintEffect(visuals,
             opacity < 1D ? "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture) : "ancestor-paint-effect=" + source);

@@ -22,6 +22,19 @@ public static partial class HtmlComputedStyleEngine {
         return new SelectorCandidateKey(SelectorCandidateKind.Universal, string.Empty);
     }
 
+    /// <summary>
+    /// Whether the elements a rewritten shadow selector styles are the host or slotted nodes, which belong to another
+    /// tree. In <c>:host .item</c>, <c>:not(:host)</c> or <c>:is(:host, .item)</c> they are, or include, elements of the shadow tree.
+    /// </summary>
+    private static bool StylesHostOrSlotted(string selector, int depth = 0) {
+        string trimmed = selector.Trim();
+        string subject = trimmed.Substring(FindRightmostCompoundStart(trimmed));
+        if (HtmlShadowScope.StartsWithMark(subject)) return true;
+        int open = subject.StartsWith(":is(", StringComparison.OrdinalIgnoreCase) ? 3 : subject.StartsWith(":where(", StringComparison.OrdinalIgnoreCase) ? 6 : -1;
+        int close = open < 0 || depth > 8 ? -1 : HtmlRenderCssValues.FindMatchingParenthesis(subject, open);
+        return close > open + 1 && SplitSelectorList(subject.Substring(open + 1, close - open - 1)).All(item => StylesHostOrSlotted(item, depth + 1));
+    }
+
     private static int FindRightmostCompoundStart(string selector) {
         int squareDepth = 0;
         int parenthesisDepth = 0;
@@ -99,7 +112,9 @@ public static partial class HtmlComputedStyleEngine {
 
     private static bool MatchesSelector(IElement element, StyleRule rule, HtmlCssProcessingBudget budget) =>
         rule.OwnedSelector != null
-            ? rule.OwnedSelector.Matches((rule.MatchesComposedTree ? budget.SelectorElements : budget.TreeSelectorElements).Get(element), budget.SelectorMatchContext)
+            ? rule.MatchesComposedTree
+                ? rule.OwnedSelector.Matches(budget.SelectorElements.Get(element), budget.SelectorMatchContext)
+                : rule.OwnedSelector.Matches(budget.TreeSelectorElements.Get(element), budget.TreeSelectorMatchContext)
             : rule.ProviderSelector != null
                 ? rule.ProviderSelector.Match(element, element)
                 : MatchesSelector(element, TryParsePseudoElementSelector(rule.Selector, out string host, out _) ? host : rule.Selector);

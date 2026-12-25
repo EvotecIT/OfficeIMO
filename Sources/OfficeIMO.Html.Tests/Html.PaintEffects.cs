@@ -53,6 +53,11 @@ public sealed class HtmlPaintEffectTests {
     // Shadow styles reach the shadow tree only, and cannot depend on the page around the host.
     [InlineData("<div style='height:40px;background:lime'></div><div><template shadowrootmode='open'><style>:not(:host){visibility:hidden}b,body b{height:40px}b{visibility:visible!important;display:block;background:blue}body b{display:none}</style><b></b></template></div>",
         40, 20, "#0f0", 40, 60, "#00f")]
+    // Layers of a shadow tree do not order those of the page, and a slot named before ::slotted() counts.
+    [InlineData("<style>@layer a,b;@layer a{p{background:red}}@layer b{p{background:lime}}p{margin:0;height:40px}</style><p></p><div><template shadowrootmode='open'><style>@layer b{i{color:red}}::slotted(b){display:block;height:40px;background:red}slot[name=x]::slotted(b){background:blue}</style><slot name='x'></slot></template><b slot='x'></b></div>",
+        40, 20, "#0f0", 40, 60, "#00f")]
+    [InlineData("<div style='background:red!important'><template shadowrootmode='open'><style>:is(:host){background:lime!important;height:80px}:host>i+i{color:red}body i+i{height:80px;background:red}i{display:block}</style><i></i><i></i></template></div>",
+        20, 40, "#0f0", 60, 40, "#0f0")]
     [InlineData("<div class='on'><template shadowrootmode='open'><style>:host(.on){background:lime}:host{background:red;height:80px}</style></template></div>",
         20, 40, "#0f0", 60, 40, "#0f0")]
     [InlineData("<div><template shadowrootmode='open'><style>div{height:40px;background:lime}</style><div></div><slot></slot></template><div style='height:40px'></div></div>",

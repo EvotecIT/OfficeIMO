@@ -21,7 +21,8 @@ public static partial class HtmlComputedStyleEngine {
         StylesheetSyntaxCache? syntaxCache) {
         var rules = new List<StyleRule>();
         if (environment.IncludesLegacyMarkup && document.QuerySelector("q") != null) rules.AddRange(CreateQuotationRules());
-        var layers = new CascadeLayerRegistry();
+        // Layer names of a shadow tree are its own and must not order the layers of the page.
+        var layersByTree = new Dictionary<string, CascadeLayerRegistry>(StringComparer.Ordinal);
         // Raw recovery supplements declarations AngleSharp cannot retain. Match each
         // parsed author rule once so recovery neither duplicates it nor charges it twice.
         var parsedRuleMatches = new ParsedSelectorRegistry();
@@ -41,6 +42,8 @@ public static partial class HtmlComputedStyleEngine {
 
             int firstRule = rules.Count;
             string? tree = styleElement.GetAttribute(HtmlShadowScope.TreeAttribute);
+            if (!layersByTree.TryGetValue(tree ?? string.Empty, out CascadeLayerRegistry? layers))
+                layersByTree.Add(tree ?? string.Empty, layers = new CascadeLayerRegistry());
             StylesheetSyntax sheet = syntaxCache != null && styleElement.HasAttribute("data-officeimo-source")
                 ? syntaxCache.Get(css, budget) : ParseStylesheetSyntax(css, budget);
             Dictionary<string, Queue<HtmlCssQualifiedRule>> ownedRules =

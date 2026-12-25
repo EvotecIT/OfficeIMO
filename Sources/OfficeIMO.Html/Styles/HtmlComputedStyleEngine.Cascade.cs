@@ -299,6 +299,9 @@ public static partial class HtmlComputedStyleEngine {
         }
 
         if (isImportant) {
+            // An important declaration about the host beats even an important inline style of the page.
+            bool candidateShadow = CascadeLayerOrder.IsShadowTree(layerOrder);
+            if (CascadeLayerOrder.IsShadowTree(existing.LayerOrder) != candidateShadow) return candidateShadow;
             bool existingInline = ReferenceEquals(existing.Specificity, Specificity.Inline);
             bool candidateInline = ReferenceEquals(specificity, Specificity.Inline);
             if (existingInline != candidateInline) return candidateInline;

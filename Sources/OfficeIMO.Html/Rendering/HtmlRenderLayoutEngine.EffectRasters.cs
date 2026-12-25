@@ -6,6 +6,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // An untrusted page can nest and repeat effects, so both one raster and the sum of all rasters stay bounded.
     private const double MaximumEffectRasterPixels = 4_000_000D;
     private const double MaximumEffectDocumentPixels = 64_000_000D;
+    // Recolouring keeps the resolution of a picture, so photos larger than a drawn effect are allowed.
+    private const double MaximumMappedImagePixels = 16_000_000D;
     private const double EffectRasterScale = 2D;
     private double _effectPixels;
 
@@ -68,7 +70,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private byte[]? MapImagePixels(byte[] bytes, Func<OfficeColor, OfficeColor> map, string source) {
         CheckCancellation();
         // What is left of the document's allowance is checked before the pixels are decoded.
-        long allowance = (long)Math.Min(_options.MaxRasterPixels, Math.Min(MaximumEffectDocumentPixels / 4D, MaximumEffectDocumentPixels - _effectPixels));
+        long allowance = (long)Math.Min(_options.MaxRasterPixels, Math.Min(MaximumMappedImagePixels, MaximumEffectDocumentPixels - _effectPixels));
         var options = new OfficeRasterDecodeOptions { ImageCodec = _options.ImageCodec, MaxDecodedPixels = Math.Max(1L, allowance) };
         if (allowance < 1L || !OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, options, _cancellationToken) || image == null
             || !TryReserveEffectPixels((double)image.Width * image.Height)) {
