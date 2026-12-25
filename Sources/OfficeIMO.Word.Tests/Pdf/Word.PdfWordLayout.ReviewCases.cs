@@ -219,4 +219,16 @@ public sealed partial class WordPdfWordLayoutTests {
         }
         Assert.Equal(Height("x"), Height("\u00A0"), 0.2D);
     }
+
+    // A cover page draws its text boxes themselves, not the older copies kept beside them for readers without them.
+    [Fact]
+    public void SaveAsPdf_CoverPageDrawsItsTextBoxesInsteadOfTheirCopies() {
+        string box = AnchoredShape(7, 0, 100D, "FFFFFF", Exact("ONE", 30D) + Exact("TWO", 15D), "t");
+        using PdfPigDocument pdf = Render("<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" +
+            "<w:p><w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"wps\">" + box + "</mc:Choice><mc:Fallback><w:pict>" +
+            "<v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;margin-left:128pt;margin-top:78pt;width:200pt;height:100pt\"><v:textbox><w:txbxContent>" + Exact("COPY", 30D) +
+            "</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p></w:sdtContent></w:sdt>" + Exact("NEXT", 20D));
+        Assert.Equal(new[] { "ONE", "TWO" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(18D, Baseline(pdf, "ONE") - Baseline(pdf, "TWO"), 1);
+    }
 }

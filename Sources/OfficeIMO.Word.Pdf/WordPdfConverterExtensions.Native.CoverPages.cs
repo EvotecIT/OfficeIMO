@@ -20,17 +20,18 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
             var rootFrame = new NativeVmlFrame(0D, 0D, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), 0D, 0D);
             bool rendered = false;
-            pdf.Canvas(canvas => rendered = RenderNativeVmlCoverChildren(canvas, document, content.Elements(), rootFrame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default) || rendered);
+            pdf.Canvas(canvas => rendered = RenderNativeVmlCoverChildren(canvas, document, content.SelectedChildren(), rootFrame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default) || rendered);
             return rendered;
         }
 
 
+        // The VML copy beside a drawing is only a fallback: the drawing itself is laid out with the cover's own paragraphs.
         private static bool HasNativeVmlCoverDrawing(OfficeXmlNode element) {
-            foreach (OfficeXmlNode descendant in element.DescendantElements()) {
+            foreach (OfficeXmlNode descendant in element.SelectedChildren()) {
                 string localName = descendant.LocalName;
                 if ((localName == "group" || localName == "shape" || localName == "rect" || localName == "line" || localName == "oval" || localName == "roundrect") &&
                     descendant.NamespaceUri == "urn:schemas-microsoft-com:vml" &&
-                    IsNativeVmlPositionedCoverElement(descendant)) {
+                    IsNativeVmlPositionedCoverElement(descendant) || HasNativeVmlCoverDrawing(descendant)) {
                     return true;
                 }
             }
@@ -64,7 +65,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                rendered = RenderNativeVmlCoverChildren(canvas, document, child.Elements(), frame, pageWidth, pageHeight, cancellationToken) || rendered;
+                rendered = RenderNativeVmlCoverChildren(canvas, document, child.SelectedChildren(), frame, pageWidth, pageHeight, cancellationToken) || rendered;
             }
 
             return rendered;
@@ -101,7 +102,7 @@ namespace OfficeIMO.Word.Pdf {
                 yield break;
             }
 
-            foreach (OfficeXmlNode child in element.Elements()) {
+            foreach (OfficeXmlNode child in element.SelectedChildren()) {
                 foreach (OfficeXmlNode descendant in EnumerateNativeVmlCoverRenderElements(child)) {
                     yield return descendant;
                 }
