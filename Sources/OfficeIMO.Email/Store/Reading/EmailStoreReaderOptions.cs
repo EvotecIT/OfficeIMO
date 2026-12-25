@@ -46,7 +46,10 @@ public sealed class EmailStoreReaderOptions {
 
     /// <summary>Maximum seekable source length.</summary>
     public long MaxInputBytes { get; set; } = 1L * 1024 * 1024 * 1024 * 1024;
-    /// <summary>Maximum NDB nodes and blocks visited.</summary>
+    /// <summary>
+    /// Maximum index entries and blocks visited by one lookup or one pass over a tree of a PST, OST or DBX file. It is not
+    /// used up by earlier reads, so a session can stay open for any number of items.
+    /// </summary>
     public int MaxNodeCount { get; set; } = 25_000_000;
     /// <summary>Maximum tree traversal depth.</summary>
     public int MaxBTreeDepth { get; set; } = 32;
@@ -64,7 +67,16 @@ public sealed class EmailStoreReaderOptions {
     public int MaxAttachmentsPerItem { get; set; } = 10_000;
     /// <summary>Maximum decoded bytes in one attachment.</summary>
     public long MaxAttachmentBytes { get; set; } = 512L * 1024 * 1024;
-    /// <summary>Maximum decoded attachment bytes across the read.</summary>
+    /// <summary>
+    /// Maximum decoded attachment bytes that one call returns: those of one item and its nested messages for
+    /// <see cref="EmailStoreSession.ReadItem(EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken)"/>, and
+    /// those of the whole store for <see cref="EmailStoreSession.ReadAll"/>, which keeps them in memory together. Exports,
+    /// conversions and merges read one item at a time, so the size of the store does not matter to them. It has the same
+    /// meaning in every format. Except for a PST or OST, attachments read with
+    /// <see cref="EmailStoreItemReadOptions.PreferStreamingAttachmentContent"/> stay in temporary files until the session
+    /// closes. All of them together can take this limit or the decoded size of the source, whichever is larger, and belong
+    /// to at most <see cref="MaxItemCount"/> items.
+    /// </summary>
     public long MaxTotalAttachmentBytes { get; set; } = 4L * 1024 * 1024 * 1024;
     /// <summary>Whether attachment payloads are retained in memory.</summary>
     public bool RetainAttachmentContent { get; set; } = true;

@@ -334,7 +334,7 @@ public sealed class PstReaderTests {
     }
 
     [Fact]
-    public void MigrationAttachmentBudgetLimitsEachMessageIndependently() {
+    public void AttachmentBudgetLimitsEachMessageIndependently() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-pst-budget-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try {
@@ -349,9 +349,7 @@ public sealed class PstReaderTests {
             }
 
             var limits = new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 6 };
-            var readOptions = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true,
-                UsePerItemAttachmentBudget = true
-            };
+            var readOptions = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
             using EmailStoreSession session = EmailStoreSession.Open(path, limits);
             EmailStoreItem[] messages = session.EnumerateItems()
                 .Select(reference => session.ReadItem(reference, readOptions)).ToArray();

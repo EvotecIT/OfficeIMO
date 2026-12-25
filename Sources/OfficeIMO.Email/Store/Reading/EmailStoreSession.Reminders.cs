@@ -27,6 +27,7 @@ public sealed partial class EmailStoreSession {
             DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytesPerItem)
         };
 
+        using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         foreach (EmailStoreFolderInfo folder in scopedFolders.Where(folder => !excluded.Contains(folder.Id))) {
             int remaining = effective.MaxItemsScanned - scanned;
             int enumerationLimit = remaining == int.MaxValue ? int.MaxValue : remaining + 1;

@@ -962,10 +962,42 @@ Mbox output writes one `mbox` file per folder inside nested `Name.mbox` director
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
 the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
 manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
-`WriteMaildirManifest = false` the state counts as a loss. By default the conversion commits what the destination can hold and lists every
-loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
+`WriteMaildirManifest = false` the state counts as a loss. The received time of a Maildir message is the time of its
+file, as other mail programs expect, and the manifest keeps the exact value. A message without one gets its own date as
+the file time, which `EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE` lists when there is no manifest. Without any date the
+file is from 1970, which OfficeIMO reads as no time. When a directory comes from another program, a `Received` header
+in the message goes first, then the file time, but never later than the delivery time in the file name. By default the
+conversion commits what the destination can hold and lists every loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
 `OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
+
+Directories keep the folder names, except for characters that Windows, macOS or Linux does not allow, reserved device
+names, dots and spaces at the ends, and names over 80 characters. `EMAIL_STORE_EXPORT_FOLDER_RENAMED` lists each folder
+that got another name. Exports that write a manifest also write `officeimo-email-store-folders.tsv` with the original
+name and role of every folder, and OfficeIMO restores both when it opens the directory, so a PST made from it has its
+default folders again. In that file `\t`, `\r`, `\n` and `\\` stand for a tab, the two line breaks and a backslash in a
+name. `EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST` lists a folder whose name is too long for it. An mbox tree has no
+manifest, so there the changed names stay.
+
+### Large stores
+
+Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
+index, and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the
+whole store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
+size.
+
+One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
+temporary files until the session closes. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
+source, whichever is larger, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
+new session.
+
+Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around
+every message. When it changed in between, conversions, merges, splits and exports to a single file publish nothing and
+throw, a merge also with `ContinueOnSourceError`. `SaveAsMessages` and `SaveAsMailDirectory` write one file per message
+as they go, so they return their report with the error `EMAIL_STORE_EXPORT_SOURCE_CHANGED`: `HasErrors` is set, `Entries`
+lists the written files, and these can hold changed content. A PST, OST or NSF is not compared as a whole. These exports
+check its length and last write time after the last message, and other operations do not check it, so work on a copy of a
+store that is in use.
 
 ### Zimbra TGZ exports
 

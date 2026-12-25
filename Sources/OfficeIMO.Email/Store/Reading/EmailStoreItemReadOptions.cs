@@ -28,10 +28,6 @@ public sealed class EmailStoreItemReadOptions {
     /// </summary>
     public bool PreferStreamingAttachmentContent { get; set; }
 
-    // Streaming migration processes and releases one item at a time. Its attachment budget
-    // must not depend on which earlier items happened to be read in this session.
-    internal bool UsePerItemAttachmentBudget { get; init; }
-
     // Name reported when MaxDecodedPropertyBytes stops a read. An operation that fills it from its own option names that option.
     internal string DecodedPropertyLimitName { get; init; } = nameof(MaxDecodedPropertyBytes);
 

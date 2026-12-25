@@ -190,7 +190,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         string? text = null;
         try {
             text = ReadParts(item.Source, isContact, cancellationToken)[item.Part].Value();
-        } catch (InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeInvalidFileException) {
             // Reported below; the other items of the file stay readable.
         }
         budget.Charge(text);

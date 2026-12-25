@@ -4,7 +4,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Opens a Zimbra mailbox export: its folders, messages, contacts, appointments and tasks.</summary>
-internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBackend {
     private readonly EmailStoreReaderOptions _options;
     private readonly EmailStoreDiagnosticCollection _diagnostics = new EmailStoreDiagnosticCollection();
     private readonly EmailStoreReadResources _resources;
@@ -23,6 +23,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreSessionBack
         SourceLength = stream.Length;
         DisplayName = GetDisplayName(sourceName);
         _archive = ZimbraArchive.Load(stream, options, _diagnostics, cancellationToken);
+        _resources.SourceBytes = _archive.Content.Length;
         try {
             if (stream.Length != SourceLength) throw new IOException("The Zimbra export changed while it was being opened.");
             var folders = new ZimbraFolderIndex(_archive, options, _diagnostics);
@@ -40,6 +41,9 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreSessionBack
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public EmailStoreReadResources Resources => _resources;
+
+    public IDisposable? BeginBulkRead(CancellationToken cancellationToken) => null;
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
@@ -172,7 +176,7 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreSessionBack
         IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> parts;
         try {
             parts = ReadParts(source, isContact, cancellationToken);
-        } catch (InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeInvalidFileException) {
             parts = Array.Empty<KeyValuePair<OutlookItemKind, Func<string>>>();
         }
         if (parts.Count == 0) {

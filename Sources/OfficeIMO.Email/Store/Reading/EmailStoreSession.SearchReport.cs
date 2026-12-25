@@ -40,6 +40,7 @@ public sealed partial class EmailStoreSession {
     public EmailStoreSearchReport Search(EmailStoreQuery query, CancellationToken cancellationToken = default) {
         var progress = new SearchProgress();
         var results = new List<EmailStoreSearchResult>();
+        using IDisposable? bulkRead = BeginBulkSummaryRead(cancellationToken);
         foreach (EmailStoreSearchResult match in EnumerateMatches(query, progress, cancellationToken)) results.Add(match);
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailStoreSearchReport(results.AsReadOnly(), progress.ItemsScanned,
