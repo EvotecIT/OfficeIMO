@@ -8,6 +8,7 @@ using System.Text;
 namespace OfficeIMO.Word.Html {
     internal partial class HtmlToWordConverter {
         private int? _orderedListNumberId;
+        private (INode? Parent, WordList? List) _looseItemList;
 
         private void ProcessList(IElement element, WordDocument doc, WordSection section, HtmlWordExportOptions options,
             Stack<WordList> listStack, WordTableCell? cell, TextFormatting formatting, WordHeaderFooter? headerFooter) {
@@ -64,7 +65,27 @@ namespace OfficeIMO.Word.Html {
 
             int itemIndex = 0;
             WordParagraph? insertionAnchor = null;
-            foreach (var li in element.Children.OfType<IHtmlListItemElement>()) {
+            WordParagraph? looseParagraph = null;
+            OfficeXmlNode looseTable = default;
+            foreach (INode child in element.ChildNodes) {
+                if (child is not IHtmlListItemElement li) {
+                    // Text, nested lists and other blocks placed directly in the list are shown between its items.
+                    if (child is IComment || looseParagraph == null && child is IText text && string.IsNullOrWhiteSpace(text.Text)) continue;
+                    bool startsOwnParagraph = child is IElement childElement && ShouldStartContainerChildParagraph(childElement);
+                    ScopeMark mark = MarkScope(section, cell, headerFooter, replaceableCellParagraphIsGenerated: false, includeTables: false);
+                    ProcessNode(child, doc, section, options, startsOwnParagraph ? null : looseParagraph, listStack, formatting, cell, headerFooter);
+                    WordParagraph? added = GetLastGeneratedParagraph(section, cell, headerFooter, mark);
+                    looseParagraph = startsOwnParagraph ? null : added ?? looseParagraph;
+                    insertionAnchor = added ?? insertionAnchor;
+                    if (added != null) looseTable = default;
+                    // A table that ends the loose content has no paragraph of its own for the next item to follow.
+                    if (insertionAnchor != null && child is IElement container && (container.LocalName == "table" || container.QuerySelector("table") != null)) {
+                        for (OfficeXmlNode next = insertionAnchor.ParagraphNode.NextSibling; next.IsW("tbl"); next = next.NextSibling) looseTable = next;
+                    }
+                    continue;
+                }
+
+                looseParagraph = null;
                 if (ordered) {
                     if (TryGetListItemValue(li, out int liValue)) {
                         if (itemIndex == 0) {
@@ -80,7 +101,8 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
 
-                insertionAnchor = ProcessListItem(li, doc, section, options, listStack, formatting, cell, headerFooter, insertionAnchor);
+                insertionAnchor = ProcessListItem(li, doc, section, options, listStack, formatting, cell, headerFooter, insertionAnchor, looseTable);
+                looseTable = default;
                 itemIndex++;
             }
 
@@ -364,12 +386,17 @@ namespace OfficeIMO.Word.Html {
 
         private WordParagraph ProcessListItem(IHtmlListItemElement element, WordDocument doc, WordSection section, HtmlWordExportOptions options,
             Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter,
-            WordParagraph? insertionAnchor) {
+            WordParagraph? insertionAnchor, OfficeXmlNode precedingTable = default) {
             var list = listStack.Peek();
             int level = listStack.Count - 1;
             var paragraph = insertionAnchor == null
                 ? list.AddItem("", level)
                 : list.AddItemAfter("", level, insertionAnchor);
+            if (precedingTable.Exists) {
+                OfficeXmlNode item = paragraph.ParagraphNode;
+                item.Remove();
+                precedingTable.InsertAfterSelf(item);
+            }
             WordParagraph? blockAnchor = paragraph;
 
             ApplyParagraphStyleFromCss(paragraph, element);

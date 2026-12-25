@@ -18,6 +18,15 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             case OfficeMarkupParagraphBlock paragraph:
                 AddText(slide, paragraph.Text, cursor, height: EstimateTextHeight(paragraph.Text), styleResolver.Resolve(paragraph));
                 break;
+            case OfficeMarkupCodeBlock code:
+                AddCode(slide, code.Content, cursor, styleResolver.Resolve(code));
+                break;
+            case OfficeMarkupRawMarkdownBlock raw:
+                if (options.IncludeUnsupportedBlocksAsText) {
+                    AddText(slide, raw.Markdown, cursor, height: EstimateTextHeight(raw.Markdown), styleResolver.Resolve("caption"));
+                }
+
+                break;
             case OfficeMarkupListBlock list:
                 return AddList(slide, list, cursor, options, metrics, styleResolver);
             case OfficeMarkupImageBlock image:
@@ -89,6 +98,21 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var textBox = slide.AddTextBox(text.Trim(),global::OfficeIMO.OfficeLength.Inches(cursor.Left),global::OfficeIMO.OfficeLength.Inches(cursor.Top),global::OfficeIMO.OfficeLength.Inches(cursor.Width),global::OfficeIMO.OfficeLength.Inches(actualHeight));
         ApplyTextStyle(textBox, style);
         cursor.Advance(actualHeight);
+    }
+
+    // Code keeps its indentation and a font in which its columns line up.
+    private static void AddCode(PowerPointSlide slide, string code, LayoutCursor cursor, OfficeMarkupResolvedStyle? style) {
+        if (string.IsNullOrWhiteSpace(code)) {
+            return;
+        }
+
+        int lines = code.TrimEnd().Split('\n').Length;
+        double height = Math.Max(0.28, Math.Min(0.24 * lines + 0.2, cursor.RemainingHeight));
+        var textBox = slide.AddTextBox(code.Trim('\r', '\n').TrimEnd(), OfficeLength.Inches(cursor.Left), OfficeLength.Inches(cursor.Top),
+            OfficeLength.Inches(cursor.Width), OfficeLength.Inches(height));
+        ApplyTextStyle(textBox, style);
+        textBox.FontFamily = "Courier New";
+        cursor.Advance(height);
     }
 
     private static void AddTextBox(PowerPointSlide slide, OfficeMarkupTextBoxBlock textBox, LayoutCursor cursor, SlideCanvasMetrics metrics, OfficeMarkupStyleResolver styleResolver) =>

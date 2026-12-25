@@ -175,15 +175,22 @@ namespace OfficeIMO.Word {
         // resolves to one value first), with a level that doesn't set the property taking the document default.
         private static List<List<OfficeXmlNode>> ToggleSources(WordParagraph paragraph) {
             OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(paragraph._document);
-            OfficeXmlNode direct = WordRunFormatting.GetDirectRunProperties(paragraph);
-            return new List<List<OfficeXmlNode>> {
-                direct.IsNone ? new List<OfficeXmlNode>() : new List<OfficeXmlNode> { direct },
-                StyleRunProperties(WordRunFormatting.GetStyleChain(styles, paragraph.CharacterStyleId, "character")),
-                StyleRunProperties(WordRunFormatting.GetStyleChain(styles, paragraph.StyleId, "paragraph")),
-                WordRunFormatting.EnumerateTableRunPropertySources(paragraph.ParagraphNode, styles).ToList(),
-                new List<OfficeXmlNode> { WordRunFormatting.GetDocumentDefaultRunProperties(paragraph) }
-            };
+            return ToggleSources(styles, WordRunFormatting.GetDirectRunProperties(paragraph), paragraph.CharacterStyleId, paragraph.StyleId, paragraph.ParagraphNode);
         }
+
+        private static List<List<OfficeXmlNode>> ToggleSources(OfficeXmlNode styles, OfficeXmlNode direct, string? characterStyleId,
+            string? paragraphStyleId, OfficeXmlNode paragraph) => new() {
+                direct.IsNone ? new List<OfficeXmlNode>() : new List<OfficeXmlNode> { direct },
+                StyleRunProperties(WordRunFormatting.GetStyleChain(styles, characterStyleId, "character")),
+                StyleRunProperties(WordRunFormatting.GetStyleChain(styles, paragraphStyleId, "paragraph")),
+                WordRunFormatting.EnumerateTableRunPropertySources(paragraph, styles).ToList(),
+                new List<OfficeXmlNode> { styles.WChild("docDefaults").WChild("rPrDefault").WChild("rPr") }
+            };
+
+        /// <summary>Whether a run or paragraph mark with these direct properties is hidden, as <see cref="Hidden"/> resolves it.</summary>
+        internal static bool IsHidden(OfficeXmlNode styles, OfficeXmlNode properties, OfficeXmlNode paragraph) =>
+            properties.WChild("vanish").OnOff() ?? StyleToggle(ToggleSources(styles, properties, properties.WChild("rStyle").WVal(),
+                paragraph.WChild("pPr").WChild("pStyle").WVal(), paragraph), "vanish");
 
         private static List<OfficeXmlNode> StyleRunProperties(IEnumerable<OfficeXmlNode> chain) =>
             chain.Select(style => style.WChild("rPr")).Where(properties => !properties.IsNone).ToList();

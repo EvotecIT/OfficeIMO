@@ -174,7 +174,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode run in runs) run.Remove();
         }
 
-        private OfficeXmlNode MathNode => Paragraph._document.ReadRetainedNode(_math);
+        internal OfficeXmlNode MathNode => Paragraph._document.ReadRetainedNode(_math);
         private OfficeXmlNode MathContainer => Paragraph._document.ReadRetainedNode(_mathContainer);
 
         internal void TransformMathText(OfficeTextCase textCase, System.Globalization.CultureInfo? culture) {
