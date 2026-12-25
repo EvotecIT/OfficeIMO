@@ -109,6 +109,25 @@ internal sealed class MarkdownDeferredSourceCapture {
         return true;
     }
 
+    /// <summary>
+    /// Defers source capture for a document nothing has read yet, or captures it now when an object
+    /// carries attributes, which a deferred object does not report.
+    /// </summary>
+    internal static void DeferOrCapture(MarkdownDocument document, string markdown, MarkdownLoadOptions? options, MarkdownObjectSequence objects) {
+        var capture = new MarkdownDeferredSourceCapture(document, markdown, options, objects);
+        // A reader on another thread that already sees a deferred object waits until all of them are.
+        lock (capture._sync) {
+            bool hasAttributes = false;
+            AppendDetachedObjects(objects);
+            foreach (MarkdownObject markdownObject in objects) {
+                hasAttributes |= markdownObject.HasMetadata && !markdownObject.Attributes.IsEmpty;
+                markdownObject.DeferSourceInformation(capture);
+            }
+
+            if (hasAttributes) capture.Capture();
+        }
+    }
+
     private static void ClearDeferred(MarkdownObjectSequence objects) {
         foreach (MarkdownObject markdownObject in objects) {
             markdownObject.ClearDeferredSourceInformation();

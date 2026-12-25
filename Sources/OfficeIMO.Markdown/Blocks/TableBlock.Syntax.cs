@@ -78,7 +78,7 @@ public sealed partial class TableBlock {
             int hash = 17;
             hash = (hash * 31) + Headers.Count;
             for (int i = 0; i < Headers.Count; i++) {
-                hash = (hash * 31) + StringComparer.Ordinal.GetHashCode(Headers[i] ?? string.Empty);
+                hash = (hash * 31) + HashText(Headers[i]);
             }
 
             hash = (hash * 31) + Rows.Count;
@@ -90,11 +90,29 @@ public sealed partial class TableBlock {
                 }
 
                 for (int cellIndex = 0; cellIndex < row.Count; cellIndex++) {
-                    hash = (hash * 31) + StringComparer.Ordinal.GetHashCode(row[cellIndex] ?? string.Empty);
+                    hash = (hash * 31) + HashText(row[cellIndex]);
                 }
             }
 
             return hash;
+        }
+    }
+
+    // Only tells whether the text of a cell was changed, so it needs no protection against chosen collisions.
+    private static int HashText(string? text) {
+        if (string.IsNullOrEmpty(text)) return 0;
+
+        unchecked {
+            ulong hash = (ulong)text!.Length;
+            ReadOnlySpan<char> rest = text.AsSpan();
+            ReadOnlySpan<ulong> blocks = System.Runtime.InteropServices.MemoryMarshal.Cast<char, ulong>(rest);
+            for (int i = 0; i < blocks.Length; i++) {
+                hash = (hash ^ blocks[i]) * 0x9E3779B97F4A7C15UL;
+                hash ^= hash >> 32;
+            }
+
+            for (int i = blocks.Length * 4; i < rest.Length; i++) hash = (hash ^ rest[i]) * 0x100000001B3UL;
+            return (int)(hash ^ (hash >> 32));
         }
     }
 
