@@ -280,6 +280,20 @@ public class PdfFloatingTableLayoutTests {
         Position = new PdfTablePosition()
     };
 
+    // Tables that may not overlap keep their borders apart as well. The later table moves below the earlier one, which stands 150 to 230 points down the page.
+    [Theory]
+    [InlineData(228, 6, 0)]
+    [InlineData(68, 0, 6)]
+    public void FloatingTableMovesWhereOnlyItsBorderReachesIntoAnEarlierOne(double offset, double top, double bottom) {
+        double Place(double from) {
+            var first = Floating(); first.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Page, verticalOffset: OfficeLength.Points(150), allowOverlap: false);
+            var second = Floating(); second.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Page, verticalOffset: OfficeLength.Points(from), allowOverlap: false).WithBorderOutsets(top, bottom);
+            using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { "first" } }, style: first).Table(new[] { new[] { "second" } }, style: second).ToBytes());
+            return pdf.GetPage(1).GetWords().Single(word => word.Text == "second").BoundingBox.Bottom;
+        }
+        Assert.Equal(Place(230), Place(offset), 2);
+    }
+
     [Fact]
     public void FloatingTableDoesNotSplitKeptParagraph() {
         byte[] bytes = PdfDocument.Create(Options(240)).Spacer(70)

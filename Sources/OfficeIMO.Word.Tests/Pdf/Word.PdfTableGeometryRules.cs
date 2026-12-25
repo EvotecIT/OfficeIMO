@@ -79,6 +79,22 @@ public partial class Word {
             pdf.GetPage(1).GetWords().Select(word => word.Text).Where(text => text.Length == 2).OrderBy(text => text, StringComparer.Ordinal));
     }
 
+    // The table covers the last ten lines, which have no room below it, so it goes to the next page. The current layout moves the lines kept with it as well.
+    [Theory]
+    [InlineData(15, 0, "Anchor")]
+    [InlineData(15, 1, "L20")]
+    [InlineData(15, 3, "L18")]
+    [InlineData(14, 3, "Anchor")]
+    public void SaveAsPdf_TextKeptWithATableThatCoversEarlierTextGoesToTheNextPageWithIt(int mode, int kept, string first) {
+        string lines = string.Concat(Enumerable.Range(1, 20).Select(line => line > 20 - kept ? GeometryLine("L" + line).Replace("<w:pPr>", "<w:pPr><w:keepNext/>") : GeometryLine("L" + line)));
+        string table = GeometryTable("<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpX=\"0\" w:tblpY=\"5440\"/>", new[] { 9026 },
+            "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"8000\" w:hRule=\"exact\"/></w:trPr>" + GeometryCell(9026, "", GeometryLine("Table")) + "</w:tr>").Replace("</w:tbl><w:p/>", "</w:tbl>");
+        using PdfPigDocument pdf = RenderTextFlow(lines + table + GeometryLine("Anchor"), "", compatibilityMode: mode);
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(first, pdf.GetPage(2).GetWords().OrderByDescending(word => word.Letters[0].StartBaseLine.Y).First().Text);
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "Table");
+    }
+
     // The second column ends on the first page and asks for no line on the next one, where one small line is left.
     [Fact]
     public void SaveAsPdf_CellThatEndedTakesNoLineOnTheNextPage() {

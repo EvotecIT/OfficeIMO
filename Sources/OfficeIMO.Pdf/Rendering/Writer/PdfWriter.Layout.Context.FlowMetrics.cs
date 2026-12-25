@@ -223,6 +223,7 @@ internal static partial class PdfWriter {
                 double startY = y;
                 double deepest = y;
                 int inspectedBlocks = 0;
+                IPdfBlock? precedingBlock = continuationLead == null ? GetPrecedingFlowBlock(blocks, startIndex) : null;
                 foreach (IPdfBlock block in EnumerateFollowingKeepBlocks(blocks, startIndex)) {
                     if (IsNonVisualFlowMarker(block)) {
                         continue;
@@ -233,11 +234,12 @@ internal static partial class PdfWriter {
                     inspectedBlocks++;
 
                     bool keepWithNext = KeepsWithNext(block);
-                    if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom)) {
+                    if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom, precedingBlock)) {
                         deepest = Math.Min(deepest, floatingBottom);
                         if (!keepWithNext) break;
                         continue;
                     }
+                    if (precedingBlock != null) precedingBlock = block;
                     double blockHeight;
                     if (keepWithNext) {
                         double? measured = MeasureWholeBlockHeight(block, frameX, frameWidth, fontSize);
