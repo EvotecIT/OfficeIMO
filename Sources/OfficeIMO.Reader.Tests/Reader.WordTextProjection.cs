@@ -61,12 +61,15 @@ public sealed class ReaderWordTextProjectionTests {
         }
     }
 
-    [Fact]
-    public void ChartAndSmartArtWordsAreInEveryProjection() {
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    // Word 2016 charts sit in a compatibility choice with an empty fallback.
+    [InlineData(OfficeChartType.Waterfall)]
+    public void ChartAndSmartArtWordsAreInEveryProjection(OfficeChartType type) {
         using var saved = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("Body");
-            document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
+            document.AddChart(type, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
                 new WordChartOptions { Title = "Sales" });
             document.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Plan");
             document.Save(saved);

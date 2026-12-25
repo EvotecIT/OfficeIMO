@@ -742,18 +742,26 @@ internal static class WordStreamedBodyText {
             || (reader.LocalNameEquals("wgp") || reader.LocalNameEquals("grpSp"))
             && reader.Namespaces.GetUri(namespaceId) == WordprocessingGroupNamespace) {
             // A grouped drawing owns its labels; they are not part of the enclosing paragraph's text.
-            int depth = reader.Depth;
-            if (reader.IsEmptyElement) return true;
-            while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
-                if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.NamespaceId == OfficeXmlNamespaces.Chart) return context.Decline(ChartOrDiagram);
-            }
-            return true;
-        } else if (namespaceId == OfficeXmlNamespaces.DrawingML && reader.LocalNameEquals("graphicData") &&
-            reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri) && uri is "http://schemas.openxmlformats.org/drawingml/2006/chart"
-                or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace) {
+            return SkipWithoutWords(reader, context);
+        } else if (IsChartOrDiagram(reader)) {
             return context.Decline(ChartOrDiagram);
         }
         return AppendVisibleChildren(reader, context, builder);
+    }
+
+    private static bool IsChartOrDiagram(OfficeXmlPullReader reader) =>
+        reader.NamespaceId == OfficeXmlNamespaces.DrawingML && reader.LocalNameEquals("graphicData") &&
+        reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri) && uri is "http://schemas.openxmlformats.org/drawingml/2006/chart"
+            or WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace;
+
+    // Skips an element whose text is not the paragraph's; the words of a chart or SmartArt in it still need the model.
+    private static bool SkipWithoutWords(OfficeXmlPullReader reader, Context context) {
+        if (reader.IsEmptyElement) return true;
+        int depth = reader.Depth;
+        while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
+            if (reader.NodeKind == OfficeXmlNodeKind.StartElement && IsChartOrDiagram(reader)) return context.Decline(ChartOrDiagram);
+        }
+        return true;
     }
 
     private static bool AppendVisibleChildren(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder) {
@@ -810,8 +818,9 @@ internal static class WordStreamedBodyText {
             if (!selected && (fallback || choice && RequirementsSupported(reader))) {
                 selected = true;
                 if (!AppendVisibleChildren(reader, context, builder)) return false;
-            } else {
-                reader.SkipElement();
+            } else if (!SkipWithoutWords(reader, context)) {
+                // The model reads a chart from a choice this pass does not support, as Word writes for its newer chart types.
+                return false;
             }
         }
         return context.Decline("unclosed compatibility markup");
