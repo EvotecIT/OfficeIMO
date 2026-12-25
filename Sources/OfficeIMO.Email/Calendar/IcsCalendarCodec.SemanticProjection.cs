@@ -154,6 +154,7 @@ internal static partial class IcsCalendarCodec {
             OutlookTimeZoneDefinition? definition = OutlookTimeZoneRules.TryCreate(clock, id!, first, latest);
             if (definition != null) return definition;
             Explain(document, "VTIMEZONE");
+            document.CalendarAdjustments |= CalendarAdjustments.TimeZone;
             if (diagnostics.All(diagnostic => diagnostic.Code != "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED")) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED",
                     "The time zone changes its offset in a way that Outlook's yearly rules cannot express; the times are kept in UTC.",

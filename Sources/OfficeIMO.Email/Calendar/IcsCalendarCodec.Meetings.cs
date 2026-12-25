@@ -21,7 +21,9 @@ internal enum CalendarAdjustments {
     /// <summary>The reminder of some occurrences comes an hour earlier or later, because the clocks change after it.</summary>
     ReminderTime = 16,
     /// <summary>The coordinates of a place that has a name are left out.</summary>
-    Coordinates = 32
+    Coordinates = 32,
+    /// <summary>The calendar has rules for its time zone that Outlook cannot repeat. Those of the system would be others.</summary>
+    TimeZone = 64
 }
 
 internal static partial class IcsCalendarCodec {

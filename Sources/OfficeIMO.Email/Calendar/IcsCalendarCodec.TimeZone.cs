@@ -24,9 +24,10 @@ internal static partial class IcsCalendarCodec {
     /// Tells whether a series made in code only names its time zone. Outlook needs the rules, which come from the system when it
     /// knows the zone.
     /// </summary>
-    internal static bool OnlyNamesSeriesTimeZone(OutlookAppointment appointment, out OutlookTimeZoneDefinition? definition) {
+    internal static bool OnlyNamesSeriesTimeZone(EmailDocument document, out OutlookTimeZoneDefinition? definition) {
         definition = null;
-        if (!(appointment.Recurrence is OutlookRecurrence recurrence) || appointment.IsAllDay == true || string.IsNullOrWhiteSpace(recurrence.TimeZoneId) ||
+        if (!(document.Appointment is OutlookAppointment appointment) || (document.CalendarAdjustments & CalendarAdjustments.TimeZone) != 0 ||
+            !(appointment.Recurrence is OutlookRecurrence recurrence) || appointment.IsAllDay == true || string.IsNullOrWhiteSpace(recurrence.TimeZoneId) ||
             appointment.RecurrenceTimeZone != null || appointment.RecurrenceTimeZoneDefinition != null || appointment.LegacyTimeZone != null || appointment.TimeZoneStructure != null ||
             string.Equals(appointment.StartTimeZone?.KeyName ?? appointment.TimeZoneDescription, recurrence.TimeZoneId, StringComparison.OrdinalIgnoreCase)) return false;
         definition = FindDefinition(recurrence.TimeZoneId, recurrence.Start);

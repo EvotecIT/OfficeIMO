@@ -42,7 +42,7 @@ internal static partial class MsgWriter {
                 ? item.TimeZoneStructure
                 : OutlookTimeZoneBinary.EncodeStructure(item.LegacyTimeZone));
             properties.Set(MapiKnownProperties.PidLid.TimeZoneDescription, item.TimeZoneDescription);
-            byte[]? namedTimeZone = IcsCalendarCodec.OnlyNamesSeriesTimeZone(item, out OutlookTimeZoneDefinition? seriesTimeZone) && seriesTimeZone != null
+            byte[]? namedTimeZone = IcsCalendarCodec.OnlyNamesSeriesTimeZone(document, out OutlookTimeZoneDefinition? seriesTimeZone) && seriesTimeZone != null
                 ? OutlookTimeZoneBinary.EncodeDefinition(seriesTimeZone) : null;
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionStartDisplay,
                 item.StartTimeZone == null ? item.StartTimeZoneDefinition ?? namedTimeZone :

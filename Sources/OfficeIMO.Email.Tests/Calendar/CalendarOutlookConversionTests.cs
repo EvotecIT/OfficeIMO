@@ -644,6 +644,21 @@ public sealed class CalendarOutlookConversionTests {
     }
 
     [Fact]
+    public void SeriesInAZoneNobodyKnowsIsReported() {
+        var start = new DateTime(2026, 10, 24, 1, 30, 0);
+        EmailDocument item = Appointment(new OutlookAppointment {
+            Start = new DateTimeOffset(start, TimeSpan.Zero), End = new DateTimeOffset(start.AddHours(2), TimeSpan.Zero),
+            Recurrence = new OutlookRecurrence { Frequency = OutlookRecurrenceFrequency.Daily, Start = start, Duration = TimeSpan.FromHours(2), TimeZoneId = "Nowhere/Known",
+                RangeKind = OutlookRecurrenceRangeKind.OccurrenceCount, OccurrenceCount = 3 }
+        });
+
+        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(item, EmailFileFormat.OutlookMsg);
+
+        Assert.False(report.CanWrite);
+        Assert.Contains(report.Diagnostics, value => value.Code == "EMAIL_OUTLOOK_RECURRENCE_TIMEZONE_UNKNOWN");
+    }
+
+    [Fact]
     public void NotesAboutTheClockDoNotStopAPst() {
         IcsDocument source = Parse(Warsaw, Event("night@example.com", "DTSTART;TZID=Europe/Warsaw:20261020T230000\nDTEND;TZID=Europe/Warsaw:20261021T070000\nRRULE:FREQ=DAILY;COUNT=9\n" +
             "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-P1D\nEND:VALARM\n"));

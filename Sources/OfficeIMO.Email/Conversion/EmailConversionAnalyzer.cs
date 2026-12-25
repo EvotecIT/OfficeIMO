@@ -158,10 +158,10 @@ internal static class EmailConversionAnalyzer {
                     " as organizer. Both are kept, and Outlook shows the first on behalf of the second."),
                 OfficeDiagnosticSeverity.Warning, "appointment/organizer");
         }
-        if (!document.MimeSemanticProjectionIsIncomplete && document.Appointment != null &&
-            IcsCalendarCodec.OnlyNamesSeriesTimeZone(document.Appointment, out OutlookTimeZoneDefinition? timeZone) && timeZone == null) {
+        if (!document.MimeSemanticProjectionIsIncomplete &&
+            IcsCalendarCodec.OnlyNamesSeriesTimeZone(document, out OutlookTimeZoneDefinition? timeZone) && timeZone == null) {
             yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_RECURRENCE_TIMEZONE_UNKNOWN",
-                string.Concat("The series repeats in the time zone ", document.Appointment.Recurrence!.TimeZoneId,
+                string.Concat("The series repeats in the time zone ", document.Appointment!.Recurrence!.TimeZoneId,
                     ", which this system does not know. Set RecurrenceTimeZone, so that Outlook gets its rules."),
                 "appointment/recurrence");
         }
