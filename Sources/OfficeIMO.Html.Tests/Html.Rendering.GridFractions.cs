@@ -11,6 +11,7 @@ public partial class HtmlRenderingTests {
     [InlineData("min-height:100px;grid-template-rows:auto 1fr auto", 0D, 10D, 90D, 100D)]
     [InlineData("min-height:100px;grid-auto-rows:1fr;row-gap:5px", 0D, 35D, 70D, 100D)]
     [InlineData("min-height:20px;grid-template-rows:auto 1fr auto", 0D, 10D, 20D, 30D)]
+    [InlineData("max-height:50px;grid-template-rows:1fr 10fr 10px", 0D, 10D, 40D, 50D)]
     [InlineData("height:100px;grid-template-rows:.2fr .3fr 10px", 0D, 18D, 45D, 100D)]
     [InlineData("grid-template-rows:1fr 2fr 1fr", 0D, 10D, 30D, 40D)]
     public void HtmlGrid_SharesHeightBetweenRowsInFractions(string grid, double first, double second, double third, double after) {

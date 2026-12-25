@@ -117,15 +117,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? usesRowSubgrid && !style.RowGapWasSpecified ? _activeSubgridRowGap : style.RowGap
             : 0D;
         List<double> rowSizes = ResolveGridRowsWithSubgridContributions(rowTracks, items, rowGap, declaredContentHeight);
+        List<double>? intrinsicRowSizes = null;
+        if (!declaredContentHeight.HasValue && rowTracks.Any(track => track.Kind == GridTrackKind.Fraction)) {
+            intrinsicRowSizes = rowSizes.ToList();
+            ShareNaturalGridFractions(rowTracks, rowSizes);
+        }
         if (isRowSubgridOwner && !usesRowSubgrid) {
             _measuredRowSubgridRows[element] = MeasureRowSubgridContribution(rowSizes, style);
         }
         double naturalContentHeight = rowSizes.Sum() + rowGap * Math.Max(0, rowCount - 1);
         double boxHeight = ResolveBoxHeight(naturalContentHeight, boxWidth, style);
         double contentHeight = Math.Max(0D, boxHeight - style.VerticalInsets);
-        if (!declaredContentHeight.HasValue && contentHeight > naturalContentHeight + 0.0001D
-            && rowTracks.Any(track => track.Kind == GridTrackKind.Fraction)) {
-            // Rows in fractions share the height that a minimum height adds.
+        if (intrinsicRowSizes != null && Math.Abs(contentHeight - naturalContentHeight) > 0.0001D) {
+            // Rows in fractions share the height that a minimum or maximum height leaves, but keep their content.
+            rowSizes = intrinsicRowSizes;
             DistributeGridFractions(rowTracks, rowSizes, Math.Max(0D, contentHeight - rowGap * Math.Max(0, rowCount - 1)));
             naturalContentHeight = rowSizes.Sum() + rowGap * Math.Max(0, rowCount - 1);
         }
