@@ -50,6 +50,8 @@ def scatter(sets, extras=None, style='smoothMarker'):
     for i, (x, y) in enumerate(sets):
         item = g.series(i, y, None, scatter=True, extra=extras[i] if extras else '')
         item = item.replace(g.num_cache(range(1, len(y) + 1)), g.num_cache(x), 1)
+        # Every series keeps its own X values in the worksheet, from column N on.
+        item = item.replace('Sheet1!$A$2:$A$', 'Sheet1!$%s$2:$%s$' % (chr(ord('N') + i), chr(ord('N') + i)))
         body += end(item, '<c:smooth val="1"/>')
     return '<c:scatterChart><c:scatterStyle val="%s"/><c:varyColors val="0"/>%s%s</c:scatterChart>' % (style, body, IDS)
 

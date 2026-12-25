@@ -16,10 +16,10 @@ public static partial class OfficeChartDrawingRenderer {
         internal double[] First { get; }
         internal double[] Last { get; }
 
-        internal void Add(int category, double value, bool firstSeries) {
+        internal void Add(int category, double value, bool firstSeries = false, bool lastSeries = false) {
             if (double.IsNaN(Highest[category]) || value > Highest[category]) Highest[category] = value;
             if (firstSeries) First[category] = value;
-            Last[category] = value;
+            if (lastSeries) Last[category] = value;
         }
     }
 
@@ -78,7 +78,7 @@ public static partial class OfficeChartDrawingRenderer {
         AddPointLine(drawing, new[] { from, to }, line.OutlineColor ?? style.TextColor, line.OutlineWidth?.ToPoints() ?? 0.75D, cap: line.OutlineCap);
 
     private static void AddUpDownBars(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartUpDownBars bars, CategoryValues values,
-        double plotLeft, double plotTop, double plotWidth, double plotHeight, ValueRange range, OfficeChartLayout layout) {
+        double plotLeft, double plotTop, double plotWidth, double plotHeight, ValueRange range, OfficeChartLayout layout, bool reversed) {
         int count = values.First.Length;
         int intervals = UsesTickMarkCategoryPoints(snapshot, layout) ? count - 1 : count;
         double width = Math.Max(1D, plotWidth / Math.Max(1, intervals) / (1D + bars.GapWidthPercent / 100D));
@@ -88,9 +88,10 @@ public static partial class OfficeChartDrawingRenderer {
             double x = GetCartesianCategoryPointX(snapshot, plotLeft, plotWidth, category, count, layout);
             double y1 = ToPlotY(ClampValueToRange(first, range.Min, range.Max), range.Min, range.Max, plotTop, plotHeight);
             double y2 = ToPlotY(ClampValueToRange(last, range.Min, range.Max), range.Min, range.Max, plotTop, plotHeight);
-            // Equal values leave a flat down bar.
+            // A reversed axis plots negated values. Equal values leave a flat down bar.
+            bool rises = reversed ? last < first : last > first;
             AddStyledPointShape(drawing, OfficeShape.Rectangle(width, Math.Max(0.5D, Math.Abs(y2 - y1))), x - width / 2D, Math.Min(y1, y2),
-                OfficeColor.White, last > first ? bars.Up : bars.Down, null, 0.75D);
+                OfficeColor.White, rises ? bars.Up : bars.Down, null, 0.75D);
         }
     }
 
@@ -183,7 +184,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartPointStyle? otherStyle = OfficeChartPointStyle.Inherit(second.CombinedSlice, values.SeriesStyle);
         OfficeColor otherColor = otherStyle?.FillColor ?? GetPointColor(style, values, categories.Count);
         AddPieSlice(drawing, mainX, centerY, radius, otherAngle - otherSweep / 2D, otherSweep, otherColor, otherStyle, separated: false);
-        if (layout.ShowDataLabels && !(layout.HasDataLabelPointSelection(0) && !layout.IncludesDataLabelPoint(0, categories.Count)))
+        if (ShouldShowDataLabel(layout, 0, categories.Count))
             AddPieDataLabel(drawing, layout, style, GetReadableDataLabelColor(otherColor), "Other", values, other * total * scale, total * scale,
                 mainX, centerY, radius * PieInsideLabelRadiusRatio, otherAngle, zeroLabelIndex: null, percentageRatio: other);
 

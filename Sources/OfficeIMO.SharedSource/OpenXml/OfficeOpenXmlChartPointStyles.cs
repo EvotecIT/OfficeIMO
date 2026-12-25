@@ -217,7 +217,8 @@ internal static class OfficeOpenXmlChartPointStyles {
         OfficeStrokeLineCap? cap = capType == "rnd" ? OfficeStrokeLineCap.Round :
             capType == "sq" ? OfficeStrokeLineCap.Square : null;
         if (properties.Child(NsA, "gradFill") is { IsNone: false } gradient && ReadGradient(gradient, scheme) is { } paint)
-            return OfficeChartPointStyle.CreateGradient(paint.Stops, paint.Degrees, line, width, showOutline, join).WithOutlineCap(cap);
+            return OfficeChartPointStyle.CreateGradient(paint.Stops, paint.Degrees, line, width, showOutline, join,
+                gradient.Child(NsA, "lin").BoolAttr("scaled") == true).WithOutlineCap(cap);
         if (!fill.HasValue && !noFill && !hatch.HasValue && !line.HasValue && !width.HasValue && !showOutline.HasValue && !join.HasValue &&
             !cap.HasValue) return null;
 
@@ -397,7 +398,7 @@ internal static class OfficeOpenXmlChartPointStyles {
             }
             OfficeXmlNode direction = fade.AppendNew(NsA, "lin");
             direction.SetAttribute("ang", Text((int)Math.Round(style.FillGradientAngle * 60000D)));
-            direction.SetAttribute("scaled", "0");
+            direction.SetAttribute("scaled", style.FillGradientScaled ? "1" : "0");
             SetOrdered(properties, fade, DmlShapePropertiesView.Order);
         } else if ((style?.FillColor ?? legacyColor) is OfficeColor fill) {
             OfficeXmlNode solid = properties.CreateElement(NsA, "solidFill");

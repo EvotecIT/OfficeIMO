@@ -93,8 +93,13 @@ internal static class OfficeOpenXmlChartPlotDetails {
 
     /// <summary>Adds the plot decorations of all chart groups to the layout and reports the ones that are not drawn.</summary>
     internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme) {
-        var details = new OfficeChartPlotDetails { OfficeAxisSteps = true };
+        var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
+        OfficeChartPlotDetails? secondary = null;
         foreach (OfficeXmlNode group in plot.Children()) {
+            bool decorated = group.Child(NsC, "dropLines").Exists || group.Child(NsC, "upDownBars").Exists || group.Child(NsC, "serLines").Exists;
+            bool onSecondaryAxes = decorated && !group.IsChart("ofPieChart") &&
+                OfficeOpenXmlChartAxisGroups.Read(plot, group) == OfficeChartAxisGroup.Secondary;
+            OfficeChartPlotDetails details = onSecondaryAxes ? secondary ?? new OfficeChartPlotDetails() : primary;
             switch (group.NamespaceId == NsC ? group.LocalName : string.Empty) {
                 case "lineChart":
                 case "stockChart":
@@ -120,8 +125,9 @@ internal static class OfficeOpenXmlChartPlotDetails {
                     OfficeOpenXmlChartFidelityScope.Record("The data table below the chart is left out.");
                     break;
             }
+            if (onSecondaryAxes) secondary = details; else primary = details;
         }
-        return layout with { PlotDetails = details };
+        return layout with { PlotDetails = primary with { Secondary = secondary } };
     }
 
     private static OfficeChartPointStyle? ReadLines(OfficeXmlNode lines, OfficeXmlNode scheme) {
@@ -129,6 +135,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
         OfficeXmlNode properties = lines.Child(NsC, "spPr");
         if (properties.Child(NsA, "ln").Child(NsA, "prstDash").Val() is string dash && dash != "solid")
             OfficeOpenXmlChartFidelityScope.Record("Dashed drop lines and series lines are drawn solid.");
+        else if (properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme))
+            OfficeOpenXmlChartFidelityScope.Record("Drop lines and series lines are drawn without the formatting that cannot be reproduced.");
         OfficeChartPointStyle style = OfficeChartPointStyle.Inherit(OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme),
             new OfficeChartPointStyle(outlineColor: ReadDarkColor(scheme), outlineWidth: OfficeLength.Points(1D)))!;
         return style.ShowOutline == false ? null : style;
@@ -197,7 +205,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
             foreach (OfficeXmlNode series in group.Children()) {
                 if (series.LocalName != "ser") continue;
                 var days = new List<double>();
-                foreach (OfficeXmlNode point in series.Child(NsC, "cat").ContentDescendants(NsC, "pt")) {
+                foreach (OfficeXmlNode point in series.Child(NsC, "cat").ContentDescendants(NsC, "pt").OrderBy(point => point.UIntAttr("idx") ?? 0U)) {
                     if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(point.ChildText(NsC, "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out double day) ||
                         day < 0D || day > 2958465D) return true;
                     days.Add(Math.Floor(day));

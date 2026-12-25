@@ -92,6 +92,10 @@ public static partial class OfficeChartDrawingRenderer {
             radius = ReserveOutsideRadialLabelGutters(radius, visualWidth);
         }
         int maximumExplosion = GetMaximumRenderableExplosion(values, categories.Count);
+        if (maximumExplosion > 0 && secondPlot != null) {
+            maximumExplosion = 0;
+            ReportRenderApproximation(snapshot.Name, "The slices of a pie with a second plot are drawn together instead of pulled out.");
+        }
         radius /= 1D + maximumExplosion / 100D;
         // Best-fit labels stay inside their slices and move outside, with leader lines, when they do not fit. An
         // automatic plot area then shrinks to leave room for them; a manually placed one keeps its size. A pie too

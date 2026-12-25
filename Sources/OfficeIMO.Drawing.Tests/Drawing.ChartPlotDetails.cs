@@ -86,6 +86,44 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
+    public void UpAndDownBarsNeedAValueInTheLastSeries() {
+        var details = new OfficeChartPlotDetails {
+            UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, details,
+            new OfficeSeries("Open", new[] { 10D, 30D }), new OfficeSeries("High", new[] { 35D, 35D }), new OfficeSeries("Close", new[] { 20D, double.NaN }));
+
+        Assert.Single(Shapes(drawing), shape => shape.Shape.FillColor == Up || shape.Shape.FillColor == Down);
+    }
+
+    [Fact]
+    public void RisingValuesKeepTheUpBarOnAReversedAxis() {
+        var details = new OfficeChartPlotDetails {
+            UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line,
+            new OfficeChartData(new[] { "C1" }, new[] { new OfficeSeries("Open", new[] { 10D }), new OfficeSeries("Close", new[] { 20D }) })) {
+            Name = "Reversed",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ReverseVerticalValueAxis = true, PlotDetails = details }
+        });
+
+        Assert.Single(Shapes(drawing), shape => shape.Shape.FillColor == Up);
+    }
+
+    [Fact]
+    public void DropLinesFollowTheSeriesOfTheirOwnAxes() {
+        var details = new OfficeChartPlotDetails {
+            Secondary = new OfficeChartPlotDetails { LineDropLines = new OfficeChartPointStyle(outlineColor: LineColor) }
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, details, new OfficeSeries("Columns", new[] { 10D, 30D }),
+            new OfficeSeries("Line", new[] { 1D, 3D }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary });
+
+        Assert.Equal(2, Shapes(drawing).Count(shape => shape.Shape.StrokeColor == LineColor));
+    }
+
+    [Fact]
     public void SeriesLinesJoinTheEndsOfStackedColumns() {
         var details = new OfficeChartPlotDetails { SeriesLines = new OfficeChartPointStyle(outlineColor: LineColor) };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, details,
@@ -109,6 +147,14 @@ public sealed class DrawingChartPlotDetailsTests {
     public void SecondPlotTakesTheSplitPoints(string split, double at, int[] expected) {
         var second = new OfficeChartSecondPlot(Bars: true, (OfficeChartSecondPlotSplit)Enum.Parse(typeof(OfficeChartSecondPlotSplit), split), at, new[] { 1, 5 }, 100, 75, ShowConnectors: false, Connector: null);
         Assert.Equal(expected, second.SelectPoints(new[] { 40D, 25D, 15D, 8D, 6D, 4D, 2D }));
+    }
+
+    [Fact]
+    public void AutomaticAxisKeepsTheDigitsOfVerySmallValues() {
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { OfficeAxisSteps = true },
+            new OfficeSeries("S", new[] { 2E-12D, 5E-12D }));
+
+        Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "5E-12");
     }
 
     // The axis steps PowerPoint, Word and Excel 16.113 draw in the exports beside the AutomaticColors fixtures.

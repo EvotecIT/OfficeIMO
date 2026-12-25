@@ -20,7 +20,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (clipped)
             areaPoints = ClipValuePolygon(areaPoints, range, bounds);
         OfficeColor? outline = paint?.ShowOutline == false || !showStroke ? null :
-            paint?.OutlineColor ?? (paint?.FillGradient == null ? color : null);
+            paint?.OutlineColor ?? (paint?.FillGradient == null || paint.ShowOutline == true ? color : null);
         double width = paint?.OutlineWidth?.ToPoints() ?? strokeWidth;
         if (areaPoints.Count >= 3) {
             // Paint only the original boundary below: clipping an area must not invent an outline on the clip edge.

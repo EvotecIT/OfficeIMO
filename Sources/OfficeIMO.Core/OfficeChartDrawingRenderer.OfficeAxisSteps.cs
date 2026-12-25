@@ -66,7 +66,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (!(step > 0D) || double.IsInfinity(step)) continue;
                 double lower = automaticMin ? FloorToStep(paddedMin, step) : min;
                 double upper = automaticMax ? CeilingToStep(paddedMax, step) : max;
-                if (Math.Ceiling((upper - lower) / step - 1E-6) <= maximumIntervals)
+                if (upper > lower && Math.Ceiling((upper - lower) / step - 1E-6) <= maximumIntervals)
                     return new ValueRange(lower, upper, step, isFixed, isResolved: true);
             }
         }

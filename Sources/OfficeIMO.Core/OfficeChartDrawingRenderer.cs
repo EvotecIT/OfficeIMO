@@ -484,7 +484,8 @@ public static partial class OfficeChartDrawingRenderer {
                     layout.HorizontalAxisMinorTickMark,
                     horizontalAxisColor,
                     horizontalAxisLineWidth,
-                    positiveOutside: !horizontalAxisCrossesAtMaximum);
+                    positiveOutside: !horizontalAxisCrossesAtMaximum,
+                    intervals: barChart || IsScatterChart(snapshot.ChartType) ? 4 : GetCategoryTickIntervals(snapshot, layout));
             }
         }
 
@@ -532,7 +533,8 @@ public static partial class OfficeChartDrawingRenderer {
                     plotHeight,
                     layout.VerticalAxisMinorTickMark,
                     verticalAxisColor,
-                    verticalAxisLineWidth);
+                    verticalAxisLineWidth,
+                    barChart ? GetCategoryTickIntervals(snapshot, layout) : 4);
             }
         }
 
@@ -832,14 +834,15 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartAxisTickMark tickMark,
         OfficeColor color,
         double lineWidth,
-        bool positiveOutside = true) {
-        if (tickMark == OfficeChartAxisTickMark.None) {
+        bool positiveOutside = true,
+        int intervals = 4) {
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * intervals > plotWidth) {
             return;
         }
 
         (double start, double end) = GetAxisTickMarkOffsets(tickMark, positiveOutside);
-        for (int i = 1; i < 8; i += 2) {
-            double x = plotLeft + plotWidth * i / 8D;
+        for (int i = 1; i < intervals * 2; i += 2) {
+            double x = plotLeft + plotWidth * i / (intervals * 2D);
             AddShape(
                 drawing,
                 OfficeShape.Line(0D, start, 0D, end),
@@ -949,14 +952,15 @@ public static partial class OfficeChartDrawingRenderer {
         double plotHeight,
         OfficeChartAxisTickMark tickMark,
         OfficeColor color,
-        double lineWidth) {
-        if (tickMark == OfficeChartAxisTickMark.None) {
+        double lineWidth,
+        int intervals = 4) {
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * intervals > plotHeight) {
             return;
         }
 
         (double start, double end) = GetAxisTickMarkOffsets(tickMark, positiveOutside: false);
-        for (int i = 1; i < 8; i += 2) {
-            double y = plotTop + plotHeight * i / 8D;
+        for (int i = 1; i < intervals * 2; i += 2) {
+            double y = plotTop + plotHeight * i / (intervals * 2D);
             AddShape(
                 drawing,
                 OfficeShape.Line(start, 0D, end, 0D),
@@ -1337,7 +1341,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
         }
-        if (layout.PlotDetails?.SeriesLines is OfficeChartPointStyle seriesLine && axisGroup != OfficeChartAxisGroup.Secondary) {
+        if (layout.PlotDetails?.ForAxisGroup(axisGroup)?.SeriesLines is OfficeChartPointStyle seriesLine) {
             bool horizontal = IsBarChart(snapshot.ChartType);
             ValueRange range = horizontal ? horizontalRange : verticalRange;
             double categorySize = (horizontal ? plotHeight : plotWidth) / slotIntervals;
@@ -1442,7 +1446,8 @@ public static partial class OfficeChartDrawingRenderer {
             .Where(group => IsPercentStackedAreaChart(group.Key))
             .ToDictionary(group => group.Key, group => BuildPercentStackedTotals(group.Value, categories.Count));
 
-        CategoryValues? plottedValues = layout.PlotDetails?.AreaDropLines != null && axisGroup != OfficeChartAxisGroup.Secondary
+        OfficeChartPointStyle? dropLines = layout.PlotDetails?.ForAxisGroup(axisGroup)?.AreaDropLines;
+        CategoryValues? plottedValues = dropLines != null
             ? new CategoryValues(categories.Count) : null;
         // Error bars sit above every area, so they are drawn once all areas are filled.
         var errorBars = new List<Action>();
@@ -1517,7 +1522,7 @@ public static partial class OfficeChartDrawingRenderer {
                 clipPlot ? plotBounds : (ChartPlotBounds?)null, clipPlot ? range : (ValueRange?)null);
         }
         if (plottedValues != null)
-            AddDropLines(geometry, snapshot, layout.PlotDetails!.AreaDropLines!, plottedValues.Highest, plotLeft, plotTop, plotWidth, plotHeight, range, style, layout);
+            AddDropLines(geometry, snapshot, dropLines!, plottedValues.Highest, plotLeft, plotTop, plotWidth, plotHeight, range, style, layout);
         foreach (Action draw in errorBars) draw();
         if (clipPlot) AddClippedPlotGeometry(drawing, geometry, labels, plotBounds);
         else drawing.AddDrawing(labels, 0D, 0D);

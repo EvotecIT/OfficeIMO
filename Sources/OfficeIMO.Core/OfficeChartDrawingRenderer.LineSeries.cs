@@ -19,7 +19,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeDrawing geometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         OfficeDrawing labels = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         // Drop lines go under the lines and up/down bars over them, but their ends are only known once all lines are stacked.
-        OfficeChartPlotDetails? details = axisGroup == OfficeChartAxisGroup.Secondary ? null : layout.PlotDetails;
+        OfficeChartPlotDetails? details = layout.PlotDetails?.ForAxisGroup(axisGroup);
         bool decorated = details?.LineDropLines != null || details?.UpDownBars != null;
         OfficeDrawing plot = geometry;
         if (decorated) {
@@ -67,7 +67,8 @@ public static partial class OfficeChartDrawingRenderer {
                     clipPlot ? plottedValue
                         : ToPlotY(plottedValue, range.Min, range.Max, plotTop, plotHeight));
                 plotted[i] = true;
-                plottedValues?.Add(i, plottedValue, sourceSeriesIndex == lineSeries[0].SourceIndex);
+                plottedValues?.Add(i, plottedValue, sourceSeriesIndex == lineSeries[0].SourceIndex,
+                    sourceSeriesIndex == lineSeries[lineSeries.Count - 1].SourceIndex);
                 if (!currentPercentStacked && currentSeries.ErrorBars != null) {
                     OfficeSeries barSeries = currentSeries;
                     int point = i;
@@ -165,7 +166,8 @@ public static partial class OfficeChartDrawingRenderer {
                 AddDropLines(plot, snapshot, details.LineDropLines, plottedValues.Highest, plotLeft, plotTop, plotWidth, plotHeight, range, style, layout);
             plot.AddDrawing(geometry, 0D, 0D);
             if (details.UpDownBars != null && lineSeries.Count > 1)
-                AddUpDownBars(plot, snapshot, details.UpDownBars, plottedValues, plotLeft, plotTop, plotWidth, plotHeight, range, layout);
+                AddUpDownBars(plot, snapshot, details.UpDownBars, plottedValues, plotLeft, plotTop, plotWidth, plotHeight, range, layout,
+                    axisGroup == OfficeChartAxisGroup.Secondary ? layout.SecondaryValueAxis?.IsReversed == true : layout.ReverseVerticalValueAxis);
             geometry = plot;
             if (!clipPlot) drawing.AddDrawing(labels, 0D, 0D);
         }

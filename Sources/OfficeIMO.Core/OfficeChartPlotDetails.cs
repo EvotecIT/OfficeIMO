@@ -37,6 +37,12 @@ internal sealed record OfficeChartUpDownBars(int GapWidthPercent, OfficeChartPoi
 
 /// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>
 internal sealed record OfficeChartPlotDetails {
+    /// <summary>The lines and bars of the chart groups on the secondary axes; the ones below belong to the primary axes.</summary>
+    internal OfficeChartPlotDetails? Secondary { get; init; }
+
+    /// <summary>The details of the chart groups on one pair of axes.</summary>
+    internal OfficeChartPlotDetails? ForAxisGroup(OfficeChartAxisGroup? group) => group == OfficeChartAxisGroup.Secondary ? Secondary : this;
+
     /// <summary>Lines from the highest line-series point of each category to the category axis.</summary>
     internal OfficeChartPointStyle? LineDropLines { get; init; }
 
