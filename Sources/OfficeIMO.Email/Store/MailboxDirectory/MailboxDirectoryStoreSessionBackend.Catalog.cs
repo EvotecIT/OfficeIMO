@@ -59,9 +59,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     private void AddItem(EmailStoreItemReference item, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_items.Count >= _options.MaxItemCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                _items.Count + 1L, _options.MaxItemCount);
+        if (_items.Count >= _options.MaxItems) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                _items.Count + 1L, _options.MaxItems);
         }
         _items.Add(item);
     }
@@ -112,9 +112,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         if (!current.IsAttachmentStorage &&
                             (directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) || maildirFolder)) {
                             folders.Add(GetLogicalFolderPath(ToRelativePath(directory.FullName)));
-                            if (folders.Count > _options.MaxFolderCount) {
-                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                                    folders.Count, _options.MaxFolderCount);
+                            if (folders.Count > _options.MaxFolders) {
+                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                                    folders.Count, _options.MaxFolders);
                             }
                         }
                         bool attachmentStorage = current.IsAttachmentStorage ||
@@ -167,9 +167,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         string? parentPath = GetParentPath(path);
         if (parentPath == null && path != "." && _catalogFolderPaths.Contains(".")) parentPath = ".";
         if (parentPath != null) EnsureFolder(parentPath, counts);
-        if (_folders.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                _folders.Count + 1L, _options.MaxFolderCount);
+        if (_folders.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                _folders.Count + 1L, _options.MaxFolders);
         }
         string id = GetFolderId(path);
         string? parentId = parentPath == null ? null : GetFolderId(parentPath);

@@ -64,8 +64,8 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         string destination = Path.Combine(_root, "out");
         if (operation is "pst" or "convert") {
             Assert.Throws<InvalidDataException>(() => {
-                if (operation == "pst") session.SaveAsPst(destination, new EmailStorePstConversionOptions { Progress = progress });
-                else StoreConversion.ToMailbox(session, destination, MailboxTarget.Maildir, new EmailStoreMailboxConversionOptions { Progress = progress });
+                if (operation == "pst") session.SaveAsPst(destination, new EmailStorePstExportOptions { Progress = progress });
+                else StoreConversion.ToMailbox(session, destination, MailboxTarget.Maildir, new EmailStoreFolderExportOptions { Progress = progress });
             });
             Assert.False(File.Exists(destination) || Directory.Exists(destination));
             return;
@@ -73,8 +73,8 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         // These write one file per message as they go, so the report has to say which files exist and that they are suspect.
         EmailStoreExportReport report = operation == "messages"
             ? session.SaveAsMessages(destination, new EmailStoreExportOptions { Progress = progress })
-            : session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
-                Format = EmailStoreNativeDirectoryFormat.Maildir, Progress = progress
+            : session.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions {
+                Format = EmailStoreMailDirectoryFormat.Maildir, Progress = progress
             });
         Assert.True(report.HasErrors);
         Assert.True(report.HasLoss);
@@ -89,10 +89,10 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             case "messages": Assert.Equal(MessageCount, session.SaveAsMessages(destination).SucceededCount); break;
             case "maildir":
                 Assert.Equal(MessageCount, session.SaveAsMailDirectory(destination,
-                    new EmailStoreNativeDirectoryExportOptions { Format = EmailStoreNativeDirectoryFormat.Maildir }).SucceededCount);
+                    new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Maildir }).SucceededCount);
                 break;
             case "pst": Assert.Equal(MessageCount, session.SaveAsPst(destination + ".pst",
-                new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems); break;
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems); break;
             case "split": Assert.Single(session.SplitToPst(destination + ".pst").Parts); break;
             case "analysis": Assert.Equal(MessageCount, session.AnalyzeArchive().ItemsProjected); break;
             case "conversations": Assert.Equal(MessageCount, session.BuildConversationGraph().Nodes.Count); break;

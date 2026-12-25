@@ -1,10 +1,10 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Outcome of converting a supported store into a new Unicode PST.</summary>
-public sealed class EmailStorePstConversionReport : OfficeConversionReport {
+public sealed class EmailStorePstExportReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
-    internal EmailStorePstConversionReport(EmailStoreFormat sourceFormat,
+    internal EmailStorePstExportReport(EmailStoreFormat sourceFormat,
         EmailStorePstWriteReport writeReport, int sourceFolders, int convertedItems,
         int skippedItems, EmailStorePstVerificationReport? verification,
         IReadOnlyList<EmailDiagnostic> diagnostics, EmailStoreSourceIdentity sourceIdentity,

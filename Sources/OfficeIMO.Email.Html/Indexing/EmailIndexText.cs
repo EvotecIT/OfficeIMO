@@ -9,10 +9,10 @@ public static class EmailIndexText {
         ArgumentNullException.ThrowIfNull(source);
         var effective = options ?? new EmailIndexTextOptions();
         if (!Enum.IsDefined(typeof(EmailConcealedTextPolicy), effective.ConcealedTextPolicy)) throw new ArgumentOutOfRangeException(nameof(effective.ConcealedTextPolicy));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effective.MaxSourceChars, nameof(effective.MaxSourceChars));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effective.MaxProjectionChars, nameof(effective.MaxProjectionChars));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effective.MaxTextChars, nameof(effective.MaxTextChars));
-        var builder = new EmailIndexTextBuilder(effective.MaxTextChars);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effective.MaxSourceCharsacters, nameof(effective.MaxSourceCharsacters));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effective.MaxProjectionCharsacters, nameof(effective.MaxProjectionCharsacters));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effective.MaxTextCharacters, nameof(effective.MaxTextCharacters));
+        var builder = new EmailIndexTextBuilder(effective.MaxTextCharacters);
         var diagnostics = new List<EmailDiagnostic>();
         EmailBodySourceKind kind;
         EmailBodyContentSafetyReport? safety = null;
@@ -37,9 +37,9 @@ public static class EmailIndexText {
         } else {
             CheckSource(!string.IsNullOrWhiteSpace(source.Body.Html) ? source.Body.Html! : source.Body.Rtf ?? string.Empty);
             var htmlOptions = HtmlLoadOptions.UntrustedDefaults;
-            htmlOptions.Limits.MaxInputCharacters = effective.MaxProjectionChars;
+            htmlOptions.Limits.MaxInputCharacters = effective.MaxProjectionCharsacters;
             var projection = EmailBodyProjection.Create(source, new EmailBodyProjectionOptions {
-                IncludeResources = false, MaxBodySourceCharacters = effective.MaxSourceChars, HtmlOptions = htmlOptions,
+                IncludeResources = false, MaxBodySourceCharacters = effective.MaxSourceCharsacters, HtmlOptions = htmlOptions,
                 InspectContentSafety = effective.InspectContentSafety, ConcealedTextPolicy = effective.ConcealedTextPolicy });
             safety = projection.ContentSafety;
             kind = projection.SourceKind;
@@ -58,7 +58,7 @@ public static class EmailIndexText {
         return result;
 
         void CheckSource(string value) {
-            if (value.Length > effective.MaxSourceChars) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, nameof(EmailIndexTextOptions.MaxSourceChars), effective.MaxSourceChars, value.Length, "The selected email body exceeds MaxSourceChars.");
+            if (value.Length > effective.MaxSourceCharsacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, nameof(EmailIndexTextOptions.MaxSourceCharsacters), effective.MaxSourceCharsacters, value.Length, "The selected email body exceeds MaxSourceCharsacters.");
         }
     }
 

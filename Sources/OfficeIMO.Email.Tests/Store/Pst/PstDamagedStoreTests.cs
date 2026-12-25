@@ -73,8 +73,8 @@ public sealed class PstDamagedStoreTests {
             Assert.Equal(2, session.SaveAsMbox(Path.Combine(root, "out.mbox")).SucceededCount);
             Assert.Equal(2, session.SaveAsMessages(Path.Combine(root, "out")).SucceededCount);
             Assert.Equal(2, session.SaveAsPst(Path.Combine(root, "out.pst"),
-                new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems);
-            Assert.Contains("Damaged", session.EnumerateItems(new EmailStoreEnumerationOptions { IncludeOrphanedItems = true })
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems);
+            Assert.Contains("Damaged", session.EnumerateItems(new EmailStoreScope { IncludeOrphanedItems = true })
                 .Select(reference => session.ReadItem(reference).Document.Subject));
         } finally {
             Directory.Delete(root, recursive: true);

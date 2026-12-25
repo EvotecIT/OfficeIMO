@@ -43,7 +43,7 @@ internal sealed partial class OfficeImoAgentService {
                 Scope = { FolderId = FolderScope(folderId), IncludeDescendants = includeDescendants },
                 SubjectContains = subject, SenderContains = sender, Since = since, Before = before,
                 HasAttachments = hasAttachments, IsRead = isRead, MaxItemsScanned = maxItemsScanned, MaxResults = take,
-                MaxDecodedPropertyBytesPerItem = maxDecodedBytes, MaxSearchableCharactersPerItem = maxSearchableCharacters,
+                MaxDecodedPropertyBytes = maxDecodedBytes, MaxSearchableCharactersPerItem = maxSearchableCharacters,
                 ContinueFrom = resume,
                 BodyTextProjector = new EmailStoreHtmlBodyTextProjector(EmailConcealedTextPolicy.ExcludeRemovable, safety.Include)
             }, cancellationToken: cancellationToken);

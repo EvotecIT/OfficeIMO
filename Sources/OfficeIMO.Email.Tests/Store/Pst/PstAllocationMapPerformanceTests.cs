@@ -27,7 +27,7 @@ public sealed class PstAllocationMapPerformanceTests {
             long outputBytes;
             var stopwatch = Stopwatch.StartNew();
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointIntervalItems = int.MaxValue })) {
+                new EmailStorePstWriterOptions { CheckpointInterval = int.MaxValue })) {
                 PstAllocationMapTestSupport.CountingMapPages counted =
                     PstAllocationMapTestSupport.CountMapWrites(PstAllocationMapTestSupport.WriterFile(writer));
                 EmailStoreFolderId folder = writer.AddFolder("Benchmark");

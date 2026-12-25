@@ -87,8 +87,8 @@ internal sealed class NsfFolderIndex {
             if (kind != EmailStoreSpecialFolderKind.Unknown) _systemKinds.Add(kind);
         }
         if (!isFolder) return;
-        if (_folders.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount), _folders.Count + 1L, _options.MaxFolderCount);
+        if (_folders.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders), _folders.Count + 1L, _options.MaxFolders);
         }
         string[] path = SplitPath(names[0]);
         if (path.Length == 0) path = new[] { "Folder " + FormatIdentifier(note.Identifier) };
@@ -262,8 +262,8 @@ internal sealed class NsfFolderIndex {
         : AddNode(FormatIdentifier(folder.Identifier), null, folder.Name, EmailStoreSpecialFolderKind.Unknown);
 
     private Node AddNode(string id, Node? parent, string name, EmailStoreSpecialFolderKind kind) {
-        if (_nodes.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount), _nodes.Count + 1L, _options.MaxFolderCount);
+        if (_nodes.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders), _nodes.Count + 1L, _options.MaxFolders);
         }
         var node = new Node(FolderIdPrefix + id, parent, name, kind);
         _nodes.Add(node);

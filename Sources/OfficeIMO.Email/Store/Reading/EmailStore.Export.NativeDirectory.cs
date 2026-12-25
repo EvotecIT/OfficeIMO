@@ -20,11 +20,11 @@ public sealed partial class EmailStore {
     /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
     /// messages before the limit are written.</exception>
     public EmailStoreExportReport SaveAsMailDirectory(string destinationDirectory,
-        EmailStoreNativeDirectoryExportOptions options, CancellationToken cancellationToken = default) {
+        EmailStoreMailDirectoryExportOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
-        EmailStoreNativeDirectoryExportOptions effective = EmailStoreNativeDirectoryExportOptions.Snapshot(options);
+        EmailStoreMailDirectoryExportOptions effective = EmailStoreMailDirectoryExportOptions.Snapshot(options);
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         EmailStoreExportReport report = SaveAsMailDirectory(destinationDirectory, effective, budget, cancellationToken);
         budget.ThrowIfExceeded();
@@ -32,7 +32,7 @@ public sealed partial class EmailStore {
         return AcceptDirectoryExport(report, effective.LossPolicy);
     }
 
-    private EmailStoreExportReport SaveAsMailDirectory(string destinationDirectory, EmailStoreNativeDirectoryExportOptions effective,
+    private EmailStoreExportReport SaveAsMailDirectory(string destinationDirectory, EmailStoreMailDirectoryExportOptions effective,
         EmailStoreExportBudget budget, CancellationToken cancellationToken) {
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict));
         string root = Path.GetFullPath(destinationDirectory);
@@ -40,7 +40,7 @@ public sealed partial class EmailStore {
         Directory.CreateDirectory(root);
         var entries = new List<EmailStoreExportEntry>();
         var exportDiagnostics = new List<EmailDiagnostic>();
-        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
+        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.PreserveFolderHierarchy);
         var messageWriter = new EmailDocumentWriter(effective.MessageOptions);
         var emlxWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
             LossPolicy = effective.LossPolicy,
@@ -49,10 +49,10 @@ public sealed partial class EmailStore {
             IncludeMetadata = effective.IncludeEmlxMetadata
         });
         // Skipped search-folder references must not use up the one-past-the-limit probe that detects truncation.
-        EmailStoreEnumerationOptions enumeration = effective.Selection.ToEnumeration(unlimited: effective.SkipSearchFolders);
+        EmailStoreEnumerationOptions enumeration = effective.Scope.ToEnumeration(effective.SkipSearchFolders ? int.MaxValue : ProbeLimit(effective.MaxItems));
         bool truncated = false;
         var maildirItemsWithoutFlags = new List<string>();
-        bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root,
+        bool keepsManifest = CanWriteManifest(effective.WriteManifest, root,
             MailboxDirectoryStoreSessionBackend.ExportManifestName, effective.FileConflict);
         var maildirInfoSuffixSupport = new Dictionary<string, bool>(StringComparer.Ordinal);
         int attempted = 0;
@@ -64,21 +64,21 @@ public sealed partial class EmailStore {
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (searchFolders != null && searchFolders.Contains(reference.FolderId.Value)) continue;
-            if (attempted >= effective.Selection.MaxItems) { truncated = true; break; }
+            if (attempted >= effective.MaxItems) { truncated = true; break; }
             attempted++;
-            EmailStoreExportEntry entry = effective.Format == EmailStoreNativeDirectoryFormat.Maildir
+            EmailStoreExportEntry entry = effective.Format == EmailStoreMailDirectoryFormat.Maildir
                 ? ExportMaildirItem(reference, keepsManifest, conflict, effective.LossPolicy, budget, messageWriter, paths, maildirInfoSuffixSupport,
                     maildirItemsWithoutFlags, cancellationToken)
                 : ExportEmlxItem(reference, keepsManifest, conflict, effective.LossPolicy, budget, emlxWriter, effective.IncludeEmlxMetadata, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
             if (budget.Exceeded) { truncated = true; break; }
-            if (!entry.Succeeded && !effective.Output.ContinueOnError) break;
+            if (!entry.Succeeded && !effective.ContinueOnError) break;
         }
         EndDirectoryExport(bulkRead, root, exportDiagnostics);
 
         string? manifestPath = null;
-        if (effective.Output.WriteManifest) {
+        if (effective.WriteManifest) {
             string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             try {
                 if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {

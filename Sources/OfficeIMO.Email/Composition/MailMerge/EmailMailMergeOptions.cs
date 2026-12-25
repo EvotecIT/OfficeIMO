@@ -18,11 +18,8 @@ public sealed class EmailMailMergeOptions {
     /// </summary>
     public bool RemoveMissingFields { get; set; }
 
-    /// <summary>
-    /// Gets or sets whether the merge ends after the first record that could not be merged. By default the failure is
-    /// reported in that record's result and the merge continues with the next record.
-    /// </summary>
-    public bool StopOnError { get; set; }
+    /// <summary>Whether the merge goes on after a record that failed. Defaults to true.</summary>
+    public bool ContinueOnError { get; set; } = true;
 
     /// <summary>Gets or sets the date of the merged messages, or null to use the time each one is created.</summary>
     public DateTimeOffset? Date { get; set; }
@@ -31,9 +28,9 @@ public sealed class EmailMailMergeOptions {
     /// Gets or sets the maximum length of one merged text or HTML body, in characters. A record whose repeated sections
     /// grow past it fails instead of using unlimited memory. No repeated section reads more rows than this.
     /// </summary>
-    public int MaxBodyChars {
+    public int MaxBodyCharacters {
         get => _maxBodyChars;
-        set => _maxBodyChars = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value), "MaxBodyChars must be positive.");
+        set => _maxBodyChars = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value), "MaxBodyCharacters must be positive.");
     }
 
     internal EmailMailMergeOptions Copy() => (EmailMailMergeOptions)MemberwiseClone();

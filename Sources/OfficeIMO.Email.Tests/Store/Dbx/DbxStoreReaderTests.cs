@@ -150,7 +150,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(EmailStoreSpecialFolderKind.Inbox, archive.SpecialFolderKind);
             Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier, archive.ClassificationSource);
             Assert.Equal(catalog.LongLength + mailbox.LongLength, session.SourceLength);
-            EmailStoreItemReference[] items = session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(local.Id, includeDescendants: true)).ToArray();
+            EmailStoreItemReference[] items = session.EnumerateItems(new EmailStoreScope { FolderId = local.Id, IncludeDescendants = true }).ToArray();
             Assert.Equal(2, items.Length);
             Assert.All(items, item => Assert.Equal(archive.Id, item.FolderId));
             EmailStoreItem selected = session.ReadItem(items[0],
@@ -255,9 +255,9 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(Path.Combine(root, "Second.dbx"), second);
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
-                () => EmailStore.Open(catalogPath, new EmailStoreReaderOptions { MaxItemCount = 3 }));
+                () => EmailStore.Open(catalogPath, new EmailStoreReaderOptions { MaxItems = 3 }));
 
-            Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
+            Assert.Equal(nameof(EmailStoreReaderOptions.MaxItems), error.LimitName);
             Assert.Equal(4, error.Actual);
         } finally {
             Directory.Delete(root, recursive: true);

@@ -11,6 +11,6 @@ public sealed partial class EmailStore {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         return new EmailStorePstMerger(sources, destinationPath,
-            (options ?? new EmailStorePstMergeOptions()).Validated(), cancellationToken).Run();
+            EmailStorePstMergeOptions.Snapshot(options), cancellationToken).Run();
     }
 }

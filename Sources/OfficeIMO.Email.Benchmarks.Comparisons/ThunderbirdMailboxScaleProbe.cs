@@ -44,9 +44,8 @@ internal static class ThunderbirdMailboxScaleProbe {
     private static object Prepare(string source, int count) {
         using (var writer = EmailStorePstWriter.Create(source, new EmailStorePstWriterOptions {
             MaxItems = count,
-            CheckpointIntervalItems = count,
-            MaxIndexRecordsInMemory = 256,
-            RetainCheckpointOnDispose = false
+            CheckpointInterval = count,
+            KeepCheckpoint = false
         })) {
             EmailStoreFolderId parent = writer.AddFolder(ParentFolder);
             EmailStoreFolderId nested = writer.AddFolder(NestedFolder, parent);
@@ -83,21 +82,23 @@ internal static class ThunderbirdMailboxScaleProbe {
     private static object Migrate(string source, int count, string destination) {
         long inputBytes = new FileInfo(source).Length;
         string inputSha256 = HashFile(source);
-        var options = new EmailStoreMailboxMigrationOptions {
+        var clock = new Stopwatch();
+        var checkpoint = new FirstCheckpoint(clock);
+        var options = new EmailStoreThunderbirdMigrationOptions {
             LossPolicy = OfficeLossPolicy.Report,
             MaxItems = count,
-            CheckpointInterval = CheckpointInterval
+            CheckpointInterval = CheckpointInterval,
+            Progress = checkpoint
         };
         using var process = Process.GetCurrentProcess();
         using var memorySampler = process.PeakWorkingSet64 == 0 ? new EmailMimeMemorySampler(process) : null;
-        var clock = Stopwatch.StartNew();
-        var checkpoint = new FirstCheckpoint(clock);
-        EmailStoreMailboxMigrationReport report = EmailStore.MigrateToThunderbird(source, destination, options, checkpoint);
+        clock.Start();
+        EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(source, destination, options);
         double migrationMs = clock.Elapsed.TotalMilliseconds;
         long sampledWorkingSet = memorySampler?.Stop().WorkingSetBytes ?? 0;
         process.Refresh();
         long processPeakWorkingSet = process.PeakWorkingSet64;
-        EmailStoreMailboxMigrationVerification? verification = report.Verification;
+        EmailStoreThunderbirdMigrationVerification? verification = report.Verification;
         if (!report.IsCommitted || verification == null || !verification.IsSuccessful || report.InspectedItems != count ||
             report.WrittenItems != count || report.SkippedItems != 0 || !checkpoint.Milliseconds.HasValue) {
             throw new InvalidDataException("Full migration and staged readback were not proven. Codes: " +
@@ -229,14 +230,14 @@ internal static class ThunderbirdMailboxScaleProbe {
 
     private sealed record IndependentReadback(int Folders, int Attachments, string MessageDigest);
 
-    private sealed class FirstCheckpoint(Stopwatch clock) : IProgress<EmailStoreMailboxMigrationProgress> {
+    private sealed class FirstCheckpoint(Stopwatch clock) : IProgress<OfficeProgress> {
         internal double? Milliseconds { get; private set; }
         internal int Messages { get; private set; }
 
-        public void Report(EmailStoreMailboxMigrationProgress update) {
-            if (Milliseconds.HasValue || update.WrittenItems <= 0) return;
+        public void Report(OfficeProgress update) {
+            if (Milliseconds.HasValue || update.CompletedCount <= 0) return;
             Milliseconds = clock.Elapsed.TotalMilliseconds;
-            Messages = update.WrittenItems;
+            Messages = update.CompletedCount;
         }
     }
 }

@@ -2,6 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Outcome of merging multiple stores into a new Unicode PST.</summary>
 public sealed class EmailStorePstMergeReport : OfficeConversionReport {
+    internal const string DuplicatesOmitted = "EMAIL_STORE_MERGE_DUPLICATES_OMITTED";
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
     internal EmailStorePstMergeReport(EmailStorePstWriteReport writeReport,
@@ -22,7 +23,7 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
         var aggregate = new List<OfficeDiagnostic>();
         if (duplicateItems > 0) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
-                "EMAIL_STORE_MERGE_DUPLICATES_OMITTED",
+                DuplicatesOmitted,
                 duplicateItems + " semantically duplicate source item(s) were omitted by the selected merge policy.",
                 OfficeConversionLossKind.Omission,
                 writeReport.DestinationPath));

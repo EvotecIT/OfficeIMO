@@ -22,8 +22,14 @@ public sealed class EmailStoreRecoveryExportOptions : OfficeOutputOptions {
     /// <summary>Destination format: EML, MSG, OFT or TNEF. MSG is the default because it keeps Outlook and MAPI semantics.</summary>
     public EmailFileFormat Format { get; set; } = EmailFileFormat.OutlookMsg;
 
-    /// <summary>Directory layout, manifest and failure handling.</summary>
-    public EmailStoreOutput Output { get; set; } = new EmailStoreOutput();
+    /// <summary>Whether the source folder hierarchy is represented in destination directories. Defaults to true.</summary>
+    public bool PreserveFolderHierarchy { get; set; } = true;
+
+    /// <summary>Whether a tab-separated preservation manifest is written after the export. Defaults to true.</summary>
+    public bool WriteManifest { get; set; } = true;
+
+    /// <summary>Whether later items are attempted after one fails to read or write. Defaults to true.</summary>
+    public bool ContinueOnError { get; set; } = true;
 
     /// <summary>
     /// Settings for each message. The export's own loss policy, file conflict and progress settings replace the ones here, and
@@ -39,7 +45,9 @@ public sealed class EmailStoreRecoveryExportOptions : OfficeOutputOptions {
         var copy = new EmailStoreRecoveryExportOptions {
             DiscoveryOptions = DiscoveryOptions?.Clone()!,
             Format = Format,
-            Output = Output?.Clone()!,
+            PreserveFolderHierarchy = PreserveFolderHierarchy,
+            WriteManifest = WriteManifest,
+            ContinueOnError = ContinueOnError,
             MessageOptions = MessageOptions?.Clone()!
         };
         CopyOutputOptionsTo(copy);
@@ -52,7 +60,7 @@ public sealed class EmailStoreRecoveryExportOptions : OfficeOutputOptions {
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         EmailStoreExportOptions.ValidateFormat(Format, nameof(Format));
         ArgumentNullException.ThrowIfNull(DiscoveryOptions, nameof(DiscoveryOptions));
-        ArgumentNullException.ThrowIfNull(Output, nameof(Output));
+        DiscoveryOptions.Validated();
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
     }

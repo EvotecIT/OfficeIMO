@@ -17,12 +17,12 @@ public static class EmailPlainTextExtensions {
         ArgumentNullException.ThrowIfNull(document);
         if (options == null) {
             int maximum = HtmlLoadOptions.UntrustedDefaults.Limits.MaxInputCharacters ?? int.MaxValue;
-            options = new EmailIndexTextOptions { MaxSourceChars = maximum, MaxProjectionChars = maximum, MaxTextChars = maximum };
+            options = new EmailIndexTextOptions { MaxSourceCharsacters = maximum, MaxProjectionCharsacters = maximum, MaxTextCharacters = maximum };
         }
         EmailIndexTextResult result = EmailIndexText.Create(document, options);
         if (result.Truncated) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, nameof(EmailIndexTextOptions.MaxTextChars), options.MaxTextChars,
-                message: "The plain text of the email body exceeds MaxTextChars.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, nameof(EmailIndexTextOptions.MaxTextCharacters), options.MaxTextCharacters,
+                message: "The plain text of the email body exceeds MaxTextCharacters.");
         }
         return result.SelectedText;
     }

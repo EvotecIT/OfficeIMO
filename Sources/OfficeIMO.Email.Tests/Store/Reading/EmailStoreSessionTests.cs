@@ -15,7 +15,7 @@ public sealed class EmailStoreSessionTests {
             EmailStoreFolderInfo inbox = Assert.Single(session.Folders, folder => folder.Name == "Inbox");
 
             reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 1 }));
+                new EmailStoreScope { FolderId = inbox.Id }).Take(1));
             EmailStoreItem item = session.ReadItem(reference);
 
             Assert.Equal("Synthetic PST message", item.Document.Subject);
@@ -58,8 +58,8 @@ public sealed class EmailStoreSessionTests {
         using EmailStore session = EmailStore.Open(source, "archive.pst");
         EmailStoreFolderInfo root = Assert.Single(session.Folders, folder => folder.Name == "Root");
 
-        Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = root.Id }));
-        Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions {
+        Assert.Empty(session.EnumerateItems(new EmailStoreScope { FolderId = root.Id }));
+        Assert.Single(session.EnumerateItems(new EmailStoreScope {
             FolderId = root.Id,
             IncludeDescendants = true
         }));
@@ -72,7 +72,7 @@ public sealed class EmailStoreSessionTests {
         using EmailStore session = EmailStore.Open(source, "large.pst");
 
         Assert.Equal(virtualLength, session.SourceLength);
-        Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions { MaxItems = 1 }));
+        Assert.Single(session.EnumerateItems().Take(1));
         Assert.True(source.TotalBytesRead < 1024 * 1024,
             $"Opening and enumerating a virtual 64 GiB store read {source.TotalBytesRead} bytes.");
     }
@@ -90,7 +90,7 @@ public sealed class EmailStoreSessionTests {
         using EmailStore session = EmailStore.Open(source, "large.pst", readerOptions);
 
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-            new EmailStoreEnumerationOptions { MaxItems = 1 }));
+            ).Take(1));
         EmailStoreItemSummary summary = session.ReadSummary(reference);
         EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata |

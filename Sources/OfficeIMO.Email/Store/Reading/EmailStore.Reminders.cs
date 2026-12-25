@@ -23,8 +23,8 @@ public sealed partial class EmailStore {
         bool stopped = false;
         var readOptions = new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem,
-            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytesPerItem)
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytes,
+            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytes)
         };
 
         using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
@@ -100,9 +100,9 @@ public sealed partial class EmailStore {
 
     private IReadOnlyList<EmailStoreFolderInfo> ResolveReminderFolders(
         EmailStoreReminderQueryOptions options) {
-        if (!options.FolderId.HasValue) return Folders;
-        EmailStoreFolderInfo selected = FolderCatalog.Get(options.FolderId.Value);
-        if (!options.IncludeDescendants) return new[] { selected };
+        if (!options.Scope.FolderId.HasValue) return Folders;
+        EmailStoreFolderInfo selected = FolderCatalog.Get(options.Scope.FolderId.Value);
+        if (!options.Scope.IncludeDescendants) return new[] { selected };
         var included = new HashSet<EmailStoreFolderId> { selected.Id };
         foreach (EmailStoreFolderInfo descendant in FolderCatalog.GetDescendants(
             selected.Id, int.MaxValue)) {

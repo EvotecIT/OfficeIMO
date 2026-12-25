@@ -14,7 +14,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         Item item = GetItem(reference);
         ZimbraItemMetadata? metadata = _archive.ReadMetadata(item.Source);
         EmailDocument document;
-        var budget = new DecodedBudget(Math.Min(options.MaxDecodedPropertyBytes ?? long.MaxValue, _options.MaxDecodedPropertyBytesPerItem));
+        var budget = new DecodedBudget(Math.Min(options.MaxDecodedPropertyBytes ?? long.MaxValue, _options.MaxDecodedPropertyBytes));
         try {
             document = item.Kind == OutlookItemKind.Message
                 ? ReadMessage(item, options, budget, cancellationToken)
@@ -330,7 +330,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         internal void Charge(string? text) {
             if (text == null) return;
             _used += Encoding.UTF8.GetByteCount(text);
-            if (_used > _maximum) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), _used, _maximum);
+            if (_used > _maximum) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), _used, _maximum);
         }
     }
 

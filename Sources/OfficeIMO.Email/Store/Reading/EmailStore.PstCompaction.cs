@@ -1,6 +1,11 @@
 namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStore {
+    // Planning estimates only: an item without a declared size, the rows and indexes one item adds, and an empty PST.
+    private const long UnknownItemEstimateBytes = 1L * 1024 * 1024;
+    private const long PerItemOverheadBytes = 16L * 1024;
+    private const long FixedPstOverheadBytes = 1L * 1024 * 1024;
+
     /// <summary>
     /// Scans lightweight summaries and produces a no-write capacity/selection plan for a distinct compacted PST.
     /// </summary>
@@ -9,8 +14,7 @@ public sealed partial class EmailStore {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         ThrowIfDisposed();
-        EmailStorePstCompactionOptions effective = (options ??
-            new EmailStorePstCompactionOptions()).Validated();
+        EmailStorePstCompactionOptions effective = EmailStorePstCompactionOptions.Snapshot(options);
         string destination = Path.GetFullPath(destinationPath);
         var diagnostics = new List<EmailDiagnostic>();
         if (Format != EmailStoreFormat.Pst) {
@@ -36,7 +40,7 @@ public sealed partial class EmailStore {
                 OfficeDiagnosticSeverity.Error,
                 destination));
         }
-        if (File.Exists(destination) && !effective.OverwriteExisting) {
+        if (File.Exists(destination) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_COMPACT_DESTINATION_EXISTS",
                 "The compacted destination already exists and FileConflict is Fail.",
@@ -45,18 +49,14 @@ public sealed partial class EmailStore {
         }
 
         int probeLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions {
-            IncludeAssociatedItems = effective.IncludeAssociatedItems,
-            IncludeOrphanedItems = effective.IncludeOrphanedItems,
-            MaxItems = probeLimit
-        };
+        var enumeration = effective.Scope.ToEnumeration(probeLimit);
         int scanned = 0;
         int selected = 0;
         int associated = 0;
         int orphaned = 0;
         int excludedSearch = 0;
         int unknown = 0;
-        long estimate = effective.FixedPstOverheadBytes;
+        long estimate = FixedPstOverheadBytes;
         bool limit = false;
         using IDisposable? bulkRead = BeginBulkSummaryRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
@@ -72,9 +72,9 @@ public sealed partial class EmailStore {
             EmailStoreItemSummary summary = ReadSummary(reference, cancellationToken);
             bool unknownSize = !summary.DeclaredSize.HasValue || summary.DeclaredSize.Value <= 0;
             long payload = unknownSize
-                ? effective.UnknownItemEstimateBytes
+                ? UnknownItemEstimateBytes
                 : summary.DeclaredSize!.Value;
-            estimate = checked(estimate + payload + effective.PerItemOverheadBytes);
+            estimate = checked(estimate + payload + PerItemOverheadBytes);
             if (unknownSize) unknown++;
             if (reference.IsAssociated) associated++;
             if (reference.IsOrphaned) orphaned++;
@@ -112,12 +112,13 @@ public sealed partial class EmailStore {
         if (!plan.IsExecutable) throw new InvalidOperationException(
             "The PST compaction plan has blocking diagnostics and cannot be executed.");
         EmailStorePstCompactionOptions effective = plan.Options;
-        var conversionOptions = new EmailStorePstConversionOptions {
-            FileConflict = effective.OverwriteExisting ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
+        var conversionOptions = new EmailStorePstExportOptions {
+            FileConflict = effective.FileConflict,
             LossPolicy = effective.LossPolicy,
-            ContinueOnError = effective.ContinueOnItemError,
-            IncludeAssociatedItems = effective.IncludeAssociatedItems,
-            IncludeOrphanedItems = effective.IncludeOrphanedItems,
+            ContinueOnError = effective.ContinueOnError,
+            Progress = effective.Progress,
+            MaxOutputBytes = effective.MaxOutputBytes,
+            Scope = effective.Scope,
             IncludeSearchFolders = effective.IncludeSearchFolders,
             MaxItems = effective.MaxItems,
             MaxNestedMessageDepth = effective.MaxNestedMessageDepth,
@@ -125,7 +126,7 @@ public sealed partial class EmailStore {
             VerificationOptions = effective.VerificationOptions,
             MaxVerificationIssues = effective.MaxVerificationIssues
         };
-        EmailStorePstConversionReport conversion = SaveAsPst(
+        EmailStorePstExportReport conversion = SaveAsPst(
             plan.DestinationPath, conversionOptions, cancellationToken);
         return new EmailStorePstCompactionReport(plan, conversion);
     }

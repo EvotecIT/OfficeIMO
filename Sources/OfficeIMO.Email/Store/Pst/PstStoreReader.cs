@@ -141,11 +141,11 @@ internal sealed partial class PstStoreReader {
         List<PstNodeReference> folderNodes = EnumerateNodes()
             .Where(node => node.Type == 0x02 || node.Type == 0x03)
             .OrderBy(node => node.Nid)
-            .Take(_options.MaxFolderCount + 1)
+            .Take(_options.MaxFolders + 1)
             .ToList();
-        if (folderNodes.Count > _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                folderNodes.Count, _options.MaxFolderCount);
+        if (folderNodes.Count > _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                folderNodes.Count, _options.MaxFolders);
         }
 
         var folderIds = new HashSet<uint>(folderNodes.Select(node => node.Nid));

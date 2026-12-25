@@ -78,13 +78,7 @@ internal sealed class EmailConversationGraphBuilder {
 
     private List<EmailStoreItemReference> EnumerateReferences(out bool itemLimitReached) {
         int probeLimit = _options.MaxItems == int.MaxValue ? int.MaxValue : _options.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions {
-            FolderId = _options.FolderId,
-            IncludeDescendants = _options.IncludeDescendants,
-            IncludeAssociatedItems = _options.IncludeAssociatedItems,
-            IncludeOrphanedItems = _options.IncludeOrphanedItems,
-            MaxItems = probeLimit
-        };
+        var enumeration = _options.Scope.ToEnumeration(probeLimit);
         List<EmailStoreItemReference> references = _session
             .EnumerateItems(enumeration, _cancellationToken)
             .Take(probeLimit)
@@ -99,7 +93,7 @@ internal sealed class EmailConversationGraphBuilder {
         try {
             fallback = _session.ReadSummary(reference, _cancellationToken);
         } catch (Exception exception) when (CanContinue(exception)) {
-            if (!_options.ContinueOnItemError) throw;
+            if (!_options.ContinueOnError) throw;
             _readIncomplete = true;
             _diagnostics.Add(ReadDiagnostic(reference, exception, "summary"));
             fallback = new EmailStoreItemSummary(new EmailDocument(), null, null);
@@ -109,14 +103,14 @@ internal sealed class EmailConversationGraphBuilder {
         try {
             var readOptions = new EmailStoreItemReadOptions {
                 Parts = EmailStoreItemReadParts.Metadata,
-                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytesPerItem,
-                DecodedPropertyLimitName = nameof(_options.MaxDecodedPropertyBytesPerItem)
+                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytes,
+                DecodedPropertyLimitName = nameof(_options.MaxDecodedPropertyBytes)
             };
             EmailStoreItem item = _session.ReadItem(reference, readOptions, _cancellationToken);
             _metadataReads++;
             summary = EmailStoreItemSummary.FromMetadata(item.Document, fallback);
         } catch (Exception exception) when (CanContinue(exception)) {
-            if (!_options.ContinueOnItemError) throw;
+            if (!_options.ContinueOnError) throw;
             _readIncomplete = true;
             _diagnostics.Add(ReadDiagnostic(reference, exception, "metadata"));
         }
@@ -408,7 +402,7 @@ internal sealed class EmailConversationGraphBuilder {
         : BitConverter.ToString(value).Replace("-", string.Empty);
 
     private bool CanContinue(Exception exception) =>
-        _options.ContinueOnItemError && (exception is InvalidDataException ||
+        _options.ContinueOnError && (exception is InvalidDataException ||
             exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
     private static EmailDiagnostic ReadDiagnostic(EmailStoreItemReference reference,

@@ -11,7 +11,7 @@ internal sealed class MorkParser {
     private const int MaxNestedMetaDepth = 8;
 
     private readonly byte[] _data;
-    private readonly ThunderbirdSummaryReaderOptions _options;
+    private readonly ThunderbirdSummaryLoadOptions _options;
     private readonly List<EmailDiagnostic> _diagnostics;
     private readonly Dictionary<string, string> _columns = new Dictionary<string, string>(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -22,7 +22,7 @@ internal sealed class MorkParser {
     private readonly List<byte> _literal = new List<byte>();
     private int _position;
 
-    internal MorkParser(byte[] data, ThunderbirdSummaryReaderOptions options, List<EmailDiagnostic> diagnostics) {
+    internal MorkParser(byte[] data, ThunderbirdSummaryLoadOptions options, List<EmailDiagnostic> diagnostics) {
         _data = data;
         _options = options;
         _diagnostics = diagnostics;
@@ -184,7 +184,7 @@ internal sealed class MorkParser {
             string text = ReadLiteral();
             Dictionary<string, string> target = columnScope ? _columns : _values;
             if (!target.ContainsKey(id) && _columns.Count + _values.Count >= _options.MaxAtoms) {
-                throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxAtoms), _columns.Count + _values.Count + 1L, _options.MaxAtoms);
+                throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxAtoms), _columns.Count + _values.Count + 1L, _options.MaxAtoms);
             }
             target[id] = text;
         }
@@ -199,7 +199,7 @@ internal sealed class MorkParser {
         MorkKey key = ReadObjectId(null, "table");
         if (!_tables.TryGetValue(key, out MorkTable? table)) {
             if (_tables.Count >= _options.MaxTables) {
-                throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxTables), _tables.Count + 1L, _options.MaxTables);
+                throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxTables), _tables.Count + 1L, _options.MaxTables);
             }
             table = new MorkTable(key);
             _tables.Add(key, table);
@@ -298,7 +298,7 @@ internal sealed class MorkParser {
             }
             if (!row.Cells.ContainsKey(column)) {
                 if (row.Cells.Count >= _options.MaxCellsPerRow) {
-                    throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxCellsPerRow), row.Cells.Count + 1L, _options.MaxCellsPerRow);
+                    throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxCellsPerRow), row.Cells.Count + 1L, _options.MaxCellsPerRow);
                 }
             }
             row.Cells[column] = value;
@@ -307,7 +307,7 @@ internal sealed class MorkParser {
 
     private MorkRow AddRow(MorkKey key) {
         if (_rows.Count >= _options.MaxRows) {
-            throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxRows), _rows.Count + 1L, _options.MaxRows);
+            throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxRows), _rows.Count + 1L, _options.MaxRows);
         }
         var row = new MorkRow(key);
         _rows.Add(key, row);
@@ -403,7 +403,7 @@ internal sealed class MorkParser {
 
     private void AppendLiteral(byte value) {
         if (_literal.Count >= _options.MaxValueBytes) {
-            throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxValueBytes), _literal.Count + 1L, _options.MaxValueBytes);
+            throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxValueBytes), _literal.Count + 1L, _options.MaxValueBytes);
         }
         _literal.Add(value);
     }

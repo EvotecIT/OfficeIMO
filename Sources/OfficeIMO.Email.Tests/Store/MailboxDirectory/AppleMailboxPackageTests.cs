@@ -29,7 +29,7 @@ public sealed class AppleMailboxPackageTests {
         using EmailStore package = EmailStore.Open(System.IO.Path.Combine(tree.Path, "Exported.mbox"));
         Assert.Equal(3, package.EnumerateItems().Count());
         EmailStoreFolderInfo packageRoot = Assert.Single(package.Folders, folder => folder.ParentId == null);
-        Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = packageRoot.Id, IncludeDescendants = true }).Count());
+        Assert.Equal(3, package.EnumerateItems(new EmailStoreScope { FolderId = packageRoot.Id, IncludeDescendants = true }).Count());
         Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(package.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
@@ -137,7 +137,7 @@ public sealed class AppleMailboxPackageTests {
         Assert.NotEqual(inboxes[0].ParentId, inboxes[1].ParentId);
         EmailStoreFolderInfo account = Assert.Single(session.Folders, folder => folder.Name == "Account-A");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-            new EmailStoreEnumerationOptions { FolderId = account.Id, IncludeDescendants = true }));
+            new EmailStoreScope { FolderId = account.Id, IncludeDescendants = true }));
         Assert.Equal("A", session.ReadSummary(reference).Subject);
     }
 
@@ -150,8 +150,8 @@ public sealed class AppleMailboxPackageTests {
         else tree.Write("Account/Inbox.mbox/Messages/1.eml", "Subject: Limit\r\n\r\nBody");
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxFolderCount = 1 }));
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxFolderCount), error.LimitName);
+            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxFolders = 1 }));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxFolders), error.LimitName);
         Assert.Equal(2, error.Actual);
     }
 
@@ -162,8 +162,8 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("message.eml", "Subject: Second\r\n\r\nBody");
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxItemCount = 1 }));
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
+            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxItems = 1 }));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxItems), error.LimitName);
     }
 
     [Fact]

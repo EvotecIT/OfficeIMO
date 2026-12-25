@@ -28,13 +28,7 @@ public sealed partial class EmailStore {
         int enumerationLimit = effective.MaxItems == int.MaxValue
             ? int.MaxValue
             : effective.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions {
-            FolderId = effective.FolderId,
-            IncludeDescendants = effective.IncludeDescendants,
-            IncludeAssociatedItems = effective.IncludeAssociatedItems,
-            IncludeOrphanedItems = effective.IncludeOrphanedItems,
-            MaxItems = enumerationLimit
-        };
+        var enumeration = effective.Scope.ToEnumeration(enumerationLimit);
         int examined = 0;
         int failed = 0;
         int orphaned = 0;
@@ -93,13 +87,7 @@ public sealed partial class EmailStore {
         int enumerationLimit = effective.MaxItemsScanned == int.MaxValue
             ? int.MaxValue
             : effective.MaxItemsScanned + 1;
-        var enumeration = new EmailStoreEnumerationOptions {
-            FolderId = effective.FolderId,
-            IncludeDescendants = effective.IncludeDescendants,
-            IncludeAssociatedItems = effective.IncludeAssociatedItems,
-            IncludeOrphanedItems = true,
-            MaxItems = enumerationLimit
-        };
+        var enumeration = effective.Scope.ToEnumeration(enumerationLimit);
         int scanned = 0;
         bool stoppedAtLimit = false;
         var recovered = new List<EmailStoreItemReference>();

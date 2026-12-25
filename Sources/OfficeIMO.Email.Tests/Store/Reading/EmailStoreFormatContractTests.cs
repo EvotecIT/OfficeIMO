@@ -28,7 +28,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         });
 
         session.SaveAsPst(Path.Combine(_root, "out.pst"),
-            new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress });
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress });
 
         Assert.Equal(2, read.Count);
         Assert.All(read, item => {
@@ -49,8 +49,8 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
             Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(first, streaming)).LimitName);
 
-        EmailStorePstConversionReport report = session.SaveAsPst(Path.Combine(_root, "out.pst"),
-            new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+        EmailStorePstExportReport report = session.SaveAsPst(Path.Combine(_root, "out.pst"),
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal((0, 2), (report.ConvertedItems, report.SkippedItems));
     }
 
@@ -63,7 +63,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         foreach (string id in new[] { "elsewhere", "pst:0000FFE2" }) {
             var folder = new EmailStoreFolderId(id);
             var item = new EmailStoreItemReference(id, known.FolderId.Value, isAssociated: false, isOrphaned: false);
-            Assert.Throws<KeyNotFoundException>(() => session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder)).Any());
+            Assert.Throws<KeyNotFoundException>(() => session.EnumerateItems(new EmailStoreScope { FolderId = folder }).Any());
             Assert.Throws<KeyNotFoundException>(() => session.Search(new EmailStoreQuery { Scope = { FolderId = folder } }));
             Assert.Throws<KeyNotFoundException>(() => session.ReadSummary(item));
             Assert.Throws<KeyNotFoundException>(() => session.ReadItem(item));
@@ -74,7 +74,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
     [MemberData(nameof(Formats))]
     public void NoFormatKeepsMoreItemsInMemoryThanTheLimit(string format) {
         string path = CreateStore(format);
-        var options = new EmailStoreReaderOptions { MaxItemCount = 1, RetainAttachmentContent = false };
+        var options = new EmailStoreReaderOptions { MaxItems = 1, RetainAttachmentContent = false };
         if (format == "emlx") {
             using EmailStore single = EmailStore.Open(path, options);
             Assert.Single(single.ReadAll().Store.Folders.SelectMany(folder => folder.Items));
@@ -89,7 +89,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         } else {
             error = Assert.Throws<OfficeLimitExceededException>(() => EmailStore.Open(path, options));
         }
-        Assert.Equal((OfficeLimitOwners.EmailStore, nameof(EmailStoreReaderOptions.MaxItemCount), 2L, 1L),
+        Assert.Equal((OfficeLimitOwners.EmailStore, nameof(EmailStoreReaderOptions.MaxItems), 2L, 1L),
             (error.Owner, error.LimitName, error.Actual, error.Limit));
     }
 

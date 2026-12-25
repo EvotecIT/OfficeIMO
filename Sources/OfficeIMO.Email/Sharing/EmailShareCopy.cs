@@ -91,7 +91,7 @@ public static class EmailShareCopy {
 
         bool Has(EmailShareFields field) => (effective.RetainedFields & field) != 0;
         void CheckText(string? value) {
-            if (value?.Length > effective.MaxTextChars) throw EmailLimit.Exceeded(nameof(effective.MaxTextChars), value.Length, effective.MaxTextChars);
+            if (value?.Length > effective.MaxTextCharacters) throw EmailLimit.Exceeded(nameof(effective.MaxTextCharacters), value.Length, effective.MaxTextCharacters);
         }
         EmailAddress? CopyAddress(EmailAddress address, string path) {
             string? value = address.Address;
@@ -122,7 +122,7 @@ public static class EmailShareCopy {
     private static void Validate(EmailShareCopyOptions options) {
         const EmailShareFields known = EmailShareFields.Subject | EmailShareFields.Author | EmailShareFields.Recipients | EmailShareFields.Date;
         if ((options.RetainedFields & ~known) != 0) throw new ArgumentOutOfRangeException(nameof(options.RetainedFields));
-        if (options.MaxTextChars <= 0 || options.MaxRecipients <= 0 || options.MaxHeaders <= 0 || options.MaxAttachments <= 0 ||
+        if (options.MaxTextCharacters <= 0 || options.MaxRecipients <= 0 || options.MaxHeaders <= 0 || options.MaxAttachments <= 0 ||
             options.MaxAttachmentBytes <= 0 || options.MaxTotalAttachmentBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Share-copy bounds must be positive.");
         if (options.AttachmentIndexes.Count > options.MaxAttachments) throw new ArgumentException("Too many selected attachments.", nameof(options));
         if (options.RetainedHeaderNames.Count > 64 || options.AddressReplacements.Count > options.MaxRecipients || options.AttachmentNames.Count > options.MaxAttachments)

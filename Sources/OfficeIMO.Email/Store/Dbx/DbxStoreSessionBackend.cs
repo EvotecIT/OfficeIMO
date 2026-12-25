@@ -93,7 +93,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw EmailStoreMessageReader.ConvertLimit(exception);
         }
-        ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytesPerItem, 0, cancellationToken);
+        ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytes, 0, cancellationToken);
         _guard.Validate(input, cancellationToken);
         document.ReceivedDate ??= receivedDate;
         CopyDiagnostics(diagnostics, reference.Id.Value);
@@ -121,8 +121,8 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
             includeAttachments, options.MaxDecodedPropertyBytes, includeEmbedded, options.PreferStreamingAttachmentContent);
         if (result.Document.Format != EmailFileFormat.Eml)
             throw DbxDatabase.Invalid("The indexed payload is not an RFC message.");
-        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
-            _options.MaxDecodedPropertyBytesPerItem);
+        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
+            _options.MaxDecodedPropertyBytes);
         ApplyIndexedMetadata(result.Document, record, maximumDecodedBytes,
             result.ProcessingBudget.DecodedPropertyBytes, cancellationToken);
         _guard.Validate(input, cancellationToken);

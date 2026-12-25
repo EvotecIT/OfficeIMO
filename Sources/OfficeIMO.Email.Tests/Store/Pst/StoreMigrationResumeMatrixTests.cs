@@ -28,10 +28,10 @@ public sealed class StoreMigrationResumeMatrixTests {
                 });
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     StoreConversion.ToPst(source, destination,
-                        conversionOptions: new EmailStorePstConversionOptions {
+                        conversionOptions: new EmailStorePstExportOptions {
                             LossPolicy = lossPolicy,
                             CheckpointPath = checkpoint,
-                            CheckpointIntervalItems = 1,
+                            CheckpointInterval = 1,
                             Progress = progress
                         },
                         cancellationToken: cancellation.Token));
@@ -39,12 +39,12 @@ public sealed class StoreMigrationResumeMatrixTests {
 
             Assert.True(File.Exists(checkpoint));
             Assert.True(File.Exists(checkpoint + ".verify-map"));
-            EmailStorePstConversionReport report = StoreConversion.ToPst(
+            EmailStorePstExportReport report = StoreConversion.ToPst(
                 source, destination,
-                conversionOptions: new EmailStorePstConversionOptions {
+                conversionOptions: new EmailStorePstExportOptions {
                     LossPolicy = lossPolicy,
                     CheckpointPath = checkpoint,
-                    CheckpointIntervalItems = 1
+                    CheckpointInterval = 1
                 });
 
             Assert.True(report.WasResumed);

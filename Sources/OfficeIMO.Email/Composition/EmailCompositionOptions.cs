@@ -13,7 +13,7 @@ public sealed class EmailCompositionOptions {
     /// </summary>
     public bool IncludeAttachments { get; set; }
     /// <summary>Maximum quoted UTF-16 code units; truncation preserves Unicode scalar boundaries.</summary>
-    public int MaxQuoteChars { get; set; } = 256 * 1024;
+    public int MaxQuoteCharacters { get; set; } = 256 * 1024;
     /// <summary>Maximum threading identifiers retained, including the immediate parent.</summary>
     public int MaxReferences { get; set; } = 100;
     /// <summary>Optional draft timestamp; UTC now is used when omitted.</summary>

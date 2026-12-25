@@ -19,9 +19,9 @@ internal enum EmailStoreMailboxFormat {
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole conversion and has no limit by default.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
+public sealed class EmailStoreFolderExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
-    public EmailStoreMailboxConversionOptions() {
+    public EmailStoreFolderExportOptions() {
         MaxOutputBytes = long.MaxValue;
     }
 
@@ -32,7 +32,7 @@ public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
     public int MaxItems { get; set; } = int.MaxValue;
 
     /// <summary>Whether Maildir output carries the preservation manifest with received times and flags. Mbox output keeps them in message headers instead.</summary>
-    public bool WriteMaildirManifest { get; set; } = true;
+    public bool WriteManifest { get; set; } = true;
 
     /// <summary>Escaping convention for mbox output. Defaults to <see cref="MboxVariant.Mboxrd"/>.</summary>
     public MboxVariant MboxVariant { get; set; } = MboxVariant.Mboxrd;
@@ -47,14 +47,14 @@ public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
     };
 
     /// <summary>Creates an independent copy, including nested settings.</summary>
-    public EmailStoreMailboxConversionOptions Clone() => (EmailStoreMailboxConversionOptions)CloneCore();
+    public EmailStoreFolderExportOptions Clone() => (EmailStoreFolderExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailStoreMailboxConversionOptions {
+        var copy = new EmailStoreFolderExportOptions {
             ContinueOnError = ContinueOnError,
             MaxItems = MaxItems,
-            WriteMaildirManifest = WriteMaildirManifest,
+            WriteManifest = WriteManifest,
             MboxVariant = MboxVariant
         };
         CopyOutputOptionsTo(copy);
@@ -70,8 +70,8 @@ public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one export works with.</summary>
-    internal static EmailStoreMailboxConversionOptions Snapshot(EmailStoreMailboxConversionOptions? options) {
-        EmailStoreMailboxConversionOptions copy = options?.Clone() ?? new EmailStoreMailboxConversionOptions();
+    internal static EmailStoreFolderExportOptions Snapshot(EmailStoreFolderExportOptions? options) {
+        EmailStoreFolderExportOptions copy = options?.Clone() ?? new EmailStoreFolderExportOptions();
         copy.Validate();
         return copy;
     }

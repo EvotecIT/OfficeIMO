@@ -56,7 +56,7 @@ internal sealed class NsfMessageReader {
         note.Items.Any(item => item.Is(BodyField) && item.Field.Type == NsfItemType.MimePart);
 
     internal EmailStoreItemSummary ReadSummary(NsfNote note) {
-        var fields = CreateFields(note, _options.MaxDecodedPropertyBytesPerItem);
+        var fields = CreateFields(note, _options.MaxDecodedPropertyBytes);
         // A body that is damaged or over the limit does not stop a search that only needs the fields. MIME parts have a
         // limit of their own, because the first one continues the header. Another body is read after the fields.
         bool isBodyReadable = true;
@@ -132,7 +132,7 @@ internal sealed class NsfMessageReader {
             }
             if (attachments.Any(attachment => !attachment.IsMessageText)) return true;
             if (parts.Count == 0) {
-                NsfRichText? body = ReadRichTextItems(fields, _options.MaxDecodedPropertyBytesPerItem, out bool hasOtherFormats);
+                NsfRichText? body = ReadRichTextItems(fields, _options.MaxDecodedPropertyBytes, out bool hasOtherFormats);
                 if (body?.Images.Count > 0) return true;
                 isComplete &= !hasOtherFormats && (body == null || !body.IsDamaged && body.UnsupportedImageCount == 0);
             }
@@ -145,8 +145,8 @@ internal sealed class NsfMessageReader {
 
     internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, string[] folders, EmailStoreItemReadOptions options,
         EmailStoreReadResources resources) {
-        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
-            _options.MaxDecodedPropertyBytesPerItem);
+        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
+            _options.MaxDecodedPropertyBytes);
         bool includeAttachments = options.Includes(EmailStoreItemReadParts.AttachmentContent);
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
         var fields = CreateFields(note, maximumDecodedBytes);
@@ -215,8 +215,8 @@ internal sealed class NsfMessageReader {
     /// <summary>Applies the limits to MIME attachments, pictures and files together, before their content is copied.</summary>
     private void CheckAttachmentLimits(EmailDocument document, IReadOnlyList<NsfRichTextImage> pictures, List<NsfAttachment> attachments) {
         int count = document.Attachments.Count + pictures.Count + attachments.Count;
-        if (count > _options.MaxAttachmentsPerItem) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), count, _options.MaxAttachmentsPerItem);
+        if (count > _options.MaxAttachments) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachments), count, _options.MaxAttachments);
         }
         long total = EmailStoreAttachmentBudget.Measure(document, _options.MaxTotalAttachmentBytes);
         foreach (long length in pictures.Select(picture => (long)picture.Content.Length).Concat(attachments.Select(file => file.Length))) {

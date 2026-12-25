@@ -92,7 +92,7 @@ public sealed class PstMutationTransactionTests {
             CreateSource(path);
             if (backupExists) File.WriteAllBytes(backupPath, previousBackup);
             using EmailStorePstMutationTransaction transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true });
+                new EmailStorePstMutationOptions { BackupPath = backupPath, BackupFileConflict = OfficeFileConflictPolicy.Replace });
             EmailStoreFolderId inbox = Assert.Single(transaction.Folders, folder => folder.Name == "Inbox").Id;
             transaction.RenameFolder(inbox, "Changed in transaction");
             FieldInfo sourceWriteTime = typeof(EmailStorePstMutationTransaction).GetField(
@@ -236,7 +236,7 @@ public sealed class PstMutationTransactionTests {
             EmailStoreFolderInfo duplicateFolder = Assert.Single(rewrittenMatching, folder =>
                 folder.ClassificationSource == EmailStoreFolderClassificationSource.DisplayName);
             Assert.Equal("Keep duplicate separate", Assert.Single(rewritten.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = duplicateFolder.Id })
+                new EmailStoreScope { FolderId = duplicateFolder.Id })
                 .Select(reference => rewritten.ReadSummary(reference))).Subject);
         } finally {
             TryDelete(path);
@@ -366,7 +366,7 @@ public sealed class PstMutationTransactionTests {
                 sourceWriter.Complete();
             }
             using var transaction = EmailStorePstMutationTransaction.Open(sourcePath,
-                new EmailStorePstMutationOptions { MaxFolderCount = depth + 100 });
+                new EmailStorePstMutationOptions { MaxFolders = depth + 100 });
             EmailStoreFolderId parent = transaction.RootFolderId;
             for (int index = 0; index < depth; index++) {
                 parent = transaction.CreateFolder("Level " + index.ToString(), parent);
@@ -502,7 +502,7 @@ public sealed class PstMutationTransactionTests {
             Assert.Throws<ArgumentException>(() => EmailStorePstMutationTransaction.Open(sourcePath,
                 new EmailStorePstMutationOptions {
                     BackupPath = aliasPath,
-                    OverwriteBackup = true
+                    BackupFileConflict = OfficeFileConflictPolicy.Replace
                 }));
             using (EmailStorePstMutationTransaction first =
                    EmailStorePstMutationTransaction.Open(sourcePath)) {

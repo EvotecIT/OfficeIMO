@@ -34,7 +34,7 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.MailboxDirectory)]
     public void Plain_messages_convert_to_pst_under_the_default_settings(EmailStoreFormat format) => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
-        EmailStorePstConversionReport report = StoreConversion.ToPst(
+        EmailStorePstExportReport report = StoreConversion.ToPst(
             CreateStore(root, format, "S", AppleMetadata), destination);
 
         Assert.True(report.Verification!.IsSuccessful);
@@ -101,7 +101,7 @@ public sealed class PstMimeSourceFidelityTests {
         AssertState(document, flagged, verb);
         string maildir = Path.Combine(root, "returned");
         StoreConversion.ToMailbox(Path.Combine(root, "converted.pst"), maildir, MailboxTarget.Maildir,
-            options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+            options: new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.EndsWith("2," + flags, Path.GetFileName(Assert.Single(
             Directory.EnumerateFiles(maildir, "*.officeimo*", SearchOption.AllDirectories))));
     });
@@ -116,7 +116,7 @@ public sealed class PstMimeSourceFidelityTests {
             "<key>original-mailbox</key><string>imap://host.example.test/INBOX</string>" +
             "<key>remote-id</key><string>4711</string>" +
             "<key>flags</key><integer>" + flags.ToString(CultureInfo.InvariantCulture) + "</integer>" +
-            "<key>subject</key><string>Plain</string>")), out EmailStorePstConversionReport report);
+            "<key>subject</key><string>Plain</string>")), out EmailStorePstExportReport report);
 
         EmailDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING");
@@ -228,7 +228,7 @@ public sealed class PstMimeSourceFidelityTests {
 
     private static EmailDocument Convert(string root, string source) => Convert(root, source, out _);
 
-    private static EmailDocument Convert(string root, string source, out EmailStorePstConversionReport report) {
+    private static EmailDocument Convert(string root, string source, out EmailStorePstExportReport report) {
         string destination = Path.Combine(root, "converted.pst");
         report = StoreConversion.ToPst(source, destination);
         Assert.True(report.Verification!.IsSuccessful);

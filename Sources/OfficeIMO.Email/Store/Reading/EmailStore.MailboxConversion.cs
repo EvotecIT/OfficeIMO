@@ -19,13 +19,13 @@ public sealed partial class EmailStore {
     /// destination and moved into place only when the loss policy accepts the whole result, so a failed or canceled export leaves
     /// nothing behind. The source store is never modified.
     /// </remarks>
-    public EmailStoreMailboxConversionReport SaveAsMboxTree(string destinationDirectory, EmailStoreMailboxConversionOptions? options = null,
+    public EmailStoreFolderExportReport SaveAsMboxTree(string destinationDirectory, EmailStoreFolderExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         ConvertMailbox(destinationDirectory, EmailStoreMailboxFormat.Mbox, options, cancellationToken);
 
     /// <summary>
     /// Exports the store as Maildir folders (<c>cur</c>, <c>new</c>, <c>tmp</c>) that follow its folder tree, as one unit into a
-    /// new directory. <see cref="SaveAsMailDirectory(string, EmailStoreNativeDirectoryExportOptions, CancellationToken)"/> adds selected messages to a directory one by one instead.
+    /// new directory. <see cref="SaveAsMailDirectory(string, EmailStoreMailDirectoryExportOptions, CancellationToken)"/> adds selected messages to a directory one by one instead.
     /// </summary>
     /// <param name="destinationDirectory">Directory to create, which must not exist yet or must be empty.</param>
     /// <param name="options">Bounds and loss policy, or null for the defaults.</param>
@@ -35,7 +35,7 @@ public sealed partial class EmailStore {
     /// destination and moved into place only when the loss policy accepts the whole result, so a failed or canceled export leaves
     /// nothing behind. The source store is never modified.
     /// </remarks>
-    public EmailStoreMailboxConversionReport SaveAsMaildirTree(string destinationDirectory, EmailStoreMailboxConversionOptions? options = null,
+    public EmailStoreFolderExportReport SaveAsMaildirTree(string destinationDirectory, EmailStoreFolderExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         ConvertMailbox(destinationDirectory, EmailStoreMailboxFormat.Maildir, options, cancellationToken);
 
@@ -53,20 +53,20 @@ public sealed partial class EmailStore {
     /// destination and moved into place only when the loss policy accepts the whole result, so a failed or canceled export leaves
     /// nothing behind. The source store is never modified.
     /// </remarks>
-    public EmailStoreMailboxConversionReport SaveAsZimbraArchive(string path, EmailStoreMailboxConversionOptions? options = null,
+    public EmailStoreFolderExportReport SaveAsZimbraArchive(string path, EmailStoreFolderExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         ConvertMailbox(path, EmailStoreMailboxFormat.ZimbraTgz, options, cancellationToken);
 
-    private EmailStoreMailboxConversionReport ConvertMailbox(string destinationDirectory,
-        EmailStoreMailboxFormat format, EmailStoreMailboxConversionOptions? options,
+    private EmailStoreFolderExportReport ConvertMailbox(string destinationDirectory,
+        EmailStoreMailboxFormat format, EmailStoreFolderExportOptions? options,
         CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         ThrowIfDisposed();
-        EmailStoreMailboxConversionOptions effective = EmailStoreMailboxConversionOptions.Snapshot(options);
+        EmailStoreFolderExportOptions effective = EmailStoreFolderExportOptions.Snapshot(options);
         string destination = TrimTrailingSeparators(Path.GetFullPath(destinationDirectory));
         ThrowIfStoreSourceDestination(destination, "Mailbox conversion");
         var diagnostics = new List<EmailDiagnostic>();
-        var folders = new List<EmailStoreMailboxConversionFolder>();
+        var folders = new List<EmailStoreExportFolder>();
         bool truncated = false;
 
         bool writesFile = format == EmailStoreMailboxFormat.ZimbraTgz;
@@ -101,7 +101,7 @@ public sealed partial class EmailStore {
             budget.ThrowIfExceeded();
 
             IReadOnlyList<EmailDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
-            bool hasLoss = EmailStoreMailboxConversionReport.Project(candidateDiagnostics, folders, truncated,
+            bool hasLoss = EmailStoreFolderExportReport.Project(candidateDiagnostics, folders, truncated,
                 destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
             int written = folders.Sum(static folder => folder.SucceededCount);
             int failed = folders.Sum(static folder => folder.FailedCount);
@@ -141,13 +141,13 @@ public sealed partial class EmailStore {
             }
         }
 
-        var report = new EmailStoreMailboxConversionReport(Format, destination, committed, truncated,
+        var report = new EmailStoreFolderExportReport(Format, destination, committed, truncated,
             effective.LossPolicy, folders, Diagnostics.Concat(diagnostics).ToArray());
         return refusal == null ? report : throw new OfficeConversionException(refusal, report);
     }
 
     private bool ConvertToMboxTree(string staging, string destination,
-        EmailStoreMailboxConversionOptions options, EmailStoreExportBudget budget, List<EmailStoreMailboxConversionFolder> results,
+        EmailStoreFolderExportOptions options, EmailStoreExportBudget budget, List<EmailStoreExportFolder> results,
         CancellationToken cancellationToken) {
         IReadOnlyList<EmailStoreFolderInfo> sourceFolders = Folders;
         var byId = sourceFolders.ToDictionary(static folder => folder.Id.Value, StringComparer.Ordinal);
@@ -159,7 +159,7 @@ public sealed partial class EmailStore {
             LossPolicy = options.LossPolicy,
             FileConflict = OfficeFileConflictPolicy.Fail,
             ContinueOnError = options.ContinueOnError,
-            Variant = options.MboxVariant,
+            MboxVariant = options.MboxVariant,
             MessageOptions = options.CreateMessageOptions()
         });
         bool truncated = false;
@@ -179,12 +179,12 @@ public sealed partial class EmailStore {
                 truncated |= (folder.ItemCount ?? 1) > 0;
                 Directory.CreateDirectory(folderDirectory);
                 File.WriteAllBytes(stagedFile, Array.Empty<byte>());
-                results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
+                results.Add(new EmailStoreExportFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
                     finalFile, 0, 0, 0, renamed));
                 continue;
             }
-            folderOptions.Selection.FolderId = folder.Id;
-            folderOptions.Selection.MaxItems = remaining;
+            folderOptions.Scope.FolderId = folder.Id;
+            folderOptions.MaxItems = remaining;
             // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
             int attemptedBefore = attempted;
             EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, throwOnFailure: false, cancellationToken,
@@ -199,7 +199,7 @@ public sealed partial class EmailStore {
                 Directory.CreateDirectory(folderDirectory);
                 if (!File.Exists(stagedFile)) File.WriteAllBytes(stagedFile, Array.Empty<byte>());
             }
-            results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name, finalFile,
+            results.Add(new EmailStoreExportFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name, finalFile,
                 published ? report.SucceededCount : 0,
                 published ? report.FailedCount : report.Entries.Count,
                 published ? report.BytesWritten : 0,
@@ -249,15 +249,15 @@ public sealed partial class EmailStore {
     }
 
     private bool ConvertToMaildirTree(string staging, string destination,
-        EmailStoreMailboxConversionOptions options, EmailStoreExportBudget budget, List<EmailStoreMailboxConversionFolder> results,
+        EmailStoreFolderExportOptions options, EmailStoreExportBudget budget, List<EmailStoreExportFolder> results,
         List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
-        EmailStoreExportReport report = SaveAsMailDirectory(staging, EmailStoreNativeDirectoryExportOptions.Snapshot(new EmailStoreNativeDirectoryExportOptions {
+        EmailStoreExportReport report = SaveAsMailDirectory(staging, EmailStoreMailDirectoryExportOptions.Snapshot(new EmailStoreMailDirectoryExportOptions {
             LossPolicy = options.LossPolicy,
             FileConflict = OfficeFileConflictPolicy.Fail,
             MaxOutputBytes = options.MaxOutputBytes,
             Progress = options.Progress,
-            Selection = { MaxItems = options.MaxItems },
-            Output = { ContinueOnError = options.ContinueOnError, WriteManifest = options.WriteMaildirManifest },
+            MaxItems = options.MaxItems,
+            ContinueOnError = options.ContinueOnError, WriteManifest = options.WriteManifest,
             MessageOptions = options.CreateMessageOptions(),
             SkipSearchFolders = true
         }), budget, cancellationToken);
@@ -285,7 +285,7 @@ public sealed partial class EmailStore {
             Directory.CreateDirectory(Path.Combine(stagedFolder, "tmp"));
             entriesByFolder.TryGetValue(folder.Id.Value, out EmailStoreExportEntry[]? entries);
             entries ??= Array.Empty<EmailStoreExportEntry>();
-            results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
+            results.Add(new EmailStoreExportFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
                 string.Concat(destination, stagedFolder.Substring(staging.Length)),
                 entries.Count(static entry => entry.Succeeded), entries.Count(static entry => !entry.Succeeded),
                 entries.Sum(static entry => entry.BytesWritten),

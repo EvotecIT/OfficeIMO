@@ -14,7 +14,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
                 root,
                 new EmailStoreRecoveryExportOptions {
                     Format = EmailFileFormat.Eml,
-                    Output = { ContinueOnError = true, WriteManifest = true }
+                    ContinueOnError = true, WriteManifest = true
                 });
 
             Assert.Equal(2, report.Discovery.RecoveredItems.Count);

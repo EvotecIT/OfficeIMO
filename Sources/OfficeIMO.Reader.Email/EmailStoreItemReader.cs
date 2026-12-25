@@ -152,7 +152,7 @@ public static class EmailStoreItemReader {
                     new EmailStoreEnumerationOptions {
                         IncludeAssociatedItems = storeOptions.IncludeAssociatedItems,
                         IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
-                        MaxItems = storeOptions.MaxItemCount
+                        MaxItems = storeOptions.MaxItems
                     },
                     cancellationToken)
                 .FirstOrDefault(candidate =>

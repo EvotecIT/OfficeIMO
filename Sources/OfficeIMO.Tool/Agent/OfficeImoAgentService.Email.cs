@@ -179,8 +179,8 @@ internal sealed partial class OfficeImoAgentService {
     internal static EmailStoreReaderOptions CreateEmailStoreOptions(long maxDecodedPropertyBytes = 128L * 1024 * 1024) =>
         new() {
             RetainAttachmentContent = false,
-            MaxDecodedPropertyBytesPerItem = maxDecodedPropertyBytes,
-            MaxItemCount = 1_000_000,
+            MaxDecodedPropertyBytes = maxDecodedPropertyBytes,
+            MaxItems = 1_000_000,
             MaxTotalAttachmentBytes = 64L * 1024 * 1024
         };
 

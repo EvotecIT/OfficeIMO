@@ -46,7 +46,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
     public void ConvertingKeepsEveryItem() {
         string destination = Path.Combine(_root, "converted.pst");
 
-        EmailStorePstConversionReport report = StoreConversion.ToPst(_source, destination);
+        EmailStorePstExportReport report = StoreConversion.ToPst(_source, destination);
 
         Assert.Equal(ItemCount, report.ConvertedItems);
         Assert.True(report.Verification?.IsSuccessful, Describe(report.NativeDiagnostics));

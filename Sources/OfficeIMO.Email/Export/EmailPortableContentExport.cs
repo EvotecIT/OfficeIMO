@@ -9,24 +9,27 @@ namespace OfficeIMO.Email;
 /// <see cref="OfficeFileConflictPolicy.Replace"/>; save the returned document to write a file.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailPortableContentExportOptions : OfficeOutputOptions {
+public sealed class EmailPortableContentOptions : OfficeOutputOptions {
     private const long MaxBytes = 256L * 1024 * 1024;
 
     /// <summary>Creates export options with the defaults. <see cref="OfficeOutputOptions.MaxOutputBytes"/> starts at 16 MiB and goes up to 256 MiB.</summary>
-    public EmailPortableContentExportOptions() {
+    public EmailPortableContentOptions() {
         LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = 16L * 1024 * 1024;
     }
 
     /// <summary>Maximum imported semantic attachment bytes read. Defaults to 16 MiB and goes up to 256 MiB.</summary>
-    public long MaxSourceBytes { get; set; } = 16L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 16L * 1024 * 1024;
+
+    /// <summary>Maximum items one calendar or contact collection takes. Defaults to 1,000 and goes up to 10,000. An export of one item ignores it.</summary>
+    public int MaxItems { get; set; } = 1000;
 
     /// <summary>Creates an independent copy.</summary>
-    public EmailPortableContentExportOptions Clone() => (EmailPortableContentExportOptions)CloneCore();
+    public EmailPortableContentOptions Clone() => (EmailPortableContentOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailPortableContentExportOptions { MaxSourceBytes = MaxSourceBytes };
+        var copy = new EmailPortableContentOptions { MaxInputBytes = MaxInputBytes, MaxItems = MaxItems };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -36,13 +39,14 @@ public sealed class EmailPortableContentExportOptions : OfficeOutputOptions {
         RejectCulture("Calendar and contact");
         if (FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException("This export writes no file, so FileConflict must stay Replace.", nameof(FileConflict));
-        if (MaxSourceBytes <= 0 || MaxSourceBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxSourceBytes));
+        if (MaxInputBytes <= 0 || MaxInputBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
+        if (MaxItems <= 0 || MaxItems > 10_000) throw new ArgumentOutOfRangeException(nameof(MaxItems));
         if (MaxOutputBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
     }
 
     /// <summary>The validated copy one export works with.</summary>
-    internal static EmailPortableContentExportOptions Snapshot(EmailPortableContentExportOptions? options) {
-        EmailPortableContentExportOptions copy = options?.Clone() ?? new EmailPortableContentExportOptions();
+    internal static EmailPortableContentOptions Snapshot(EmailPortableContentOptions? options) {
+        EmailPortableContentOptions copy = options?.Clone() ?? new EmailPortableContentOptions();
         copy.Validate();
         return copy;
     }
@@ -75,11 +79,11 @@ public sealed class EmailPortableContentExportResult<TDocument> where TDocument 
 public static class EmailPortableContentExport {
     /// <summary>Creates a standalone ICS stream. Unchanged MIME semantic content retains unknown properties and calendar roots.</summary>
     public static EmailPortableContentExportResult<IcsDocument> ToCalendar(EmailDocument document,
-        EmailPortableContentExportOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailPortableContentOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         if (document.OutlookItemKind != OutlookItemKind.Appointment && document.OutlookItemKind != OutlookItemKind.Task)
             throw new ArgumentException("Calendar export requires an appointment or task.", nameof(document));
-        var policy = EmailPortableContentExportOptions.Snapshot(options);
+        var policy = EmailPortableContentOptions.Snapshot(options);
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
         EmailAttachment? source = IcsCalendarCodec.FindSemanticAttachment(document);
@@ -91,7 +95,7 @@ public static class EmailPortableContentExport {
             foreach (var semantic in ReadSemanticSources(document, true, policy, cancellationToken)) {
                 EmailAttachmentTextResult text = semantic.Text;
                 diagnostics.AddRange(text.Diagnostics);
-                foreach (ContentLineComponent root in IcsDocument.Parse(text.Text, ContentLineLoadOptions.ForSize(checked(policy.MaxSourceBytes * 3))).Calendars) {
+                foreach (ContentLineComponent root in IcsDocument.Parse(text.Text, ContentLineLoadOptions.ForSize(checked(policy.MaxInputBytes * 3))).Calendars) {
                     if (root.GetFirstProperty("METHOD") == null && semantic.Attachment.ContentTypeParameters.TryGetValue("method", out string? method) && !string.IsNullOrWhiteSpace(method)) {
                         root.AddProperty("METHOD", method!.Trim().ToUpperInvariant());
                         diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_MIME_METHOD_RETAINED",
@@ -114,12 +118,12 @@ public static class EmailPortableContentExport {
 
     /// <summary>Creates a standalone vCard stream. Distribution lists require their dedicated group model and are rejected.</summary>
     public static EmailPortableContentExportResult<VCardDocument> ToVCard(EmailDocument document,
-        EmailPortableContentExportOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailPortableContentOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         if (document.OutlookItemKind != OutlookItemKind.Contact || document.DistributionList != null ||
             document.MessageClass?.StartsWith("IPM.DistList", StringComparison.OrdinalIgnoreCase) == true)
             throw new ArgumentException("Individual vCard export requires a contact.", nameof(document));
-        var policy = EmailPortableContentExportOptions.Snapshot(options);
+        var policy = EmailPortableContentOptions.Snapshot(options);
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
         EmailAttachment? source = VCardCodec.FindSemanticAttachment(document);
@@ -131,7 +135,7 @@ public static class EmailPortableContentExport {
             foreach (var semantic in ReadSemanticSources(document, false, policy, cancellationToken)) {
                 EmailAttachmentTextResult text = semantic.Text;
                 diagnostics.AddRange(text.Diagnostics);
-                foreach (ContentLineComponent root in VCardDocument.Parse(text.Text, ContentLineLoadOptions.ForSize(checked(policy.MaxSourceBytes * 3))).Cards) {
+                foreach (ContentLineComponent root in VCardDocument.Parse(text.Text, ContentLineLoadOptions.ForSize(checked(policy.MaxInputBytes * 3))).Cards) {
                     NormalizeUtf8Charset(root, diagnostics);
                     cards.Cards.Add(root);
                 }
@@ -155,7 +159,7 @@ public static class EmailPortableContentExport {
     }
 
     private static IEnumerable<(EmailAttachmentTextResult Text, EmailAttachment Attachment)> ReadSemanticSources(EmailDocument document, bool calendar,
-        EmailPortableContentExportOptions policy, CancellationToken cancellationToken) {
+        EmailPortableContentOptions policy, CancellationToken cancellationToken) {
         long bytes = 0; int count = 0;
         foreach (EmailAttachment attachment in document.Attachments) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -164,8 +168,8 @@ public static class EmailPortableContentExport {
                 : !VCardCodec.IsVCardContentType(attachment.ContentType,
                     attachment.ContentTypeParameters.TryGetValue("profile", out string? profile) ? profile : null))) continue;
             if (++count > 1000) throw EmailLimit.Exceeded("MaxSemanticParts", count, 1000);
-            if (bytes == policy.MaxSourceBytes) throw EmailLimit.Exceeded(nameof(policy.MaxSourceBytes), bytes + 1, policy.MaxSourceBytes);
-            EmailAttachmentTextResult text = EmailAttachmentTextReader.Read(attachment, policy.MaxSourceBytes - bytes, cancellationToken);
+            if (bytes == policy.MaxInputBytes) throw EmailLimit.Exceeded(nameof(policy.MaxInputBytes), bytes + 1, policy.MaxInputBytes);
+            EmailAttachmentTextResult text = EmailAttachmentTextReader.Read(attachment, policy.MaxInputBytes - bytes, cancellationToken);
             bytes += text.BytesRead;
             yield return (text, attachment);
         }
@@ -191,7 +195,7 @@ public static class EmailPortableContentExport {
         }
     }
 
-    private static void RequireProjection(EmailDocument document, EmailPortableContentExportOptions policy,
+    private static void RequireProjection(EmailDocument document, EmailPortableContentOptions policy,
         List<EmailDiagnostic> diagnostics, string target) {
         diagnostics.AddRange(EmailConversionAnalyzer.AnalyzePortableContent(document,
             new EmailSaveOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));

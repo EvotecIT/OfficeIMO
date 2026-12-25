@@ -185,7 +185,7 @@ public sealed class PstMutationPlanTests {
             File.WriteAllBytes(backupPath, sentinel);
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true })) {
+                new EmailStorePstMutationOptions { BackupPath = backupPath, BackupFileConflict = OfficeFileConflictPolicy.Replace })) {
                 EmailStoreItemId itemId = Assert.Single(transaction.EnumerateItems()).Id;
                 transaction.PatchItemProperties(itemId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "After"));

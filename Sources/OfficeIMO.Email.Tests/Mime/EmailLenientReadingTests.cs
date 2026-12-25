@@ -418,7 +418,7 @@ public sealed class EmailLenientReadingTests {
             Encoding.ASCII.GetBytes("From a@example.test Mon Mar 02 10:00:00 2026\n").Concat(new byte[] { 0x78, 0x9F, 0x3E, 0x22 }).ToArray()));
         Assert.Throws<OfficeLimitExceededException>(() => EmailMailbox.Load(Encoding.ASCII.GetBytes(
             "From a@example.test Mon Mar 02 10:00:00 2026\n>From " + new string('a', 100) + "\nSubject: Small\n\nbody"),
-            new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 } }));
+            new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 } }));
         Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(Encoding.ASCII.GetBytes(
             "Content-Type: multipart/mixed; boundary=x\r\n\r\n" + Attachment("large.bin", "base64", "AAAAAAAAAAAA") + "--x--\r\n"),
             new EmailLoadOptions { MaxAttachmentBytes = 4 }));

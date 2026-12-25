@@ -17,15 +17,15 @@ internal static class EmailStoreSalvage {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         if (!source.CanRead || !source.CanSeek)
             throw new ArgumentException("Salvage requires a readable, seekable source stream.", nameof(source));
-        EmailStoreSalvageOptions effective = (options ?? new EmailStoreSalvageOptions()).Validated();
+        EmailStoreSalvageOptions effective = EmailStoreSalvageOptions.Snapshot(options);
         string root = Path.GetFullPath(destinationDirectory);
         // The destination may hold the source file; each artifact path is checked against the source itself.
         if (sourcePath != null && EmailStorePathIdentity.IsSameOrDescendant(root, sourcePath))
             throw new InvalidOperationException("Salvage cannot use its source file as the destination directory.");
         long length = source.Length;
-        if (length > effective.ReaderOptions.MaxInputBytes)
+        if (length > effective.LoadOptions.MaxInputBytes)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxInputBytes),
-                length, effective.ReaderOptions.MaxInputBytes);
+                length, effective.LoadOptions.MaxInputBytes);
         Directory.CreateDirectory(root);
 
         long originalPosition = source.Position;
@@ -34,6 +34,7 @@ internal static class EmailStoreSalvage {
             EmailStoreSalvageReport report = format == EmailStoreFormat.Dbx
                 ? new DbxSalvage(source, sourceName, effective, output, cancellationToken).Run()
                 : new OlmSalvage(source, sourceName, effective, output, cancellationToken).Run();
+            output.ReportCompleted();
             return report;
         } finally {
             source.Position = originalPosition;
@@ -47,12 +48,16 @@ internal sealed class EmailStoreSalvageWriter {
     private readonly EmailDocumentWriter _writer;
 
     private readonly string? _sourcePath;
+    private readonly OfficeFileCommit.ConflictPolicy _conflict;
+    private int _files;
+    private long _bytes;
 
     internal EmailStoreSalvageWriter(string root, EmailStoreSalvageOptions options, string? sourcePath) {
         Root = root;
         _sourcePath = sourcePath == null ? null : Path.GetFullPath(sourcePath);
         _options = options;
-        _writer = new EmailDocumentWriter(options.WriterOptions);
+        _conflict = OfficeFileCommit.ConflictPolicy.ForSave(options.FileConflict, nameof(options.FileConflict));
+        _writer = new EmailDocumentWriter(options.MessageOptions);
     }
 
     internal string Root { get; }
@@ -87,12 +92,14 @@ internal sealed class EmailStoreSalvageWriter {
     /// <summary>Moves a completed spill file to its destination; returns false when the destination exists.</summary>
     internal bool CommitRaw(string spillPath, string path, string itemId, ICollection<EmailDiagnostic> diagnostics) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        if (File.Exists(path) && !_options.OverwriteExisting) {
+        if (File.Exists(path) && _options.FileConflict == OfficeFileConflictPolicy.Fail) {
             diagnostics.Add(DestinationExists(path, itemId));
             return false;
         }
-        OfficeFileCommit.CommitTemporaryFile(spillPath, path, _options.OverwriteExisting
-            ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+        long bytes = new FileInfo(spillPath).Length;
+        EnsureFits(bytes);
+        OfficeFileCommit.CommitTemporaryFile(spillPath, path, _conflict);
+        Written(path, bytes);
         return true;
     }
 
@@ -100,7 +107,7 @@ internal sealed class EmailStoreSalvageWriter {
     internal long WriteDocument(EmailDocument document, string path, EmailFileFormat format, string itemId,
         ICollection<EmailDiagnostic> diagnostics) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        if (File.Exists(path) && !_options.OverwriteExisting) {
+        if (File.Exists(path) && _options.FileConflict == OfficeFileConflictPolicy.Fail) {
             diagnostics.Add(DestinationExists(path, itemId));
             return -1;
         }
@@ -115,14 +122,30 @@ internal sealed class EmailStoreSalvageWriter {
                 diagnostics.Add(diagnostic.InStore(diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location));
             }
             if (result.HasErrors) return -1;
-            OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, _options.OverwriteExisting
-                ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            EnsureFits(result.BytesWritten);
+            OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, _conflict);
             temporaryPath = null;
+            Written(path, result.BytesWritten);
             return result.BytesWritten;
         } finally {
             OfficeFileCommit.DeleteIfExists(temporaryPath);
         }
     }
+
+    /// <summary>Refuses a file that MaxOutputBytes has no room for. Its item is then reported as not recovered.</summary>
+    private void EnsureFits(long bytes) {
+        if (bytes > _options.MaxOutputBytes - _bytes)
+            throw EmailStoreLimit.Exceeded(nameof(_options.MaxOutputBytes), _bytes + bytes, _options.MaxOutputBytes);
+    }
+
+    private void Written(string path, long bytes) {
+        _files++;
+        _bytes += bytes;
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, _files, destinationPath: path, completedBytes: _bytes));
+    }
+
+    internal void ReportCompleted() => _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, _files, _files,
+        destinationPath: Root, completedBytes: _bytes));
 
     internal string? WriteManifest(IReadOnlyList<EmailStoreSalvageEntry> entries,
         ICollection<EmailDiagnostic> diagnostics) {
@@ -134,7 +157,7 @@ internal sealed class EmailStoreSalvageWriter {
                 OfficeDiagnosticSeverity.Error, path));
             return null;
         }
-        if (File.Exists(path) && !_options.OverwriteExisting) {
+        if (File.Exists(path) && _options.FileConflict == OfficeFileConflictPolicy.Fail) {
             diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_MANIFEST_EXISTS",
                 "The salvage manifest already exists and FileConflict is Fail.",
                 OfficeDiagnosticSeverity.Warning, path));
@@ -176,8 +199,7 @@ internal sealed class EmailStoreSalvageWriter {
                         string.Empty, string.Empty, "1"));
                 }
             }
-            OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, _options.OverwriteExisting
-                ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, _conflict);
             temporaryPath = null;
             return path;
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {

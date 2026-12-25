@@ -41,7 +41,7 @@ public sealed class PstWriterTableTests {
     [Fact]
     public void Folder_table_row_matrix_uses_the_table_budget_by_default() {
         var options = new EmailStoreReaderOptions {
-            MaxDecodedPropertyBytesPerItem = 128,
+            MaxDecodedPropertyBytes = 128,
             MaxDecodedTableBytes = 4096
         };
 
@@ -64,8 +64,8 @@ public sealed class PstWriterTableTests {
             }
             AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedTableBytes), new EmailStoreReaderOptions { MaxDecodedTableBytes = 1024 },
                 session => session.EnumerateItems().ToArray());
-            AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-                new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 4096 },
+            AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
+                new EmailStoreReaderOptions { MaxDecodedPropertyBytes = 4096 },
                 session => session.ReadItem(session.EnumerateItems().First()));
             AssertLimit(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), new EmailStoreReaderOptions(),
                 session => session.ReadItem(session.EnumerateItems().First(), new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 4096 }));

@@ -4,12 +4,12 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>
 /// Reads Thunderbird summary (<c>.msf</c>) files, the Mork databases Thunderbird keeps next to each mbox folder.
-/// The reader is read-only and bounded by <see cref="ThunderbirdSummaryReaderOptions"/>; malformed data raises
+/// The reader is read-only and bounded by <see cref="ThunderbirdSummaryLoadOptions"/>; malformed data raises
 /// <see cref="OfficeInvalidFileException"/> with the byte offset and line.
 /// </summary>
 internal static class ThunderbirdSummaryReader {
     /// <summary>Reads a summary file.</summary>
-    internal static ThunderbirdSummary Read(string path, ThunderbirdSummaryReaderOptions? options = null,
+    internal static ThunderbirdSummary Read(string path, ThunderbirdSummaryLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -17,10 +17,10 @@ internal static class ThunderbirdSummaryReader {
     }
 
     /// <summary>Reads a summary from a stream. The stream is read to its end and not disposed.</summary>
-    internal static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryReaderOptions? options = null,
+    internal static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        ThunderbirdSummaryReaderOptions effective = (options ?? ThunderbirdSummaryReaderOptions.Defaults).Validated();
+        ThunderbirdSummaryLoadOptions effective = (options ?? ThunderbirdSummaryLoadOptions.Defaults).Validated();
         byte[] data = ReadBounded(stream, effective.MaxInputBytes, cancellationToken);
         var diagnostics = new List<EmailDiagnostic>();
         var parser = new MorkParser(data, effective, diagnostics);
@@ -29,7 +29,7 @@ internal static class ThunderbirdSummaryReader {
     }
 
     internal static ThunderbirdSummary Project(MorkParser parser, List<EmailDiagnostic> diagnostics,
-        ThunderbirdSummaryReaderOptions options, CancellationToken cancellationToken) {
+        ThunderbirdSummaryLoadOptions options, CancellationToken cancellationToken) {
         var tables = new List<ThunderbirdSummaryTable>(parser.Tables.Count);
         ThunderbirdSummaryTable? messageTable = null;
         ThunderbirdSummaryTable? folderTable = null;
@@ -81,7 +81,7 @@ internal static class ThunderbirdSummaryReader {
         return new ThunderbirdSummary(folderInfo, messages, tables, diagnostics);
     }
 
-    private static void AddDiagnostic(List<EmailDiagnostic> diagnostics, ThunderbirdSummaryReaderOptions options,
+    private static void AddDiagnostic(List<EmailDiagnostic> diagnostics, ThunderbirdSummaryLoadOptions options,
         EmailDiagnostic diagnostic) {
         if (diagnostics.Count < options.MaxDiagnostics) diagnostics.Add(diagnostic);
     }
@@ -90,7 +90,7 @@ internal static class ThunderbirdSummaryReader {
         if (stream.CanSeek) {
             long remaining = stream.Length - stream.Position;
             if (remaining > maxBytes) {
-                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryLoadOptions.MaxInputBytes),
                     remaining, maxBytes);
             }
         }
@@ -101,7 +101,7 @@ internal static class ThunderbirdSummaryReader {
             int read = stream.Read(chunk, 0, chunk.Length);
             if (read == 0) break;
             if (buffer.Length + read > maxBytes) {
-                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryLoadOptions.MaxInputBytes),
                     buffer.Length + read, maxBytes);
             }
             buffer.Write(chunk, 0, read);

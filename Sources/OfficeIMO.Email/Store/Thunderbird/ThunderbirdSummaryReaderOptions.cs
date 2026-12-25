@@ -2,8 +2,8 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds applied while reading a Thunderbird summary (<c>.msf</c>) file.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class ThunderbirdSummaryReaderOptions {
-    internal static ThunderbirdSummaryReaderOptions Defaults { get; } = new ThunderbirdSummaryReaderOptions();
+public sealed class ThunderbirdSummaryLoadOptions {
+    internal static ThunderbirdSummaryLoadOptions Defaults { get; } = new ThunderbirdSummaryLoadOptions();
 
 
     /// <summary>Maximum size of the summary file.</summary>
@@ -27,7 +27,7 @@ public sealed class ThunderbirdSummaryReaderOptions {
     /// <summary>Maximum number of diagnostics kept.</summary>
     public int MaxDiagnostics { get; set; } = 1_000;
 
-    internal ThunderbirdSummaryReaderOptions Validated() {
+    internal ThunderbirdSummaryLoadOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAtoms);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxRows);

@@ -96,7 +96,7 @@ public sealed class PstAllocationMapRegistrationTests {
         byte[] expectedState = System.Text.Encoding.UTF8.GetBytes("synthetic-ordinal=40");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = int.MaxValue })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = int.MaxValue })) {
                 EmailStoreFolderId folder = writer.AddFolder("Original");
                 for (int index = 0; index < 40; index++) writer.AddItem(folder, CreateMessage(index));
                 writer.Checkpoint(expectedState);

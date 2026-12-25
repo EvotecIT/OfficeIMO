@@ -37,7 +37,7 @@ internal sealed class EmailStoreSearchPlan {
     internal EmailSearchMatchMode MatchMode => _query.MatchMode;
     internal int SnippetCharacters => _query.SnippetCharacters;
     internal IEmailStoreBodyTextProjector? BodyTextProjector => _query.BodyTextProjector;
-    internal long MaxDecodedPropertyBytesPerItem => _query.MaxDecodedPropertyBytesPerItem;
+    internal long MaxDecodedPropertyBytes => _query.MaxDecodedPropertyBytes;
     internal int MaxSearchableCharactersPerItem => _query.MaxSearchableCharactersPerItem;
     internal int MaxItemsScanned => _query.MaxItemsScanned;
     internal int MaxResults => _query.MaxResults;
@@ -116,7 +116,7 @@ internal sealed class EmailStoreSearchPlan {
             foreach (string term in Terms) Append(value, term);
             Append(value, ((int)TextFields).ToString(CultureInfo.InvariantCulture));
             Append(value, ((int)MatchMode).ToString(CultureInfo.InvariantCulture));
-            Append(value, MaxDecodedPropertyBytesPerItem.ToString(CultureInfo.InvariantCulture));
+            Append(value, MaxDecodedPropertyBytes.ToString(CultureInfo.InvariantCulture));
             Append(value, MaxSearchableCharactersPerItem.ToString(CultureInfo.InvariantCulture));
             Append(value, SnippetCharacters.ToString(CultureInfo.InvariantCulture));
             Append(value, _projectorIdentity);

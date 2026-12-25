@@ -88,7 +88,7 @@ public sealed class EmailStoreOutputLimitTests {
             return mbox.SucceededCount;
         }
         EmailStoreExportReport report = target == "maildir"
-            ? session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+            ? session.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress

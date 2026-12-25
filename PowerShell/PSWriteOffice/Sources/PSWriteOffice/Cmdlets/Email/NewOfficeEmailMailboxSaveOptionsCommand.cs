@@ -32,7 +32,7 @@ public sealed class NewOfficeEmailMailboxSaveOptionsCommand : PSCmdlet {
             LossPolicy = message.LossPolicy,
             FileConflict = message.FileConflict,
             MessageOptions = message,
-            Variant = Variant
+            MboxVariant = Variant
         });
     }
 }

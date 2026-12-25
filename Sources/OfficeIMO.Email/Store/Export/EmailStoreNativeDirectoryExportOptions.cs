@@ -4,7 +4,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Native directory layout produced by a store export.</summary>
-public enum EmailStoreNativeDirectoryFormat {
+public enum EmailStoreMailDirectoryFormat {
     /// <summary>Maildir folders containing tmp, new, and cur directories.</summary>
     Maildir = 0,
     /// <summary>Apple Mail EMLX files arranged by source folder.</summary>
@@ -18,20 +18,29 @@ public enum EmailStoreNativeDirectoryFormat {
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole export and has no limit by default.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailStoreNativeDirectoryExportOptions : OfficeOutputOptions {
+public sealed class EmailStoreMailDirectoryExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
-    public EmailStoreNativeDirectoryExportOptions() {
+    public EmailStoreMailDirectoryExportOptions() {
         MaxOutputBytes = long.MaxValue;
     }
 
-    /// <summary>Destination directory format. Defaults to <see cref="EmailStoreNativeDirectoryFormat.Maildir"/>.</summary>
-    public EmailStoreNativeDirectoryFormat Format { get; set; }
+    /// <summary>Destination directory format. Defaults to <see cref="EmailStoreMailDirectoryFormat.Maildir"/>.</summary>
+    public EmailStoreMailDirectoryFormat Format { get; set; }
 
-    /// <summary>Which source items are exported.</summary>
-    public EmailStoreSelection Selection { get; set; } = new EmailStoreSelection();
+    /// <summary>Items to export. Defaults to the normal items of every folder.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope();
 
-    /// <summary>Directory layout, manifest and failure handling.</summary>
-    public EmailStoreOutput Output { get; set; } = new EmailStoreOutput();
+    /// <summary>Maximum items attempted. There is no limit by default; an export that stops at the limit reports that it was truncated.</summary>
+    public int MaxItems { get; set; } = int.MaxValue;
+
+    /// <summary>Whether the source folder hierarchy is represented in destination directories. Defaults to true.</summary>
+    public bool PreserveFolderHierarchy { get; set; } = true;
+
+    /// <summary>Whether a tab-separated preservation manifest is written after the export. Defaults to true.</summary>
+    public bool WriteManifest { get; set; } = true;
+
+    /// <summary>Whether later items are attempted after one fails to read or write. Defaults to true.</summary>
+    public bool ContinueOnError { get; set; } = true;
 
     /// <summary>
     /// Settings for each message. The export's own loss policy, file conflict and progress settings replace the ones here, and
@@ -46,14 +55,17 @@ public sealed class EmailStoreNativeDirectoryExportOptions : OfficeOutputOptions
     internal bool SkipSearchFolders { get; set; }
 
     /// <summary>Creates an independent copy, including nested settings.</summary>
-    public EmailStoreNativeDirectoryExportOptions Clone() => (EmailStoreNativeDirectoryExportOptions)CloneCore();
+    public EmailStoreMailDirectoryExportOptions Clone() => (EmailStoreMailDirectoryExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailStoreNativeDirectoryExportOptions {
+        var copy = new EmailStoreMailDirectoryExportOptions {
             Format = Format,
-            Selection = Selection?.Clone()!,
-            Output = Output?.Clone()!,
+            Scope = Scope?.Clone()!,
+            MaxItems = MaxItems,
+            PreserveFolderHierarchy = PreserveFolderHierarchy,
+            WriteManifest = WriteManifest,
+            ContinueOnError = ContinueOnError,
             MessageOptions = MessageOptions?.Clone()!,
             IncludeEmlxMetadata = IncludeEmlxMetadata,
             SkipSearchFolders = SkipSearchFolders
@@ -66,17 +78,16 @@ public sealed class EmailStoreNativeDirectoryExportOptions : OfficeOutputOptions
     protected override void ValidateCore() {
         RejectCulture("Email store");
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
-        if (!Enum.IsDefined(typeof(EmailStoreNativeDirectoryFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
-        ArgumentNullException.ThrowIfNull(Selection, nameof(Selection));
-        Selection.Validate();
-        ArgumentNullException.ThrowIfNull(Output, nameof(Output));
+        if (!Enum.IsDefined(typeof(EmailStoreMailDirectoryFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
+        EmailStoreScope.Require(Scope, "Store export");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
     }
 
     /// <summary>The validated copy one export works with.</summary>
-    internal static EmailStoreNativeDirectoryExportOptions Snapshot(EmailStoreNativeDirectoryExportOptions? options) {
-        EmailStoreNativeDirectoryExportOptions copy = options?.Clone() ?? new EmailStoreNativeDirectoryExportOptions();
+    internal static EmailStoreMailDirectoryExportOptions Snapshot(EmailStoreMailDirectoryExportOptions? options) {
+        EmailStoreMailDirectoryExportOptions copy = options?.Clone() ?? new EmailStoreMailDirectoryExportOptions();
         copy.Validate();
         copy.MessageOptions.UseContainer(copy);
         return copy;

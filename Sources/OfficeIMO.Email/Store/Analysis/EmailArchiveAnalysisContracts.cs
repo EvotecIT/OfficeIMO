@@ -6,7 +6,7 @@ public sealed class EmailArchiveAnalysisOptions {
     /// <summary>Maximum regular references projected across all folders.</summary>
     public int MaxItems { get; set; } = 10000;
     /// <summary>Maximum decoded properties for one selected item; the session policy can narrow it.</summary>
-    public long MaxDecodedPropertyBytesPerItem { get; set; } = 8L * 1024 * 1024;
+    public long MaxDecodedPropertyBytes { get; set; } = 8L * 1024 * 1024;
     /// <summary>Maximum candidate groups retained in the report.</summary>
     public int MaxDuplicateGroups { get; set; } = 100;
     /// <summary>Maximum source IDs retained per candidate group.</summary>
@@ -22,7 +22,7 @@ public sealed class EmailArchiveAnalysisOptions {
 
     internal EmailArchiveAnalysisOptions Validated() {
         if (MaxItems <= 0 || MaxItems > 100000) throw new ArgumentOutOfRangeException(nameof(MaxItems));
-        if (MaxDecodedPropertyBytesPerItem <= 0 || MaxDecodedPropertyBytesPerItem > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxDecodedPropertyBytesPerItem));
+        if (MaxDecodedPropertyBytes <= 0 || MaxDecodedPropertyBytes > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxDecodedPropertyBytes));
         if (MaxDuplicateGroups <= 0 || MaxDuplicateGroups > 1000) throw new ArgumentOutOfRangeException(nameof(MaxDuplicateGroups));
         if (MaxItemsPerDuplicateGroup <= 0 || MaxItemsPerDuplicateGroup > 1000) throw new ArgumentOutOfRangeException(nameof(MaxItemsPerDuplicateGroup));
         if (MaxLargeAttachments <= 0 || MaxLargeAttachments > 1000) throw new ArgumentOutOfRangeException(nameof(MaxLargeAttachments));

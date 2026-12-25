@@ -12,7 +12,7 @@ public sealed partial class EmailStore {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputBasePath);
         ThrowIfDisposed();
-        EmailStorePstSplitOptions effective = (options ?? new EmailStorePstSplitOptions()).Validated();
+        EmailStorePstSplitOptions effective = EmailStorePstSplitOptions.Snapshot(options);
         string outputBase = Path.GetFullPath(outputBasePath);
         EmailStoreQuery query = effective.Query ?? new EmailStoreQuery {
             Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
@@ -52,7 +52,7 @@ public sealed partial class EmailStore {
         int unknownSizeItems = 0;
         foreach (EmailStoreSearchResult row in eligibleRows) {
             cancellationToken.ThrowIfCancellationRequested();
-            long itemBytes = EstimateSplitItemBytes(row.Summary, effective, out bool unknown);
+            long itemBytes = EstimateSplitItemBytes(row.Summary, out bool unknown);
             if (unknown) unknownSizeItems++;
             if (current.Count > 0 && currentBytes > effective.MaxEstimatedBytesPerPart -
                 Math.Min(itemBytes, effective.MaxEstimatedBytesPerPart)) {
@@ -83,7 +83,7 @@ public sealed partial class EmailStore {
         }
         foreach (EmailStorePstSplitPlanPart part in parts) {
             ThrowIfStoreSourceDestination(part.DestinationPath, "PST split");
-            if (File.Exists(part.DestinationPath) && !effective.OverwriteExisting) {
+            if (File.Exists(part.DestinationPath) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
                 diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_SPLIT_DESTINATION_EXISTS",
                     "A planned part already exists and FileConflict is Fail.",
@@ -111,7 +111,7 @@ public sealed partial class EmailStore {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfStoreSourceDestination(part.DestinationPath, "PST split");
             OfficeFileCommit.EnsureTargetDirectory(part.DestinationPath);
-            if (File.Exists(part.DestinationPath) && !plan.Options.OverwriteExisting) {
+            if (File.Exists(part.DestinationPath) && plan.Options.FileConflict == OfficeFileConflictPolicy.Fail) {
                 throw new IOException(string.Concat("The planned split destination now exists: ",
                     part.DestinationPath));
             }
@@ -119,14 +119,17 @@ public sealed partial class EmailStore {
 
         var staged = new List<StagedSplitPart>(plan.Parts.Count);
         try {
+            var state = new SplitProgress(plan.Options, plan.SelectedItems);
             using (BeginItemStream(cancellationToken)) {
                 foreach (EmailStorePstSplitPlanPart part in plan.Parts) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    staged.Add(WriteAndVerifySplitPart(part, plan.Options, cancellationToken));
+                    staged.Add(WriteAndVerifySplitPart(part, plan.Options, state, cancellationToken));
                 }
             }
-            CommitSplitSet(staged, plan.Options.OverwriteExisting, cancellationToken);
+            state.Report(OfficeProgressStage.Saving, plan.OutputBasePath);
+            CommitSplitSet(staged, plan.Options.FileConflict == OfficeFileConflictPolicy.Replace, cancellationToken);
             var reports = staged.Select(item => item.ToCommittedReport()).ToArray();
+            state.Report(OfficeProgressStage.Completed, plan.OutputBasePath);
             return new EmailStorePstSplitReport(plan, reports,
                 plan.Diagnostics.Concat(reports.SelectMany(report => report.NativeDiagnostics)).ToArray());
         } finally {
@@ -144,16 +147,15 @@ public sealed partial class EmailStore {
         ExecutePstSplit(PlanPstSplit(outputBasePath, options, cancellationToken), cancellationToken);
 
     private StagedSplitPart WriteAndVerifySplitPart(EmailStorePstSplitPlanPart part,
-        EmailStorePstSplitOptions options, CancellationToken cancellationToken) {
+        EmailStorePstSplitOptions options, SplitProgress state, CancellationToken cancellationToken) {
         string stagingPath = OfficeFileCommit.CreateStagingPath(part.DestinationPath);
         var diagnostics = new List<EmailDiagnostic>();
         int skipped = 0;
-        var conversionOptions = new EmailStorePstConversionOptions {
+        var conversionOptions = new EmailStorePstExportOptions {
             FileConflict = OfficeFileConflictPolicy.Fail,
             LossPolicy = options.LossPolicy,
-            ContinueOnError = options.ContinueOnItemError,
-            IncludeAssociatedItems = true,
-            IncludeOrphanedItems = true,
+            ContinueOnError = options.ContinueOnError,
+            Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
             IncludeSearchFolders = options.IncludeSearchFolders,
             MaxItems = Math.Max(1, part.Items.Count),
             MaxNestedMessageDepth = options.MaxNestedMessageDepth,
@@ -168,7 +170,8 @@ public sealed partial class EmailStore {
             LossPolicy = conversionOptions.LossPolicy,
             MaxFolders = Math.Max(1, Folders.Count + 8),
             MaxItems = conversionOptions.MaxItems,
-            MaxNestedMessageDepth = options.MaxNestedMessageDepth
+            MaxNestedMessageDepth = options.MaxNestedMessageDepth,
+            MaxOutputBytes = state.RemainingBytes
         };
         try {
             EmailStorePstWriteReport writeReport;
@@ -202,14 +205,14 @@ public sealed partial class EmailStore {
                             "A selected item's folder was not mapped into the output part.",
                             OfficeDiagnosticSeverity.Error,
                             reference.Id.Value));
-                        if (!options.ContinueOnItemError) throw new InvalidDataException(
+                        if (!options.ContinueOnError) throw new InvalidDataException(
                             "A selected item folder could not be mapped.");
                         continue;
                     }
                     EmailStoreItem? item = null;
                     try {
                         item = ReadStreamedItem(reference, readOptions, cancellationToken);
-                    } catch (Exception exception) when (options.ContinueOnItemError &&
+                    } catch (Exception exception) when (options.ContinueOnError &&
                         (exception is InvalidDataException || exception is NotSupportedException ||
                          exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                         skipped++;
@@ -225,11 +228,13 @@ public sealed partial class EmailStore {
                         int mappingOrdinal = checked(written + 1);
                         mappings.Add(mappingOrdinal, reference, destinationFolder, destinationItemId.Value);
                         written = mappingOrdinal;
+                        state.ItemWritten(part.DestinationPath);
                     }
                 }
                 if (written == 0) throw new InvalidDataException(
                     "A planned split part did not contain any writable selected items.");
                 writeReport = writer.Complete(cancellationToken);
+                state.PartWritten(writeReport.BytesWritten);
                 diagnostics.AddRange(writeReport.NativeDiagnostics);
                 verification = VerifyPstConversion(writeReport, mappings,
                     conversionOptions, diagnostics, manifestStagingPath: null, cancellationToken);
@@ -308,11 +313,10 @@ public sealed partial class EmailStore {
         }
     }
 
-    private static long EstimateSplitItemBytes(EmailStoreItemSummary summary,
-        EmailStorePstSplitOptions options, out bool unknown) {
+    private static long EstimateSplitItemBytes(EmailStoreItemSummary summary, out bool unknown) {
         unknown = !summary.DeclaredSize.HasValue || summary.DeclaredSize.Value <= 0;
-        long payload = unknown ? options.UnknownItemEstimateBytes : summary.DeclaredSize!.Value;
-        return checked(payload + options.PerItemOverheadBytes);
+        long payload = unknown ? UnknownItemEstimateBytes : summary.DeclaredSize!.Value;
+        return checked(payload + PerItemOverheadBytes);
     }
 
     private static bool CompletePlannedPart(ICollection<EmailStorePstSplitPlanPart> parts,
@@ -342,6 +346,32 @@ public sealed partial class EmailStore {
             : Path.GetFileName(outputBase);
         return Path.Combine(directory, string.Concat(stem, ".part",
             number.ToString("D3", CultureInfo.InvariantCulture), ".pst"));
+    }
+
+    /// <summary>Items and bytes written across all parts of one split.</summary>
+    private sealed class SplitProgress {
+        private readonly EmailStorePstSplitOptions _options;
+        private readonly int _total;
+        private int _items;
+        private long _bytes;
+
+        internal SplitProgress(EmailStorePstSplitOptions options, int total) {
+            _options = options;
+            _total = total;
+        }
+
+        /// <summary>What MaxOutputBytes leaves for the next part. At least 1, so the writer reports the limit itself.</summary>
+        internal long RemainingBytes => _options.MaxOutputBytes == long.MaxValue ? long.MaxValue : Math.Max(1, _options.MaxOutputBytes - _bytes);
+
+        internal void ItemWritten(string destination) {
+            _items++;
+            Report(OfficeProgressStage.Rendering, destination);
+        }
+
+        internal void PartWritten(long bytes) => _bytes += bytes;
+
+        internal void Report(OfficeProgressStage stage, string destination) =>
+            _options.Progress?.Report(new OfficeProgress(stage, _items, _total, destinationPath: destination, completedBytes: _bytes));
     }
 
     private sealed class StagedSplitPart {

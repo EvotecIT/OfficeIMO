@@ -58,7 +58,7 @@ public static class EmailMailMerge {
             cancellationToken.ThrowIfCancellationRequested();
             EmailMailMergeResult result = template.Merge(index, source.Current, options, cancellationToken);
             yield return result;
-            if (options.StopOnError && !result.Succeeded) yield break;
+            if (!options.ContinueOnError && !result.Succeeded) yield break;
         }
     }
 }

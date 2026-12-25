@@ -8,10 +8,10 @@ internal sealed partial class ThunderbirdMailboxMigration {
     };
     private int _nextCatalogDiagnostic;
     private bool _sourceCatalogLossRecorded;
+    private long _writtenBytes;
 
     private void WriteMailboxes(EmailStore session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
-        ThunderbirdMigrationCheckpoint state, IProgress<EmailStoreMailboxMigrationProgress>? progress,
-        CancellationToken cancellationToken) {
+        ThunderbirdMigrationCheckpoint state, CancellationToken cancellationToken) {
         var messageOptions = new EmailSaveOptions {
             SignatureMutationPolicy = _options.LossPolicy == OfficeLossPolicy.Fail
                 ? OfficeSignatureMutationPolicy.BlockSave
@@ -26,6 +26,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
         });
         string manifest = Path.Combine(StagedBundle, ThunderbirdMigrationJournal.FileName);
         using var journal = new ThunderbirdMigrationJournal(manifest, true, state.JournalHash);
+        // A resumed migration counts what the earlier run wrote.
+        _writtenBytes = folders.Sum(folder => new FileInfo(ThunderbirdMigrationPaths.ResolveMailbox(StagedBundle, folder.RelativePath)).Length);
         for (int index = state.FolderIndex; index < folders.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ThunderbirdMailboxFolder folder = folders[index];
@@ -34,12 +36,12 @@ internal sealed partial class ThunderbirdMailboxMigration {
             using var output = new FileStream(mailbox, FileMode.Open, FileAccess.Write, FileShare.Read, 64 * 1024);
             output.Position = output.Length;
             bool budgetReached = WriteFolder(session, folder, index, state, writer, output, journal,
-                progress, cancellationToken);
+                cancellationToken);
             journal.Append(budgetReached ? "budget-stop" : "folder-complete", ThunderbirdMigrationJournal.Number(index),
                 ThunderbirdMigrationJournal.Number(state.FolderItems));
             state.FolderIndex = budgetReached ? folders.Count : index + 1;
             state.FolderItems = 0;
-            SaveCheckpoint(session, journal, state, output, progress);
+            SaveCheckpoint(session, journal, state, output);
             if (budgetReached) break;
         }
         AddSourceDiagnostics(session.Diagnostics);
@@ -47,12 +49,11 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private bool WriteFolder(EmailStore session, ThunderbirdMailboxFolder folder, int folderIndex,
         ThunderbirdMigrationCheckpoint state, EmailMailboxWriter writer, FileStream output,
-        ThunderbirdMigrationJournal journal, IProgress<EmailStoreMailboxMigrationProgress>? progress,
-        CancellationToken cancellationToken) {
+        ThunderbirdMigrationJournal journal, CancellationToken cancellationToken) {
         int committed = state.FolderItems;
         int ordinal = 0;
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (EmailStoreItemReference reference in session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder.Info.Id), cancellationToken)) {
+        foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = folder.Info.Id }, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (ordinal++ < committed) {
                 seenIds.Add(reference.Id.Value);
@@ -75,7 +76,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             state.InspectedItems = checked(state.InspectedItems + 1);
             state.FolderItems = checked(state.FolderItems + 1);
             if (state.FolderItems % _options.CheckpointInterval == 0) {
-                SaveCheckpoint(session, journal, state, output, progress);
+                SaveCheckpoint(session, journal, state, output);
             }
         }
         if (ordinal < committed) throw new InvalidDataException("A resumed folder contains fewer items than its checkpoint.");
@@ -156,6 +157,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_FAILED",
                 "The message writer could not create a complete EML frame.", lossCodes);
         }
+        _writtenBytes += output.Position - start;
+        if (_writtenBytes > _options.MaxOutputBytes)
+            throw EmailStoreLimit.Exceeded(nameof(_options.MaxOutputBytes), _writtenBytes, _options.MaxOutputBytes);
         state.HasLoss |= lossCodes.Length > 0;
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id.Value), ThunderbirdMigrationJournal.Number(write.BytesWritten),
@@ -180,15 +184,17 @@ internal sealed partial class ThunderbirdMailboxMigration {
     }
 
     private void SaveCheckpoint(EmailStore session, ThunderbirdMigrationJournal journal,
-        ThunderbirdMigrationCheckpoint state, FileStream output, IProgress<EmailStoreMailboxMigrationProgress>? progress) {
+        ThunderbirdMigrationCheckpoint state, FileStream output) {
         if (!_sourceCatalogLossRecorded && HasSourceCatalogLoss(session.Diagnostics))
             RecordCatalogLoss(journal, state);
         output.Flush(flushToDisk: true);
         journal.Checkpoint(state);
         state.Save(_workspace);
-        progress?.Report(new EmailStoreMailboxMigrationProgress(state.InspectedItems,
-            state.WrittenItems, state.SkippedItems));
+        ReportProgress(OfficeProgressStage.Rendering, state);
     }
+
+    private void ReportProgress(OfficeProgressStage stage, ThunderbirdMigrationCheckpoint state) =>
+        _options.Progress?.Report(new OfficeProgress(stage, state.InspectedItems, destinationPath: _destination, completedBytes: _writtenBytes));
 
     private bool HasSourceCatalogLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
         for (; _nextCatalogDiagnostic < diagnostics.Count; _nextCatalogDiagnostic++) {

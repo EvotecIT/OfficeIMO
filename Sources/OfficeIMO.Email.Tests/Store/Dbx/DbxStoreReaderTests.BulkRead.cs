@@ -98,7 +98,7 @@ public sealed partial class DbxStoreReaderTests {
 
             using (IEnumerator<ReaderEmailStoreItemResult> items = EmailStoreItemReader.Read(path,
                 emailStoreOptions: new ReaderEmailStoreOptions {
-                    Query = new EmailStoreQuery(), ContinueOnItemError = false
+                    Query = new EmailStoreQuery(), ContinueOnError = false
                 }).GetEnumerator()) {
                 Assert.True(items.MoveNext());
                 Assert.Equal("Archived receipt", items.Current.Summary!.Subject);
@@ -137,7 +137,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Contains(document.Chunks, chunk => chunk.Text.Contains(readableSubject));
             Assert.Single(document.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_READER_ITEM_SKIPPED");
 
-            options.ContinueOnItemError = false;
+            options.ContinueOnError = false;
             OfficeDocumentReader strict = new OfficeDocumentReaderBuilder().AddEmailStoreHandler(options).Build();
             Assert.Throws<InvalidDataException>(() => strict.ReadDocument(path));
         } finally {

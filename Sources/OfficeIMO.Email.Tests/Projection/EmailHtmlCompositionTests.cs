@@ -8,14 +8,14 @@ public sealed class EmailHtmlCompositionTests {
     public void AuthoredEncodingAndCompleteDocumentRespectTheProjectionBound(int mode) {
         var source = EmailDocument.Create();
         source.Body.Text = "quoted body";
-        var options = new EmailHtmlCompositionOptions { MaxProjectionChars = 512 };
+        var options = new EmailHtmlCompositionOptions { MaxProjectionCharsacters = 512 };
         var from = new EmailAddress("me@example.test");
         EmailHtmlCompositionResult Compose(string text) => mode == 0 ? EmailHtmlComposer.Reply(source, from, text, options)
             : mode == 1 ? EmailHtmlComposer.ReplyAll(source, from, text, options) : EmailHtmlComposer.Forward(source, from, text, options);
         Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Compose(new string('&', 120)));
         string bounded = Compose("hello").Document.Body.Html!;
-        Assert.True(bounded.Length <= options.MaxProjectionChars);
-        options.MaxProjectionChars = bounded.Length - 1;
+        Assert.True(bounded.Length <= options.MaxProjectionCharsacters);
+        options.MaxProjectionCharsacters = bounded.Length - 1;
         Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Compose("hello"));
         Assert.Null(source.Body.Html);
     }
@@ -74,7 +74,7 @@ public sealed class EmailHtmlCompositionTests {
     public void PlainSourceCharacterBudgetDoesNotBoundItsEncodedIntermediate(string body) {
         var source = EmailDocument.Create();
         source.Body.Text = body;
-        var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply", new EmailHtmlCompositionOptions { MaxSourceChars = 3 });
+        var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply", new EmailHtmlCompositionOptions { MaxSourceCharsacters = 3 });
         Assert.Contains("> " + body, result.Document.Body.Text);
     }
 
@@ -104,10 +104,10 @@ public sealed class EmailHtmlCompositionTests {
     public void RtfOriginalAndGeneratedHtmlHaveSeparateCharacterBudgets() {
         var source = EmailDocument.Create();
         source.Body.Rtf = "{\\rtf1 abc}";
-        var index = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceChars = source.Body.Rtf.Length, PreferPlainText = false });
+        var index = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceCharsacters = source.Body.Rtf.Length, PreferPlainText = false });
         Assert.Equal(EmailBodySourceKind.Rtf, index.SourceKind);
         Assert.Contains("abc", index.FullText);
-        var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply", new EmailHtmlCompositionOptions { MaxSourceChars = source.Body.Rtf.Length });
+        var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply", new EmailHtmlCompositionOptions { MaxSourceCharsacters = source.Body.Rtf.Length });
         Assert.Contains("> abc", result.Document.Body.Text);
     }
 
@@ -153,7 +153,7 @@ public sealed class EmailHtmlCompositionTests {
         var original = EmailDocument.Create();
         original.Body.Html = "<p><b>abc\ud83d\ude00more text</b></p>";
         var result = EmailHtmlComposer.Forward(original, new EmailAddress("me@example.test"), "Forward", new EmailHtmlCompositionOptions {
-            Composition = new EmailCompositionOptions { MaxQuoteChars = 4 }
+            Composition = new EmailCompositionOptions { MaxQuoteCharacters = 4 }
         });
         Assert.Contains("<blockquote><div>abc</div></blockquote>", result.Document.Body.Html);
         Assert.Equal("Forward\r\n\r\n> abc", result.Document.Body.Text);
@@ -170,7 +170,7 @@ public sealed class EmailHtmlCompositionTests {
         var original = EmailDocument.Create();
         original.Body.Html = new string('x', 100);
         var result = EmailHtmlComposer.Reply(original, new EmailAddress("me@example.test"), "<script>authored</script>", new EmailHtmlCompositionOptions {
-            MaxSourceChars = 1, Composition = new EmailCompositionOptions { QuoteOriginal = false }
+            MaxSourceCharsacters = 1, Composition = new EmailCompositionOptions { QuoteOriginal = false }
         });
         Assert.DoesNotContain("<blockquote", result.Document.Body.Html);
         Assert.Contains("&lt;script&gt;authored&lt;/script&gt;", result.Document.Body.Html);

@@ -121,7 +121,7 @@ public sealed class OfflineAddressBookSessionTests {
         using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab",
             new OfflineAddressBookReaderOptions { MaxBinaryBytes = 2 })) {
             Assert.Throws<OfficeLimitExceededException>(() => session.EnumerateEntries(
-                new OfflineAddressBookEnumerationOptions { ContinueOnEntryError = false }).ToArray());
+                new OfflineAddressBookEnumerationOptions { ContinueOnError = false }).ToArray());
         }
     }
 

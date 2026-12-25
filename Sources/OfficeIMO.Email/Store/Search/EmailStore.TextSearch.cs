@@ -35,8 +35,8 @@ public sealed partial class EmailStore {
         EmailStoreItem item = ReadItem(reference,
             new EmailStoreItemReadOptions {
                 Parts = parts,
-                MaxDecodedPropertyBytes = plan.MaxDecodedPropertyBytesPerItem,
-                DecodedPropertyLimitName = nameof(plan.MaxDecodedPropertyBytesPerItem)
+                MaxDecodedPropertyBytes = plan.MaxDecodedPropertyBytes,
+                DecodedPropertyLimitName = nameof(plan.MaxDecodedPropertyBytes)
             },
             cancellationToken);
         EmailDocument document = item.Document;

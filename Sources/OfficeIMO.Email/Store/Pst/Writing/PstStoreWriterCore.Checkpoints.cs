@@ -137,9 +137,9 @@ internal sealed partial class PstStoreWriterCore {
         writer.Write(_options.MaxFolders);
         writer.Write(_options.MaxItems);
         writer.Write(_options.MaxNestedMessageDepth);
-        writer.Write(_options.CheckpointIntervalItems);
+        writer.Write(_options.CheckpointInterval);
         writer.Write(_options.MaxIndexRecordsInMemory);
-        writer.Write(_options.RetainCheckpointOnDispose);
+        writer.Write(_options.KeepCheckpoint);
         writer.Write(_options.MaxDiagnostics);
         writer.Write(_options.MaxOutputBytes);
         writer.Write(_providerUid.ToByteArray());
@@ -250,12 +250,12 @@ internal sealed partial class PstStoreWriterCore {
             DisplayName = reader.ReadString(),
             OverwriteExisting = reader.ReadBoolean(),
             FailOnLoss = reader.ReadBoolean(),
-            MaxFolderCount = reader.ReadInt32(),
-            MaxItemCount = reader.ReadInt32(),
+            MaxFolders = reader.ReadInt32(),
+            MaxItems = reader.ReadInt32(),
             MaxNestedMessageDepth = reader.ReadInt32(),
-            CheckpointIntervalItems = reader.ReadInt32(),
+            CheckpointInterval = reader.ReadInt32(),
             MaxIndexRecordsInMemory = reader.ReadInt32(),
-            RetainCheckpointOnDispose = reader.ReadBoolean(),
+            KeepCheckpoint = reader.ReadBoolean(),
             MaxDiagnostics = reader.ReadInt32(),
             MaxOutputBytes = version >= 5 ? reader.ReadInt64() : long.MaxValue
         };
@@ -291,7 +291,7 @@ internal sealed partial class PstStoreWriterCore {
         state.NamedProperties = PstNamedPropertyWriter.ReadCheckpoint(reader);
 
         int folderCount = reader.ReadInt32();
-        if (folderCount < 5 || folderCount > state.MaxFolderCount + 5) {
+        if (folderCount < 5 || folderCount > state.MaxFolders + 5) {
             throw new InvalidDataException("The PST writer checkpoint folder count is invalid.");
         }
         for (int index = 0; index < folderCount; index++) {
@@ -491,12 +491,12 @@ internal sealed partial class PstStoreWriterCore {
         internal string DisplayName { get; set; } = string.Empty;
         internal bool OverwriteExisting { get; set; }
         internal bool FailOnLoss { get; set; }
-        internal int MaxFolderCount { get; set; }
-        internal int MaxItemCount { get; set; }
+        internal int MaxFolders { get; set; }
+        internal int MaxItems { get; set; }
         internal int MaxNestedMessageDepth { get; set; }
-        internal int CheckpointIntervalItems { get; set; }
+        internal int CheckpointInterval { get; set; }
         internal int MaxIndexRecordsInMemory { get; set; }
-        internal bool RetainCheckpointOnDispose { get; set; }
+        internal bool KeepCheckpoint { get; set; }
         internal int MaxDiagnostics { get; set; }
         internal long MaxOutputBytes { get; set; }
         internal Guid ProviderUid { get; set; }
@@ -520,24 +520,24 @@ internal sealed partial class PstStoreWriterCore {
                 FileConflict = OverwriteExisting ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
                 LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
                 MaxOutputBytes = MaxOutputBytes,
-                MaxFolders = MaxFolderCount,
-                MaxItems = MaxItemCount,
+                MaxFolders = MaxFolders,
+                MaxItems = MaxItems,
                 MaxNestedMessageDepth = MaxNestedMessageDepth,
                 CheckpointPath = checkpointPath,
-                CheckpointIntervalItems = CheckpointIntervalItems,
+                CheckpointInterval = CheckpointInterval,
                 MaxIndexRecordsInMemory = MaxIndexRecordsInMemory,
-                RetainCheckpointOnDispose = RetainCheckpointOnDispose,
+                KeepCheckpoint = KeepCheckpoint,
                 MaxDiagnostics = MaxDiagnostics,
                 Progress = progress
             });
 
         internal void Validate() {
             if (string.IsNullOrWhiteSpace(DestinationPath) || string.IsNullOrWhiteSpace(TemporaryPath) ||
-                string.IsNullOrWhiteSpace(DisplayName) || MaxFolderCount <= 0 || MaxItemCount <= 0 ||
-                MaxNestedMessageDepth < 0 || CheckpointIntervalItems <= 0 ||
+                string.IsNullOrWhiteSpace(DisplayName) || MaxFolders <= 0 || MaxItems <= 0 ||
+                MaxNestedMessageDepth < 0 || CheckpointInterval <= 0 ||
                 MaxIndexRecordsInMemory <= 0 || MaxDiagnostics <= 0 || MaxOutputBytes <= 0 ||
                 UserFolderCount < 0 || ItemCount < 0 ||
-                UserFolderCount > MaxFolderCount || ItemCount > MaxItemCount ||
+                UserFolderCount > MaxFolders || ItemCount > MaxItems ||
                 NodeCount < 0 || ItemJournalCount < 0 || ItemPayloadLength < 0 ||
                 NodeCount > int.MaxValue ||
                 NamedProperties == null || ItemJournalCount != ItemCount ||

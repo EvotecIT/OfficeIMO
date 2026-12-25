@@ -64,8 +64,8 @@ public sealed class ExternalZimbraCorpusTests {
 
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-zimbra-" + Guid.NewGuid().ToString("N") + ".tgz");
         try {
-            EmailStoreMailboxConversionReport report = StoreConversion.ToMailbox(path, destination, MailboxTarget.ZimbraTgz,
-                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+            EmailStoreFolderExportReport report = StoreConversion.ToMailbox(path, destination, MailboxTarget.ZimbraTgz,
+                options: new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(report.Committed);
             using EmailStore written = EmailStore.Open(destination);
             Assert.Equal(messages + contacts + appointments + tasks, written.EnumerateItems().Count());

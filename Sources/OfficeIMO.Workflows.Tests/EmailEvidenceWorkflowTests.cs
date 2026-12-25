@@ -19,7 +19,7 @@ public sealed class EmailEvidenceWorkflowTests {
         var exceeded = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Id,
             new EmailEvidenceOptions { IncludePdf = false, MaxBodySourceCharacters = 4,
                 ReaderOptions = new EmailLoadOptions { MaxDecodedPropertyBytes = 10 } }));
-        Assert.Contains("MaxSourceChars", exceeded.Message);
+        Assert.Contains("MaxSourceCharsacters", exceeded.Message);
     }
 
     [Fact]

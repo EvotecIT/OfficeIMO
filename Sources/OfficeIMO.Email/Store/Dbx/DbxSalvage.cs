@@ -45,7 +45,7 @@ internal sealed class DbxSalvage {
         EmailStoreSalvageWriter output, CancellationToken cancellationToken) {
         _source = source;
         _options = options;
-        _limits = options.ReaderOptions;
+        _limits = options.LoadOptions;
         _output = output;
         _cancellationToken = cancellationToken;
         _length = Math.Min(source.Length, uint.MaxValue);
@@ -198,7 +198,7 @@ internal sealed class DbxSalvage {
     }
 
     /// <summary>Both the outcome bound and the source item bound stop recovery.</summary>
-    private bool AtItemLimit(int count) => count >= _options.MaxRecoveredItems || count >= _limits.MaxItemCount;
+    private bool AtItemLimit(int count) => count >= _options.MaxRecoveredItems || count >= _limits.MaxItems;
 
     private void ValidateHeader() {
         var signature = new byte[24];
@@ -264,7 +264,7 @@ internal sealed class DbxSalvage {
             uint record = UInt32(node, offset);
             if (record < HeaderLength || record >= _length)
                 throw new TreeDamageException("A tree entry points outside the file.", address);
-            if (records.Count >= _limits.MaxItemCount)
+            if (records.Count >= _limits.MaxItems)
                 throw new TreeDamageException("The index exceeds the configured item bound.", address);
             records.Add(record);
             uint child = UInt32(node, offset + 4);
@@ -293,7 +293,7 @@ internal sealed class DbxSalvage {
                 bool fragmentShape = second >= 1 && second <= MaximumFragmentAllocation && third >= 1 && third <= second;
                 bool linkValid = fourth != address && (fourth == 0 || (fourth >= HeaderLength && fourth % 4 == 0));
                 bool recordShape = buffer[index + 10] > 0 && buffer[index + 10] * 4L <= second &&
-                    second <= _limits.MaxDecodedPropertyBytesPerItem;
+                    second <= _limits.MaxDecodedPropertyBytes;
                 // A fragment with a broken link still holds readable bytes; the chain walk reports the link. The
                 // link only decides the shape when the header could also be a message record.
                 if (fragmentShape && (linkValid || !recordShape)) {
@@ -339,7 +339,7 @@ internal sealed class DbxSalvage {
             DbxIndexedRecord record = database.ReadIndexedRecord(address, _cancellationToken);
             firstFragment = record.ReadUInt32(0x04, _cancellationToken) ?? 0;
             flags = TryRead(() => record.ReadUInt32(0x01, _cancellationToken), id, diagnostics);
-            subject = TryRead(() => record.ReadString(0x05, _cancellationToken, _limits.MaxDecodedPropertyBytesPerItem), id, diagnostics);
+            subject = TryRead(() => record.ReadString(0x05, _cancellationToken, _limits.MaxDecodedPropertyBytes), id, diagnostics);
             declared = TryRead(() => record.ReadUInt32(0x11, _cancellationToken), id, diagnostics);
             ulong? fileTime = TryRead(() => record.ReadUInt64(0x12, _cancellationToken), id, diagnostics);
             if (fileTime.HasValue && fileTime.Value != 0 && fileTime.Value <= (ulong)DateTimeOffset.MaxValue.ToFileTime())
@@ -412,11 +412,11 @@ internal sealed class DbxSalvage {
             string? destination = null;
             long written = 0;
             try {
-                if (format == EmailFileFormat.Eml && chain.Bytes > _options.WriterOptions.MaxOutputBytes) {
+                if (format == EmailFileFormat.Eml && chain.Bytes > _options.MessageOptions.MaxOutputBytes) {
                     diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_ITEM_LIMIT",
                         "The recovered message is larger than " + nameof(EmailSaveOptions.MaxOutputBytes) + ".", OfficeDiagnosticSeverity.Error,
                         id, OfficeConversionLossKind.Omission, operation: "salvage", limitName: nameof(EmailSaveOptions.MaxOutputBytes),
-                        actualValue: chain.Bytes, maximumValue: _options.WriterOptions.MaxOutputBytes,
+                        actualValue: chain.Bytes, maximumValue: _options.MessageOptions.MaxOutputBytes,
                         suggestedAction: "Raise MaxOutputBytes to write this message."));
                 } else if (format == EmailFileFormat.Eml) {
                     subject ??= ReadSubject(spillPath!, id, diagnostics);

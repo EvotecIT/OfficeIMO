@@ -68,7 +68,7 @@ public sealed class EmailStoreAssociatedDataTests {
 
             using EmailStore session = EmailStore.Open(path);
             EmailStoreItemReference[] associatedOnly = session.EnumerateItems(
-                EmailStoreEnumerationOptions.ForAssociated(maxItems: 100)).ToArray();
+                new EmailStoreScope { IncludeRegularItems = false, IncludeAssociatedItems = true }).ToArray();
             Assert.Equal(6, associatedOnly.Length);
             Assert.All(associatedOnly, reference => Assert.True(reference.IsAssociated));
 

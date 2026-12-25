@@ -23,7 +23,7 @@ public sealed partial class OfflineAddressBook {
         var enumeration = new OfflineAddressBookEnumerationOptions {
             AddressListId = effective.AddressListId,
             MaxEntries = effective.MaxEntries,
-            ContinueOnEntryError = effective.ContinueOnEntryError
+            ContinueOnError = effective.ContinueOnError
         };
         foreach (OfflineAddressBookEntry entry in EnumerateEntries(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();

@@ -1,8 +1,8 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Read-only destination and source-folder checks for a Thunderbird mailbox migration.</summary>
-public sealed class EmailStoreMailboxMigrationPlan {
-    internal EmailStoreMailboxMigrationPlan(string sourcePath, string destinationDirectory, string checkpointDirectory,
+public sealed class EmailStoreThunderbirdMigrationPlan {
+    internal EmailStoreThunderbirdMigrationPlan(string sourcePath, string destinationDirectory, string checkpointDirectory,
         int folderCount, IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourcePath = sourcePath;
         DestinationDirectory = destinationDirectory;
@@ -25,25 +25,9 @@ public sealed class EmailStoreMailboxMigrationPlan {
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }
 
-/// <summary>Counts at a durable migration checkpoint.</summary>
-public sealed class EmailStoreMailboxMigrationProgress {
-    internal EmailStoreMailboxMigrationProgress(int inspectedItems, int writtenItems, int skippedItems) {
-        InspectedItems = inspectedItems;
-        WrittenItems = writtenItems;
-        SkippedItems = skippedItems;
-    }
-
-    /// <summary>Number of source items examined and recorded durably.</summary>
-    public int InspectedItems { get; }
-    /// <summary>Number of messages written to the staged mailboxes.</summary>
-    public int WrittenItems { get; }
-    /// <summary>Number of examined items that produced no message.</summary>
-    public int SkippedItems { get; }
-}
-
 /// <summary>Reconciliation of reopened Thunderbird mailboxes with the migration manifest.</summary>
-public sealed class EmailStoreMailboxMigrationVerification {
-    internal EmailStoreMailboxMigrationVerification(int folderCount, int itemCount, int attachmentCount,
+public sealed class EmailStoreThunderbirdMigrationVerification {
+    internal EmailStoreThunderbirdMigrationVerification(int folderCount, int itemCount, int attachmentCount,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         FolderCount = folderCount;
         ItemCount = itemCount;
@@ -64,10 +48,10 @@ public sealed class EmailStoreMailboxMigrationVerification {
 }
 
 /// <summary>Result of a resumable Thunderbird mailbox migration.</summary>
-public sealed class EmailStoreMailboxMigrationReport {
-    internal EmailStoreMailboxMigrationReport(string destinationDirectory, string checkpointDirectory,
+public sealed class EmailStoreThunderbirdMigrationReport {
+    internal EmailStoreThunderbirdMigrationReport(string destinationDirectory, string checkpointDirectory,
         bool isCommitted, bool wasResumed, int inspectedItems, int writtenItems, int skippedItems,
-        bool hasLoss, EmailStoreMailboxMigrationVerification? verification, IReadOnlyList<EmailDiagnostic> diagnostics) {
+        bool hasLoss, EmailStoreThunderbirdMigrationVerification? verification, IReadOnlyList<EmailDiagnostic> diagnostics) {
         DestinationDirectory = destinationDirectory;
         CheckpointDirectory = checkpointDirectory;
         IsCommitted = isCommitted;
@@ -97,7 +81,7 @@ public sealed class EmailStoreMailboxMigrationReport {
     /// <summary>Whether source coverage or artifact fidelity was reduced.</summary>
     public bool HasLoss { get; }
     /// <summary>Reopen result when verification ran.</summary>
-    public EmailStoreMailboxMigrationVerification? Verification { get; }
+    public EmailStoreThunderbirdMigrationVerification? Verification { get; }
     /// <summary>Source, conversion, publication, and recovery diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

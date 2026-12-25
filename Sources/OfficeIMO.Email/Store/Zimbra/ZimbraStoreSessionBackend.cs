@@ -190,8 +190,8 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
     }
 
     private void Add(Item item) {
-        if (_items.Count >= _options.MaxItemCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount), _items.Count + 1L, _options.MaxItemCount);
+        if (_items.Count >= _options.MaxItems) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems), _items.Count + 1L, _options.MaxItems);
         }
         // Several revisions of one item share its number.
         string id = item.Id;

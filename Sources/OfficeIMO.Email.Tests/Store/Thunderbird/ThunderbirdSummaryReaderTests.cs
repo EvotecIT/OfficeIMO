@@ -187,7 +187,7 @@ public sealed class ThunderbirdSummaryReaderTests {
             "{1:^80 {(k^83:c)} [1(^81==?x-nonexistent?B?SGVsbG8=?=)] [2(^81==?x-nonexistent?B?SGVsbG8=?=)] }\n";
 
         Assert.NotEmpty(Read(text).Diagnostics);
-        Assert.Single(Read(text, new ThunderbirdSummaryReaderOptions { MaxDiagnostics = 1 }).Diagnostics);
+        Assert.Single(Read(text, new ThunderbirdSummaryLoadOptions { MaxDiagnostics = 1 }).Diagnostics);
     }
 
     [Fact]
@@ -196,13 +196,13 @@ public sealed class ThunderbirdSummaryReaderTests {
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
             "{1:^80 {(k^83:c)} [1(^81=First)] [2(^81=Second)] }\n");
         var diagnostics = new List<EmailDiagnostic>();
-        var parser = new MorkParser(data, ThunderbirdSummaryReaderOptions.Defaults, diagnostics);
+        var parser = new MorkParser(data, ThunderbirdSummaryLoadOptions.Defaults, diagnostics);
         parser.Parse(CancellationToken.None);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
         Assert.ThrowsAny<OperationCanceledException>(() => ThunderbirdSummaryReader.Project(parser, diagnostics,
-            ThunderbirdSummaryReaderOptions.Defaults, cancellation.Token));
+            ThunderbirdSummaryLoadOptions.Defaults, cancellation.Token));
     }
 
     [Fact]
@@ -237,12 +237,12 @@ public sealed class ThunderbirdSummaryReaderTests {
             "{1:^80 [1(^81=a)] [2(^81=b)] }\n";
 
         var rows = Assert.Throws<OfficeLimitExceededException>(() =>
-            Read(text, new ThunderbirdSummaryReaderOptions { MaxRows = 1 }));
-        Assert.Equal(nameof(ThunderbirdSummaryReaderOptions.MaxRows), rows.LimitName);
+            Read(text, new ThunderbirdSummaryLoadOptions { MaxRows = 1 }));
+        Assert.Equal(nameof(ThunderbirdSummaryLoadOptions.MaxRows), rows.LimitName);
         Assert.Throws<OfficeLimitExceededException>(() =>
-            Read(text, new ThunderbirdSummaryReaderOptions { MaxInputBytes = 16 }));
+            Read(text, new ThunderbirdSummaryLoadOptions { MaxInputBytes = 16 }));
         Assert.Throws<OfficeLimitExceededException>(() =>
-            Read(text, new ThunderbirdSummaryReaderOptions { MaxValueBytes = 4 }));
+            Read(text, new ThunderbirdSummaryLoadOptions { MaxValueBytes = 4 }));
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public sealed class ThunderbirdSummaryReaderTests {
             "{1:^80 {(k^83:c)} [1(^81=Kept)] }\n" +
             "@$${2{@[1(^81=Half written)]";
 
-        ThunderbirdSummary summary = Read(text, new ThunderbirdSummaryReaderOptions { MaxDiagnostics = 0 });
+        ThunderbirdSummary summary = Read(text, new ThunderbirdSummaryLoadOptions { MaxDiagnostics = 0 });
 
         Assert.Equal("Kept", Assert.Single(summary.Messages).Subject);
         Assert.Empty(summary.Diagnostics);
@@ -323,7 +323,7 @@ public sealed class ThunderbirdSummaryReaderTests {
         return ThunderbirdSummary.Load(stream);
     }
 
-    private static ThunderbirdSummary Read(string text, ThunderbirdSummaryReaderOptions? options = null) {
+    private static ThunderbirdSummary Read(string text, ThunderbirdSummaryLoadOptions? options = null) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
         return ThunderbirdSummary.Load(stream, options);
     }

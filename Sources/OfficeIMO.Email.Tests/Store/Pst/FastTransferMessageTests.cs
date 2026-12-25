@@ -15,7 +15,7 @@ public sealed class FastTransferMessageTests {
     [Fact]
     public void Synthetic_message_preserves_mapi_subobjects_and_named_properties_through_pst_resume() {
         FastTransferMessage message = FastTransferMessage.Load(new MemoryStream(CreateMessage()),
-            new FastTransferReaderOptions { String8CodePage = 1250 });
+            new FastTransferLoadOptions { String8CodePage = 1250 });
         EmailDocument projection = message.ToEmailDocument();
         Assert.Equal("Raport Łódź", projection.Subject);
         Assert.Equal("Ł", Assert.Single(projection.Recipients).Address.DisplayName);
@@ -84,9 +84,9 @@ public sealed class FastTransferMessageTests {
         Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(truncated)));
         Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(source.Concat(new byte[] { 1 }).ToArray())));
         Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(source),
-            new FastTransferReaderOptions { MaxEmbeddedDepth = 0 }));
+            new FastTransferLoadOptions { MaxNestedMessageDepth = 0 }));
         Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(source),
-            new FastTransferReaderOptions { MaxMultiValueElements = 1 }));
+            new FastTransferLoadOptions { MaxMultiValueElements = 1 }));
 
         // A Unicode property with an advertised length just over the default 64 MiB limit.
         byte[] overlong = { 0x03, 0x00, 0x0C, 0x40, 0x1F, 0x00, 0x37, 0x00, 0x01, 0x00, 0x00, 0x04 };
@@ -98,7 +98,7 @@ public sealed class FastTransferMessageTests {
             0x00, 0x42, 0x03, 0x00, 0x0D, 0x40 };
         Assert.Contains("property byte limit", Assert.Throws<InvalidDataException>(() =>
             FastTransferMessage.Load(new MemoryStream(serverId),
-                new FastTransferReaderOptions { MaxValueBytes = 1 })).Message);
+                new FastTransferLoadOptions { MaxValueBytes = 1 })).Message);
     }
 
     private static byte[] CreateMessage() {

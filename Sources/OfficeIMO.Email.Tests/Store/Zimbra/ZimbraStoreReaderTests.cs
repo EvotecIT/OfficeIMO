@@ -260,7 +260,7 @@ public sealed class ZimbraStoreReaderTests {
 
         using EmailStore session = EmailStore.Open(new MemoryStream(bytes), "export.tgz");
         EmailDocument[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
-        var strict = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        var strict = new EmailPortableContentOptions { LossPolicy = OfficeLossPolicy.Fail };
 
         Assert.Equal(new DateTime(2026, 1, 7), Assert.Single(items[0].Appointment!.Recurrence!.DeletedOccurrenceDates).Date);
         Assert.Contains("EXDATE;VALUE=DATE:20260107", EmailPortableContentExport.ToCalendar(items[0], strict).Document.ToIcs(), StringComparison.Ordinal);
@@ -303,11 +303,11 @@ public sealed class ZimbraStoreReaderTests {
             File.WriteAllBytes(source, bytes);
             using (EmailStore session = EmailStore.Open(source)) {
                 EmailStoreFolderId archive = session.Folders.Single(folder => folder.Name == "Archive").Id;
-                Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = archive }));
-                Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = archive, IncludeDescendants = true }));
+                Assert.Empty(session.EnumerateItems(new EmailStoreScope { FolderId = archive }));
+                Assert.Single(session.EnumerateItems(new EmailStoreScope { FolderId = archive, IncludeDescendants = true }));
             }
 
-            EmailStoreMailboxConversionReport report = StoreConversion.ToMailbox(source, destination, MailboxTarget.ZimbraTgz);
+            EmailStoreFolderExportReport report = StoreConversion.ToMailbox(source, destination, MailboxTarget.ZimbraTgz);
 
             Assert.Single(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic => diagnostic.Code == "EMAIL_STORE_ZIMBRA_DATE_NOT_WRITTEN");
             using EmailStore copy = EmailStore.Open(destination);
@@ -421,9 +421,9 @@ public sealed class ZimbraStoreReaderTests {
     [InlineData(nameof(EmailStoreReaderOptions.MaxArchiveEntries))]
     [InlineData(nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes))]
     [InlineData(nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes))]
-    [InlineData(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem))]
+    [InlineData(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes))]
     [InlineData(nameof(EmailStoreReaderOptions.MaxDirectoryDepth))]
-    [InlineData(nameof(EmailStoreReaderOptions.MaxFolderCount))]
+    [InlineData(nameof(EmailStoreReaderOptions.MaxFolders))]
     public void OpeningStopsAtTheConfiguredLimits(string limit) {
         // Highly compressible content: the decoded size decides, not the size of the file.
         byte[] bytes = new ZimbraExportBuilder().Folder(2, "Inbox").Folder(300, "Other")
@@ -433,9 +433,9 @@ public sealed class ZimbraStoreReaderTests {
             case nameof(EmailStoreReaderOptions.MaxArchiveEntries): options.MaxArchiveEntries = 3; break;
             case nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes): options.MaxArchiveEntryBytes = 100_000; break;
             case nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes): options.MaxArchiveDecodedBytes = 100_000; break;
-            case nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem): options.MaxDecodedPropertyBytesPerItem = 50; break;
+            case nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes): options.MaxDecodedPropertyBytes = 50; break;
             case nameof(EmailStoreReaderOptions.MaxDirectoryDepth): options.MaxDirectoryDepth = 2; break;
-            default: options.MaxFolderCount = 1; break;
+            default: options.MaxFolders = 1; break;
         }
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>

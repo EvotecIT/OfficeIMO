@@ -4,7 +4,7 @@ namespace OfficeIMO.Email;
 /// <summary>Writes mboxo, mboxrd, mboxcl or mboxcl2 mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
 internal sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
-        new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxrd, MaxMessageCount = 1 });
+        new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxrd, MaxItems = 1 });
     private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -218,8 +218,8 @@ internal sealed class EmailMailboxWriter {
         if (messageResult.HasErrors && eml.Length == 0) return Array.Empty<byte>();
 
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
-        byte[] escaped = Escape(NormalizeLineEndings(eml), _options.Variant);
-        bool declaresLength = MboxFraming.RequiresLength(_options.Variant);
+        byte[] escaped = Escape(NormalizeLineEndings(eml), _options.MboxVariant);
+        bool declaresLength = MboxFraming.RequiresLength(_options.MboxVariant);
         if (declaresLength) escaped = DeclareLength(escaped);
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {

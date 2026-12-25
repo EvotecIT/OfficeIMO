@@ -8,9 +8,9 @@ public sealed class EmailHtmlCompositionOptions {
     /// <summary>Recipient, threading, timestamp and quotation policy.</summary>
     public EmailCompositionOptions Composition { get; set; } = new EmailCompositionOptions();
     /// <summary>Maximum original body characters accepted before HTML/RTF projection.</summary>
-    public int MaxSourceChars { get; set; } = 2 * 1024 * 1024;
+    public int MaxSourceCharsacters { get; set; } = 2 * 1024 * 1024;
     /// <summary>Maximum final HTML characters, including authored text, quotation, encoding and document markup.</summary>
-    public int MaxProjectionChars { get; set; } = 16 * 1024 * 1024;
+    public int MaxProjectionCharsacters { get; set; } = 16 * 1024 * 1024;
 }
 
 /// <summary>A draft containing safe HTML, a plain-text alternative, and composition evidence.</summary>
@@ -40,33 +40,33 @@ public static class EmailHtmlComposer {
     private static EmailHtmlCompositionResult Compose(EmailDocument original, EmailAddress from, string text,
         int mode, EmailHtmlCompositionOptions? options) {
         var effective = options ?? new EmailHtmlCompositionOptions();
-        if (effective.MaxSourceChars <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxSourceChars must be positive.");
-        if (effective.MaxProjectionChars <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxProjectionChars must be positive.");
+        if (effective.MaxSourceCharsacters <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxSourceCharsacters must be positive.");
+        if (effective.MaxProjectionCharsacters <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxProjectionCharsacters must be positive.");
         var policy = effective.Composition ?? throw new ArgumentException("A composition policy is required.", nameof(options));
-        var corePolicy = new EmailCompositionOptions { QuoteOriginal = false, MaxQuoteChars = policy.MaxQuoteChars,
+        var corePolicy = new EmailCompositionOptions { QuoteOriginal = false, MaxQuoteCharacters = policy.MaxQuoteCharacters,
             MaxReferences = policy.MaxReferences, Date = policy.Date, IncludeAttachments = policy.IncludeAttachments };
         foreach (string address in policy.OwnAddresses) corePolicy.OwnAddresses.Add(address);
         var composition = mode == 0 ? EmailComposer.Reply(original, from, text, corePolicy)
             : mode == 1 ? EmailComposer.ReplyAll(original, from, text, corePolicy) : EmailComposer.Forward(original, from, text, corePolicy);
         var diagnostics = new List<EmailDiagnostic>(composition.Diagnostics);
-        string html = TextHtml(text, effective.MaxProjectionChars);
-        if (policy.QuoteOriginal && policy.MaxQuoteChars > 0) {
+        string html = TextHtml(text, effective.MaxProjectionCharsacters);
+        if (policy.QuoteOriginal && policy.MaxQuoteCharacters > 0) {
             // Prefer the rich source for both alternatives so they quote the same representation.
             var index = EmailIndexText.Create(original, new EmailIndexTextOptions {
-                PreferPlainText = false, MaxSourceChars = effective.MaxSourceChars,
-                MaxProjectionChars = effective.MaxProjectionChars, MaxTextChars = policy.MaxQuoteChars });
+                PreferPlainText = false, MaxSourceCharsacters = effective.MaxSourceCharsacters,
+                MaxProjectionCharsacters = effective.MaxProjectionCharsacters, MaxTextCharacters = policy.MaxQuoteCharacters });
             diagnostics.AddRange(index.Diagnostics);
             if (index.SourceKind == EmailBodySourceKind.None) return Finish();
             if (index.Truncated || index.SourceKind == EmailBodySourceKind.PlainText) {
-                AddQuote(TextHtml(index.FullText, effective.MaxProjectionChars));
+                AddQuote(TextHtml(index.FullText, effective.MaxProjectionCharsacters));
                 if (index.Truncated) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK", "The rich quotation exceeded its bound; bounded text was quoted instead."));
                 return Finish();
             }
             var htmlPolicy = HtmlLoadOptions.UntrustedDefaults;
-            htmlPolicy.Limits.MaxInputCharacters = effective.MaxProjectionChars;
+            htmlPolicy.Limits.MaxInputCharacters = effective.MaxProjectionCharsacters;
             var projection = EmailBodyProjection.Create(original, new EmailBodyProjectionOptions {
                 IncludeResources = false, IncludeResourceReferences = false,
-                MaxBodySourceCharacters = effective.MaxSourceChars, HtmlOptions = htmlPolicy });
+                MaxBodySourceCharacters = effective.MaxSourceCharsacters, HtmlOptions = htmlPolicy });
             diagnostics.AddRange(projection.Diagnostics);
             var document = projection.Document.CreateDocumentForConversion();
             var body = document.Body;
@@ -85,14 +85,14 @@ public static class EmailHtmlComposer {
                 "The quotation leaves out resource references, pictures, other resource elements and form controls."));
             string quote = body?.InnerHtml ?? string.Empty;
             // Never clip markup mid-tag. A large rich quote becomes a scalar-safe text quotation.
-            if (index.Truncated || quote.Length > policy.MaxQuoteChars) {
-                quote = TextHtml(index.FullText, effective.MaxProjectionChars);
+            if (index.Truncated || quote.Length > policy.MaxQuoteCharacters) {
+                quote = TextHtml(index.FullText, effective.MaxProjectionCharsacters);
                 diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK", "The rich quotation exceeded its bound; bounded text was quoted instead."));
             }
             AddQuote(quote);
 
             void AddQuote(string quotation) {
-                EnsureProjectionLength((long)html.Length + quotation.Length + "<blockquote></blockquote>".Length, effective.MaxProjectionChars);
+                EnsureProjectionLength((long)html.Length + quotation.Length + "<blockquote></blockquote>".Length, effective.MaxProjectionCharsacters);
                 html += "<blockquote>" + quotation + "</blockquote>";
                 composition.Document.Body.Text += "\r\n\r\n" + string.Join("\r\n", index.FullText.TrimEnd('\n').Split('\n').Select(line => "> " + line));
             }
@@ -102,7 +102,7 @@ public static class EmailHtmlComposer {
         EmailHtmlCompositionResult Finish() {
             const string prefix = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>";
             const string suffix = "</body></html>";
-            EnsureProjectionLength((long)prefix.Length + html.Length + suffix.Length, effective.MaxProjectionChars);
+            EnsureProjectionLength((long)prefix.Length + html.Length + suffix.Length, effective.MaxProjectionCharsacters);
             composition.Document.Body.Html = prefix + html + suffix;
             composition.Document.Body.HtmlCharset = "utf-8";
             return new EmailHtmlCompositionResult(composition.Document, diagnostics.AsReadOnly());
@@ -126,6 +126,6 @@ public static class EmailHtmlComposer {
     }
 
     private static void EnsureProjectionLength(long length, int maximum) {
-        if (length > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxProjectionChars", maximum, message: "The composed HTML exceeds MaxProjectionChars.");
+        if (length > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxProjectionCharsacters", maximum, message: "The composed HTML exceeds MaxProjectionCharsacters.");
     }
 }

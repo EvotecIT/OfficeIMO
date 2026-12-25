@@ -24,7 +24,7 @@ public sealed class PstPublicationConcurrencyTests {
             using (EmailStore input = EmailStore.Open(sourcePath))
             using (FileStream held = EmailStore.AcquirePstPublicationLock(
                        holdManifest ? manifest : destination, CancellationToken.None)) {
-                var options = new EmailStorePstConversionOptions { VerificationManifestPath = includeManifest ? manifest : null };
+                var options = new EmailStorePstExportOptions { VerificationManifestPath = includeManifest ? manifest : null };
                 IOException error = Assert.Throws<IOException>(() => input.SaveAsPst(destination, options));
                 Assert.Contains("publication lock", error.Message, StringComparison.Ordinal);
             }

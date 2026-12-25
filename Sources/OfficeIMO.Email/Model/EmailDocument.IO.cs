@@ -186,10 +186,10 @@ public sealed partial class EmailDocument : IOfficeDocument {
         var storeOptions = new EmailStoreReaderOptions {
             EmlxMessageOptions = messageOptions,
             MaxInputBytes = options.MaxInputBytes,
-            MaxItemCount = 1,
+            MaxItems = 1,
             MaxPropertiesPerItem = options.MaxMapiPropertyCount,
-            MaxDecodedPropertyBytesPerItem = options.MaxDecodedPropertyBytes,
-            MaxAttachmentsPerItem = options.MaxAttachmentCount,
+            MaxDecodedPropertyBytes = options.MaxDecodedPropertyBytes,
+            MaxAttachments = options.MaxAttachments,
             MaxAttachmentBytes = options.MaxAttachmentBytes,
             MaxTotalAttachmentBytes = options.MaxTotalAttachmentBytes,
             RetainAttachmentContent = options.IncludeAttachmentContent,

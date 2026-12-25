@@ -22,7 +22,7 @@ public sealed class EmailIndexTextTests {
         // Above the default size that EmailIndexText cuts text off at.
         source.Body.Text = new string('a', 300 * 1024);
         Assert.Equal(300 * 1024 + 1, source.ToPlainText().Length);
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ToPlainText(new EmailIndexTextOptions { MaxTextChars = 100 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ToPlainText(new EmailIndexTextOptions { MaxTextCharacters = 100 }));
         source.Body.Text = "Hello\r\n> Quoted";
         Assert.Equal("Hello\n", source.ToPlainText(new EmailIndexTextOptions { ExcludeQuotes = true }));
     }
@@ -74,7 +74,7 @@ public sealed class EmailIndexTextTests {
     public void ClippingPreservesScalarBoundariesAndRegionOffsets(int maximum, string expected) {
         var source = EmailDocument.Create();
         source.Body.Text = "abc\ud83d\ude00def";
-        var result = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxTextChars = maximum });
+        var result = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxTextCharacters = maximum });
         Assert.True(result.Truncated);
         Assert.Equal(expected, result.FullText);
         Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_INDEX_TEXT_TRUNCATED");
@@ -88,8 +88,8 @@ public sealed class EmailIndexTextTests {
         source.Body.Html = "<p>HTML alternative</p>";
         Assert.Equal("plain\n", EmailIndexText.Create(source).FullText);
         Assert.Equal("HTML alternative\n", EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false }).FullText);
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceChars = 4 }));
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false, MaxSourceChars = 8 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceCharsacters = 4 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false, MaxSourceCharsacters = 8 }));
     }
 
     [Fact]

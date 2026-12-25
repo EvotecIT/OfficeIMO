@@ -20,7 +20,7 @@ public sealed class OfflineAddressBookValidationOptions {
     /// <summary>Byte interval between checksum progress notifications.</summary>
     public long ProgressByteInterval { get; set; } = 64L * 1024 * 1024;
     /// <summary>Whether a value-level decode error is diagnosed and skipped when framing remains trustworthy.</summary>
-    public bool ContinueOnEntryError { get; set; } = true;
+    public bool ContinueOnError { get; set; } = true;
 
     internal OfflineAddressBookValidationOptions Validated() {
         if (!Enum.IsDefined(typeof(OfflineAddressBookValidationMode), Mode)) {

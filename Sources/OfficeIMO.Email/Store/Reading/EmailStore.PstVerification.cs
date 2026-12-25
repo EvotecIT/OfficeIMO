@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStore {
     private EmailStorePstVerificationReport VerifyPstConversion(EmailStorePstWriteReport writeReport,
-        PstConversionMappingJournal mappings, EmailStorePstConversionOptions options,
+        PstConversionMappingJournal mappings, EmailStorePstExportOptions options,
         IList<EmailDiagnostic> diagnostics, string? manifestStagingPath,
         CancellationToken cancellationToken,
         IReadOnlyDictionary<EmailStoreSpecialFolderKind, string>? expectedFolderRoles = null) =>
@@ -42,7 +42,7 @@ public sealed partial class EmailStore {
         var readBounds = new[] { EmailStoreReaderOptions.Defaults }
             .Concat(sourceReadBounds ?? Enumerable.Empty<EmailStoreReaderOptions>()).ToArray();
         int nestedDepth = Math.Max(EmailStoreReaderOptions.Defaults.MaxNestedMessageDepth,
-            semanticOptions.MaxEmbeddedMessageDepth);
+            semanticOptions.MaxNestedMessageDepth);
         // Each stored payload is hashed once. The reader can also charge embedded
         // projections to each ancestor, so allow that bounded repeat accounting.
         long depthAllowance = nestedDepth + 1L;
@@ -51,12 +51,12 @@ public sealed partial class EmailStore {
         using EmailStore destination = EmailStore.Open(destinationPath,
             new EmailStoreReaderOptions {
                 MaxInputBytes = writeReport.BytesWritten,
-                MaxFolderCount = (int)Math.Min(int.MaxValue - 1L,
-                    Math.Max(EmailStoreReaderOptions.Defaults.MaxFolderCount, writeReport.FolderCount + 8L)),
-                MaxItemCount = destinationEnumerationLimit,
+                MaxFolders = (int)Math.Min(int.MaxValue - 1L,
+                    Math.Max(EmailStoreReaderOptions.Defaults.MaxFolders, writeReport.FolderCount + 8L)),
+                MaxItems = destinationEnumerationLimit,
                 MaxPropertiesPerItem = readBounds.Max(bound => bound.MaxPropertiesPerItem),
-                MaxDecodedPropertyBytesPerItem = readBounds.Max(bound => bound.MaxDecodedPropertyBytesPerItem),
-                MaxAttachmentsPerItem = readBounds.Max(bound => bound.MaxAttachmentsPerItem),
+                MaxDecodedPropertyBytes = readBounds.Max(bound => bound.MaxDecodedPropertyBytes),
+                MaxAttachments = readBounds.Max(bound => bound.MaxAttachments),
                 MaxAttachmentBytes = readBounds.Max(bound => bound.MaxAttachmentBytes),
                 MaxTotalAttachmentBytes = Math.Max(stagedAttachmentAllowance, EmailStoreReaderOptions.Defaults.MaxTotalAttachmentBytes),
                 RetainAttachmentContent = false,
@@ -186,7 +186,7 @@ public sealed partial class EmailStore {
             return new EmailSemanticComparisonOptions {
                 Profile = EmailSemanticComparisonProfile.Migration,
                 DigestKey = key,
-                MaxEmbeddedMessageDepth = maximumDepth
+                MaxNestedMessageDepth = maximumDepth
             };
         } finally {
             Array.Clear(key, 0, key.Length);

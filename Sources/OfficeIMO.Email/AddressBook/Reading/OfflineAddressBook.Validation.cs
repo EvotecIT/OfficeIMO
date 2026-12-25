@@ -109,7 +109,7 @@ public sealed partial class OfflineAddressBook {
                         foreach (EmailDiagnostic diagnostic in parsed.Diagnostics) diagnostics.Add(diagnostic);
                         recordsDecoded++;
                     } catch (Exception exception) when (
-                        options.ContinueOnEntryError && IsRecoverableReadException(exception)) {
+                        options.ContinueOnError && IsRecoverableReadException(exception)) {
                         recordsSkipped++;
                         totalEntriesSkipped++;
                         diagnostics.Add(new EmailDiagnostic(

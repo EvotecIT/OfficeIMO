@@ -130,7 +130,7 @@ public sealed class PstMergeTests {
             CreateSource(source, "source", item);
 
             EmailStorePstMergeReport report = EmailStore.MergeToPst(new[] {
-                new EmailStoreMergeSource(source, readerOptions: new EmailStoreReaderOptions { MaxNestedMessageDepth = depth })
+                new EmailStoreMergeSource(source, loadOptions: new EmailStoreReaderOptions { MaxNestedMessageDepth = depth })
             }, destination, new EmailStorePstMergeOptions { Deduplicate = false, MaxNestedMessageDepth = depth });
 
             Assert.Equal(1, report.WrittenItems);
@@ -172,7 +172,7 @@ public sealed class PstMergeTests {
             using EmailStore merged = EmailStore.Open(destination);
             EmailStoreFolderInfo projects = Assert.Single(merged.Folders,
                 folder => folder.Name == "Projects");
-            Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
+            Assert.Equal(2, merged.EnumerateItems(new EmailStoreScope {
                 FolderId = projects.Id,
                 IncludeDescendants = false
             }).Count());
@@ -238,7 +238,7 @@ public sealed class PstMergeTests {
             EmailStoreFolderInfo projects = Assert.Single(merged.Folders,
                 folder => folder.Name == "Projects");
             Assert.Equal("IPF.Note", projects.ContainerClass);
-            Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
+            Assert.Equal(2, merged.EnumerateItems(new EmailStoreScope {
                 FolderId = projects.Id,
                 IncludeDescendants = false
             }).Count());

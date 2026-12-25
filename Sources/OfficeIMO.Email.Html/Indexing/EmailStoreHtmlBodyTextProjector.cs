@@ -39,7 +39,7 @@ public sealed class EmailStoreHtmlBodyTextProjector : IEmailStoreBodyTextProject
             throw new InvalidDataException("The selected email body exceeds the body projector's 2 MiB character limit.");
         }
         EmailIndexTextResult projection = EmailIndexText.Create(view, new EmailIndexTextOptions {
-            MaxSourceChars = maximumSourceCharacters, MaxTextChars = maxCharacters,
+            MaxSourceCharsacters = maximumSourceCharacters, MaxTextCharacters = maxCharacters,
             InspectContentSafety = true, ConcealedTextPolicy = _policy
         });
         cancellationToken.ThrowIfCancellationRequested();

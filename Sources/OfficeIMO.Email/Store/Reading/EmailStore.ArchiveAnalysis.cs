@@ -16,14 +16,14 @@ public sealed partial class EmailStore {
         var semanticPolicy = new EmailSemanticComparisonOptions {
             Profile = EmailSemanticComparisonProfile.Deduplication,
             IncludeAttachmentContent = false,
-            MaxEmbeddedMessageDepth = 0,
+            MaxNestedMessageDepth = 0,
             IncludeEmbeddedMessageContent = false
         };
         var readPolicy = new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
             EmailStoreItemReadParts.Recipients | EmailStoreItemReadParts.AttachmentMetadata,
-            MaxDecodedPropertyBytes = policy.MaxDecodedPropertyBytesPerItem,
-            DecodedPropertyLimitName = nameof(policy.MaxDecodedPropertyBytesPerItem),
+            MaxDecodedPropertyBytes = policy.MaxDecodedPropertyBytes,
+            DecodedPropertyLimitName = nameof(policy.MaxDecodedPropertyBytes),
             PreferStreamingAttachmentContent = true
         };
         int scanned = 0, projected = 0, failed = 0, partial = 0, otherFolders = 0, otherMonths = 0,

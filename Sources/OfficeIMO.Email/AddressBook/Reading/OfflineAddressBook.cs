@@ -185,7 +185,7 @@ public sealed partial class OfflineAddressBook : IDisposable {
                     int size;
                     try {
                         size = OabV4RecordReader.ReadRecordSize(selected.Source, stream, _options, location);
-                    } catch (Exception exception) when (options.ContinueOnEntryError && IsRecoverableReadException(exception)) {
+                    } catch (Exception exception) when (options.ContinueOnError && IsRecoverableReadException(exception)) {
                         AddFramingDiagnostic(exception, location);
                         break;
                     }
@@ -215,7 +215,7 @@ public sealed partial class OfflineAddressBook : IDisposable {
                     OabRecordEnvelope envelope;
                     try {
                         envelope = OabV4RecordReader.ReadEnvelope(selected.Source, stream, _options, location);
-                    } catch (Exception exception) when (options.ContinueOnEntryError && IsRecoverableReadException(exception)) {
+                    } catch (Exception exception) when (options.ContinueOnError && IsRecoverableReadException(exception)) {
                         AddFramingDiagnostic(exception, location);
                         break;
                     }
@@ -226,7 +226,7 @@ public sealed partial class OfflineAddressBook : IDisposable {
                     try {
                         record = OabV4RecordReader.Parse(
                             envelope, selected.Info.EntryPropertyDefinitions, _options, reference.Id);
-                    } catch (Exception exception) when (options.ContinueOnEntryError && IsRecoverableReadException(exception)) {
+                    } catch (Exception exception) when (options.ContinueOnError && IsRecoverableReadException(exception)) {
                         _diagnostics.Add(new EmailDiagnostic(
                             "OAB_ENTRY_SKIPPED",
                             exception.Message,

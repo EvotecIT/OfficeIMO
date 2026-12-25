@@ -151,7 +151,7 @@ internal sealed class ZimbraArchive : IDisposable {
         maximum, nameof(EmailStoreReaderOptions.MaxMessageBytes));
 
     internal ZimbraItemMetadata? ReadMetadata(ZimbraArchiveItem item) => item.HasMeta
-        ? ZimbraItemMetadata.TryParse(ReadBytes(item.MetaOffset, item.MetaLength, int.MaxValue, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)))
+        ? ZimbraItemMetadata.TryParse(ReadBytes(item.MetaOffset, item.MetaLength, int.MaxValue, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)))
         : null;
 
     public void Dispose() => Content.Dispose();
@@ -215,7 +215,7 @@ internal sealed class ZimbraArchive : IDisposable {
         // A document can itself be named "x.meta"; its own description comes first and claims the path.
         bool isDescribedContent = item is { HasMeta: true, HasContent: false };
         if (!isDescribedContent && path.EndsWith(MetaSuffix, StringComparison.OrdinalIgnoreCase)) {
-            byte[] bytes = reader.ReadContent(options.MaxDecodedPropertyBytesPerItem, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem));
+            byte[] bytes = reader.ReadContent(options.MaxDecodedPropertyBytes, nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes));
             string target = path.Substring(0, path.Length - MetaSuffix.Length);
             ZimbraItemMetadata? metadata = target.Length == 0 || target.EndsWith("/", StringComparison.Ordinal) ? null : ZimbraItemMetadata.TryParse(bytes);
             if (metadata == null) {
@@ -240,8 +240,8 @@ internal sealed class ZimbraArchive : IDisposable {
 
     private ZimbraArchiveItem Add(string path, Dictionary<string, ZimbraArchiveItem> latest, EmailStoreReaderOptions options) {
         // Folders, tags and documents count too: the bound covers everything the index keeps.
-        long maximum = (long)options.MaxItemCount + options.MaxFolderCount;
-        if (_items.Count >= maximum) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount), _items.Count + 1L, maximum);
+        long maximum = (long)options.MaxItems + options.MaxFolders;
+        if (_items.Count >= maximum) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems), _items.Count + 1L, maximum);
         var item = new ZimbraArchiveItem(path);
         _items.Add(item);
         latest[path] = item;

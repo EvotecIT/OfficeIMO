@@ -313,8 +313,8 @@ internal sealed class ThunderbirdMigrationBundle {
             if (verifyMessages) {
                 var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
                     MaxInputBytes = Math.Max(1L, _raw.Length),
-                    Variant = MboxVariant.Mboxrd,
-                    MaxMessageCount = int.MaxValue
+                    MboxVariant = MboxVariant.Mboxrd,
+                    MaxItems = int.MaxValue
                 });
                 _messages = reader.ReadEntries(path, cancellationToken).GetEnumerator();
             }

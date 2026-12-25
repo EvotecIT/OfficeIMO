@@ -5,7 +5,7 @@ public sealed class EmailStorePstCompactionReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
     internal EmailStorePstCompactionReport(EmailStorePstCompactionPlan plan,
-        EmailStorePstConversionReport conversion) {
+        EmailStorePstExportReport conversion) {
         Plan = plan;
         Conversion = conversion;
         _fidelityDiagnostics = Conversion.Verification?.IsSuccessful == true &&
@@ -23,7 +23,7 @@ public sealed class EmailStorePstCompactionReport : OfficeConversionReport {
     /// <summary>Pre-write selection and capacity plan.</summary>
     public EmailStorePstCompactionPlan Plan { get; }
     /// <summary>Existing verified conversion/rewrite report.</summary>
-    public EmailStorePstConversionReport Conversion { get; }
+    public EmailStorePstExportReport Conversion { get; }
     /// <summary>Committed compacted PST length.</summary>
     public long CompactedBytes => Conversion.WriteReport.BytesWritten;
     /// <summary>Actual source bytes minus compacted bytes. Negative means the canonical rewrite grew.</summary>

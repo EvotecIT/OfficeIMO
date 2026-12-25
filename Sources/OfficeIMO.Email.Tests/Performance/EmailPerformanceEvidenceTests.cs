@@ -56,8 +56,8 @@ public sealed class EmailPerformanceEvidenceTests {
         }
         byte[] source = new EmailMailboxWriter().ToBytes(mailbox);
         var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 16L * 1024L * 1024L, IncludeAttachmentContent = false },
-            MaxMessageCount = 500
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 16L * 1024L * 1024L, IncludeAttachmentContent = false },
+            MaxItems = 500
         });
 
         long before = GC.GetAllocatedBytesForCurrentThread();

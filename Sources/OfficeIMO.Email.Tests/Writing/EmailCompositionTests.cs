@@ -232,7 +232,7 @@ public sealed class EmailCompositionTests {
         var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).MessageId("<parent@example.test>");
         source.Body.Text = "A\U0001f600Z";
         source.MessageMetadata.InternetReferences = "<one@example.test> <two@example.test>";
-        var result = EmailComposer.Reply(source, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { MaxQuoteChars = 2, MaxReferences = 1 });
+        var result = EmailComposer.Reply(source, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { MaxQuoteCharacters = 2, MaxReferences = 1 });
         Assert.EndsWith("> A", result.Document.Body.Text);
         Assert.Equal("<parent@example.test>", result.Document.MessageMetadata.InternetReferences);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_COMPOSITION_QUOTE_TRUNCATED");

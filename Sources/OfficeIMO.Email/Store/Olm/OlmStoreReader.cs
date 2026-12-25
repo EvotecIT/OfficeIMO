@@ -205,7 +205,7 @@ internal sealed partial class OlmStoreReader {
                     OfficeDiagnosticSeverity.Warning, location));
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore && _isolateItemFailures &&
-                                                                 exception.LimitName != nameof(EmailStoreReaderOptions.MaxItemCount)) {
+                                                                 exception.LimitName != nameof(EmailStoreReaderOptions.MaxItems)) {
             AddFailure(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
@@ -227,9 +227,9 @@ internal sealed partial class OlmStoreReader {
                      string.Equals(element.Name.LocalName, itemName, StringComparison.OrdinalIgnoreCase))) {
             _cancellationToken.ThrowIfCancellationRequested();
             _itemCount++;
-            if (_itemCount > _options.MaxItemCount) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                    _itemCount, _options.MaxItemCount);
+            if (_itemCount > _options.MaxItems) {
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                    _itemCount, _options.MaxItems);
             }
 
             string id = string.Concat("olm:item:", NormalizeSlashes(entry.FullName), "#", index.ToString(CultureInfo.InvariantCulture));
@@ -256,16 +256,16 @@ internal sealed partial class OlmStoreReader {
         _totalAttachmentBytes = 0;
         long decodedPropertyBytes = CountItemPropertyBytes(item);
         EmailDocument document = ProjectItem(item, kind, id, folderId, entryPath, location);
-        long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
+        long maximum = Math.Min(_options.MaxDecodedPropertyBytes,
             _readOptions?.MaxDecodedPropertyBytes ?? long.MaxValue);
         if (document.Properties.TryGetValue("Olm:StructuredProperties", out object? structured) && structured is string[] fragments) {
             foreach (string fragment in fragments)
                 decodedPropertyBytes = AddBounded(decodedPropertyBytes, Encoding.UTF8.GetByteCount(fragment),
-                    nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), maximum);
+                    nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), maximum);
         }
         if (document.Properties.TryGetValue("Olm:ItemAttributes", out object? attributes) && attributes is string attributeXml)
             decodedPropertyBytes = AddBounded(decodedPropertyBytes, Encoding.UTF8.GetByteCount(attributeXml),
-                nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), maximum);
+                nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), maximum);
         EmailStoreItemReadParts parts = _readOptions?.Parts ?? EmailStoreItemReadParts.All;
         if (_catalogItem != null || (_readOptions == null && !_options.RetainAttachmentContent))
             parts &= ~EmailStoreItemReadParts.AttachmentContent;
@@ -288,8 +288,8 @@ internal sealed partial class OlmStoreReader {
         using (Stream stream = OpenDecodedEntry(entry, _options.MaxArchiveEntryBytes))
         using (XmlReader reader = XmlReader.Create(stream, settings))
         using (var bounded = new OfficeXmlLimitingReader(reader, "OLM XML", _options.MaxBTreeDepth,
-            (int)Math.Min(int.MaxValue, (long)_options.MaxPropertiesPerItem * _options.MaxItemCount + 1),
-            (int)Math.Min(int.MaxValue, (long)_options.MaxPropertiesPerItem * _options.MaxItemCount), _cancellationToken)) {
+            (int)Math.Min(int.MaxValue, (long)_options.MaxPropertiesPerItem * _options.MaxItems + 1),
+            (int)Math.Min(int.MaxValue, (long)_options.MaxPropertiesPerItem * _options.MaxItems), _cancellationToken)) {
             return XDocument.Load(bounded, LoadOptions.None);
         }
     }
@@ -299,7 +299,7 @@ internal sealed partial class OlmStoreReader {
         long properties = item.Descendants().LongCount() + item.DescendantsAndSelf().Attributes().LongCount();
         if (properties > _options.MaxPropertiesPerItem)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), properties, _options.MaxPropertiesPerItem);
-        long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
+        long maximum = Math.Min(_options.MaxDecodedPropertyBytes,
             _readOptions?.MaxDecodedPropertyBytes ?? long.MaxValue);
         foreach (string value in item.DescendantsAndSelf().Select(element => element.Name.ToString())
             .Concat(item.DescendantNodes().OfType<XText>().Select(node => node.Value))
@@ -307,7 +307,7 @@ internal sealed partial class OlmStoreReader {
             _cancellationToken.ThrowIfCancellationRequested();
             bytes = checked(bytes + Encoding.UTF8.GetByteCount(value));
             if (bytes > maximum)
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), bytes, maximum);
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), bytes, maximum);
         }
         return bytes;
     }
@@ -326,9 +326,9 @@ internal sealed partial class OlmStoreReader {
         foreach (string part in parts) {
             currentPath = currentPath.Length == 0 ? part : string.Concat(currentPath, "/", part);
             if (!_folders.TryGetValue(currentPath, out folder)) {
-                if (_folders.Count >= _options.MaxFolderCount) {
-                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                        _folders.Count + 1L, _options.MaxFolderCount);
+                if (_folders.Count >= _options.MaxFolders) {
+                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                        _folders.Count + 1L, _options.MaxFolders);
                 }
                 string id = string.Concat("olm:folder:", currentPath);
                 folder = new EmailStoreFolder(id, parentId, part);

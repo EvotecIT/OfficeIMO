@@ -68,6 +68,6 @@ public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {
         MaxMapiPropertyCount = MaxMapiPropertyCount,
         MaxDecodedPropertyBytes = MaxDecodedPropertyBytes,
         MaxTnefAttributeCount = MaxTnefAttributeCount,
-        MaxAttachmentCount = MaxAttachmentCount
+        MaxAttachments = MaxAttachmentCount
     });
 }

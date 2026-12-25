@@ -32,8 +32,8 @@ public sealed class NewOfficeEmailMailboxLoadOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() => WriteObject(new EmailMailboxLoadOptions {
         MaxInputBytes = MaxInputBytes,
-        MessageOptions = MessageOptions ?? new EmailLoadOptions(),
-        Variant = Variant,
-        MaxMessageCount = MaxMessageCount
+        LoadOptions = MessageOptions ?? new EmailLoadOptions(),
+        MboxVariant = Variant,
+        MaxItems = MaxMessageCount
     });
 }

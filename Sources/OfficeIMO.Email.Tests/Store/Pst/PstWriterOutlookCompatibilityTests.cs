@@ -130,7 +130,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string checkpoint = Path.Combine(directory, "resumed.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = 1 })) {
                 EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 var document = EmailDocument.Create().Subject("Before resume");
                 document.AddAttachment(new EmailAttachment {
@@ -185,7 +185,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string checkpoint = Path.Combine(directory, "resumed.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointInterval = 1 })) {
                 EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 var document = EmailDocument.Create().Subject("Before interrupted migration");
                 document.AddAttachment(new EmailAttachment {

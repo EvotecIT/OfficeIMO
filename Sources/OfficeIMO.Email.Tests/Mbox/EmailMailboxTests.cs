@@ -67,7 +67,7 @@ public sealed class EmailMailboxTests {
             "From second@example.com Fri Jul 10 13:00:00 2026\n" +
             "From: second@example.com\nSubject: Second\nContent-Type: text/plain; charset=utf-8\n\nsecond body\n";
         var messageOptions = new EmailLoadOptions { PreserveRawSource = true };
-        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions { MessageOptions = messageOptions });
+        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions { LoadOptions = messageOptions });
 
         EmailMailboxReadResult result = reader.Read(Encoding.UTF8.GetBytes(source));
 
@@ -102,7 +102,7 @@ public sealed class EmailMailboxTests {
         Assert.True(stream.CanRead);
         Assert.Equal(7, stream.Position);
         Assert.Throws<OfficeLimitExceededException>(() => new EmailMailboxReader(
-            new EmailMailboxLoadOptions { MaxMessageCount = 1 }).Read(source));
+            new EmailMailboxLoadOptions { MaxItems = 1 }).Read(source));
         stream.Dispose();
     }
 
@@ -114,9 +114,9 @@ public sealed class EmailMailboxTests {
             "From c@example.com Fri Jul 10 14:00:00 2026\nSubject: C\n\nC\n");
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailMailboxReader(new EmailMailboxLoadOptions { MaxMessageCount = 1 }).Read(source));
+            new EmailMailboxReader(new EmailMailboxLoadOptions { MaxItems = 1 }).Read(source));
 
-        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxMessageCount), exception.LimitName);
+        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxItems), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 
@@ -229,7 +229,7 @@ public sealed class EmailMailboxTests {
         }
 
         string written = Encoding.ASCII.GetString(new EmailMailboxWriter(new EmailMailboxSaveOptions {
-            Variant = variant, MessageOptions = new EmailSaveOptions { PreserveRawSource = true } }).ToBytes(mailbox));
+            MboxVariant = variant, MessageOptions = new EmailSaveOptions { PreserveRawSource = true } }).ToBytes(mailbox));
         Assert.Contains("\nend\n\nFrom ", written, StringComparison.Ordinal);
         Assert.EndsWith("\nend\n\n", written, StringComparison.Ordinal);
 
@@ -330,7 +330,7 @@ public sealed class EmailMailboxTests {
             "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\n1234567890\n");
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = 200,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 80 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 80 }
         };
 
         EmailMailboxEntryReadResult[] entries = new EmailMailboxReader(options)
@@ -384,14 +384,14 @@ public sealed class EmailMailboxTests {
         string separatorLine = read == MboxVariant.Auto ? "From here on, nothing changes" : "From x@example.com Fri Jul 10 12:00:00 2026";
         string first = "Subject: First\nContent-Length:\n 999\nContent-Type: text/plain\n\nintro\n\n" + separatorLine + "\nend\n";
         const string second = "Subject: Second\nContent-Type: text/plain\n\nlast\n";
-        var load = new EmailMailboxLoadOptions { Variant = read, MessageOptions = new EmailLoadOptions { PreserveRawSource = true } };
+        var load = new EmailMailboxLoadOptions { MboxVariant = read, LoadOptions = new EmailLoadOptions { PreserveRawSource = true } };
         var mailbox = EmailMailbox.Create();
         foreach (string message in new[] { first, second }) {
             mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes(message), load.MessageOptions)));
         }
 
         byte[] bytes = new EmailMailboxWriter(new EmailMailboxSaveOptions {
-            Variant = written, MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
+            MboxVariant = written, MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
         }).ToBytes(mailbox);
         string text = Encoding.ASCII.GetString(bytes);
         EmailMailboxReadResult result = new EmailMailboxReader(load).Read(bytes);
@@ -420,7 +420,7 @@ public sealed class EmailMailboxTests {
         byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\n" + header + "\nfirst body\n\n" +
             "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\nContent-Length: 12\n\nsecond body\n");
         foreach (MboxVariant variant in new[] { MboxVariant.Auto, MboxVariant.Mboxcl, MboxVariant.Mboxcl2 }) {
-            EmailMailboxEntryReadResult[] entries = new EmailMailboxReader(new EmailMailboxLoadOptions { Variant = variant })
+            EmailMailboxEntryReadResult[] entries = new EmailMailboxReader(new EmailMailboxLoadOptions { MboxVariant = variant })
                 .ReadEntries(new MemoryStream(source)).ToArray();
 
             Assert.Equal(new[] { "First", "Second" }, entries.Select(entry => entry.Entry.Document.Subject));
@@ -434,7 +434,7 @@ public sealed class EmailMailboxTests {
         // Some writers leave out the empty line in front of a separator.
         byte[] tight = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\n" + header + "\nfirst body\n" +
             "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\n\nsecond body\n");
-        var mboxcl2 = new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxcl2 };
+        var mboxcl2 = new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxcl2 };
         Assert.Equal(2, EmailMailbox.Load(tight, mboxcl2).Messages.Count);
         Assert.Equal(2, new EmailMailboxReader(mboxcl2).ReadEntries(new MemoryStream(tight)).Count());
 
@@ -461,7 +461,7 @@ public sealed class EmailMailboxTests {
     public void FramedMessageOverTheLimitIsReportedInsteadOfCut() {
         string body = new string('x', 400) + "\n\nFrom b@example.com Fri Jul 10 13:00:00 2026\nquoted\n";
         byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\nContent-Length: " + body.Length + "\n\n" + body);
-        var options = new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxcl2, MessageOptions = new EmailLoadOptions { MaxInputBytes = 450 } };
+        var options = new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxcl2, LoadOptions = new EmailLoadOptions { MaxInputBytes = 450 } };
 
         OfficeLimitExceededException aggregate = Assert.Throws<OfficeLimitExceededException>(() => EmailMailbox.Load(source, options));
         OfficeLimitExceededException streamed = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -520,7 +520,7 @@ public sealed class EmailMailboxTests {
             new string('x', 100) + "\n");
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = source.Length + 10,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 }
         };
         var reader = new EmailMailboxReader(options);
 
@@ -539,7 +539,7 @@ public sealed class EmailMailboxTests {
             "From sender@example.com Fri Jul 10 12:00:00 2026\n" + new string('x', 10000));
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = source.Length + 10,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 }
         };
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 
@@ -556,7 +556,7 @@ public sealed class EmailMailboxTests {
             "From sender@example.com Fri Jul 10 12:00:00 2026\nFrom " + new string('x', 10000));
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = source.Length + 10,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 }
         };
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 

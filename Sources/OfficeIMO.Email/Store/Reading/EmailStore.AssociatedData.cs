@@ -18,12 +18,11 @@ public sealed partial class EmailStore {
         bool complete = true;
         int scanned = 0;
         int enumerationLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
-        var enumeration = EmailStoreEnumerationOptions.ForAssociated(
-            effective.FolderId, effective.IncludeDescendants, enumerationLimit);
+        var enumeration = effective.Scope.ToEnumeration(enumerationLimit);
         var readOptions = new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem,
-            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytesPerItem)
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytes,
+            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytes)
         };
 
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
@@ -179,10 +178,10 @@ public sealed partial class EmailStore {
 
     private IReadOnlyList<EmailStoreFolderInfo> ResolveAssociatedFolders(
         EmailStoreAssociatedDataOptions options) {
-        if (!options.FolderId.HasValue) return Folders;
-        EmailStoreFolderInfo folder = FolderCatalog.Get(options.FolderId.Value);
-        if (!options.IncludeDescendants) return new[] { folder };
-        return new[] { folder }.Concat(FolderCatalog.GetDescendants(options.FolderId.Value)).ToArray();
+        if (!options.Scope.FolderId.HasValue) return Folders;
+        EmailStoreFolderInfo folder = FolderCatalog.Get(options.Scope.FolderId.Value);
+        if (!options.Scope.IncludeDescendants) return new[] { folder };
+        return new[] { folder }.Concat(FolderCatalog.GetDescendants(options.Scope.FolderId.Value)).ToArray();
     }
 
     private static string Location(EmailStoreItemReference reference) =>

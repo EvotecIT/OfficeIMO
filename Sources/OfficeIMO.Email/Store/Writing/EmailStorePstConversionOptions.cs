@@ -12,9 +12,9 @@ namespace OfficeIMO.Email.Store;
 /// and never carries message content.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
+public sealed class EmailStorePstExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
-    public EmailStorePstConversionOptions() {
+    public EmailStorePstExportOptions() {
         LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }
@@ -22,11 +22,8 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
     /// <summary>Whether unreadable items are reported and skipped instead of stopping the conversion. Defaults to true.</summary>
     public bool ContinueOnError { get; set; } = true;
 
-    /// <summary>Whether folder-associated information items are copied.</summary>
-    public bool IncludeAssociatedItems { get; set; }
-
-    /// <summary>Whether items recovered from source indexes but absent from contents tables are copied.</summary>
-    public bool IncludeOrphanedItems { get; set; }
+    /// <summary>Items written to the PST. Associated and orphaned items are left out unless requested. Every folder and its normal items are always included.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope;
 
     /// <summary>Whether search-folder results are copied as static folders and items. They repeat items of other folders. Defaults to false.</summary>
     public bool IncludeSearchFolders { get; set; }
@@ -64,20 +61,19 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
     public string? CheckpointPath { get; set; }
 
     /// <summary>Inspected source items between atomic migration checkpoints. Defaults to 1,000.</summary>
-    public int CheckpointIntervalItems { get; set; } = 1_000;
+    public int CheckpointInterval { get; set; } = 1_000;
 
-    /// <summary>What happens to incomplete writer state after cancellation or failure.</summary>
-    public EmailStorePartialResultPolicy PartialResultPolicy { get; set; } = EmailStorePartialResultPolicy.RetainResumableState;
+    /// <summary>Whether a failed or canceled export keeps <see cref="CheckpointPath"/> so it can be resumed. Defaults to true.</summary>
+    public bool KeepCheckpoint { get; set; } = true;
 
     /// <summary>Creates an independent copy, including nested settings.</summary>
-    public EmailStorePstConversionOptions Clone() => (EmailStorePstConversionOptions)CloneCore();
+    public EmailStorePstExportOptions Clone() => (EmailStorePstExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailStorePstConversionOptions {
+        var copy = new EmailStorePstExportOptions {
             ContinueOnError = ContinueOnError,
-            IncludeAssociatedItems = IncludeAssociatedItems,
-            IncludeOrphanedItems = IncludeOrphanedItems,
+            Scope = Scope?.Clone()!,
             IncludeSearchFolders = IncludeSearchFolders,
             MaxItems = MaxItems,
             MaxNestedMessageDepth = MaxNestedMessageDepth,
@@ -87,8 +83,8 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
             VerificationManifestPath = VerificationManifestPath,
             MaxVerificationIssues = MaxVerificationIssues,
             CheckpointPath = CheckpointPath,
-            CheckpointIntervalItems = CheckpointIntervalItems,
-            PartialResultPolicy = PartialResultPolicy
+            CheckpointInterval = CheckpointInterval,
+            KeepCheckpoint = KeepCheckpoint
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -98,11 +94,11 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("PST");
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        EmailStoreScope.Require(Scope, "PST export", folder: false, withoutRegular: false);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
         ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxVerificationIssues, nameof(MaxVerificationIssues));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CheckpointIntervalItems, nameof(CheckpointIntervalItems));
-        if (!Enum.IsDefined(typeof(EmailStorePartialResultPolicy), PartialResultPolicy)) throw new ArgumentOutOfRangeException(nameof(PartialResultPolicy));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CheckpointInterval, nameof(CheckpointInterval));
         if (string.IsNullOrWhiteSpace(VerificationManifestPath)) return;
         if (VerificationOptions != null && !VerificationOptions.UsesKeyedDigest)
             throw new ArgumentException("A persisted verification manifest requires keyed semantic fingerprints.", nameof(VerificationOptions));
@@ -111,8 +107,8 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one export works with.</summary>
-    internal static EmailStorePstConversionOptions Snapshot(EmailStorePstConversionOptions? options) {
-        EmailStorePstConversionOptions copy = options?.Clone() ?? new EmailStorePstConversionOptions();
+    internal static EmailStorePstExportOptions Snapshot(EmailStorePstExportOptions? options) {
+        EmailStorePstExportOptions copy = options?.Clone() ?? new EmailStorePstExportOptions();
         copy.Validate();
         if (string.IsNullOrWhiteSpace(copy.DisplayName)) copy.DisplayName = null;
         if (string.IsNullOrWhiteSpace(copy.VerificationManifestPath)) copy.VerificationManifestPath = null;
@@ -135,7 +131,7 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
         }
         string value = string.Join("|", "OfficeIMO.StoreMigration.Options.v2",
             Path.GetFullPath(destinationPath), FileConflict == OfficeFileConflictPolicy.Replace, LossPolicy == OfficeLossPolicy.Fail,
-            ContinueOnError, IncludeAssociatedItems, IncludeOrphanedItems,
+            ContinueOnError, Scope.IncludeAssociatedItems, Scope.IncludeOrphanedItems,
             IncludeSearchFolders, MaxItems, MaxNestedMessageDepth, DisplayName ?? string.Empty,
             VerifyAfterWrite, VerificationManifestPath == null ? string.Empty :
                 Path.GetFullPath(VerificationManifestPath), MaxVerificationIssues,
@@ -143,7 +139,7 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
             verification?.IncludeAttachmentContent.ToString() ?? string.Empty,
             verification?.MaxAttachmentBytes.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             verification?.MaxTotalAttachmentBytes.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            verification?.MaxEmbeddedMessageDepth.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            verification?.MaxNestedMessageDepth.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             verification?.MaxDifferences.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             digestKeyFingerprint,
             MaxOutputBytes);

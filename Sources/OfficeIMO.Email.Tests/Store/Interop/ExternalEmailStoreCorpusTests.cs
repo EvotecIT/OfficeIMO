@@ -26,11 +26,10 @@ public sealed class ExternalEmailStoreCorpusTests {
             using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true });
             var references = new List<EmailStoreItemReference>();
-            foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions {
-                MaxItems = maximumItems,
+            foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreScope {
                 IncludeAssociatedItems = true,
                 IncludeOrphanedItems = true
-            })) {
+            }).Take(maximumItems)) {
                 references.Add(reference);
             }
             int itemCount = references.Count;
@@ -96,20 +95,19 @@ public sealed class ExternalEmailStoreCorpusTests {
                 string.Concat("officeimo-private-conversion-", Guid.NewGuid().ToString("N"), ".pst"));
             try {
                 var readerOptions = new EmailStoreReaderOptions {
-                    MaxItemCount = maximumItems,
+                    MaxItems = maximumItems,
                     MaxAttachmentBytes = 64L * 1024 * 1024,
                     MaxTotalAttachmentBytes = 256L * 1024 * 1024,
                     RetainAttachmentContent = false,
                     IncludeAssociatedItems = true,
                     IncludeOrphanedItems = true
                 };
-                EmailStorePstConversionReport report = StoreConversion.ToPst(
+                EmailStorePstExportReport report = StoreConversion.ToPst(
                     sourcePath, destinationPath, readerOptions,
-                    new EmailStorePstConversionOptions {
+                    new EmailStorePstExportOptions {
                         LossPolicy = OfficeLossPolicy.Report,
                         ContinueOnError = true,
-                        IncludeAssociatedItems = true,
-                        IncludeOrphanedItems = true,
+                        Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
                         MaxItems = maximumItems
                     });
                 convertedItems = checked(convertedItems + report.ConvertedItems);
@@ -126,11 +124,10 @@ public sealed class ExternalEmailStoreCorpusTests {
                         IncludeOrphanedItems = true
                     });
                 Assert.Equal(report.ConvertedItems, converted.EnumerateItems(
-                    new EmailStoreEnumerationOptions {
-                        MaxItems = maximumItems,
+                    new EmailStoreScope {
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true
-                    }).Count());
+                    }).Take(maximumItems).Count());
 
                 source.Refresh();
                 Assert.Equal(sourceLength, source.Length);

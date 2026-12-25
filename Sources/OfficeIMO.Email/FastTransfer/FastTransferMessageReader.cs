@@ -6,10 +6,10 @@ internal static partial class FastTransferMessageReader {
     /// Reads one StartMessage or StartFAIMsg record with all its subobjects. The caller retains ownership of
     /// <paramref name="source"/>. Malformed or unsupported content throws before a message is returned.
     /// </summary>
-    internal static FastTransferMessage Read(Stream source, FastTransferReaderOptions? options = null,
+    internal static FastTransferMessage Read(Stream source, FastTransferLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        options ??= new FastTransferReaderOptions();
+        options ??= new FastTransferLoadOptions();
         options.Validate();
         using var reader = new BinaryReader(source, Encoding.UTF8, leaveOpen: true);
         try {
@@ -31,18 +31,18 @@ internal static partial class FastTransferMessageReader {
         private const uint RecipientSubobject = 0x0E12000D, AttachmentSubobject = 0x0E13000D;
 
         private readonly BinaryReader _input;
-        private readonly FastTransferReaderOptions _options;
+        private readonly FastTransferLoadOptions _options;
         private readonly CancellationToken _cancellationToken;
         private int _remainingBytes;
         private int _remainingEntries;
         private int _remainingMultiValueElements;
         private uint _tag;
 
-        internal Parser(BinaryReader input, FastTransferReaderOptions options, CancellationToken cancellationToken) {
+        internal Parser(BinaryReader input, FastTransferLoadOptions options, CancellationToken cancellationToken) {
             _input = input;
             _options = options;
             _cancellationToken = cancellationToken;
-            _remainingBytes = options.MaxBytes;
+            _remainingBytes = options.MaxInputBytes;
             _remainingEntries = options.MaxEntries;
             _remainingMultiValueElements = options.MaxMultiValueElements;
         }
@@ -60,7 +60,7 @@ internal static partial class FastTransferMessageReader {
         }
 
         private FastTransferMessage ReadMessage(uint end, bool associated, int depth, int inheritedCodePage) {
-            Require(depth <= _options.MaxEmbeddedDepth, "The FastTransfer embedded-message limit was exceeded.");
+            Require(depth <= _options.MaxNestedMessageDepth, "The FastTransfer embedded-message limit was exceeded.");
             SkipDnPrefix();
             List<MapiProperty> properties = ReadProperties();
             int codePage = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageCodepage) ??

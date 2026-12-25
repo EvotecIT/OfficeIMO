@@ -230,9 +230,9 @@ internal sealed partial class OlmStoreReader {
 
     private void AddAttachment(EmailDocument document, string? sourcePath, string? fileName,
         string? contentType, string? contentId, string location) {
-        if (document.Attachments.Count >= _options.MaxAttachmentsPerItem) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
-                document.Attachments.Count + 1L, _options.MaxAttachmentsPerItem);
+        if (document.Attachments.Count >= _options.MaxAttachments) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachments),
+                document.Attachments.Count + 1L, _options.MaxAttachments);
         }
 
         var attachment = new EmailAttachment {

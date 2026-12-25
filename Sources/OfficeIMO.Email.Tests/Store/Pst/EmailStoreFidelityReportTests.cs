@@ -135,7 +135,7 @@ public sealed class EmailStoreFidelityReportTests {
             issues: Array.Empty<EmailStorePstVerificationIssue>(),
             issuesTruncated: false,
             manifestPath: null);
-        var conversion = new EmailStorePstConversionReport(
+        var conversion = new EmailStorePstExportReport(
             EmailStoreFormat.Pst,
             write,
             sourceFolders: 1,
@@ -211,7 +211,7 @@ public sealed class EmailStoreFidelityReportTests {
             "destination.pst", 1, 1, 128, Array.Empty<EmailDiagnostic>());
         var identity = new EmailStoreSourceIdentity(
             EmailStoreFormat.Pst, 128, "catalog", "durable");
-        var report = new EmailStorePstConversionReport(
+        var report = new EmailStorePstExportReport(
             EmailStoreFormat.Pst,
             write,
             sourceFolders: 1,
@@ -246,7 +246,7 @@ public sealed class EmailStoreFidelityReportTests {
             issues: Array.Empty<EmailStorePstVerificationIssue>(),
             issuesTruncated: false,
             manifestPath: null);
-        var conversion = new EmailStorePstConversionReport(
+        var conversion = new EmailStorePstExportReport(
             EmailStoreFormat.Pst,
             write,
             sourceFolders: 1,

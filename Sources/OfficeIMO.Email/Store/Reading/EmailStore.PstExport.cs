@@ -6,12 +6,12 @@ public sealed partial class EmailStore {
     /// <summary>
     /// Streams this open store into a newly created Unicode PST. The source is read-only and is never mutated.
     /// </summary>
-    public EmailStorePstConversionReport SaveAsPst(string destinationPath,
-        EmailStorePstConversionOptions? options = null,
+    public EmailStorePstExportReport SaveAsPst(string destinationPath,
+        EmailStorePstExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         ThrowIfDisposed();
-        var effective = EmailStorePstConversionOptions.Snapshot(options);
+        var effective = EmailStorePstExportOptions.Snapshot(options);
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "PST export");
         ValidateVerificationManifestPath(destination, effective);
@@ -68,7 +68,7 @@ public sealed partial class EmailStore {
                     MaxItems = effective.MaxItems,
                     MaxNestedMessageDepth = effective.MaxNestedMessageDepth,
                     CheckpointPath = effective.CheckpointPath,
-                    CheckpointIntervalItems = int.MaxValue
+                    CheckpointInterval = int.MaxValue
                 };
                 writer = EmailStorePstWriter.Create(writerDestination, writerOptions);
                 Dictionary<string, string> createdFolders = CreatePstFolderMap(writer, effective, diagnostics);
@@ -100,11 +100,7 @@ public sealed partial class EmailStore {
             IReadOnlyDictionary<EmailStoreSpecialFolderKind, string> expectedFolderRoles =
                 ConfigurePstMigrationFolderRoles(writer, state.FolderMap, diagnostics);
             int probeLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
-            var enumeration = new EmailStoreEnumerationOptions {
-                IncludeAssociatedItems = effective.IncludeAssociatedItems,
-                IncludeOrphanedItems = effective.IncludeOrphanedItems,
-                MaxItems = probeLimit
-            };
+            var enumeration = effective.Scope.ToEnumeration(probeLimit);
             var readOptions = new EmailStoreItemReadOptions {
                 Parts = EmailStoreItemReadParts.All,
                 PreferStreamingAttachmentContent = true
@@ -228,7 +224,7 @@ public sealed partial class EmailStore {
             }
             mappings?.DeleteOnDispose();
             ReportConversionProgress(effective, state, OfficeProgressStage.Completed, destination, writeReport.BytesWritten);
-            return new EmailStorePstConversionReport(Format, writeReport,
+            return new EmailStorePstExportReport(Format, writeReport,
                 Folders.Count, state.ConvertedItems, state.SkippedItems, verification,
                 diagnostics.ToArray(), sourceIdentity, wasResumed, state.InspectedItems, truncated);
         } catch {
@@ -239,7 +235,7 @@ public sealed partial class EmailStore {
                 writer.Abandon();
                 mappings?.DeleteOnDispose();
             } else if (!writerCompleted && writer != null && effective.CheckpointPath != null && stateReady) {
-                if (effective.PartialResultPolicy == EmailStorePartialResultPolicy.RetainResumableState) {
+                if (effective.KeepCheckpoint) {
                     CommitMigrationCheckpoint(writer, mappings, state!, diagnostics);
                 } else {
                     writer.Abandon();
@@ -276,9 +272,9 @@ public sealed partial class EmailStore {
 
     private static void CheckpointMigrationInterval(EmailStorePstWriter writer,
         PstConversionMappingJournal? mappings, PstConversionCheckpointState state,
-        IList<EmailDiagnostic> diagnostics, EmailStorePstConversionOptions options) {
+        IList<EmailDiagnostic> diagnostics, EmailStorePstExportOptions options) {
         if (options.CheckpointPath == null ||
-            state.InspectedItems % options.CheckpointIntervalItems != 0) return;
+            state.InspectedItems % options.CheckpointInterval != 0) return;
         CommitMigrationCheckpoint(writer, mappings, state, diagnostics);
     }
 
@@ -307,7 +303,7 @@ public sealed partial class EmailStore {
 
     private static void ValidateResumedMigration(PstConversionCheckpointState state,
         EmailStoreSourceIdentity source, string optionsFingerprint, string destination,
-        EmailStorePstConversionOptions options) {
+        EmailStorePstExportOptions options) {
         if (state.SourceFormat != source.Format || state.SourceLength != source.Length ||
             !StringComparer.Ordinal.Equals(state.CatalogFingerprint, source.CatalogFingerprint) ||
             !StringComparer.Ordinal.Equals(state.DurableFingerprint, source.DurableFingerprint)) {
@@ -352,12 +348,12 @@ public sealed partial class EmailStore {
             Guid.TryParseExact(name.Substring(prefix.Length), "N", out _);
     }
 
-    private static void ReportConversionProgress(EmailStorePstConversionOptions options, PstConversionCheckpointState state,
+    private static void ReportConversionProgress(EmailStorePstExportOptions options, PstConversionCheckpointState state,
         OfficeProgressStage stage, string destination, long? bytes = null) =>
         options.Progress?.Report(new OfficeProgress(stage, state.InspectedItems, destinationPath: destination, completedBytes: bytes));
 
     private void ValidateMigrationCheckpointPath(string destination,
-        EmailStorePstConversionOptions options) {
+        EmailStorePstExportOptions options) {
         if (options.CheckpointPath == null) return;
         ThrowIfStoreSourceDestination(options.CheckpointPath, "PST migration checkpoint");
         if (EmailStorePathIdentity.AreEquivalent(options.CheckpointPath, destination) ||
@@ -369,7 +365,7 @@ public sealed partial class EmailStore {
     }
 
     private void ValidateVerificationManifestPath(string destination,
-        EmailStorePstConversionOptions options) {
+        EmailStorePstExportOptions options) {
         if (options.VerificationManifestPath == null) return;
         string manifest = Path.GetFullPath(options.VerificationManifestPath);
         ThrowIfStoreSourceDestination(manifest, "PST verification manifest");
@@ -384,7 +380,7 @@ public sealed partial class EmailStore {
     }
 
     private Dictionary<string, string> CreatePstFolderMap(EmailStorePstWriter writer,
-        EmailStorePstConversionOptions options, IList<EmailDiagnostic> diagnostics) {
+        EmailStorePstExportOptions options, IList<EmailDiagnostic> diagnostics) {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (EmailStoreFolderInfo folder in Folders) {
             string? builtIn = GetBuiltInDestinationFolder(writer, folder);

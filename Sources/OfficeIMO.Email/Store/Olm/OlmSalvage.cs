@@ -62,7 +62,7 @@ internal sealed class OlmSalvage {
         EmailStoreSalvageWriter output, CancellationToken cancellationToken) {
         _source = source;
         _options = options;
-        _limits = options.ReaderOptions;
+        _limits = options.LoadOptions;
         _output = output;
         _cancellationToken = cancellationToken;
         _length = source.Length;
@@ -430,7 +430,7 @@ internal sealed class OlmSalvage {
         }
         string? failure = Verify(entry, dataOffset, out long decoded, out uint verifiedCrc);
         _decodedBytes += decoded;
-        int itemsRemaining = _limits.MaxItemCount - _itemsAdmitted;
+        int itemsRemaining = _limits.MaxItems - _itemsAdmitted;
         int count = failure == null && isXml ? CountXmlItems(entry, dataOffset) : 0;
         // A checksum-valid entry that is not well-formed XML goes through repair instead of being admitted empty,
         // so a later readable copy of the same path stays eligible when repair keeps nothing.
@@ -572,7 +572,7 @@ internal sealed class OlmSalvage {
 
     /// <summary>Applies the OLM reader's depth, element and attribute bounds.</summary>
     private XmlReader CreateLimitingReader(XmlReader inner) {
-        long nodes = (long)_limits.MaxPropertiesPerItem * _limits.MaxItemCount;
+        long nodes = (long)_limits.MaxPropertiesPerItem * _limits.MaxItems;
         return new OfficeXmlLimitingReader(inner, RecoveryXmlName, _limits.MaxBTreeDepth,
             (int)Math.Min(int.MaxValue, nodes + 1), (int)Math.Min(int.MaxValue, nodes), _cancellationToken);
     }
@@ -911,7 +911,7 @@ internal sealed class OlmSalvage {
     private void SourceItemLimit(ZipEntry entry) {
         _stoppedAtLimit = true;
         Add("EMAIL_STORE_OLM_SALVAGE_SOURCE_ITEM_LIMIT", "The archive reached " +
-            nameof(EmailStoreReaderOptions.MaxItemCount) + "; later records in this entry were not examined.",
+            nameof(EmailStoreReaderOptions.MaxItems) + "; later records in this entry were not examined.",
             OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, entry.Name);
     }
 

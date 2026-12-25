@@ -24,7 +24,7 @@ internal sealed class EmlxStoreReader {
         _resources = resources;
         _preferStreaming = preferStreamingAttachmentContent;
         _partialPartOpener = partialPartOpener;
-        _propertyLimit = Math.Min(options.MaxDecodedPropertyBytesPerItem, maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem);
+        _propertyLimit = Math.Min(options.MaxDecodedPropertyBytes, maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytes);
     }
 
     internal static bool HasEnvelopePrefix(Stream stream) {
@@ -111,11 +111,11 @@ internal sealed class EmlxStoreReader {
         long metadataLength = stream.Length - stream.Position;
         if (metadataLength == 0) return 0;
         if (metadataLength > _propertyLimit - previousDecodedBytes) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 checked(metadataLength + previousDecodedBytes), _propertyLimit);
         }
         if (metadataLength > int.MaxValue) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 metadataLength, Math.Min(_propertyLimit, int.MaxValue));
         }
 

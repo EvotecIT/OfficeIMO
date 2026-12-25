@@ -1,8 +1,8 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Outcome for one source folder of a whole-mailbox conversion.</summary>
-public sealed class EmailStoreMailboxConversionFolder {
-    internal EmailStoreMailboxConversionFolder(string sourceFolderId, string? parentFolderId,
+public sealed class EmailStoreExportFolder {
+    internal EmailStoreExportFolder(string sourceFolderId, string? parentFolderId,
         string name, string destinationPath, int succeededCount, int failedCount, long bytesWritten,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourceFolderId = new EmailStoreFolderId(sourceFolderId);
@@ -44,13 +44,13 @@ public sealed class EmailStoreMailboxConversionFolder {
 }
 
 /// <summary>Aggregate result of a staged, whole-mailbox conversion between store formats.</summary>
-public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
+public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
-    internal EmailStoreMailboxConversionReport(EmailStoreFormat sourceFormat,
+    internal EmailStoreFolderExportReport(EmailStoreFormat sourceFormat,
         string destinationPath, bool committed,
         bool wasTruncated, OfficeLossPolicy lossPolicy,
-        IReadOnlyList<EmailStoreMailboxConversionFolder> folders,
+        IReadOnlyList<EmailStoreExportFolder> folders,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourceFormat = sourceFormat;
         DestinationPath = destinationPath;
@@ -78,7 +78,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
     public OfficeLossPolicy LossPolicy { get; }
 
     /// <summary>Per-folder outcomes in source folder order.</summary>
-    public IReadOnlyList<EmailStoreMailboxConversionFolder> Folders { get; }
+    public IReadOnlyList<EmailStoreExportFolder> Folders { get; }
 
     /// <summary>Session, staging and commit diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
@@ -105,7 +105,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
         diagnostic.LossKind != OfficeConversionLossKind.None);
 
     internal static IReadOnlyList<OfficeDiagnostic> Project(IReadOnlyList<EmailDiagnostic> diagnostics,
-        IReadOnlyList<EmailStoreMailboxConversionFolder> folders, bool wasTruncated, string destinationPath) {
+        IReadOnlyList<EmailStoreExportFolder> folders, bool wasTruncated, string destinationPath) {
         int failed = folders.Sum(static folder => folder.FailedCount);
         return EmailStoreFidelityProjection.ProjectExport(
             diagnostics,

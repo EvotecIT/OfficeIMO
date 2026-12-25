@@ -69,7 +69,7 @@ public sealed class EmailArchiveAnalysisTests {
         Assert.Equal("child", Assert.Single(full.Attachments).EmbeddedDocument!.Subject);
         var policy = new EmailSemanticComparisonOptions {
             IncludeAttachmentContent = false,
-            MaxEmbeddedMessageDepth = 0,
+            MaxNestedMessageDepth = 0,
             IncludeEmbeddedMessageContent = false
         };
         var first = EmailSemanticComparer.CreateFingerprint(full, policy).HexDigest;
@@ -144,7 +144,7 @@ public sealed class EmailArchiveAnalysisTests {
             var complete = session.AnalyzeArchive();
             Assert.Equal(2, complete.ItemsProjected); Assert.Equal(1, complete.PartialItemsExcludedFromCandidates);
             Assert.Empty(complete.DuplicateCandidates);
-            var failed = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDecodedPropertyBytesPerItem = 10, MaxDiagnostics = 1 });
+            var failed = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDecodedPropertyBytes = 10, MaxDiagnostics = 1 });
             Assert.Equal(2, failed.ItemsScanned); Assert.Equal(2, failed.ItemsFailed);
             Assert.Equal(2, failed.ItemsWithoutDate); Assert.Empty(failed.DuplicateCandidates);
             Assert.Single(failed.Diagnostics); Assert.True(failed.DiagnosticCount >= 2);

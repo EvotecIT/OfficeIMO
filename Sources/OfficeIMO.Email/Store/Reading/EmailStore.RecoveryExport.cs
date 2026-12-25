@@ -30,9 +30,9 @@ public sealed partial class EmailStore {
             effective.DiscoveryOptions, cancellationToken);
         var writer = new EmailDocumentWriter(effective.MessageOptions);
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
-        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
+        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.PreserveFolderHierarchy);
         var entries = new List<EmailStoreExportEntry>(discovery.RecoveredItems.Count);
-        bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root, "officeimo-email-store-recovery.tsv", effective.FileConflict);
+        bool keepsManifest = CanWriteManifest(effective.WriteManifest, root, "officeimo-email-store-recovery.tsv", effective.FileConflict);
         using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         foreach (EmailStoreItemReference reference in discovery.RecoveredItems) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -40,14 +40,14 @@ public sealed partial class EmailStore {
                 reference, effective.Format, keepsManifest, conflict, effective.LossPolicy, writer, budget, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
-            if (budget.Exceeded || !entry.Succeeded && !effective.Output.ContinueOnError) break;
+            if (budget.Exceeded || !entry.Succeeded && !effective.ContinueOnError) break;
         }
 
         var diagnostics = new List<EmailDiagnostic>();
         EndDirectoryExport(bulkRead, root, diagnostics);
         bool sourceChanged = diagnostics.Count > 0;
         string? manifestPath = null;
-        if (effective.Output.WriteManifest) {
+        if (effective.WriteManifest) {
             string candidate = Path.Combine(root, "officeimo-email-store-recovery.tsv");
             if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
                 diagnostics.Add(EmailDiagnostic.ForStore(

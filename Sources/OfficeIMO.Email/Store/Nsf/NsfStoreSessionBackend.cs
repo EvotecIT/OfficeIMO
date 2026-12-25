@@ -57,9 +57,9 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
                 if (note.IsView) _folders.AddDesign(note, cancellationToken);
                 if (!note.IsDocument) continue;
                 if (NsfMessageReader.IsMail(note, cancellationToken)) {
-                    if (_messages.Count >= _options.MaxItemCount) {
-                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                            _messages.Count + 1L, _options.MaxItemCount);
+                    if (_messages.Count >= _options.MaxItems) {
+                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                            _messages.Count + 1L, _options.MaxItems);
                     }
                     messages[identifier] = NsfFolderIndex.ComputeRole(note, cancellationToken);
                     _messages.Add(identifier);

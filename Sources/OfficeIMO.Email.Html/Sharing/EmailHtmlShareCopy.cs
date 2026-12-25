@@ -36,7 +36,7 @@ public static class EmailHtmlShareCopy {
         if (cleanupSelection != null) {
             if (effective.ReplacementBodyText != null || string.IsNullOrWhiteSpace(source.Body.Html))
                 throw new ArgumentException("Selected HTML cleanup requires an original HTML body and no explicit replacement body.", nameof(cleanupSelection));
-            int maximum = bodyOptions?.MaxSourceChars ?? effective.MaxTextChars;
+            int maximum = bodyOptions?.MaxSourceCharsacters ?? effective.MaxTextCharacters;
             var inspection = new OfficeContentSafetyOptions { MaxCharacters = maximum,
                 MaxInputBytes = Math.Min(int.MaxValue, maximum * 4L), MaxPreviewCharacters = 1 };
             var cleaned = HtmlContentSafety.RemoveSelected(source.Body.Html!, cleanupSelection, inspection);
@@ -48,7 +48,7 @@ public static class EmailHtmlShareCopy {
         }
         if (effective.ReplacementBodyText == null) {
             body = EmailIndexText.Create(bodySource, bodyOptions ?? new EmailIndexTextOptions {
-                MaxSourceChars = effective.MaxTextChars, MaxTextChars = effective.MaxTextChars });
+                MaxSourceCharsacters = effective.MaxTextCharacters, MaxTextCharacters = effective.MaxTextCharacters });
             effective.ReplacementBodyText = body.SelectedText;
         }
         cancellationToken.ThrowIfCancellationRequested();

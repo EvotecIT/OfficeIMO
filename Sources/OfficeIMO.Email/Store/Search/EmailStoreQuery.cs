@@ -82,7 +82,7 @@ public sealed class EmailStoreQuery {
     }
 
     /// <summary>Maximum bytes decoded from one item to look up <see cref="Terms"/>. 16 MiB by default.</summary>
-    public long MaxDecodedPropertyBytesPerItem {
+    public long MaxDecodedPropertyBytes {
         get => _maxDecodedPropertyBytesPerItem;
         set { ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value); _maxDecodedPropertyBytesPerItem = value; }
     }
@@ -118,7 +118,7 @@ public sealed class EmailStoreQuery {
             Scope = Scope.Clone(), ItemKind = ItemKind, SubjectContains = SubjectContains, SenderContains = SenderContains,
             Since = Since, Before = Before, HasAttachments = HasAttachments, IsRead = IsRead, Filter = Filter,
             TextFields = TextFields, MatchMode = MatchMode, SnippetCharacters = SnippetCharacters,
-            BodyTextProjector = BodyTextProjector, MaxDecodedPropertyBytesPerItem = MaxDecodedPropertyBytesPerItem,
+            BodyTextProjector = BodyTextProjector, MaxDecodedPropertyBytes = MaxDecodedPropertyBytes,
             MaxSearchableCharactersPerItem = MaxSearchableCharactersPerItem, ContinueFrom = ContinueFrom,
             Resumable = Resumable, ContinueOnError = ContinueOnError
         };

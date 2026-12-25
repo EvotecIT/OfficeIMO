@@ -10,15 +10,15 @@ public sealed class PstMailboxMigrationFolderTests {
         var archive = new EmailStoreFolderId("pst:00008042");
         session.SetPstMailboxMigrationFolders(new[] { root, inbox, archive }, CancellationToken.None);
 
-        Assert.Empty(session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(root)));
+        Assert.Empty(session.EnumerateItems(new EmailStoreScope { FolderId = root }));
         Assert.Equal(new[] { "pst:00008004", "pst:00008044" },
-            session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).Select(item => item.Id.Value));
-        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(archive))).Id.Value);
+            session.EnumerateItems(new EmailStoreScope { FolderId = inbox }).Select(item => item.Id.Value));
+        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(new EmailStoreScope { FolderId = archive })).Id.Value);
 
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() =>
-            session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(archive), cancellation.Token).ToArray());
+            session.EnumerateItems(new EmailStoreScope { FolderId = archive }, cancellation.Token).ToArray());
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class PstMailboxMigrationFolderTests {
             session.SetPstMailboxMigrationFolders(folders, CancellationToken.None);
             source.BytesRead = 0;
 
-            Assert.Equal(folderCount, folders.Sum(folder => session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder)).Count()));
+            Assert.Equal(folderCount, folders.Sum(folder => session.EnumerateItems(new EmailStoreScope { FolderId = folder }).Count()));
 
             // The node tree has over 80 pages of 512 bytes. Finding one missing table takes a few of them, a scan takes all.
             Assert.True(source.BytesRead < folderCount * 20L * 512, $"The migration read {source.BytesRead} bytes.");
@@ -70,10 +70,10 @@ public sealed class PstMailboxMigrationFolderTests {
         var archive = new EmailStoreFolderId("pst:00008042");
         session.SetPstMailboxMigrationFolders(new[] { inbox, archive }, CancellationToken.None);
 
-        Assert.Equal("pst:00008004", session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).First().Id.Value);
+        Assert.Equal("pst:00008004", session.EnumerateItems(new EmailStoreScope { FolderId = inbox }).First().Id.Value);
 
-        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(archive))).Id.Value);
+        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(new EmailStoreScope { FolderId = archive })).Id.Value);
         Assert.Equal(new[] { "pst:00008004", "pst:00008044" },
-            session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).Select(item => item.Id.Value));
+            session.EnumerateItems(new EmailStoreScope { FolderId = inbox }).Select(item => item.Id.Value));
     }
 }

@@ -31,11 +31,11 @@ public sealed partial class DbxStoreReaderTests {
         Buffer.BlockCopy(Encoding.ASCII.GetBytes(subject), 0, database, record + 24, subjectBytes);
         using var input = new MemoryStream(database);
         using EmailStore session = EmailStore.Open(input, "Inbox.dbx",
-            new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = limitKind == 1 ? 4096 : 128L * 1024 * 1024 });
+            new EmailStoreReaderOptions { MaxDecodedPropertyBytes = limitKind == 1 ? 4096 : 128L * 1024 * 1024 });
         EmailStoreItemReference reference = session.EnumerateItems().Last();
         if (limitKind == 1) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadSummary(reference));
-            Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), error.LimitName);
+            Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), error.LimitName);
             Assert.Equal(4096, error.Limit);
             return;
         }
@@ -101,10 +101,10 @@ public sealed partial class DbxStoreReaderTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-native-metadata-" + Guid.NewGuid().ToString("N"));
         try {
             var reports = new List<EmailStoreExportReport> { session.SaveAsMessages(Path.Combine(root, "eml")) };
-            foreach (EmailStoreNativeDirectoryFormat format in new[] {
-                         EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
+            foreach (EmailStoreMailDirectoryFormat format in new[] {
+                         EmailStoreMailDirectoryFormat.Maildir, EmailStoreMailDirectoryFormat.Emlx }) {
                 reports.Add(session.SaveAsMailDirectory(Path.Combine(root, format.ToString()),
-                    new EmailStoreNativeDirectoryExportOptions { Format = format }));
+                    new EmailStoreMailDirectoryExportOptions { Format = format }));
             }
             foreach (EmailStoreExportReport report in reports) {
                 EmailStoreExportEntry entry = Assert.Single(report.Entries);
@@ -244,14 +244,14 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(hasMimeReceived ? mimeReceived : null, reopened.Document.ReceivedDate);
             Assert.True(reopened.Document.MessageMetadata.IsDraft);
             Assert.False(reopened.Document.MessageMetadata.IsRead);
-            foreach (EmailStoreNativeDirectoryFormat format in new[] {
-                         EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
+            foreach (EmailStoreMailDirectoryFormat format in new[] {
+                         EmailStoreMailDirectoryFormat.Maildir, EmailStoreMailDirectoryFormat.Emlx }) {
                 EmailStoreExportReport native = session.SaveAsMailDirectory(Path.Combine(root, format.ToString()),
-                    new EmailStoreNativeDirectoryExportOptions { Format = format });
+                    new EmailStoreMailDirectoryExportOptions { Format = format });
                 AssertReceivedManifest(native, reference.Id.Value, expected);
             }
             EmailStoreExportReport withoutManifest = session.SaveAsMessages(Path.Combine(root, "no-manifest"),
-                new EmailStoreExportOptions { Output = { WriteManifest = false } });
+                new EmailStoreExportOptions { WriteManifest = false });
             Assert.Equal(!hasMimeReceived, withoutManifest.Entries.SelectMany(entry => entry.Diagnostics)
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
             // The default policy writes the message and reports the lost time.
@@ -300,11 +300,11 @@ public sealed partial class DbxStoreReaderTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-emlx-carriers-" + Guid.NewGuid().ToString("N"));
         try {
             EmailStoreExportReport export = session.SaveAsMailDirectory(root,
-                new EmailStoreNativeDirectoryExportOptions {
+                new EmailStoreMailDirectoryExportOptions {
                     LossPolicy = OfficeLossPolicy.Report,
-                    Format = EmailStoreNativeDirectoryFormat.Emlx,
+                    Format = EmailStoreMailDirectoryFormat.Emlx,
                     IncludeEmlxMetadata = includeMetadata,
-                    Output = { WriteManifest = writeManifest }
+                    WriteManifest = writeManifest
                 });
             EmailStoreExportEntry entry = export.Entries.Last();
             Assert.True(entry.Succeeded);

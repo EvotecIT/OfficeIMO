@@ -36,7 +36,7 @@ public sealed class EmailShareCopyTests {
         Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
         options.AttachmentIndexes.Clear();
         options.RetainedFields = EmailShareFields.Author;
-        options.MaxTextChars = 5;
+        options.MaxTextCharacters = 5;
         Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
         options.AddressReplacements.Add("long-address@example.test", "a@b.c");
         Assert.Equal("a@b.c", EmailShareCopy.Create(source, options).Document.From!.Address);

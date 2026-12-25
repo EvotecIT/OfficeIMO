@@ -198,7 +198,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _itemCount++;
         ReportProgress(OfficeProgressStage.Rendering);
         if (_options.CheckpointPath != null &&
-            _itemCount - _lastCheckpointItemCount >= _options.CheckpointIntervalItems) {
+            _itemCount - _lastCheckpointItemCount >= _options.CheckpointInterval) {
             Checkpoint();
         }
         return FormatId(itemNid);
@@ -244,7 +244,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _disposed = true;
         bool preserve = false;
         if (!_completed && !_abandon && _options.CheckpointPath != null &&
-            _options.RetainCheckpointOnDispose) {
+            _options.KeepCheckpoint) {
             if (!_finalizing) {
                 try { CheckpointCore(); }
                 catch (IOException) { }

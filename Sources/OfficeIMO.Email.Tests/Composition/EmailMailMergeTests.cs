@@ -600,7 +600,7 @@ public sealed class EmailMailMergeTests {
 
     [Fact]
     public void RepeatedSectionCannotGrowPastTheBodyLimit() {
-        var options = new EmailMailMergeOptions { MaxBodyChars = 1000 };
+        var options = new EmailMailMergeOptions { MaxBodyCharacters = 1000 };
         static IEnumerable<int> Endless() {
             for (int row = 0; ; row++) yield return row < 100_000 ? row : throw new InvalidOperationException("The list was read past the limit.");
         }

@@ -118,14 +118,18 @@ public sealed partial class EmailStore : IDisposable {
             leaveOpen, originalPosition, cancellationToken);
     });
 
-    /// <summary>Streams lightweight item references according to the requested folder and recovery scope.</summary>
-    /// <remarks><see cref="EmailStoreEnumerationOptions.ForFolder"/> creates the options for one typed folder.</remarks>
-    public IEnumerable<EmailStoreItemReference> EnumerateItems(
-        EmailStoreEnumerationOptions? options = null,
-        CancellationToken cancellationToken = default) {
+    /// <summary>Streams references to the items in the scope, without reading the items themselves.</summary>
+    /// <param name="scope">Items to list. Null lists the normal items of every folder.</param>
+    /// <param name="cancellationToken">Stops the enumeration between items.</param>
+    public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreScope? scope = null, CancellationToken cancellationToken = default) =>
+        EnumerateItems((scope ?? new EmailStoreScope()).ToEnumeration(), cancellationToken);
+
+    /// <summary>One more than the limit, so a caller can tell a complete result from a truncated one.</summary>
+    internal static int ProbeLimit(int maxItems) => maxItems == int.MaxValue ? int.MaxValue : maxItems + 1;
+
+    internal IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
         ThrowIfDisposed();
-        foreach (EmailStoreItemReference reference in _backend.EnumerateItems(
-            (options ?? new EmailStoreEnumerationOptions()).Validated(), cancellationToken)) {
+        foreach (EmailStoreItemReference reference in _backend.EnumerateItems(options.Validated(), cancellationToken)) {
             ThrowIfDisposed();
             yield return reference;
         }
@@ -171,8 +175,8 @@ public sealed partial class EmailStore : IDisposable {
             return _backend.ReadItem(reference, options, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (
             exception.Owner == OfficeLimitOwners.EmailStore &&
-            exception.LimitName == nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem) &&
-            options.MaxDecodedPropertyBytes < _options.MaxDecodedPropertyBytesPerItem &&
+            exception.LimitName == nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes) &&
+            options.MaxDecodedPropertyBytes < _options.MaxDecodedPropertyBytes &&
             exception.Limit == options.MaxDecodedPropertyBytes) {
             // Backends take the smaller of the store and read limits; the read limit is the one that stopped this item.
             throw EmailStoreLimit.Exceeded(options.DecodedPropertyLimitName, exception.Actual, exception.Limit);
@@ -209,7 +213,7 @@ public sealed partial class EmailStore : IDisposable {
         var enumerationOptions = new EmailStoreEnumerationOptions {
             IncludeAssociatedItems = _options.IncludeAssociatedItems,
             IncludeOrphanedItems = _options.IncludeOrphanedItems,
-            MaxItems = _options.MaxItemCount == int.MaxValue ? int.MaxValue : _options.MaxItemCount + 1
+            MaxItems = _options.MaxItems == int.MaxValue ? int.MaxValue : _options.MaxItems + 1
         };
         EmailStoreItemReadOptions materializationOptions = _options.RetainAttachmentContent
             ? EmailStoreItemReadOptions.Defaults
@@ -221,9 +225,9 @@ public sealed partial class EmailStore : IDisposable {
         foreach (EmailStoreItemReference reference in EnumerateItems(
             enumerationOptions, cancellationToken)) {
             itemCount++;
-            if (itemCount > _options.MaxItemCount) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                    itemCount, _options.MaxItemCount);
+            if (itemCount > _options.MaxItems) {
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                    itemCount, _options.MaxItems);
             }
             EmailStoreItem item = ReadItem(reference, materializationOptions, cancellationToken);
             if (_options.RetainAttachmentContent) {

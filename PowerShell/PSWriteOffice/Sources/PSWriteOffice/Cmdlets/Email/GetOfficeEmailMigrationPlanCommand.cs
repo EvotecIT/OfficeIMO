@@ -15,10 +15,10 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <para>Checks the plan with the same options used to create the checkpoint.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeEmailMigrationPlan", DefaultParameterSetName = "Path")]
-[OutputType(typeof(EmailStoreMailboxMigrationPlan))]
+[OutputType(typeof(EmailStoreThunderbirdMigrationPlan))]
 public sealed class GetOfficeEmailMigrationPlanCommand : OfficeEmailMigrationSourceCmdlet {
     /// <inheritdoc />
-    protected override void ProcessSource(string source, string destination, EmailStoreMailboxMigrationOptions options, CancellationToken token) {
+    protected override void ProcessSource(string source, string destination, EmailStoreThunderbirdMigrationOptions options, CancellationToken token) {
         WriteObject(EmailStore.PlanThunderbirdMigration(source, destination, options, token));
     }
 }

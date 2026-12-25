@@ -66,7 +66,7 @@ internal static class EmailStoreReaderProjection {
             itemDiagnostics,
             cancellationToken);
         EmailStoreReaderOptions storeOptions = GetStoreOptions(adapterOptions);
-        int maximumItems = Math.Min(adapterOptions.MaxItems, storeOptions.MaxItemCount);
+        int maximumItems = Math.Min(adapterOptions.MaxItems, storeOptions.MaxItems);
         int probeLimit = maximumItems == int.MaxValue
             ? int.MaxValue
             : maximumItems + 1;

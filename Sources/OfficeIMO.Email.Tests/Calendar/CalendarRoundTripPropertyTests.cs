@@ -87,7 +87,7 @@ public sealed class CalendarRoundTripPropertyTests {
         } catch (OfficeConversionException exception) when (exception.Message.Contains("EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK") &&
             (item.Appointment!.Recurrence!.RangeKind == OutlookRecurrenceRangeKind.NoEnd)) {
             endsAreExact = true;
-            return EmailPortableContentExport.ToCalendar(item, new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Document.ToIcs();
+            return EmailPortableContentExport.ToCalendar(item, new EmailPortableContentOptions { LossPolicy = OfficeLossPolicy.Report }).Document.ToIcs();
         } catch (OfficeConversionException exception) {
             failures.Add(description + "\n" + exception.Message);
             return null;

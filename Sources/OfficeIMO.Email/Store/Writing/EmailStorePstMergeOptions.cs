@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 using System.Security.Cryptography;
 
@@ -5,14 +6,16 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Controls bounded, dependency-free merging of multiple stores into one Unicode PST.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailStorePstMergeOptions {
+public sealed class EmailStorePstMergeOptions : OfficeOutputOptions {
+    /// <summary>Creates options with the defaults.</summary>
+    public EmailStorePstMergeOptions() {
+        FileConflict = OfficeFileConflictPolicy.Fail;
+        MaxOutputBytes = long.MaxValue;
+    }
+
     private const string DefaultDisplayName = "OfficeIMO Merged Stores";
     private string _displayName = DefaultDisplayName;
 
-    /// <summary>Whether an existing destination is atomically replaced (<see cref="OfficeFileConflictPolicy.Replace"/>) or the call fails (<see cref="OfficeFileConflictPolicy.Fail"/>, the default).</summary>
-    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
-
-    internal bool OverwriteExisting => FileConflict == OfficeFileConflictPolicy.Replace;
     /// <summary>Destination message-store display name.</summary>
     public string DisplayName { get => _displayName; set => _displayName = string.IsNullOrWhiteSpace(value) ? DefaultDisplayName : value.Trim(); }
     /// <summary>Folder mapping policy.</summary>
@@ -30,17 +33,15 @@ public sealed class EmailStorePstMergeOptions {
     /// </summary>
     public bool ContinueOnSourceError { get; set; } = true;
     /// <summary>Whether a permanently unreadable item is diagnosed and skipped.</summary>
-    public bool ContinueOnItemError { get; set; } = true;
-    /// <summary>Whether folder-associated information items are included.</summary>
-    public bool IncludeAssociatedItems { get; set; } = true;
-    /// <summary>Whether orphaned PST/OST items recovered from source indexes are included.</summary>
-    public bool IncludeOrphanedItems { get; set; } = true;
+    public bool ContinueOnError { get; set; } = true;
+    /// <summary>Items read from each source. The default also reads associated items and recovers orphaned ones. Every folder and its normal items are always included.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope { IncludeAssociatedItems = true, IncludeOrphanedItems = true };
     /// <summary>Whether search-folder results are copied as static folders and items.</summary>
     public bool IncludeSearchFolders { get; set; }
     /// <summary>Maximum source items inspected across the complete merge.</summary>
     public int MaxItems { get; set; } = int.MaxValue;
     /// <summary>Maximum destination folders.</summary>
-    public int MaxFolderCount { get; set; } = 100_000;
+    public int MaxFolders { get; set; } = 100_000;
     /// <summary>Maximum embedded-message nesting depth written.</summary>
     public int MaxNestedMessageDepth { get; set; } = 32;
     /// <summary>Maximum retries after transient source I/O failures, including deferred attachment reads for fingerprints.</summary>
@@ -48,12 +49,9 @@ public sealed class EmailStorePstMergeOptions {
     /// <summary>Delay between transient I/O attempts.</summary>
     public TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(100);
     /// <summary>Maximum PST index records sorted in managed memory at once.</summary>
-    public int MaxIndexRecordsInMemory { get; set; } = 65_536;
+    internal int MaxIndexRecordsInMemory { get; set; } = 65_536;
     /// <summary>Maximum detailed diagnostics retained in the report.</summary>
     public int MaxDiagnostics { get; set; } = 10_000;
-    /// <summary>Optional privacy-safe progress sink.</summary>
-    public IProgress<EmailStoreMergeProgress>? Progress { get; set; }
-
     internal EmailSemanticComparisonOptions ResolveDeduplicationOptions() =>
         (DeduplicationOptions ?? CreatePrivateDeduplicationOptions()).Validated();
 
@@ -69,22 +67,37 @@ public sealed class EmailStorePstMergeOptions {
         }
     }
 
-    internal EmailStorePstMergeOptions Validated() {
-        if (!Enum.IsDefined(typeof(EmailStoreMergeFolderMode), FolderMode)) {
-            throw new ArgumentOutOfRangeException(nameof(FolderMode));
-        }
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFolderCount);
-        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth);
-        ArgumentOutOfRangeException.ThrowIfNegative(MaxRetries);
-        if (RetryDelay < TimeSpan.Zero || RetryDelay > TimeSpan.FromMinutes(1)) {
-            throw new ArgumentOutOfRangeException(nameof(RetryDelay));
-        }
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxIndexRecordsInMemory);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDiagnostics);
-        if (FileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
-            throw new ArgumentOutOfRangeException(nameof(FileConflict), FileConflict, "Use Fail or Replace; this output keeps the names it was given.");
-        return this;
+    /// <summary>Creates an independent copy, including nested settings.</summary>
+    public EmailStorePstMergeOptions Clone() => (EmailStorePstMergeOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (EmailStorePstMergeOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
+        copy.Scope = Scope?.Clone()!;
+        copy.DeduplicationOptions = DeduplicationOptions?.Copy();
+        return copy;
     }
 
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PST");
+        OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        if (!Enum.IsDefined(typeof(EmailStoreMergeFolderMode), FolderMode)) throw new ArgumentOutOfRangeException(nameof(FolderMode));
+        EmailStoreScope.Require(Scope, "PST merge", folder: false, withoutRegular: false);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFolders, nameof(MaxFolders));
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxRetries, nameof(MaxRetries));
+        if (RetryDelay < TimeSpan.Zero || RetryDelay > TimeSpan.FromMinutes(1)) throw new ArgumentOutOfRangeException(nameof(RetryDelay));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxIndexRecordsInMemory, nameof(MaxIndexRecordsInMemory));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDiagnostics, nameof(MaxDiagnostics));
+    }
+
+    /// <summary>The validated copy one operation works with.</summary>
+    internal static EmailStorePstMergeOptions Snapshot(EmailStorePstMergeOptions? options) {
+        EmailStorePstMergeOptions copy = options?.Clone() ?? new EmailStorePstMergeOptions();
+        copy.Validate();
+        return copy;
+    }
 }

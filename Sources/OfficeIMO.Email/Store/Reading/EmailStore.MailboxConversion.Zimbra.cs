@@ -4,8 +4,8 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStore {
-    private bool ConvertToZimbraArchive(string staging, string destination, EmailStoreMailboxConversionOptions options,
-        EmailStoreExportBudget budget, List<EmailStoreMailboxConversionFolder> results, CancellationToken cancellationToken) {
+    private bool ConvertToZimbraArchive(string staging, string destination, EmailStoreFolderExportOptions options,
+        EmailStoreExportBudget budget, List<EmailStoreExportFolder> results, CancellationToken cancellationToken) {
         var folders = new ZimbraFolderPaths(Folders);
         var writer = new EmailDocumentWriter(options.CreateMessageOptions());
         int remaining = options.MaxItems;
@@ -46,7 +46,7 @@ public sealed partial class EmailStore {
                     budget.ReportItem(options, attempted, destination);
                 }
             }
-            results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
+            results.Add(new EmailStoreExportFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
                 path.Length == 0 ? destination : string.Concat(destination, "/", path), succeeded, failed, bytes, diagnostics));
         }
         archive.Complete();
@@ -79,7 +79,7 @@ public sealed partial class EmailStore {
                 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
                 if (result.HasErrors) return -1;
             } else {
-                var export = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report };
+                var export = new EmailPortableContentOptions { LossPolicy = OfficeLossPolicy.Report };
                 byte[] bytes;
                 if (extension == ".vcf") {
                     EmailPortableContentExportResult<VCardDocument> result = EmailPortableContentExport.ToVCard(document, export, cancellationToken);

@@ -210,7 +210,7 @@ public sealed class ReaderEmailStoreModularTests {
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "first.eml"), "Subject: First\r\n\r\nBody");
             File.WriteAllText(Path.Combine(root, "second.eml"), "Subject: Second\r\n\r\nBody");
-            var storeOptions = new EmailStoreReaderOptions { MaxItemCount = 1 };
+            var storeOptions = new EmailStoreReaderOptions { MaxItems = 1 };
             var adapterOptions = new ReaderEmailStoreOptions {
                 MaxItems = 10,
                 StoreOptions = storeOptions

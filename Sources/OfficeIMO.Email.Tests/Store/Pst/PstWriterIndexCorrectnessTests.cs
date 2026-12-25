@@ -9,7 +9,7 @@ public sealed class PstWriterIndexCorrectnessTests {
         try {
             string[] expected = Enumerable.Range(0, 12).Select(value => "Message " + value).ToArray();
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { MaxIndexRecordsInMemory = 2, RetainCheckpointOnDispose = false })) {
+                new EmailStorePstWriterOptions { MaxIndexRecordsInMemory = 2, KeepCheckpoint = false })) {
                 EmailStoreFolderId first = writer.AddFolder("First");
                 EmailStoreFolderId second = writer.AddFolder("Second");
                 for (int index = 0; index < expected.Length; index++) {

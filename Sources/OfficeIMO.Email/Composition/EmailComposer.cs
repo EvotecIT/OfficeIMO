@@ -21,7 +21,7 @@ public static class EmailComposer {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(text);
         var effective = options ?? new EmailCompositionOptions();
-        if (effective.MaxQuoteChars < 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxQuoteChars must be non-negative.");
+        if (effective.MaxQuoteCharacters < 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxQuoteCharacters must be non-negative.");
         if (effective.MaxReferences < 1 || effective.MaxReferences > 1000) throw new ArgumentOutOfRangeException(nameof(options), "MaxReferences must be from 1 to 1000.");
         string? sender = Smtp(from);
         if (sender == null) throw new ArgumentException("A usable SMTP sender is required.", nameof(from));
@@ -64,12 +64,12 @@ public static class EmailComposer {
             string? quote = original.Body.Text;
             if (quote == null) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_PLAIN_BODY_UNAVAILABLE", "No plain-text body is available for quotation; use the HTML bridge or supply an explicit projection."));
             else {
-                if (effective.MaxQuoteChars > 0 && original.Body.UndecodedText != null) diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("text"));
-                if (quote.Length > effective.MaxQuoteChars) {
-                    int end = effective.MaxQuoteChars;
+                if (effective.MaxQuoteCharacters > 0 && original.Body.UndecodedText != null) diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("text"));
+                if (quote.Length > effective.MaxQuoteCharacters) {
+                    int end = effective.MaxQuoteCharacters;
                     if (end > 0 && char.IsHighSurrogate(quote[end - 1]) && char.IsLowSurrogate(quote[end])) end--;
                     quote = quote.Substring(0, end);
-                    diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_QUOTE_TRUNCATED", "The original quotation reached MaxQuoteChars."));
+                    diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_QUOTE_TRUNCATED", "The original quotation reached MaxQuoteCharacters."));
                 }
                 draft.Body.Text += "\r\n\r\n" + (forward ? "---------- Forwarded message ----------\r\n" : string.Empty) +
                     string.Join("\r\n", quote.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(line => "> " + line));

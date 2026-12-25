@@ -56,12 +56,12 @@ public sealed partial class EmailStore {
                     LossPolicy = effective.LossPolicy,
                     MaxOutputBytes = long.MaxValue,
                     MessageOptions = effective.MessageOptions,
-                    Variant = effective.Variant
+                    MboxVariant = effective.MboxVariant
                 });
                 int attempted = 0;
-                foreach (EmailStoreItemReference reference in EnumerateItems(effective.Selection.ToEnumeration(), cancellationToken)) {
+                foreach (EmailStoreItemReference reference in EnumerateItems(effective.Scope.ToEnumeration(ProbeLimit(effective.MaxItems)), cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (attempted >= effective.Selection.MaxItems) {
+                    if (attempted >= effective.MaxItems) {
                         truncated = true;
                         break;
                     }
@@ -141,7 +141,7 @@ public sealed partial class EmailStore {
 
     /// <summary>
     /// Saves selected items one file per item through OfficeIMO.Email writers and records preservation diagnostics.
-    /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreNativeDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
+    /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreMailDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
     /// </summary>
     /// <remarks>A message that cannot be read or written stays in the report as a failed entry, and the export goes on when
     /// <see cref="EmailStoreOutput.ContinueOnError"/> is set. The source is compared with the opened one before the first and after
@@ -167,15 +167,15 @@ public sealed partial class EmailStore {
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         var entries = new List<EmailStoreExportEntry>();
         var exportDiagnostics = new List<EmailDiagnostic>();
-        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
+        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.PreserveFolderHierarchy);
         bool truncated = false;
         int attempted = 0;
-        bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root,
+        bool keepsManifest = CanWriteManifest(effective.WriteManifest, root,
             MailboxDirectoryStoreSessionBackend.ExportManifestName, effective.FileConflict);
         using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
-        foreach (EmailStoreItemReference reference in EnumerateItems(effective.Selection.ToEnumeration(), cancellationToken)) {
+        foreach (EmailStoreItemReference reference in EnumerateItems(effective.Scope.ToEnumeration(ProbeLimit(effective.MaxItems)), cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (attempted >= effective.Selection.MaxItems) {
+            if (attempted >= effective.MaxItems) {
                 truncated = true;
                 break;
             }
@@ -188,12 +188,12 @@ public sealed partial class EmailStore {
                 truncated = true;
                 break;
             }
-            if (!entry.Succeeded && !effective.Output.ContinueOnError) break;
+            if (!entry.Succeeded && !effective.ContinueOnError) break;
         }
         EndDirectoryExport(bulkRead, root, exportDiagnostics);
 
         string? manifestPath = null;
-        if (effective.Output.WriteManifest) {
+        if (effective.WriteManifest) {
             string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             if (File.Exists(candidate) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
                 exportDiagnostics.Add(EmailDiagnostic.ForStore(

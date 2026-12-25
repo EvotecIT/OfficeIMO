@@ -30,7 +30,7 @@ public sealed class PstItemReaderSummaryTests {
         Assert.Equal("Partial row", item.Summary!.Subject);
         Assert.Contains(item.ItemDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_READER_ITEM_SKIPPED");
 
-        options.ContinueOnItemError = false;
+        options.ContinueOnError = false;
         Assert.Throws<OfficeLimitExceededException>(
             () => EmailStoreItemReader.Read(path, emailStoreOptions: options).ToArray());
     });
