@@ -67,6 +67,32 @@ public partial class Word {
         Assert.InRange(FitColumn(pdf, "j", "k") - (second ?? content), -.2D, .2D);
     }
 
+    // The second column's word is wider than the page. It breaks; the caller's width or smallest width stays.
+    [Theory]
+    [InlineData(true, "i")]
+    [InlineData(false, "iwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww")]
+    public void SaveAsPdf_AutomaticColumnsBreakWordsBeforeTheyShrinkBelowTheCallersWidths(bool set, string text) {
+        var widths = new List<OfficeLength?> { OfficeLength.Points(200D) };
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 4000, 4000 }, "<w:tr>" + FitCell(text, "") + FitCell("j" + new string('w', 2000), "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = set ? widths : null, ColumnMinWidths = set ? null : widths });
+        Assert.InRange(FitColumn(pdf, "i", "j"), 199.9D, set ? 200.1D : 230D);
+    }
+
+    // The merged cell's word is wider than its columns. What a column with a largest or a set width cannot take goes to the other one.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_AutomaticMergedCellGrowsTheColumnThatTheCallerLeavesOpen(bool set) {
+        var widths = new List<OfficeLength?> { OfficeLength.Points(60D) };
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 1000, 1000, 1000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + FitCell("k", "") + "</w:tr><w:tr>" +
+            FitCell("m" + new string('w', 20), "<w:gridSpan w:val=\"2\"/>") + FitCell("n", "") + "</w:tr>"), "",
+            tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = set ? widths : null, ColumnMaxWidths = set ? null : widths });
+        var letters = pdf.GetPage(1).Letters;
+        double word = letters.First(letter => letter.Value == "m").Width + 20D * letters.First(letter => letter.Value == "w").Width + FitCellMargins;
+        Assert.Equal(60D, FitColumn(pdf, "i", "j"), .1D);
+        Assert.InRange(FitColumn(pdf, "i", "k") - word, -.2D, .2D);
+    }
+
     [Fact]
     public void SaveAsPdf_AutomaticColumnsShareTheTableByTheWeightsOfTheCallersTableStyle() {
         using PdfPigDocument pdf = RenderTextFlow(FitTable(8000, new[] { 4000, 4000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + "</w:tr>"), "",
