@@ -37,8 +37,8 @@ internal static partial class PdfRedactionVerification {
             var oversized = new List<PdfStream>();
             annotationTexts = PdfDocumentDataText.GetStoredAnnotationTexts(readDocument, oversized, options.CancellationToken);
             fieldTexts = PdfDocumentDataText.GetStoredFieldTexts(readDocument, oversized, options.CancellationToken);
-            // The stream scan above already names these when it runs.
-            if (oversized.Count > 0 && !(decodedPdfStreamsChecked && failOnUndecodablePdfStreams)) {
+            // The stream scan skips some streams, so this is reported even when the scan runs.
+            if (oversized.Count > 0) {
                 issues.Add(new PdfRedactionVerificationIssue("UninspectedText", string.Empty,
                     oversized.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " text stream(s) of annotations or form fields exceed the decoded stream limit and could not be checked."));
             }

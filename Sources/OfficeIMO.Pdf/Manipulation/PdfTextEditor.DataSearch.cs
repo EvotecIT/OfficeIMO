@@ -15,7 +15,8 @@ internal static partial class PdfTextEditor {
         var fieldsByPage = new Dictionary<int, List<(PdfFormField Field, PdfFormWidget Widget)>>();
         var unplaced = new List<PdfFormField>();
         if ((options.Sources & PdfTextSearchSources.FormFieldValues) != 0) {
-            foreach (PdfFormField field in document.FormFields) {
+            document.DemandContentExtraction("logical object");
+            foreach (PdfFormField field in document.GetFormFields(cancellationToken)) {
                 PdfFormWidget? widget = null;
                 foreach (int page in pages) {
                     PdfFormWidget[] shown = field.Widgets.Where(item => item.PageNumber == page).ToArray();
@@ -49,7 +50,7 @@ internal static partial class PdfTextEditor {
             PdfReadPage page = document.Pages[pageNumber - 1];
             if ((options.Sources & PdfTextSearchSources.AnnotationText) != 0) {
                 IReadOnlyList<PdfPageInteractionRegion>? regions = null;
-                foreach (PdfAnnotation annotation in page.GetAnnotations()) {
+                foreach (PdfAnnotation annotation in page.GetAnnotations(cancellationToken)) {
                     // A field's widget is covered by its value, and a pop-up only shows the note it belongs to.
                     if (annotation.Subtype is "Widget" or "Popup") continue;
                     IEnumerable<string> spellings = PdfDocumentDataText.GetAnnotationTexts(annotation);

@@ -151,14 +151,15 @@ internal static partial class StreamDecoder {
         int maxOutputBytes,
         out byte[] decoded,
         out bool decodedLimitExceeded,
-        Dictionary<int, PdfIndirectObject>? objects = null) {
+        Dictionary<int, PdfIndirectObject>? objects = null,
+        CancellationToken cancellationToken = default) {
         bool succeeded = TryDecodeCore(
             stream,
             maxOutputBytes,
             out decoded,
             out OfficeLimitExceededException? limitException,
             objects,
-            CancellationToken.None);
+            cancellationToken);
         decodedLimitExceeded = limitException is not null;
         return succeeded;
     }

@@ -595,9 +595,11 @@ public sealed partial class PdfReadPage {
     }
 
     /// <summary>Reads generic annotation metadata from this page.</summary>
-    public IReadOnlyList<PdfAnnotation> GetAnnotations() {
+    public IReadOnlyList<PdfAnnotation> GetAnnotations() => GetAnnotations(CancellationToken.None);
+
+    internal IReadOnlyList<PdfAnnotation> GetAnnotations(CancellationToken cancellationToken) {
         _demandContentExtraction?.Invoke("annotation");
-        return GetAnnotationsUnchecked();
+        return GetAnnotationsUnchecked(cancellationToken);
     }
 
     internal IReadOnlyList<PdfAnnotation> GetAnnotationsUnchecked(CancellationToken cancellationToken = default) => GetAnnotationsUnchecked(includeUnreadableRectangles: false, cancellationToken);
@@ -2398,7 +2400,9 @@ public sealed partial class PdfReadPage {
         effectiveFontSize = null;
         effectiveTextColor = null;
         effectiveTextAlign = null;
-        TryGetString(annotation.Items.TryGetValue("RC", out PdfObject? richContentsObject) ? richContentsObject : null, out richContents);
+        PdfObject? richContentsObject = annotation.Items.TryGetValue("RC", out PdfObject? richContentsEntry) ? ResolveObject(richContentsEntry) : null;
+        if (richContentsObject is PdfStream) richContents = PdfDocumentDataText.ReadText(_objects, _limits, richContentsObject, oversized: null, cancellationToken);
+        else TryGetString(richContentsObject, out richContents);
         richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
         if (!string.Equals(subtype, "FreeText", StringComparison.Ordinal)) {
             return;

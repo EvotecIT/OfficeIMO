@@ -36,7 +36,7 @@ public class PdfTextSearchSourceTests {
     }
 
     [Fact]
-    public void RedactionVerificationReadsRichTextStreamsAndReportsThoseTooLargeToRead() {
+    public void RichTextStreamsAreSearchedAndVerificationReportsThoseTooLargeToRead() {
         const string rich = "<body><p>Secret</p></body>";
         byte[] pdf = PdfEncoding.Latin1GetBytes($"""
             %PDF-1.7
@@ -68,6 +68,11 @@ public class PdfTextSearchSourceTests {
         Assert.Equal("RemovedAnnotationMarker", Assert.Single(PdfRedactionVerification.Verify(pdf, options).Issues).Feature);
         var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 10 } };
         Assert.Equal("UninspectedText", Assert.Single(PdfRedactionVerification.Verify(pdf, options, limited).Issues).Feature);
+        options.CheckDecodedPdfStreams = true;
+        Assert.Contains(PdfRedactionVerification.Verify(pdf, options, limited).Issues, static issue => issue.Feature == "UninspectedText");
+
+        using PdfDocument document = PdfDocument.Load(pdf);
+        Assert.Equal(PdfTextSearchSources.AnnotationText, Assert.Single(document.TextEditor.Find("Secret", new PdfTextSearchOptions { Sources = PdfTextSearchSources.AnnotationText })).Source);
     }
 
     [Fact]
