@@ -55,7 +55,7 @@ public sealed class NoteTagTests {
         string markdown = section.ToMarkdown().ToMarkdown();
         string text = OneNoteMarkdownProjection.ToText(Assert.Single(section.Pages));
 
-        Assert.Contains("- [ ] Todo\n- [x] Done\n", markdown.Replace("\r\n", "\n"));
+        Assert.Contains("- [ ] Todo\n\n- [x] Done\n", markdown.Replace("\r\n", "\n"));
         Assert.Contains("⭐ Important", markdown);
         Assert.Contains("<mark>Remember for later</mark>", markdown);
         string row = Assert.Single(markdown.Split('\n'), line => line.Contains("☐ Todo"));
