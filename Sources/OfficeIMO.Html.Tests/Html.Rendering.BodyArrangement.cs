@@ -40,6 +40,16 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("display:grid")]
+    [InlineData("display:flex")]
+    public void HtmlPagedBody_KeepsRepeatingTheHeaderOfATableOnEveryPage(string style) {
+        HtmlRenderDocument rendered = RenderArrangedBody(style, "<table><thead><tr><th>Header</th></tr></thead><tbody>"
+            + string.Concat(Enumerable.Repeat("<tr><td>Row</td></tr>", 20)) + "</tbody></table>");
+        Assert.True(rendered.Pages.Count > 1);
+        for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
+    }
+
+    [Theory]
     [InlineData("body")]
     [InlineData("section")]
     public void HtmlPagedBody_GridKeepsAnImageGeneratedBeforeItsContent(string owner) {

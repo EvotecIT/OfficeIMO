@@ -376,6 +376,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool arrangedBody = _options.Mode == HtmlRenderMode.Paged
             && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
             && !RequiresSeparateRootBlocks(root, rootStyle);
+        if (arrangedBody) {
+            HtmlRenderFlowBlock arranged = LayoutRootElement(root, contentWidth, rootStyle);
+            // Containers do not repeat the header and footer of a table on every page yet; separate blocks do.
+            if (arranged.Height <= ResolvePageBodyContentHeight(1, _pageRules.ResolveGeometry(1, null, _options)) + 0.0001D
+                || root.QuerySelector("thead,tfoot") == null) return new[] { arranged };
+        }
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.
         bool layeredBody = !ReferenceEquals(_surfaceRootElement, root)
@@ -384,7 +390,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !rootStyle.MaxHeight.HasValue
             && !rootStyle.AspectRatio.HasValue;
         if (string.Equals(root.LocalName, "body", StringComparison.OrdinalIgnoreCase)
-            && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || pagedColumnBody || arrangedBody || layeredBody
+            && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || pagedColumnBody || layeredBody
                 || (_options.Mode == HtmlRenderMode.Paged && rootStyle.MaxWidth.HasValue
                     && HasAuthoredRootBoxGeometry(root, rootStyle)))) {
             return new[] { LayoutRootElement(root, contentWidth, rootStyle) };
@@ -436,20 +442,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Looks at the items of the body, including those inside <c>display: contents</c>.</summary>
-    private bool HasUnsupportedArrangedContent(IElement parent, bool grid) {
-        // Container items have no generated images.
-        if (new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
-            _generatedContent.TryGetContent(parent, kind, out HtmlGeneratedContent generated)
-            && generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image))) return true;
-        foreach (IElement child in parent.Children) {
-            CheckCancellation();
-            if (!_computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)) continue;
-            if (computed.GetValue("display").Trim().Equals("contents", StringComparison.OrdinalIgnoreCase)) {
-                if (HasUnsupportedArrangedContent(child, grid)) return true;
-            } else if (grid && new[] { "break-before", "page-break-before", "break-after", "page-break-after" }.Any(property =>
-                computed.GetValue(property).Trim().ToLowerInvariant() is "avoid" or "avoid-page")) {
-                // Grid rows do not keep a heading with the row after it.
-                return true;
+    private bool HasUnsupportedArrangedContent(IElement root, bool grid) {
+        var parents = new Stack<IElement>();
+        parents.Push(root);
+        while (parents.Count > 0) {
+            IElement parent = parents.Pop();
+            // Container items have no generated images.
+            if (new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
+                _generatedContent.TryGetContent(parent, kind, out HtmlGeneratedContent generated)
+                && generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image))) return true;
+            foreach (IElement child in parent.Children) {
+                CheckCancellation();
+                if (!_computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)) continue;
+                if (computed.GetValue("display").Trim().Equals("contents", StringComparison.OrdinalIgnoreCase)) {
+                    parents.Push(child);
+                } else if (grid && new[] { "break-before", "page-break-before", "break-after", "page-break-after" }.Any(property =>
+                    computed.GetValue(property).Trim().ToLowerInvariant() is "avoid" or "avoid-page")) {
+                    // Grid rows do not keep a heading with the row after it.
+                    return true;
+                }
             }
         }
         return false;
