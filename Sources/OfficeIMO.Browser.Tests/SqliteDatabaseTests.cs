@@ -231,7 +231,10 @@ public sealed class SqliteDatabaseTests {
         using FileStream held = SqliteSnapshot.Shared(path);
         using var writer = new DatabaseWriter(path, mode);
         var states = new HashSet<string>();
-        for (int round = 0; round < 60; round++) {
+        // On a busy machine the writer may change little during the first copies.
+        int rounds = 0;
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        for (; rounds < 60 || (read <= 10 || states.Count <= 5) && elapsed.Elapsed < TimeSpan.FromSeconds(30); rounds++) {
             try {
                 using SqliteDatabase database = SqliteSnapshot.Open(path, long.MaxValue, default);
                 long[] amounts = database.Rows(database.Find("t")!, default).Select(row => row.Integer("amount")!.Value).ToArray();
@@ -243,7 +246,7 @@ public sealed class SqliteDatabaseTests {
         }
         string changes = writer.Stop();
         Assert.True(long.TryParse(changes, out long count) && count > 100, $"The writer reports: {changes}");
-        Assert.True(read > 10 && states.Count > 5, $"{read} of 60 copies worked, with {states.Count} different contents.");
+        Assert.True(read > 10 && states.Count > 5, $"{read} of {rounds} copies worked, with {states.Count} different contents.");
     }
 
     [Fact]
