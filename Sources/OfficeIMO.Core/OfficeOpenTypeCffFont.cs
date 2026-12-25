@@ -462,6 +462,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
     private sealed class CffPathSink : IOfficeCffPathSink {
         private const double CurveTolerance = 0.05D;
         private const int MaximumCurveDepth = 12;
+        private const int ExpectedContourPoints = 32;
         private readonly double _originX;
         private readonly double _baseline;
         private readonly double _scale;
@@ -492,7 +493,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
 
         public void MoveTo(double x, double y) {
             CloseContour();
-            _current = new List<OfficePoint>();
+            _current = OfficeContourPool.Rent(ExpectedContourPoints);
             Add(Transform(x, y));
         }
 
@@ -514,6 +515,8 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
                 OfficePoint first = _current[0];
                 if (_current[_current.Count - 1] != first) Add(first);
                 _contours.Add(_current);
+            } else {
+                OfficeContourPool.Release(_current);
             }
             _current = null;
         }
@@ -525,7 +528,9 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         }
 
         private void FlattenCubic(OfficePoint start, OfficePoint control1, OfficePoint control2, OfficePoint end, int depth) {
-            double flatness = Math.Max(DistanceToLine(control1, start, end), DistanceToLine(control2, start, end));
+            double chordX = end.X - start.X, chordY = end.Y - start.Y;
+            double chord = Math.Sqrt((chordX * chordX) + (chordY * chordY));
+            double flatness = Math.Max(DistanceToLine(control1, start, end, chord), DistanceToLine(control2, start, end, chord));
             if (depth >= MaximumCurveDepth || flatness <= CurveTolerance) {
                 Add(end);
                 return;
@@ -551,14 +556,12 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         }
 
         private void EnsureCurrent() {
-            if (_current == null) _current = new List<OfficePoint>();
+            _current ??= OfficeContourPool.Rent(ExpectedContourPoints);
         }
 
-        private static OfficePoint Mid(OfficePoint left, OfficePoint right) {
-            var midpoint = new OfficePoint((left.X / 2D) + (right.X / 2D), (left.Y / 2D) + (right.Y / 2D));
-            EnsureFinitePoint(midpoint);
-            return midpoint;
-        }
+        // Halving first keeps the midpoint of two finite points finite.
+        private static OfficePoint Mid(OfficePoint left, OfficePoint right) =>
+            new OfficePoint((left.X / 2D) + (right.X / 2D), (left.Y / 2D) + (right.Y / 2D));
 
         private static void EnsureFinitePoint(OfficePoint point) {
             if (double.IsNaN(point.X) || double.IsInfinity(point.X) ||
@@ -567,16 +570,13 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             }
         }
 
-        private static double DistanceToLine(OfficePoint point, OfficePoint start, OfficePoint end) {
-            double deltaX = end.X - start.X;
-            double deltaY = end.Y - start.Y;
-            double length = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+        private static double DistanceToLine(OfficePoint point, OfficePoint start, OfficePoint end, double length) {
             if (length <= double.Epsilon) {
                 double dx = point.X - start.X;
                 double dy = point.Y - start.Y;
                 return Math.Sqrt((dx * dx) + (dy * dy));
             }
-            return Math.Abs((deltaY * point.X) - (deltaX * point.Y) + (end.X * start.Y) - (end.Y * start.X)) / length;
+            return Math.Abs(((end.Y - start.Y) * point.X) - ((end.X - start.X) * point.Y) + (end.X * start.Y) - (end.Y * start.X)) / length;
         }
     }
 }
