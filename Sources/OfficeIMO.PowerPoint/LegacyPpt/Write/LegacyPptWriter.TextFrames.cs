@@ -39,15 +39,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             foreach (string name in AttributeLocalNames(body)) {
-                if (name is not "vert" and not "wrap" and not "lIns"
-                    and not "tIns" and not "rIns" and not "bIns"
-                    and not "anchor" and not "anchorCtr") {
+                if (!IsTextFrameAttribute(name) && !IsNeutralTextBodyAttribute(name, body.Attribute(name))) {
                     reason = "The text frame contains a DrawingML attribute with no exact classic OfficeArt mapping.";
                     return false;
                 }
             }
             int fitCount = 0;
             foreach (OfficeXmlNode child in body.Children()) {
+                if (IsNeutralTextBodyChild(child)) continue;
                 if (!child.Is(A, "noAutofit") && !child.Is(A, "spAutoFit")
                     && !child.Is(A, "normAutofit")) {
                     fitCount = int.MaxValue;
@@ -64,6 +63,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             foreach (OfficeXmlNode fit in body.Children()) {
+                if (IsNeutralTextBodyChild(fit)) continue;
                 if (HasAnyAttribute(fit) || HasChildElements(fit)) {
                     reason = "The text autofit element contains an unsupported extension.";
                     return false;
@@ -143,6 +143,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode live = shape.XmlElement;
             return view == null ? live : view.Resolve(shape.OwnerPartRef.Name, live);
         }
+
+        private static bool IsTextFrameAttribute(string name) => name is "vert" or "wrap" or "lIns" or "tIns" or "rIns"
+            or "bIns" or "anchor" or "anchorCtr";
 
         private static bool TryAddTextInset(
             ICollection<LegacyPptWriterFoptProperty> properties,

@@ -2,14 +2,21 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
 
-/// <summary>Supported Unix mailbox escaping conventions.</summary>
+/// <summary>Supported Unix mailbox conventions for escaping body lines and finding the end of a message.</summary>
 public enum MboxVariant {
-    /// <summary>Detect mboxo or mboxrd escaping while reading.</summary>
+    /// <summary>
+    /// Detect the convention of each message while reading. A Content-Length that ends exactly at the next separator frames the
+    /// message; a line inside it that looks like a dated separator still starts a new message, so no message is hidden.
+    /// </summary>
     Auto = 0,
     /// <summary>Escape only body lines that begin with "From ".</summary>
     Mboxo = 1,
     /// <summary>Escape every body line matching one or more angle brackets followed by "From ".</summary>
-    Mboxrd = 2
+    Mboxrd = 2,
+    /// <summary>Escape like <see cref="Mboxo"/> and give each message's stored body size in a Content-Length header.</summary>
+    Mboxcl = 3,
+    /// <summary>Leave body lines unescaped; only the Content-Length header tells where each message ends.</summary>
+    Mboxcl2 = 4
 }
 
 /// <summary>One message and its mbox envelope metadata.</summary>

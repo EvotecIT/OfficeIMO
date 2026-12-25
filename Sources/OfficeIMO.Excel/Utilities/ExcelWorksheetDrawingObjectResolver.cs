@@ -25,9 +25,10 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelWorksheetGeometryIndex geometry = CreateGeometry(sheet);
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
             int order = 0;
-            foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
+            // Excel keeps newer drawings and equations in mc:AlternateContent, with a version every reader draws.
+            foreach (OfficeXmlNode anchor in ExcelDrawingMarkup.Children(worksheetDrawing)) {
                 AnchorPosition position = GetAnchorPosition(anchor, geometry);
-                foreach (OfficeXmlNode element in anchor.Children()) {
+                foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(anchor)) {
                     if (IsHiddenDrawing(element)) continue;
                     if (element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp")) {
                         // Office anchors a drawing turned a quarter around its turned outline; draw its own frame.
@@ -93,7 +94,7 @@ namespace OfficeIMO.Excel.Utilities {
                 objects.Add(CreateUnsupportedInfo(group, position, order, "group scaling exceeds the coordinate range"));
                 return;
             }
-            foreach (OfficeXmlNode child in group.Children()) {
+            foreach (OfficeXmlNode child in ExcelDrawingMarkup.Children(group)) {
                 if (child.NamespaceId != Xdr || IsHiddenDrawing(child) ||
                     child.LocalName is not ("sp" or "cxnSp" or "pic" or "grpSp" or "graphicFrame")) continue;
                 OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(child);
@@ -760,12 +761,13 @@ namespace OfficeIMO.Excel.Utilities {
             return null;
         }
 
-        private static bool IsHiddenDrawing(OfficeXmlNode element) {
+        internal static bool IsHiddenDrawing(OfficeXmlNode element) {
             string? properties = element.LocalName switch {
                 "grpSp" => "nvGrpSpPr",
                 "pic" => "nvPicPr",
                 "sp" => "nvSpPr",
                 "cxnSp" => "nvCxnSpPr",
+                "graphicFrame" => "nvGraphicFramePr",
                 _ => null
             };
             return properties != null && ReadBooleanAttribute(element.Child(Xdr, properties).Child(Xdr, "cNvPr"), "hidden");

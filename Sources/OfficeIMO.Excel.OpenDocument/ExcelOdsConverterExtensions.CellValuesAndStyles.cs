@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Spreadsheet;
 using System.Globalization;
+using System.Xml.Linq;
 
 namespace OfficeIMO.Excel.OpenDocument;
 
@@ -64,7 +65,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static void ApplyExcelStyle(OdsDocument document, OdsCell target, ExcelCellStyleInfo style,
-        IDictionary<uint, string> dataStyles, ref int unsupported) {
+        IDictionary<uint, string> dataStyles, IDictionary<uint, string?> textStyles, string? text, ref int unsupported) {
         OdfStyle targetStyle = target.EnsureStyle();
         targetStyle.Bold = style.Bold;
         targetStyle.Italic = style.Italic;
@@ -100,11 +101,15 @@ public static partial class ExcelOdsConverterExtensions {
         string? vertical = ToOdfVerticalAlignment(style.VerticalAlignmentToken);
         if (vertical != null) targetStyle.CellVerticalAlign = vertical;
         if (style.WrapText) targetStyle.CellWrapOption = "wrap";
-        if (!string.IsNullOrWhiteSpace(style.NumberFormatCode) && style.NumberFormatCode != "General") {
+        if (!string.IsNullOrEmpty(text) && AddTextStyle(document, style, textStyles) is string textStyle) {
+            targetStyle.DataStyleName = textStyle;
+            target.ShowStringAs(SpreadsheetNumberFormatDisplay.FormatTextValue(text!, style.NumberFormatCode));
+        } else if (!string.IsNullOrWhiteSpace(style.NumberFormatCode) && style.NumberFormatCode != "General") {
             if (!dataStyles.TryGetValue(style.StyleIndex, out string? name)) {
                 name = "xlData" + style.StyleIndex.ToString(CultureInfo.InvariantCulture);
                 SpreadsheetNumberFormatSyntax format = SpreadsheetNumberFormatSyntax.Parse(style.NumberFormatCode!);
                 bool timeOnly = IsTimeOnly(format);
+                bool literalsKept = false;
                 if (style.IsDateLike) {
                     if (timeOnly) document.AddTimeStyle(name); else document.AddDateStyle(name);
                 } else if (format.IsPercentage) {
@@ -112,14 +117,50 @@ public static partial class ExcelOdsConverterExtensions {
                 } else if (!string.IsNullOrWhiteSpace(format.CurrencySymbol)) {
                     document.AddCurrencyStyle(name, format.CurrencySymbol!, format.DecimalPlaces, format.UsesGrouping);
                 } else {
-                    document.AddNumberStyle(name, format.DecimalPlaces, format.UsesGrouping);
+                    literalsKept = AddLiterals(document.AddNumberStyle(name, format.DecimalPlaces, format.UsesGrouping), format);
                 }
-                if (HasUnsupportedNumberFormatProjection(style, format, timeOnly)) unsupported++;
+                if (HasUnsupportedNumberFormatProjection(style, format, timeOnly, literalsKept)) unsupported++;
                 dataStyles.Add(style.StyleIndex, name);
             }
             targetStyle.DataStyleName = name;
         }
         if (HasUnsupportedExcelStyle(style)) unsupported++;
+    }
+
+    /// <summary>Adds the text style of a format that shows words around text, or null when the format shows the text alone.</summary>
+    private static string? AddTextStyle(OdsDocument document, ExcelCellStyleInfo style, IDictionary<uint, string?> textStyles) {
+        if (textStyles.TryGetValue(style.StyleIndex, out string? name)) return name;
+        if (SpreadsheetNumberFormatDisplay.AddsTextLiterals(style.NumberFormatCode)) {
+            var parts = new List<string?>();
+            SpreadsheetNumberFormatDisplay.ComposeTextValue(string.Empty, style.NumberFormatCode,
+                (part, isValue) => parts.Add(isValue ? null : part));
+            name = "xlText" + style.StyleIndex.ToString(CultureInfo.InvariantCulture);
+            document.AddTextStyle(name, parts);
+        }
+        textStyles.Add(style.StyleIndex, name);
+        return name;
+    }
+
+    /// <summary>Carries the words a one-section number format shows before and after the number.</summary>
+    private static bool AddLiterals(OdsDataStyle target, SpreadsheetNumberFormatSyntax format) {
+        if (!format.IsValid || format.SectionCount > 1) return false;
+        string before = string.Empty, after = string.Empty;
+        bool inNumber = false;
+        foreach (SpreadsheetNumberFormatToken token in format.Tokens) {
+            if (token.Kind == SpreadsheetNumberFormatTokenKind.Literal) {
+                string literal = token.Text[0] switch { '_' => " ", '*' => string.Empty, _ => token.Value };
+                if (inNumber) after += literal; else before += literal;
+            } else if (token.Kind is (SpreadsheetNumberFormatTokenKind.Placeholder or SpreadsheetNumberFormatTokenKind.DecimalSeparator
+                or SpreadsheetNumberFormatTokenKind.GroupSeparator) && after.Length == 0) {
+                inNumber = true;
+            } else {
+                return false;
+            }
+        }
+        if (!inNumber) return false;
+        if (before.Length > 0) target.Element.AddFirst(new XElement(OdfNamespaces.Number + "text", before));
+        if (after.Length > 0) target.Element.Add(new XElement(OdfNamespaces.Number + "text", after));
+        return true;
     }
 
     private static bool IsTimeOnly(SpreadsheetNumberFormatSyntax format) =>
@@ -133,7 +174,8 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool HasUnsupportedNumberFormatProjection(
         ExcelCellStyleInfo style,
         SpreadsheetNumberFormatSyntax format,
-        bool timeOnly) {
+        bool timeOnly,
+        bool literalsKept) {
         if (style.IsDateLike) {
             string projected = timeOnly ? "hh:mm:ss" : "yyyy-mm-dd";
             return !format.IsValid || format.SectionCount > 1 ||
@@ -145,7 +187,7 @@ public static partial class ExcelOdsConverterExtensions {
                 token.Kind == SpreadsheetNumberFormatTokenKind.BracketedDirective ||
                 token.Kind == SpreadsheetNumberFormatTokenKind.ScalingSeparator ||
                 token.Kind == SpreadsheetNumberFormatTokenKind.TextPlaceholder ||
-                token.Kind == SpreadsheetNumberFormatTokenKind.Literal ||
+                token.Kind == SpreadsheetNumberFormatTokenKind.Literal && !literalsKept ||
                 token.Kind == SpreadsheetNumberFormatTokenKind.Other);
     }
 

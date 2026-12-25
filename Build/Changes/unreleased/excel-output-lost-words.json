@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "pr": 4795,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.GoogleSheets",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Reader.Excel"
+  ],
+  "description": "Excel exports no longer drop words without telling you. Words that a number format adds around text, such as `\"Ref \"@`, and number formats set by conditional formatting now show in PDF, HTML and image exports, and text formats in `ReadDocument`. PDF exports keep text boxes and charts placed beyond the last filled cell, and HTML lists the text of shapes, SmartArt, comment threads, headers and footers. The chunks and Markdown from `ReadDocument` now end each sheet with its notes and comment threads, shape text, chart titles and labels, headers and footers, within the chunk size limits. ODS keeps the words of text formats and of simple number formats, and Google Sheets puts a whole comment thread into the cell note. Where a format cannot hold something, such as form controls, chart sheets, or formulas saved without a result, the export reports it."
+}

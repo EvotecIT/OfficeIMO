@@ -3,7 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static ConditionalFillData? ReadConditionalFillData(ExcelSheet? workbookSheet, object?[,] values, string?[,]? cellReferences, bool enabled) {
+        private static ConditionalFillData? ReadConditionalFillData(ExcelSheet? workbookSheet, object?[,] values, ref ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, bool enabled) {
             if (!enabled || workbookSheet == null || cellReferences == null) {
                 return null;
             }
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            AddRuleConditionalFills(workbookSheet, cellReferences, rules, fills);
+            AddRuleConditionalFormats(workbookSheet, cellReferences, rules, fills, ref styles);
 
             // Empty strings suppress the value even when the caller supplies custom empty-cell text.
             foreach (var key in hiddenValues) values[key.Row, key.Column] = string.Empty;
@@ -130,12 +130,12 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         /// <summary>
-        /// Applies the fills of rule-based formats (cell value, text, dates, duplicates, top/bottom,
+        /// Applies the fills and number formats of rule-based formats (cell value, text, dates, duplicates, top/bottom,
         /// average and formula rules) through the same evaluator the image exporter uses. Colour
         /// scales already filled above keep their colour.
         /// </summary>
-        private static void AddRuleConditionalFills(ExcelSheet sheet, string?[,] cellReferences,
-            IReadOnlyList<ExcelConditionalFormat> rules, Dictionary<(int Row, int Column), string> fills) {
+        private static void AddRuleConditionalFormats(ExcelSheet sheet, string?[,] cellReferences,
+            IReadOnlyList<ExcelConditionalFormat> rules, Dictionary<(int Row, int Column), string> fills, ref ExcelCellStyleInfo?[,]? styles) {
             if (!rules.Any(rule => !IsScaleBarOrIconRule(rule.Type))) return;
             int rows = cellReferences.GetLength(0), columns = cellReferences.GetLength(1);
             int firstRow = int.MaxValue, firstColumn = int.MaxValue, lastRow = 0, lastColumn = 0;
@@ -169,14 +169,19 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (KeyValuePair<string, ExcelConditionalCellFormat> format in state.CellFormats) {
                 string? fill = format.Value.FillColorArgb?.Trim().TrimStart('#');
-                if (fill == null || (fill.Length != 6 && fill.Length != 8)) continue;
-                if (fill.Length == 8) fill = fill.Substring(2);
+                if (fill != null && fill.Length != 6 && fill.Length != 8) fill = null;
+                if (fill == null && format.Value.NumberFormat == null) continue;
+                if (fill?.Length == 8) fill = fill.Substring(2);
                 int separator = format.Key.IndexOf(':');
                 if (separator <= 0 ||
                     !int.TryParse(format.Key.Substring(0, separator), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceRow) ||
                     !int.TryParse(format.Key.Substring(separator + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceColumn) ||
                     !positions.TryGetValue((sourceRow, sourceColumn), out var position)) continue;
-                if (!fills.ContainsKey(position)) fills[position] = fill.ToUpperInvariant();
+                if (fill != null && !fills.ContainsKey(position)) fills[position] = fill.ToUpperInvariant();
+                if (format.Value.NumberFormat is { } number) {
+                    styles ??= new ExcelCellStyleInfo?[rows, columns];
+                    styles[position.Row, position.Column] = (styles[position.Row, position.Column] ?? new ExcelCellStyleInfo()).CopyWithNumberFormat(number.Id, number.Code);
+                }
             }
         }
 

@@ -458,6 +458,23 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             /// <summary>Whether the write left this picture bullet out; its paragraph keeps a plain bullet.</summary>
             internal bool IsOmitted(OfficeXmlNode bullet) => _omitted.Contains(bullet);
 
+            /// <summary>This catalog with the bullets of <paramref name="copy"/> standing for the same ones in <paramref name="source"/>.</summary>
+            internal LegacyPptWriterPictureBulletCatalog WithCopy(OfficeXmlNode source, OfficeXmlNode copy) {
+                List<OfficeXmlNode> bullets = source.Descendants(LegacyPptXml.A, "buBlip").ToList();
+                if (bullets.Count == 0) return this;
+                List<OfficeXmlNode> copies = copy.Descendants(LegacyPptXml.A, "buBlip").ToList();
+                var byElement = _byElement.ToDictionary(pair => pair.Key, pair => pair.Value);
+                var omitted = new HashSet<OfficeXmlNode>(_omitted);
+                for (int index = 0; index < bullets.Count && index < copies.Count; index++) {
+                    if (_byElement.TryGetValue(bullets[index], out LegacyPptWriterPictureBulletEntry? entry)) {
+                        byElement[copies[index]] = entry;
+                    } else if (_omitted.Contains(bullets[index])) {
+                        omitted.Add(copies[index]);
+                    }
+                }
+                return new LegacyPptWriterPictureBulletCatalog(Entries, byElement, View, omitted);
+            }
+
             internal bool TryGetIndex(OfficeXmlNode bullet,
                 out ushort index) {
                 if (_byElement.TryGetValue(bullet,

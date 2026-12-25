@@ -25,6 +25,7 @@ public sealed class EmailReaderContractTests {
         Assert.Equal(6, (int)EmailRecipientKind.Room);
         Assert.Equal(2, (int)OfficeDiagnosticSeverity.Error);
         Assert.Equal(2, (int)MboxVariant.Mboxrd);
+        Assert.Equal(4, (int)MboxVariant.Mboxcl2);
     }
 
     [Fact]

@@ -5,8 +5,8 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     /// <summary>
     /// Displayed-text mode for the tabular readers: numeric cells whose style carries a non-General number format
-    /// are returned as the text that format displays. Each style resolves to a cached format plan once per workbook;
-    /// General and text-formatted cells keep the readers' typed values and their existing conversion route.
+    /// are returned as the text that format displays, and text cells with the words their format adds. Each style resolves
+    /// to a cached format plan once per workbook; General and text-formatted cells keep the readers' typed values and their existing conversion route.
     /// </summary>
     internal sealed class ExcelCellDisplayText {
         private readonly ExcelNumberFormatPlan?[] _plans;
@@ -16,10 +16,19 @@ namespace OfficeIMO.Excel {
             _plans = plans;
             _dateSystem = dateSystem;
             Provider = provider;
+            HasTextFormats = plans.Any(plan => plan?.AddsTextLiterals == true);
         }
 
         /// <summary>Culture used for displayed text, including General numbers formatted by the caller.</summary>
         internal IFormatProvider Provider { get; }
+
+        /// <summary>True when some style adds words to text cells, so text cells need their style as well.</summary>
+        internal bool HasTextFormats { get; }
+
+        /// <summary>Returns the text as the style shows it, with the words its number format adds.</summary>
+        internal string FormatText(string text, uint? styleIndex) =>
+            HasTextFormats && text.Length > 0 && IsFormatted(styleIndex) && _plans[styleIndex!.Value]!.AddsTextLiterals
+                ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatTextValue(text, _plans[styleIndex.Value]!.FormatCode) : text;
 
         /// <summary>Returns a copy of <paramref name="options"/> that reads cells as displayed text.</summary>
         internal static ExcelReaderOptions Apply(ExcelDocument document, ExcelReaderOptions? options, IFormatProvider provider) {

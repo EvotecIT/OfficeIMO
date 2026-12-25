@@ -66,7 +66,7 @@ public sealed class EmailStoreReader {
             header[mboxOffset + 3] == (byte)'m' && header[mboxOffset + 4] == (byte)' ') {
             return EmailStoreFormat.Mbox;
         }
-        return EmailStoreFormat.Unknown;
+        return ZimbraArchive.IsMatch(stream, header, count, sourceName) ? EmailStoreFormat.ZimbraTgz : EmailStoreFormat.Unknown;
     }
 
     /// <summary>Reads a whole file; <see cref="EmailStoreSession.ReadAll"/> is the public route.</summary>

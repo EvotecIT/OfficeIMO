@@ -185,6 +185,7 @@ namespace OfficeIMO.Excel {
                     columns.Max(column => column.Index))
                 : new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
             Func<int, int, ExcelCellStyleInfo> readStyle = sheet.CaptureCellStyleReader();
+            int formulasWithoutResult = 0;
             foreach (ExcelVisualRow row in rows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 foreach (ExcelVisualColumn column in columns) {
@@ -210,6 +211,7 @@ namespace OfficeIMO.Excel {
                         ? new ExcelCellData(ExcelCellDataKind.Blank, null)
                         : sheet.GetCellValueSnapshot(row.Index, column.Index);
                     ApplyNumericFormatColor(style, valueData);
+                    if (valueData.HasFormula && valueData.Value == null && valueData.CachedText == null) formulasWithoutResult++;
                     string rawText = sheet.TryGetCellText(row.Index, column.Index, out string cellText)
                         ? cellText
                         : string.Empty;
@@ -219,7 +221,7 @@ namespace OfficeIMO.Excel {
                         : FormatCellDisplayText(rawText, valueKind, style, sheet.Document.DateSystem);
                     IReadOnlyList<ExcelVisualTextRun> richTextRuns = covered
                         ? Array.Empty<ExcelVisualTextRun>()
-                        : BuildRichTextRuns(sheet.GetRichText(row.Index, column.Index), ExcelPartRef.Workbook(sheet.Document));
+                        : ApplyTextFormat(BuildRichTextRuns(sheet.GetRichText(row.Index, column.Index), ExcelPartRef.Workbook(sheet.Document)), style);
                     cells.Add(new ExcelVisualCell(
                         row.Index,
                         column.Index,
@@ -233,19 +235,26 @@ namespace OfficeIMO.Excel {
                         hyperlink,
                         richTextRuns,
                         valueKind,
-                        covered ? string.Empty : text));
+                        covered ? string.Empty : valueKind == ExcelVisualCellValueKind.Text ? rawText : text));
                 }
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells, readStyle);
+            AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells, readStyle, ref formulasWithoutResult);
+            if (formulasWithoutResult > 0) {
+                diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticCodes.ContentOmitted,
+                    formulasWithoutResult.ToString(CultureInfo.InvariantCulture) + " formula(s) were saved without a result, so their values are missing. Calculate and save the workbook to include them.",
+                    sheet.Name + "!" + range));
+            }
 
             ExcelConditionalVisualState conditionalVisuals = options.Includes(ExcelImageExportContent.ConditionalFormatting)
                 ? ExcelConditionalVisualEvaluator.Evaluate(sheet, cells, range, options.ConditionalFormattingDate ?? DateTime.Today, diagnostics)
                 : ExcelConditionalVisualState.Empty;
             cancellationToken.ThrowIfCancellationRequested();
             if (conditionalVisuals.CellFormats.Count > 0) {
-                cells = ApplyConditionalCellFormats(cells, conditionalVisuals.CellFormats);
+                cells = ApplyConditionalCellFormats(sheet, cells, conditionalVisuals.CellFormats, options.Culture);
             }
             ApplyMergedCellBorders(cells, merges, boundedMergeGeometry, firstRow, firstColumn, lastRow, lastColumn,
                 sheet, rowsByIndex, columnsByIndex, diagnostics, readStyle, cancellationToken);
@@ -285,7 +294,7 @@ namespace OfficeIMO.Excel {
                 diagnostics.AsReadOnly());
         }
 
-        private static List<ExcelVisualCell> ApplyConditionalCellFormats(IReadOnlyList<ExcelVisualCell> cells, IReadOnlyDictionary<string, ExcelConditionalCellFormat> formats) {
+        private static List<ExcelVisualCell> ApplyConditionalCellFormats(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, IReadOnlyDictionary<string, ExcelConditionalCellFormat> formats, CultureInfo? culture) {
             var resolved = new List<ExcelVisualCell>(cells.Count);
             foreach (ExcelVisualCell cell in cells) {
                 if (formats.TryGetValue(Key(cell.Row, cell.Column), out ExcelConditionalCellFormat? format)) {
@@ -296,11 +305,11 @@ namespace OfficeIMO.Excel {
                         cell.Y,
                         cell.Width,
                         cell.Height,
-                        cell.Text,
-                        CloneStyleWithConditionalFormat(cell.Style, format),
+                        FormatConditionalText(sheet, cell, format, culture),
+                        ApplyConditionalNumberColor(sheet, cell, format, CloneStyleWithConditionalFormat(cell.Style, format)),
                         cell.CoveredByMerge,
                         cell.Hyperlink,
-                        cell.RichTextRuns,
+                        FormatConditionalRuns(cell, format),
                         cell.ValueKind,
                         cell.RuleText));
                     continue;
@@ -368,7 +377,8 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinkMap,
             List<ExcelVisualCell> cells,
-            Func<int, int, ExcelCellStyleInfo> readStyle) {
+            Func<int, int, ExcelCellStyleInfo> readStyle,
+            ref int formulasWithoutResult) {
             foreach (ExcelMergedRangeInfo merge in merges) {
                 if (!boundedMergeGeometry.Contains(MergeGeometryKey(merge))) {
                     continue;
@@ -426,6 +436,7 @@ namespace OfficeIMO.Excel {
 
                 ExcelCellStyleInfo style = readStyle(merge.StartRow, merge.StartColumn);
                 ExcelCellData valueData = sheet.GetCellValueSnapshot(merge.StartRow, merge.StartColumn);
+                if (valueData.HasFormula && valueData.Value == null && valueData.CachedText == null) formulasWithoutResult++;
                 ApplyNumericFormatColor(style, valueData);
                 string rawText = sheet.TryGetCellText(merge.StartRow, merge.StartColumn, out string cellText)
                     ? cellText
@@ -446,9 +457,9 @@ namespace OfficeIMO.Excel {
                     style,
                     coveredByMerge: false,
                     hyperlink,
-                    BuildRichTextRuns(sheet.GetRichText(merge.StartRow, merge.StartColumn), ExcelPartRef.Workbook(sheet.Document)),
+                    ApplyTextFormat(BuildRichTextRuns(sheet.GetRichText(merge.StartRow, merge.StartColumn), ExcelPartRef.Workbook(sheet.Document)), style),
                     valueKind,
-                    text));
+                    valueKind == ExcelVisualCellValueKind.Text ? rawText : text));
             }
         }
 
@@ -537,9 +548,9 @@ namespace OfficeIMO.Excel {
             string? fillColorArgb = string.IsNullOrWhiteSpace(format.FillColorArgb) ? null : format.FillColorArgb;
             return new ExcelCellStyleInfo {
                 StyleIndex = style.StyleIndex,
-                NumberFormatId = style.NumberFormatId,
-                NumberFormatCode = style.NumberFormatCode,
-                IsDateLike = style.IsDateLike,
+                NumberFormatId = format.NumberFormat?.Id ?? style.NumberFormatId,
+                NumberFormatCode = format.NumberFormat?.Code ?? style.NumberFormatCode,
+                IsDateLike = format.NumberFormat is { } number ? ExcelNumberFormatDisplay.IsDateNumberFormat(number.Id, number.Code) : style.IsDateLike,
                 Bold = format.FontBold ?? style.Bold,
                 IsExplicitlyNotBold = format.FontBold.HasValue ? !format.FontBold.Value : style.IsExplicitlyNotBold,
                 Italic = format.FontItalic ?? style.Italic,
@@ -798,6 +809,15 @@ namespace OfficeIMO.Excel {
 
                 foreach (OfficeDiagnostic diagnostic in chartSnapshot.Diagnostics) {
                     diagnostics.Add(diagnostic);
+                }
+
+                int undrawnWords = chart.GetUndrawnWords().Count;
+                if (undrawnWords > 0) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                        OfficeDiagnosticSeverity.Warning,
+                        OfficeDiagnosticCodes.UnsupportedChart,
+                        undrawnWords.ToString(CultureInfo.InvariantCulture) + " custom label(s) or text box(es) of the chart are not drawn.",
+                        sheet.Name + "!" + chartSnapshot.Name));
                 }
 
                 bool absoluteAnchor = chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight);
@@ -1551,6 +1571,7 @@ namespace OfficeIMO.Excel {
 
         private static string FormatCellDisplayText(string text, ExcelVisualCellValueKind valueKind, ExcelCellStyleInfo style, ExcelDateSystem dateSystem) {
             if (valueKind == ExcelVisualCellValueKind.Boolean) return text == "1" ? "TRUE" : text == "0" ? "FALSE" : text;
+            if (valueKind == ExcelVisualCellValueKind.Text) return ApplyTextFormat(text, style);
             if ((valueKind != ExcelVisualCellValueKind.Number && valueKind != ExcelVisualCellValueKind.Date)
                 || string.IsNullOrEmpty(text) || style.NumberFormatId == 0U) {
                 return text;

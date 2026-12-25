@@ -41,7 +41,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     highlight: null,
                     fontSizeHalfPoints: null,
                     colorHex: null,
-                    fontFamily: null)
+                    fonts: null)
             });
         }
     }

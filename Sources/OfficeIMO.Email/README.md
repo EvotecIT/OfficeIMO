@@ -15,7 +15,7 @@ using EmailDocument message = EmailDocument.Load("message.msg", new EmailLoadOpt
 Console.WriteLine(message.Subject);
 ```
 
-Offline archives (PST, OST, OLM, DBX, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
+Offline archives (PST, OST, OLM, DBX, Zimbra TGZ exports, Thunderbird and Apple Mail folders) open through `EmailStoreSession`, described below.
 
 ## Attachment extraction and draft composition
 
@@ -213,8 +213,8 @@ The package supports:
 - Outlook messages, appointments, contacts, tasks, journals, and sticky notes with typed read/write models
 - standalone iCalendar (`.ics`) and vCard (`.vcf`/`.vcard`) documents with ordered, lossless content-line mutation, validation, bounded I/O, and standards-based EML projection
 - TNEF payloads such as `winmail.dat`
-- mboxo and mboxrd mailbox archives
-- PST, OST, Outlook for Mac OLM, EMLX, Apple Mail, Maildir, and mailbox-directory stores
+- mboxo, mboxrd, mboxcl and mboxcl2 mailbox archives
+- PST, OST, Outlook for Mac OLM, Zimbra TGZ, EMLX, Apple Mail, Maildir, and mailbox-directory stores
 - Outlook Offline Address Book discovery, v4 entry decoding, search, validation, and offline identity resolution
 - one mixed-artifact discovery API for individual messages, calendars, contacts, stores, and OAB files
 - reopenable attachment content, file-backed streaming reads, and per-message mbox streaming for large or store-backed workflows
@@ -417,7 +417,20 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 }
 ```
 
-`EmailMailbox.Save` writes mboxo or mboxrd with deterministic envelope and escaping behavior.
+`EmailMailbox.Save` writes mboxrd by default. Set `EmailMailboxSaveOptions.Variant` for mboxo, mboxcl or mboxcl2.
+
+| Variant | Body lines that start with `From ` | End of a message |
+| --- | --- | --- |
+| `Mboxo`, `Mboxrd` | Escaped with `>` | The next `From ` line |
+| `Mboxcl` | Escaped with `>` | `Content-Length` |
+| `Mboxcl2` | Stored unchanged | `Content-Length` |
+
+Reading detects the variant of each message. A `Content-Length` counts only when it ends exactly at the next `From ` line
+or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
+does no harm. A line inside the declared body that looks like a full separator, with a time and a year, still starts a new
+message. When you know that a file is mboxcl or mboxcl2, set `EmailMailboxLoadOptions.Variant` (or
+`EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the message, and a message whose length
+is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
 
 For a large mailbox, enumerate or write one entry at a time:
 
@@ -777,7 +790,7 @@ password-only encrypted messages.
 
 ## Mailbox stores and store-backed content
 
-PST, OST, Outlook for Mac OLM, and Apple Mail EMLX containers are included in `OfficeIMO.Email`. The Store APIs yield ordinary `EmailDocument` instances while preserving folder paths, store metadata, diagnostics, and bounded attachment behavior.
+PST, OST, Outlook for Mac OLM, Zimbra TGZ, and Apple Mail EMLX containers are included in `OfficeIMO.Email`. The Store APIs yield ordinary `EmailDocument` instances while preserving folder paths, store metadata, diagnostics, and bounded attachment behavior.
 
 `EmailStoreSession.IsPstPasswordProtected` and `EmailStoreInspectionReport.IsPstPasswordProtected` expose the PST header's password-protection state. PST uses a checksum-based access deterrent, not cryptographic content encryption; these properties do not claim confidentiality or decrypt content.
 
@@ -842,10 +855,10 @@ content, let Outlook finish downloading it and use an updated copy of the OST.
 
 ### Converting whole mailboxes
 
-`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file or Maildir tree into an mbox tree or a Maildir
-tree. Messages stream one at a time through the same mbox and Maildir writers the export APIs use, so memory stays
-bounded for large stores. The output is built in a staging directory beside the destination and moved into place at
-the end; the destination must not exist yet or must be an empty directory.
+`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file, Zimbra export or Maildir tree into an mbox tree, a
+Maildir tree or a Zimbra TGZ archive. Messages stream one at a time through the same writers the export APIs use, so
+memory stays bounded for large stores. The output is staged beside the destination and moved into place at the end; the
+destination must not exist yet or, for the two trees, must be an empty directory.
 
 ```csharp
 EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
@@ -866,6 +879,43 @@ manifest. OfficeIMO restores it when it reads the directory; other Maildir progr
 loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
 `OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
+
+### Zimbra TGZ exports
+
+`EmailStoreSession.Open` reads the archive that Zimbra creates when a mailbox is exported (`.tgz`, or the same content as a
+plain `.tar`):
+
+```csharp
+using EmailStoreSession session = EmailStoreSession.Open("ann@example.com.tgz");
+
+foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
+    EmailDocument document = session.ReadItem(reference).Document;
+    Console.WriteLine($"{document.OutlookItemKind}: {document.Subject}");
+}
+```
+
+Folders, messages, chats, contacts with photos, contact groups, appointments and tasks come from the item files and their
+`.meta` descriptions, with read, answered, forwarded, flagged and draft state, tags as categories, and received and changed
+dates. Files attached to a changed occurrence are listed on its series. Contact fields without an Outlook counterpart stay in `Properties` as `Zimbra:Contact:<name>`. An export made
+without `.meta` files opens too; the archive then supplies only folders, dates and the read state, and Zimbra marks many
+flagged or answered messages as unread there. Documents, notes and
+wiki pages are skipped and counted in the session diagnostics. An archive that is damaged or cut off keeps the items before
+the damage. Opening unpacks the archive once into a private temporary file, bounded by the `MaxArchive*` options.
+
+To create an archive for Zimbra's import, convert any store:
+
+```csharp
+EmailStoreMailboxConversionReport zimbra = EmailStoreConverter.ConvertMailbox(
+    "archive.pst", "mailbox.tgz", EmailStoreMailboxFormat.ZimbraTgz);
+```
+
+It holds messages as EML, contacts as vCard, and appointments and tasks as iCalendar files in folder paths, without `.meta`
+files. Zimbra takes only the date and the read state of a message from such an archive, so tags and other flags are
+reported as a loss, as is a date outside the years 1970 to 2242. Contact groups, journals and notes are not written.
+
+The format comes from Zimbra's published server source. Reading is tested with generated archives and with four exports
+that Zimbra published from its own test servers, made between 2011 and 2016. No written archive has been imported into a Zimbra
+server yet, so try the import with a test account first.
 
 ### Import a FastTransfer message into a PST
 

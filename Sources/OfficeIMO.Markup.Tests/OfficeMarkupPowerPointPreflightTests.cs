@@ -21,10 +21,10 @@ public class OfficeMarkupPowerPointPreflightTests {
             Assert.Equal(expected, PresentationType(path));
             Assert.Equal(path, report.OutputPath);
 
-            // The binary writer refuses this styled slide, so no PPTX may end up under the .ppt name.
+            // A .ppt name gets a binary presentation, not a PPTX package.
             string binary = Path.Combine(directory, "converted.ppt");
-            await Assert.ThrowsAsync<OfficeConversionException>(async () => _ = asynchronous ? await document.SaveAsPowerPointAsync(binary) : document.SaveAsPowerPoint(binary));
-            Assert.False(File.Exists(binary));
+            _ = asynchronous ? await document.SaveAsPowerPointAsync(binary) : document.SaveAsPowerPoint(binary);
+            Assert.Equal(new byte[] { 0xD0, 0xCF, 0x11, 0xE0 }, File.ReadAllBytes(binary).Take(4));
         } finally { Directory.Delete(directory, recursive: true); }
 
         static string PresentationType(string file) {

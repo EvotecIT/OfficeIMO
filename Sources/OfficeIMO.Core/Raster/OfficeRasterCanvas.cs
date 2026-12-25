@@ -736,26 +736,28 @@ internal sealed partial class OfficeRasterCanvas {
             return stops[0].Color;
         }
 
-        for (int i = 1; i < stops.Count; i++) {
-            OfficeGradientStop next = stops[i];
-            if (ratio <= next.Offset) {
-                OfficeGradientStop previous = stops[i - 1];
-                double span = next.Offset - previous.Offset;
-                double localRatio = span <= double.Epsilon ? 0D : (ratio - previous.Offset) / span;
-                localRatio = Clamp(localRatio, 0D, 1D);
-                // Imported SVG/XPS retains separate alpha interpolation; canvas
-                // gradients interpolate premultiplied channels in either color space.
-                if (interpolation == OfficeGradientColorInterpolation.LinearRgb) return OfficeGradientColors.Interpolate(previous.Color, next.Color, localRatio, interpolation, separateAlpha);
-                if (separateAlpha) return OfficeColor.FromRgba(
-                    InterpolateByte(previous.Color.R, next.Color.R, localRatio),
-                    InterpolateByte(previous.Color.G, next.Color.G, localRatio),
-                    InterpolateByte(previous.Color.B, next.Color.B, localRatio),
-                    InterpolateByte(previous.Color.A, next.Color.A, localRatio));
-                return Interpolate(previous.Color, next.Color, localRatio);
-            }
+        // Stops are in offset order; the segment ends at the first one that the ratio does not pass.
+        int low = 1, high = stops.Count;
+        while (low < high) {
+            int middle = (low + high) >> 1;
+            if (ratio <= stops[middle].Offset) high = middle;
+            else low = middle + 1;
         }
+        if (low == stops.Count) return stops[stops.Count - 1].Color;
 
-        return stops[stops.Count - 1].Color;
+        OfficeGradientStop next = stops[low], previous = stops[low - 1];
+        double span = next.Offset - previous.Offset;
+        double localRatio = span <= double.Epsilon ? 0D : (ratio - previous.Offset) / span;
+        localRatio = Clamp(localRatio, 0D, 1D);
+        // Imported SVG/XPS retains separate alpha interpolation; canvas
+        // gradients interpolate premultiplied channels in either color space.
+        if (interpolation == OfficeGradientColorInterpolation.LinearRgb) return OfficeGradientColors.Interpolate(previous.Color, next.Color, localRatio, interpolation, separateAlpha);
+        if (separateAlpha) return OfficeColor.FromRgba(
+            InterpolateByte(previous.Color.R, next.Color.R, localRatio),
+            InterpolateByte(previous.Color.G, next.Color.G, localRatio),
+            InterpolateByte(previous.Color.B, next.Color.B, localRatio),
+            InterpolateByte(previous.Color.A, next.Color.A, localRatio));
+        return Interpolate(previous.Color, next.Color, localRatio);
     }
 
     internal static double ComputeRadialRatio(OfficeRadialGradient gradient, double x, double y) => gradient.SampleRatio(x, y);
