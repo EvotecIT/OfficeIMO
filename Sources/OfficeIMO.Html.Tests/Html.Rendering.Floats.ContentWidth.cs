@@ -37,4 +37,11 @@ public sealed partial class HtmlRenderingTests {
             + "<div style='display:grid;grid-template-columns:min-content 1fr'><div id='a'>" + FloatedIcon + TextBox + "</div><div></div></div>", 400D);
         Assert.Equal(50D, FindFlexShape(rendered, "div#a").Width, 1);
     }
+
+    [Fact]
+    public void HtmlFloat_LeavesTheStyledFirstLetterAfterItInTheWidthOfTheBox() {
+        double Width(string rules, string letter) => FindFlexShape(RenderFlex("<!DOCTYPE html><style>body,p{margin:0}#a{float:left;background:#eee}" + rules
+            + "</style><p id='a'><span style='float:left;width:50px;height:20px'></span>" + letter + "</p>", 400D), "p#a").Width;
+        Assert.Equal(Width("", "<b style='font:32px Arial'>A</b>lpha"), Width("p::first-letter{font:32px Arial}", "Alpha"), 1);
+    }
 }

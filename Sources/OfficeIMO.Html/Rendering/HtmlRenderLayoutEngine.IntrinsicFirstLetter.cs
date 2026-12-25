@@ -37,7 +37,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 prepared.Add(run);
                 continue;
             }
-            if (run.IsInlineInset) {
+            // The first letter is still the first one after a float.
+            if (run.IsInlineInset || run.IsFloat) {
                 prepared.Add(run);
                 continue;
             }
