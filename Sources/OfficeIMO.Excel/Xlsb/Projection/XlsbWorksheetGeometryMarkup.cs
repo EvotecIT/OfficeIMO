@@ -24,10 +24,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         }
 
         internal static void WriteRowAttributes(XmlWriter writer, XlsbRowInfo source) {
-            if (source.CustomHeight) {
-                writer.WriteAttributeString("ht", InvariantNumberText.Get(source.HeightTwips / 20D));
-                writer.WriteAttributeString("customHeight", "1");
-            }
+            if (source.StoresHeight) writer.WriteAttributeString("ht", InvariantNumberText.Get(source.HeightTwips / 20D));
+            if (source.CustomHeight) writer.WriteAttributeString("customHeight", "1");
             if (source.Hidden) writer.WriteAttributeString("hidden", "1");
             if (source.OutlineLevel != 0) writer.WriteAttributeString("outlineLevel", InvariantNumberText.Get((uint)source.OutlineLevel));
             if (source.Collapsed) writer.WriteAttributeString("collapsed", "1");
@@ -35,6 +33,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 writer.WriteAttributeString("s", InvariantNumberText.Get(source.StyleIndex));
                 writer.WriteAttributeString("customFormat", "1");
             }
+            if (source.ThickTop) writer.WriteAttributeString("thickTop", "1");
+            if (source.ThickBottom) writer.WriteAttributeString("thickBot", "1");
+            if (source.Phonetic) writer.WriteAttributeString("ph", "1");
         }
 
         private static void WriteView(OfficeXmlNode views, XlsbSheet source, bool tabSelected) {
@@ -105,6 +106,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             if (source.DefaultRowHeight > 0D) node.SetDoubleAttribute("defaultRowHeight", source.DefaultRowHeight);
             if (source.CustomDefaultRowHeight) node.SetBooleanAttribute("customHeight", true);
             if (source.DefaultRowsHidden) node.SetBooleanAttribute("zeroHeight", true);
+            if (source.ThickTop) node.SetBooleanAttribute("thickTop", true);
+            if (source.ThickBottom) node.SetBooleanAttribute("thickBottom", true);
             if (source.MaximumRowOutlineLevel > 0) node.SetUInt32Attribute("outlineLevelRow", source.MaximumRowOutlineLevel);
             if (source.MaximumColumnOutlineLevel > 0) node.SetUInt32Attribute("outlineLevelCol", source.MaximumColumnOutlineLevel);
         }

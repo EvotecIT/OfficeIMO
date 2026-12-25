@@ -51,6 +51,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal const string ExternalLink = "xlsb-write-external-link";
             internal const string ThreadedComment = "xlsb-write-threaded-comment";
             internal const string Style = "xlsb-write-style";
+            internal const string NumberFormat = "xlsb-write-number-format";
+            internal const string StyleExtension = "xlsb-write-style-extension";
             internal const string WorksheetPart = "xlsb-write-worksheet-part";
             internal const string WorksheetElement = "xlsb-write-worksheet-element";
             internal const string Formula = "xlsb-write-formula";
@@ -61,6 +63,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal const string SheetProperties = "xlsb-write-sheet-properties";
             internal const string SheetProtection = "xlsb-write-sheet-protection";
             internal const string AutoFilter = "xlsb-write-auto-filter";
+            internal const string SortState = "xlsb-write-sort-state";
             internal const string PrintSettings = "xlsb-write-print-settings";
             internal const string ConditionalFormatting = "xlsb-write-conditional-formatting";
             internal const string PageBreak = "xlsb-write-page-break";

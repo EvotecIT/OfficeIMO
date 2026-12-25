@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
+using OfficeIMO.Excel.Xlsb.Write;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>
@@ -16,6 +17,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private readonly XlsbWorksheetTableReader _tables;
         private readonly XlsbWorksheetDrawingReader _drawing;
         private OfficeXmlNode _featureMarkup;
+        private OfficeXmlNode _sortState;
+        private bool _sawSortState;
 
         internal XlsbWorksheetFeatureReader(XlsbSheet sheet, XlsbWorkbook workbook, int sheetIndex, string partName) {
             Sheet = sheet;
@@ -55,7 +58,52 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             || _ignoredErrors.TryRead(record)
             || _tables.TryRead(record)
             || _drawing.TryRead(record)
+            || TryReadSortState(record)
+            || TryReadPhoneticSettings(record)
+            || TryReadHeaderPictures(record)
             || TryReadCommentDrawing(record);
+
+        private bool TryReadSortState(XlsbRecord record) {
+            if (record.Type is < XlsbSortStateCodec.BrtBeginSortState or > XlsbSortStateCodec.BrtEndSortCond) return false;
+            if (record.Type == XlsbSortStateCodec.BrtBeginSortState && _sawSortState) throw new InvalidDataException($"The worksheet part '{PartName}' contains more than one sort order.");
+            if (!XlsbSortStateCodec.TryRead(record, ref _sortState, PartName)) {
+                Sheet.HasUnprojectedSortState = true;
+                Workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-sort-state-partial", OfficeDiagnosticSeverity.Warning,
+                    $"Kept a sort condition of worksheet '{Sheet.Name}' as a native record because it uses an unknown sort target.", PartName));
+            }
+            if (record.Type == XlsbSortStateCodec.BrtEndSortState) {
+                _sawSortState = true;
+                if (Sheet.AutoFilter != null && Contains(Sheet.AutoFilter.Range, _sortState.Attribute("ref")!)) Sheet.AutoFilter.SortState = _sortState;
+                else Sheet.AddFeatureElement(_sortState);
+                _sortState = default;
+            }
+            return true;
+        }
+
+        private bool TryReadPhoneticSettings(XlsbRecord record) {
+            if (record.Type != XlsbPhoneticSettingsCodec.BrtPhoneticInfo) return false;
+            OfficeXmlNode settings = CreateFeature(XlsbPhoneticSettingsCodec.ElementName);
+            if (!XlsbPhoneticSettingsCodec.TryRead(record, settings)) return false;
+            Sheet.AddFeatureElement(settings);
+            return true;
+        }
+
+        private bool TryReadHeaderPictures(XlsbRecord record) {
+            if (record.Type != XlsbWorksheetHeaderPictures.BrtLegacyDrawingHF || Sheet.HeaderPicturesRelationshipId != null) return false;
+            var cursor = new XlsbBinaryCursor(record.Data);
+            string id = cursor.ReadWideString(255);
+            if (cursor.Remaining != 0 || !Sheet.Relationships.TryGetValue(id, out var relationship) || relationship.IsExternal
+                || relationship.Type != XlsbCommentRelationships.VmlDrawing) return false;
+            Sheet.HeaderPicturesRelationshipId = id;
+            OfficeXmlNode reference = CreateFeature(XlsbWorksheetHeaderPictures.ElementName);
+            reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
+            Sheet.AddFeatureElement(reference);
+            return true;
+        }
+
+        private static bool Contains(XlsbCellRange range, string reference) =>
+            XlsbPayloadWriter.TryParseRange(reference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
+            && firstRow >= range.FirstRow && lastRow <= range.LastRow && firstColumn >= range.FirstColumn && lastColumn <= range.LastColumn;
 
         /// <summary>
         /// Consumes BrtLegacyDrawing (MS-XLSB 2.4.703) when the worksheet has a Comments part and the record names its
@@ -82,6 +130,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _ignoredErrors.Complete();
             _dataValidations.Complete();
             _tables.Complete();
+            if (_sortState.Exists) throw new InvalidDataException($"The worksheet part '{PartName}' ends inside its sort order.");
         }
 
         /// <summary>

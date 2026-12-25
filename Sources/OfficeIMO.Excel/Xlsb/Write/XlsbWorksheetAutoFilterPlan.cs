@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             if (source.HasUnsupportedContent || source.Columns.Any(column => column.HasUnsupportedContent)) {
                 throw new NotSupportedException(
-                    $"Native XLSB rewriting preserves but cannot modify the worksheet AutoFilter on worksheet '{sheet.Name}' because it contains criteria outside the supported equality-list, custom, top 10, dynamic and icon subset.");
+                    $"Native XLSB rewriting preserves but cannot modify the worksheet AutoFilter on worksheet '{sheet.Name}' because it contains criteria the editable model cannot represent.");
             }
 
             OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             return new XlsbWorksheetAutoFilterPlan(
                 rewrite: true,
-                XlsbWorksheetAutoFilterWriter.CreateRecords(filter, sheet.Name));
+                XlsbWorksheetAutoFilterWriter.CreateRecords(filter, sheet));
         }
 
         private static bool RangesMatch(XlsbCellRange left, XlsbCellRange right) =>

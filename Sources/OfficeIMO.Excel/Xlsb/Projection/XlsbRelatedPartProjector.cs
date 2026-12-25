@@ -93,12 +93,6 @@ internal sealed class XlsbRelatedPartProjector {
     }
 
     internal void ProjectVba() {
-        if (!string.IsNullOrEmpty(_workbook.CodeName)) {
-            OfficeXmlNode root = ExcelPartRef.Workbook(_document).Root;
-            OfficeXmlNode properties = XlsbWorkbookMarkup.Child(root, "workbookPr");
-            if (properties.IsNone) properties = XlsbWorkbookMarkup.Add(root, "workbookPr");
-            properties.SetAttribute("codeName", _workbook.CodeName);
-        }
         if (_workbook.VbaProjectPartName == null) return;
         string sourceName = _workbook.VbaProjectPartName;
         _document.SetVbaProjectBytes(_workbook.RelatedParts[sourceName].Bytes);
@@ -109,11 +103,16 @@ internal sealed class XlsbRelatedPartProjector {
         CopyRelationships(part, sourceName);
     }
 
+    internal void ProjectCustomXml() {
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        foreach (string partName in _workbook.CustomXmlParts) Copy(workbook, partName, Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType, null);
+    }
+
     /// <summary>Copies a worksheet-related native part and its own part graph under <paramref name="id"/>.</summary>
     internal void ProjectWorksheetPart(ExcelPartRef owner, string sourceName, string relationshipType, string id) =>
         Copy(owner, sourceName, relationshipType, id);
 
-    private ExcelPartRef Copy(ExcelPartRef owner, string sourceName, string relationshipType, string id) {
+    private ExcelPartRef Copy(ExcelPartRef owner, string sourceName, string relationshipType, string? id) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (_copied.TryGetValue(sourceName, out var existing)) {
             if (existing.RelationshipType != relationshipType) throw new NotSupportedException("One related part cannot be projected through conflicting relationship types.");
@@ -139,7 +138,7 @@ internal sealed class XlsbRelatedPartProjector {
         }
     }
 
-    private static ExcelPartRef CreatePart(ExcelPartRef owner, string type, string contentType, string id, string extension) {
+    private static ExcelPartRef CreatePart(ExcelPartRef owner, string type, string contentType, string? id, string extension) {
         if (type == OfficeRelationships + "drawing" && contentType == "application/vnd.openxmlformats-officedocument.drawing+xml") return owner.AddNewPart(ExcelPartKind.Drawings, id);
         if (type == OfficeRelationships + "chart" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chart+xml") return owner.AddNewPart(ExcelPartKind.Chart, id);
         if (type == OfficeRelationships + "chartUserShapes" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml") return owner.AddNewPart(ExcelPartKind.ChartDrawing, id);
@@ -147,8 +146,8 @@ internal sealed class XlsbRelatedPartProjector {
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartStyle" && contentType == "application/vnd.ms-office.chartstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartStyle, id);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle" && contentType == "application/vnd.ms-office.chartcolorstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartColorStyle, id);
         if (type == OfficeRelationships + "themeOverride" && contentType == "application/vnd.openxmlformats-officedocument.themeOverride+xml") return owner.AddNewPart(ExcelPartKind.ThemeOverride, id);
-        if (type == OfficeRelationships + "image") return owner.AddBinaryPart(ExcelPartKind.Image, contentType, id);
-        if (type == OfficeRelationships + "package") return owner.AddBinaryPart(ExcelPartKind.EmbeddedPackage, contentType, id);
+        if (type == OfficeRelationships + "image") return owner.AddBinaryPart(ExcelPartKind.Image, contentType, id!);
+        if (type == OfficeRelationships + "package") return owner.AddBinaryPart(ExcelPartKind.EmbeddedPackage, contentType, id!);
         return owner.AddExtendedPart(type, contentType, string.IsNullOrEmpty(extension) ? ".bin" : extension, id);
     }
 }

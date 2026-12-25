@@ -28,8 +28,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int BrtEndCellStyleXfs = 627;
         private const int BrtBeginDxfs = 505;
         private const int BrtEndDxfs = 506;
-        private const int BrtBeginTableStyles = 508;
-        private const int BrtEndTableStyles = 509;
         private const int BrtFont = 43;
         private const int BrtFmt = 44;
         private const int BrtFill = 45;
@@ -55,7 +53,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (stylesheet.IsNone) throw new ArgumentException("The XLSB stylesheet is missing.", nameof(stylesheet));
             ValidateUnsupportedCollections(stylesheet);
 
-            List<OfficeXmlNode> numberFormats = Children(Child(stylesheet, "numFmts"), "numFmt");
+            // An empty code under a built-in id says nothing: the built-in format applies.
+            List<OfficeXmlNode> numberFormats = Children(Child(stylesheet, "numFmts"), "numFmt")
+                .Where(format => !string.IsNullOrEmpty(format.Attribute("formatCode")) || !(XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") < FirstCustomNumberFormat)).ToList();
             List<OfficeXmlNode> fonts = Children(Child(stylesheet, "fonts"), "font");
             if (additionalFonts != null) fonts.AddRange(additionalFonts);
             RequireItems(fonts, "fonts", MaximumFonts);
@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var output = new ExcelMemoryLimitStream(maximumBytes);
             XlsbRecordWriter.Write(output, BrtBeginStyleSheet);
             if (numberFormats.Count > 0) {
-                WriteCollection(output, BrtBeginFmts, BrtEndFmts, numberFormats, WriteNumberFormat);
+                WriteCollection(output, BrtBeginFmts, BrtEndFmts, numberFormats, WriteNumberFormatOrGeneral);
             }
             WriteCollection(output, BrtBeginFonts, BrtEndFonts, fonts, WriteFont);
             WriteCollection(output, BrtBeginFills, BrtEndFills, fills, WriteFill);
@@ -86,7 +86,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbGeneratedRecord record = Styles.XlsbDifferentialFormatCodec.CreateRecord(format);
                 XlsbRecordWriter.Write(stream, record.Type, record.Payload);
             });
-            WriteTableStyles(output, Child(stylesheet, "tableStyles"));
+            WriteOptional(output, target => Styles.XlsbStyleExtrasCodec.WriteTableStyles(target, Child(stylesheet, "tableStyles"), differentialFormats.Count),
+                target => Styles.XlsbStyleExtrasCodec.WriteTableStyles(target, OfficeXmlNode.None, 0));
+            WriteOptional(output, target => Styles.XlsbStyleExtrasCodec.WriteColors(target, Child(stylesheet, "colors")), null);
             XlsbRecordWriter.Write(output, BrtEndStyleSheet);
             return output.ToArray();
         }
@@ -107,20 +109,28 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         .Any(child => !child.Is(Spreadsheet, "dxf")))) {
                 throw new NotSupportedException("Native XLSB generation does not encode extensions on the differential formatting collection.");
             }
-            bool hasStyleExtension = false;
             foreach (OfficeXmlNode child in ExcelStylesheet.EffectiveStyleChildren(stylesheet)) {
-                if (child.LocalName == "extLst") {
-                    hasStyleExtension = true;
-                    break;
+                if (child.LocalName != "extLst") continue;
+                foreach (OfficeXmlNode extension in child.Children()) {
+                    if (XlsbEditorMarkup.IsIgnorableStyleExtension(extension)) continue;
+                    XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.StyleExtension, null,
+                        "Native XLSB generation does not yet encode style extensions such as custom slicer and timeline styles.");
                 }
             }
-            if (Child(stylesheet, "colors").Exists || hasStyleExtension) {
-                throw new NotSupportedException("Native XLSB generation does not yet encode custom indexed colors or style extensions.");
-            }
+        }
 
-            if (Child(stylesheet, "tableStyles").FirstChild.Exists) {
-                throw new NotSupportedException("Native XLSB generation does not yet encode custom table or pivot styles.");
+        /// <summary>
+        /// Writes style content that no cell format depends on. When it can't be encoded, a collecting save reports it and
+        /// keeps the rest of the formatting.
+        /// </summary>
+        private static void WriteOptional(Stream output, Action<Stream> write, Action<Stream>? fallback) {
+            using var buffer = new MemoryStream();
+            if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.StyleExtension, null, () => write(buffer))) {
+                buffer.SetLength(0);
+                fallback?.Invoke(buffer);
             }
+            byte[] bytes = buffer.ToArray();
+            output.Write(bytes, 0, bytes.Length);
         }
 
         private static void ValidateDifferentialFormatContainer(OfficeXmlNode container) {
@@ -179,6 +189,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbGeneratedRecord(record.Type, record.Data);
         }
 
+        private const uint FirstCustomNumberFormat = 164U;
+
+        /// <summary>A format that can't be encoded shows its cells as General and is reported; the other formats stay.</summary>
+        private static void WriteNumberFormatOrGeneral(Stream output, OfficeXmlNode format) {
+            if (XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.NumberFormat, null, () => WriteNumberFormat(output, format))) return;
+            uint id = XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") ?? uint.MaxValue;
+            WriteNumberFormat(output, id > ushort.MaxValue ? 0U : id, "General");
+        }
+
         private static void WriteNumberFormat(Stream output, OfficeXmlNode format) {
             uint id = XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId")
                 ?? throw new NotSupportedException("Native XLSB generation requires every custom number format to have an id.");
@@ -187,6 +206,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException("Native XLSB generation found an invalid custom number format.");
             }
 
+            WriteNumberFormat(output, id, code);
+        }
+
+        private static void WriteNumberFormat(Stream output, uint id, string code) {
             using var payload = new MemoryStream(8 + code.Length * 2);
             WriteUInt16(payload, (ushort)id);
             WriteWideString(payload, code);
@@ -247,8 +270,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void WriteFill(Stream output, OfficeXmlNode fill) {
-            if (Child(fill, "gradientFill").Exists) {
-                throw new NotSupportedException("Native XLSB generation does not yet encode gradient fill stops.");
+            if (Child(fill, "gradientFill") is { Exists: true } gradient) {
+                WriteGradientFill(output, gradient);
+                return;
             }
 
             OfficeXmlNode pattern = Child(fill, "patternFill");
@@ -259,6 +283,27 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt32(payload, 0);
             for (int index = 0; index < 5; index++) WriteDouble(payload, 0D);
             WriteUInt32(payload, 0);
+            XlsbRecordWriter.Write(output, BrtFill, payload.ToArray());
+        }
+
+        // BrtFill with a gradient: fls 0x28, two unused colors, iGradientType, degree, the four fill-to edges, then the stops.
+        private static void WriteGradientFill(Stream output, OfficeXmlNode gradient) {
+            string type = gradient.Attribute("type") ?? "linear";
+            List<OfficeXmlNode> stops = Children(gradient, "stop");
+            if (type is not ("linear" or "path") || stops.Count > 256) {
+                throw new NotSupportedException("Native XLSB generation found a gradient fill it cannot encode.");
+            }
+            using var payload = new MemoryStream(68 + stops.Count * 16);
+            WriteUInt32(payload, XlsbStylesheetMarkup.GradientFillCode);
+            WriteColor(payload, OfficeXmlNode.None);
+            WriteColor(payload, OfficeXmlNode.None);
+            WriteUInt32(payload, type == "path" ? 1U : 0U);
+            foreach (string name in XlsbStylesheetMarkup.GradientNumbers) WriteDouble(payload, ReadDouble(gradient, name) ?? 0D);
+            WriteUInt32(payload, (uint)stops.Count);
+            foreach (OfficeXmlNode stop in stops) {
+                WriteColor(payload, Child(stop, "color"));
+                WriteDouble(payload, ReadDouble(stop, "position") ?? 0D);
+            }
             XlsbRecordWriter.Write(output, BrtFill, payload.ToArray());
         }
 
@@ -405,19 +450,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt32Record(output, BrtBeginStyles, checked((uint)payloads.Count));
             foreach (byte[] payload in payloads) XlsbRecordWriter.Write(output, BrtStyle, payload);
             XlsbRecordWriter.Write(output, BrtEndStyles);
-        }
-
-        private static void WriteTableStyles(Stream output, OfficeXmlNode styles) {
-            string table = styles.Attribute("defaultTableStyle") ?? "TableStyleMedium2";
-            string pivot = styles.Attribute("defaultPivotStyle") ?? "PivotStyleLight16";
-            ValidateStyleName(table, "default table style");
-            ValidateStyleName(pivot, "default pivot style");
-            using var payload = new MemoryStream(12 + (table.Length + pivot.Length) * 2);
-            WriteUInt32(payload, 0);
-            WriteWideString(payload, table);
-            WriteWideString(payload, pivot);
-            XlsbRecordWriter.Write(output, BrtBeginTableStyles, payload.ToArray());
-            XlsbRecordWriter.Write(output, BrtEndTableStyles);
         }
 
         private static void ValidateStyleName(string value, string description) {

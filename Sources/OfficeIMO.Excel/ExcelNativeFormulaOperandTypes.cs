@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
                         int at = operand + (kind == 2 ? 1 : 0);
                         function = (ushort)((bytes[at] | bytes[at + 1] << 8) & 0x7fff);
                         if (kind == 2) count = bytes[operand] & 0x7f;
-                        else if (BiffFormulaFunctionMetadata.TryGetFixedFunctionMetadata(function.Value, out _, out int arity)) count = arity;
+                        else if (XlsbFunctions.TryGetFixed(function.Value, out _, out int arity)) count = arity;
                     }
                     tokens.Add(new TypeToken(offset, token, function, count));
                 });
@@ -55,7 +55,9 @@ namespace OfficeIMO.Excel {
                 var work = pending.Pop(); Node node = work.Node; byte required = work.Type;
                 TypeToken token = node.Token; int kind = token.Code & 0x1f;
                 if (token.Function.HasValue) {
-                    string name = BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out string? known) ? known! : string.Empty;
+                    string name = (binary12
+                        ? XlsbFunctions.TryGetName(token.Function.Value, out string? known)
+                        : BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out known)) ? known! : string.Empty;
                     byte output = required == Reference ? ReturnsReference(name) ? Reference : ReturnsArray(name) ? Array : Value : required;
                     // Array evaluation survives scalar functions and value operators even when
                     // an aggregate requests its argument as a reference. Reference-returning
@@ -68,7 +70,9 @@ namespace OfficeIMO.Excel {
                     for (int index = 0; index < node.Children.Length; index++) {
                         // User-defined and future functions (iftab 0x00FF) take their name and every argument as
                         // ref / val operands; a range stays a reference instead of being intersected to one cell.
-                        byte argument = token.Function.Value == 0x00FF ? Reference : ArgumentType(name, index);
+                        byte argument = token.Function.Value == 0x00FF ? Reference
+                            : binary12 && XlsbFunctions.TakesReference(token.Function.Value, index) is bool reference ? reference ? Reference : Value
+                            : ArgumentType(name, index);
                         if (argument == 0) argument = output; // IF/CHOOSE result branches follow the requested result class.
                         else if (argument == Value && output == Array && (scalarFunction || conditionalFunction)) argument = Array;
                         pending.Push((node.Children[index], argument, arrayEvaluation));

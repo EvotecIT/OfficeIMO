@@ -768,9 +768,10 @@ A workbook loaded from XLSX or XLS and saved as XLSB must keep everything the sh
 - [ ] Add related parts when rewriting a loaded XLSB: the first comments, a table, or a drawing on an existing sheet, and any of them on a sheet added to the loaded workbook. Removing every comment, adding or removing a table, and adding, removing or editing a drawing are refused for the same reason.
 - [ ] Write chart sheets (the BIFF12 chart-sheet part with `BrtCsProp`, chart-sheet views and `BrtDrawing`, interleaved with worksheets in the workbook bundle, defined-name and formula sheet indexes), ChartEx charts and SmartArt drawing parts.
 - [ ] Write and project the Office 2010 extensions: conditional-formatting rules (`BrtBeginCFRule14` in `CONDITIONALFORMATTINGS`), data validations stored in `BrtDVal14`, and threaded comments.
-- [ ] Write AutoFilter color criteria (`BrtColorFilter`) against the differential-format table, and project boolean, blank and non-blank custom filter conditions.
-- [ ] Write custom table styles, table sort state, and gradient fills in differential formats.
-- [ ] Encode `LAMBDA`, `LET` and future functions missing from the MS-XLSB future-function table, such as `_xlfn.XMATCH`.
+- [ ] Write links to other workbooks (`BrtBeginSupBook` with its cached sheets, names and values) and the formulas and defined names that use them.
+- [ ] Write pivot tables, their caches, slicers and timelines in new XLSB files.
+- [ ] Write sparklines and the other worksheet extensions that have a BIFF12 future record.
+- [ ] Encode `LAMBDA`, `LET`, names local to another worksheet, and rich values such as linked data types and pictures in cells.
 - [ ] Encode rich text runs, added cell styles, changed sheet views, and comment runs that need a new font when rewriting a loaded XLSB package; that path refuses those edits and keeps unchanged native records.
 
 ## Microsoft Project document library

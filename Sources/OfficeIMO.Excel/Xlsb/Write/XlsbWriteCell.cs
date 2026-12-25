@@ -35,6 +35,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal XlsbGeneratedRecord? FormulaGroup { get; set; }
 
+        /// <summary>The one-based cell-metadata block that marks a dynamic array, written as BrtCellMeta; 0 for none.</summary>
+        internal uint CellMetadataIndex { get; set; }
+
         /// <summary>RichStr formatting runs for generated text cells, written as BrtCellRString.</summary>
         internal XlsbTextRun[]? TextRuns { get; set; }
 
@@ -56,7 +59,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>This cell in the default format, without formatted text runs.</summary>
         internal XlsbWriteCell WithDefaultFormat() =>
-            new XlsbWriteCell(Row, Column, 0, Kind, Value, FormulaPayload) { FormulaGroup = FormulaGroup };
+            new XlsbWriteCell(Row, Column, 0, Kind, Value, FormulaPayload) { FormulaGroup = FormulaGroup, CellMetadataIndex = CellMetadataIndex };
 
         internal static XlsbWriteCell PreserveSource(XlsbCell source, uint? styleIndex = null) {
             ArgumentNullException.ThrowIfNull(source);

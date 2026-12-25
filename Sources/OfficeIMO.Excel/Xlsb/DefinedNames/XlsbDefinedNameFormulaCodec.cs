@@ -153,10 +153,10 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
                 reference = "#REF!";
                 return true;
             }
-            if (externalSheet.FirstSheetIndex != externalSheet.LastSheetIndex
-                || externalSheet.FirstSheetIndex < 0
-                || externalSheet.FirstSheetIndex >= worksheets.Count) {
-                reason = "a missing or multi-sheet three-dimensional reference";
+            // The general formula reader spells references over several sheets, such as First:Last!A1.
+            if (externalSheet.FirstSheetIndex != externalSheet.LastSheetIndex) return false;
+            if (externalSheet.FirstSheetIndex < 0 || externalSheet.FirstSheetIndex >= worksheets.Count) {
+                reason = "a reference to a missing worksheet";
                 return false;
             }
             if (firstRow >= 1_048_576 || lastRow >= 1_048_576 || firstRow > lastRow) {

@@ -114,7 +114,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     }
 
     [Fact]
-    public void Adding_an_analysis_toolpak_function_to_xlsb_leaves_out_only_that_formula() {
+    public void Adding_functions_the_loaded_xlsb_did_not_use_keeps_their_formulas() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet data = document.AddSheet("Data");
             data.Cell(1, 1).Value(4);
@@ -124,11 +124,11 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         document["Data"].Cell(2, 1).Formula("SUM(A1,1)");
         document["Data"].Cell(3, 1).Formula("GCD(A1,6)");
-        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(saved));
         Assert.Equal("SUM(A1,1)", reloaded["Data"].GetFormulaText(2, 1));
-        Assert.True(string.IsNullOrEmpty(reloaded["Data"].GetFormulaText(3, 1)));
+        Assert.Equal("GCD(A1,6)", reloaded["Data"].GetFormulaText(3, 1));
     }
 
     [Fact]

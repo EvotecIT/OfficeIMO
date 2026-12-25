@@ -23,6 +23,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             "applyNumberFormat", "applyFont", "applyAlignment", "applyBorder", "applyFill", "applyProtection"
         };
 
+        /// <summary>The fls value of a BrtFill that holds a gradient instead of a pattern.</summary>
+        internal const uint GradientFillCode = 0x28;
+
+        /// <summary>The CT_GradientFill numbers in the order BrtFill stores them.</summary>
+        internal static readonly string[] GradientNumbers = { "degree", "left", "right", "top", "bottom" };
+
         internal static void Write(OfficeXmlNode sheet, XlsbStylesheet source) {
             if (source.NumberFormats.Count != 0) {
                 OfficeXmlNode formats = AddCounted(sheet, "numFmts", source.NumberFormats.Count);
@@ -38,8 +44,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
             OfficeXmlNode fills = AddCounted(sheet, "fills", source.Fills.Count);
             foreach (XlsbFill fill in source.Fills) {
-                // Gradient stops stay in the native part. The projection represents their base colors.
-                OfficeXmlNode pattern = Add(Add(fills, "fill"), "patternFill");
+                OfficeXmlNode node = Add(fills, "fill");
+                if (fill.Pattern == GradientFillCode) {
+                    WriteGradient(Add(node, "gradientFill"), fill);
+                    continue;
+                }
+                OfficeXmlNode pattern = Add(node, "patternFill");
                 pattern.SetAttribute("patternType", FillPattern(fill.Pattern));
                 if (fill.Foreground != null) WriteColor(Add(pattern, "fgColor"), fill.Foreground);
                 if (fill.Background != null) WriteColor(Add(pattern, "bgColor"), fill.Background);
@@ -56,9 +66,26 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
             OfficeXmlNode differentialFormats = AddCounted(sheet, "dxfs", source.DifferentialFormats.Count);
             foreach (OfficeXmlNode differential in source.DifferentialFormats) differentialFormats.Append(differential);
-            OfficeXmlNode tableStyles = AddCounted(sheet, "tableStyles", 0);
-            tableStyles.SetAttribute("defaultTableStyle", "TableStyleMedium2");
-            tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
+            if (source.TableStyles.Exists) {
+                sheet.Append(source.TableStyles);
+            } else {
+                OfficeXmlNode tableStyles = AddCounted(sheet, "tableStyles", 0);
+                tableStyles.SetAttribute("defaultTableStyle", "TableStyleMedium2");
+                tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
+            }
+            if (source.Colors.Exists) sheet.Append(source.Colors);
+        }
+
+        private static void WriteGradient(OfficeXmlNode node, XlsbFill source) {
+            if (source.GradientType == 1) node.SetAttribute("type", "path");
+            for (int index = 0; index < GradientNumbers.Length; index++) {
+                if (source.GradientNumbers[index] != 0D) node.SetDoubleAttribute(GradientNumbers[index], source.GradientNumbers[index]);
+            }
+            foreach (XlsbGradientStop stop in source.GradientStops) {
+                OfficeXmlNode item = Add(node, "stop");
+                item.SetDoubleAttribute("position", stop.Position);
+                WriteColor(Add(item, "color"), stop.Color);
+            }
         }
 
         internal static string FillPattern(uint value) => value < FillPatterns.Length ? FillPatterns[value] : "none";

@@ -61,7 +61,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             AppendPaneRecord(prefix, worksheet.Child(Spreadsheet, "sheetViews"), sheet.Name);
             AppendFormatRecord(prefix, worksheet.Child(Spreadsheet, "sheetFormatPr"), sheet.Name);
             AppendColumnRecords(prefix, worksheet.Child(Spreadsheet, "cols"), cellFormatCount, sheet.Name);
-            Dictionary<int, byte[]> rows = CreateRowProperties(grid, cellFormatCount, sheet.Name);
+            Dictionary<int, byte[]> rows = CreateRowProperties(grid, cellFormatCount, sheet.Name,
+                ReadDouble(worksheet.Child(Spreadsheet, "sheetFormatPr"), "defaultRowHeight") ?? 15D);
             List<XlsbGeneratedRecord> suffix = CreateMergeRecords(merges);
             return new XlsbWorksheetGeometryPlan(dimension, prefix, rows, suffix);
         }
@@ -135,7 +136,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string sheetName) {
             if (format.IsNone) return;
             EnsureOnlyAttributes(format, sheetName,
-                "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight", "zeroHeight", "outlineLevelRow", "outlineLevelCol");
+                "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight", "zeroHeight", "thickTop", "thickBottom", "outlineLevelRow", "outlineLevelCol");
             if (format.FirstChild.Exists) ThrowUnsupportedContent(format, sheetName);
 
             double? columnWidth = ReadDouble(format, "defaultColWidth");
@@ -160,6 +161,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt16(payload, checked((ushort)Math.Round(rowHeight * 20D, MidpointRounding.AwayFromZero)));
             uint flags = (ReadBoolean(format, "customHeight") == true ? 0x01U : 0U)
                 | (ReadBoolean(format, "zeroHeight") == true ? 0x02U : 0U)
+                | (ReadBoolean(format, "thickTop") == true ? 0x04U : 0U)
+                | (ReadBoolean(format, "thickBottom") == true ? 0x08U : 0U)
                 | ((uint)rowOutline << 16)
                 | ((uint)columnOutline << 24);
             WriteUInt32(payload, flags);
@@ -320,6 +323,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return (ushort)zoom;
         }
 
+        private const int MaximumSelectionRanges = Read.XlsbWorksheetViewReader.MaximumSelectionRanges;
+
         private static byte[] CreateSelectionPayload(OfficeXmlNode selection, string sheetName) {
             uint pane = ReadPane(selection, "pane", sheetName) switch {
                 "topRight" => 1U,
@@ -333,21 +338,27 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             string selectedReference = selection.Attribute("sqref")?.Trim() ?? activeCellReference;
-            if (selectedReference.IndexOf(' ') >= 0
-                || !TryParseRange(selectedReference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                throw new NotSupportedException($"Native XLSB generation currently supports one contiguous selection range on worksheet '{sheetName}'.");
+            string[] ranges = selectedReference.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            uint activeCellId = ReadUInt32(selection, "activeCellId") ?? 0U;
+            if (ranges.Length == 0 || ranges.Length > MaximumSelectionRanges || activeCellId >= ranges.Length) {
+                throw new NotSupportedException($"Native XLSB generation cannot encode the selection '{selectedReference}' on worksheet '{sheetName}'.");
             }
 
             using var payload = new MemoryStream(36);
             WriteUInt32(payload, pane);
             WriteUInt32(payload, checked((uint)(activeRow - 1)));
             WriteUInt32(payload, checked((uint)(activeColumn - 1)));
-            WriteUInt32(payload, ReadUInt32(selection, "activeCellId") ?? 0U);
-            WriteUInt32(payload, 1U);
-            WriteUInt32(payload, checked((uint)(firstRow - 1)));
-            WriteUInt32(payload, checked((uint)(lastRow - 1)));
-            WriteUInt32(payload, checked((uint)(firstColumn - 1)));
-            WriteUInt32(payload, checked((uint)(lastColumn - 1)));
+            WriteUInt32(payload, activeCellId);
+            WriteUInt32(payload, (uint)ranges.Length);
+            foreach (string range in ranges) {
+                if (!TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                    throw new NotSupportedException($"Native XLSB generation cannot encode the selected range '{range}' on worksheet '{sheetName}'.");
+                }
+                WriteUInt32(payload, checked((uint)(firstRow - 1)));
+                WriteUInt32(payload, checked((uint)(lastRow - 1)));
+                WriteUInt32(payload, checked((uint)(firstColumn - 1)));
+                WriteUInt32(payload, checked((uint)(lastColumn - 1)));
+            }
             return payload.ToArray();
         }
 
@@ -405,11 +416,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static Dictionary<int, byte[]> CreateRowProperties(
             ExcelWorksheetGrid sheetData,
             int cellFormatCount,
-            string sheetName) {
+            string sheetName,
+            double defaultHeight) {
             var result = new Dictionary<int, byte[]>();
             foreach (ExcelGridRow row in sheetData.Rows) {
                 EnsureOnlyAttributes(row.Markup, sheetName,
-                    "r", "spans", "s", "customFormat", "ht", "hidden", "customHeight", "outlineLevel", "collapsed");
+                    "r", "spans", "s", "customFormat", "ht", "hidden", "customHeight", "outlineLevel", "collapsed", "thickTop", "thickBot", "ph");
                 if (row.MarkupCells.Count != ExcelGridMarkup.ChildCount(row.Markup))
                     throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet row in worksheet '{sheetName}'.");
                 uint index = row.RowIndex ?? 0U;
@@ -424,7 +436,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 ValidateStyleIndex(style, cellFormatCount, $"row {index}", sheetName);
                 bool customHeight = row.CustomHeight == true;
-                double height = customHeight ? row.Height ?? 15D : 15D;
+                // An automatic height is stored too: Excel shows it as it is until the row is edited.
+                double height = row.Height ?? defaultHeight;
                 ValidateFiniteRange(height, 0D, ushort.MaxValue / 20D, "row height", sheetName);
                 byte outline = row.OutlineLevel ?? 0;
                 if (outline > 7) {
@@ -434,13 +447,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 using var properties = new MemoryStream(9);
                 WriteUInt32(properties, style);
                 WriteUInt16(properties, checked((ushort)Math.Round(height * 20D, MidpointRounding.AwayFromZero)));
-                properties.WriteByte(0);
+                properties.WriteByte((byte)((ReadBoolean(row.Markup, "thickTop") == true ? 0x01 : 0) | (ReadBoolean(row.Markup, "thickBot") == true ? 0x02 : 0)));
                 properties.WriteByte((byte)(outline
                     | (row.Collapsed == true ? 0x08 : 0)
                     | (row.Hidden == true ? 0x10 : 0)
                     | (customHeight ? 0x20 : 0)
                     | (customFormat ? 0x40 : 0)));
-                properties.WriteByte(0);
+                properties.WriteByte((byte)(ReadBoolean(row.Markup, "ph") == true ? 0x01 : 0));
                 result.Add(checked((int)index - 1), properties.ToArray());
             }
             return result;
@@ -529,6 +542,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static void EnsureOnlyAttributes(OfficeXmlNode element, string sheetName, params string[] allowedNames) {
             if (ExcelDocument.HasMiscellaneousPartChildren(element)) ThrowUnsupportedContent(element, sheetName);
             foreach (OfficeXmlAttribute attribute in element.Attributes()) {
+                if (XlsbEditorMarkup.IsIgnorable(attribute)) continue;
                 if (attribute.NamespaceUri.Length != 0 || !allowedNames.Contains(attribute.LocalName)) {
                     throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{attribute.LocalName}' on worksheet element '{element.LocalName}' in worksheet '{sheetName}'.");
                 }

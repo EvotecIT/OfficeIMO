@@ -265,16 +265,17 @@ namespace OfficeIMO.Excel {
         /// Applies an imported workbook view's active and first tab. Values at the implicit first tab are not
         /// written, so a workbook whose view is the default keeps no workbook view.
         /// </summary>
-        internal void ApplyImportedActiveTab(uint? activeTab, uint? firstSheet, int sourceTabCount) {
+        internal void ApplyImportedActiveTab(uint? activeTab, uint? firstSheet, int sourceTabCount, Action<OfficeXmlNode>? applyWindow = null) {
             EditWorkbookMarkup(workbook => {
                 int count = GetWorkbookTabs(workbook).Count;
                 // Source indexes only name the same tabs when every source tab was projected, in order.
                 if (count == 0 || count != sourceTabCount) return false;
                 uint active = Math.Min(activeTab ?? 0U, (uint)(count - 1));
                 uint first = Math.Min(firstSheet ?? 0U, (uint)(count - 1));
-                if (active == 0U && first == 0U) return false;
+                if (active == 0U && first == 0U && applyWindow == null) return false;
                 OfficeXmlNode view = GetOrCreatePrimaryWorkbookViewForActiveWorksheet(workbook);
-                view.SetUInt32Attribute("activeTab", active);
+                applyWindow?.Invoke(view);
+                if (active != 0U || first != 0U) view.SetUInt32Attribute("activeTab", active);
                 if (first != 0U) view.SetUInt32Attribute("firstSheet", first);
                 return true;
             }, preserveCalculationChain: true);

@@ -178,6 +178,12 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         if (external.FirstSheetIndex != external.LastSheetIndex) sheetName += ":" + workbook.Sheets[external.LastSheetIndex].Name;
                         stack.Push(new FormulaExpression("'" + sheetName.Replace("'", "''") + "'!" + local, AtomPrecedence));
                         break;
+                    case 0x29:
+                    case 0x49:
+                    case 0x69:
+                        // PtgMemFunc only announces the length of the reference expression behind it.
+                        if (!TrySkip(tokens, ref offset, 2)) return false;
+                        break;
                     case 0x24:
                     case 0x44:
                     case 0x64:
@@ -262,6 +268,15 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             int firstColumn = firstColumnBits & 0x3FFF;
             int lastColumn = lastColumnBits & 0x3FFF;
             if (firstColumn >= 16_384 || lastColumn >= 16_384) return false;
+            bool absoluteRows = ((firstColumnBits | lastColumnBits) & 0x8000) == 0, absoluteColumns = ((firstColumnBits | lastColumnBits) & 0x4000) == 0;
+            if (absoluteRows && firstRow == 0 && lastRow == 1_048_575) {
+                area = FormatWhole(ExcelA1.ColumnIndexToLetters(firstColumn + 1), firstColumnBits) + ":" + FormatWhole(ExcelA1.ColumnIndexToLetters(lastColumn + 1), lastColumnBits);
+                return true;
+            }
+            if (absoluteColumns && firstColumn == 0 && lastColumn == 16_383) {
+                area = FormatWhole((firstRow + 1).ToString(CultureInfo.InvariantCulture), firstColumnBits) + ":" + FormatWhole((lastRow + 1).ToString(CultureInfo.InvariantCulture), lastColumnBits);
+                return true;
+            }
             string first = FormatReference(
                 checked((int)firstRow),
                 firstColumn,
@@ -275,6 +290,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             area = first + ":" + last;
             return true;
         }
+
+        // Only one of the two relative flags can be set on a whole column or row.
+        private static string FormatWhole(string coordinate, ushort columnBits) => (columnBits & 0xC000) != 0 ? coordinate : "$" + coordinate;
 
         private static string FormatReference(int zeroBasedRow, int zeroBasedColumn, bool rowRelative, bool columnRelative) {
             int columnNumber = zeroBasedColumn + 1;
@@ -292,7 +310,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         private static bool ApplyFixedFunction(Stack<FormulaExpression> stack, ushort functionId) {
-            if (!BiffFormulaFunctionMetadata.TryGetFixedFunctionMetadata(functionId, out string? name, out int count)
+            if (!XlsbFunctions.TryGetFixed(functionId, out string? name, out int count)
                 || stack.Count < count) return false;
             return ApplyFunction(stack, name!, count);
         }
@@ -301,8 +319,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             if ((functionBits & 0x8000) != 0) return false;
             ushort functionId = (ushort)(functionBits & 0x7FFF);
             if (functionId == 0x00FF) return ApplyFutureFunction(stack, count & 0x7F);
-            if (!BiffFormulaFunctionMetadata.TryGetFunctionName(functionId, out string? name)
-                || !BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, count)
+            if (!XlsbFunctions.TryGetName(functionId, out string? name)
+                || !XlsbFunctions.IsSupportedArgumentCount(functionId, count)
                 || stack.Count < count) return false;
             return ApplyFunction(stack, name!, count);
         }
@@ -313,7 +331,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             FormulaExpression[] arguments = new FormulaExpression[count];
             for (int index = count - 1; index >= 0; index--) arguments[index] = stack.Pop();
             if (!arguments[0].IsFutureFunctionName || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
-            stack.Push(new FormulaExpression(arguments[0].Text + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
+            stack.Push(new FormulaExpression(XlsbFunctions.ToSpreadsheetName(arguments[0].Text) + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
                 argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence));
             return true;
         }

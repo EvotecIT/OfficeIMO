@@ -5,8 +5,8 @@ namespace OfficeIMO.Excel.Xlsb.Write;
 
 internal static partial class XlsbWorksheetCellExtractor {
     /// <summary>Writes one array declaration and native group references for every declared member.</summary>
-    private static List<XlsbWriteCell> ApplyArrayFormulaGroups(ExcelSheet sheet, OfficeXmlNode sheetData,
-        List<XlsbWriteCell> cells, IXlsbFormulaEncodingContext? formulas) {
+    private static List<XlsbWriteCell> ApplyArrayFormulaGroups(ExcelDocument document, ExcelSheet sheet, OfficeXmlNode sheetData,
+        List<XlsbWriteCell> cells, IXlsbFormulaEncodingContext? formulas, uint dynamicArrayIndex) {
         IEnumerable<CellMarkup> ReadCells() {
             foreach (OfficeXmlNode row in WorksheetChildren(sheetData, "row")) {
                 foreach (OfficeXmlNode cell in WorksheetChildren(row, "c")) yield return new CellMarkup(cell);
@@ -14,6 +14,7 @@ internal static partial class XlsbWorksheetCellExtractor {
         }
         var arrays = ReadCells().Where(cell => cell.Formula.Attribute("t") == "array").ToArray();
         if (arrays.Length == 0) return cells;
+        ExcelCellMetadataIndex? metadata = document.FormulaWorkbookModel.CellMetadata;
         var result = cells.ToDictionary(cell => (cell.Row, cell.Column));
         var occupied = new HashSet<(int, int)>();
         var memberIndex = new ExcelCellRangeIndex<CellMarkup>(ReadCells()
@@ -38,6 +39,9 @@ internal static partial class XlsbWorksheetCellExtractor {
             var address = ExcelA1.ParseCellRef(anchor.Reference!);
             if (address.Row != top || address.Col != left || bottom > 1_048_576 || right > 16_384)
                 throw new NotSupportedException("The native XLSB array owner must be the top-left cell of a valid worksheet range.");
+            bool dynamic = XlsbWorkbookMarkup.ReadUInt32(anchor.Node, "cm") is uint metadataIndex && metadata?.DynamicArray(metadataIndex)?.Dynamic == true;
+            if (dynamic && dynamicArrayIndex == 0U)
+                throw new NotSupportedException("The source XLSB workbook has no dynamic-array metadata, so a rewrite cannot add a dynamic array formula.");
             string text = anchor.Formula.InnerText; byte[] payload; string? reason;
             bool encoded = formulas == null ? XlsbFormulaEncoder.TryEncode(text, out payload, out reason, arrayFormula: true)
                 : formulas.TryEncode(text, sheet.Name, out payload, out reason, arrayFormula: true);
@@ -63,7 +67,10 @@ internal static partial class XlsbWorksheetCellExtractor {
             foreach (var member in members) {
                 occupied.Add((member.Row, member.Column));
                 var converted = XlsbWorksheetPartWriter.WithFormula(member, reference);
-                if (member.Row == top && member.Column == left) converted.FormulaGroup = new XlsbGeneratedRecord(426, definition);
+                if (member.Row == top && member.Column == left) {
+                    converted.FormulaGroup = new XlsbGeneratedRecord(426, definition);
+                    if (dynamic) converted.CellMetadataIndex = dynamicArrayIndex;
+                }
                 result[(member.Row, member.Column)] = converted;
             }
         }

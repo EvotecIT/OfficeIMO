@@ -30,6 +30,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (string name in existing) _used.Add(name.TrimStart('/'));
         }
 
+        /// <summary>Takes <paramref name="name"/> when no other part has it.</summary>
+        internal bool TryReserve(string name) => _used.Add(name.TrimStart('/'));
+
         /// <summary>Returns <paramref name="prefix"/> + n + <paramref name="extension"/> for the first unused n from 1.</summary>
         internal string Next(string prefix, string extension) {
             _next.TryGetValue(prefix + extension, out int number);
@@ -44,8 +47,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     }
 
     /// <summary>
-    /// The parts and worksheet relationships that relationship-backed worksheet content (comments, tables, drawings)
-    /// adds to a generated worksheet. Relationship ids never collide with the hyperlink ids already emitted.
+    /// The parts and relationships that relationship-backed content (comments, tables, drawings; macros and custom XML for
+    /// the workbook) adds to a generated worksheet or workbook part. Relationship ids never collide with the hyperlink ids already emitted.
     /// </summary>
     internal sealed class XlsbWorksheetPackageParts {
         private readonly HashSet<string> _relationshipIds;
@@ -58,7 +61,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             _relationshipIds = new HashSet<string>(reservedRelationshipIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         }
 
-        /// <summary>The worksheet's own package path without a leading slash, for example <c>xl/worksheets/sheet1.bin</c>.</summary>
+        /// <summary>The owning part's package path without a leading slash, for example <c>xl/worksheets/sheet1.bin</c>.</summary>
         internal string WorksheetPartName { get; }
 
         internal XlsbPartNameAllocator Names { get; }

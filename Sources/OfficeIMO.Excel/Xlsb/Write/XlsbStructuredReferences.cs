@@ -44,122 +44,23 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return index;
         }
 
-        internal bool IsEmpty => _tables.Count == 0;
-
-        /// <summary>True when <paramref name="formula"/> may refer to a table: it has a bracket or contains a table name.</summary>
-        internal bool MayReferToTable(string formula) =>
-            formula.IndexOf('[') >= 0 || _tables.Keys.Any(name => formula.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
-
         internal bool TryGet(string name, out Entry entry) => _tables.TryGetValue(name, out entry!);
     }
 
     /// <summary>
-    /// Encodes and decodes table structured references as PtgList tokens (MS-XLSB 2.5.98.52). The shared formula parser
-    /// has no structured-reference grammar, so each reference is replaced by a placeholder string operand before parsing
-    /// and the encoded placeholder token is swapped for the PtgList afterwards.
+    /// Encodes and decodes table structured references as PtgList tokens (MS-XLSB 2.5.98.52).
     /// </summary>
     internal static class XlsbStructuredReferences {
-        private const char PlaceholderStart = '\u0001';
-        private const char PlaceholderEnd = '\u0002';
         private const byte RowData = 0x00, RowAll = 0x01, RowHeaders = 0x02, RowData2 = 0x04, RowTotals = 0x08, RowCurrent = 0x10;
 
-        /// <summary>Replaces table references in <paramref name="formula"/> with placeholder operands and encodes their PtgList tokens.</summary>
-        /// <returns>False with a reason when a reference cannot be encoded; true with the input unchanged when there is none.</returns>
-        internal static bool TrySubstitute(string formula, XlsbTableReferenceIndex? tables, LegacyXlsFormulaNameIndex names, int sheetIndex,
-            Func<ushort, ushort>? mapExternal, out string rewritten, out IReadOnlyList<byte[]> lists, out string? reason) {
-            rewritten = formula;
-            lists = Array.Empty<byte[]>();
-            reason = null;
-            if (tables == null || tables.IsEmpty || !tables.MayReferToTable(formula)) return true;
-            ExcelFormulaSyntaxTree tree;
-            try {
-                tree = ExcelFormulaSyntaxTree.Parse(formula);
-            } catch (ArgumentException) {
-                return true;
-            }
-            var encoded = new List<byte[]>();
-            string? failure = null;
-            string Placeholder(byte[] token) {
-                encoded.Add(token);
-                return "\"" + PlaceholderStart + (encoded.Count - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + PlaceholderEnd + "\"";
-            }
-            string text = tree.RewriteStructuredReferences((tableName, selector) => {
-                if (failure != null) return null;
-                if (tableName == null) {
-                    failure = $"Structured reference '{selector}' needs a table name outside a table definition.";
-                    return null;
-                }
-                if (!tables.TryGet(tableName, out var table)) {
-                    failure = $"Table '{tableName}' does not exist in the workbook.";
-                    return null;
-                }
-                if (!TryParseSelector(selector, table, out byte rowType, out byte columns, out ushort first, out ushort last, out string? problem)
-                    || !TryCreateList(table, rowType, columns, first, last, names, mapExternal, out byte[] token, out problem)) {
-                    failure = problem;
-                    return null;
-                }
-                return Placeholder(token);
-            });
-            if (failure != null) {
-                reason = failure;
-                return false;
-            }
-            // A bare table name stands for the data rows of every column.
-            text = ExcelFormulaSyntaxTree.Parse(text).RewriteNames(name => {
-                if (failure != null || names.TryGetNameIndex(name, sheetIndex, out _) || !tables.TryGet(name, out var table)) return name;
-                if (!TryCreateList(table, RowData, 0, 0, 0, names, mapExternal, out byte[] token, out string? problem)) {
-                    failure = problem;
-                    return name;
-                }
-                return Placeholder(token);
-            });
-            if (failure != null) {
-                reason = failure;
-                return false;
-            }
-            rewritten = text;
-            lists = encoded;
-            return true;
-        }
-
-        /// <summary>The PtgList tokens of one formula, swapped for their placeholder string tokens as each leaf is encoded.</summary>
-        internal sealed class Placeholders {
-            private readonly IReadOnlyList<byte[]> _lists;
-            private readonly HashSet<int> _used = new HashSet<int>();
-
-            internal Placeholders(IReadOnlyList<byte[]> lists) => _lists = lists;
-
-            internal bool IsComplete => _used.Count == _lists.Count;
-
-            internal bool TryReplace(byte[] tokens, out byte[] result) {
-                result = tokens;
-                var spans = new List<(int Offset, int Length, int List)>();
-                bool valid = true;
-                XlsbFormulaTokenScanner.Visit(tokens, 0, tokens.Length, (offset, token, operand) => {
-                    if (token != 0x17) return;
-                    int count = tokens[operand] | tokens[operand + 1] << 8;
-                    string value = Encoding.Unicode.GetString(tokens, operand + 2, count * 2);
-                    if (value.Length < 3 || value[0] != PlaceholderStart || value[value.Length - 1] != PlaceholderEnd) return;
-                    if (!int.TryParse(value.Substring(1, value.Length - 2), System.Globalization.NumberStyles.None,
-                            System.Globalization.CultureInfo.InvariantCulture, out int list) || list >= _lists.Count || !_used.Add(list)) {
-                        valid = false;
-                        return;
-                    }
-                    spans.Add((offset, 3 + count * 2, list));
-                });
-                if (!valid) return false;
-                if (spans.Count == 0) return true;
-                using var output = new MemoryStream(tokens.Length + spans.Count * 14);
-                int position = 0;
-                foreach (var span in spans) {
-                    output.Write(tokens, position, span.Offset - position);
-                    output.Write(_lists[span.List], 0, _lists[span.List].Length);
-                    position = span.Offset + span.Length;
-                }
-                output.Write(tokens, position, tokens.Length - position);
-                result = output.ToArray();
-                return true;
-            }
+        /// <summary>Encodes a reference to a table. Without a selector, it stands for the data rows of every column.</summary>
+        internal static bool TryEncode(string? selector, XlsbTableReferenceIndex.Entry table, LegacyXlsFormulaNameIndex names,
+            Func<ushort, ushort>? mapExternal, out byte[] token, out string? reason) {
+            byte rowType = RowData, columns = 0;
+            ushort first = 0, last = 0;
+            token = Array.Empty<byte>();
+            return (selector == null || TryParseSelector(selector, table, out rowType, out columns, out first, out last, out reason))
+                && TryCreateList(table, rowType, columns, first, last, names, mapExternal, out token, out reason);
         }
 
         /// <summary>Sets the PtgList data type (bits 10-11 of its flags) from an operand class byte (0x20, 0x40, 0x60).</summary>
