@@ -289,6 +289,7 @@ namespace OfficeIMO.Excel.Utilities {
                 glow,
                 shadow,
                 unsupportedReason: null) {
+                Source = shape,
                 Absolute = position.Absolute,
                 Paint = paint,
                 PictureSource = source,
@@ -342,7 +343,7 @@ namespace OfficeIMO.Excel.Utilities {
                 textInsetBottom: 0D,
                 glow: null,
                 shadow: null,
-                unsupportedReason: unsupportedReason);
+                unsupportedReason: unsupportedReason) { Source = element };
         }
 
         // The exporter centers text whose alignment it cannot place exactly, as it always has.
@@ -988,6 +989,8 @@ namespace OfficeIMO.Excel.Utilities {
         internal string Name { get; }
 
         internal string Kind { get; }
+        /// <summary>The markup of this drawing.</summary>
+        internal OfficeXmlNode Source { get; set; }
 
         internal bool IncludedIn(ExcelImageExportOptions options) =>
             options.Includes(Kind == "pic" ? ExcelImageExportContent.Images : ExcelImageExportContent.DrawingObjects);

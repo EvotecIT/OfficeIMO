@@ -117,7 +117,10 @@ public static partial class ExcelOdsConverterExtensions {
             foreach (XElement field in copy.Descendants().Where(static element => element.Name.Namespace == OdfNamespaces.Text).ToList()) {
                 // A fixed date or time keeps the words it was saved with.
                 if (OdfBoolean.ReadCompatible((string?)field.Attribute(OdfNamespaces.Text + "fixed"), false)) continue;
+                string? display = (string?)field.Attribute(OdfNamespaces.Text + "display");
                 string? code = field.Name.LocalName switch {
+                    "file-name" when display == "path" => "Z",
+                    "file-name" when display == "full" => "Z\u0001F",
                     "page-number" => "P",
                     "page-count" => "N",
                     "date" => "D",

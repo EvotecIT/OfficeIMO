@@ -69,18 +69,42 @@ public partial class ExcelSheet {
         List<(string? Cell, string Name, string Text)> texts) {
         foreach (OfficeXmlNode element in elements) {
             if (element.NamespaceId != Xdr || ExcelWorksheetDrawingObjectResolver.IsHiddenDrawing(element)) continue;
-            string text = string.Empty, holder = "nvSpPr";
             if (element.LocalName == "grpSp") {
                 AddShapeTexts(ExcelDrawingMarkup.Children(element), drawings, cell, texts);
-            } else if (element.LocalName == "sp") {
-                text = ReadParagraphs(element.Child(Xdr, "txBody"));
-            } else if (element.LocalName == "graphicFrame") {
-                holder = "nvGraphicFramePr";
-                OfficeXmlNode diagram = ExcelDrawingMarkup.Descendants(element).FirstOrDefault(node => node.Is(OfficeXmlNamespaces.Diagram, "relIds"));
-                if (diagram.Exists) text = ReadParagraphs(drawings.GetPartById(diagram.Attribute(OfficeXmlNamespaces.Relationships, "dm")).Root);
+                continue;
             }
+            string text = ReadDrawingText(element, drawings);
+            string holder = element.LocalName == "graphicFrame" ? "nvGraphicFramePr" : "nvSpPr";
             if (text.Length > 0) texts.Add((cell, element.Child(Xdr, holder).Child(Xdr, "cNvPr").Attribute("name") ?? string.Empty, text));
         }
+    }
+
+    private static string ReadDrawingText(OfficeXmlNode element, ExcelPartRef drawings) {
+        if (element.LocalName == "sp") return ReadParagraphs(element.Child(Xdr, "txBody"));
+        if (element.LocalName != "graphicFrame") return string.Empty;
+        OfficeXmlNode diagram = ExcelDrawingMarkup.Descendants(element).FirstOrDefault(node => node.Is(OfficeXmlNamespaces.Diagram, "relIds"));
+        return diagram.Exists ? ReadParagraphs(drawings.GetPartById(diagram.Attribute(OfficeXmlNamespaces.Relationships, "dm")).Root) : string.Empty;
+    }
+
+    /// <summary>The texts of <see cref="GetShapeTexts"/> with the place, size and look of the shape that shows each.</summary>
+    internal IReadOnlyList<(ExcelWorksheetDrawingObjectInfo Shape, string Text)> GetPlacedShapeTexts() {
+        // Placing a drawing measures the rows and columns before it, so a sheet without such text skips that.
+        if (GetShapeTexts().Count == 0) return Array.Empty<(ExcelWorksheetDrawingObjectInfo, string)>();
+        ExcelPartRef drawings = ExcelPartRef.Worksheet(this).Drawings;
+        var texts = new List<(ExcelWorksheetDrawingObjectInfo Shape, string Text)>();
+        foreach (ExcelWorksheetDrawingObjectInfo shape in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
+            string text;
+            if (shape.Source.LocalName == "grpSp") {
+                // A group that cannot be measured is listed as one drawing.
+                var members = new List<(string? Cell, string Name, string Text)>();
+                AddShapeTexts(ExcelDrawingMarkup.Children(shape.Source), drawings, null, members);
+                text = string.Join("\n", members.Select(static member => member.Text));
+            } else {
+                text = ReadDrawingText(shape.Source, drawings);
+            }
+            if (text.Length > 0) texts.Add((shape, text));
+        }
+        return texts;
     }
 
     /// <summary>The non-empty paragraphs of any DrawingML text below a node, one per line.</summary>
@@ -115,20 +139,37 @@ public partial class ExcelSheet {
     private static string ReadHeaderFooterText(string section) {
         var text = new StringBuilder(section.Length);
         bool hasWords = false;
+        foreach ((char field, string literal) in ReadHeaderFooterParts(section)) {
+            text.Append(field switch {
+                'P' => "&[Page]", 'N' => "&[Pages]", 'D' => "&[Date]", 'T' => "&[Time]",
+                'A' => "&[Tab]", 'F' => "&[File]", 'Z' => "&[Path]", _ => literal
+            });
+            hasWords |= literal.Any(char.IsLetterOrDigit);
+        }
+        return hasWords ? text.ToString().Trim() : string.Empty;
+    }
+
+    /// <summary>
+    /// Splits a header or footer section into its literal text and its fields, named by their Excel code in upper case
+    /// (<c>P</c>, <c>N</c>, <c>D</c>, <c>T</c>, <c>A</c>, <c>F</c>, <c>Z</c>). Codes for formatting and pictures are left out.
+    /// </summary>
+    internal static IReadOnlyList<(char Field, string Text)> ReadHeaderFooterParts(string section) {
+        var parts = new List<(char Field, string Text)>();
+        var text = new StringBuilder(section.Length);
+        void EndText() {
+            if (text.Length > 0) parts.Add(('\0', text.ToString()));
+            text.Clear();
+        }
         for (int index = 0; index < section.Length; index++) {
             char current = section[index];
             if (current != '&' || index + 1 >= section.Length) {
                 text.Append(current);
-                hasWords |= char.IsLetterOrDigit(current);
                 continue;
             }
             char code = section[++index];
-            string? field = char.ToUpperInvariant(code) switch {
-                'P' => "&[Page]", 'N' => "&[Pages]", 'D' => "&[Date]", 'T' => "&[Time]",
-                'A' => "&[Tab]", 'F' => "&[File]", 'Z' => "&[Path]", _ => null
-            };
-            if (field != null) {
-                text.Append(field);
+            if (char.ToUpperInvariant(code) is 'P' or 'N' or 'D' or 'T' or 'A' or 'F' or 'Z') {
+                EndText();
+                parts.Add((char.ToUpperInvariant(code), string.Empty));
             } else if (code == '&') {
                 text.Append('&');
             } else if (code == '"') {
@@ -142,7 +183,8 @@ public partial class ExcelSheet {
             }
             // The other codes switch bold, underline and the like, or place a picture.
         }
-        return hasWords ? text.ToString().Trim() : string.Empty;
+        EndText();
+        return parts;
     }
 
     /// <summary>Counts the conditional number formats that show words of their own.</summary>
