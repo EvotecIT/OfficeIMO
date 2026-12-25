@@ -104,6 +104,74 @@ public class RtfFrameLossDiagnosticTests {
     }
 
     [Fact]
+    public void AFrameOfPicturesLongerThanItsPageContinuesOnTheNext() {
+        RtfDocument source = RtfDocument.Create();
+        RtfParagraph framed = source.AddParagraph();
+        framed.Frame.Size(OfficeLength.Points(180)).Position(verticalOffset: OfficeLength.Points(36));
+        for (int index = 0; index < 3; index++) {
+            RtfImage picture = framed.AddImage(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), options: new RtfImageOptions { Format = OfficeImageFormat.Png });
+            picture.DesiredWidthTwips = 3600;
+            picture.DesiredHeightTwips = 6000;
+        }
+        source.AddParagraph("BODY");
+
+        PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence();
+
+        Assert.Contains(result.Warnings, warning => warning.Code == "ParagraphFrameFlattened");
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        double[] bottoms = pdf.GetPages().SelectMany(page => page.GetImages()).Select(image => image.BoundingBox.Bottom).ToArray();
+        Assert.Equal(3, bottoms.Length);
+        Assert.All(bottoms, bottom => Assert.True(bottom >= 0D));
+    }
+
+    [Theory]
+    [InlineData(@"\pvpg", false)]
+    [InlineData(@"\pvpg\posy0", false)]
+    [InlineData(@"\pvpg\posy1000", true)]
+    public void AFrameWithoutAVerticalPositionStaysAtItsParagraph(string position, bool above) {
+        RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi\pard FIRST\par\pard\absw2000" + position + @"\posx6000 FRAMED\par\pard AFTER\par}");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(source.ConvertToPdfWithEvidence().ToBytes());
+        Dictionary<string, double> tops = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.BoundingBox.Top);
+
+        Assert.Equal(above, tops["FRAMED"] > tops["FIRST"]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFrameReplacesThatOfItsStyleInWord(bool derivedStyle) {
+        RtfDocument source = RtfDocument.Create();
+        RtfParagraphFrame styled = source.AddStyle(7, "Positioned").Frame;
+        styled.Size(OfficeLength.Points(180), OfficeLength.Points(90)).Position(RtfFrameHorizontalPosition.Center, verticalOffset: OfficeLength.Points(36));
+        styled.TextWrapDistanceHorizontal = OfficeLength.Points(12);
+        styled.AnchorLocked = true;
+        styled.NoOverlap = true;
+        RtfParagraph paragraph = source.AddParagraph("FRAMED").Style(7);
+        RtfParagraph released = source.AddParagraph("RELEASED").Style(7);
+        released.Frame.NoWrap = true;
+        RtfParagraphFrame own = paragraph.Frame;
+        if (derivedStyle) {
+            RtfStyle derived = source.AddStyle(8, "Derived");
+            derived.BasedOnStyleId = 7;
+            own = derived.Frame;
+            paragraph.Style(8);
+        }
+        own.Size(OfficeLength.Points(100));
+
+        using WordDocument word = source.ToWord();
+        RtfDocument back = word.ToRtf();
+
+        RtfParagraphFrame actual = back.GetParagraphFormatting(Assert.Single(back.Paragraphs, item => item.ToPlainText() == "FRAMED")).Frame;
+        Assert.Equal((2000, 0D, 0D), (actual.WidthTwips, actual.HorizontalDistancePoints, actual.VerticalDistancePoints));
+        Assert.Null(actual.HeightTwips);
+        Assert.Null(actual.TextWrapDistanceHorizontalTwips);
+        Assert.False(actual.AnchorLocked);
+        Assert.NotEqual(true, actual.NoOverlap);
+        Assert.False(back.GetParagraphFormatting(Assert.Single(back.Paragraphs, item => item.ToPlainText() == "RELEASED")).Frame.IsPlaced);
+    }
+
+    [Fact]
     public void AFramePositionAtTheIntegerLimitStillConverts() {
         using WordDocument word = WordDocument.Create();
         word.AddParagraph("FRAMEDMARKER").Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.FrameProperties { Width = "2000", X = "-2147483648", Y = "-2147483648" }, true));

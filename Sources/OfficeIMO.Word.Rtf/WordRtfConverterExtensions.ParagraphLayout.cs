@@ -40,7 +40,7 @@ public static partial class WordRtfConverterExtensions {
     private static void WriteParagraphDirection(OfficeXmlNode properties, RtfTextDirection? direction) =>
         SetParagraphToggle(properties, "bidi", direction.HasValue ? direction.Value == RtfTextDirection.RightToLeft : null);
 
-    private static void ApplyParagraphLayout(WordParagraph destination, RtfParagraph source, RtfTextDirection? direction) {
+    private static void ApplyParagraphLayout(WordParagraph destination, RtfParagraph source, RtfTextDirection? direction, RtfParagraphFrame? replacedFrame) {
         OfficeXmlNode flow = GetOrAddParagraphProperties(destination);
         SetParagraphToggle(flow, "pageBreakBefore", source.DirectPageBreakBefore.HasValue ? source.PageBreakBefore : null);
         SetParagraphToggle(flow, "keepNext", source.DirectKeepWithNext.HasValue ? source.KeepWithNext : null);
@@ -77,7 +77,7 @@ public static partial class WordRtfConverterExtensions {
         }
 
         WriteParagraphDirection(flow, direction);
-        WriteParagraphFrame(flow, source.Frame);
+        WriteParagraphFrame(flow, source.Frame, replacedFrame);
 
         if (source.SpaceBeforeTwips.HasValue) {
             destination.SpacingBefore= ((source.SpaceBeforeTwips.Value) is { } wordLength4961 ? global::OfficeIMO.OfficeLength.Points((wordLength4961) / 20D) : (global::OfficeIMO.OfficeLength?)null);

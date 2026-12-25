@@ -72,10 +72,15 @@ public static partial class WordRtfConverterExtensions {
         int? Twips(string name) => ParseInt(Value(name)) is int value && value > 0 ? value : null;
     }
 
-    /// <summary>Writes the frame of a paragraph or style. Wrapping settings without a place do not make one.</summary>
-    private static void WriteParagraphFrame(OfficeXmlNode properties, RtfParagraphFrame source) {
-        if (source.NoOverlap.HasValue) SetParagraphToggle(properties, "suppressOverlap", source.NoOverlap);
-        if (!source.IsPlaced && source.VerticalPosition != RtfFrameVerticalPosition.Inline) return;
+    /// <summary>
+    /// Writes the frame of a paragraph or style. Wrapping settings without a place do not make one. Where the frame replaces one
+    /// of a style, its defaults are written out, since Word takes each setting that is left out from the style.
+    /// </summary>
+    private static void WriteParagraphFrame(OfficeXmlNode properties, RtfParagraphFrame source, RtfParagraphFrame? replaced) {
+        bool? noOverlap = source.NoOverlap ?? (replaced?.NoOverlap == true ? false : null);
+        if (noOverlap.HasValue) SetParagraphToggle(properties, "suppressOverlap", noOverlap);
+        bool leavesFrame = !source.IsPlaced && replaced is { IsPlaced: true };
+        if (!source.IsPlaced && !leavesFrame && source.VerticalPosition != RtfFrameVerticalPosition.Inline) return;
         OfficeXmlNode frame = WordXmlEdits.ReplaceChild(properties, "framePr", WPPrView.Order);
         bool dropCap = source.DropCapKind.HasValue || source.DropCapLines > 0;
         if (dropCap) {
@@ -103,9 +108,21 @@ public static partial class WordRtfConverterExtensions {
         });
         if (source.HorizontalPosition is { } horizontal && source.HorizontalDistancePoints == null) Set("xAlign", horizontal.ToString().ToLowerInvariant());
         else if (source.HorizontalPositionTwips is int x) Set("x", FormatInt(Clamp(source.HorizontalPosition == RtfFrameHorizontalPosition.NegativeAbsolute ? -x : x)));
-        if (source.VerticalPosition is { } vertical && source.VerticalDistancePoints == null) Set("yAlign", vertical.ToString().ToLowerInvariant());
+        if (leavesFrame) Set("yAlign", "inline");
+        else if (source.VerticalPosition is { } vertical && source.VerticalDistancePoints == null) Set("yAlign", vertical.ToString().ToLowerInvariant());
         else if (source.VerticalPositionTwips is int y) Set("y", FormatInt(Clamp(source.VerticalPosition == RtfFrameVerticalPosition.NegativeAbsolute ? -y : y)));
         if (source.AnchorLocked) Set("anchorLock", "1");
+        if (replaced is { IsPlaced: true }) {
+            foreach (string name in new[] { "w", "h", "hSpace", "vSpace", "anchorLock" }) SetDefault(name, "0");
+            SetDefault("dropCap", "none");
+            SetDefault("hRule", "auto");
+            if (frame.WAttr("xAlign") == null) SetDefault("x", "0");
+            if (frame.WAttr("yAlign") == null) SetDefault("y", "0");
+        }
+
+        void SetDefault(string name, string value) {
+            if (frame.WAttr(name) == null) Set(name, value);
+        }
 
         void Set(string name, string? value) => frame.SetAttribute(WordXml.W, name, value);
         // Word accepts positions and sizes up to 22 inches.

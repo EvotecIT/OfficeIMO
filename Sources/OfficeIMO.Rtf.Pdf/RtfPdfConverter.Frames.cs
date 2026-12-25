@@ -49,7 +49,7 @@ internal static partial class RtfPdfConverter {
         style.HeaderRowCount = 0;
         style.RepeatHeaderRowCount = 0;
         style.KeepWithNext = dropCap;
-        (double left, double right) = ApplyFrameDecorations(document, paragraphs, style, options);
+        (double left, double right, double above, double below) = ApplyFrameDecorations(document, paragraphs, style, options);
         if (frame.Width is { } width && width > OfficeLength.Zero) {
             OfficeLength outer = OfficeLength.Points(width.ToPoints() + left + right);
             style.ColumnWidths = new List<OfficeLength?> { outer };
@@ -65,9 +65,9 @@ internal static partial class RtfPdfConverter {
         double pageHeight = Math.Max(1D, page.Size.Height.ToPoints() - page.Margins.Top.ToPoints() - page.Margins.Bottom.ToPoints());
         double height = Math.Max(-pageHeight, Math.Min(pageHeight, frame.Height?.ToPoints() ?? 0D));
         var cell = new PdfCore.PdfTableCell(runs, content);
-        double contentWidth = frame.Width?.ToPoints() is > 0D and var stated ? stated : pageWidth;
-        if (!inFlow && !runningStory && height >= 0D && GetGreatestHeight(content, contentWidth, pageOptions) > pageHeight &&
-            PdfCore.PdfWriter.MeasureTableCellTextHeight(cell, contentWidth, pageOptions, options.CancellationToken) > pageHeight) {
+        double contentWidth = frame.Width?.ToPoints() is > 0D and var stated ? stated : Math.Max(1D, pageWidth - left - right);
+        if (!inFlow && !runningStory && height >= 0D &&
+            above + below + PdfCore.PdfWriter.MeasureTableCellTextHeight(cell, contentWidth, pageOptions, options.CancellationToken) > pageHeight) {
             // A placed frame ends with its page, so one that is longer continues over pages as a part of the text.
             inFlow = true;
             AddConversionWarning(options, "ParagraphFrameFlattened", "Paragraph/Frame",
@@ -101,8 +101,11 @@ internal static partial class RtfPdfConverter {
 
     /// <summary>A frame with no text beside it keeps its own lines in the flow, unless the page places it.</summary>
     private static bool StaysInFlow(RtfParagraphFrame frame) => frame.NoWrap &&
-        (frame.VerticalAnchor == RtfFrameVerticalAnchor.Paragraph || frame.DropCapKind.HasValue || frame.DropCapLines > 0 ||
-         !frame.VerticalPosition.HasValue && !frame.VerticalOffset.HasValue);
+        (frame.DropCapKind.HasValue || frame.DropCapLines > 0 || MovesWithText(frame));
+
+    /// <summary>Word keeps a frame without a vertical distance or alignment at its paragraph, whatever its anchor.</summary>
+    private static bool MovesWithText(RtfParagraphFrame frame) =>
+        frame.VerticalAnchor == RtfFrameVerticalAnchor.Paragraph || frame.VerticalDistancePoints == 0D;
 
     /// <summary>The block that follows in the text. A floating frame takes no room between its neighbours, while one in the flow parts them.</summary>
     private static IRtfBlock? GetNextInFlow(RtfDocument document, IReadOnlyList<IRtfBlock> blocks, int index, PdfRenderState state, bool runningStory, IRtfBlock? below = null) {
@@ -113,40 +116,6 @@ internal static partial class RtfPdfConverter {
         return below;
     }
 
-    /// <summary>A height that wrapped paragraphs stay below, which spares most frames the exact measurement.</summary>
-    private static double GetGreatestHeight(List<PdfCore.PdfTableCellParagraph> paragraphs, double width, PdfCore.PdfCreateOptions pageOptions) {
-        double height = 0D;
-        foreach (PdfCore.PdfTableCellParagraph paragraph in paragraphs) {
-            double available = width - paragraph.LeftIndent.ToPoints() - paragraph.RightIndent.ToPoints();
-            double line = 0D, size = 0D, picture = 0D;
-            height += paragraph.SpacingBefore.ToPoints() + paragraph.SpacingAfter.ToPoints();
-            foreach (PdfCore.PdfTextRun run in paragraph.Runs) {
-                if (run.Text == "\n") {
-                    EndLine();
-                    continue;
-                }
-                size = Math.Max(size, (run.FontSize ?? paragraph.FontSize ?? pageOptions.DefaultFontSize).ToPoints());
-                if (run.InlineElement is { } element) {
-                    picture = Math.Max(picture, element.Height.ToPoints());
-                    line += element.Width.ToPoints();
-                } else {
-                    // Twice the widest common letter, since a line can stay half empty before a long word.
-                    line += run.Text.Length * 2D * size;
-                }
-            }
-            EndLine();
-
-            void EndLine() {
-                if (size <= 0D) size = (paragraph.FontSize ?? pageOptions.DefaultFontSize).ToPoints();
-                double advance = paragraph.LineSpacing?.GetAdvance(size) ?? size * (paragraph.LineHeight ?? 1.15D);
-                double lines = Math.Max(1D, Math.Ceiling(line / Math.Max(available, size)));
-                height += (lines - 1D) * advance + (paragraph.LineSpacing?.IsExact == true ? advance : Math.Max(advance, picture));
-                line = size = picture = 0D;
-            }
-        }
-        return height;
-    }
-
     private static PdfCore.PdfTablePosition CreateFramePosition(RtfParagraphFrame frame, OfficeAlignment alignment, bool dropCap, double left, double right, double paperHeight) {
         bool marginDropCap = frame.DropCapKind == RtfDropCapKind.Margin;
         double beside = Math.Max(0D, (frame.TextWrapDistanceHorizontal ?? frame.TextWrapDistance)?.ToPoints() ?? 0D);
@@ -154,7 +123,7 @@ internal static partial class RtfPdfConverter {
         // The frame of the RTF is its text; borders stand outside it.
         double x = marginDropCap ? -beside : frame.HorizontalDistancePoints is { } distance ? distance - left
             : alignment == OfficeAlignment.Right ? right : alignment == OfficeAlignment.Left ? -left : 0D;
-        PdfCore.PdfTableAnchor vertical = dropCap || frame.VerticalAnchor == RtfFrameVerticalAnchor.Paragraph ? PdfCore.PdfTableAnchor.Flow
+        PdfCore.PdfTableAnchor vertical = dropCap || MovesWithText(frame) ? PdfCore.PdfTableAnchor.Flow
             : frame.VerticalAnchor == RtfFrameVerticalAnchor.Page ? PdfCore.PdfTableAnchor.Page : PdfCore.PdfTableAnchor.Margin;
         // Beside a paragraph there is nothing to align to, so only a distance counts.
         PdfCore.PdfTableVerticalAlignment verticalAlignment = vertical == PdfCore.PdfTableAnchor.Flow ? PdfCore.PdfTableVerticalAlignment.Top
@@ -181,8 +150,8 @@ internal static partial class RtfPdfConverter {
         };
     }
 
-    /// <summary>Puts borders and shading that all paragraphs of a frame share around the frame, and returns what they add beside the text.</summary>
-    private static (double Left, double Right) ApplyFrameDecorations(RtfDocument document, IReadOnlyList<RtfParagraph> paragraphs,
+    /// <summary>Puts borders and shading that all paragraphs of a frame share around the frame, and returns what they add around the text.</summary>
+    private static (double Left, double Right, double Above, double Below) ApplyFrameDecorations(RtfDocument document, IReadOnlyList<RtfParagraph> paragraphs,
         PdfCore.PdfTableStyle style, RtfPdfExportOptions options) {
         RtfParagraph[] formatting = paragraphs.Select(paragraph => document.GetParagraphFormatting(paragraph)).ToArray();
         RtfParagraph first = formatting[0];
@@ -212,7 +181,7 @@ internal static partial class RtfPdfConverter {
                 Right = IsVisible(first.RightBorder), RightBorder = CreateSide(first.RightBorder)
             }
         };
-        return (GetBorderPadding(first.LeftBorder), GetBorderPadding(first.RightBorder));
+        return (GetBorderPadding(first.LeftBorder), GetBorderPadding(first.RightBorder), GetBorderPadding(first.TopBorder), GetBorderPadding(first.BottomBorder));
 
         PdfCore.PdfCellBorderSide? CreateSide(RtfParagraphBorder border) =>
             IsVisible(border) ? RtfPdfMapping.CreatePdfCellBorderSide(document, border.Style, border.WidthTwips, border.ColorIndex) : null;

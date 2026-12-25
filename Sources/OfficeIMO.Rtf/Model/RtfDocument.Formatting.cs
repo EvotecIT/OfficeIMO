@@ -77,6 +77,10 @@ public sealed partial class RtfDocument {
         return result;
     }
 
+    /// <summary>The frame a paragraph or style takes from this style and those it is based on, or null when none states one.</summary>
+    internal RtfParagraphFrame? GetStyleFrame(int styleId) =>
+        GetFormattingStyleChain(styleId, RtfStyleKind.Paragraph).Reverse().Select(static style => style.Frame).FirstOrDefault(static frame => frame.HasAnyValue);
+
     internal bool HasParagraphStyleSpacing(RtfParagraph paragraph, bool before) =>
         GetFormattingStyleChain(paragraph.StyleId ?? 0, RtfStyleKind.Paragraph)
             .Any(style => before ? style.SpaceBeforeTwips.HasValue : style.SpaceAfterTwips.HasValue);

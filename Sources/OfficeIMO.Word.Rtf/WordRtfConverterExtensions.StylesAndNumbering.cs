@@ -354,7 +354,8 @@ public static partial class WordRtfConverterExtensions {
         if (source.KeepLinesTogether.HasValue) paragraph.AddOrdered(WordXml.W, "keepLines", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.KeepLinesTogether.Value));
         if (source.OutlineLevel.HasValue) paragraph.AddOrdered(WordXml.W, "outlineLvl", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatInt(source.OutlineLevel.Value));
         ApplyStyleParagraphPaint(paragraph, source, document);
-        WriteParagraphFrame(paragraph, source.Frame);
+        WriteParagraphFrame(paragraph, source.Frame,
+            source.Frame.HasAnyValue && source.BasedOnStyleId is int basedOn ? document.GetStyleFrame(basedOn) : null);
         if (paragraph.HasChildren()) style.InsertOrdered(paragraph, WordXml.StyleOrder);
         return style;
     }
