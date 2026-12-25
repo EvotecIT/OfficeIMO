@@ -144,4 +144,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(Baseline(pdf, "FOOT") - Baseline(pdf, "NUMBER"), -1D, 1D);
         Assert.Equal(595.3D - 36D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER").Letters.Last().EndBaseLine.X, 0);
     }
+
+    // Word still draws the page borders a tracked section change took away while it shows the markup.
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, true)]
+    [InlineData(WordPdfMarkupView.Final, false)]
+    public void SaveAsPdf_PageBordersRemovedByATrackedSectionChangeShowWithTheMarkup(WordPdfMarkupView view, bool drawn) {
+        string border = string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"24\" w:space=\"24\" w:color=\"0000FF\"/>"));
+        using WordDocument document = Load("<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:sectPrChange w:id=\"5\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:sectPr>" +
+            $"<w:pgBorders w:offsetFrom=\"page\">{border}</w:pgBorders></w:sectPr></w:sectPrChange></w:sectPr></w:pPr><w:r><w:t>FIRST</w:t></w:r></w:p>" + Exact("NEXT", 20D));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = view })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        bool BordersPage(int page) => pdf.GetPage(page).Paths.Select(path => path.GetBoundingRectangle()).Any(box => box is { Height: > 700D });
+        Assert.Equal(drawn, BordersPage(1));
+        Assert.False(BordersPage(2));
+    }
 }
