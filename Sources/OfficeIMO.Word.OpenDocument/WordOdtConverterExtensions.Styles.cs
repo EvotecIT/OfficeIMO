@@ -151,10 +151,16 @@ public static partial class WordOdtConverterExtensions {
             if (characterStyle == "Hyperlink" && WordRunFormatting.GetParagraphStyleId(run)?.StartsWith("TOC", StringComparison.Ordinal) == true) characterStyle = null;
             if (!string.IsNullOrEmpty(characterStyle)) {
                 foreach (OfficeXmlNode style in WordRunFormatting.GetStyleChain(_styles, characterStyle, "character").Reverse()) WriteRun(style.WChild("rPr"), target);
-                // Two styles that both ask for bold or italic cancel each other out.
+                // Two styles that both ask for one of these cancel each other out.
                 WordEffectiveFormatting effective = run.EffectiveFormatting;
                 if (target.Bold == true && !effective.Bold) target.Bold = false;
                 if (target.Italic == true && !effective.Italic) target.Italic = false;
+                if (target.NativeLineThroughStyle is { } line && line != OdfTextDecorationStyle.None && !effective.Strikethrough) {
+                    target.NativeLineThroughStyle = OdfTextDecorationStyle.None;
+                    target.NativeLineThroughType = OdfTextDecorationType.None;
+                }
+                if (target.TextCase == OfficeTextCase.Uppercase && effective.Capitalization != OfficeCapitalization.AllCaps) target.TextCase = OfficeTextCase.None;
+                if (target.SmallCaps == true && effective.Capitalization == OfficeCapitalization.None) target.SmallCaps = false;
             }
             WriteRun(direct, target);
         }

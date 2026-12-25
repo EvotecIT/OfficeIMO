@@ -103,11 +103,13 @@ public static partial class WordOdtConverterExtensions {
     }
 
     /// <summary>Shows the bullet of an ODT list level in the font that has it.</summary>
-    private static void ApplyBullet(XElement source, WordListLevel target) {
+    private static void ApplyBullet(XElement source, WordListLevel target, OdtDocument document) {
         string? bullet = (string?)source.Attribute(OdfNamespaces.Text + "bullet-char");
         if (string.IsNullOrEmpty(bullet)) return;
         XElement? properties = source.Element(OdfNamespaces.Style + "text-properties");
-        string? font = (string?)properties?.Attribute(OdfNamespaces.Style + "font-name") ?? (string?)properties?.Attribute(OdfNamespaces.Fo + "font-family");
+        string? face = (string?)properties?.Attribute(OdfNamespaces.Style + "font-name");
+        // The name refers to a declaration, which has the name of the font itself.
+        string? font = document.Styles.ResolveFontFaceFamily(face, document.GetPartPath(source)) ?? face ?? (string?)properties?.Attribute(OdfNamespaces.Fo + "font-family");
         // The usual bullet, the way Word writes it.
         if (bullet == "\u2022") {
             bullet = "\uF0B7";

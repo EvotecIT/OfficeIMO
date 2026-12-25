@@ -90,7 +90,7 @@ public static partial class WordOdtConverterExtensions {
                 else if (restart != null) ReportLoss(report, "A bullet cannot display a counter restart.");
                 if (native.Level is { } layout && targetList.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level) is { } placed) {
                     ApplyLevelLayout(layout, placed);
-                    if (!ordered) ApplyBullet(layout, placed);
+                    if (!ordered) ApplyBullet(layout, placed, block.Paragraph.Document);
                 }
                 int start = targetList.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level)?.StartNumberingValue ?? 1;
                 sequence = new Sequence(targetList, start, native.StyleName, level);

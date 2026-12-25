@@ -7,8 +7,8 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    /// <summary>A field that Word stores as separate marks around its result, and the index of the first run that shows it.</summary>
-    private sealed record WordComplexField(int Run, OdtFieldKind Kind, string? Format, string Text, bool IsLocked);
+    /// <summary>A field that Word stores as separate marks around its result, the first run that shows it, and all such runs.</summary>
+    private sealed record WordComplexField(int Run, IReadOnlyList<int> Runs, OdtFieldKind Kind, string? Format, string Text, bool IsLocked);
 
     private static bool TryMapWordField(WordInlineFieldInfo field, out OdtFieldKind kind, out string? format) {
         kind = default;
@@ -64,6 +64,11 @@ public static partial class WordOdtConverterExtensions {
         target.Element.Elements(OdfNamespaces.Text + "span").Last().Add(element);
     }
 
+    /// <summary>Whether a field result changes its look within the text, while an ODT field has one look.</summary>
+    private static bool HasMixedFormatting(IEnumerable<WordRunInfo> runs) => runs.Where(run => run.Source != null && run.Text.Length > 0)
+        .Select(run => string.Concat(run.Source!.RunNode().WChild("rPr").Elements().Where(child => child.LocalName is not ("noProof" or "lang")).Select(child => child.OuterXmlText())))
+        .Distinct(StringComparer.Ordinal).Skip(1).Any();
+
     /// <summary>Finds the runs that show the result of a page number, page count, date or time field.</summary>
     private static IReadOnlyDictionary<int, WordComplexField> FindComplexFields(WordParagraphInfo paragraph) {
         var found = new Dictionary<int, WordComplexField>();
@@ -94,7 +99,7 @@ public static partial class WordOdtConverterExtensions {
                 !TryMapWordField(field.Instruction.ToString(), field.IsLocked, out OdtFieldKind kind, out string? format)) continue;
             field.Runs.Add(index);
             field.Text += run.Text;
-            foreach (int member in field.Runs) found[member] = new WordComplexField(field.Runs[0], kind, format, field.Text, field.IsLocked);
+            foreach (int member in field.Runs) found[member] = new WordComplexField(field.Runs[0], field.Runs, kind, format, field.Text, field.IsLocked);
         }
         return found;
     }

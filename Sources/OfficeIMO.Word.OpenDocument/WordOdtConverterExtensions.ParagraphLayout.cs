@@ -48,7 +48,7 @@ public static partial class WordOdtConverterExtensions {
         if (source.BackgroundColor.HasValue) target.ShadingFillValue = source.BackgroundColor.Value.ToString();
         ApplyPagination(source, target, styles);
         ApplyParagraphBorders(source, target, styles);
-        ApplyTabStops(source, target, styles);
+        ApplyTabStops(source, target, context);
         return unsupported;
     }
 
@@ -74,16 +74,21 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static void ApplyTabStops(OdtParagraph source, WordParagraph target, OdtStyleReader styles) {
+    private static void ApplyTabStops(OdtParagraph source, WordParagraph target, OdtImportContext context) {
+        OdtStyleReader styles = context.Styles;
         XNamespace style = OdfNamespaces.Style;
         XElement? stops = styles.PropertiesOf(source.Element, OdfStyleFamily.Paragraph).Select(properties => properties.Element(style + "tab-stops")).FirstOrDefault(found => found != null);
-        if (stops?.HasElements != true) return;
+        if (stops == null) return;
+        // An ODT style replaces the stops of the style it is based on, while Word adds them up.
+        var inherited = new HashSet<int>(context.TabsOfStyle(target.StyleId));
         double indent = styles.TabsFromIndent && source.IndentStartValue?.TryToPoints(out double left) == true ? left : 0D;
         foreach (XElement stop in stops.Elements(style + "tab-stop").Take(64)) {
             if (ReadPoints((string?)stop.Attribute(style + "position")) is not double position) continue;
+            int twips = (int)Math.Round((position + indent) * 20D);
+            inherited.Remove(twips);
             string? leader = (string?)stop.Attribute(style + "leader-text");
             string? line = (string?)stop.Attribute(style + "leader-style");
-            target.AddTabStop(OfficeLength.Points(Math.Round((position + indent) * 20D) / 20D), (string?)stop.Attribute(style + "type") switch {
+            target.AddTabStop(OfficeLength.Points(twips / 20D), (string?)stop.Attribute(style + "type") switch {
                 "center" => WordTabAlignment.Center,
                 "right" => WordTabAlignment.Right,
                 "char" => WordTabAlignment.Decimal,
@@ -95,6 +100,7 @@ public static partial class WordOdtConverterExtensions {
                 _ => line == "solid" ? WordTabLeader.Underscore : WordTabLeader.Dot
             });
         }
+        foreach (int position in inherited) target.AddTabStop(OfficeLength.Points(position / 20D), WordTabAlignment.Clear);
     }
 
     private static int ApplyOdtLineSpacing(OfficeLineSpacing? lineSpacing, WordParagraph target) {

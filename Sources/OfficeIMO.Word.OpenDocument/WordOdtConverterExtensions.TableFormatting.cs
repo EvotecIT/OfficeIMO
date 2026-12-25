@@ -29,7 +29,7 @@ public static partial class WordOdtConverterExtensions {
         /// <summary>The width between the page margins.</summary>
         internal OfficeLength TextWidth { get; }
 
-        internal int Charts, SkippedCharts, Comments;
+        internal int Charts, SkippedCharts, Comments, MixedFieldResults;
         private Dictionary<string, WordComment>? _comments;
 
         internal WordComment? FindComment(string? id) {

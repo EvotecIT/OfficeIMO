@@ -138,7 +138,9 @@ public static partial class WordOdtConverterExtensions {
         AddCount(report, "comments", context.Comments);
         AddCount(report, "bookmarks", bookmarks);
         int mappedFields = CountOdtFields(target);
-        AddCount(report, "fields", mappedFields);
+        AddCount(report, "fields", mappedFields - context.MixedFieldResults);
+        if (context.MixedFieldResults > 0) report.Add("fields", OdfConversionMappingStatus.Approximated, context.MixedFieldResults,
+            "A field result with more than one format is written in the format of its first text.");
         int unmappedFields = Math.Max(0, source.InspectFields().Count - mappedFields);
         if (unmappedFields > 0) report.Add("fields", OdfConversionMappingStatus.Unsupported,
             unmappedFields, "Unsupported Word fields are flattened to visible cached text where available.");

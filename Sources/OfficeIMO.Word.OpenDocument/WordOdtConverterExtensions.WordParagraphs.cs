@@ -21,6 +21,7 @@ public static partial class WordOdtConverterExtensions {
                 if (field.IsHiddenInstructionContent) continue;
                 if (TryMapWordField(field, out OdtFieldKind kind, out string? format)) {
                     AddField(target, kind, format, field.ResultText, field.IsLocked, field.ResultRuns.FirstOrDefault(), context);
+                    if (HasMixedFormatting(field.ResultRuns)) context.MixedFieldResults++;
                     wrote = true;
                 } else if (field.ResultRuns.Count > 0 && string.Concat(field.ResultRuns.Select(run => run.Text)) == field.ResultText) {
                     foreach (WordRunInfo result in field.ResultRuns) AppendText(result, result.Text, target, context, ref hyperlinks, ref wrote);
@@ -36,7 +37,9 @@ public static partial class WordOdtConverterExtensions {
             WordRunInfo run = source.Runs[runIndex];
             if (complexFields.TryGetValue(runIndex, out WordComplexField? complex)) {
                 // One field stands for all runs of its result.
-                if (complex.Run == runIndex) AddField(target, complex.Kind, complex.Format, complex.Text, complex.IsLocked, run, context);
+                if (complex.Run != runIndex) {
+                    if (complex.Runs[complex.Runs.Count - 1] == runIndex && HasMixedFormatting(complex.Runs.Select(index => source.Runs[index]))) context.MixedFieldResults++;
+                } else AddField(target, complex.Kind, complex.Format, complex.Text, complex.IsLocked, run, context);
                 wrote = true;
                 continue;
             }
