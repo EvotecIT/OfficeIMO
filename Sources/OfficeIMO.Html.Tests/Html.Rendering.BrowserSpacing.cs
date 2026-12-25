@@ -30,6 +30,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<ul style='padding-left:revert'><li>end</li></ul>", 40, 20)]
     [InlineData("<style>h2,blockquote{margin:0}</style><h2 style='line-height:20px'>x</h2><blockquote>end</blockquote>", 0, 40)]
     [InlineData("<table cellpadding='0' cellspacing='0'><tr><td style='width:50px;height:46px'>x</td><td>end</td></tr></table>", 50, 38)]
+    [InlineData("<table cellpadding='0' cellspacing='0'><tr><td>x</td></tr></table><div>end</div>", 0, 30)]
     [InlineData("<table cellpadding='0' cellspacing='0'><thead><tr><td style='width:50px;height:46px'>x</td><th>end</th></tr></thead></table>", 50, 38)]
     [InlineData("<table cellpadding='0' cellspacing='0'><tr><td rowspan='2' style='width:50px'>end</td><td style='height:26px'>x</td></tr><tr><td style='height:26px'>y</td></tr></table>", 0, 41)]
     [InlineData("<table cellpadding='0' cellspacing='0'><tr valign='top'><td style='width:50px;height:46px'>x</td><td>end</td></tr></table>", 50, 20)]

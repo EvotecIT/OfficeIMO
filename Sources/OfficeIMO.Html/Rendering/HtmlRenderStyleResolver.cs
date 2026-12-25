@@ -1240,7 +1240,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.MarginTop = fontSize;
             style.MarginBottom = fontSize;
         } else if (tag == "pre" || tag == "blockquote" || tag == "figure" || tag == "ul" || tag == "ol"
-            || tag == "table" && _options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Document) {
+            || tag == "table" && _options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Document && !_options.UsesBrowserBlockSpacing) {
             style.MarginBottom = fontSize;
         } else if (tag.Length == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6') {
             style.MarginTop = fontSize * 0.67D;

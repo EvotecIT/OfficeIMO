@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+
 
 namespace OfficeIMO.Word {
     /// <summary>Detached structural and metadata snapshot of a Word document.</summary>
@@ -123,6 +125,10 @@ namespace OfficeIMO.Word {
 
     /// <summary>Text, formatting, list, border, bookmark, and pagination state for one paragraph.</summary>
     public sealed class WordParagraphInfo : WordBlockInfo {
+        /// <summary>The markup of the paragraph, for a converter.</summary>
+        internal OfficeXmlNode Source { get; set; }
+        /// <summary>The numbering level of a list item, for a converter.</summary>
+        internal WordDocumentTraversal.ListInfo? NumberingLevel { get; set; }
         internal int? AuthoredHeadingLevel { get; set; }
         // Most paragraphs are not list items, and text reads take no formatting, so each group is created when first set.
         private List<WordRunInfo>? _runs;
@@ -390,6 +396,8 @@ namespace OfficeIMO.Word {
         public bool IsDirty { get; internal set; }
         /// <summary>Whether the result contains content beyond plain text runs.</summary>
         public bool HasUnsupportedResultContent { get; internal set; }
+        /// <summary>Whether the result is text alone, formatted or not.</summary>
+        internal bool HasOnlyTextResult { get; set; }
         /// <summary>Whether the cached result has direct run formatting that may be lost when flattened.</summary>
         public bool HasFormattedResult { get; internal set; }
         /// <summary>Whether the field is nested in markup that cannot be represented as a native ODT field.</summary>
@@ -404,6 +412,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Extracted text, character formatting, links, notes, and images for one Word run.</summary>
     public sealed class WordRunInfo {
+        /// <summary>The run itself, for a converter.</summary>
+        internal WordParagraph? Source { get; set; }
         internal WordRunInfo() { }
 
         internal IReadOnlyDictionary<int, WordBreakType>? NonTextBreaks { get; set; }
@@ -522,6 +532,8 @@ namespace OfficeIMO.Word {
         public bool IsInline { get; internal set; }
         /// <summary>Gets the text-wrapping mode for an anchored image.</summary>
         public string? WrapText { get; internal set; }
+
+        internal WordImage? Source { get; set; }
     }
 
     /// <summary>Ordered paragraphs and tables from one header or footer part.</summary>
@@ -551,6 +563,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Structure, accessibility metadata, merges, and widths for one Word table.</summary>
     public sealed class WordTableInfo : WordBlockInfo {
+        /// <summary>The table itself, for a converter.</summary>
+        internal WordTable? Source { get; set; }
         private readonly List<WordTableRowInfo> _rows = new List<WordTableRowInfo>();
         private readonly List<OfficeLength> _columnWidths = new List<OfficeLength>();
 
@@ -626,6 +640,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Logical span, borders, shading, and paragraph content for one table cell.</summary>
     public sealed class WordTableCellInfo {
+        /// <summary>The cell itself, for a converter.</summary>
+        internal WordTableCell? Source { get; set; }
         internal WordTableCellInfo() { }
 
         private readonly List<WordParagraphInfo> _paragraphs = new List<WordParagraphInfo>();

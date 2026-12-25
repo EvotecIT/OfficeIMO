@@ -54,6 +54,8 @@ public static partial class PowerPointOdpConverterExtensions {
         int unsupportedParagraphLayout = CountUnmappedPowerPointParagraphLayout(slideParts);
         int unsupportedTransitionTiming = CountUnmappedPowerPointTransitionTiming(source.Slides);
         var targetSlideNames = new string[source.Slides.Count];
+        // The solid color behind the slide that is being written, its own or that of its master.
+        OfficeColor? shownBackground = null;
         for (int slideIndex = 0; slideIndex < source.Slides.Count; slideIndex++) {
             PowerPointSlide sourceSlide = source.Slides[slideIndex];
             string? authoredSlideName = sourceSlide.Name;
@@ -134,7 +136,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         () => converted.AddParagraph(), effective, textState,
                         // Light text needs the fill or background that it was written for.
                         (run, paragraph) => PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox) is { } color &&
-                            (!IsLight(color) || converted.FillColor != null || targetSlide.BackgroundColor is { } background && !IsLight(background)) ? color : null);
+                            (!IsLight(color) || converted.FillColor != null || shownBackground is { } background && !IsLight(background)) ? color : null);
                     textBoxes++;
                 } else if (shape is PowerPointImage picture) {
                     if (!effective.IncludeImages) { unsupportedPictures++; continue; }
@@ -183,7 +185,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         }
                         CopyPowerPointTableCellToOdp(cell, targetCell, effective, textState,
                             (run, _) => PowerPointSlideImageRenderer.FindTableCellTextColorForExport(table, run, row, column, tableStyle) is { } color &&
-                                (!IsLight(color) || cellFill is { A: > 0 } || targetSlide.BackgroundColor is { } background && !IsLight(background)) ? color : null,
+                                (!IsLight(color) || cellFill is { A: > 0 } || shownBackground is { } background && !IsLight(background)) ? color : null,
                             PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(table, row, column, tableStyle)
                                 .Select(static style => style.Attribute("b")).FirstOrDefault(static bold => bold is "on" or "off") == "on");
                         if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
@@ -228,6 +230,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 unsupportedBackgrounds++;
             if (suppressInheritedBackground && !targetSlide.BackgroundColor.HasValue)
                 targetSlide.SuppressInheritedBackground();
+            shownBackground = inheritsMasterBackground ? sourceSlide.GetBackgroundColors().Color : targetSlide.BackgroundColor;
             if (MapTransition(sourceSlide.Transition, targetSlide)) transitions++;
 
             // The slide shows the words of its layout and master under its own shapes. ODP has no layouts with content.

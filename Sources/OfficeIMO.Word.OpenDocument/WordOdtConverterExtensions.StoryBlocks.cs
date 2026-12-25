@@ -1,6 +1,7 @@
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using System.Globalization;
 using System.Xml.Linq;
 
@@ -8,11 +9,39 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
     /// <summary>The settings and running totals of one ODT to Word conversion.</summary>
-    private sealed class OdtImportContext(OdtDocument document, OdtWordExportOptions options, CultureInfo textCaseCulture,
+    private sealed class OdtImportContext(OdtDocument document, WordDocument target, OdtStyleReader styles, Dictionary<string, string> wordStyles, OdtWordExportOptions options, CultureInfo textCaseCulture,
         OdfConversionReport report, NoteMappingStats notes) {
         private Dictionary<string, XElement>? _controls;
 
         internal OdtDocument Document { get; } = document;
+        internal WordDocument Target { get; } = target;
+        internal OdtStyleReader Styles { get; } = styles;
+        /// <summary>The Word style identifier for the name of each ODT paragraph style that was used so far.</summary>
+        internal Dictionary<string, string> WordStyles { get; } = wordStyles;
+        /// <summary>The width between the page margins, in points.</summary>
+        internal double TextWidth { get; init; } = 468D;
+        internal OdtOutlineNumbering? Outline { get; set; }
+        private readonly Dictionary<string, OfficeXmlNode> _styleProperties = new(StringComparer.Ordinal);
+
+        /// <summary>What a Word paragraph style itself states for its paragraphs.</summary>
+        internal OfficeXmlNode PropertiesOfStyle(string? styleId) {
+            if (string.IsNullOrEmpty(styleId)) return default;
+            if (!_styleProperties.TryGetValue(styleId!, out OfficeXmlNode properties))
+                _styleProperties.Add(styleId!, properties = FindStyleNode(Target, styleId!).WChild("pPr"));
+            return properties;
+        }
+
+        internal void ForgetStyle(string? styleId) => _styleProperties.Remove(styleId ?? string.Empty);
+
+        private HashSet<int>? _mixedHeadingLevels;
+
+        /// <summary>Whether headings of one level use different styles, so that the Word style of the level can look like none of them.</summary>
+        internal bool HasSeveralHeadingStyles(int level) {
+            _mixedHeadingLevels ??= new HashSet<int>(Document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "h")
+                .Select(element => new OdtParagraph(Document, element)).GroupBy(heading => heading.HeadingLevel ?? 1)
+                .Where(group => group.Select(heading => Styles.NamedStyleOf(heading)?.Name).Distinct().Skip(1).Any()).Select(group => group.Key));
+            return _mixedHeadingLevels.Contains(level);
+        }
         internal OdtWordExportOptions Options { get; } = options;
         internal CultureInfo TextCaseCulture { get; } = textCaseCulture;
         internal OdfConversionReport Report { get; } = report;
@@ -99,11 +128,11 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    private static void CopyBlocks(XElement story, OdtWordTarget target, OdtImportContext context) {
+    private static void CopyBlocks(XElement story, OdtWordTarget target, OdtImportContext context, double? available = null) {
         var listState = new OdtListConversionState();
         foreach (OdtContentBlock block in context.Document.EnumerateStoryBlocks(story)) {
             if (block.Table != null) {
-                ConvertTable(block.Table, target, context);
+                ConvertTable(block.Table, target, context, available ?? context.TextWidth);
                 if (target.IsCell) context.Report.Add("nested-tables", OdfConversionMappingStatus.Converted, 1);
                 else context.Tables++;
                 continue;
@@ -117,13 +146,14 @@ public static partial class WordOdtConverterExtensions {
                 if (createdList && target.IsCell) context.Report.Add("table-cell-lists", OdfConversionMappingStatus.Converted, 1);
                 else if (createdList) context.Lists++;
             } else {
-                converted = target.AddParagraph();
+                converted = target.IsBody ? context.Outline?.AddHeading(paragraph, target) ?? target.AddParagraph() : target.AddParagraph();
             }
             if (paragraph.IsHeading) {
                 if (paragraph.HeadingLevel > 9) context.ApproximatedHeadingLevels++;
                 converted.Style = HeadingStyle(paragraph.HeadingLevel ?? 1);
                 if (target.IsBody) context.Headings++;
             }
+            ApplyNamedStyle(paragraph, converted, block.IsListItem, context);
             if (target.IsBody && (block.IsListItem || !paragraph.IsHeading)) context.Paragraphs++;
             CopyParagraph(paragraph, converted, context, target.AllowsNotes);
         }

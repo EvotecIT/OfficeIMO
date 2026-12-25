@@ -137,13 +137,13 @@ namespace OfficeIMO.Word {
                 : string.Empty;
         }
 
-        private double GetWidthPoints() {
+        internal double GetWidthPoints() {
             return TryReadDrawingLayout(out WordDrawingLayoutInfo layout)
                 ? layout.WidthPoints
                 : 450D;
         }
 
-        private double GetHeightPoints() {
+        internal double GetHeightPoints() {
             return TryReadDrawingLayout(out WordDrawingLayoutInfo layout)
                 ? layout.HeightPoints
                 : 300D;
