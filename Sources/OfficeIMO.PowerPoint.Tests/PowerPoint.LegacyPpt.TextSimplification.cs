@@ -65,12 +65,15 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = CreatePresentationWithText(new P.TextBody(
                 new A.BodyProperties(new A.NormalAutoFit { FontScale = 50000, LineSpaceReduction = 20000 }),
                 new A.ListStyle(),
-                new A.Paragraph(new A.Run(new A.RunProperties { FontSize = 4000 }, new A.Text("Shrunk")))));
+                new A.Paragraph(
+                    new A.Run(new A.RunProperties { FontSize = 4000 }, new A.Text("Shrunk")),
+                    new A.Break(new A.RunProperties { FontSize = 6000 }))));
 
             LegacyPptTextBody body = SaveTextAsPpt(presentation, OfficeLossPolicy.Report, out OfficeConversionReport report);
 
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "ppt-write-rich-text");
             Assert.Equal((short)20, body.CharacterRuns[0].FontSizePoints);
+            Assert.Equal((short)30, body.CharacterRuns[1].FontSizePoints);
             Assert.Equal((short)80, body.ParagraphRuns[0].LineSpacing);
             PowerPointTextBox source = Assert.Single(presentation.Slides[0].TextBoxes);
             Assert.Equal(40D, source.Paragraphs[0].Runs[0].FontSize!.Value.ToPoints());

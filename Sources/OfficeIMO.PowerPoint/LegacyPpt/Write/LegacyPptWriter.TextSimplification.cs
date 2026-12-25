@@ -220,7 +220,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         } else if (child.Is(A, "r") || child.Is(A, "br") || child.Is(A, "fld")) {
                             PowerPointTextRun? run = inline < inlines.Count ? inlines[inline].Run : null;
                             inline++;
-                            double? size = run == null ? mark
+                            // A line break is not a run, but it can have a size of its own.
+                            double? size = run == null ? child.Child(A, "rPr").Int("sz") / 100D ?? mark
                                 : PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph, listStyle, masterStyle).FontSizePoints;
                             OfficeXmlNode properties = child.Child(A, "rPr");
                             if (properties.IsNone) properties = child.InsertBefore(child.CreateElement(A, "rPr"), child.FirstChild);
