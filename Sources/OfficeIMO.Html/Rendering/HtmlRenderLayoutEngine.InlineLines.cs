@@ -121,7 +121,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 HtmlInlineRun run = Segments[i].Run;
                 if (!ContributesFlowContent(run)) continue;
                 if (run.AtomicBlock != null) {
-                    double atomicBaseline = Math.Min(run.AtomicBlock.Height, Math.Max(0D, run.AtomicBaseline ?? run.AtomicBlock.Height));
+                    double atomicBaseline = Math.Max(0D, run.AtomicBaseline ?? run.AtomicBlock.Height);
                     ascent = Math.Max(ascent, atomicBaseline);
                     descent = Math.Max(descent, run.AtomicBlock.Height - atomicBaseline);
                 } else {
@@ -195,7 +195,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!ContributesFlowContent(run)) continue;
                 ascent = Math.Max(ascent, run.AtomicBlock == null
                     ? ResolveSharedTextAscent(run.Style)
-                    : Math.Min(run.AtomicBlock.Height, Math.Max(0D, run.AtomicBaseline ?? run.AtomicBlock.Height)));
+                    : Math.Max(0D, run.AtomicBaseline ?? run.AtomicBlock.Height));
             }
             return ascent;
         }

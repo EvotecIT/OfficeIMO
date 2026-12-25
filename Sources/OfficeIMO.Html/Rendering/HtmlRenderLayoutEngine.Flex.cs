@@ -472,9 +472,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool retainsAllocation = items.Any(item => !item.HasExplicitCrossSize
             && !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
             && ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems) == "stretch");
-        return items.Max(item => retainsAllocation
+        double crossSize = items.Max(item => retainsAllocation
             ? item.Block!.UnfragmentedHeight ?? item.Block.Height : item.Block!.Height);
+        FlexItem[] aligned = items.Where(item => AlignsToBaseline(item, containerStyle)).ToArray();
+        if (aligned.Length == 0) return crossSize;
+
+        // Items that share a baseline can need more room than the tallest of them.
+        double[] baselines = aligned.Select(item => ResolveItemBaseline(item, item.Block!)).ToArray();
+        double above = baselines.Max();
+        double extent = aligned.Select((item, index) => above - baselines[index] + item.Block!.Height).Max();
+        for (int index = 0; index < aligned.Length; index++) {
+            aligned[index].BaselineOffset = above - baselines[index];
+            aligned[index].BaselineExtent = extent;
+        }
+        return Math.Max(crossSize, extent);
     }
+
+    private static bool AlignsToBaseline(FlexItem item, HtmlRenderBoxStyle containerStyle) =>
+        !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
+        && ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems) == "baseline";
 
     private static bool StretchesRowFlexItem(FlexItem item, HtmlRenderBoxStyle containerStyle) =>
         !item.Style.ExplicitHeight.HasValue && !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
@@ -614,13 +630,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (alignment == "center") return remaining / 2D;
         if (alignment == "stretch" || alignment == "flex-start") return reverse ? remaining : 0D;
         if (alignment == "start") return 0D;
+        if (alignment == "baseline") return item.BaselineOffset + (reverse ? Math.Max(0D, crossSize - item.BaselineExtent) : 0D);
         ReportUnsupportedFlexValue(item, "align-self=" + alignment);
         return 0D;
     }
 
     private static string ResolveFlexAlignment(string alignSelf, string alignItems) {
         string resolved = alignSelf == "auto" ? alignItems : alignSelf;
-        return resolved == "normal" ? "stretch" : resolved;
+        return resolved == "normal" ? "stretch" : resolved == "first baseline" ? "baseline" : resolved;
     }
 
     private void ReportUnsupportedFlexValue(IElement element, string detail) {
@@ -664,6 +681,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlRenderBoxStyle? ParentStyle { get; set; }
         internal int SourceIndex { get; }
         internal int? SemanticSourceOrder { get; set; }
+        /// <summary>Distance that brings the item to the baseline it shares with its line, and the height those items need together.</summary>
+        internal double BaselineOffset { get; set; }
+        internal double BaselineExtent { get; set; }
         internal double Basis { get; set; }
         internal double AutomaticMinimumMainSize { get; set; }
         internal double MainSize { get; set; }
