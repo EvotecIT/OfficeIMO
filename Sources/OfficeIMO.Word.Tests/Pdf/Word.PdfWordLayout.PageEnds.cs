@@ -1,3 +1,4 @@
+using OfficeIMO.Pdf;
 using UglyToad.PdfPig.Content;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -154,6 +155,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "R2", "X2", "R3", "X3", "R4", "X4", "END" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
     }
 
+    // The first row's part of a table style decides for that row, over the rest of the style.
+    [Theory]
+    [InlineData(" w:val=\"0\"", "<w:keepNext/>", 1)]
+    [InlineData("", "", 2)]
+    public void SaveAsPdf_TableStyleKeepsItsFirstRowWithTheNextOnlyWhenThatRowsPartSaysSo(string firstRow, string table, int page) {
+        string styled = Table(400D, Row(Cell(400D, Exact("R1", 20D))) + Row(Cell(400D, Exact("R2", 20D))))
+            .Replace("<w:tblPr>", "<w:tblPr><w:tblStyle w:val=\"Kept\"/>").Replace("</w:tblPr>", "<w:tblLook w:val=\"0020\" w:firstRow=\"1\"/></w:tblPr>");
+        using PdfPigDocument pdf = Render(Exact("FILLER", 740D) + styled + Exact("END", 20D),
+            styles: $"<w:style w:type=\"table\" w:styleId=\"Kept\"><w:name w:val=\"Kept\"/><w:pPr>{table}</w:pPr>" +
+                $"<w:tblStylePr w:type=\"firstRow\"><w:pPr><w:keepNext{firstRow}/></w:pPr></w:tblStylePr></w:style>");
+        int PageOf(string text) => pdf.GetPages().Single(item => item.GetWords().Any(word => word.Text == text)).Number;
+        Assert.Equal(new[] { page, 2 }, new[] { PageOf("R1"), PageOf("R2") });
+    }
+
     // The rows a merged cell spans keep their own height, and the last of them takes what the cell needs beyond them.
     [Fact]
     public void SaveAsPdf_MergedCellGrowsTheLastRowItSpans() {
@@ -219,6 +234,24 @@ public sealed partial class WordPdfWordLayoutTests {
             return Below(pdf.GetPage(1), "AFTER");
         }
         Assert.Equal(30D, Next("") - Next("<w:hideMark/>"), 0.1D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CellWithHiddenEndMarkKeepsAnEquationInItsLastParagraph() {
+        using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Exact("CELL", 20D) +
+            "<w:p><m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>KeptMath</m:t></m:r></m:oMath></w:p>", "<w:hideMark/>"))) + Exact("AFTER", 20D));
+        Assert.Contains("KeptMath", pdf.GetPage(1).Text.Normalize(System.Text.NormalizationForm.FormKC), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_LegacyCheckBoxInsideALinkStaysALink(bool inTable) {
+        string linked = "<w:p><w:hyperlink w:anchor=\"Target\"><w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox></w:ffData></w:fldChar></w:r>" +
+            "<w:r><w:instrText xml:space=\"preserve\"> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:hyperlink></w:p>";
+        byte[] bytes = RenderBytes((inTable ? Table(200D, Row(Cell(200D, linked))) : linked) +
+            "<w:p><w:bookmarkStart w:id=\"1\" w:name=\"Target\"/><w:r><w:t>END</w:t></w:r><w:bookmarkEnd w:id=\"1\"/></w:p>");
+        Assert.Equal("Target", Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations).DestinationName);
     }
 
     // A legacy check box is a square as large as a line of its font, not a character of another font.

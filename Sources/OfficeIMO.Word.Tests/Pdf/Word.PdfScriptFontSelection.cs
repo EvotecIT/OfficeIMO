@@ -84,8 +84,29 @@ public sealed class WordPdfScriptFontSelectionTests {
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644')));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.All("\u0627\u0644", character => Assert.Equal(2, pdf.GetPage(1).Letters.Count(letter => letter.Value == character.ToString())));
         Assert.All(pdf.GetPage(1).Letters, letter =>
             Assert.Contains((letter.Value == " " ? Latin : expected).Replace(" ", string.Empty), letter.FontName!.Replace(" ", string.Empty), StringComparison.Ordinal));
+    }
+
+    // The faces of a family can cover different characters.
+    [Theory]
+    [InlineData(true, Latin)]
+    [InlineData(false, "Arial")]
+    public void ArabicLettersStayInTheFaceOfTheRunThatHasThem(bool bold, string expected) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("\u0627\u0644").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = Latin, HighAnsi = Latin }, new W.Bold { Val = bold }));
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        byte[] letters = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644');
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', 'a'), 2, 11, 5, 5), letters));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", letters));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var drawn = pdf.GetPage(1).Letters.Where(letter => letter.Value.Trim().Length > 0).ToArray();
+        Assert.Equal(2, drawn.Length);
+        Assert.All(drawn, letter => Assert.Contains(expected.Replace(" ", string.Empty), letter.FontName!.Replace(" ", string.Empty), StringComparison.Ordinal));
     }
 
     private static void AddRun(WordDocument document, string text, W.RunFonts fonts) =>

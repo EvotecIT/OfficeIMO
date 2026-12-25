@@ -358,7 +358,8 @@ namespace OfficeIMO.Word {
                 paragraphJustification = levelDefinition.ParagraphJustification;
             }
 
-            bool markerVisible = pictureBulletId.HasValue || numberFormat != WordNumberFormat.None || HasLiteralLabel(levelText, level);
+            bool markerVisible = pictureBulletId.HasValue || numberFormat == WordNumberFormat.Bullet ||
+                !ReferencesDeeperLevel(levelText, level) && (numberFormat != WordNumberFormat.None || HasLiteralLabel(levelText, level));
             bool ordered = pictureBulletId.HasValue ? false : numberFormat.HasValue
                 ? numberFormat.Value != WordNumberFormat.Bullet && numberFormat.Value != WordNumberFormat.None
                 : definition?.Style switch {

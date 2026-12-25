@@ -146,7 +146,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.PageContinuationSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             ApplyNativeTableRowOptions(table, style);
-            style.RowKeepWithNext = GetNativeTableRowKeeps(table, nativeDefaults, tableStyleDefaults);
+            style.RowKeepWithNext = GetNativeTableRowKeeps(table, layout, nativeDefaults, tableStyleDefaults);
             SuppressNativeTableRoleBoundariesCrossedByRowSpans(style, layout);
             ApplyNativeTableCellBackgrounds(table, layout, style);
             return style;
@@ -426,6 +426,7 @@ namespace OfficeIMO.Word.Pdf {
                     ComplexScript = runStyle.ComplexScript.Merge(conditionalStyle.ComplexScript),
                     TextSpacing = runStyle.TextSpacing.Merge(conditionalStyle.TextSpacing),
                     SuppressAutoHyphens = conditionalStyle.SuppressAutoHyphens ?? runStyle.SuppressAutoHyphens,
+                    Kinsoku = conditionalStyle.ParagraphSpacing.Kinsoku ?? runStyle.Kinsoku,
                     FontFamily = conditionalStyle.FontFamilies.Inherit(runStyle.FontFamilies).Primary ?? conditionalStyle.FontFamily ?? runStyle.FontFamily,
                     FontFamilies = conditionalStyle.FontFamilies.Inherit(runStyle.FontFamilies),
                     Bold = conditionalStyle.Bold ?? runStyle.Bold,

@@ -57,6 +57,26 @@ public partial class Word {
         Assert.Equal(changed.Split(' '), new[] { "One", "Two", "Three" }.Where(word => BalloonBaseline(pdf, word) is var y && y > bar.Bottom && y < bar.Top));
     }
 
+    // A line break at the end leaves an empty last line, where the paragraph mark stands.
+    [Theory]
+    [InlineData("paragraph", "", "One")]
+    [InlineData("mark", "", "Mark")]
+    [InlineData("mark", " ", "Mark")]
+    [InlineData("both", "", "One Mark")]
+    public void SaveAsPdf_ChangeBarsOfAParagraphThatEndsWithALineBreak(string scenario, string behind, string changed) {
+        const string breakLine = "<w:r><w:br/></w:r>";
+        string properties = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/><w:jc w:val=\"center\"/><w:rPr>" + (scenario == "paragraph" ? "" : "<w:ins w:id=\"5\" " + ReviewMarkupRevision + "/>") + "</w:rPr>" +
+            (scenario == "mark" ? "" : "<w:pPrChange w:id=\"6\" " + ReviewMarkupRevision + "><w:pPr/></w:pPrChange>") + "</w:pPr>";
+        using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(properties, BalloonRun("One"), breakLine, BalloonRun("Two"), breakLine,
+            behind.Length == 0 ? "" : BalloonRun(behind)) + BalloonParagraph(BalloonRun("Next")));
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        double one = BalloonBaseline(pdf, "One"), two = BalloonBaseline(pdf, "Two");
+        var lines = new Dictionary<string, double> { ["One"] = one, ["Two"] = two, ["Mark"] = two - (one - two), ["Next"] = BalloonBaseline(pdf, "Next") };
+        List<PdfRectangle> bars = ChangeBars(pdf.GetPage(1));
+        Assert.Equal(changed.Split(' '), lines.Where(line => bars.Any(bar => line.Value > bar.Bottom && line.Value < bar.Top)).Select(line => line.Key));
+    }
+
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 2)]

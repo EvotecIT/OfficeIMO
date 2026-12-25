@@ -42,6 +42,11 @@ namespace OfficeIMO.Word {
             pattern != null && !string.IsNullOrWhiteSpace(pattern.Replace("%CurrentLevel", string.Empty)
                 .Replace("%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), string.Empty));
 
+        // Word leaves out the whole label, its literal text included, when it refers to a level below its own.
+        private static bool ReferencesDeeperLevel(string? pattern, int level) =>
+            pattern != null && pattern.IndexOf('%') >= 0 && Regex.Matches(pattern, "%([0-9]+)").Cast<Match>()
+                .Any(match => int.TryParse(match.Groups[1].Value, out int number) && number > level + 1 && number <= 9);
+
         // Legal numbering preserves decimal padding and hidden counters.
         internal static WordNumberFormat? EffectiveCounterFormat(WordNumberFormat? format, bool legalNumbering) =>
             legalNumbering && format != WordNumberFormat.DecimalZero && format != WordNumberFormat.None

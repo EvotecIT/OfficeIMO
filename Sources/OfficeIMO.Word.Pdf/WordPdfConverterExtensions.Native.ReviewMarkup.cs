@@ -153,6 +153,8 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, NativeComment> _deletedCells = new(StringComparer.Ordinal);
             private readonly Dictionary<OfficeXmlNode, string> _revisedLines = new();
             private readonly HashSet<OfficeXmlNode> _revisedMarks = new();
+            // While the document is scanned: the runs of each paragraph that draw something outside field codes.
+            private readonly Dictionary<OfficeXmlNode, HashSet<OfficeXmlNode>> _fieldVisibleRuns = new();
             // Paragraphs without any unrevised text, numbered by the unbroken stretch of such paragraphs they are in.
             private readonly Dictionary<OfficeXmlNode, int> _revisedStretches = new();
             private int _revisedStretch;
@@ -165,6 +167,7 @@ namespace OfficeIMO.Word.Pdf {
                 (_labelFont, _balloonFontSize) = GetNativeBalloonTextStyle(document, _layout.BalloonFont);
                 _facingPages = new[] { "mirrorMargins", "evenAndOddHeaders" }.Any(setting => document.SettingsNode().WChild(setting).OnOff() == true);
                 Scan(document);
+                _fieldVisibleRuns.Clear();
             }
 
             /// <summary>True when the output needs a page overlay: change bars or the markup pane.</summary>
@@ -323,18 +326,33 @@ namespace OfficeIMO.Word.Pdf {
                     return;
                 }
                 _hasRevisions = true;
-                _revisedMarks.Add(paragraph);
                 List<OfficeXmlNode> runs = paragraph.DescendantElements()
                     .Where(run => run.IsW("r") && PaintsText(document, run) && run.Ancestor(WordXml.W, "p") == paragraph).ToList();
+                // The mark stands for a line without text: the only one, or the one behind a line break at the end.
+                bool markLine = runs.Count == 0 || last && EndsWithLineBreak(document, paragraph);
+                if (markLine) _revisedMarks.Add(paragraph);
                 if (runs.Count == 0) return;
                 if (first) _revisedLines[runs[0]] = RevisedLine + BalloonStartSuffix;
-                if (last) {
+                if (last && !markLine) {
                     _revisedLines.TryGetValue(runs[runs.Count - 1], out string? existing);
                     _revisedLines[runs[runs.Count - 1]] = (existing == null ? string.Empty : existing + ",") + RevisedLine + BalloonEndSuffix;
                 }
             }
 
-            private static bool IsWhollyRevised(WordDocument document, OfficeXmlNode paragraph) =>
+            // Spaces and tabs behind the last line break leave its line empty.
+            private bool EndsWithLineBreak(WordDocument document, OfficeXmlNode paragraph) {
+                foreach (OfficeXmlNode element in paragraph.DescendantElements().Reverse()) {
+                    bool lineBreak = element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping";
+                    if (!lineBreak && !((element.IsW("t") || element.IsW("delText") || element.Is(WordXml.M, "t")) && !string.IsNullOrWhiteSpace(element.InnerText)) &&
+                        !(element.NamespaceId == WordXml.W && element.LocalName is "br" or "sym" or "ptab" or "drawing" or "pict" or "object" or "ffData" or "footnoteReference" or "endnoteReference")) continue;
+                    if (element.Ancestor(WordXml.W, "p") != paragraph || IsNativeHiddenRunContent(document, element)) continue;
+                    if (element.Parent.IsW("r") && !HasNativeFieldVisibleRunContent(element.Parent)) continue;
+                    return lineBreak;
+                }
+                return false;
+            }
+
+            private bool IsWhollyRevised(WordDocument document, OfficeXmlNode paragraph) =>
                 IsInRevisedRow(paragraph) || paragraph.WChild("pPr").WChild("rPr").Elements().Any(IsContentRevision) &&
                 paragraph.DescendantElements().Where(run => run.IsW("r") && (PaintsText(document, run) || run.WChild("drawing").Exists)).All(IsInRevision);
 
@@ -416,7 +434,7 @@ namespace OfficeIMO.Word.Pdf {
             internal string? GetMarkAnchor(OfficeXmlNode paragraph) =>
                 CreateAnchor(_revisedMarks.Contains(paragraph) || IsInRevisedRow(paragraph) ? paragraph : default, ShowsPane && _markAnchors.TryGetValue(paragraph, out string? anchor) ? anchor : null);
 
-            private static bool PaintsText(WordDocument document, OfficeXmlNode run) =>
+            private bool PaintsText(WordDocument document, OfficeXmlNode run) =>
                 (run.WChild("tab").Exists || run.WChild("sym").Exists ||
                     run.Elements().Any(child => (child.IsW("t") || child.IsW("delText")) && !string.IsNullOrWhiteSpace(child.InnerText))) &&
                 !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run);
@@ -441,15 +459,13 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            // A run's field markers apply in order, so a run that holds fldChar separate and then its result text
-            // draws that text. Check the field state at each content child, after the markers before it.
-            private static bool HasNativeFieldVisibleRunContent(OfficeXmlNode run) {
-                foreach (OfficeXmlNode child in run.Elements()) {
-                    if (child.IsW("rPr") || child.IsW("fldChar") || child.IsW("instrText") || child.IsW("delInstrText")) continue;
-                    // Markup draws deleted text, so a deleted run still anchors the balloon.
-                    if (WordConverterNodes.IsFieldVisibleBefore(child, includeRevisionContent: true)) return true;
-                }
-                return false;
+            // Markup draws deleted text, so a deleted run still anchors the balloon.
+            private bool HasNativeFieldVisibleRunContent(OfficeXmlNode run) {
+                OfficeXmlNode paragraph = run.Ancestor(WordXml.W, "p");
+                if (paragraph.IsNone) return false;
+                if (!_fieldVisibleRuns.TryGetValue(paragraph, out HashSet<OfficeXmlNode>? visible))
+                    _fieldVisibleRuns.Add(paragraph, visible = WordComplexFieldRunVisibility.GetVisibleReviewRuns(paragraph));
+                return visible.Contains(run);
             }
 
             // Word for Mac draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends

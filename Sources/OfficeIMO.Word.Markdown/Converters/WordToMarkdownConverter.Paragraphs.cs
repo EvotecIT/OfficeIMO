@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Markdown;
 
 namespace OfficeIMO.Word.Markdown {
     internal partial class WordToMarkdownConverter {
@@ -29,7 +30,7 @@ namespace OfficeIMO.Word.Markdown {
             bool isHeading = headingLevel.HasValue && headingLevel.Value > 0;
             if (isHeading) {
                 sb.Append(new string('#', headingLevel!.Value)).Append(' ');
-                sb.Append(GetWrittenLabel(paragraph));
+                sb.Append(MarkdownEscaper.EscapeText(GetWrittenLabel(paragraph)));
             }
 
             var listInfo = isHeading ? null : WordDocumentTraversal.GetListInfo(paragraph);
@@ -47,7 +48,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
                 if (hasCheckbox) sb.Append(done ? "[x] " : "[ ] ");
             } else if (listInfo != null) {
-                sb.Append(GetWrittenLabel(paragraph));
+                sb.Append(MarkdownEscaper.EscapeTextAndLineStarts(GetWrittenLabel(paragraph)));
             }
 
             sb.Append(RenderRuns(paragraph, options));

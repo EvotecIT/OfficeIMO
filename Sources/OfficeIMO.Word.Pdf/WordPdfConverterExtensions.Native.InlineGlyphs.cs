@@ -128,7 +128,8 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static PdfCore.PdfTextRun? CreateNativeLegacyCheckBoxRun(string text, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults,
         NativeDocumentDefaults nativeDefaults, NativeFontMap? fontMap, NativeResolvedTextStyle style) {
-        if (text is not (NativeCheckedBoxGlyph or NativeUncheckedBoxGlyph) ||
+        // A drawing carries no link target, so a linked check box stays text.
+        if (text is not (NativeCheckedBoxGlyph or NativeUncheckedBoxGlyph) || run.IsHyperlink && run.Hyperlink != null ||
             !run.RunNode().WElements("fldChar").Any(field => field.WChild("ffData").WChild("checkBox") is { Exists: true } box && box.WChild("size").IsNone)) return null;
         PdfCore.PdfTextRun metricStyle = CreateNativeCellTextRun(" ", run, tableStyleDefaults, nativeDefaults, fontMap, style);
         if (fontMap?.MeasureTextBox(metricStyle) is not { } font) return null;

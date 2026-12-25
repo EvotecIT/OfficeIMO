@@ -59,6 +59,41 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(chunks, chunk => chunk.Contains("1. ", StringComparison.Ordinal));
         }
 
+        // A page break or an equation splits a paragraph into several blocks; only the first has the label.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WordToMarkdown_ParagraphSplitIntoBlocksWritesItsNumberOnce(bool equation) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph heading = document.AddList(WordListStyle.Headings111).AddItem("Introduction", 0);
+            heading.Style = WordParagraphStyle.Heading1;
+            if (equation) heading.AddEquation("<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></m:oMathPara>");
+            else heading.AddBreak(WordBreakType.Page);
+            heading.AddText("Continued");
+
+            string[] headings = MarkdownLines(document.ToMarkdown(new WordMarkdownExportOptions { PageBreakMode = WordMarkdownPageBreakMode.SemanticBlock }).ToMarkdown())
+                .Where(line => line.StartsWith("#", StringComparison.Ordinal)).ToArray();
+
+            Assert.Equal(new[] { "# 1 Introduction", "# Continued" }, headings);
+        }
+
+        // The text of a label is literal in the document and in its chunks.
+        [Fact]
+        public void WordToMarkdown_LabelTextIsLiteral() {
+            using WordDocument document = WordDocument.Create();
+            WordList list = document.AddList(WordListStyle.Headings111);
+            list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+            list.Numbering.Levels[0].LevelText = "*Rule*";
+            list.AddItem("Scope", 0).Style = WordParagraphStyle.Heading1;
+            list.AddItem("Body", 0).Style = WordParagraphStyle.Normal;
+
+            string[] whole = MarkdownLines(document.ToMarkdown().ToMarkdown());
+            string[] chunks = document.ExtractMarkdownChunks().SelectMany(chunk => MarkdownLines(chunk.Markdown)).ToArray();
+
+            Assert.Equal(new[] { @"# \*Rule\* Scope", @"\*Rule\* Body" }, whole);
+            Assert.Equal(whole, chunks);
+        }
+
         private static void AddNumberedMarkdownHeadings(WordList headings) {
             headings.AddItem("Introduction", 0).Style = WordParagraphStyle.Heading1;
             headings.AddItem("Scope", 1).Style = WordParagraphStyle.Heading2;

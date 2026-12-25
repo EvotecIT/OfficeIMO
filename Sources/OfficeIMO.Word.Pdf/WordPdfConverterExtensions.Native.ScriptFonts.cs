@@ -16,7 +16,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <param name="EastAsiaHint">Which characters several scripts share take the East Asian font.</param>
         private sealed record NativeScriptFonts(string? HighAnsi, PdfCore.PdfStandardFont? HighAnsiSlot,
             IReadOnlyList<NativeEastAsianFont> EastAsia, NativeEastAsiaHint EastAsiaHint) {
-            /// <summary>The run's own font when it lacks Arabic or Hebrew letters, and the font that draws them instead.</summary>
+            /// <summary>The face the run is drawn with when it lacks Arabic or Hebrew letters, and the font that draws them instead.</summary>
             public NativeRightToLeftSubstitute? RightToLeft { get; init; }
         }
 
@@ -99,7 +99,8 @@ namespace OfficeIMO.Word.Pdf {
                 map.RegisterEastAsianFonts(options, families.EastAsia, eastAsian, allowSystemFontEmbedding && map.UsesInstalledFonts);
         }
 
-        private static NativeScriptFonts? ResolveNativeScriptFonts(WordParagraph run, NativeRunFontFamilies families, string? ownFamily, PdfCore.PdfStandardFont? ownSlot, NativeFontMap? map) {
+        private static NativeScriptFonts? ResolveNativeScriptFonts(WordParagraph run, NativeRunFontFamilies families, string? ownFamily, PdfCore.PdfStandardFont? ownSlot,
+            bool bold, bool italic, NativeFontMap? map) {
             if (map == null || !HasNativeNonAsciiText(run.Text)) return null;
             string? highAnsi = null;
             PdfCore.PdfStandardFont? highAnsiSlot = null;
@@ -108,7 +109,7 @@ namespace OfficeIMO.Word.Pdf {
             if (separate && !map.TryGetNamedFontFamily(families.HighAnsi, out highAnsi) &&
                 map.TryGetFontSlot(families.HighAnsi, out PdfCore.PdfStandardFont slot)) highAnsiSlot = slot;
             IReadOnlyList<NativeEastAsianFont> eastAsia = map.GetEastAsianFonts(families.EastAsia);
-            NativeRightToLeftSubstitute? rightToLeft = map.GetRightToLeftSubstitute(ownFamily, ownSlot);
+            NativeRightToLeftSubstitute? rightToLeft = map.GetRightToLeftSubstitute(ownFamily, ownSlot, bold, italic);
             return highAnsi == null && highAnsiSlot == null && eastAsia.Count == 0 && rightToLeft == null ? null
                 : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, GetNativeEastAsiaHint(run)) { RightToLeft = rightToLeft };
         }

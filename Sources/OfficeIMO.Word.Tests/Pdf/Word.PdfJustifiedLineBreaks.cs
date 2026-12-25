@@ -59,6 +59,17 @@ public partial class Word {
     }
 
     [Theory]
+    [InlineData("", "ab-")]
+    [InlineData("<w:kinsoku/>", "aaaa")]
+    public void SaveAsPdf_TableStyleDecidesWhichCharactersCanStartALine(string paragraph, string lastWord) {
+        using PdfPigDocument pdf = RenderTextFlow("<w:tbl><w:tblPr><w:tblStyle w:val=\"Free\"/><w:tblW w:w=\"1280\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>" +
+            "<w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w=\"1280\"/></w:tblGrid><w:tr><w:tc>" +
+            $"<w:p><w:pPr>{paragraph}</w:pPr><w:r><w:rPr><w:lang w:eastAsia=\"zh-CN\"/></w:rPr><w:t>aaaa ab-)cdefg</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+            MonospacedDefaults + "<w:style w:type=\"table\" w:styleId=\"Free\"><w:name w:val=\"Free\"/><w:pPr><w:kinsoku w:val=\"0\"/></w:pPr></w:style>");
+        Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text);
+    }
+
+    [Theory]
     // Only dashes end a line inside a word too long for it; without one that fits, the line ends anywhere.
     [InlineData("ab.cd/efghijklmn", "ab.cd/efgh")]
     [InlineData("ab-cd/efghijklmn", "ab-")]

@@ -164,11 +164,13 @@ namespace OfficeIMO.Word.Pdf {
                     tableRunStyleDefaults.SuppressAutoHyphens) };
             NativeRunFontFamilies fontFamilies = ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults);
             if (resolvedNativeDefaults.LineBreaks?.For(paragraph.Text, textSpacing.EastAsianLanguage, fontFamilies.EastAsia, nativeFontMap,
-                    () => ResolveNativeParagraphSpacing(styleSource, styleDefaults, resolvedNativeDefaults).Kinsoku != false) is { } lineBreakRules)
+                    () => ResolveNativeParagraphSpacing(styleSource, styleDefaults, resolvedNativeDefaults, NativeTableStyleDefaults.Empty with {
+                        ParagraphSpacing = new NativeParagraphSpacing { Kinsoku = tableRunStyleDefaults.Kinsoku }
+                    }).Kinsoku != false) is { } lineBreakRules)
                 textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
-                ScriptFonts = ResolveNativeScriptFonts(paragraph, fontFamilies, fontFamily, font, nativeFontMap),
+                ScriptFonts = ResolveNativeScriptFonts(paragraph, fontFamilies, fontFamily, font, bold, italic, nativeFontMap),
                 MarkerColor = markerColor,
                 EffectiveFontSize = fontSize ?? nativeFontMap?.DefaultFontSize ?? resolvedNativeDefaults.FontSize,
                 TextSpacing = textSpacing,

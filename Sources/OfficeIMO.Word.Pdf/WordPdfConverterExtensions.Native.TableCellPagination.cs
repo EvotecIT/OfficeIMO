@@ -32,11 +32,18 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>The rows Word keeps with the row after them: those whose first paragraph is kept with the next one.</summary>
-        private static bool[]? GetNativeTableRowKeeps(WordTable table, NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults tableDefaults) {
+        private static bool[]? GetNativeTableRowKeeps(WordTable table, TableLayout layout, NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults tableDefaults) {
             if (!UsesModernNativeWordLayout(table.Document)) return null;
-            bool[] keeps = GetNativeVisibleTableRows(table).Select(row =>
-                row.Cells.FirstOrDefault()?.Paragraphs.FirstOrDefault() is { } paragraph &&
-                ResolveNativeCellParagraphPagination(paragraph, GetNativeParagraphStyleDefaults(paragraph), documentDefaults, tableDefaults).KeepWithNext == true).ToArray();
+            int rowCount = layout.Rows.Count;
+            int columnCount = GetNativeTableColumnCount(layout);
+            int headerCount = GetNativeTableVisualHeaderRowCount(table, rowCount, GetNativeTableRepeatedHeaderRowCount(table, rowCount));
+            int footerStart = table.ConditionalFormattingLastRow == true && rowCount > headerCount ? rowCount - 1 : rowCount;
+            bool[] keeps = layout.Rows.Select((row, index) => {
+                if (row.FirstOrDefault() is not { } cell || cell.Paragraphs.FirstOrDefault() is not { } paragraph) return false;
+                NativeTableStyleDefaults cellDefaults = GetNativeTableCellStyleDefaults(table, tableDefaults, index,
+                    GetNativeTableRowStartColumn(layout, index), GetNativeCellColumnSpan(cell), columnCount, headerCount, footerStart);
+                return ResolveNativeCellParagraphPagination(paragraph, GetNativeParagraphStyleDefaults(paragraph), documentDefaults, cellDefaults).KeepWithNext == true;
+            }).ToArray();
             return keeps.Contains(true) ? keeps : null;
         }
     }
