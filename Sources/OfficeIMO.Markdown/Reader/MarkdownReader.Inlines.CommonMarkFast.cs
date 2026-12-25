@@ -100,10 +100,10 @@ internal static partial class MarkdownReader {
         // the text directly; many of them stay linear only through the shared scan indexes.
         if (HasManyBracketOpeners(text)) {
             using var scanIndexScope = InlineScanIndexCache.Enter();
-            return TryParseValidatedSimpleCommonMarkInlines(text, 0, text.Length, options, state, out sequence);
+            return TryParseValidatedSimpleCommonMarkInlines(text, 0, text.Length, allowLiteralBrackets: true, options, state, out sequence);
         }
 
-        return TryParseValidatedSimpleCommonMarkInlines(text, 0, text.Length, options, state, out sequence);
+        return TryParseValidatedSimpleCommonMarkInlines(text, 0, text.Length, allowLiteralBrackets: true, options, state, out sequence);
     }
 
     /// <summary>
@@ -136,7 +136,7 @@ internal static partial class MarkdownReader {
             && text.IndexOf('<', start, end - start) < 0) {
             sequence = new InlineSequence { AutoSpacing = false };
             sequence.AddRaw(new MarkdownTextRun(text, start, end - start));
-        } else if (!TryParseValidatedSimpleCommonMarkInlines(text, start, end, options, state, out sequence)) {
+        } else if (!TryParseValidatedSimpleCommonMarkInlines(text, start, end, allowLiteralBrackets: false, options, state, out sequence)) {
             return false;
         }
 
@@ -160,13 +160,14 @@ internal static partial class MarkdownReader {
         string text,
         int start,
         int end,
+        bool allowLiteralBrackets,
         MarkdownLoadOptions options,
         MarkdownReaderState? state,
         out InlineSequence sequence) {
         sequence = null!;
         var tokens = SimpleInlineTokenBuffer.Rent();
         try {
-            if (!ValidateSimpleCommonMarkInlineTokens(text, start, end, options, state, tokens)
+            if (!ValidateSimpleCommonMarkInlineTokens(text, start, end, allowLiteralBrackets, options, state, tokens)
                 || (ContainsPotentialBareAutolinkSyntax(text, start, end, options) && HasBareAutolinkOutsideCodeAndTargets(text, start, end, options, tokens))) {
                 return false;
             }
@@ -267,11 +268,11 @@ internal static partial class MarkdownReader {
         string text,
         int start,
         int end,
+        bool allowLiteralBrackets,
         MarkdownLoadOptions options,
         MarkdownReaderState? state,
         SimpleInlineTokenBuffer tokens) {
         bool foundToken = false;
-        bool isWholeText = start == 0 && end == text.Length;
         int position = start;
         while (position < end) {
             char value = text[position];
@@ -300,8 +301,8 @@ internal static partial class MarkdownReader {
                         continue;
                     }
 
-                    // A literal bracket is measured with lookups that read to the end of the text.
-                    int literalLength = value == '[' && !isWholeText ? 0 : GetSimpleLiteralRunLength(text, position, options, state);
+                    // A literal bracket is measured with lookups that read to the end of the text and may need its scan index.
+                    int literalLength = value == '[' && !allowLiteralBrackets ? 0 : GetSimpleLiteralRunLength(text, position, options, state);
                     if (literalLength == 0) {
                         return false;
                     }
