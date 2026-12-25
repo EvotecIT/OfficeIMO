@@ -28,6 +28,9 @@ internal sealed class PdfCanvasGlyphRunsItem : PdfCanvasItem {
     internal double FontSize { get; }
     internal double HorizontalScale { get; }
     internal OfficeColor Color { get; }
+    /// <summary>Colour of the glyph outlines, painted over the fill; null without a stroke.</summary>
+    internal OfficeColor? StrokeColor { get; init; }
+    internal double StrokeWidth { get; init; }
     internal PdfCanvasTextStructureRole StructureRole { get; }
     internal long? LogicalOrder { get; }
     internal IReadOnlyList<PdfCanvasGlyphRun> Runs { get; }

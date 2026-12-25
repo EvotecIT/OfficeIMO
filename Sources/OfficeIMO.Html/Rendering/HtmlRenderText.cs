@@ -141,7 +141,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
 
     // Placement copies a text visual several times. Copies differ only in position and paint order, so
     // they share everything the layout resolved for the text.
-    private readonly ResolvedValues _values;
+    private ResolvedValues _values;
 
     private sealed record ResolvedValues(
         string Text,
@@ -168,7 +168,46 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double BaselineOffset,
         double PaintTopOverflow,
         bool IsPaintOnly,
-        bool UsesOrdinaryLineCarrier);
+        bool UsesOrdinaryLineCarrier,
+        HtmlRenderTextOutline? Outline = null);
+
+    /// <summary>Glyph stroke; the fill is <see cref="Color"/>, which is transparent for text that is only outlined.</summary>
+    internal HtmlRenderTextOutline? Outline => _values.Outline;
+
+    /// <summary>One layer of text whose stroke is painted before its fill: the stroke alone, or the fill for null.</summary>
+    internal HtmlRenderText WithOutlineOnly(HtmlRenderTextOutline? outline) {
+        var layer = new HtmlRenderText(this, WrappedLines, PreparedShaping);
+        layer._values = _values with {
+            Outline = outline == null ? null : outline with { BeforeFill = false },
+            Color = outline == null ? Color : OfficeColor.Transparent,
+            UnderlineStyle = outline == null ? UnderlineStyle : OfficeTextDecorationStyle.None,
+            StrikethroughStyle = outline == null ? StrikethroughStyle : OfficeTextDecorationStyle.None
+        };
+        return CopyStackingContextTo(layer);
+    }
+
+    /// <summary>Plain filled text at the same place, without a stroke.</summary>
+    internal HtmlRenderText WithFill(OfficeColor color) {
+        var filled = new HtmlRenderText(this, WrappedLines, PreparedShaping);
+        filled._values = _values with { Outline = null, Color = color };
+        return CopyStackingContextTo(filled);
+    }
+
+    internal HtmlRenderText MapColors(Func<OfficeColor, OfficeColor> map) {
+        var mapped = new HtmlRenderText(this, WrappedLines, PreparedShaping);
+        mapped._values = _values with {
+            Color = map(Color),
+            DecorationColor = map(DecorationColor),
+            Outline = Outline is { } outline ? outline with { Color = map(outline.Color) } : null
+        };
+        return CopyStackingContextTo(mapped);
+    }
+
+    /// <summary>Adds the stroke to a visual its creator has not shared yet.</summary>
+    internal HtmlRenderText SetOutline(HtmlRenderTextOutline? outline) {
+        if (!ReferenceEquals(outline, _values.Outline)) _values = _values with { Outline = outline };
+        return this;
+    }
 
     /// <summary>Text content represented by this visual segment.</summary>
     public string Text => _values.Text;
@@ -262,7 +301,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
                 UnderlineStyle, StrikethroughStyle, OfficeTextBaseline.Normal, 0, 1D, 0D,
                 TextPaintWidth, DecorationColor, FeatureSettings, FontPalette, LayoutHeight, FontDescriptor,
                 PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics)
-                .WithPreparedShaping(PreparedShaping).WithWrappedLines(WrappedLines);
+                .SetOutline(Outline).WithPreparedShaping(PreparedShaping).WithWrappedLines(WrappedLines);
 
     // Generated margin frames retain their complete text in the scene. Both
     // painting adapters consume the same measured lines instead of rewrapping.
@@ -338,7 +377,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
                 SemanticFragmentOrder, LogicalTextOrder, UnderlineStyle, StrikethroughStyle,
                 Baseline, BaselineLevel, BaselineScale, BaselineOffset, null,
                 DecorationColor, FeatureSettings, FontPalette, Math.Max(0.01D, LineHeight),
-                FontDescriptor, PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics) { SemanticSourceOrder = SemanticSourceOrder };
+                FontDescriptor, PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics) { SemanticSourceOrder = SemanticSourceOrder }.SetOutline(Outline);
         }
     }
 

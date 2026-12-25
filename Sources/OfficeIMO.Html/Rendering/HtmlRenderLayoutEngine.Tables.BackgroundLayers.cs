@@ -6,14 +6,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static double ResolveTableRowOpacity(HtmlRenderBoxStyle? style) =>
         style is { OpacityWasSpecified: true } && style.UnsupportedOpacity.Length == 0 ? Math.Min(1D, style.Opacity) : 1D;
 
-    /// <summary>Applies the opacity of a row group, row or cell to one part of its paint.</summary>
-    private List<HtmlRenderVisual> FadeTablePaint(List<HtmlRenderVisual> visuals, double opacity,
+    /// <summary>Whether a row group, row or cell paints as one translucent, masked, blended or filtered group.</summary>
+    private static bool PaintsAsTableGroup(HtmlRenderBoxStyle? style) => ResolveTableRowOpacity(style) < 1D || style?.HasGroupEffects == true;
+
+    /// <summary>
+    /// Applies the opacity and group effects of a row group, row or cell to the paint of one cell. A mask covers
+    /// <paramref name="box"/>, the whole box that owns the effect.
+    /// </summary>
+    private List<HtmlRenderVisual> ApplyTableGroupEffects(List<HtmlRenderVisual> visuals, HtmlRenderBoxStyle? style, HtmlRenderRectangle box,
         double x, double y, double width, double height, string source) {
-        if (opacity >= 1D || visuals.Count == 0) return visuals;
+        if (style == null || !PaintsAsTableGroup(style) || visuals.Count == 0) return visuals;
+        double opacity = ResolveTableRowOpacity(style);
         IReadOnlyList<HtmlRenderVisual> flattened = ReplaceDescendantFormFieldsForPaintEffect(visuals,
-            "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            opacity < 1D ? "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture) : "ancestor-paint-effect=" + source);
+        flattened = AddFilterGroup(flattened, style, x, y, width, height, source);
         return new List<HtmlRenderVisual> {
-            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), OfficeTransform.Identity, opacity, flattened, 0, source)
+            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), OfficeTransform.Identity, opacity, flattened, 0, source,
+                effects: ResolveGroupEffects(null, null, style, null, box.X, box.Y, box.Width, box.Height, source))
         };
     }
 

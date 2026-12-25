@@ -4,15 +4,18 @@ using AngleSharp.Html.Dom;
 namespace OfficeIMO.Html;
 
 /// <summary>
-/// Composes Chromium's MHTML shadow-root serialization on the private render clone.
+/// Composes declarative shadow roots, and Chromium's MHTML serialization of them, on the private render clone.
 /// The resulting light DOM is intentionally a static approximation of slot distribution.
 /// </summary>
 internal static class HtmlSerializedShadowRootProjector {
     internal static void Apply(IHtmlDocument document, HtmlRenderOptions options,
         HtmlDiagnosticReport diagnostics, CancellationToken cancellationToken) {
-        if (options.SerializedShadowRoots != HtmlSerializedShadowRoots.Enabled || document.DocumentElement == null) return;
+        if (options.SerializedShadowRoots == HtmlSerializedShadowRoots.Disabled || document.DocumentElement == null) return;
 
+        bool snapshots = options.SerializedShadowRoots == HtmlSerializedShadowRoots.Enabled;
+        if (document.QuerySelector(snapshots ? "template[shadowrootmode],template[shadowmode]" : "template[shadowrootmode]") == null) return;
         int projected = 0;
+        int trees = 0;
         int omittedStylesheets = 0;
         int visited = 0;
         var pending = new Stack<IElement>();
@@ -28,10 +31,12 @@ internal static class HtmlSerializedShadowRootProjector {
 
             IHtmlTemplateElement? snapshot = host.Children
                 .OfType<IHtmlTemplateElement>()
-                .FirstOrDefault(template => IsShadowMode(template.GetAttribute("shadowmode")));
+                .FirstOrDefault(template => IsShadowRoot(template, snapshots));
             if (snapshot != null) {
-                omittedStylesheets += ComposeHost(host, snapshot, cancellationToken);
-                projected++;
+                bool declarative = IsShadowMode(snapshot.GetAttribute("shadowrootmode"));
+                string? tree = declarative ? (++trees).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+                omittedStylesheets += ComposeHost(host, snapshot, snapshots, tree, cancellationToken);
+                if (!declarative) projected++;
             }
 
             foreach (IElement child in host.Children.Reverse()) {
@@ -39,13 +44,12 @@ internal static class HtmlSerializedShadowRootProjector {
             }
         }
 
-        if (projected == 0) return;
-        diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated,
-            "Serialized shadow-root content was projected for static rendering; scoped styling and live behavior may differ.",
+        if (projected > 0) diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.SerializedShadowRootApproximated,
+            "Shadow-root content was composed for static rendering with its scoped styles; script-driven behavior is not reproduced.",
             detail: "hosts=" + projected, lossKind: OfficeConversionLossKind.Approximation);
         if (omittedStylesheets > 0) {
             diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.SerializedShadowStyleOmitted,
-                "Shadow-scoped stylesheets were omitted rather than applied to unrelated document content.",
+                "Linked stylesheets of a shadow tree were omitted rather than applied to unrelated document content.",
                 detail: "stylesheets=" + omittedStylesheets, lossKind: OfficeConversionLossKind.Omission);
         }
     }
@@ -54,18 +58,21 @@ internal static class HtmlSerializedShadowRootProjector {
         string.Equals(value, "open", StringComparison.OrdinalIgnoreCase)
         || string.Equals(value, "closed", StringComparison.OrdinalIgnoreCase);
 
-    private static int ComposeHost(IElement host, IHtmlTemplateElement snapshot,
+    private static bool IsShadowRoot(IElement template, bool snapshots) =>
+        IsShadowMode(template.GetAttribute("shadowrootmode")) || snapshots && IsShadowMode(template.GetAttribute("shadowmode"));
+
+    private static int ComposeHost(IElement host, IHtmlTemplateElement snapshot, bool snapshots, string? tree,
         CancellationToken cancellationToken) {
         INode[] lightChildren = host.ChildNodes.Where(child => !ReferenceEquals(child, snapshot)).ToArray();
         INode[] shadowChildren = snapshot.Content.ChildNodes.ToArray();
         foreach (INode child in host.ChildNodes.ToArray()) host.RemoveChild(child);
         foreach (INode child in shadowChildren) host.AppendChild(child);
-        int omittedStylesheets = RemoveScopedStyles(shadowChildren, cancellationToken);
+        int omittedStylesheets = ScopeTree(host, shadowChildren, tree, cancellationToken);
 
         IElement[] slots = host.QuerySelectorAll("slot").ToArray();
-        var nestedShadowHosts = new HashSet<IElement>(host.QuerySelectorAll("template[shadowmode]")
+        var nestedShadowHosts = new HashSet<IElement>(host.QuerySelectorAll("template")
             .OfType<IHtmlTemplateElement>()
-            .Where(template => IsShadowMode(template.GetAttribute("shadowmode")))
+            .Where(template => IsShadowRoot(template, snapshots))
             .Select(template => template.ParentElement)
             .OfType<IElement>()
             .Where(parent => !ReferenceEquals(parent, host)));
@@ -88,6 +95,7 @@ internal static class HtmlSerializedShadowRootProjector {
                 && lightBySlot.TryGetValue(name, out List<INode>? matches)
                 ? matches.ToArray()
                 : Array.Empty<INode>();
+            if (tree != null) foreach (IElement child in assigned.OfType<IElement>()) HtmlShadowScope.MarkSlotted(child, tree);
             if (IsInsideNestedShadowHost(slot, host, nestedShadowHosts)) {
                 if (assigned.Length > 0) {
                     foreach (INode child in slot.ChildNodes.ToArray()) slot.RemoveChild(child);
@@ -103,24 +111,41 @@ internal static class HtmlSerializedShadowRootProjector {
         return omittedStylesheets;
     }
 
-    private static int RemoveScopedStyles(IEnumerable<INode> shadowChildren,
+    /// <summary>
+    /// Moves the styles of a declarative tree to the document head, scoped to the tree. Linked stylesheets, and all
+    /// styles of a serialized snapshot, are removed so that they cannot style the rest of the page.
+    /// </summary>
+    private static int ScopeTree(IElement host, IEnumerable<INode> shadowChildren, string? tree,
         CancellationToken cancellationToken) {
         int omitted = 0;
+        var styles = new List<IElement>();
         var pending = new Stack<INode>(shadowChildren.Reverse());
         while (pending.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             INode node = pending.Pop();
             if (node is not IElement element) continue;
-            if (element.TagName.Equals("style", StringComparison.OrdinalIgnoreCase)
+            if (tree != null) element.SetAttribute(HtmlShadowScope.TreeAttribute, tree);
+            bool style = element.TagName.Equals("style", StringComparison.OrdinalIgnoreCase);
+            if (style
                 || element.TagName.Equals("link", StringComparison.OrdinalIgnoreCase)
                 && (element.GetAttribute("rel") ?? string.Empty).Split((char[]?)null,
                     StringSplitOptions.RemoveEmptyEntries).Contains("stylesheet", StringComparer.OrdinalIgnoreCase)) {
                 node.Parent?.RemoveChild(node);
-                omitted++;
+                if (style && tree != null) styles.Add(element);
+                else omitted++;
                 continue;
             }
             for (int index = element.ChildNodes.Length - 1; index >= 0; index--)
                 pending.Push(element.ChildNodes[index]);
+        }
+        if (tree == null) return omitted;
+        HtmlShadowScope.MarkHost(host, tree);
+        INode? head = (host.Owner as IHtmlDocument)?.Head;
+        INode? first = head?.FirstChild;
+        foreach (IElement style in styles) {
+            style.TextContent = HtmlShadowScope.RewriteSelectors(HtmlStyleElementText.Read(style) ?? string.Empty, tree);
+            // Page rules come later in the cascade and win over equal rules about the host and slotted nodes.
+            head?.InsertBefore(style, first);
         }
         return omitted;
     }

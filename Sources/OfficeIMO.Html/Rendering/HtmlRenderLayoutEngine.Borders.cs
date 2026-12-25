@@ -194,6 +194,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double innerWidth = width - inset * 2D;
         double innerHeight = height - inset * 2D;
         if (innerWidth <= 0.01D || innerHeight <= 0.01D) return;
+        if (StrokesShapedContour(radii, style, strokeWidth, inset)) {
+            inset = 0D;
+            innerWidth = width;
+            innerHeight = height;
+            strokeWidth *= 2D;
+        }
         HtmlResolvedBorderRadii innerRadii = radii.Inset(inset, inset, inset, inset, innerWidth, innerHeight);
         IReadOnlyList<OfficePathCommand> commands = innerRadii.IsZero
             ? new[] {
@@ -346,6 +352,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double insetFraction = 0D) {
         OfficeShape shape;
         if (boxBorderInsets.HasValue) {
+            if (StrokesShapedContour(radii, style, strokeWidth, strokeWidth * insetFraction)) {
+                insetFraction = 0D;
+                strokeWidth *= 2D;
+            }
             // CSS borders occupy the border box. Stroke paths run through each band's
             // center; unrelated edges with no border leave their axis unchanged.
             HtmlRenderBorderInsets insets = boxBorderInsets.Value;
@@ -377,6 +387,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double width,
         double height,
         HtmlResolvedBorderRadii radii) {
+        if (radii.HasCornerShapes) return CreateShapedBorderSidePath(edge, width, height, radii);
         const double kappa = 0.5522847498307936D;
         SplitCubic(new CubicSegment(
             new OfficePoint(0D, radii.TopLeftY),
@@ -417,6 +428,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 AppendSide(commands, bottomLeftSecond, topLeftFirst);
                 break;
         }
+        return commands;
+    }
+
+    /// <summary>
+    /// Whether a solid border follows a shaped corner best as twice its width along the outer contour, where the box clip
+    /// removes the outer half: a bevel, scoop or notch then keeps the border width all the way around.
+    /// </summary>
+    private static bool StrokesShapedContour(HtmlResolvedBorderRadii radii, string style, double strokeWidth, double inset) =>
+        radii.HasCornerShapes && style == "solid" && Math.Abs(inset - strokeWidth / 2D) <= 0.0001D;
+
+    private static List<OfficePathCommand> CreateShapedBorderSidePath(HtmlBorderEdge edge, double width, double height, HtmlResolvedBorderRadii radii) {
+        int first = (int)edge;
+        OfficePoint[] start = radii.CreateCorner(first, width, height), end = radii.CreateCorner((first + 1) % 4, width, height);
+        var commands = new List<OfficePathCommand> { OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.MoveTo(width, height) };
+        for (int index = start.Length / 2; index < start.Length; index++)
+            commands.Add(index == start.Length / 2 ? OfficePathCommand.MoveTo(start[index].X, start[index].Y) : OfficePathCommand.LineTo(start[index].X, start[index].Y));
+        for (int index = 0; index <= end.Length / 2; index++) commands.Add(OfficePathCommand.LineTo(end[index].X, end[index].Y));
         return commands;
     }
 

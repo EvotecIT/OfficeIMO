@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Core", "OfficeIMO.Html.Pdf", "OfficeIMO.Core", "OfficeIMO.Pdf"],
+  "description": "HTML rendering to PDF, SVG and images draws CSS masks, blend modes, filters, 3D transforms, `corner-shape`, `initial-letter`, emphasis marks, outlined text and declarative shadow DOM. `light-dark()`, `color-mix()` in polar color spaces and the CSS math functions such as `round()` and `sqrt()` work too, and so do SVG masks measured in units of the object. Text in PDF stays selectable. CSS properties that are not implemented and could change the page are now listed in the conversion report as `HtmlRenderCssPropertyUnsupported`."
+}

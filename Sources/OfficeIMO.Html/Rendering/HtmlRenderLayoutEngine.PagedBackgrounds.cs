@@ -52,7 +52,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || CanExtendOrdinarySliceSides(style))
         && style.BoxShadowLayerCount == 0 && !style.HasDeclaredBackgroundImage
         && style.BackgroundColorClip == "border-box" && style.ClipPath == "none"
-        && style.UsedTransform == "none" && style.UsedIndividualScale == "none";
+        && style.UsedTransform == "none" && style.UsedIndividualScale == "none" && style.BoxEffects == null;
 
     /// <summary>
     /// Continues only a box's own solid side bands beside its background. Closing
@@ -112,6 +112,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || !string.Equals(style.UsedTransform, "none", StringComparison.Ordinal)
             || !string.Equals(style.UsedIndividualScale, "none", StringComparison.Ordinal)
             || !string.Equals(style.ClipPath, "none", StringComparison.Ordinal)
+            || style.BoxEffects != null
             || Math.Abs(style.MarginLeft) > 0.0001D || Math.Abs(style.MarginRight) > 0.0001D) return;
         if (geometry.PrintProduction != null
             || geometry.Margins.Left > 0.0001D || geometry.Margins.Right > 0.0001D

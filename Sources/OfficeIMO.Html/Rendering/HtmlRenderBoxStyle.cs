@@ -427,6 +427,19 @@ internal sealed class HtmlRenderBoxStyle {
     internal string Transform { get => _effects.Transform; set { if (!(string.Equals(_effects.Transform, value, StringComparison.Ordinal))) MutableEffects().Transform = value; } }
     internal string IndividualScale { get => _effects.IndividualScale; set { if (!(string.Equals(_effects.IndividualScale, value, StringComparison.Ordinal))) MutableEffects().IndividualScale = value; } }
     internal bool TransformAppliesToBox { get; set; }
+    /// <summary>Blending, masking, filtering and 3D of the box; null for an ordinary box.</summary>
+    /// <summary>Whether the box is a stacking context because of a filter, mask, blend mode, isolation or 3D space.</summary>
+    internal bool HasGroupEffects => BoxEffects is { } effects && (effects.GroupsPaint || TransformAppliesToBox && (effects.Perspective.HasValue || effects.Preserve3D));
+    internal HtmlRenderBoxEffects? BoxEffects { get => _effects.BoxEffects; set { if (!ReferenceEquals(_effects.BoxEffects, value)) MutableEffects().BoxEffects = value; } }
+    /// <summary>Inherited glyph fill, stroke and emphasis; null when text is simply filled with <see cref="Color"/>.</summary>
+    internal HtmlRenderTextPaint? TextPaint { get => _effects.TextPaint; set { if (!ReferenceEquals(_effects.TextPaint, value)) MutableEffects().TextPaint = value; } }
+    /// <summary>Colour that fills the glyphs, which <c>-webkit-text-fill-color</c> separates from the text colour.</summary>
+    internal OfficeColor TextFillColor => TextPaint?.Fill ?? Color;
+    internal HtmlRenderTextOutline? TextOutline => TextPaint is { HasStroke: true } paint
+        ? new HtmlRenderTextOutline(paint.StrokeColor ?? Color, paint.StrokeWidth, paint.StrokeFirst) : null;
+    /// <summary>Superellipse curvature of the corners from the top left clockwise; null for round corners.</summary>
+    internal double[]? CornerCurvatures { get => _effects.CornerCurvatures; set { if (!ReferenceEquals(_effects.CornerCurvatures, value)) MutableEffects().CornerCurvatures = value; } }
+    internal HtmlInitialLetter? InitialLetter { get => _effects.InitialLetter; set { if (!ReferenceEquals(_effects.InitialLetter, value)) MutableEffects().InitialLetter = value; } }
     internal string TransformOrigin { get => _effects.TransformOrigin; set { if (!(string.Equals(_effects.TransformOrigin, value, StringComparison.Ordinal))) MutableEffects().TransformOrigin = value; } }
     internal string ClipPath { get => _effects.ClipPath; set { if (!(string.Equals(_effects.ClipPath, value, StringComparison.Ordinal))) MutableEffects().ClipPath = value; } }
     internal string Clip { get => _effects.Clip; set { if (!(string.Equals(_effects.Clip, value, StringComparison.Ordinal))) MutableEffects().Clip = value; } }
@@ -705,6 +718,10 @@ internal sealed class HtmlRenderBoxStyle {
         internal string Transform = "none";
         internal string IndividualScale = "none";
         internal string TransformOrigin = "50% 50%";
+        internal HtmlRenderBoxEffects? BoxEffects;
+        internal HtmlRenderTextPaint? TextPaint;
+        internal double[]? CornerCurvatures;
+        internal HtmlInitialLetter? InitialLetter;
         internal string ClipPath = "none";
         internal string Clip = "auto";
         internal bool OpacityWasSpecified;

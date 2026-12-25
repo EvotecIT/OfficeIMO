@@ -85,16 +85,51 @@ public static partial class HtmlComputedStyleEngine {
         "marker-mid",
         "marker-end",
         "text-anchor",
-        "dominant-baseline"
+        "dominant-baseline",
+        "color-scheme",
+        "paint-order",
+        "text-emphasis-style",
+        "text-emphasis-color",
+        "text-emphasis-position",
+        "-webkit-text-fill-color",
+        "-webkit-text-stroke-width",
+        "-webkit-text-stroke-color"
     };
     private static readonly HashSet<string> SupportedProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "all",
-        "-webkit-text-emphasis",
-        "-webkit-text-emphasis-style",
         "-webkit-text-fill-color",
+        "-webkit-text-stroke",
+        "-webkit-text-stroke-color",
+        "-webkit-text-stroke-width",
+        "backface-visibility",
+        "background-blend-mode",
+        "color-scheme",
+        "corner-shape",
+        "corner-top-left-shape",
+        "corner-top-right-shape",
+        "corner-bottom-right-shape",
+        "corner-bottom-left-shape",
+        "initial-letter",
+        "isolation",
+        "mask-clip",
+        "mask-composite",
+        "mask-image",
+        "mask-mode",
+        "mask-origin",
+        "mask-position",
+        "mask-repeat",
+        "mask-size",
+        "paint-order",
+        "perspective",
+        "perspective-origin",
+        "rotate",
         "shape-outside",
         "text-emphasis",
+        "text-emphasis-color",
+        "text-emphasis-position",
         "text-emphasis-style",
+        "transform-style",
+        "translate",
         "border-image",
         "border-image-source",
         "background",
@@ -589,7 +624,9 @@ public static partial class HtmlComputedStyleEngine {
     private static IReadOnlyList<StyleRule> MatchElementRules(IElement element, StyleRuleIndex rules,
         HtmlCssProcessingBudget budget, MediaEnvironment environment, IReadOnlyList<ContainerQueryContext> containerContexts) {
         List<StyleRule>? matched = null;
+        string? tree = element.GetAttribute(HtmlShadowScope.TreeAttribute);
         foreach (StyleRule rule in rules.GetCandidates(element)) {
+            if (!rule.AppliesInTree(tree)) continue;
             if (!AreContainerConditionsApplicable(rule.ContainerConditions, containerContexts, environment,
                     budget.HasDeclarationLimit)) continue;
             // Owned matching accounts for each compound and DOM traversal itself. Retained
@@ -664,7 +701,9 @@ public static partial class HtmlComputedStyleEngine {
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);
         if (environment.IncludesLegacyMarkup) ApplyLegacyMarkupHints(element, parentProperties, properties, budget);
 
+        IReadOnlyList<KeyValuePair<string, string>>? ignored = null;
         foreach (StyleRule rule in matchedRules) {
+            ignored = MergeIgnoredDeclarations(ignored, rule.IgnoredDeclarations);
             foreach (var declaration in rule.Declarations) {
                 if (declaration.Value.IsSupported) {
                     ApplyDeclaration(properties, parentProperties, declaration.Key, declaration.Value.Value,
@@ -679,9 +718,12 @@ public static partial class HtmlComputedStyleEngine {
             }
         }
 
-        ApplyInlineDeclarations(properties, parentProperties, element.GetAttribute("style"), rules.CustomPropertyRegistrations, budget, rules.DeclarationSyntaxReuse);
-        return ResolveElementComputedStyle(element, properties, parentProperties, rules,
+        ignored = MergeIgnoredDeclarations(ignored, ApplyInlineDeclarations(properties, parentProperties, element.GetAttribute("style"),
+            rules.CustomPropertyRegistrations, budget, rules.DeclarationSyntaxReuse));
+        HtmlComputedStyle style = ResolveElementComputedStyle(element, properties, parentProperties, rules,
             environment, includeCascadeTraces, budget.HasDeclarationLimit);
+        style.IgnoredDeclarations = ignored;
+        return style;
     }
 
     private static void ApplyElementSizing(
@@ -772,7 +814,9 @@ public static partial class HtmlComputedStyleEngine {
         IReadOnlyDictionary<string, CustomPropertyRegistration> customPropertyRegistrations,
         bool includeCascadeTraces) {
         List<StyleRule>? matchedRules = null;
+        string? tree = candidateRules.Count == 0 ? null : element.GetAttribute(HtmlShadowScope.TreeAttribute);
         foreach (StyleRule rule in candidateRules) {
+            if (!rule.AppliesInTree(tree)) continue;
             if (!AreContainerConditionsApplicable(rule.ContainerConditions, containerContexts, environment,
                     budget.HasDeclarationLimit)) continue;
             if (!TryParsePseudoElementSelector(rule.Selector, out _, out HtmlPseudoElementKind ruleKind)
@@ -788,7 +832,9 @@ public static partial class HtmlComputedStyleEngine {
         IReadOnlyDictionary<string, string>? originatingProperties =
             GetParentPropertiesWithEffectiveDisplay(originatingStyle, element);
 
+        IReadOnlyList<KeyValuePair<string, string>>? ignored = null;
         foreach (StyleRule rule in matchedRules) {
+            ignored = MergeIgnoredDeclarations(ignored, rule.IgnoredDeclarations);
             foreach (KeyValuePair<string, StyleDeclaration> declaration in rule.Declarations) {
                 if (!declaration.Value.IsSupported) continue;
                 ApplyDeclaration(
@@ -820,9 +866,11 @@ public static partial class HtmlComputedStyleEngine {
             customPropertyRegistrations,
             enforceResolutionLimits: budget.HasDeclarationLimit);
         MaterializeInitialFontValues(resolvedProperties, resetProperties, originRevertedProperties, cascadeTraces, environment.FontDefaults);
-        return HtmlComputedStyle.FromOwnedCollections(
+        HtmlComputedStyle style = HtmlComputedStyle.FromOwnedCollections(
             resolvedProperties, inheritedProperties, resetProperties, originRevertedProperties,
             specifiedProperties, cascadePriorities, cascadeTraces, relativeFontWeight);
+        style.IgnoredDeclarations = ignored;
+        return style;
     }
 
 }

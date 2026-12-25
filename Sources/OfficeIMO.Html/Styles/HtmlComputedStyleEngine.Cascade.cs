@@ -8,14 +8,14 @@ public static partial class HtmlComputedStyleEngine {
     private static readonly OfficeIMO.Html.Css.HtmlCssTokenizationOptions UnboundedPropertyTokenization =
         new OfficeIMO.Html.Css.HtmlCssTokenizationOptions { MaxInputCharacters = null, MaxTokens = null };
 
-    private static void ApplyInlineDeclarations(
+    private static IReadOnlyList<KeyValuePair<string, string>>? ApplyInlineDeclarations(
         IDictionary<string, CascadedProperty> properties,
         IReadOnlyDictionary<string, string>? parentProperties,
         string? styleText,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations,
         HtmlCssProcessingBudget budget, DeclarationSyntaxReuseCache? syntaxReuse = null) {
         if (string.IsNullOrWhiteSpace(styleText)) {
-            return;
+            return null;
         }
 
         OfficeIMO.Html.Css.HtmlCssStyleBlock block;
@@ -31,7 +31,9 @@ public static partial class HtmlComputedStyleEngine {
                 OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(declaration, UnboundedPropertyTokenization);
             string value = StripCssCommentsOutsideStrings(parsed.AuthoredValue).Trim();
             if (declaration.Name.Length > 0 && value.Length > 0) {
-                ApplyDeclaration(properties, parentProperties, declaration.Name, value, declaration.IsImportant,
+                string name = GetCanonicalPropertyName(declaration.Name);
+                if (!name.StartsWith("--", StringComparison.Ordinal)) value = HtmlCssValueFunctions.FoldNumericMath(value);
+                ApplyDeclaration(properties, parentProperties, name, value, declaration.IsImportant,
                     Specificity.Inline, int.MaxValue, layerOrder: null, declarationOrder: declarationOrder,
                     customPropertyRegistrations: customPropertyRegistrations,
                     source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.InlineStyle,
@@ -39,6 +41,7 @@ public static partial class HtmlComputedStyleEngine {
             }
             declarationOrder++;
         }
+        return FindIgnoredDeclarations(block.Declarations);
     }
 
     private static void ApplyDeclaration(IDictionary<string, CascadedProperty> properties, IReadOnlyDictionary<string, string>? parentProperties,

@@ -88,9 +88,7 @@ internal static partial class HtmlPdfRenderedConverter {
         foreach (OfficeDrawingElement element in drawing.Elements) {
             if (element is OfficeDrawingEffectGroup effectGroup) {
                 if (effectGroup.SoftMask is OfficeDrawingSoftMask mask) {
-                    if (mask.Mode != OfficeSoftMaskMode.Luminosity ||
-                        mask.LuminosityStandard != OfficeSoftMaskLuminosityStandard.PdfDeviceRgb ||
-                        mask.BackdropColor.A != 0) {
+                    if (!mask.MatchesPdfLuminosity()) {
                         reason = "a vector soft mask";
                         return true;
                     }

@@ -114,6 +114,12 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
 
     internal OfficeDrawing InnerDrawing => _drawing;
 
+    internal HtmlRenderDrawing MapColors(Func<OfficeColor, OfficeColor> color, Func<byte[], byte[]?> image) =>
+        CopyStackingContextTo(new HtmlRenderDrawing(_drawing.MapColors(color, image), X, Y, Width, Height, PaintOrder, AltText, LinkUri, Source, LayoutY,
+            clone: false, imageData: null, imageContentType: null, sourceCrop: default, imageX: null, imageY: null, imageWidth: null, imageHeight: null) {
+            BlendsWithBackdrop = BlendsWithBackdrop
+        });
+
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderDrawing(_drawing, X + offsetX, Y + offsetY, Width, Height, paintOrder, AltText,
             LinkUri, Source, LayoutY + offsetY, clone: false, _imageData, ImageContentType, SourceCrop,

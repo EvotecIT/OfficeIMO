@@ -3,9 +3,9 @@ namespace OfficeIMO.Html;
 public static partial class HtmlComputedStyleEngine {
     private sealed class StyleDeclaration {
         internal StyleDeclaration(string propertyName, string value, bool isImportant) {
-            Value = value;
+            Value = propertyName.StartsWith("--", StringComparison.Ordinal) ? value : HtmlCssValueFunctions.FoldNumericMath(value);
             IsImportant = isImportant;
-            IsSupported = IsSupportedDeclarationValue(propertyName, value);
+            IsSupported = IsSupportedDeclarationValue(propertyName, Value);
         }
 
         internal string Value { get; }
@@ -238,6 +238,19 @@ public static partial class HtmlComputedStyleEngine {
             CandidateKey = GetSelectorCandidateKey(selector);
         }
 
+        /// <summary>Authored declarations that the style engine does not support, kept only for the conversion report.</summary>
+        internal IReadOnlyList<KeyValuePair<string, string>>? IgnoredDeclarations { get; init; }
+
+        /// <summary>Limits the rule to the shadow tree of its stylesheet, or to the page outside every shadow tree.</summary>
+        internal void SetTree(string? tree) {
+            _tree = tree;
+            _selectsAnyTree = tree != null && HtmlShadowScope.SelectsAcrossTrees(Selector);
+        }
+
+        internal bool AppliesInTree(string? tree) => _selectsAnyTree || Order < 0 || string.Equals(_tree, tree, StringComparison.Ordinal);
+
+        private string? _tree;
+        private bool _selectsAnyTree;
         internal string Selector { get; }
         internal OfficeIMO.Html.Css.HtmlCssSelector? OwnedSelector { get; }
         internal AngleSharp.Css.Dom.ISelector? ProviderSelector { get; }

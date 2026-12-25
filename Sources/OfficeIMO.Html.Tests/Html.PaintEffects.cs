@@ -1,0 +1,110 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
+using OfficeIMO.Tests;
+using PdfCore = OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Html.Tests;
+
+/// <summary>CSS effects paint the same pixels in PDF and raster output, keep text searchable, and are reported when they are not drawn.</summary>
+public sealed class HtmlPaintEffectTests {
+    private const string Box = "<div style='width:80px;height:80px;background:red;";
+    private const string InnerBox = "<div style='position:absolute;left:20px;top:20px;width:40px;height:40px;background:red;";
+
+    [Theory]
+    // Masks.
+    [InlineData(Box + "mask-image:linear-gradient(to right,#000 50%,transparent 50%)'></div>", 20, 40, "#f00", 60, 40, "#fff")]
+    [InlineData("<svg style='display:block' width='80' height='80'><mask id='m'><rect width='40' height='80' fill='white'/></mask><rect width='80' height='80' fill='red' mask='url(#m)'/></svg>",
+        20, 40, "#f00", 60, 40, "#fff")]
+    [InlineData("<svg style='display:block' width='80' height='80'><mask id='m' maskContentUnits='objectBoundingBox'><rect width='.5' height='1' fill='white'/></mask><rect x='20' width='40' height='80' fill='red' mask='url(#m)'/></svg>",
+        30, 40, "#f00", 50, 40, "#fff")]
+    [InlineData("<table style='border-spacing:0'><tr style='mask-image:linear-gradient(to right,#000 50%,transparent 50%)'><td style='width:38px;height:40px;background:red'><td style='width:38px;background:red'></table>",
+        20, 20, "#f00", 60, 20, "#fff")]
+    // Blending with the page, inside an isolated group, and between background layers.
+    [InlineData("<div style='background:#ff0;height:80px'><div style='background:#0ff;height:40px;mix-blend-mode:multiply'></div></div>", 40, 20, "#0f0", 40, 60, "#ff0")]
+    [InlineData("<div style='background:#ff0;height:80px'><div style='position:relative;z-index:1'><div style='background:#0ff;height:40px;mix-blend-mode:multiply'></div></div></div>",
+        40, 20, "#0ff", 40, 60, "#ff0")]
+    [InlineData("<div style='height:80px;background:linear-gradient(#ff0,#ff0) 0 0/40px 100% no-repeat,#0ff;background-blend-mode:multiply'></div>", 20, 40, "#0f0", 60, 40, "#0ff")]
+    // Filters.
+    [InlineData(Box + "filter:grayscale(1)'></div>", 20, 40, "#363636", 60, 40, "#363636")]
+    [InlineData("<div style='width:30px;height:80px;background:red;filter:drop-shadow(40px 0 0 blue)'></div>", 15, 40, "#f00", 55, 40, "#00f")]
+    [InlineData(InnerBox + "filter:blur(4px)'></div>", 40, 40, "#f00", 3, 40, "#fff")]
+    // Colour and math functions.
+    [InlineData(Box + "background:light-dark(lime,red)'></div>", 20, 40, "#0f0", 60, 40, "#0f0")]
+    [InlineData(Box + "background:color-mix(in oklch,white,black)'></div>", 20, 40, "#636363", 60, 40, "#636363")]
+    [InlineData(Box + "width:calc(1px*sqrt(1600))'></div>", 35, 40, "#f00", 45, 40, "#fff")]
+    [InlineData(Box + "width:round(43px,20px)'></div>", 35, 40, "#f00", 45, 40, "#fff")]
+    // A round corner would cover the first point; a beveled one does not.
+    [InlineData(Box + "border-radius:40px;corner-shape:bevel'></div>", 15, 15, "#fff", 25, 25, "#f00")]
+    // A turned plane is narrower, and in perspective its near edge is taller than its far edge.
+    [InlineData(InnerBox + "transform:rotateY(60deg)'></div>", 25, 40, "#fff", 40, 40, "#f00")]
+    [InlineData(InnerBox + "transform:perspective(60px) rotateY(45deg)'></div>", 24, 17, "#f00", 53, 17, "#fff")]
+    // Shadow styles reach the shadow tree only.
+    [InlineData("<div><template shadowrootmode='open'><style>div{height:40px;background:lime}</style><div></div><slot></slot></template><div style='height:40px'></div></div>",
+        40, 20, "#0f0", 40, 60, "#fff")]
+    public void EffectPaintsTheSamePixelsInPdfAndRaster(string html, int x1, int y1, string color1, int x2, int y2, string color2) {
+        string page = "<!doctype html><style>@page{size:80px 80px;margin:0}body{margin:0}</style>" + html;
+
+        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(page).ConvertToPdfWithEvidence(new HtmlPdfExportOptions());
+        OfficeRasterImage pdf = OfficeDrawingRasterRenderer.Render(PdfCore.PdfPageImageRenderer.RenderPage(result.ToBytes()), background: OfficeColor.White);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(HtmlRenderTestDriver.Render(page, new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Paged
+        }).Pages[0].CreateDrawing(), background: OfficeColor.White);
+
+        foreach ((string output, OfficeRasterImage image) in new[] { ("PDF", pdf), ("raster", raster) }) {
+            AssertPixel(output, image, x1, y1, color1);
+            AssertPixel(output, image, x2, y2, color2);
+        }
+    }
+
+    [Theory]
+    [InlineData("-webkit-text-stroke:2px red;color:transparent")]
+    [InlineData("color:transparent;text-emphasis:filled circle red")]
+    [InlineData("color:red;mask-image:linear-gradient(#000,#000)")]
+    [InlineData("color:red;filter:blur(1px)")]
+    [InlineData("color:red;transform:perspective(300px) rotateY(30deg)")]
+    public void PaintedTextStaysSearchable(string style) {
+        string page = "<!doctype html><style>@page{size:200px 120px;margin:0}body{margin:0}p{margin:30px 20px;font:bold 40px/1.5 sans-serif}</style><p style='" + style + "'>Word</p>";
+
+        byte[] bytes = HtmlConversionDocument.Parse(page).ConvertToPdfWithEvidence(new HtmlPdfExportOptions()).ToBytes();
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(PdfCore.PdfPageImageRenderer.RenderPage(bytes), background: OfficeColor.White);
+
+        Assert.Equal("Word", PdfCore.PdfDocument.Load(new MemoryStream(bytes)).ExtractText().Trim());
+        int red = 0;
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+                if (image.GetPixel(x, y) is { R: > 200, G: < 120, B: < 120 }) red++;
+        Assert.True(red > 50, "Only " + red + " red pixels.");
+    }
+
+    [Theory]
+    [InlineData("width:anchor-size(width)", "width")]
+    [InlineData("made-up-property:1px", "made-up-property")]
+    public void DeclarationsThatAreNotDrawnAreReported(string declaration, string property) {
+        IReadOnlyList<OfficeDiagnostic> Report(string css) => HtmlRenderTestDriver.Render("<style>p{" + css + "}</style><p>Text</p>").Diagnostics
+            .Where(item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported).ToList();
+
+        Assert.Contains(property, Assert.Single(Report(declaration)).Message, StringComparison.Ordinal);
+        // Motion and interaction leave no trace on a page.
+        Assert.Empty(Report("transition:color 1s;cursor:pointer;animation:none"));
+    }
+
+    [Fact]
+    public void OversizedRasterEffectsAreReportedInsteadOfDrawn() {
+        // Together the boxes need about twice the bitmap budget of one document.
+        string boxes = string.Concat(Enumerable.Repeat("<div style='width:1000px;height:900px;background:red;filter:blur(3px)'></div>", 36));
+
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(boxes, new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1000D });
+
+        Assert.Contains(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported && item.Message.Contains("blur", StringComparison.Ordinal));
+    }
+
+    private static void AssertPixel(string output, OfficeRasterImage image, int x, int y, string expected) {
+        double scale = image.Width / 80D;
+        OfficeColor actual = image.GetPixel((int)((x + 0.5D) * scale), (int)((y + 0.5D) * scale));
+        OfficeColor color = OfficeColor.Parse(expected);
+        Assert.True(Math.Abs(color.R - actual.R) <= 6 && Math.Abs(color.G - actual.G) <= 6 && Math.Abs(color.B - actual.B) <= 6,
+            output + " at " + x + "," + y + ": expected " + expected + " but found " + actual);
+    }
+}

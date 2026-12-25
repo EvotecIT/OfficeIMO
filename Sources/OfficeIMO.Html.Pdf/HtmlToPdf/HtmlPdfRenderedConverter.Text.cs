@@ -90,6 +90,14 @@ internal static partial class HtmlPdfRenderedConverter {
                     }));
             }
         }
+        if (visual.Outline is { } unavailable) {
+            conversionReport.Add(new PdfCore.PdfConversionWarning(
+                "OfficeIMO.Html.Pdf", HtmlRenderDiagnosticCodes.CssPropertyUnsupported, visual.Source ?? "html-text",
+                "Text with a stroke has no font outlines to stroke, so it was painted without one.",
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation));
+            // Filling the glyphs keeps text readable that would only have an outline.
+            if (visual.Color.A == 0) visual = visual.WithFill(unavailable.Color);
+        }
         if (!colorOpacityApplied && visual.Color.A < 255) {
             canvas.Effect(OfficeTransform.Identity, visual.Color.A / 255D,
                 nested => AddText(nested, visual, webFonts, conversionReport, surfaceWidth,

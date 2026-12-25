@@ -81,6 +81,7 @@ public sealed partial class HtmlRenderingTests {
             if (type == typeof(HtmlRenderBorderEdges)) return HtmlRenderBorderEdges.Uniform(3D, "solid", OfficeColor.Black);
             if (type == typeof(OfficeFontInfo)) return new OfficeFontInfo("Changed", 7D);
             if (type == typeof(OfficeFontFaceDescriptor)) return OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold);
+            if (type.IsArray) return Array.CreateInstance(type.GetElementType()!, 1);
             if (type.IsGenericType) return Array.CreateInstance(type.GetGenericArguments()[0], 1);
             return Uninitialized(type);
         }

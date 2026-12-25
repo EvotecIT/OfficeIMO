@@ -161,9 +161,13 @@ public static partial class HtmlComputedStyleEngine {
         if (propertyName.StartsWith("--", StringComparison.Ordinal)) {
             return !string.IsNullOrWhiteSpace(value);
         }
+        propertyName = GetCanonicalPropertyName(propertyName);
         if (!SupportedProperties.Contains(propertyName) || string.IsNullOrWhiteSpace(value)) {
             return false;
         }
+        if (HtmlCssValueFunctions.ContainsLightDark(value)
+            && !HtmlCssValueFunctions.TryResolveLightDark(value, dark: false, out value)) return false;
+        value = HtmlCssValueFunctions.FoldNumericMath(value);
         if (HtmlCssCustomPropertyResolver.HasValidVarFunctionSyntax(value)
             || IsCssWideKeyword(value.Trim().ToLowerInvariant())) {
             return true;
@@ -436,6 +440,7 @@ public static partial class HtmlComputedStyleEngine {
             && (string.Equals(owned.Definition.Name, "display", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(owned.Definition.Name, "visibility", StringComparison.OrdinalIgnoreCase))) return false;
         string normalized = rawNormalized;
+        if (IsSupportedPaintDeclarationValue(propertyName.ToLowerInvariant(), value) is bool supportedPaint) return supportedPaint;
         switch (propertyName.ToLowerInvariant()) {
             case "overflow-wrap":
             case "word-wrap":

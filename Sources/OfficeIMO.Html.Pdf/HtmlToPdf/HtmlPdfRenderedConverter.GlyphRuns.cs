@@ -53,7 +53,9 @@ internal static partial class HtmlPdfRenderedConverter {
         void AddGlyphs(PdfCore.PdfPageCanvas target) {
             target.GlyphRuns(new PdfCore.PdfCanvasGlyphRunsItem(visual.X * PointsPerCssPixel, visual.Y * PointsPerCssPixel,
                 (visual.Y + lineMetrics.Baseline) * PointsPerCssPixel, pointSize, scaleX, visual.Color, role,
-                visual.SemanticSourceOrder, pdfRuns));
+                visual.SemanticSourceOrder, pdfRuns) {
+                StrokeColor = visual.Outline?.Color, StrokeWidth = (visual.Outline?.Width ?? 0D) * PointsPerCssPixel
+            });
             AddGlyphRunDecorationsAndLink(target, visual, lineMetrics, frameWidth, textX, resolvedAdvance, suppressLink);
         }
 

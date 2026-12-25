@@ -10,7 +10,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double containingWidth,
         IElement element,
         out bool createsStackingContext) =>
-        ApplyPaintEffects(block, ColumnFragmentPaintStyle(element, style), containingWidth, HtmlRenderStyleResolver.DescribeSource(element), out createsStackingContext, style.Clip != "auto" ? GetSemanticNodeId(element) : null);
+        ApplyPaintEffects(block, ColumnFragmentPaintStyle(element, style), containingWidth, HtmlRenderStyleResolver.DescribeSource(element), out createsStackingContext, style.Clip != "auto" ? GetSemanticNodeId(element) : null,
+            element, element.ParentElement);
 
     private HtmlRenderFlowBlock ApplyPaintEffects(
         HtmlRenderFlowBlock block,
@@ -18,7 +19,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double containingWidth,
         string source,
         out bool createsStackingContext,
-        int? legacyClipOwnerNodeId = null) {
+        int? legacyClipOwnerNodeId = null,
+        IElement? element = null,
+        IElement? parent = null) {
         createsStackingContext = false;
         if (style.UnsupportedOpacity.Length > 0) {
             _diagnostics.Add(
@@ -72,9 +75,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             hasClipPath = false;
         }
         OfficeTransform transform = OfficeTransform.Identity;
+        HtmlMatrix3D? spatial = null;
         if (hasTransform) {
             if (!TryParsePaintTransform(style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight,
-                    out transform, out string detail, out bool retainedScale)) {
+                    out transform, out spatial, out string detail, out bool retainedScale)) {
                 _diagnostics.Add(
                     ComponentName,
                     HtmlRenderDiagnosticCodes.TransformValueUnsupported,
@@ -90,16 +94,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         bool hasOpacity = style.OpacityWasSpecified && style.UnsupportedOpacity.Length == 0 && style.Opacity < 1D;
-        createsStackingContext = hasTransform || hasOpacity || hasClipPath;
+        HtmlRenderGroupEffects? groupEffects = ResolveGroupEffects(element, parent, style, spatial, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, source);
+        createsStackingContext = hasTransform || hasOpacity || hasClipPath || style.HasGroupEffects;
         if ((!createsStackingContext && legacyClip == null) || (block.Visuals.Count == 0 && legacyClip == null)) return block;
-        IReadOnlyList<HtmlRenderVisual> effectVisuals = hasTransform || hasOpacity || hasClipPath || legacyClip != null
+        IReadOnlyList<HtmlRenderVisual> effectVisuals = createsStackingContext || legacyClip != null
             ? ReplaceDescendantFormFieldsForPaintEffect(
                 block.Visuals,
                 hasTransform ? "ancestor-transform=" + source
                     : hasOpacity ? "ancestor-opacity=" + style.Opacity.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     : hasClipPath ? "ancestor-clip-path=" + style.ClipPath
-                    : "ancestor-clip=" + style.Clip)
+                    : legacyClip != null ? "ancestor-clip=" + style.Clip
+                    : "ancestor-paint-effect=" + source)
             : block.Visuals;
+        effectVisuals = AddFilterGroup(effectVisuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, source);
+        if (createsStackingContext && groupEffects?.CompositesAsGroup != true) effectVisuals = IsolateBlending(effectVisuals, source);
         if (clipPath != null) {
             effectVisuals = new[] {
                 new HtmlRenderPathClipGroup(
@@ -118,7 +126,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     effectVisuals, 0, source, legacyClipOwnerNodeId: legacyClipOwnerNodeId)
             };
         }
-        if (hasTransform || hasOpacity) {
+        if (hasTransform || hasOpacity || groupEffects != null) {
             effectVisuals = new[] {
                 new HtmlRenderEffectGroup(
                     0D,
@@ -129,7 +137,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     hasOpacity ? style.Opacity : 1D,
                     effectVisuals,
                     0,
-                    source)
+                    source,
+                    effects: groupEffects)
             };
         }
         // A visible fixed-height box keeps its CSS flow height, but translated
@@ -223,8 +232,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         OfficeTransform transform = OfficeTransform.Identity;
         bool hasTransform = style.UsedTransform != "none";
+        HtmlMatrix3D? spatial = null;
         if (hasTransform && !TryParsePaintTransform(style, bounds.X, bounds.Y, bounds.Width, bounds.Height,
-                out transform, out string transformDetail, out bool retainedScale)) {
+                out transform, out spatial, out string transformDetail, out bool retainedScale)) {
             _diagnostics.Add(
                 ComponentName,
                 HtmlRenderDiagnosticCodes.TransformValueUnsupported,
@@ -238,12 +248,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         bool hasOpacity = style.OpacityWasSpecified && style.UnsupportedOpacity.Length == 0 && style.Opacity < 1D;
-        if (!hasTransform && !hasOpacity && !hasClipPath) return decoratedVisuals;
+        if (!hasTransform && !hasOpacity && !hasClipPath && !style.HasGroupEffects) return decoratedVisuals;
+        HtmlRenderGroupEffects? groupEffects = ResolveGroupEffects(element, element.ParentElement, style, spatial, bounds.X, bounds.Y, bounds.Width, bounds.Height, source);
         IReadOnlyList<HtmlRenderVisual> effectVisuals = ReplaceDescendantFormFieldsForPaintEffect(
             decoratedVisuals,
             hasTransform ? "ancestor-transform=" + source
                 : hasOpacity ? "ancestor-opacity=" + style.Opacity.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : "ancestor-clip-path=" + style.ClipPath);
+                : hasClipPath ? "ancestor-clip-path=" + style.ClipPath
+                : "ancestor-paint-effect=" + source);
+        effectVisuals = AddFilterGroup(effectVisuals, style, bounds.X, bounds.Y, bounds.Width, bounds.Height, source);
+        if (groupEffects?.CompositesAsGroup != true) effectVisuals = IsolateBlending(effectVisuals, source);
         if (clipPath != null) {
             effectVisuals = new[] {
                 new HtmlRenderPathClipGroup(
@@ -255,7 +269,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     source)
             };
         }
-        if (!hasTransform && !hasOpacity) return effectVisuals;
+        if (!hasTransform && !hasOpacity && groupEffects == null) return effectVisuals;
         return new[] {
             new HtmlRenderEffectGroup(
                 bounds.X,
@@ -266,7 +280,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 hasOpacity ? style.Opacity : 1D,
                 effectVisuals,
                 0,
-                source)
+                source,
+                effects: groupEffects)
         };
     }
 
@@ -277,8 +292,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double boxWidth,
         double boxHeight,
         out OfficeTransform transform,
+        out HtmlMatrix3D? spatial,
         out string detail,
         out bool retainedScale) {
+        spatial = null;
         double viewportWidth = CssViewportWidth;
         double viewportHeight = CssViewportHeight;
         bool parsed = HtmlCssTransformParser.TryParse(
@@ -287,6 +304,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
             out transform, out detail, style.CharacterAdvance);
         retainedScale = false;
+        if (!parsed && HtmlCssTransformParser.TryParse3D(style.UsedTransform, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight, TransformLengths(style), out HtmlMatrix3D matrix)) {
+            // Without perspective the box stays a parallelogram, which every output draws directly.
+            if (!matrix.TryGetAffine(out transform)) transform = OfficeTransform.Identity;
+            spatial = matrix;
+            return true;
+        }
         if (parsed || style.UsedIndividualScale == "none") return parsed;
         retainedScale = HtmlCssTransformParser.TryParse(
             style.UsedIndividualScale, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight,

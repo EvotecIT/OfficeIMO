@@ -37,7 +37,7 @@ internal static partial class HtmlPdfRenderedConverter {
         // selected glyph paint as contours, so a reopened PDF can retain that
         // replacement with the complete paint rather than lose path-only slices
         // inside a mixed glyph/text scope.
-        bool requiresOutlines = logicalTextOwned && visual.BidiVisualOrderResolved;
+        bool requiresOutlines = logicalTextOwned && visual.BidiVisualOrderResolved || visual.Outline != null;
         foreach (OfficeFontFallbackRun run in planned) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!webFonts.Faces.TryResolveFaceForText(
@@ -160,7 +160,8 @@ internal static partial class HtmlPdfRenderedConverter {
         var lineMetrics = new OutlinedLineMetrics(
             glyphMetrics.TextTop + baselineFontSize - glyphMetrics.Baseline,
             baselineFontSize, glyphMetrics.LineHeight);
-        if (TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
+        // Text has no paint order of its own in a PDF, so a stroke behind the fill is drawn as paths.
+        if (visual.Outline is not { BeforeFill: true } && TryAddGlyphRuns(canvas, visual, webFonts, runs, lineMetrics, lineHeights, baselineOffsets, frameWidth, textX, scaleX,
                 resolvedAdvance, asSpan, logicalTextOwned, suppressLink, preservePositionedFrame, logicalClip, cancellationToken)) return true;
         outlined = true;
         if (webFonts.OutlineBudget.IsPathLimitReached)
@@ -328,6 +329,12 @@ internal static partial class HtmlPdfRenderedConverter {
             maximumX = textX + resolvedAdvance;
             maximumY = minimumY + Math.Max(0.01D, visual.Font.Size);
         }
+        if (visual.Outline is { } outline) {
+            minimumX -= outline.Width;
+            minimumY -= outline.Width;
+            maximumX += outline.Width;
+            maximumY += outline.Width;
+        }
         OutlinedTextFrame frame = ResolveOutlinedTextFrame(
             visual.X,
             visual.Y,
@@ -360,10 +367,20 @@ internal static partial class HtmlPdfRenderedConverter {
             AppendContours(commands, group.Contours, outlineOffsetX, outlineOffsetY, webFonts.OutlineBudget, cancellationToken);
             if (commands.Count == 0) continue;
             var path = OfficeShape.Path(drawingWidth, drawingHeight, commands);
-            path.FillColor = group.Color;
+            path.FillColor = group.Color.A == 0 ? null : group.Color;
             path.FillRule = OfficeFillRule.NonZero;
             path.StrokeColor = null;
-            drawing.AddShape(path, 0D, 0D);
+            if (visual.Outline == null) {
+                drawing.AddShape(path, 0D, 0D);
+                continue;
+            }
+            var stroke = OfficeShape.Path(drawingWidth, drawingHeight, commands);
+            stroke.FillColor = null;
+            stroke.StrokeColor = visual.Outline.Color;
+            stroke.StrokeWidth = visual.Outline.Width;
+            if (visual.Outline.BeforeFill) drawing.AddShape(stroke, 0D, 0D);
+            if (path.FillColor.HasValue) drawing.AddShape(path, 0D, 0D);
+            if (!visual.Outline.BeforeFill) drawing.AddShape(stroke, 0D, 0D);
         }
         if (decoration != null) drawing.AddDrawing(decoration, 0D, 0D);
         string? link = suppressLink || string.IsNullOrWhiteSpace(visual.Text) || IsFragmentLink(visual.LinkUri) ? null : visual.LinkUri;

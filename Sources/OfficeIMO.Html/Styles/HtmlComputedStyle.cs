@@ -15,6 +15,8 @@ public sealed class HtmlComputedStyle {
     private readonly HashSet<string> _specifiedProperties;
     // The bolder or lighter keyword behind an absolute font-weight, which depends on the parent.
     private string? _relativeFontWeight;
+    /// <summary>Authored declarations the style engine dropped, for the conversion report.</summary>
+    internal IReadOnlyList<KeyValuePair<string, string>>? IgnoredDeclarations { get; set; }
     private readonly Dictionary<string, HtmlCssCascadePriority> _cascadePriorities;
     private readonly IReadOnlyDictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace> _cascadeTraces;
     // Layout asks every element for well over a hundred properties, and most elements declare a few of them.
@@ -260,7 +262,10 @@ public sealed class HtmlComputedStyle {
             properties["font-weight"] = HtmlComputedStyleEngine.ResolveRelativeFontWeight(_relativeFontWeight, parent._properties);
         }
         return new HtmlComputedStyle(properties, inherited, _resetProperties, _originRevertedProperties,
-            _specifiedProperties, priorities, cascadeTraces: null) { _relativeFontWeight = _relativeFontWeight };
+            _specifiedProperties, priorities, cascadeTraces: null) {
+            _relativeFontWeight = _relativeFontWeight,
+            IgnoredDeclarations = IgnoredDeclarations
+        };
     }
 
     internal HtmlComputedStyle WithMappedProperties(
@@ -293,6 +298,7 @@ public sealed class HtmlComputedStyle {
         style.ResolvedFontSizePoints = ResolvedFontSizePoints;
         style.FontSizeContext = FontSizeContext;
         style._relativeFontWeight = _relativeFontWeight;
+        style.IgnoredDeclarations = IgnoredDeclarations;
         return style;
     }
 

@@ -13,6 +13,10 @@ public sealed partial class OfficeDrawing {
             OfficeDrawingElement? replacement = null;
             if (current is OfficeDrawingShape drawingShape) {
                 OfficeShape shape = drawingShape.Shape;
+                if (tint.Map != null) {
+                    shape.MapColors(tint.Map);
+                    continue;
+                }
                 if (shape.FillColor.HasValue && shape.FillColor.Value.A > 0) shape.FillColor = WithTint(shape.FillColor.Value, tint);
                 if (shape.StrokeColor.HasValue && shape.StrokeColor.Value.A > 0) shape.StrokeColor = WithTint(shape.StrokeColor.Value, tint);
                 if (tint.FullOpacity) {
@@ -89,6 +93,8 @@ public sealed partial class OfficeDrawing {
                     tile, pattern.Area, pattern.HorizontalStep, pattern.VerticalStep,
                     pattern.RepeatX, pattern.RepeatY, pattern.Transform,
                     pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, tint.Opacity(pattern.Opacity));
+            } else if (tint.ImageMap != null && current is (OfficeDrawingImage or OfficeDrawingImagePattern)) {
+                replacement = MapImage(current, tint.ImageMap);
             } else if (tint.FullOpacity && current is OfficeDrawingImage { IsSoftMasked: true } masked) {
                 replacement = masked.CreateFrameCoverage();
             } else if (tint.FullOpacity && current is OfficeDrawingImage { Opacity: < 1D } image) {

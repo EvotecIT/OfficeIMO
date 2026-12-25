@@ -236,6 +236,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var rowBackgroundLayers = new List<TableRowBackgroundLayer>();
         var reusableHeaders = new List<TableRowBackgroundLayer>();
         List<HtmlRenderVisual>? fadedGroupBackground = null;
+        HtmlRenderRectangle rowGroupBox = default;
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double rowY = tableY + style.BorderTopWidth + style.PaddingTop + verticalSpacing;
         double contentPaintExtent = rowY;
@@ -256,9 +257,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
             double rowPaintWidth = Math.Max(0.01D, contentWidth - horizontalSpacing * 2D);
-            double groupOpacity = ResolveTableRowOpacity(row.GroupStyle);
-            double rowOpacity = ResolveTableRowOpacity(row.Style);
-            // A translucent row or group fades as a whole, so its background is painted with its cells instead of below them.
+            bool paintsAsGroup = PaintsAsTableGroup(row.GroupStyle);
+            // A translucent, masked, blended or filtered row or group is painted as a whole, so its background is painted with its cells instead of below them.
             List<HtmlRenderVisual>? fadedRowBackground = null;
             void PaintRowBackground(HtmlRenderBoxStyle paintStyle, int count, double height, IElement element, bool group) {
                 string description = HtmlRenderStyleResolver.DescribeSource(element);
@@ -279,7 +279,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 TableRowBackgroundLayer current = Paint(fragmentBorders);
-                if (groupOpacity < 1D || !group && rowOpacity < 1D) {
+                if (paintsAsGroup || !group && PaintsAsTableGroup(row.Style)) {
                     if (group) fadedGroupBackground = current.Visuals.ToList();
                     else fadedRowBackground = current.Visuals.ToList();
                     return;
@@ -305,6 +305,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     groupHeight += rowLayouts[groupRowIndex].Height;
                 }
                 groupHeight += verticalSpacing * Math.Max(0, groupRowCount - 1);
+                rowGroupBox = new HtmlRenderRectangle(rowPaintX, rowY, rowPaintWidth, Math.Max(0.01D, groupHeight));
                 PaintRowBackground(row.GroupStyle, groupRowCount, groupHeight, row.GroupElement!, true);
                 AddElementNamedDestination(navigationDestinations, row.GroupElement!, rowPaintX, rowY, navigationDestinations.Count);
             }
@@ -334,11 +335,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 AddBoxOutlinePaint(cellVisuals, cell.Style, cellX, rowY, cell.Width, cellHeight, cell.Element);
                 string cellSource = HtmlRenderStyleResolver.DescribeSource(cell.Element);
-                cellVisuals = FadeTablePaint(cellVisuals, ResolveTableRowOpacity(cell.Style), cellX, rowY, cell.Width, cellHeight, cellSource);
+                var cellBox = new HtmlRenderRectangle(cellX, rowY, Math.Max(0.01D, cell.Width), Math.Max(0.01D, cellHeight));
+                cellVisuals = ApplyTableGroupEffects(cellVisuals, cell.Style, cellBox, cellX, rowY, cell.Width, cellHeight, cellSource);
                 InsertFadedTableBackground(cellVisuals, fadedRowBackground, cellX, rowY, cell.Width, cellHeight);
-                cellVisuals = FadeTablePaint(cellVisuals, rowOpacity, cellX, rowY, cell.Width, cellHeight, cellSource);
+                cellVisuals = ApplyTableGroupEffects(cellVisuals, row.Style, new HtmlRenderRectangle(rowPaintX, rowY, rowPaintWidth, Math.Max(0.01D, row.Height)), cellX, rowY, cell.Width, cellHeight, cellSource);
                 InsertFadedTableBackground(cellVisuals, fadedGroupBackground, cellX, rowY, cell.Width, cellHeight);
-                cellVisuals = FadeTablePaint(cellVisuals, groupOpacity, cellX, rowY, cell.Width, cellHeight, cellSource);
+                cellVisuals = ApplyTableGroupEffects(cellVisuals, row.GroupStyle, rowGroupBox, cellX, rowY, cell.Width, cellHeight, cellSource);
                 bool headerCell = formatting.SemanticTable && !cell.Anonymous && HasHeaderCellSemantics(cell.Element);
                 HtmlRenderSemanticGroupRole cellRole = formatting.SemanticTable && (cell.Anonymous || HasCellSemantics(cell.Element))
                     ? headerCell ? HtmlRenderSemanticGroupRole.TableHeaderCell : HtmlRenderSemanticGroupRole.TableCell

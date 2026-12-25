@@ -151,11 +151,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Outer shadows and outlines can expand a zero-layout box. Its own
         // background still has no paint area, for ordinary and generated boxes.
         if (width <= 0.0001D || height <= 0.0001D) return;
+        IReadOnlyList<OfficeBlendMode> blendModes = style.BoxEffects?.BackgroundBlendModes ?? Array.Empty<OfficeBlendMode>();
+        ICollection<HtmlRenderVisual>? destination = null;
+        if (blendModes.Count > 0 && style.BackgroundImageLayers.Count > 0) {
+            destination = visuals;
+            visuals = new List<HtmlRenderVisual>();
+        }
         List<HtmlRenderVisual>? color = style.BackgroundColorClip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
         AddSolidBoxBackground(color ?? visuals, style, x, y, width, height, borderInsets, radii, visualSourceDescription);
         if (color != null) AddBorderAreaPaint(visuals, color, x, y, width, height, borderInsets, radii, visualSourceDescription, borderArea);
 
-        AddBackgroundImages(visuals, style, x, y, width, height, borderInsets, radii, source, diagnosticSourceDescription, visualSourceDescription, borderArea);
+        List<(IReadOnlyList<HtmlRenderVisual> Paint, OfficeBlendMode Mode)>? blended = destination != null ? new() : null;
+        AddBackgroundImages(visuals, style, x, y, width, height, borderInsets, radii, source, diagnosticSourceDescription, visualSourceDescription, borderArea, blended);
+        if (destination != null) AddBlendedBackground(destination, visuals.ToArray(), blended!, x, y, width, height, visualSourceDescription);
     }
 
     private void AddBackgroundImages(
@@ -170,7 +178,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string source,
         string diagnosticSourceDescription,
         string visualSourceDescription,
-        OfficeClipPath? borderArea = null) {
+        OfficeClipPath? borderArea = null,
+        ICollection<(IReadOnlyList<HtmlRenderVisual> Paint, OfficeBlendMode Mode)>? blended = null) {
         if (style.BackgroundImageLayerCount == 0) return;
 
         if (style.BackgroundImageLayerCount > _options.MaxBackgroundImageLayers) {
@@ -205,6 +214,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         for (int layerIndex = style.BackgroundImageLayers.Count - 1; layerIndex >= 0; layerIndex--) {
+            if (blended != null) {
+                IReadOnlyList<OfficeBlendMode> modes = style.BoxEffects!.BackgroundBlendModes;
+                var layer = new List<HtmlRenderVisual>();
+                visuals = layer;
+                blended.Add((layer, modes[layerIndex % modes.Count]));
+            }
             List<HtmlRenderVisual>? paint = style.BackgroundImageLayers[layerIndex].Clip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
             AddBackgroundImageLayer(
                 paint ?? visuals,
@@ -425,7 +440,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.ContainerUnitHeight ?? double.NaN,
             out HtmlResolvedBorderRadii radii,
             out string detail)) {
-            return radii;
+            return radii.WithCornerShapes(style.CornerCurvatures);
         }
         if (_reportedBorderRadiusFallbacks.Add(sourceDescription)) {
             _diagnostics.Add(
