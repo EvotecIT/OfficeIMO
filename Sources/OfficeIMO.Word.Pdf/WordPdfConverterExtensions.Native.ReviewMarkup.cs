@@ -59,12 +59,11 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfTextRun run = runs[index];
                 if (!NativeReviewMarkup.HoldsBalloonAnchor(run.LayoutAnchor, suffix) || string.IsNullOrWhiteSpace(run.Text)) continue;
                 string text = run.Text;
-                PdfCore.PdfTextRun plain = run.WithLayoutAnchor(NativeReviewMarkup.WithoutBalloonAnchor(run.LayoutAnchor!, suffix));
-                // The pieces of one source run carry the same anchor.
-                if (!(kept ??= new HashSet<string>(StringComparer.Ordinal)).Add(run.LayoutAnchor!)) {
-                    runs[index] = plain;
-                    continue;
-                }
+                // The pieces of one source run repeat its anchors; each anchor stays on the first piece that has it.
+                kept ??= new HashSet<string>(StringComparer.Ordinal);
+                PdfCore.PdfTextRun plain = run.WithLayoutAnchor(NativeReviewMarkup.WithoutBalloonAnchors(run.LayoutAnchor!, suffix, _ => true));
+                run = runs[index] = run.WithLayoutAnchor(NativeReviewMarkup.WithoutBalloonAnchors(run.LayoutAnchor!, suffix, id => !kept.Add(id)));
+                if (run.LayoutAnchor == plain.LayoutAnchor) continue;
                 int split = fromEnd ? text.TrimEnd().LastIndexOf(' ') + 1 : text.IndexOf(' ', text.Length - text.TrimStart().Length);
                 if (split <= 0) continue;
                 runs[index] = (fromEnd ? plain : run).WithText(text.Substring(0, split));
@@ -119,9 +118,9 @@ namespace OfficeIMO.Word.Pdf {
             internal static bool HoldsBalloonAnchor(string? anchor, string suffix) =>
                 anchor != null && anchor.IndexOf(CommentAnchorPrefix, StringComparison.Ordinal) is >= 0 and int start && anchor.IndexOf(suffix, start, StringComparison.Ordinal) >= 0;
 
-            internal static string WithoutBalloonAnchor(string anchor, string suffix) {
+            internal static string WithoutBalloonAnchors(string anchor, string suffix, Func<string, bool> remove) {
                 int start = anchor.IndexOf(CommentAnchorPrefix, StringComparison.Ordinal) + CommentAnchorPrefix.Length;
-                return anchor.Substring(0, start) + string.Join(",", anchor.Substring(start).Split(',').Where(id => !id.EndsWith(suffix, StringComparison.Ordinal)));
+                return anchor.Substring(0, start) + string.Join(",", anchor.Substring(start).Split(',').Where(id => !id.EndsWith(suffix, StringComparison.Ordinal) || !remove(id)));
             }
 
             // Balloon and connector details both Words draw alike; NativeMarkupPaneLayout has the rest.
@@ -319,7 +318,7 @@ namespace OfficeIMO.Word.Pdf {
                 bool first = properties.WChild("pPrChange").Exists || cell.Parent.WChild("trPr").WChild("trPrChange").Exists;
                 bool last = properties.WChild("rPr").Elements().Any(change => IsContentRevision(change) || change.IsW("rPrChange"));
                 // Spaces at the end of a line take no place in it, but a change of them still marks the line.
-                last |= paragraph.DescendantElements().LastOrDefault(run => run.IsW("r") && (run.WChild("t").Exists || run.WChild("delText").Exists)) is { Exists: true } trailing &&
+                last |= paragraph.DescendantElements().LastOrDefault(run => run.IsW("r") && run.Ancestor(WordXml.W, "p") == paragraph && (run.WChild("t").Exists || run.WChild("delText").Exists)) is { Exists: true } trailing &&
                     !PaintsText(document, trailing) && IsInRevision(trailing);
                 if (!first && !last) {
                     _hasRevisions |= IsInRevisedRow(paragraph) || paragraph.DescendantElements().Any(change => change.IsW("rPrChange"));
@@ -380,6 +379,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 var waiting = new List<string>();
                 OfficeXmlNode paragraph = default, previous = default, last = default;
+                // The paragraphs around the text box the walk is in, as they were when it entered.
+                var around = new Stack<(OfficeXmlNode Paragraph, OfficeXmlNode Previous, bool Started, List<string> Waiting)>();
                 bool started = false;
                 void Hang(OfficeXmlNode run, string id, string suffix) {
                     AddCommentAnchor(run, id, covered);
@@ -399,8 +400,24 @@ namespace OfficeIMO.Word.Pdf {
                     previous = default;
                     started = false;
                 }
+                // Goes on with the paragraph an element is in, behind the text boxes that end before it.
+                void Return(OfficeXmlNode owner) {
+                    while (paragraph != owner && around.Count > 0) {
+                        Close(default);
+                        List<string> unplaced = waiting;
+                        (paragraph, previous, started, waiting) = around.Pop();
+                        waiting.AddRange(unplaced);
+                    }
+                }
                 foreach (OfficeXmlNode element in body.DescendantElements()) {
-                    if (element.IsW("p")) Close(element);
+                    bool held = holders.TryGetValue(element, out List<string>? ids);
+                    if (!held && !element.IsW("p") && !element.IsW("r")) continue;
+                    OfficeXmlNode owner = element.Ancestor(WordXml.W, "p");
+                    Return(owner);
+                    if (element.IsW("p") && owner.Exists) {
+                        around.Push((paragraph, previous, started, waiting));
+                        (paragraph, previous, started, waiting) = (element, default, false, new List<string>());
+                    } else if (element.IsW("p")) Close(element);
                     else if (element.IsW("r") && PaintsText(document, element)) {
                         foreach (string id in waiting) Hang(element, id, BalloonStartSuffix);
                         waiting.Clear();
@@ -408,15 +425,15 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     if (element.IsW("r") && !started)
                         started = element.Elements().Any(child => !child.IsW("rPr") && !child.IsW("commentReference") && !child.IsW("lastRenderedPageBreak"));
-                    if (!holders.TryGetValue(element, out List<string>? held)) continue;
-                    OfficeXmlNode holder = element.Ancestor(WordXml.W, "p");
-                    if (holder != paragraph) Close(holder);
+                    if (!held) continue;
+                    if (owner != paragraph) Close(owner);
                     OfficeXmlNode before = !_layout.IsWindows || started || element.IsW("commentRangeStart") || !paragraph.Exists ? default : PreviousContent(paragraph);
                     if (!before.IsW("p")) before = default;
-                    OfficeXmlNode end = before.IsNone ? previous : before.DescendantElements().LastOrDefault(run => run.IsW("r") && PaintsText(document, run));
-                    foreach (string id in held)
+                    OfficeXmlNode end = before.IsNone ? previous : before.DescendantElements().LastOrDefault(run => run.IsW("r") && PaintsText(document, run) && run.Ancestor(WordXml.W, "p") == before);
+                    foreach (string id in ids!)
                         if (element.IsW("commentRangeStart") || !HangBehind(end, before, id)) waiting.Add(id);
                 }
+                Return(default);
                 Close(default);
                 if (last.Exists) foreach (string id in waiting) Hang(last, id, BalloonEndSuffix);
             }
@@ -435,7 +452,7 @@ namespace OfficeIMO.Word.Pdf {
                 CreateAnchor(_revisedMarks.Contains(paragraph) || IsInRevisedRow(paragraph) ? paragraph : default, ShowsPane && _markAnchors.TryGetValue(paragraph, out string? anchor) ? anchor : null);
 
             private bool PaintsText(WordDocument document, OfficeXmlNode run) =>
-                (run.WChild("tab").Exists || run.WChild("sym").Exists ||
+                (run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(run) ||
                     run.Elements().Any(child => (child.IsW("t") || child.IsW("delText")) && !string.IsNullOrWhiteSpace(child.InnerText))) &&
                 !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run);
 
@@ -462,7 +479,8 @@ namespace OfficeIMO.Word.Pdf {
             // Markup draws deleted text, so a deleted run still anchors the balloon.
             private bool HasNativeFieldVisibleRunContent(OfficeXmlNode run) {
                 OfficeXmlNode paragraph = run.Ancestor(WordXml.W, "p");
-                if (paragraph.IsNone) return false;
+                // The guide text of a ruby is not drawn.
+                if (paragraph.IsNone || run.Ancestor(WordXml.W, "rt").Exists) return false;
                 if (!_fieldVisibleRuns.TryGetValue(paragraph, out HashSet<OfficeXmlNode>? visible))
                     _fieldVisibleRuns.Add(paragraph, visible = WordComplexFieldRunVisibility.GetVisibleReviewRuns(paragraph));
                 return visible.Contains(run);
@@ -557,7 +575,11 @@ namespace OfficeIMO.Word.Pdf {
 
             private static bool HasNativeReviewText(OfficeXmlNode run) =>
                 run.WElements("t").Any(text => text.InnerText.Length > 0) || run.WElements("delText").Any(text => text.InnerText.Length > 0) ||
-                run.WChild("tab").Exists || run.WChild("sym").Exists;
+                run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(run);
+
+            // A legacy check box or drop-down field without a result is drawn from the run that begins it.
+            private static bool DrawsFormField(OfficeXmlNode run) =>
+                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(field) != null);
 
             private void Register(string id, Dictionary<string, WordComment> commentsById) {
                 if (_comments.ContainsKey(id)) return;

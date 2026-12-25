@@ -4,6 +4,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using PdfRectangle = UglyToad.PdfPig.Core.PdfRectangle;
 
 namespace OfficeIMO.Tests;
 
@@ -49,6 +50,9 @@ public partial class Word {
     [InlineData("mark")]
     [InlineData("start")]
     [InlineData("startMac")]
+    [InlineData("textBox")]
+    [InlineData("behindTextBox")]
+    [InlineData("ruby")]
     public void SaveAsPdf_HangsABalloonFromTheEndOfItsComment(string scenario) {
         string other = BalloonParagraph(BalloonRun("Other"));
         string body = scenario switch {
@@ -62,6 +66,13 @@ public partial class Word {
                 BalloonParagraph(BalloonRun("Target")) + "</w:tc></w:tr></w:tbl>" + BalloonParagraph("<w:r><w:commentReference w:id=\"2\"/></w:r>", CommentEnd, CommentMark) + BalloonParagraph(BalloonRun("After")),
             // A comment without text at the start of a paragraph ends with the paragraph before it, for Mac with its own.
             "start" => BalloonParagraph(BalloonRun("Target")) + BalloonParagraph(CommentMark, BalloonRun("After")),
+            // A text box anchored in the commented paragraph does not end it.
+            "textBox" => BalloonParagraph(CommentStart, BalloonRun("Target"), BalloonTextBox("Boxed"), CommentEnd, CommentMark) + other,
+            "behindTextBox" => other + BalloonParagraph(CommentStart, BalloonTextBox("Boxed"), BalloonRun("Target"), CommentEnd, CommentMark) + BalloonParagraph(BalloonRun("After")),
+            // The guide above ruby text is not drawn, so it holds no balloon.
+            "ruby" => BalloonParagraph(BalloonRun("Before")) + BalloonParagraph(CommentStart, RubyRun(BalloonRun("Target"))) +
+                "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" + other + "</w:tc></w:tr></w:tbl>" + CommentEnd +
+                BalloonParagraph(CommentMark, BalloonRun("After")),
             _ => BalloonParagraph(BalloonRun("Other")) + BalloonParagraph(CommentMark, BalloonRun("Target"))
         };
 
@@ -69,6 +80,44 @@ public partial class Word {
 
         double expected = scenario == "mark" ? (BalloonBaseline(pdf, "Target") + BalloonBaseline(pdf, "After")) / 2D : BalloonBaseline(pdf, "Target");
         Assert.Equal(expected, BalloonBaseline(pdf, "[AS1]:"), 3D);
+    }
+
+    private static string BalloonTextBox(string text) =>
+        "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:200pt;margin-top:200pt;width:120pt;height:40pt;z-index:1\">" +
+        "<v:textbox><w:txbxContent><w:p>" + BalloonRun(text) + "</w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>";
+
+    // A legacy check box has no text of its own; Word still hangs a comment from it and marks its lines as changed.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_LegacyCheckBoxHoldsItsCommentAndChangeBar(bool inTable) {
+        const string box = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox></w:ffData></w:fldChar></w:r>" +
+            "<w:r><w:instrText xml:space=\"preserve\"> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        const string single = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/>";
+        string Line(string content, string properties = "") => BalloonParagraph("<w:pPr>" + single + properties + "</w:pPr>", content);
+        string content = Line(BalloonRun("Upper")) +
+            Line(CommentStart + box + CommentEnd + CommentMark, "<w:pPrChange w:id=\"5\" " + ReviewMarkupRevision + "><w:pPr/></w:pPrChange>") + Line(BalloonRun("Lower"));
+        if (inTable) content = "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" + content + "</w:tc></w:tr></w:tbl><w:p/>";
+
+        using PdfPigDocument pdf = RenderBalloons(content, BalloonComment(1, "Check"));
+
+        double upper = BalloonBaseline(pdf, "Upper"), lower = BalloonBaseline(pdf, "Lower");
+        Assert.Equal((upper + lower) / 2D, BalloonBaseline(pdf, "[AS1]:"), 3D);
+        PdfRectangle bar = Assert.Single(ChangeBars(pdf.GetPage(1)));
+        Assert.InRange(bar.Bottom, lower, upper);
+        Assert.InRange(bar.Top, lower, upper);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CommentAtTheEndOfAFormattedParagraphAddsNoChangeBar() {
+        const string changed = "<w:pPr><w:jc w:val=\"left\"/><w:pPrChange w:id=\"5\" " + ReviewMarkupRevision + "><w:pPr/></w:pPrChange></w:pPr>";
+        string text = string.Join(" ", Enumerable.Repeat("word", 60)) + " Last";
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph(changed, CommentStart, BalloonRun("First " + text), CommentEnd, CommentMark), BalloonComment(1, "Check"));
+
+        double first = BalloonBaseline(pdf, "First");
+        PdfRectangle bar = Assert.Single(ChangeBars(pdf.GetPage(1)));
+        Assert.InRange(first, bar.Bottom, bar.Top);
+        Assert.True(BalloonBaseline(pdf, "Last") < bar.Bottom);
     }
 
     [Fact]
