@@ -161,9 +161,12 @@ public static class OutlookRecurrenceIcsConverter {
     private static OutlookRecurrenceIcsException ExportException(OutlookRecurrenceException value,
         string? timeZoneId, OutlookRecurrenceIcsExportOptions options, OutlookRecurrenceIcsConversionReport report) {
         bool dateOnly = options.DateOnly;
-        if ((value.MeetingType.HasValue || value.HasAttachments.HasValue || value.AppointmentColor.HasValue ||
-            value.HasExceptionalBody) && options.WritesExtension?.Invoke(value) != true) Warning(report, "ICAL_EXCEPTION_EXTENSION_REQUIRED",
-                "One or more Outlook-only exception fields require a non-standard extension or embedded item.");
+        if (options.WritesExtension?.Invoke(value) != true) {
+            if (value.MeetingType.HasValue || value.HasAttachments.HasValue || value.AppointmentColor.HasValue || value.HasExceptionalBody)
+                Warning(report, "ICAL_EXCEPTION_EXTENSION_REQUIRED", "One or more Outlook-only exception fields require a non-standard extension or embedded item.");
+            if (value.Description != null) Warning(report, "ICAL_EXCEPTION_DESCRIPTION_OMITTED",
+                "A changed occurrence has a text of its own, which this export does not show. A calendar exported from the whole item has it.");
+        }
         return new OutlookRecurrenceIcsException {
             OriginalStart = ToTemporal(value.OriginalStart, timeZoneId, dateOnly),
             Start = ToTemporal(value.Start, timeZoneId, value.IsAllDay ?? dateOnly),
@@ -173,7 +176,8 @@ public static class OutlookRecurrenceIcsConverter {
             ReminderDeltaMinutes = value.ReminderDeltaMinutes,
             ReminderIsSet = value.ReminderIsSet,
             BusyStatus = value.BusyStatus,
-            IsAllDay = value.IsAllDay
+            IsAllDay = value.IsAllDay,
+            Description = value.Description
         };
     }
 

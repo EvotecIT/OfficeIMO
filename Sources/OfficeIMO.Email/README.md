@@ -1035,6 +1035,8 @@ before you save them. Nothing is sent.
   organizer's own calendar item. They keep the UID, organizer and attendees, raise `Sequence` by one, set a new time stamp and
   ask everybody to answer again. An update keeps the attachments and separate calendar files of other events. It leaves out
   the calendar of the old version, hidden attachments, detached signatures and pictures that its description doesn't show.
+- Somebody who got the mail of a loaded request but isn't an attendee in its calendar is left out, because a recipient of the
+  draft becomes an attendee. `EMAIL_COMPOSITION_RECIPIENT_OMITTED` says how many. Add them to the draft to invite them.
 - With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `MeetingRequest`.
 - `MeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
   request doesn't name the attendee.
@@ -1043,7 +1045,7 @@ before you save them. Nothing is sent.
 - An update keeps the link to join an online meeting, also when you pass `text`: unless the text or location has it, the update
   adds the link that the calendar (for example `CONFERENCE`) or the properties of an Outlook item declare. Without one it
   recognizes the join links of Teams, Zoom, Google Meet and Webex in the old text. A `text` with another join link replaces
-  the old one, also in the location, where the name of a room stays.
+  the old one, also in the location, where the name of a room stays, and is the link that later updates keep.
 - Outlook often knows the organizer of a meeting only by an Exchange name. Loading the item finds the SMTP address in its list
   of people. The organizer isn't invited again.
 - A changed occurrence of a series keeps its own text in the calendar and in every update saved as EML or ICS. A new `text`

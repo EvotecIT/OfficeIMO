@@ -295,8 +295,9 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static bool IsSameMailbox(EmailAddress? left, EmailAddress? right) => left != null && right != null &&
-        string.Equals(EmailSmtpAddress.Normalize(left) ?? left.Address, EmailSmtpAddress.Normalize(right) ?? right.Address,
-            StringComparison.OrdinalIgnoreCase);
+        string.Equals(GetMailbox(left), GetMailbox(right), StringComparison.OrdinalIgnoreCase);
+
+    private static string? GetMailbox(EmailAddress address) => EmailSmtpAddress.Normalize(address) ?? address.Address;
 
     private static void ProjectTask(CalendarItem item, EmailDocument document, IcsCalendarZones zones,
         IList<EmailDiagnostic> diagnostics, string location, string method) {

@@ -525,10 +525,12 @@ internal static class EmailConversionAnalyzer {
         if (displayValues.Length > recipients.Count) return true;
 
         var used = new bool[recipients.Count];
-        foreach (string displayValue in displayValues) {
+        // Outlook puts some names in quotes here that the recipient has without them, or the other way round.
+        string[] names = recipients.Select(recipient => MsgAddressProjection.Unquote(recipient.Address.DisplayName ?? string.Empty)).ToArray();
+        foreach (string displayValue in displayValues.Select(MsgAddressProjection.Unquote)) {
             int match = -1;
             for (int index = 0; index < recipients.Count; index++) {
-                if (used[index] || !AttendeeDisplayMatches(displayValue, recipients[index].Address)) continue;
+                if (used[index] || !AttendeeDisplayMatches(displayValue, names[index], recipients[index].Address)) continue;
                 match = index;
                 break;
             }
@@ -538,10 +540,8 @@ internal static class EmailConversionAnalyzer {
         return false;
     }
 
-    private static bool AttendeeDisplayMatches(string displayValue, EmailAddress address) {
-        // Outlook puts some names in quotes here that the recipient has without them, or the other way round.
-        displayValue = MsgAddressProjection.Unquote(displayValue);
-        if (string.Equals(displayValue, MsgAddressProjection.Unquote(address.DisplayName ?? string.Empty), StringComparison.OrdinalIgnoreCase) ||
+    private static bool AttendeeDisplayMatches(string displayValue, string name, EmailAddress address) {
+        if (string.Equals(displayValue, name, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(displayValue, address.Address, StringComparison.OrdinalIgnoreCase)) return true;
         return !string.IsNullOrWhiteSpace(address.Address) &&
             displayValue.EndsWith(string.Concat("<", address.Address, ">"), StringComparison.OrdinalIgnoreCase);

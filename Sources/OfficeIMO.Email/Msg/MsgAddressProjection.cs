@@ -61,17 +61,33 @@ internal static class MsgAddressProjection {
 
     /// <summary>Outlook shows a name that is only known from a message in quotes, which are not part of it.</summary>
     internal static string Unquote(string value) {
-        value = value.Trim();
-        while (value.Length > 1 && value[0] is '\'' or '"' && value[value.Length - 1] == value[0]) {
-            char quote = value[0];
-            string name = value.Trim(quote);
-            for (int index = name.IndexOf(quote); index >= 0; index = name.IndexOf(quote, index + 1)) {
-                // An apostrophe within a word is part of the name. Otherwise the first and the last quote do not belong together.
-                if (!char.IsLetterOrDigit(name[index - 1]) || !char.IsLetterOrDigit(name[index + 1])) return value;
-            }
-            value = value.Substring(1, value.Length - 2).Trim();
+        int start = 0, end = value.Length;
+        char known = '\0';
+        SkipWhitespace();
+        while (end - start > 1 && value[start] is '\'' or '"' && value[end - 1] == value[start]) {
+            // The text between the quotes of one kind stays the same when a pair of them is taken away.
+            if (value[start] != known && !AreAround(value[start])) break;
+            known = value[start++];
+            end--;
+            SkipWhitespace();
         }
-        return value;
+        return value.Substring(start, end - start);
+
+        void SkipWhitespace() {
+            while (start < end && char.IsWhiteSpace(value[start])) start++;
+            while (end > start && char.IsWhiteSpace(value[end - 1])) end--;
+        }
+
+        bool AreAround(char quote) {
+            int first = start, last = end - 1;
+            while (first < last && value[first] == quote) first++;
+            while (last > first && value[last] == quote) last--;
+            for (int index = first + 1; index < last; index++) {
+                // An apostrophe within a word is part of the name. Otherwise the first and the last quote do not belong together.
+                if (value[index] == quote && (!char.IsLetterOrDigit(value[index - 1]) || !char.IsLetterOrDigit(value[index + 1]))) return false;
+            }
+            return true;
+        }
     }
 
     /// <summary>An address does not have the quotes, also when only one of them is left. A name can begin with an apostrophe.</summary>

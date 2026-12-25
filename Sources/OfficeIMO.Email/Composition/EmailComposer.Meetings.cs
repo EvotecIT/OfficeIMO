@@ -200,8 +200,10 @@ public static partial class EmailComposer {
         draft.MessageMetadata.Importance = request.MessageMetadata.Importance;
         draft.MessageMetadata.Priority = request.MessageMetadata.Priority;
         foreach (string category in request.MessageMetadata.Categories) draft.MessageMetadata.Categories.Add(category);
-        IcsCalendarCodec.CopyAttendees(request, draft);
         IcsCalendarCodec.CalendarItem? calendar = IcsCalendarCodec.ReadMeeting(request);
+        if (IcsCalendarCodec.CopyAttendees(request, calendar, draft) is > 0 and int others) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_RECIPIENT_OMITTED",
+            others.ToString(CultureInfo.InvariantCulture) + " recipients of the request are not attendees in its calendar, so they were left out. Add them to the draft to invite them.",
+            OfficeDiagnosticSeverity.Warning, "recipients"));
         bool keepsBody = false;
         if (text != null) draft.Body.Text = text;
         else if (!IcsCalendarCodec.TryUseCalendarDescription(request, calendar, draft.Body)) {

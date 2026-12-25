@@ -82,6 +82,27 @@ public sealed class OutlookMeetingItemTests {
     }
 
     [Theory]
+    [InlineData("'\"Bob\"'", "Bob")]
+    [InlineData("' \"O'Brien\" '", "O'Brien")]
+    [InlineData("' 'Bob' '", "' 'Bob' '")]
+    [InlineData("\"'Bob\"", "'Bob")]
+    [InlineData(" '", "'")]
+    public void OnlyQuotesThatBelongTogetherAreTakenAway(string name, string expected) => Assert.Equal(expected, MsgAddressProjection.Unquote(name));
+
+    [Fact]
+    public void NameWithVeryManyQuotesIsCopiedOnce() {
+        string quotes = new string('\'', 20000), name = quotes + "Bob" + quotes;
+#if NET
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        string result = MsgAddressProjection.Unquote(name);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 4L * name.Length);
+#else
+        string result = MsgAddressProjection.Unquote(name);
+#endif
+        Assert.Equal("Bob", result);
+    }
+
+    [Theory]
     [InlineData("0123456789abcdef.0123456789_ABCDEF-0123456789+0123456789.x=0123456789.0123456789abcdef", true)]
     [InlineData("0123456789..0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", false)]
     [InlineData(".0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", false)]
@@ -172,6 +193,21 @@ public sealed class OutlookMeetingItemTests {
         EmailCompositionResult update = EmailComposer.MeetingUpdate(series);
 
         Assert.Equal(new[] { "Agenda", expected }, Descriptions(update.Document));
+        Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Message.Contains("DESCRIPTION of"));
+    }
+
+    [Theory]
+    [InlineData("RECURRENCE-ID:20270114T090000\nSEQUENCE:1\nDTSTART:20270114T090000Z\nDTEND:20270114T100000Z\nDESCRIPTION:Only today\n", "Only today")]
+    [InlineData("RECURRENCE-ID:20270114T090000\nSEQUENCE:1\nDTSTART:20270115T090000Z\nDTEND:20270115T100000Z\nDESCRIPTION:Agenda\n", "Agenda")]
+    [InlineData("RECURRENCE-ID:20270114T090000Z\nSEQUENCE:1\nSTATUS:CANCELLED\n", null)]
+    public void OnlyTheLastVersionOfAnOccurrenceCounts(string lines, string? expected) {
+        const string next = "END:VEVENT\nBEGIN:VEVENT\nUID:event@example.com\nDTSTAMP:20270101T080000Z\n";
+        EmailDocument series = Import("DESCRIPTION:Agenda\nRRULE:FREQ=WEEKLY;COUNT=3\n" + next +
+            "RECURRENCE-ID:20270114T090000Z\nDTSTART:20270114T090000Z\nDTEND:20270114T100000Z\nDESCRIPTION:Once\n" + next + lines);
+
+        EmailCompositionResult update = EmailComposer.MeetingUpdate(series);
+
+        Assert.Equal(expected == null ? new[] { "Agenda" } : new[] { "Agenda", expected }, Descriptions(update.Document));
         Assert.DoesNotContain(update.Diagnostics, diagnostic => diagnostic.Message.Contains("DESCRIPTION of"));
     }
 

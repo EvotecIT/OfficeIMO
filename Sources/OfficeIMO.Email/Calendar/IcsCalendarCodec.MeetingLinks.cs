@@ -40,18 +40,18 @@ internal static partial class IcsCalendarCodec {
     private static readonly Regex OtherMeetingAddress = new Regex("^https://(?:(?:[a-z0-9-]+\\.)*(?:zoom\\.us|zoomgov\\.com)/(?:j|w|my)/|meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}" +
         "|(?:[a-z0-9-]+\\.)+webex\\.com/(?:meet/|join/|[^?#]*/j\\.php\\?MTID=))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
+    private const int MaxComparedLinks = 1000;
+
     private static readonly char[] LocationSeparators = { ' ', '\t', '\r', '\n', ';', ',', '|', '/', ':', '-', '\u2013', '\u2014' };
 
     private static bool IsMeetingAddress(string link) => TeamsAddress.IsMatch(link) || OtherMeetingAddress.IsMatch(link);
 
     /// <summary>Gets the link to join that the calendar or Outlook's properties of an item declare.</summary>
     internal static string? GetOnlineMeetingLink(EmailDocument document) {
-        if (document.OnlineMeetingLink is { } own) {
-            return IsReplacedInText(document, own) ? null : own;
-        }
+        if (document.OnlineMeetingLink is { } own) return FindReplacement(document, own) ?? own;
         string? link = GetStoredLink(document);
         // An item says itself which link counts, until its text is changed.
-        return link != null && document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.Body) is { } stored && stored != document.Body.Text && IsReplacedInText(document, link) ? null : link;
+        return link != null && document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.Body) is { } stored && stored != document.Body.Text ? FindReplacement(document, link) ?? link : link;
     }
 
     private static string? GetStoredLink(EmailDocument document) => ReadLink(document, TeamsLink) ?? ReadLink(document, OnlineMeetingLink) ??
@@ -61,8 +61,8 @@ internal static partial class IcsCalendarCodec {
         document.Mapi.GetValueOrDefault(key)?.Trim() is { } value && IsWebAddress(value) ? value : null;
 
     /// <summary>The text of a draft can be changed to another meeting. The one people read counts then.</summary>
-    private static bool IsReplacedInText(EmailDocument document, string link) => !CalendarComparison.IsLinkIn(GetReadableText(document), link) &&
-        FindLinks(document.Body.Text, document.Body.Html).Concat(FindLinks(document.Appointment?.Location, null)).Any(other => CanReplace(other, link));
+    private static string? FindReplacement(EmailDocument document, string link) => CalendarComparison.IsLinkIn(GetReadableText(document), link) ? null :
+        FindLinks(document.Body.Text, document.Body.Html).Concat(FindLinks(document.Appointment?.Location, null)).FirstOrDefault(other => CanReplace(other, link));
 
     /// <summary>
     /// Tells whether a link can be the one to join instead of another. For a service that is not known, it has to look like the old
@@ -70,7 +70,7 @@ internal static partial class IcsCalendarCodec {
     /// </summary>
     private static bool CanReplace(string link, string old) {
         if (IsMeetingAddress(link)) return true;
-        if (IsMeetingAddress(old) || !Uri.TryCreate(old, UriKind.Absolute, out Uri? first) || !Uri.TryCreate(link, UriKind.Absolute, out Uri? second) ||
+        if (!IsWebAddress(link) || IsMeetingAddress(old) || !Uri.TryCreate(old, UriKind.Absolute, out Uri? first) || !Uri.TryCreate(link, UriKind.Absolute, out Uri? second) ||
             first.Host.Length == 0 || !string.Equals(first.Host, second.Host, StringComparison.OrdinalIgnoreCase)) return false;
         string[] oldPath = first.AbsolutePath.Trim('/').Split('/'), path = second.AbsolutePath.Trim('/').Split('/');
         return path.Length == oldPath.Length && path[path.Length - 1].Length > 0 == oldPath[oldPath.Length - 1].Length > 0 &&
@@ -98,14 +98,17 @@ internal static partial class IcsCalendarCodec {
         if (GetOnlineMeetingLink(document) is { } link) AppendText(output, TeamsAddress.IsMatch(link) ? TeamsLinkProperty : OnlineMeetingLinkProperty, link);
     }
 
-    /// <summary>Stores the link of an item that was not read from Outlook's format where Outlook has it, and removes one that a changed text replaced.</summary>
+    /// <summary>Stores the link of an item that was not read from Outlook's format where Outlook has it, or the one of a changed text instead of the old one.</summary>
     internal static void SetOnlineMeetingLink(MsgPropertyBuilder properties, EmailDocument document) {
-        if (GetOnlineMeetingLink(document) is not { } link) {
-            if (GetStoredLink(document) == null) return;
+        if (GetOnlineMeetingLink(document) is not { } link) return;
+        string? stored = GetStoredLink(document);
+        if (document.OnlineMeetingLink == null && link == stored) return;
+        if (stored != null && link != stored) {
             foreach (MapiPropertyKey<string> key in new[] { TeamsLink, OnlineMeetingLink, NetShowLink }) {
                 if (ReadLink(document, key) != null) properties.Remove(key);
             }
-        } else if (document.OnlineMeetingLink != null) properties.Set(TeamsAddress.IsMatch(link) ? TeamsLink : OnlineMeetingLink, link);
+        }
+        properties.Set(TeamsAddress.IsMatch(link) ? TeamsLink : OnlineMeetingLink, link);
     }
 
     private static string GetReadableText(EmailDocument document) =>
@@ -119,11 +122,10 @@ internal static partial class IcsCalendarCodec {
 
         // What follows a link in a sentence matches too.
         static string TrimSentence(string link) {
-            for (int length; ; link = link.Substring(0, length)) {
-                length = link.TrimEnd('.', ',', ':', ';', '!', '?').Length;
-                if (length == link.Length && (link[length - 1] == ')' && link.IndexOf('(') < 0 || link[length - 1] == ']' && link.IndexOf('[') < 0)) length--;
-                if (length == link.Length) return link;
-            }
+            bool closesRound = link.IndexOf('(') < 0, closesSquare = link.IndexOf('[') < 0;
+            int length = link.Length;
+            while (link[length - 1] is '.' or ',' or ':' or ';' or '!' or '?' || closesRound && link[length - 1] == ')' || closesSquare && link[length - 1] == ']') length--;
+            return link.Substring(0, length);
         }
     }
 
@@ -135,14 +137,14 @@ internal static partial class IcsCalendarCodec {
     /// <returns>What the update leaves out: names of calendar properties, and links that went with the old description.</returns>
     internal static IReadOnlyList<string> KeepMeetingLinks(EmailDocument request, CalendarItem? item, string? newText, EmailDocument draft, bool losesOccurrenceText) {
         var links = new List<string>();
-        var joinLinks = new List<string>();
+        var joinLinks = new HashSet<string>(StringComparer.Ordinal);
         var kept = new HashSet<string>(StringComparer.Ordinal);
         var others = new HashSet<string>(StringComparer.Ordinal);
         foreach (IcsProperty property in item?.Properties ?? Array.Empty<IcsProperty>()) {
             string[] found = CalendarComparison.FindLinks(property).Where(link => !MailMergeUrl.HasUnsafeScheme(link, allowImageData: false)).ToArray();
             (found.Length > 0 ? kept : others).Add(property.Name);
             links.AddRange(found);
-            joinLinks.AddRange(found.Where(link => JoinLinkProperties.Contains(property.Name) || IsMeetingAddress(link)));
+            joinLinks.UnionWith(found.Where(link => JoinLinkProperties.Contains(property.Name) || IsMeetingAddress(link)));
         }
         kept.ExceptWith(others);
 
@@ -159,51 +161,78 @@ internal static partial class IcsCalendarCodec {
             joinLinks.Add(join);
         }
 
-        bool isReplaced = newText != null && !joinLinks.Any(link => CalendarComparison.IsLinkIn(newText, link)) &&
-            FindLinks(newText, null).Any(link => IsMeetingAddress(link) || joinLinks.Any(old => CanReplace(link, old)));
-        if (isReplaced) {
+        string? replacement = newText == null || joinLinks.Any(link => CalendarComparison.IsLinkIn(newText, link)) ? null
+            : FindLinks(newText, null).FirstOrDefault(link => IsMeetingAddress(link) || joinLinks.Any(old => CanReplace(link, old)));
+        if (replacement != null) {
             // The place can have the old link next to the name of a room, which stays.
-            foreach (string old in FindLinks(draft.Appointment!.Location, null).Distinct().Where(link => joinLinks.Contains(link) || IsMeetingAddress(link)).ToArray()) {
-                if (CalendarComparison.IsLinkIn(newText!, old)) continue;
-                draft.Appointment.Location = RemoveLink(draft.Appointment.Location!, old);
-                links.Add(old);
-                joinLinks.Add(old);
-            }
+            string[] places = FindLinks(draft.Appointment!.Location, null).Distinct()
+                .Where(link => (joinLinks.Contains(link) || IsMeetingAddress(link)) && !CalendarComparison.IsLinkIn(newText!, link)).ToArray();
+            if (places.Length > 0) draft.Appointment.Location = RemoveLinks(draft.Appointment.Location!, new HashSet<string>(places, StringComparer.Ordinal));
+            links.AddRange(places);
+            joinLinks.UnionWith(places);
         }
-        foreach (string link in links) {
-            if (!isReplaced || !joinLinks.Contains(link)) AddLink(draft, link);
-        }
-        if (!isReplaced) draft.OnlineMeetingLink = declared;
+        AddLinks(draft, links.Where(link => replacement == null || !joinLinks.Contains(link)));
+        draft.OnlineMeetingLink = replacement ?? declared;
 
         var omitted = (request.MimeSemanticProjectionLosses ?? new List<string>()).Where(name => !kept.Contains(name.Split(';')[0]) &&
             (name != DescriptionOfOccurrence || !losesOccurrenceText && !KeepsOccurrenceDescriptions(item, draft))).ToList();
         if (losesOccurrenceText) omitted.Add(DescriptionOfOccurrence);
         if (newText != null) {
             string held = GetReadableText(draft);
-            omitted.AddRange(links.Concat(described).Distinct().Where(link => !CalendarComparison.IsLinkIn(held, link)));
+            omitted.AddRange(FindMissingLinks(held, links.Concat(described)));
         }
         return omitted;
     }
 
-    /// <summary>Takes a link out of a line, together with the brackets around it and one of the signs that separate it from the rest.</summary>
-    private static string? RemoveLink(string text, string link) {
-        foreach (int start in AnyLink.Matches(text).Cast<Match>().Where(match => FindLinks(match.Value, null).First() == link).Select(match => match.Index).Reverse().ToArray()) {
-            int first = start, next = start + link.Length;
-            while (first > 0 && next < text.Length && text[first - 1] is '(' or '[' or '<' && text[next] is ')' or ']' or '>') {
+    /// <summary>Takes links out of a line, each together with the brackets around it and one of the signs that separate it from the rest.</summary>
+    private static string? RemoveLinks(string text, HashSet<string> links) {
+        // From the last to the first. What stays moves to the end of the array, which has room for it because the links are longer.
+        char[] line = text.ToCharArray();
+        int end = line.Length, rest = line.Length;
+        foreach (Match match in AnyLink.Matches(text).Cast<Match>().Reverse()) {
+            string link = FindLinks(match.Value, null).First();
+            if (!links.Contains(link)) continue;
+            int first = match.Index, next = first + link.Length;
+            rest -= end - next;
+            Array.Copy(line, next, line, rest, end - next);
+            while (first > 0 && rest < line.Length && line[first - 1] is '(' or '[' or '<' && line[rest] is ')' or ']' or '>') {
                 first--;
-                next++;
+                rest++;
             }
-            string left = text.Substring(0, first).TrimEnd(LocationSeparators), right = text.Substring(next).TrimStart(LocationSeparators);
-            if (left.Length == 0 || right.Length == 0) {
-                text = left + right;
+            int left = first, right = rest;
+            while (left > 0 && IsSeparator(line[left - 1])) left--;
+            while (right < line.Length && IsSeparator(line[right])) right++;
+            end = left;
+            if (left == 0 || right == line.Length || line[left - 1] is '(' or '[' || line[right] is ')' or ']') {
+                rest = right;
                 continue;
             }
-            string before = text.Substring(left.Length, first - left.Length), behind = text.Substring(next, text.Length - next - right.Length);
+            string before = new string(line, left, first - left);
             // "Online: link; Room 1" keeps the semicolon.
-            bool useBehind = before.Length == 0 || !string.IsNullOrWhiteSpace(behind) && (string.IsNullOrWhiteSpace(before) || before.IndexOf(':') >= 0);
-            text = left[left.Length - 1] is '(' or '[' || right[0] is ')' or ']' ? left + right : left + (useBehind ? behind : before.TrimEnd() + " ") + right;
+            if (before.Length == 0 || (string.IsNullOrWhiteSpace(before) || before.IndexOf(':') >= 0) && !string.IsNullOrWhiteSpace(new string(line, rest, right - rest))) continue;
+            before = before.TrimEnd() + " ";
+            rest = right - before.Length;
+            before.CopyTo(0, line, rest, before.Length);
         }
-        return string.IsNullOrWhiteSpace(text) ? null : text;
+        string result = new string(line, 0, end) + new string(line, rest, line.Length - rest);
+        return string.IsNullOrWhiteSpace(result) ? null : result;
+
+        static bool IsSeparator(char value) => Array.IndexOf(LocationSeparators, value) >= 0;
+    }
+
+    /// <summary>
+    /// Finds the links that a text does not have, each once. Looking for very many links in a long text would take too long, so
+    /// after the first ones only a link that is written in the same way counts. Another one is then in the result without need.
+    /// </summary>
+    private static List<string> FindMissingLinks(string text, IEnumerable<string> links) {
+        var known = new HashSet<string>(FindLinks(text, null), StringComparer.Ordinal);
+        var missing = new List<string>();
+        int remaining = MaxComparedLinks;
+        foreach (string link in links) {
+            if (!known.Add(link) || remaining-- > 0 && (CalendarComparison.IsLinkIn(text, link) || missing.Any(other => CalendarComparison.IsLinkIn(other, link)))) continue;
+            missing.Add(link);
+        }
+        return missing;
     }
 
     /// <summary>Gets the text of a body that can also have only one of the other forms.</summary>
@@ -214,22 +243,29 @@ internal static partial class IcsCalendarCodec {
     /// <summary>Gets the text of a description with markup, followed by the links that only its markup has.</summary>
     private static string GetPlainText(string html) {
         string text = EmailStoreSearchText.HtmlToText(html, int.MaxValue);
-        return string.Join("\r\n", new[] { text }.Concat(FindLinks(null, html).Distinct().Where(link => !CalendarComparison.IsLinkIn(text, link)))).TrimStart();
+        return string.Join("\r\n", new[] { text }.Concat(FindMissingLinks(text, FindLinks(null, html)))).TrimStart();
     }
 
-    private static void AddLink(EmailDocument draft, string link) {
+    private static void AddLinks(EmailDocument draft, IEnumerable<string> added) {
         EmailBody body = draft.Body;
         string? location = draft.Appointment!.Location;
-        if (!CalendarComparison.IsLinkIn(body.Text + "\n" + location, link)) {
-            body.Text = string.IsNullOrWhiteSpace(body.Text) ? link : body.Text!.TrimEnd() + "\r\n\r\n" + link;
-            // Outlook would show the rich text, which does not have the link.
+        string[] links = added.ToArray();
+        List<string> missing = FindMissingLinks(body.Text + "\n" + location, links);
+        if (missing.Count > 0) {
+            string list = string.Join("\r\n\r\n", missing);
+            body.Text = string.IsNullOrWhiteSpace(body.Text) ? list : body.Text!.TrimEnd() + "\r\n\r\n" + list;
+            // Outlook would show the rich text, which does not have the links.
             body.Rtf = null;
         }
-        if (body.Html is not { } html || CalendarComparison.IsLinkIn(WebUtility.HtmlDecode(html) + "\n" + location, link)) return;
-        string encoded = WebUtility.HtmlEncode(link);
-        // A calendar can have any text here. Only an address can be followed.
-        if (AnyLink.Match(link) is { Success: true } match && match.Length == link.Length) encoded = string.Concat("<a href=\"", encoded, "\">", encoded, "</a>");
+        if (body.Html is not { } html || (missing = FindMissingLinks(WebUtility.HtmlDecode(html) + "\n" + location, links)).Count == 0) return;
         int end = html.LastIndexOf("</body", StringComparison.OrdinalIgnoreCase);
-        body.Html = html.Insert(end < 0 ? html.Length : end, string.Concat("<p>", encoded, "</p>"));
+        body.Html = html.Insert(end < 0 ? html.Length : end, string.Concat(missing.Select(ToParagraph)));
+
+        static string ToParagraph(string link) {
+            string encoded = WebUtility.HtmlEncode(link);
+            // A calendar can have any text here. Only an address can be followed.
+            if (AnyLink.Match(link) is { Success: true } match && match.Length == link.Length) encoded = string.Concat("<a href=\"", encoded, "\">", encoded, "</a>");
+            return string.Concat("<p>", encoded, "</p>");
+        }
     }
 }

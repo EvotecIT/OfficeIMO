@@ -16,18 +16,32 @@ internal static partial class IcsCalendarCodec {
         if (source.Mapi.GetNullableValue(StartRecurrenceTime) is int time) target.Mapi.Set(StartRecurrenceTime, time);
     }
 
-    /// <summary>Copies the people a meeting is sent to. What they answered is about the version they have.</summary>
-    internal static void CopyAttendees(EmailDocument source, EmailDocument target) {
+    /// <summary>
+    /// Copies the people a meeting is sent to. What they answered is about the version they have. Somebody who only got the mail
+    /// would become an attendee.
+    /// </summary>
+    /// <returns>How many recipients of the mail the calendar does not name.</returns>
+    internal static int CopyAttendees(EmailDocument source, CalendarItem? calendar, EmailDocument target) {
         if (source.Mapi.GetNullableValue(ResponseRequested) is bool asksForReply) SetResponseRequest(target, asksForReply);
+        var attendees = new HashSet<string?>(GetAttendees(calendar).Select(GetMailbox), StringComparer.OrdinalIgnoreCase);
+        int others = 0;
         foreach (EmailRecipient recipient in source.Recipients) {
             if (IsOrganizerOrDeleted(recipient)) continue;
+            if (attendees.Count > 0 && recipient.Kind != EmailRecipientKind.ReplyTo && !attendees.Contains(GetMailbox(recipient.Address))) {
+                others++;
+                continue;
+            }
             EmailRecipient copy = EmailDocument.CopyRecipient(recipient);
             // Somebody who had answered did not have to answer any more.
             if (copy.Mapi.Remove(RecipientTrackStatus) > 0) copy.Mapi.Remove(ResponseRequested);
             copy.Mapi.Remove(RecipientTrackStatusTime);
             target.RecipientList.Add(copy);
         }
+        return others;
     }
+
+    private static IEnumerable<EmailAddress> GetAttendees(CalendarItem? calendar) => calendar == null ? Array.Empty<EmailAddress>() :
+        calendar.Properties.Where(property => property.Name == "ATTENDEE").Select(ToAddress).Where(address => address != null).Select(address => address!);
 
     /// <summary>Reads the calendar a message about a meeting came with. A message made in code or read from Outlook's format has none.</summary>
     internal static CalendarItem? ReadMeeting(EmailDocument document) =>
@@ -35,8 +49,8 @@ internal static partial class IcsCalendarCodec {
 
     /// <summary>Tells whether the calendar of a request names an attendee. The mail can also have gone to other people.</summary>
     internal static bool IsInvited(EmailDocument request, EmailAddress attendee) {
-        EmailAddress?[]? attendees = ReadMeeting(request)?.Properties.Where(property => property.Name == "ATTENDEE").Select(ToAddress).ToArray();
-        return (attendees is { Length: > 0 } ? attendees : request.Recipients.Select(recipient => (EmailAddress?)recipient.Address)).Any(address => IsSameMailbox(address, attendee));
+        EmailAddress[] attendees = GetAttendees(ReadMeeting(request)).ToArray();
+        return (attendees.Length > 0 ? attendees : request.Recipients.Select(recipient => recipient.Address)).Any(address => IsSameMailbox(address, attendee));
     }
 
     private static IcsDocument? ReadCalendar(EmailAttachment attachment) {

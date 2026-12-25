@@ -22,7 +22,7 @@ public sealed class OutlookRecurrenceIcsIssue {
         OfficeDiagnosticSeverity severity) => severity switch {
             OfficeDiagnosticSeverity.Information => OfficeConversionLossKind.None,
             OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
-            _ when code == "ICAL_EXCEPTION_EXTENSION_REQUIRED" || code == "ICAL_RRULE_PART_UNSUPPORTED" =>
+            _ when code is "ICAL_EXCEPTION_EXTENSION_REQUIRED" or "ICAL_EXCEPTION_DESCRIPTION_OMITTED" or "ICAL_RRULE_PART_UNSUPPORTED" =>
                 OfficeConversionLossKind.Omission,
             _ => OfficeConversionLossKind.Approximation
         };

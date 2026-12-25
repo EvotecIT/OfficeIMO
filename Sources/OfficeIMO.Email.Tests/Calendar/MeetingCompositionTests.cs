@@ -298,6 +298,41 @@ public sealed class MeetingCompositionTests {
     }
 
     [Theory]
+    [InlineData("eml")]
+    [InlineData("msg")]
+    [InlineData("ics")]
+    public void LinkToJoinOfANewTextIsTheOneToReplaceNextTime(string format) {
+        const string room = "https://meet.example.com/room-";
+        EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\nCONFERENCE;VALUE=URI:" + room + "1\n");
+        EmailDocument changed = EmailComposer.MeetingUpdate(request).Document;
+        changed.Body.Text = "Join " + room + "2";
+
+        foreach (EmailDocument second in new[] { EmailComposer.MeetingUpdate(request, "Join " + room + "2").Document, changed }) {
+            EmailDocument saved = Through(second, format);
+            Assert.Contains("X-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + room + "2\r\n", ToCalendar(saved).ToIcs().Replace("\r\n ", ""), StringComparison.Ordinal);
+            // The text of an item that Outlook saved can be changed too.
+            EmailDocument edited = Through(second, format);
+            edited.Body.Text = "Join " + room + "3";
+            foreach (EmailDocument third in new[] { EmailComposer.MeetingUpdate(saved, "Join " + room + "3").Document }.Concat(format == "msg" ? new[] { Through(edited, "msg") } : new EmailDocument[0])) {
+                Assert.Equal("Join " + room + "3", Text(third));
+                string calendar = ToCalendar(Through(third, format)).ToIcs().Replace("\r\n ", "");
+                Assert.Contains("X-MICROSOFT-ONLINEMEETINGEXTERNALLINK:" + room + "3\r\n", calendar, StringComparison.Ordinal);
+                Assert.DoesNotContain(room + "2", calendar, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public void EveryLinkOfAMeetingWithVeryManyIsKeptOnce() {
+        string[] links = Enumerable.Range(0, 1500).Select(index => "https://files.example.com/plan-" + index).ToArray();
+        string lines = string.Concat(links.Concat(links).Select(link => "ATTACH:" + link + "\n"));
+
+        EmailDocument update = EmailComposer.MeetingUpdate(Invitation("Agenda", "DESCRIPTION:Agenda\n" + lines, "<p>Agenda</p>")).Document;
+
+        Assert.Equal("Agenda\n\n" + string.Join("\n\n", links), Text(update));
+    }
+
+    [Theory]
     [InlineData("https://meet.example.com/agenda.pdf")]
     [InlineData("https://meet.example.com/files/agenda")]
     [InlineData("https://meet.example.com/")]
@@ -318,6 +353,8 @@ public sealed class MeetingCompositionTests {
     [InlineData("Room 5 ({0}), 2nd floor", "Room 5, 2nd floor")]
     [InlineData("Room 5; {0}; Room 6", "Room 5; Room 6")]
     [InlineData("Online: {0}, Room A-1", "Online, Room A-1")]
+    [InlineData("Room 5; {0}; {0}; Room 6", "Room 5; Room 6")]
+    [InlineData("({0}) [<{0}>] Room 5: {0} {0}, 2nd floor", "Room 5, 2nd floor")]
     [InlineData("Room 5 {0} https://maps.example.com/5", "Room 5 https://maps.example.com/5")]
     public void NewTextWithAnotherLinkToJoinTakesTheOldOneOutOfThePlace(string location, string? expected) {
         const string link = "https://us02web.zoom.us/j/123";
@@ -414,6 +451,20 @@ public sealed class MeetingCompositionTests {
         Assert.Empty(EmailComposer.MeetingResponse(request, Bob, OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics);
         Assert.Equal("EMAIL_COMPOSITION_ATTENDEE_NOT_INVITED", Assert.Single(EmailComposer.MeetingResponse(request, new EmailAddress("eve@example.com"),
             OutlookMeetingCommunicationKind.ResponseAccepted).Diagnostics).Code);
+    }
+
+    [Fact]
+    public void SomebodyWhoOnlyGotTheMailDoesNotBecomeAnAttendee() {
+        EmailDocument request = Invitation("Agenda", "DESCRIPTION:Agenda\nATTENDEE;CUTYPE=ROOM:mailto:room@example.com\n");
+        request.RecipientList.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("eve@example.com")));
+        request.RecipientList.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("office@example.com")));
+
+        foreach (EmailCompositionResult result in new[] { EmailComposer.MeetingUpdate(request), EmailComposer.MeetingCancellation(request) }) {
+            Assert.Equal(new[] { "bob@example.com", "office@example.com", "room@example.com" }, result.Document.Recipients.Select(recipient => recipient.Address.Address).OrderBy(address => address));
+            Assert.Equal(new[] { "mailto:bob@example.com", "mailto:room@example.com" },
+                Assert.Single(ToCalendar(result.Document).GetComponents("VEVENT")).GetProperties("ATTENDEE").Select(property => property.Value).OrderBy(address => address));
+            Assert.Equal("EMAIL_COMPOSITION_RECIPIENT_OMITTED", Assert.Single(result.Diagnostics).Code);
+        }
     }
 
     [Theory]

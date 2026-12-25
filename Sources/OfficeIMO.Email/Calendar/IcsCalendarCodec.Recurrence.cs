@@ -262,7 +262,7 @@ internal static partial class IcsCalendarCodec {
                 IsAllDay = isDate == series.IsDate ? null : isDate,
                 ReminderIsSet = hasReminder == (appointment.ReminderIsSet == true) ? null : hasReminder,
                 ReminderDeltaMinutes = reminderDelta == appointment.ReminderDeltaMinutes ? null : reminderDelta,
-                Description = item.IsEvent ? GetOwnDescription(properties, item.Properties) : null
+                Description = item.IsEvent ? GetOwnDescription(properties, item) : null
             });
         }
     }

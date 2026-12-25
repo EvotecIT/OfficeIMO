@@ -70,9 +70,10 @@ internal static partial class IcsCalendarCodec {
         if (appointment.Recurrence != null) {
             bool dateOnly = appointment.IsAllDay == true;
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
+            var descriptions = new OccurrenceDescriptions(document, timeZone);
             return timeZone == null && timeZoneId != null && !dateOnly ||
                 !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly,
-                    exception => WritesOccurrence(document, timeZone, exception)).Report.IsLossless;
+                    exception => WritesOccurrence(document, descriptions, exception)).Report.IsLossless;
         }
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
             !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
@@ -285,6 +286,9 @@ internal static partial class IcsCalendarCodec {
         OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions, OutlookTimeZoneDefinition? timeZone) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
+        var descriptions = new OccurrenceDescriptions(document, timeZone);
+        // The changed occurrences of an all-day series can still have a time.
+        ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetKey(value.OriginalStart));
         foreach (OutlookRecurrenceIcsException exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
@@ -294,8 +298,8 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "DTEND", exception.End);
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
-            OutlookRecurrenceException? changed = appointment.Recurrence!.Exceptions.FirstOrDefault(value => IsOccurrence(value, exception.OriginalStart));
-            if (changed == null || !TryGetDescription(document, timeZone, changed, out string? description)) AppendText(output, "DESCRIPTION", document.Body.Text);
+            OutlookRecurrenceException? changed = changes[GetKey(exception.OriginalStart.Value)].FirstOrDefault();
+            if (changed == null || !descriptions.TryGet(changed, out string? description)) AppendText(output, "DESCRIPTION", document.Body.Text);
             else if (string.IsNullOrWhiteSpace(description)) AppendLine(output, "DESCRIPTION:"); // This occurrence has no text.
             else AppendText(output, "DESCRIPTION", description);
             WriteClassification(output, document);
@@ -314,6 +318,8 @@ internal static partial class IcsCalendarCodec {
                 absoluteTime: null, exception.Subject ?? GetSummary(document), HasSound(appointment.Reminder));
             AppendLine(output, "END:VEVENT");
         }
+
+        DateTime GetKey(DateTime original) => appointment.IsAllDay == true ? original.Date : original;
     }
 
     private static void AppendTemporal(EmailContentLineOutput output, string propertyName, IcsTemporalValue value) {
