@@ -157,9 +157,8 @@ public sealed class PdfEditCommandTests : IDisposable {
     [Fact]
     public async Task EditsThatWouldBreakASignatureAreRefused() {
         string signed = Path("signed.pdf"), password = Variable("open-secret");
-        using (X509Certificate2 certificate = CreateCertificate())
-        using (var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate))
-            await File.WriteAllBytesAsync(signed, PdfDocument.Load(Source(1)).Security.SignExternal(signer, new PdfExternalSignatureOptions()).Pdf);
+        string certificate = Certificate("certificate-secret"), certificatePassword = Variable("certificate-secret");
+        await Succeeds("sign", Source(1), "--output", signed, "--certificate", certificate, "--certificate-password-env", certificatePassword);
 
         foreach (string[] edit in new[] {
             new[] { "page-numbers" }, ["watermark", "--text", "DRAFT"], ["crop", "--margin", "5"], ["protect", "--open-password-env", password], ["repair"]
@@ -168,6 +167,25 @@ public sealed class PdfEditCommandTests : IDisposable {
             var refused = await Run([edit[0], signed, "--output", output, .. edit[1..]]);
             Assert.True(refused.Exit != 0 && !File.Exists(output), edit[0] + " changed a signed PDF.");
         }
+    }
+
+    [Fact]
+    public async Task SigningASignedCopyKeepsBothSignaturesValid() {
+        string signed = Path("signed.pdf"), twice = Path("twice.pdf"), certificate = Certificate("certificate-secret");
+        string password = Variable("certificate-secret"), wrong = Variable("another-secret");
+        var result = await Succeeds("sign", Source(1), "--output", signed, "--certificate", certificate,
+            "--certificate-password-env", password, "--reason", "Approved");
+        Assert.DoesNotContain("certificate-secret", result.Output + result.Error);
+        await Succeeds("sign", signed, "--output", twice, "--certificate", certificate, "--certificate-password-env", password);
+
+        var report = PdfDocument.Load(twice).Security.ValidateSignatures(new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default));
+        Assert.Equal(2, report.SignatureCount);
+        Assert.True(report.MathematicalSignaturesVerified && report.DigestVerified);
+
+        var refused = await Run("sign", signed, "--output", Path("refused.pdf"), "--certificate", certificate, "--certificate-password-env", wrong);
+        Assert.True(refused.Exit != 0 && !File.Exists(Path("refused.pdf")));
+        Assert.Contains("certificate", refused.Error);
+        Assert.DoesNotContain("another-secret", refused.Error);
     }
 
     [Fact]
@@ -186,7 +204,7 @@ public sealed class PdfEditCommandTests : IDisposable {
 
     [Fact]
     public async Task EveryEditWorksOverMcp() {
-        string source = Source(2), damaged = Path("damaged.pdf");
+        string source = Source(2), damaged = Path("damaged.pdf"), certificate = Certificate("admitted-secret");
         await File.WriteAllBytesAsync(damaged, DamagedPdf());
         const string Admitted = "PDF_EDIT_ADMITTED";
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -219,6 +237,9 @@ public sealed class PdfEditCommandTests : IDisposable {
 
         // A variable the host didn't admit is refused, although it exists.
         Assert.True((await Call("officeimo_protect_pdf", source, "refused.pdf", ("openPasswordEnvironmentVariable", "PDF_EDIT_OTHER"))).IsError);
+        Assert.False((await Call("officeimo_sign_pdf", source, "signed.pdf", ("certificatePath", certificate), ("certificatePasswordEnvironmentVariable", Admitted))).IsError);
+        Assert.Equal(1, PdfDocument.Load(Path("signed.pdf")).Security.ValidateSignatures().SignatureCount);
+        Assert.True((await Call("officeimo_sign_pdf", source, "refused.pdf", ("certificatePath", certificate), ("certificatePasswordEnvironmentVariable", "PDF_EDIT_OTHER"))).IsError);
         Assert.False(File.Exists(Path("refused.pdf")));
     }
 
@@ -230,14 +251,16 @@ public sealed class PdfEditCommandTests : IDisposable {
         return Encoding.Latin1.GetBytes(text[..marker] + "startxref\n1\n%%EOF\n");
     }
 
-    /// <summary>A certificate made for this test. No certificate store is involved.</summary>
-    private static X509Certificate2 CreateCertificate() {
+    /// <summary>Writes a certificate made for this test. No certificate store is involved.</summary>
+    internal static void WriteCertificate(string path, string password) {
         using RSA rsa = RSA.Create(2048);
         var request = new CertificateRequest("CN=OfficeIMO PDF Command Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
-        return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, password));
     }
 
+    private string Certificate(string password) { string path = Path("signer.pfx"); WriteCertificate(path, password); return path; }
     private string Path(string name) => System.IO.Path.Combine(_root, name);
     private string Source(int pages) { string path = Path("source.pdf"); PdfAutomationCommandTests.CreatePdf(path, pages); return path; }
     private static PdfReadPage[] Pages(string path) => PdfReadDocument.Open(File.ReadAllBytes(path)).Pages.ToArray();

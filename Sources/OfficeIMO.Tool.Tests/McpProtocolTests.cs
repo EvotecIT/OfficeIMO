@@ -199,6 +199,7 @@ public sealed class McpProtocolTests {
                 "officeimo_sanitize_pdf",
                 "officeimo_search",
                 "officeimo_search_email",
+                "officeimo_sign_pdf",
                 "officeimo_split_pdf"
             },
             tools.Select(tool => tool.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray());

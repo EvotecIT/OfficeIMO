@@ -1,6 +1,6 @@
 ---
 title: "PDF Workflows from the CLI"
-description: "Split, number, watermark, crop, protect, repair, optimize, sanitize, OCR, compare, redact and print PDFs or extract their assets with the officeimo command."
+description: "Split, number, watermark, crop, protect, sign, repair, optimize, sanitize, OCR, compare, redact and print PDFs or extract their assets with the officeimo command."
 layout: docs
 ---
 
@@ -62,14 +62,15 @@ officeimo pdf crop report.pdf --output cropped.pdf --margin 36 --margin-top 72
 
 Page numbers and watermarks stay on one line and inside the page: long text gets smaller, down to 6 points, or is refused. Numbering counts from the first page of the document, also when `--pages` leaves some out. Crop margins are points from the page edges as displayed. The cropped content is hidden and stays in the file; use `officeimo pdf redact` to remove something for good.
 
-## Repair
+## Signing and repair
 
 ```shell
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --reason Approved
 officeimo pdf repair damaged.pdf --plan
 officeimo pdf repair damaged.pdf --output repaired.pdf
 ```
 
-Page numbers, watermarks, cropping, protection and repair refuse a signed PDF, because the change would break its signature. `repair --plan` reports whether a repair is needed and possible without writing a file.
+`sign` adds an invisible signature with a `.pfx` or `.p12` certificate and keeps earlier signatures valid. Sign last: page numbers, watermarks, cropping, protection and repair refuse a signed PDF, because the change would break its signature. `repair --plan` reports whether a repair is needed and possible without writing a file.
 
 ## Protected PDFs
 

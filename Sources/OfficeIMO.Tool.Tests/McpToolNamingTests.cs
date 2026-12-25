@@ -9,7 +9,7 @@ public sealed class McpToolNamingTests {
     // Saved prompts and agent configurations call tools by name, so every name reads officeimo_<verb>[_<object>].
     private static readonly HashSet<string> Verbs = new(StringComparer.Ordinal) {
         "add", "assemble", "check", "compare", "convert", "crop", "decrypt", "edit", "export", "extract", "fetch", "flatten", "inspect",
-        "list", "ocr", "optimize", "plan", "protect", "redline", "remove", "repair", "sanitize", "search", "split"
+        "list", "ocr", "optimize", "plan", "protect", "redline", "remove", "repair", "sanitize", "search", "sign", "split"
     };
 
     [Fact]
