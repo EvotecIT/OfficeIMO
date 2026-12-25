@@ -43,7 +43,7 @@ internal static partial class OfficeJpeg2000Decoder {
         private readonly int[] _magnitudes = new int[MaximumCoefficients];
         private readonly ushort[] _flags = new ushort[MaximumFlags];
         private readonly byte[] _contexts = new byte[19]; // MQ state index times two plus the MPS
-        private byte[] _buffer = new byte[1024];
+        private byte[] _buffer = new byte[InitialBufferLength];
         private readonly Budget _budget;
 
         private int _width, _height, _stride, _labelOffset;
@@ -65,8 +65,16 @@ internal static partial class OfficeJpeg2000Decoder {
 
         internal CodeBlockDecoder(Budget budget) {
             _budget = budget;
-            budget.Reserve(MaximumCoefficients * 4L + MaximumFlags * 2L + _buffer.Length);
+            budget.Reserve(InitialBytes);
         }
+
+        private const int InitialBufferLength = 1024;
+
+        /// <summary>Scratch bytes a new decoder reserves.</summary>
+        internal const long InitialBytes = MaximumCoefficients * 4L + MaximumFlags * 2L + InitialBufferLength;
+
+        /// <summary>Scratch bytes this decoder has reserved.</summary>
+        internal long ReservedBytes => InitialBytes - InitialBufferLength + _buffer.Length;
 
         // Table D.1 by the eight neighbour-significance bits: LL and LH, then HL (horizontal and vertical swapped), then HH.
         private static byte[] BuildZeroCodingLabels() {
@@ -168,12 +176,7 @@ internal static partial class OfficeJpeg2000Decoder {
         }
 
         private void LoadSegment(CodeSegment segment, byte[] source) {
-            if (segment.Length > _buffer.Length) {
-                int size = Math.Max(segment.Length, _buffer.Length * 2);
-                _budget.Reserve(size);
-                _budget.Release(_buffer.Length);
-                _buffer = new byte[size];
-            }
+            EnsureSegmentBuffer(segment.Length);
             int offset = 0;
             foreach ((int start, int length) in segment.Chunks) {
                 Buffer.BlockCopy(source, start, _buffer, offset, length);
@@ -182,6 +185,15 @@ internal static partial class OfficeJpeg2000Decoder {
             _data = _buffer;
             _mq.Position = 0;
             _end = offset;
+        }
+
+        /// <summary>Makes room for a segment. Concurrent decoders do this before they start, as the budget is not shared between threads.</summary>
+        internal void EnsureSegmentBuffer(int length) {
+            if (length <= _buffer.Length) return;
+            int size = Math.Max(length, _buffer.Length * 2);
+            _budget.Reserve(size);
+            _budget.Release(_buffer.Length);
+            _buffer = new byte[size];
         }
 
         private void ResetContexts() {

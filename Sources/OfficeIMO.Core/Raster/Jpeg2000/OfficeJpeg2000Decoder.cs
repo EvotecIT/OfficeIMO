@@ -135,9 +135,15 @@ internal static partial class OfficeJpeg2000Decoder {
 
         internal CancellationToken Token { get; }
 
+        /// <summary>Gives up buffers that only speed decoding up, when a required one no longer fits.</summary>
+        internal Action? ReleaseOptional { get; set; }
+
+        internal bool Fits(long bytes) => bytes <= _maximumBytes - _reserved;
+
         internal void Reserve(long bytes) {
             Token.ThrowIfCancellationRequested();
-            if (bytes < 0 || bytes > _maximumBytes - _reserved) throw new Jpeg2000Exception("The JPEG 2000 image exceeds the working memory budget.");
+            if (!Fits(bytes)) ReleaseOptional?.Invoke();
+            if (bytes < 0 || !Fits(bytes)) throw new Jpeg2000Exception("The JPEG 2000 image exceeds the working memory budget.");
             _reserved += bytes;
         }
 
@@ -145,9 +151,10 @@ internal static partial class OfficeJpeg2000Decoder {
 
         internal void Release(long bytes) => _reserved = Math.Max(0L, _reserved - bytes);
 
+        /// <summary>Counts coding work; code-block workers call it concurrently.</summary>
         internal void Charge(long work) {
-            if (work < 0 || work > _maximumWork - _work) throw new Jpeg2000Exception("The JPEG 2000 image exceeds the decoding work budget.");
-            _work += work;
+            if (work < 0 || work > _maximumWork || Interlocked.Add(ref _work, work) > _maximumWork)
+                throw new Jpeg2000Exception("The JPEG 2000 image exceeds the decoding work budget.");
         }
     }
 }

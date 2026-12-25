@@ -69,6 +69,16 @@ public sealed class Jpeg2000DecoderTests {
             new OfficeJpeg2000DecodeOptions { CancellationToken = new CancellationToken(true) }, out _));
     }
 
+    // With memory to spare the code-blocks of this image are decoded by several threads, otherwise by one.
+    [Fact]
+    public void MemoryLimitDoesNotChangeTheDecodedSamples() {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(Folder, "kakadu-lossless-rgba-u16-prog1-layers1-res6.jp2"));
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out OfficeJpeg2000Image? roomy));
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 1_100_000 }, out OfficeJpeg2000Image? tight,
+            out string? failure), failure);
+        Assert.Equal(roomy!.Samples, tight!.Samples);
+    }
+
     // Untrusted input: truncations and byte corruptions must fail closed or decode, never throw or run away.
     [Theory]
     [InlineData("jasper-rgba-u8-cbstyle-63-all.jp2")]
