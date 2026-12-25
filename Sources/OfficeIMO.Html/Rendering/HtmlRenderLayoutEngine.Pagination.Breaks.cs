@@ -287,7 +287,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         return ReferenceEquals(first, last) ? first
             : new HtmlRenderForcedBreak(first.Offset, side?.Target ?? last.Target, pageName, changesPageName,
-                first.Boundary, first.Edge, first.IsAfter, first.Projected, first.AdvancesFollowingFlow);
+                first.Boundary, first.Edge, first.IsAfter, first.Projected, first.AdvancesFollowingFlow, first.GapBefore);
     }
 
     private HtmlPageBreakTarget ResolveForcedBreakAt(IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks, double offset) =>

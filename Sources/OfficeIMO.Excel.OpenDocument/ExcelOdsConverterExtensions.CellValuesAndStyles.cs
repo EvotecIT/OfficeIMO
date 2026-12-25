@@ -241,6 +241,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelCell target,
         OdsCellRun style,
         IReadOnlyDictionary<string, OdsDataStyle> dataStyles,
+        IReadOnlyDictionary<string, string> textFormats,
         Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
             ExcelVerticalAlignment? Vertical, bool? Wrap), uint> layoutStyleIndexes,
         out bool unsupportedDataStyleFormat,
@@ -328,6 +329,9 @@ public static partial class ExcelOdsConverterExtensions {
         target.Sheet.CellLayout(target.Row, target.Column, horizontal, vertical, wrap, layoutStyleIndexes);
         if (style.NumberFormatName != null && dataStyles.TryGetValue(style.NumberFormatName, out OdsDataStyle? dataStyle)) {
             if (dataStyle.TryGetExcelNumberFormatCode(out string formatCode)) target.NumberFormat(formatCode);
+            else unsupportedDataStyleFormat = true;
+        } else if (style.NumberFormatName != null && textFormats.TryGetValue(style.NumberFormatName, out string? textFormat)) {
+            if (textFormat.Length > 0) target.NumberFormat(textFormat);
             else unsupportedDataStyleFormat = true;
         }
         return unsupported;

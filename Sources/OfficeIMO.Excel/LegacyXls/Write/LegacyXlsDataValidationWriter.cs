@@ -91,6 +91,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (OfficeXmlAttribute attribute in validations.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
                     || !IsSupportedDataValidationCollectionAttribute(attribute.LocalName)) {
                     reason = "data validation collection metadata";
@@ -131,6 +132,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string prompt = string.Empty;
             string error = string.Empty;
             foreach (OfficeXmlAttribute attribute in validation.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (attribute.NamespaceUri.Length != 0) {
                     reason = "data validation extension metadata";
                     return false;

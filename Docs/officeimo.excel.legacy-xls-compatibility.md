@@ -92,6 +92,12 @@ from the VBA source-editing APIs for macro-enabled Open XML workbooks.
 
 The BIFF8 writer handles the tested subset of worksheets, values, supported formulas, common styles and formatting, merges, comments, hyperlinks, names, filters, validations, conditional formatting, workbook/sheet layout and views, protection metadata, table-style metadata, and document properties.
 
+Functions that BIFF8 has no number for are written the way Excel writes them. Functions newer than Excel 2003, such as `IFERROR`, `SUMIFS` and `XLOOKUP`, are called through a hidden `_xlfn.` name, and Analysis ToolPak functions, such as `GCD` and `EDATE`, through the add-in reference. Excel versions that know the function calculate it; older ones show the saved result. `LET`, `LAMBDA`, spill references, structured references and calls with more than 29 arguments have no BIFF8 form, and add-in functions can't be used in conditional formatting or data validation.
+
+Conditional formatting rules keep their font style and color, borders and fill. A number format, font name or font size set by a rule, and a gradient fill, are reported.
+
+Details that describe the Excel version or its last calculation rather than the workbook, such as `calcId`, the calculation feature list and revision identifiers, are left out without a report. Compatibility version 2 is reported when a formula calls `LEN`, `MID`, `FIND`, `SEARCH` or `REPLACE`, because it changes how they count characters such as emoji.
+
 XLSX supports more features and larger limits than BIFF8. Before native XLS output, OfficeIMO checks workbook structure, grid and payload limits, formulas, charts/drawings/images, tables and pivots, connections/query tables, threaded comments, unsupported VML, macro/signature content, and other unsupported destination features. A failed preflight leaves existing output unchanged.
 
 ### Preserve imported BIFF8 workbooks

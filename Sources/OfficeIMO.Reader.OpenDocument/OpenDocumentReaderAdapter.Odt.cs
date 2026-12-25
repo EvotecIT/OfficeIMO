@@ -39,6 +39,7 @@ internal static partial class OpenDocumentReaderAdapter {
             };
             blockIndex++;
         }
+        foreach (ReaderChunk chunk in ReadTextOutsideParagraphs(document, sourceName, blockIndex, options, budget, cancellationToken)) yield return chunk;
     }
 
     private static ReaderChunk BuildTableChunk(OdtTable table, string sourceName, int blockIndex, ReaderOptions options, ProjectionBudget budget,

@@ -108,7 +108,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlRenderFlowBlock LayoutFlexItem(FlexItem item, double containingWidth, HtmlRenderBoxStyle parentStyle, int depth,
-        PagedFloatBoundary? pageBoundary = null, bool retainsPageBoundaries = false) {
+        PagedFloatBoundary? pageBoundary = null, bool retainsPageBoundaries = true) {
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries);
         HtmlRenderFlowBlock block = item.Element != null
             ? LayoutElement(item.Element, containingWidth, item.Style, parentStyle, depth, pageBoundary: pageBoundary)

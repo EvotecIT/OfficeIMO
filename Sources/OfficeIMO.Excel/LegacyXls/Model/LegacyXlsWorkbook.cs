@@ -250,6 +250,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// </summary>
         public bool? SaveBackup { get; private set; }
 
+        /// <summary>Gets whether saving the workbook removes personal information.</summary>
+        internal bool RemovesPersonalInformation { get; private set; }
+
         /// <summary>
         /// Gets whether external-link values should not be saved with the workbook.
         /// </summary>
@@ -458,6 +461,10 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal void SetSaveBackup(bool value) {
             SaveBackup = value;
+        }
+
+        internal void SetRemovesPersonalInformation() {
+            RemovesPersonalInformation = true;
         }
 
         internal void SetBookOptions(ushort flags) {

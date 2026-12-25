@@ -8,19 +8,30 @@ internal static partial class RtfSemanticReader {
         private bool TryAppendField(RtfGroup group, CharacterState state, int depth) {
             RtfGroup? instruction = group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == "fldinst");
             RtfGroup? result = group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == "fldrslt");
-            if (instruction == null || result == null) {
+            if (instruction == null) {
                 return false;
             }
 
-            string fieldInstruction = CollectPlainText(instruction, state.AnsiCodePage, state.UnicodeSkipCount).Trim();
-            RtfParagraph resultParagraph = ReadInlineParagraph(result, state, depth);
+            // Word keeps the choices and settings of a form field inside its instruction.
+            RtfGroup? formFieldDataGroup = group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == "ffdata") ?? FindFormField(instruction, 0);
+            string fieldInstruction = (formFieldDataGroup == null
+                ? CollectPlainText(instruction, state.AnsiCodePage, state.UnicodeSkipCount)
+                : CollectInstruction(instruction, state)).Trim();
+            RtfFormFieldData? formFieldData = formFieldDataGroup == null ? null : ReadFormFieldData(formFieldDataGroup, state);
+            RtfParagraph resultParagraph = result == null ? new RtfParagraph() : ReadInlineParagraph(result, state, depth);
+            string? implicitText = resultParagraph.Inlines.All(static inline => inline is RtfRun run && string.IsNullOrWhiteSpace(run.Text))
+                ? GetImplicitResult(fieldInstruction, formFieldData) : null;
+            if (result == null && string.IsNullOrEmpty(implicitText)) return false;
+            if (!string.IsNullOrEmpty(implicitText)) {
+                RtfParagraph savedParagraph = _currentParagraph;
+                _currentParagraph = resultParagraph;
+                AppendText(implicitText!, state.Clone());
+                _currentParagraph = savedParagraph;
+            }
 
             ApplyParagraphState(_currentParagraph, state);
             var field = new RtfField(fieldInstruction);
-            RtfGroup? formFieldDataGroup = group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == "ffdata");
-            if (formFieldDataGroup != null) {
-                field.FormFieldData = ReadFormFieldData(formFieldDataGroup, state);
-            }
+            field.FormFieldData = formFieldData;
 
             foreach (IRtfInline inline in resultParagraph.Inlines) {
                 field.Result.AddInline(inline);
@@ -36,6 +47,39 @@ internal static partial class RtfSemanticReader {
 
             _currentParagraph.AddField(field);
             return true;
+        }
+
+        /// <summary>The words Word shows for a field that the file stores without a result.</summary>
+        private static string? GetImplicitResult(string instruction, RtfFormFieldData? formField) {
+            string keyword = RtfFieldCodeSyntax.Parse(instruction).Keyword ?? string.Empty;
+            if (keyword.Equals("EQ", StringComparison.OrdinalIgnoreCase)) return ReadEquationField(instruction);
+            if (formField == null || !keyword.Equals("FORMDROPDOWN", StringComparison.OrdinalIgnoreCase)) return null;
+            // 25 means that nothing was chosen, so the default entry shows.
+            int choice = formField.Result is int chosen && chosen != 25 ? chosen : formField.DefaultResult ?? 0;
+            return choice >= 0 && choice < formField.DropDownItems.Count ? formField.DropDownItems[choice] : null;
+        }
+
+        private static RtfGroup? FindFormField(RtfGroup group, int depth) {
+            foreach (RtfGroup child in group.Children.OfType<RtfGroup>()) {
+                if (child.Destination == "formfield") return child.Children.OfType<RtfGroup>().FirstOrDefault() ?? child;
+                if (child.Destination != "field" && depth < 8 && FindFormField(child, depth + 1) is { } found) return found;
+            }
+            return null;
+        }
+
+        private static string CollectInstruction(RtfGroup instruction, CharacterState state) {
+            var builder = new StringBuilder();
+            AppendWithoutFormField(instruction, 0);
+            return builder.ToString();
+
+            void AppendWithoutFormField(RtfGroup group, int depth) {
+                var textState = new PlainTextState { AnsiCodePage = state.AnsiCodePage, UnicodeSkipCount = state.UnicodeSkipCount };
+                foreach (RtfNode node in group.Children) {
+                    if (node is not RtfGroup child) CollectPlainText(node, builder, textState, state.AnsiCodePage);
+                    else if (child.Destination is not ("formfield" or "datafield") && depth <= 8) AppendWithoutFormField(child, depth + 1);
+                }
+                FlushPendingSurrogate(builder, textState);
+            }
         }
 
         private bool IsHyperlinkAllowed(RtfField field) {

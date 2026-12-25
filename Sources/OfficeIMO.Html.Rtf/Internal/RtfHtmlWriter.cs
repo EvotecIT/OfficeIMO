@@ -13,6 +13,11 @@ internal static partial class RtfHtmlWriter {
             AppendDocumentStart(builder, document, options, newline);
         }
 
+        bool keepsHeaders = options.IncludeRoundTripMetadata && options.DocumentOutput.Shell == OfficeHtmlShell.Document;
+        if (!keepsHeaders && (document.HeaderFooters.Any(HasContent) || document.Sections.Any(static section => section.HeaderFooters.Any(HasContent)))) {
+            options.AddDiagnostic("RtfHtmlHeaderFooterOmitted", "RTF headers and footers were omitted from HTML, which has no pages.", action: RtfConversionAction.Omitted);
+        }
+
         if (document.Sections.Count > 0) {
             AppendSections(builder, document, options, newline);
         } else {
@@ -28,6 +33,9 @@ internal static partial class RtfHtmlWriter {
 
         return builder.ToString();
     }
+
+    private static bool HasContent(RtfHeaderFooter story) => story.ToPlainText().Trim().Length > 0 ||
+        story.Paragraphs.Any(static paragraph => paragraph.Inlines.Any(static inline => inline is RtfImage or RtfShape or RtfObject or RtfGeneratedText));
 
     private static void AppendBlocks(StringBuilder builder, IReadOnlyList<IRtfBlock> blocks, RtfHtmlExportOptions options, RtfDocument document, string newline, RtfListNumbering? numbering = null) {
         var lists = new List<HtmlListFrame>();

@@ -167,6 +167,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 items.Select(item => item.Item.Style));
         if (parallelTables && TryProjectParallelTableItems(element, contentWidth,
             items.Select(item => item.Block!).ToArray(),
+            (index, height) => LayoutStretchedItem(items[index].Item, items[index].Block!, height, () => LayoutGridItem(items[index],
+                Math.Max(1D, columns.SpanSize(items[index].Column, items[index].ColumnSpan)), style, depth + 1,
+                columns, columnLineNames, rows, rowLineNames)),
             out IReadOnlyList<HtmlRenderFlowBlock> projectedItems)) {
             for (int item = 0; item < projectedItems.Count; item++) items[item].Block = projectedItems[item];
             rowSizes[0] = projectedItems.Max(item => item.Height);
@@ -246,15 +249,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ranges = ranges.Append(new HtmlRenderAvoidBreakRange(0D, itemBlock.Height, Scope: itemBlock.AvoidBreakInsideScope));
             return ranges.Select(range => range.Translate(contentY + rows.Positions[item.Row] + item.OffsetY));
         });
+        var rowItems = items.Select(item =>
+            (item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY, item.Row, item.Row + item.RowSpan)).ToArray();
+        var rowBounds = Enumerable.Range(0, rowCount).Select(row =>
+            (contentY + rows.Positions[row], contentY + rows.Positions[row] + rows.Sizes[row])).ToArray();
+        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveParallelForcedBreaks(rowItems, rowBounds, out bool ignoredBreak);
+        itemKeepRanges = itemKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks));
+        // An item alone in its row can repeat its table header and footer without moving a neighbor.
+        GridItem[] repeatingItems = items.Where(item => (item.Block!.ContinuationGroups.Count > 0 || item.Block.TrailingGroups.Count > 0)
+            && item.RowSpan == 1 && item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D
+            && items.All(other => ReferenceEquals(other, item)
+                || other.Row + other.RowSpan <= item.Row || other.Row > item.Row)).ToArray();
+        RecordRowFragmentation(element, ignoredBreak, items.All(item => repeatingItems.Contains(item)
+            || item.Block!.ContinuationGroups.Count == 0 && item.Block.TrailingGroups.Count == 0), parallelTables, rowCount, outerHeight);
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
             sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight)
                 .Concat(AddedContainerHeight(contentY, contentHeight, naturalContentHeight, items.Select(item =>
                     (item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY, item.Item.Style.AutoHeightLayoutStretch)))));
-        // Unprojected grid items do not lend repeat reservations to this shared
+        // Other unprojected items do not lend repeat reservations to this shared
         // cursor. Keep those table arrangements on their discrete fallback.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers
-            .Where(layer => layer.Block.ContinuationGroups.Count > 0 || layer.Block.TrailingGroups.Count > 0)
+            .Where(layer => (layer.Block.ContinuationGroups.Count > 0 || layer.Block.TrailingGroups.Count > 0)
+                && !repeatingItems.Any(item => ReferenceEquals(item.Block, layer.Block)))
             .Select(layer => new HtmlRenderBreakRange(layer.Y, layer.Y + layer.Block.PagedPaintExtent)));
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, visuals);
         block = new HtmlRenderFlowBlock(
@@ -267,6 +284,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             source,
             breakOffsets,
             lineBreakGroups: lineBreakGroups,
+            continuationGroups: repeatingItems.SelectMany(item => item.Block!.ContinuationGroups.Select(group => group.Translate(
+                contentX + columns.Positions[item.Column] + item.OffsetX, contentY + rows.Positions[item.Row] + item.OffsetY))),
+            trailingGroups: repeatingItems.SelectMany(item => item.Block!.TrailingGroups.Select(group => group.Translate(
+                contentX + columns.Positions[item.Column] + item.OffsetX, contentY + rows.Positions[item.Row] + item.OffsetY))),
             avoidBreakRanges: itemKeepRanges,
             pageName: style.PageName,
             runningStringAssignments: NormalizeRunningElementAssignmentOrder(
@@ -281,7 +302,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         layer.Block.RunningStringAssignments.Select(assignment => assignment.Translate(layer.Y))))
                     .Concat(positionedRunningStringAssignments),
                 outerHeight),
-            forcedBreaks: ResolveGridColumnBreaks(items, rows, contentY),
+            forcedBreaks: forcedBreaks,
             safeBreakRanges: safeBreakRanges) {
             FirstItemBaseline = ResolveFirstItemBaseline(items.GroupBy(item => item.Row).OrderBy(row => row.Key).Take(1)
                 .SelectMany(row => row.OrderBy(item => item.Column).Select(item =>
@@ -289,32 +310,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         };
         if (parallelTables) _parallelTableRegions[element] = block;
         return true;
-    }
-
-    // A forced break on any item wins over an avoid on the same row
-    // boundary. Keep outer edges so a nested grid can propagate the break.
-    private IEnumerable<HtmlRenderForcedBreak> ResolveGridColumnBreaks(
-        IReadOnlyList<GridItem> items, GridAxisLayout rows, double contentY) {
-        if (_columnContentDepth == 0 || rows.Sizes.Count == 0) yield break;
-        var boundaries = new SortedSet<int>();
-        foreach (GridItem item in items) {
-            HtmlRenderFlowBlock child = item.Block!;
-            if (child.BreakBefore == HtmlPageBreakTarget.Column) boundaries.Add(item.Row);
-            if (child.BreakAfter == HtmlPageBreakTarget.Column) boundaries.Add(item.Row + item.RowSpan);
-            foreach (HtmlRenderForcedBreak cut in child.ForcedBreaks) {
-                if (cut.Target != HtmlPageBreakTarget.Column) continue;
-                if (cut.Edge == HtmlRenderBreakEdge.Leading) boundaries.Add(item.Row);
-                if (cut.Edge == HtmlRenderBreakEdge.Trailing) boundaries.Add(item.Row + item.RowSpan);
-            }
-        }
-        foreach (int boundary in boundaries) {
-            if (items.Any(item => item.Row < boundary && item.Row + item.RowSpan > boundary)) continue;
-            bool trailing = boundary == rows.Sizes.Count;
-            double offset = trailing ? rows.Positions[boundary - 1] + rows.Sizes[boundary - 1] : rows.Positions[boundary];
-            yield return new HtmlRenderForcedBreak(contentY + offset, HtmlPageBreakTarget.Column,
-                edge: trailing ? HtmlRenderBreakEdge.Trailing
-                    : boundary == 0 ? HtmlRenderBreakEdge.Leading : HtmlRenderBreakEdge.Interior, isAfter: trailing);
-        }
     }
 
     private static void ClampSubgridPlacements(IReadOnlyList<GridItem> items, int trackCount, bool rows) {
@@ -448,7 +443,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             bool subgrid = item.Item.Style.Display is "grid" or "inline-grid"
                 && (IsSubgridTrackList(item.Item.Style.GridTemplateColumns) || IsSubgridTrackList(item.Item.Style.GridTemplateRows));
             return rows == null && !subgrid
-                ? MeasureFlexItem(item.Item, containingWidth, parentStyle, depth, retainsPageBoundaries: false, out _)
+                ? MeasureFlexItem(item.Item, containingWidth, parentStyle, depth, retainsPageBoundaries: true, out _)
                 : LayoutFlexItem(item.Item, containingWidth, parentStyle, depth);
         } finally {
             _activeSubgridOwner = previousOwner;

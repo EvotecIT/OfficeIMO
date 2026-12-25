@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             LegacyXlsFontTable fontTable = LegacyXlsFontTable.Create(document);
-            LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
+            LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets, addInFunctions: true);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
             var sharedStringItems = new SharedStringLookup(document);
             OfficeXmlNode stylesheet = LegacyXlsWritePreflight.Inspect(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
@@ -267,6 +267,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
+            foreach (string futureFunction in formulaNameIndex.FutureFunctionNames) {
+                WriteRecord(stream, 0x0018, LegacyXlsDefinedNameWriter.BuildFutureFunctionNamePayload(futureFunction));
+            }
+
             foreach (ExcelSheet sheet in sheets) {
                 if (Omits(sheet, LegacyXlsWritePreflight.Codes.DataConsolidation)) continue;
                 foreach (byte[] dataConsolidationReferencePayload in LegacyXlsDataConsolidationWriter.CreateReferencePayloads(sheet)) {
@@ -284,6 +288,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             sharedStrings.WriteRecords(stream, maximumBytes: maximumBytes - stream.Position);
+            WriteBookExtensionRecord(stream, workbookProperties);
             WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
             for (int i = 0; i < sheets.Length; i++) {
@@ -415,7 +420,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IReadOnlyList<LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock> conditionalFormattingBlocks =
                 Omits(sheet, LegacyXlsWritePreflight.Codes.ConditionalFormatting)
                     ? Array.Empty<LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock>()
-                    : LegacyXlsConditionalFormattingWriter.CreateBlocks(sheet, sheetIndex, formulaNameIndex);
+                    : LegacyXlsConditionalFormattingWriter.CreateBlocks(sheet, sheetIndex, formulaNameIndex, fontTable);
             foreach (LegacyXlsConditionalFormattingWriter.ConditionalFormattingBlock conditionalFormattingBlock in conditionalFormattingBlocks) {
                 WriteRecord(stream, 0x01b0, conditionalFormattingBlock.HeaderPayload);
                 foreach (byte[] rulePayload in conditionalFormattingBlock.RulePayloads) {
@@ -1561,7 +1566,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (pageSetup.PrinterSettingsPayload != null) {
-                WriteRecord(stream, 0x004d, pageSetup.PrinterSettingsPayload);
+                WriteContinuedRecord(stream, 0x004d, pageSetup.PrinterSettingsPayload);
             }
 
             WriteRecord(stream, 0x00a1, pageSetup.HasSetupRecord
@@ -2036,6 +2041,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, type);
             WriteUInt16(stream, (ushort)length);
             stream.Write(payload, 0, length);
+        }
+
+        /// <summary>Writes a payload longer than one record as the record and as many Continue records as it takes.</summary>
+        private static void WriteContinuedRecord(Stream stream, ushort type, byte[] payload) {
+            int offset = 0;
+            do {
+                int length = Math.Min(payload.Length - offset, BiffMaxRecordDataLength);
+                WriteUInt16(stream, offset == 0 ? type : (ushort)0x003c);
+                WriteUInt16(stream, (ushort)length);
+                stream.Write(payload, offset, length);
+                offset += length;
+            } while (offset < payload.Length);
         }
 
         private static void WriteBlankCellRecord(Stream stream, byte[] buffer, ushort row, ushort column, ushort styleIndex) {

@@ -421,6 +421,7 @@ public static partial class ExcelOdsConverterExtensions {
         ImportWorkbookDefaultFont(source, target);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        IReadOnlyDictionary<string, string> textFormats = ReadOdsTextFormats(source);
         var sourceValidations = source.Validations
             .GroupBy(validation => validation.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
@@ -439,6 +440,8 @@ public static partial class ExcelOdsConverterExtensions {
         int unsupportedRowGroups = 0, unsupportedColumnGroups = 0;
         int filteredRows = 0, filteredColumns = 0;
         int forcedVisibleWorksheets = 0;
+        int shapeTexts = 0, headerFooters = 0, longHeaderFooters = 0, omittedTexts = 0;
+        var headerFields = new HashSet<XElement>();
         var chartTargets = new List<(OdsSheet Source, ExcelSheet Target)>();
         var pivotConvertedCells = new Dictionary<string, List<long>>(StringComparer.Ordinal);
         var pivotSourceSheets = new HashSet<string>(StringComparer.Ordinal);
@@ -724,7 +727,7 @@ public static partial class ExcelOdsConverterExtensions {
                             }
                             bool hasCellStyle = styledCellRun.EffectiveStyleName != null || hasPopulatedDefaultCellStyle;
                             if (effective.IncludeBasicStyles && hasCellStyle) {
-                                unsupportedMeasurements += ApplyOdsStyle(converted, styledCellRun, dataStyles,
+                                unsupportedMeasurements += ApplyOdsStyle(converted, styledCellRun, dataStyles, textFormats,
                                     layoutStyleIndexes,
                                     out bool unsupportedDataStyleFormat, ref approximatedFontFamilyLists,
                                     ref unsupportedFontFamilies, ref approximatedTextDecorations,
@@ -807,6 +810,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
 
             sheet.AddImportedComments(sheetComments, default);
+            ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -916,6 +920,14 @@ public static partial class ExcelOdsConverterExtensions {
             "ODF cell alignment or wrapping outside the mapped subset was not transferred to Excel.");
         AddUnsupported(report, "blank-cell-styles", unsupportedInheritedBlankStyles,
             "Blank ODF cells styled only through row, column, or family defaults were not materialized in Excel.");
+        if (shapeTexts > 0) report.Add("shapes", OdfConversionMappingStatus.Approximated, shapeTexts,
+            "ODS shapes with text became Excel text boxes of the same size; their form, fill, outline and text formatting were not transferred.");
+        if (headerFooters > 0) report.Add("headers-footers", OdfConversionMappingStatus.Approximated, headerFooters,
+            "ODS headers and footers keep their text and their page, date, time, sheet and file name fields; text formatting was not transferred.");
+        AddUnsupported(report, "headers-footers", longHeaderFooters,
+            "ODS headers or footers longer than the 255 characters Excel accepts were omitted.");
+        AddUnsupported(report, "text-outside-cells", omittedTexts,
+            "Form field captions and values, alternative text, and lists or tables inside ODS cells have no place in the XLSX conversion and were omitted.");
         AddConverted(report, "print-ranges", printRanges);
         AddUnsupported(report, "print-ranges", unsupportedPrintRanges,
             "ODF print ranges that reference another sheet, are not cell ranges, or fall outside the configured row and column limits were not applied to the Excel print area.");
@@ -927,7 +939,7 @@ public static partial class ExcelOdsConverterExtensions {
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
-            source.DataPilotTables.Count);
+            source.DataPilotTables.Count, headerFields.Count);
         target = Normalize(target);
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
