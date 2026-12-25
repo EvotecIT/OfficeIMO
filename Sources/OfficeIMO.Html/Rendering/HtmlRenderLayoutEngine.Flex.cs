@@ -90,7 +90,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (FlexItem item in line.Items) {
                 ApplyRowFlexMainSize(item);
                 item.Block = StretchesRowFlexItem(item, style)
-                    ? MeasureFlexItem(item, Math.Max(1D, item.MainSize), style, depth + 1, retainsPageBoundaries: false, out _)
+                    ? MeasureFlexItem(item, Math.Max(1D, item.MainSize), style, depth + 1, retainsPageBoundaries: true, out _)
                     : LayoutFlexItem(item, Math.Max(1D, item.MainSize), style, depth + 1);
             }
 
@@ -263,12 +263,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     contentY + line.CrossOffset + item.CrossOffset + progress.Offset,
                     progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry,
                     progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap))))).ToList();
+        IReadOnlyList<HtmlRenderForcedBreak> forcedBreaks = ResolveFlexLineForcedBreaks(lines, contentY);
         // Prefer keeping a fitting flex row together when little page space
         // remains. This is a layout preference, not authored break-inside:avoid:
         // legal interior breaks may use substantial space on the current page.
         IEnumerable<HtmlRenderAvoidBreakRange> lineKeepRanges = _options.Mode == HtmlRenderMode.Paged
             && lines.Count > 0
             && lines.All(line => line.Items.All(item => item.Block!.ForcedBreaks.Count == 0))
+            && forcedBreaks.All(item => item.Edge != HtmlRenderBreakEdge.Interior)
             && lines.All(line => line.Items.All(item => item.Element == null
                 || !ContainsFloatingDescendant(item.Element, item.MainSize, item.Style, depth + 1)))
             ? new[] { new HtmlRenderAvoidBreakRange(contentY + lines.Min(line => line.CrossOffset),
@@ -341,7 +343,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: wrapLineProgress.Count > 0,
             avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges).Concat(imageKeeps),
-            forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY, IsSafeRowBreak),
+            forcedBreaks: forcedBreaks,
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges) {
             FirstItemBaseline = ResolveFirstItemBaseline(lines.OrderBy(line => line.CrossOffset).Take(1).SelectMany(line => line.Items.OrderBy(item => item.MainOffset).Select(item =>
