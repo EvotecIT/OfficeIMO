@@ -31,8 +31,10 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             HtmlConversionDocument conversion = HtmlConversionDocument.Parse(html, options, cancellationToken);
             IHtmlDocument document = conversion.CreateSourceDocumentForConversion();
             // Hidden text comes first, because it is not part of what a link shows.
-            hiddenTextReason = CollectHiddenText(document, conversion.Limits, html.Length, hiddenText, hiddenNodes, cancellationToken);
+            hiddenTextReason = CollectHiddenText(document, conversion.Limits, html.Length, hiddenText, hiddenNodes, out bool stopped, cancellationToken);
             linksReason = CollectLinks(document, maxLinks, links, hiddenNodes, cancellationToken);
+            // Link texts leave out what is hidden, which is not fully known when the search stopped.
+            if (stopped) linksReason ??= "Link texts can include hidden text, because the search for hidden text stopped early.";
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or NotSupportedException) {
             hiddenTextReason ??= TooComplex;
             linksReason = TooComplex;
@@ -41,8 +43,9 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
     }
 
     private static string? CollectHiddenText(IHtmlDocument document, HtmlConversionLimits limits, int characters,
-        List<EmailHtmlHiddenText> hiddenText, HashSet<INode> hiddenNodes, CancellationToken cancellationToken) {
+        List<EmailHtmlHiddenText> hiddenText, HashSet<INode> hiddenNodes, out bool stopped, CancellationToken cancellationToken) {
         OfficeContentSafetyReport report;
+        stopped = true;
         try {
             report = HtmlContentSafety.Inspect(document, new OfficeContentSafetyOptions {
                 MaxCharacters = Math.Max(1, characters),
@@ -55,11 +58,18 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or NotSupportedException) {
             return TooComplex;
         }
+        stopped = false;
         foreach (OfficeContentSafetyFinding finding in report.Findings) {
             cancellationToken.ThrowIfCancellationRequested();
             if (finding.Kind == OfficeContentConcealmentKind.NonPrimaryContent) continue;
-            hiddenText.Add(new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength,
-                TrimDocument(finding.Location), finding.IsInstructionLike));
+            var hidden = new EmailHtmlHiddenText(finding.Kind.ToString(), finding.TextPreview, finding.TextLength,
+                TrimDocument(finding.Location), finding.IsInstructionLike);
+            // Signals can also come from a wider context than this text. Then it alone does not explain them.
+            if (finding.IsInstructionLike && finding.InspectedText is { } text &&
+                new HashSet<string>(OfficeContentInstructionDetector.Detect(text), StringComparer.Ordinal).SetEquals(finding.InstructionSignals)) {
+                hidden.FullText = text;
+            }
+            hiddenText.Add(hidden);
         }
         return report.Diagnostics.Contains("CONTENT_INSTRUCTION_SCAN_INCOMPLETE")
             ? "Not all hidden text was checked for instructions to a program or an assistant." : null;
