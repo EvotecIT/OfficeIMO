@@ -9,6 +9,10 @@ Linked source and resource inputs also select their consumers. A directly
 changed test project without a declared executable route fails selection so a
 new project cannot silently receive a passing aggregate without running tests.
 
+A PR is compared with the first parent of the merge commit that CI checks out, so
+only its own changes count. `fetch-pr-base.sh` confirms that the merge belongs to
+the PR; if it cannot confirm or fetch the base, every check runs.
+
 The `documentation_only` list records reviewed prose paths whose mentions in
 source or evidence do not establish a build or test dependency. Linked inputs
 and fixture rules still take precedence. Website routing is independent, so a

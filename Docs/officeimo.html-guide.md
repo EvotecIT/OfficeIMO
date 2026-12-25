@@ -822,7 +822,18 @@ Horizontal block flow shares float exclusions across ordinary nested and sibling
 blocks. Side-specific `clear` advances the following block; independent formatting
 contexts fit beside a float or move below it when their width cannot fit. Block
 backgrounds paint below floats, and normal text paints above them. Float paint
-metadata survives page fragmentation without repeating its text label. A float can move whole to the next page; browser-style float splitting and placement beside adjacent tables are not qualified.
+metadata survives page fragmentation without repeating its text label.
+
+Floats follow the CSS placement order: a float never starts above an earlier one,
+one that doesn't fit the current line waits for the next, and negative margins,
+clearfix pseudo-elements and `<br clear>` work as in browsers. `align="left"` and
+`align="right"` on images, tables and iframes float them, with `hspace` and
+`vspace` around images. Gallery rows fill the rest of a page before continuing on
+the next. A small float that doesn't fit there moves whole. A float taller than
+half a page starts on the current page when it may break there, without
+`break-inside: avoid` and with a safe break past the middle of the free space;
+otherwise it moves whole too.
+Splitting a small float and placement beside adjacent tables are not qualified.
 
 ## Optional bridges
 

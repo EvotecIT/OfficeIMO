@@ -52,7 +52,8 @@ public static class PdfTextRedline {
             output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, newReadOptions, PdfMutationExecutionPreference.Auto, cancellationToken).Bytes;
         }
 
-        return new PdfTextRedlineResult(output, changeSet, annotations.Count, annotationLimitReached, options.IgnoreCase, oldText.PlainText, newText.PlainText);
+        return new PdfTextRedlineResult(output, changeSet, annotations.Count, annotationLimitReached, options.IgnoreCase, oldText.PlainText, newText.PlainText,
+            oldText.Warning, newText.Warning);
     }
 
     /// <summary>Aligns two texts word by word; every change has its page geometry on both sides.</summary>
@@ -261,8 +262,11 @@ public sealed class PdfTextRedlineOptions {
 /// <summary>Result of <see cref="PdfTextRedline.Compare(PdfDocument, PdfDocument, PdfTextRedlineOptions?, CancellationToken)"/>.</summary>
 public sealed class PdfTextRedlineResult {
     private readonly bool _ignoreCase;
+    private readonly string? _oldWarning;
+    private readonly string? _newWarning;
 
-    internal PdfTextRedlineResult(byte[] pdf, OfficeChangeSet changes, int annotationCount, bool annotationLimitReached, bool ignoreCase, string oldText, string newText) {
+    internal PdfTextRedlineResult(byte[] pdf, OfficeChangeSet changes, int annotationCount, bool annotationLimitReached, bool ignoreCase, string oldText, string newText,
+        string? oldWarning, string? newWarning) {
         _ignoreCase = ignoreCase;
         Pdf = pdf;
         Changes = changes;
@@ -270,6 +274,9 @@ public sealed class PdfTextRedlineResult {
         AnnotationLimitReached = annotationLimitReached;
         OldText = oldText;
         NewText = newText;
+        _oldWarning = oldWarning;
+        _newWarning = newWarning;
+        InputWarnings = Array.AsReadOnly(new[] { oldWarning, newWarning }.OfType<string>().ToArray());
     }
 
     /// <summary>The new PDF with review annotations added. When nothing changed it is an unmodified copy of the new PDF.</summary>
@@ -290,7 +297,10 @@ public sealed class PdfTextRedlineResult {
     /// <summary>New PDF text in reading order, one extracted line per line.</summary>
     public string NewText { get; }
 
-    /// <summary>True when the texts are the same.</summary>
+    /// <summary>Compared documents that are damaged and were opened through recovery, one sentence each.</summary>
+    public IReadOnlyList<string> InputWarnings { get; }
+
+    /// <summary>True when the texts differ.</summary>
     public bool HasChanges => !Changes.IsEmpty;
 
     /// <summary>Serialises the change list to JSON.</summary>
@@ -300,8 +310,8 @@ public sealed class PdfTextRedlineResult {
     public string ToHtml(string? title = null, CancellationToken cancellationToken = default) =>
         OfficeDiffHtmlReport.SideBySide(OldText, NewText, new OfficeDiffHtmlOptions {
             Title = title ?? "PDF text comparison",
-            OldTitle = Changes.OldSource ?? "Old",
-            NewTitle = Changes.NewSource ?? "New",
+            OldTitle = (Changes.OldSource ?? "Old") + (_oldWarning is null ? string.Empty : " (damaged, opened through recovery)"),
+            NewTitle = (Changes.NewSource ?? "New") + (_newWarning is null ? string.Empty : " (damaged, opened through recovery)"),
             DiffOptions = new OfficeDiffOptions { IgnoreWhitespace = true, IgnoreCase = _ignoreCase },
             Changes = Changes
         }, cancellationToken);
@@ -331,8 +341,14 @@ internal sealed class PdfRedlineText {
 
     internal string PlainText => _text.ToString();
 
+    /// <summary>Says that the document is damaged; null for a sound one.</summary>
+    internal string? Warning { get; private set; }
+
     internal static PdfRedlineText Read(byte[] pdf, PdfLoadOptions? readOptions, string parameterName, string label, CancellationToken cancellationToken) {
-        PdfRedlineText text = Read(PdfDocument.LoadSnapshot(pdf, readOptions), null, cancellationToken);
+        PdfDocument source = PdfDocument.LoadSnapshot(pdf, readOptions);
+        string? warning = PdfComparisonInput.RequireWholeDocument(source.GetReadSnapshot(cancellationToken: cancellationToken).Document, label);
+        PdfRedlineText text = Read(source, null, cancellationToken);
+        text.Warning = warning;
         if (!text._boxes.Any(static box => box.HasValue)) {
             throw new ArgumentException(
                 "The " + label + " PDF has no extractable text, so its text cannot be compared. If it is a scan, add a text layer with OCR first.",
