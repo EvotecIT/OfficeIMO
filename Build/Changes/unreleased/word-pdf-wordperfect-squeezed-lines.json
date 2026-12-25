@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "Word to PDF tightens every character of a line that WordPerfect-style justification squeezes, as Word does, instead of only its spaces."
+  "description": "Word to PDF tightens every character of a line that WordPerfect-style justification squeezes, as Word does, instead of only its spaces. Text before a tab keeps its spacing, so the text behind the tab still starts at its tab stop."
 }
