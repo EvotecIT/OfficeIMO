@@ -28,6 +28,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
                 var relatedParts = new XlsbRelatedPartProjector(document, workbook, cancellationToken);
                 relatedParts.ProjectExternalLinks();
+                relatedParts.ProjectPivotCaches();
                 foreach (XlsbSheet sourceSheet in workbook.Sheets) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sourceSheet.IsChartSheet) {
@@ -66,6 +67,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                         relatedParts.ProjectWorksheetPart(OpenXml.ExcelPartRef.Worksheet(targetSheet), partName,
                             Write.XlsbThreadedCommentParts.CommentRelationshipType, id);
                     }
+                    relatedParts.ProjectPivotTables(targetSheet, sourceSheet);
                     if (sourceSheet.PrinterSettingsPartName != null) {
                         relatedParts.ProjectWorksheetPart(OpenXml.ExcelPartRef.Worksheet(targetSheet), sourceSheet.PrinterSettingsPartName,
                             Write.XlsbWorksheetPrinterSettings.RelationshipType, sourceSheet.PageSetup!.PrinterSettingsRelationshipId!);

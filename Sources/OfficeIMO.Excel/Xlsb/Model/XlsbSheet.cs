@@ -114,6 +114,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>True when the native sort order holds conditions the projection leaves out.</summary>
         internal bool HasUnprojectedSortState { get; set; }
 
+        /// <summary>The pivot tables that could be decoded.</summary>
+        internal List<XlsbPivotTable> PivotTables { get; } = new List<XlsbPivotTable>();
+
         internal IReadOnlyList<OfficeXmlNode> FeatureElements => _featureElements;
 
         internal void AddFeatureElement(OfficeXmlNode element) => _featureElements.Add(element);

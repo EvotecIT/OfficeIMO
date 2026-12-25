@@ -83,6 +83,15 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The decoded links to other workbooks, DDE topics and OLE objects, in the order of their numbers.</summary>
         internal List<XlsbExternalLink> ExternalLinks { get; } = new List<XlsbExternalLink>();
 
+        /// <summary>The pivot caches the workbook lists: the number that pivot tables use, and the workbook relationship.</summary>
+        internal List<(uint Id, string RelationshipId)> PivotCacheIds { get; } = new List<(uint, string)>();
+
+        /// <summary>The pivot caches that could be decoded.</summary>
+        internal List<XlsbPivotCache> PivotCaches { get; } = new List<XlsbPivotCache>();
+
+        /// <summary>Decoded parts with content that only their native form keeps.</summary>
+        internal HashSet<string> PartiallyDecodedParts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>The external link behind a reference of the external-sheet table, or null for a link of another kind or one that wasn't decoded.</summary>
         internal XlsbExternalLink? FindExternalLink(XlsbExternalSheetReference reference) =>
             reference.SupportingLinkIndex < _supportingLinkIds.Count && _supportingLinkIds[(int)reference.SupportingLinkIndex] is string id

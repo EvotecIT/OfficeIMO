@@ -72,6 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal const string Drawing = "xlsb-write-drawing";
             internal const string Comment = "xlsb-write-comment";
             internal const string Table = "xlsb-write-table";
+            internal const string PivotTable = "xlsb-write-pivot-table";
         }
     }
 }

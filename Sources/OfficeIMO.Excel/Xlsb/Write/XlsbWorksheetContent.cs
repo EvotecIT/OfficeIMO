@@ -63,6 +63,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     case ExcelPartKind.Drawings:
                     case ExcelPartKind.PrinterSettings:
                     case ExcelPartKind.ThreadedComments:
+                    case ExcelPartKind.Pivot:
                         continue;
                     case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
                         continue;

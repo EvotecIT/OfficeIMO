@@ -48,6 +48,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>The name of the source part that <paramref name="part"/> was projected from.</summary>
         internal bool TryGetSourceName(ExcelPartRef part, out string name) => _sourceNames.TryGetValue(part.Name, out name!);
 
+        internal XlsbWorkbook Workbook => _source;
+
+        internal bool IsUnedited(ExcelPartRef part) => _guard.MatchesCapturedGraph(part);
+
         /// <summary>The bytes to write for a part that goes back under its source name, or null when it was edited.</summary>
         internal byte[]? UneditedContent(ExcelPartRef part, string sourceName) =>
             _guard.MatchesCaptured(part) && _source.RelatedParts.TryGetValue(sourceName, out XlsbProjectedPart? original) ? original.Bytes : null;
@@ -75,6 +79,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private IEnumerable<string> RelationshipIds(string owner) =>
             Read(XlsbWorksheetPackageParts.RelationshipPartName(owner))?.Root!.Elements().Select(static element => (string?)element.Attribute("Id") ?? string.Empty)
+                ?? Enumerable.Empty<string>();
+
+        internal IEnumerable<string> RelationshipTypes(string owner) =>
+            Read(XlsbWorksheetPackageParts.RelationshipPartName(owner))?.Root!.Elements().Select(static element => (string?)element.Attribute("Type") ?? string.Empty)
                 ?? Enumerable.Empty<string>();
 
         /// <summary>Writes the parts and relationships collected for one owner and drops its <paramref name="removed"/> relationships.</summary>

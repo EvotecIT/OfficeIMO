@@ -45,6 +45,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
             XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
             bool hasDynamicArrays = false;
+            XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, cancellationToken);
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], formulas, richText);
@@ -56,7 +57,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 packageParts[index] = new XlsbWorksheetPackageParts(WorksheetPartName(index), partNames,
                     hyperlinkPlans[index].Relationships.Select(relationship => relationship.Id));
                 XlsbWorksheetFeatureRecords features = XlsbWorksheetFeatureRecords.Create(
-                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText));
+                    new XlsbWorksheetFeatureContext(document, sheets[index], formulas, packageParts[index], richText) { PivotCaches = pivotCaches });
                 if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) {
                     cells = cells.Select(static cell => cell.WithDefaultFormat()).ToArray();
                 }
@@ -88,10 +89,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 Enumerable.Range(1, sheets.Length + 3).Select(static number => "rId" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
             formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
+            IReadOnlyList<XlsbGeneratedRecord> pivotCacheList = pivotCaches.AppendParts(workbookParts);
             if (hasDynamicArrays) XlsbWorkbookRelatedPartWriter.AppendDynamicArrayMetadata(workbookParts);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
-            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup);
+            WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList);
         }
 
         private static OfficeXmlNode DefaultStylesheet() =>
@@ -297,7 +299,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWorksheetPackageParts workbookParts,
             ArraySegment<byte>? sharedStringsPart,
             XlsbNewWorkbookFormulaContext formulas,
-            WorkbookMarkup markup) {
+            WorkbookMarkup markup,
+            IReadOnlyList<XlsbGeneratedRecord> pivotCaches) {
             ExcelPartRef theme = ExcelPartRef.Workbook(document).Theme;
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
             using var positionReportingDestination = destination.CanSeek
@@ -317,6 +320,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     markup.Protection,
                     markup.Calculation,
                     XlsbCompatibilityVersionCodec.Find(XlsbWorkbookMarkup.Root(document)),
+                    pivotCaches,
                     formulas));
                 WriteEntry(archive, "xl/_rels/workbook.bin.rels", CreateWorkbookRelationships(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists,
                     workbookParts.Relationships));
@@ -362,7 +366,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static readonly (string Name, string Label)[] WorkbookElements = {
             ("workbookPr", "workbook properties"), ("workbookProtection", "workbook protection"),
             ("bookViews", "workbook views"), ("sheets", "worksheet collections"),
-            ("externalReferences", "external reference collections"), ("definedNames", "defined-name collections"), ("calcPr", "calculation properties")
+            ("externalReferences", "external reference collections"), ("definedNames", "defined-name collections"), ("calcPr", "calculation properties"),
+            (XlsbPivotCacheTable.ElementName, "pivot cache collections")
         };
 
         private static void ValidateWorkbook(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {

@@ -69,6 +69,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRichTextFontTable? textFonts = sourceWorkbook.Stylesheet == null ? null : new XlsbRichTextFontTable(
                     keepsSourceStyles ? XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root : ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
                     new XlsbCellTextRuns(default));
+                XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, relatedParts.Names, CancellationToken.None, relatedParts, sourceWorkbook);
                 foreach (var sheet in sheets) {
                     ExcelPartRef worksheetPart = ExcelPartRef.WorksheetForMetadata(sheet);
                     var binding = structure.Bindings.Single(item => item.Part == worksheetPart);
@@ -81,7 +82,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         XlsbWorksheetPackageParts newParts = relatedParts.Open(structure.PartNames[binding.Part.Name],
                             hyperlinks.Relationships.Select(static relationship => relationship.Id), Array.Empty<string>());
                         XlsbWorksheetFeatureRecords newFeatures = XlsbWorksheetFeatureRecords.Create(
-                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts));
+                            new XlsbWorksheetFeatureContext(document, sheet, formulas, newParts, textFonts) { PivotCaches = pivotCaches });
                         relatedParts.Commit(newParts, Array.Empty<string>());
                         byte[] createdPart = XlsbWorksheetPartWriter.Create(sheet, newCells,
                             stylesheetPlan.CellFormatCount, hyperlinks.Records, maximumBytes: maximumBytes, codeName: codeName,
@@ -137,7 +138,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     IEnumerable<string> relationshipIds = sourceSheet.Relationships.Keys
                         .Concat(hyperlinkPlan?.Relationships.Select(static relationship => relationship.Id) ?? Enumerable.Empty<string>());
                     rewrittenPart = XlsbRecordBlockEdit.Apply(rewrittenPart, XlsbWorksheetPartsRewrite.Apply(relatedParts, document, sheet, sourceSheet,
-                        sourceWorkbook, formulas, textFonts, relationshipIds, replacements, generatedTables), maximumBytes);
+                        sourceWorkbook, formulas, textFonts, pivotCaches, workbookPart, relationshipIds, replacements, generatedTables), maximumBytes);
                     rewrittenPart = ApplyFormulaCachePolicy(rewrittenPart, calculation, maximumBytes);
                     rewrittenPart = ApplyTabSelection(rewrittenPart, TabSelectionFor(sheet), maximumBytes);
                     if (!originalPart.SequenceEqual(rewrittenPart)) {
@@ -155,7 +156,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = RewriteDateSystem(document, sourceWorkbook,
-                    RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes);
+                    RewriteCalculationProperties(document, sourceWorkbook, pivotCaches.Rewrite(relatedParts, sourceWorkbook, workbookPart, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes), maximumBytes), maximumBytes);
                 if (!ReferenceEquals(currentWorkbook, completedWorkbook)) replacements[workbookPart] = completedWorkbook;
                 RebindTableFormulas(archive, structure, replacements, deletions, generatedTables, sourceWorkbook.MaxPartBytes, maximumBytes);
                 relatedParts.Complete();
@@ -229,7 +230,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode workbook = XlsbWorkbookMarkup.Root(document);
             foreach (OfficeXmlNode element in workbook.Children()) {
                 if (element.NamespaceId == Spreadsheet &&
-                    (element.LocalName is "sheets" or "externalReferences" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr"
+                    (element.LocalName is "sheets" or "externalReferences" or "workbookPr" or "workbookProtection" or "definedNames" or "calcPr" or XlsbPivotCacheTable.ElementName
                     || element.LocalName == "extLst" && XlsbEditorMarkup.IsIgnorableWorkbookChild(element)
                     || element.LocalName == "bookViews"
                     && (ExcelDocument.IsNeutralWorkbookViews(element) || HasOnlyActiveTabChanges(element, sourceWorkbook.Window)))) continue;

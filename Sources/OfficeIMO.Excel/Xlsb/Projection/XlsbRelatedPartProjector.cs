@@ -64,6 +64,7 @@ internal sealed class XlsbRelatedPartProjector {
         for (int index = 0; index < links.Length && links.Length == workbook.ExternalLinks.Count; index++) {
             workbook.ProjectionPartUris[workbook.ExternalLinks[index].PartName] = links[index].Name;
         }
+        MapPivotCaches(document, workbook);
         foreach (XlsbSheet source in workbook.Worksheets) {
             ExcelSheet? sheet = document.Sheets.FirstOrDefault(item => item.Name == source.Name);
             if (sheet == null) continue;
@@ -73,12 +74,27 @@ internal sealed class XlsbRelatedPartProjector {
             Map(source.HeaderPicturesPartName, Write.XlsbWorksheetHeaderPictures.ElementName, ExcelPartKind.VmlDrawing);
             MapInOrder(workbook, source.ThreadedCommentParts.Select(static part => part.PartName), worksheet.PartsOfKind(ExcelPartKind.ThreadedComments));
 
+            foreach (ExcelPartRef table in worksheet.PartsOfKind(ExcelPartKind.Pivot)) {
+                string name = Write.XlsbPivotCacheTable.ReadName(table);
+                if (source.PivotTables.Find(item => item.Name == name) is { } match) workbook.ProjectionPartUris[match.PartName] = table.Name;
+            }
+
             void Map(string? sourceName, string element, ExcelPartKind kind) {
                 if (sourceName == null) return;
                 OfficeXmlNode reference = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, element);
                 ExcelPartRef part = worksheet.GetPartById(reference.Attribute(OfficeXmlNamespaces.Relationships, "id"));
                 if (part.Kind == kind) MapGraph(workbook, sourceName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
             }
+        }
+    }
+
+    private static void MapPivotCaches(ExcelDocument document, XlsbWorkbook workbook) {
+        if (workbook.PivotCaches.Count == 0) return;
+        ExcelPartRef owner = ExcelPartRef.Workbook(document);
+        foreach (OfficeXmlNode entry in XlsbWorkbookMarkup.Child(owner.Root, Write.XlsbPivotCacheTable.ElementName).Children(OfficeXmlNamespaces.SpreadsheetML, "pivotCache")) {
+            XlsbPivotCache? cache = workbook.PivotCaches.Find(item => item.Id == entry.UInt32Attribute("cacheId"));
+            ExcelPartRef part = owner.GetPartById(entry.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+            if (cache != null && part.Exists) MapGraph(workbook, cache.PartName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
         }
     }
 
@@ -138,6 +154,39 @@ internal sealed class XlsbRelatedPartProjector {
             }
             _workbook.ProjectionPartUris[link.PartName] = part.Name;
             XlsbWorksheetMarkup.Append(references, "externalReference").SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(part));
+        }
+    }
+
+    /// <summary>Projects the pivot caches, which the pivot tables of the worksheets refer to.</summary>
+    internal void ProjectPivotCaches() {
+        if (_workbook.PivotCaches.Count == 0) return;
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        OfficeXmlNode entries = XlsbWorkbookMarkup.Add(workbook.Root, Write.XlsbPivotCacheTable.ElementName);
+        foreach (XlsbPivotCache cache in _workbook.PivotCaches) {
+            ExcelPartRef part = workbook.AddNewPart(ExcelPartKind.PivotCacheDefinition);
+            part.Feed(cache.Definition);
+            _workbook.ProjectionPartUris[cache.PartName] = part.Name;
+            if (cache.Records != null) {
+                ExcelPartRef records = part.AddNewPart(ExcelPartKind.PivotCacheRecords, cache.RecordsRelationshipId);
+                records.Feed(cache.Records);
+                _workbook.ProjectionPartUris[cache.RecordsPartName!] = records.Name;
+            }
+            foreach (XlsbPackageRelationship relationship in _workbook.RelatedParts[cache.PartName].Relationships.Values) {
+                if (relationship.IsExternal) part.AddExternalReference(relationship.Type, ExcelPartRef.ToUri(relationship.Target), relationship.Id);
+            }
+            OfficeXmlNode entry = XlsbWorksheetMarkup.Append(entries, "pivotCache");
+            entry.SetUInt32Attribute("cacheId", cache.Id);
+            entry.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(part));
+            _copied.Add(cache.PartName, part);
+        }
+    }
+
+    internal void ProjectPivotTables(ExcelSheet target, XlsbSheet source) {
+        foreach (XlsbPivotTable table in source.PivotTables) {
+            ExcelPartRef part = ExcelPartRef.Worksheet(target).AddNewPart(ExcelPartKind.Pivot, table.RelationshipId);
+            part.Feed(table.Definition);
+            part.AddRelatedPart(_copied[table.Cache.PartName], table.CacheRelationshipId);
+            _workbook.ProjectionPartUris[table.PartName] = part.Name;
         }
     }
 

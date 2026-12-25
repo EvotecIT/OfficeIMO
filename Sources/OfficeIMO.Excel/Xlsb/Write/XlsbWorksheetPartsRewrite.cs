@@ -15,11 +15,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly XlsbWorkbook _workbook;
         private readonly IXlsbFormulaEncodingContext _formulas;
         private readonly XlsbRichTextFontTable? _fonts;
+        private readonly XlsbPivotCacheTable _pivotCaches;
+        private readonly string _workbookPart;
         private readonly HashSet<string> _usedIds;
         private readonly List<XlsbRecordBlockEdit> _edits = new List<XlsbRecordBlockEdit>();
 
         private XlsbWorksheetPartsRewrite(XlsbRewriteParts package, ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook workbook,
-            IXlsbFormulaEncodingContext formulas, XlsbRichTextFontTable? fonts, IEnumerable<string> usedIds) {
+            IXlsbFormulaEncodingContext formulas, XlsbRichTextFontTable? fonts, XlsbPivotCacheTable pivotCaches, string workbookPart, IEnumerable<string> usedIds) {
             _package = package;
             _document = document;
             _sheet = sheet;
@@ -27,14 +29,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             _workbook = workbook;
             _formulas = formulas;
             _fonts = fonts;
+            _pivotCaches = pivotCaches;
+            _workbookPart = workbookPart;
             _usedIds = new HashSet<string>(usedIds, StringComparer.Ordinal);
         }
 
         /// <summary>Commits the changed parts to <paramref name="package"/> and returns the edits of the worksheet records that link them.</summary>
         internal static IReadOnlyList<XlsbRecordBlockEdit> Apply(XlsbRewriteParts package, ExcelDocument document, ExcelSheet sheet, XlsbSheet source,
-            XlsbWorkbook workbook, IXlsbFormulaEncodingContext formulas, XlsbRichTextFontTable? fonts, IEnumerable<string> usedIds,
+            XlsbWorkbook workbook, IXlsbFormulaEncodingContext formulas, XlsbRichTextFontTable? fonts, XlsbPivotCacheTable pivotCaches, string workbookPart, IEnumerable<string> usedIds,
             IDictionary<string, byte[]> replacements, ISet<string> generatedTables) {
-            var rewrite = new XlsbWorksheetPartsRewrite(package, document, sheet, source, workbook, formulas, fonts, usedIds);
+            var rewrite = new XlsbWorksheetPartsRewrite(package, document, sheet, source, workbook, formulas, fonts, pivotCaches, workbookPart, usedIds);
             rewrite.Apply();
             rewrite.ApplyTables(replacements, generatedTables);
             return rewrite._edits;
@@ -52,6 +56,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Replace(XlsbWriteLoss.Codes.ThreadedComment,
                 () => _package.Keeps(ExcelPartRef.Worksheet(_sheet).PartsOfKind(ExcelPartKind.ThreadedComments), _source.ThreadedCommentParts),
                 _source.ThreadedCommentParts.Select(static part => part.Id), XlsbThreadedCommentParts.Append, recordType: null);
+            Replace(XlsbWriteLoss.Codes.PivotTable, KeepsPivotTables, _source.PivotTables.Select(static table => table.RelationshipId), XlsbPivotCacheTable.Append, recordType: null);
+        }
+
+        private bool KeepsPivotTables() {
+            if (XlsbPivotCacheTable.IsUnchanged(_sheet, _source, _package)) return true;
+            XlsbPivotCacheTable.RequireRemovable(_sheet, _source, _package, _workbookPart);
+            return false;
         }
 
         // XlsbWorksheetCommentRewrite edits the parts of a worksheet that had notes and still has some.
@@ -108,7 +119,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (unchanged()) return;
                 removed = sourceIds.OfType<string>().ToArray();
                 XlsbWorksheetPackageParts opened = _package.Open(_source.PartName!, _usedIds, removed);
-                append(records, new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, opened, _fonts));
+                append(records, new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, opened, _fonts) { PivotCaches = _pivotCaches });
                 parts = opened;
             }) || parts == null) return;
             Commit(parts, removed);

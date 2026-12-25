@@ -1,0 +1,152 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Xml.Linq;
+using OfficeIMO.Excel;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Pivot tables and their caches in XLSB files, compared with the parts Excel wrote.</summary>
+public sealed class ExcelXlsbPivotTableTests {
+    private static readonly string Corpus = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPivotCorpus");
+
+    // Values that the schema gives an absent attribute, which Excel sometimes writes out.
+    private static readonly HashSet<string> Defaults = new(StringComparer.Ordinal) {
+        "applyNumberFormats=0", "applyBorderFormats=0", "applyFontFormats=0", "applyPatternFormats=0", "applyAlignmentFormats=0",
+        "cacheField@numFmtId=0", "showColStripes=0", "showRowStripes=0", "top10@percent=0", "top10@top=1", "filters@blank=0", "customFilter@operator=equal",
+        "sharedItems@containsBlank=0", "sharedItems@containsDate=0", "sharedItems@containsMixedTypes=0", "sharedItems@containsNonDate=1", "sharedItems@containsNumber=0",
+        "sharedItems@containsSemiMixedTypes=1", "sharedItems@containsString=1", "pivotTableDefinition@colGrandTotals=1", "pivotTableDefinition@rowGrandTotals=1", "compactData=1",
+        "outlineData=0", "multipleFieldFilters=1", "preserveFormatting=1", "dataField@subtotal=sum",
+    };
+
+    [Fact]
+    public void Pivot_tables_made_by_Excel_survive_xlsb() {
+        string[] files = Directory.GetFiles(Corpus, "*.xls?", SearchOption.AllDirectories);
+        Assert.NotEmpty(files);
+        foreach (string path in files) {
+            using ExcelDocument source = ExcelDocument.Load(path);
+            // Some of these workbooks hold formulas with unknown functions, which only this policy leaves out.
+            using ExcelDocument loaded = Load(source.ToBytes(ExcelFileFormat.Xlsb, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            AssertSame(Describe(source.ToBytes(ExcelFileFormat.Xlsx)), loaded, Path.GetFileName(path));
+        }
+    }
+
+    [Fact]
+    public void Settings_of_pivot_tables_survive_xlsb() {
+        using ExcelDocument created = CreateReport();
+        const string x14 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+        byte[] package = Edit(created.ToBytes(ExcelFileFormat.Xlsx), "/pivotTable", markup => {
+            XElement root = markup.Root!;
+            XNamespace main = root.Name.Namespace;
+            root.Element(main + "dataFields")!.AddAfterSelf(XElement.Parse($"<x xmlns='{main}'><formats count='1'><format action='blank'><pivotArea type='all' dataOnly='0' grandRow='1' collapsedLevelsAreSubtotals='1' axis='axisRow' fieldPosition='1'>"
+                + "<references count='2'><reference field='4294967294' count='1' selected='0'><x v='0'/></reference><reference field='0' count='1' defaultSubtotal='1'><x v='1'/></reference></references></pivotArea></format></formats>"
+                + "<chartFormats count='1'><chartFormat chart='2' format='3' series='1'><pivotArea type='data' outline='0'/></chartFormat></chartFormats></x>").Elements());
+            root.Element(main + "dataFields")!.Elements().First().Add(XElement.Parse($"<extLst xmlns='{main}'><ext uri='{{E15A36E0-9728-4e99-A89B-3F7291B0FE68}}' xmlns:x14='{x14}'><x14:dataField pivotShowAs='rankDescending'/></ext></extLst>"));
+        });
+
+        string[] expected = Describe(package);
+        Assert.Contains(expected, static line => line.EndsWith("dataField pivotShowAs=rankDescending", StringComparison.Ordinal));
+        using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
+        using ExcelDocument loaded = Load(source.ToBytes(ExcelFileFormat.Xlsb));
+        AssertSame(expected, loaded, "Settings");
+    }
+
+    [Fact]
+    public void Pivot_tables_of_a_loaded_xlsb_can_be_added_changed_and_removed() {
+        using ExcelDocument created = CreateReport();
+        byte[] original = created.ToBytes(ExcelFileFormat.Xlsb);
+
+        // A change elsewhere leaves the native pivot parts alone.
+        using ExcelDocument document = Load(original);
+        document["Data"].Cell(9, 1).Value("Note");
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(PivotParts(original), PivotParts(saved));
+
+        document["Data"].Cell(5, 1).Value("East"); document["Data"].Cell(5, 2).Value("Pears"); document["Data"].Cell(5, 3).Value(9);
+        document["Report"].UpdatePivotTableSource("Sales", document["Data"], "A1:C5");
+        ExcelSheet second = document.AddSheet("Second");
+        second.AddPivotTable(document["Data"], "A1:C4", "B2", new ExcelPivotTableOptions { Name = "Added", RowFields = { "Product" }, DataFields = { new ExcelPivotDataField("Amount") } });
+        saved = document.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(6, PivotParts(saved).Length);
+        using ExcelDocument changed = Load(saved);
+        AssertSame(Describe(document.ToBytes(ExcelFileFormat.Xlsx)), changed, "Changed");
+        Assert.Equal(new[] { "Added", "Sales" }, changed.GetPivotTables().Select(static pivot => pivot.Name).OrderBy(static name => name, StringComparer.Ordinal));
+
+        changed.RemoveSheet("Report");
+        using ExcelDocument removed = Load(changed.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Equal("Added", Assert.Single(removed.GetPivotTables()).Name);
+    }
+
+    [Fact]
+    public void A_pivot_table_that_xlsb_cannot_hold_is_reported() {
+        using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("Half", "Amount/2"));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Empty(loaded.GetPivotTables());
+        Assert.Equal("East", loaded["Data"].Cell(2, 1).GetValue<string>());
+    }
+
+    private static void AssertSame(string[] expected, ExcelDocument document, string name) {
+        string[] actual = Describe(document.ToBytes(ExcelFileFormat.Xlsx));
+        Assert.True(expected.SequenceEqual(actual), name + ": " + string.Join(Environment.NewLine, expected.Except(actual).Select(static line => "- " + line).Concat(actual.Except(expected).Select(static line => "+ " + line))));
+    }
+
+    private static ExcelDocument CreateReport(params ExcelPivotCalculatedField[] calculated) {
+        ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        data.Cell(1, 1).Value("Region"); data.Cell(1, 2).Value("Product"); data.Cell(1, 3).Value("Amount");
+        data.Cell(2, 1).Value("East"); data.Cell(2, 2).Value("Apples"); data.Cell(2, 3).Value(10);
+        data.Cell(3, 1).Value("West"); data.Cell(3, 2).Value("Pears"); data.Cell(3, 3).Value(2.5);
+        data.Cell(4, 1).Value("West"); data.Cell(4, 2).Value("Apples"); data.Cell(4, 3).Value(4);
+        document.AddSheet("Report").AddPivotTable(data, "A1:C4", "A3", new ExcelPivotTableOptions {
+            Name = "Sales", RowFields = { "Region" }, ColumnFields = { "Product" }, Layout = ExcelPivotLayout.Tabular, PivotStyleName = "PivotStyleMedium9",
+            DataFields = { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Total", numberFormat: "0.00 \"kg\""), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Maximum, "Share", showDataAs: ExcelPivotShowDataAs.PercentOfTotal) },
+            GrandTotalCaption = "All", MissingCaption = "-", ErrorCaption = "?", RowHeaderCaption = "Where", ShowDrill = false, ShowColumnGrandTotals = false,
+            CalculatedFields = calculated.ToList(),
+        });
+        return document;
+    }
+
+    private static ExcelDocument Load(byte[] xlsb) => ExcelDocument.Load(new MemoryStream(xlsb));
+
+    private static byte[] Edit(byte[] xlsx, string part, Action<XDocument> edit) {
+        using var package = new MemoryStream();
+        package.Write(xlsx, 0, xlsx.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.Contains(part) && !item.FullName.EndsWith(".rels", StringComparison.Ordinal));
+            XDocument markup;
+            using (Stream input = entry.Open()) markup = XDocument.Load(input);
+            string name = entry.FullName;
+            entry.Delete();
+            edit(markup);
+            using Stream output = archive.CreateEntry(name).Open();
+            markup.Save(output);
+        }
+        return package.ToArray();
+    }
+
+    private static string[] PivotParts(byte[] xlsb) {
+        using var package = new ZipArchive(new MemoryStream(xlsb));
+        return package.Entries.Where(static entry => entry.FullName.Contains("/pivot") && entry.FullName.EndsWith(".bin", StringComparison.Ordinal)).OrderBy(static entry => entry.FullName, StringComparer.Ordinal).Select(static entry => {
+            using var content = new MemoryStream();
+            using (Stream part = entry.Open()) part.CopyTo(content);
+            return entry.FullName + " " + Convert.ToBase64String(content.ToArray());
+        }).ToArray();
+    }
+
+    /// <summary>Every element of the pivot parts, one line each, in an order that part names don't change, without revision ids and defaults.</summary>
+    private static string[] Describe(byte[] xlsx) {
+        using var package = new ZipArchive(new MemoryStream(xlsx));
+        return package.Entries.Where(static entry => entry.FullName.Contains("/pivot") && !entry.FullName.EndsWith(".rels", StringComparison.Ordinal)).Select(entry => {
+            using Stream part = entry.Open();
+            return XDocument.Load(part).Descendants().Select(node => string.Join("/", node.AncestorsAndSelf().Reverse().Select(static item => item.Name.LocalName)) + " "
+                + string.Join(" ", node.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration && !attribute.Name.NamespaceName.Contains("/revision") && !attribute.Name.NamespaceName.Contains("markup-compatibility"))
+                    .Where(attribute => !Defaults.Contains(attribute.Name.LocalName + "=" + attribute.Value) && !Defaults.Contains(node.Name.LocalName + "@" + attribute.Name.LocalName + "=" + attribute.Value))
+                    .OrderBy(static attribute => attribute.Name.LocalName, StringComparer.Ordinal).Select(static attribute => attribute.Name.LocalName + "=" + Normalize(attribute.Value)))).ToArray();
+        }).OrderBy(static lines => string.Join("\n", lines), StringComparer.Ordinal).SelectMany(static lines => lines).ToArray();
+    }
+
+    // Excel writes some numbers with more digits than they need.
+    private static string Normalize(string value) => value.Contains('.') && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+        ? number.ToString("R", CultureInfo.InvariantCulture) : value;
+}

@@ -16,6 +16,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             RichText = richText;
         }
 
+        /// <summary>The pivot caches of the save, which its pivot tables refer to.</summary>
+        internal XlsbPivotCacheTable? PivotCaches { get; init; }
+
         internal ExcelDocument Document { get; }
 
         internal ExcelSheet Sheet { get; }
@@ -96,6 +99,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.Append(XlsbWriteLoss.Codes.ThreadedComment, context, XlsbThreadedCommentParts.Append);
             records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetHeaderPictures.Append);
             records.Append(XlsbWriteLoss.Codes.Table, context, XlsbWorksheetTableWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.PivotTable, context, XlsbPivotCacheTable.Append);
             return records;
         }
 

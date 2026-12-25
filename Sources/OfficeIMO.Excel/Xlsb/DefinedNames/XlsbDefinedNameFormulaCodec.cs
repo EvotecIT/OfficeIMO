@@ -22,6 +22,10 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
                 formulaText = XlsbFutureFunctions.NameFormulaText;
                 return true;
             }
+            if (definedName.FormulaTokens.Length == 0) {
+                reason = "defined names without a formula";
+                return false;
+            }
             if (!definedName.IsSimpleName) {
                 reason = "macro, future-function, published, or workbook-parameter defined names";
                 return false;
