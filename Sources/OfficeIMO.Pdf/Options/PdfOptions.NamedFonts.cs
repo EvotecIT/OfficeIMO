@@ -278,6 +278,8 @@ public sealed partial class PdfCreateOptions {
             return false;
         }
 
+        // Most documents configure no substitutions, so the name needs no quoting to look one up.
+        allowSubstitution &= _fontFamilySubstitutions is { Count: > 0 };
         foreach (string candidate in EnumerateOfficeFontFamilyCandidates(familyName!)) {
             if (_renderingProfileOwnedNamedFamilyNames?.Contains(candidate) == true
                 && TryGetNamedFontFamilyDirect(candidate, out family)) {
