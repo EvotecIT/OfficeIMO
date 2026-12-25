@@ -1269,8 +1269,7 @@ internal sealed partial class HtmlRenderStyleResolver {
     /// <summary>Spacing of headings, lists, quotes and figures in the HTML Standard's default style sheet.</summary>
     private static void ApplyBrowserBlockSpacing(IElement element, string tag, double fontSize, HtmlRenderBoxStyle style) {
         const double Indent = 40D;
-        bool rightToLeft = string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
-        double? margin = tag switch {
+        double? block = tag switch {
             "h1" => 0.67D,
             "h2" => 0.83D,
             "h3" => 1D,
@@ -1279,24 +1278,30 @@ internal sealed partial class HtmlRenderStyleResolver {
             "h6" => 2.33D,
             "ul" or "ol" or "dl" => IsInsideList(element) ? 0D : 1D,
             "blockquote" or "figure" => 1D,
+            "dd" or "li" => 0D,
             _ => null
         };
-        if (margin.HasValue) style.MarginTop = style.MarginBottom = fontSize * margin.Value;
-        switch (tag) {
-            case "ul" or "ol":
-                if (rightToLeft) style.PaddingRight = Indent;
-                else style.PaddingLeft = Indent;
-                break;
-            case "dd":
-                if (rightToLeft) style.MarginRight = Indent;
-                else style.MarginLeft = Indent;
-                break;
-            case "blockquote" or "figure":
-                style.MarginLeft = style.MarginRight = Indent;
-                break;
-            case "li":
-                style.MarginBottom = 0D;
-                break;
+        if (!block.HasValue) return;
+
+        ResolveLogicalSides(style.WritingMode, style.Direction, out string inlineStart, out string inlineEnd,
+            out string blockStart, out string blockEnd);
+        double quoted = tag is "blockquote" or "figure" ? Indent : 0D;
+        SetMargin(blockStart, fontSize * block.Value);
+        SetMargin(blockEnd, fontSize * block.Value);
+        SetMargin(inlineStart, tag == "dd" ? Indent : quoted);
+        SetMargin(inlineEnd, quoted);
+        if (tag is "ul" or "ol") {
+            style.PaddingTop = inlineStart == "top" ? Indent : 0D;
+            style.PaddingRight = inlineStart == "right" ? Indent : 0D;
+            style.PaddingBottom = inlineStart == "bottom" ? Indent : 0D;
+            style.PaddingLeft = inlineStart == "left" ? Indent : 0D;
+        }
+
+        void SetMargin(string side, double value) {
+            if (side == "top") style.MarginTop = value;
+            else if (side == "right") style.MarginRight = value;
+            else if (side == "bottom") style.MarginBottom = value;
+            else style.MarginLeft = value;
         }
     }
 
