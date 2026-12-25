@@ -26,8 +26,14 @@ internal sealed class PdfTextLineBreakRules {
     internal string NotAtLineStart { get; }
 
     /// <summary>Whether a line can end before a character of the text because of the one that precedes it.</summary>
-    internal bool BreaksBetween(char before, string text, int index) =>
-        (before == '\u200B' || Dashes.Contains(before)) && !NotAtLineStart.Contains(text[index]) &&
+    internal bool BreaksBetween(char before, string text, int index) => BreaksBetween(before, text, index, this);
+
+    /// <summary>
+    /// Whether a line can end after a dash that follows these rules and before a character that follows <paramref name="next"/>:
+    /// the run of that character decides whether it may start a line.
+    /// </summary>
+    internal bool BreaksBetween(char before, string text, int index, PdfTextLineBreakRules next) =>
+        (before == '\u200B' || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
         System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, index) is not (System.Globalization.UnicodeCategory.NonSpacingMark or
             System.Globalization.UnicodeCategory.EnclosingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark);
 }

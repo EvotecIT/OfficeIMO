@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private static (double Width, double FontSize, IReadOnlyList<RichSeg>? Parts, bool HasKerning)[] MeasureRichWordContinuations(
         System.Collections.Generic.IReadOnlyList<PdfTextRun> runs, PdfStandardFont baseFont,
-        double fontSize, PdfCreateOptions? options) {
+        double fontSize, PdfCreateOptions? options, (char Before, char After)[]? neighbors) {
         if (runs.Count < 2) return System.Array.Empty<(double Width, double FontSize, IReadOnlyList<RichSeg>? Parts, bool HasKerning)>();
         var continuations = new (double Width, double FontSize, IReadOnlyList<RichSeg>? Parts, bool HasKerning)[runs.Count];
         var prefixes = new List<RichSeg>();
@@ -18,9 +18,10 @@ internal static partial class PdfWriter {
             if (run.InlineElement != null) continue;
             // Wrapping reads a continuation only after a run that ends mid-word.
             string? previous = runs[index - 1].InlineElement == null ? runs[index - 1].Text : null;
-            if (!string.IsNullOrEmpty(previous) && previous![previous.Length - 1] is ' ' or '\n' or '\t' or '\r') continue;
+            if (!string.IsNullOrEmpty(previous) && previous![previous.Length - 1] is '\n' or '\t' or '\r' or ' ' &&
+                !(neighbors != null && KeepsSpacesTogether(neighbors[index - 1].Before, previous, neighbors[index - 1].After))) continue;
             string text = (run.Text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
-            int separator = text.IndexOfAny(TokenSplitChars);
+            int separator = FindWordSeparator(text, 0, neighbors?[index]);
             if (separator == 0) continue;
             string prefix = separator < 0 ? text : text.Substring(0, separator);
             PdfStandardFont font = ResolveFontForRun(run, baseFont);

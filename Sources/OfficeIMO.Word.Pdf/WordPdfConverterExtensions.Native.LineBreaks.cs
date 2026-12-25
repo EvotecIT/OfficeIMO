@@ -42,9 +42,13 @@ namespace OfficeIMO.Word.Pdf {
 
             internal static NativeLineBreaks? Create(WordDocument? document) => document == null ? null : new NativeLineBreaks(document);
 
-            /// <summary>The rules for a run's text, or null for the ones every Word document follows.</summary>
+            /// <summary>
+            /// The rules for a run's text, or null for the ones every Word document follows. They matter to a run with a dash and to
+            /// one that starts with a character its language keeps off the start of a line, as a dash can end the run before it.
+            /// </summary>
             internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, NativeFontMap? fonts, Func<bool> keepsLineStarts) {
-                if (!text.Any(character => PdfCore.PdfTextLineBreakRules.Default.Dashes.IndexOf(character) >= 0)) return null;
+                bool hasDash = text.Any(character => PdfCore.PdfTextLineBreakRules.Default.Dashes.IndexOf(character) >= 0);
+                if (!hasDash && (_simplifiedChinese == null || text.Length == 0)) return null;
                 if (_compressedPunctuation != null) return IsEastAsianFont(eastAsianFont, fonts) ? _compressedPunctuation : _plain;
                 PdfCore.PdfTextLineBreakRules? rules = _simplifiedChinese == null ? _plain : GetNativeThemeEastAsianScript(eastAsianLanguage) switch {
                     "Hans" => _simplifiedChinese,
@@ -52,6 +56,7 @@ namespace OfficeIMO.Word.Pdf {
                     "Jpan" or "Hang" => _japaneseAndKorean,
                     _ => null
                 };
+                if (!hasDash && rules?.NotAtLineStart.IndexOf(text[0]) is not >= 0) return null;
                 return rules == _plain || keepsLineStarts() ? rules : null;
             }
 
