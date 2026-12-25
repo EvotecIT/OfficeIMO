@@ -364,9 +364,18 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         if (glyphId < 0 || glyphId >= _cff.GlyphCount) throw new InvalidDataException("A CFF glyph identifier is outside CharStrings.");
         var sink = new CffPathSink(x, baseline, scale, contours, pointCount, maximumPointCount, cancellationToken);
         OfficeCffGlyphPath? path = GetCachedGlyphPath(glyphId);
-        if (path != null && operationBudget.TryConsume(path.Operations)) {
-            path.Replay(sink);
-        } else {
+        bool replayed = path != null && operationBudget.TryConsume(path.Operations);
+        if (replayed) {
+            try {
+                path!.Replay(sink);
+            } catch (Exception exception) when (exception is not OperationCanceledException) {
+                // The program stops at the same point and charges only the operations it reached.
+                operationBudget.Refund(path!.Operations);
+                sink = new CffPathSink(x, baseline, scale, contours, pointCount, maximumPointCount, cancellationToken);
+                replayed = false;
+            }
+        }
+        if (!replayed) {
             int remaining = operationBudget.RemainingOperations;
             uint randomState = operationBudget.RandomState;
             OfficeCffFontData.CffSlice charString = _cff.GetCharString(glyphId);

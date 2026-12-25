@@ -45,6 +45,9 @@ internal sealed class OfficeCffOperationBudget {
         return true;
     }
 
+    /// <summary>Returns the charge of a known path that could not be drawn completely.</summary>
+    internal void Refund(int operations) => _operationOwner._remaining += operations;
+
     /// <summary>Changes whenever a glyph program draws a random number.</summary>
     internal uint RandomState => _randomState;
 

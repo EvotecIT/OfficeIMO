@@ -528,6 +528,23 @@ public sealed class DrawingCffFontTests {
     }
 
     [Fact]
+    public void RepeatedCffGlyphThatExceedsThePointLimitChargesOnlyTheOperationsItReached() {
+        byte[] data = ReadAsset("SourceSansPro-Regular.otf");
+        IOfficeCffBoundedFontProgram Load() => Assert.IsAssignableFrom<IOfficeCffBoundedFontProgram>(
+            Assert.Single(new OfficeFontFaceCollection().Add("Source Sans", data).Faces).Program);
+        int RemainingAfterLimit(IOfficeCffBoundedFontProgram font) {
+            var budget = new OfficeCffOperationBudget();
+            Assert.Throws<OfficeLimitExceededException>(() =>
+                font.GetTextContoursBounded("g", 0D, 0D, 9D, 5, CancellationToken.None, budget));
+            return budget.RemainingOperations;
+        }
+        IOfficeCffBoundedFontProgram used = Load();
+        Assert.NotEmpty(used.GetTextContoursBounded("g", 0D, 0D, 9D, 100_000, CancellationToken.None, new OfficeCffOperationBudget()));
+
+        Assert.Equal(RemainingAfterLimit(Load()), RemainingAfterLimit(used));
+    }
+
+    [Fact]
     public void SvgOutlinedCffRunsShareOneExportBudget() {
         byte[] data = ReadAsset("SourceSansPro-Regular.otf");
         OfficeFontFace face = Assert.Single(new OfficeFontFaceCollection().Add("Source Sans", data).Faces);
