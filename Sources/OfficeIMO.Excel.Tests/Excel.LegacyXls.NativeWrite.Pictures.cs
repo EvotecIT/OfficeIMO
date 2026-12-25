@@ -85,6 +85,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void APictureThatDoesNotResizeWithItsCellsKeepsItsSize() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            ExcelImage source = sheet.AddImage("B2:C4", CreateImage(20, 10), new ExcelImageOptions { Placement = ExcelDrawingPlacement.MoveOnly });
+            double width = source.Width.ToPoints(), height = source.Height.ToPoints();
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
+            sheet.RowHeight(3, OfficeLength.Points(45));
+
+            using ExcelDocument saved = SaveAsXls(document);
+            ExcelImage picture = Assert.Single(saved.Sheets[0].Images);
+            Assert.InRange(picture.Width.ToPoints(), width - 1, width + 1);
+            Assert.InRange(picture.Height.ToPoints(), height - 1, height + 1);
+            Assert.Equal(ExcelDrawingPlacement.MoveOnly, picture.Placement);
+        }
+
+        [Fact]
         public void ALongAlternativeTextKeepsTheFirstPictureAndTheShapesAfterIt() {
             string text = string.Concat(Enumerable.Range(0, 1000).Select(number => $"Word {number} "));
             using ExcelDocument document = ExcelDocument.Create();

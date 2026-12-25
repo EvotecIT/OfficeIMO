@@ -107,9 +107,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ExcelDrawingPlacement.MoveOnly => 2,
                 _ => 3
             };
-            // An offset may point outside its cell. Such a picture gets the cells that it really covers.
+            // An offset may point outside its cell, and a picture that doesn't resize with its cells keeps its own size when they
+            // change. Such pictures get the cells that they really cover.
             bool IsInside(OfficeLength offset, OfficeLength size) => offset.ToEmus() >= 0 && offset.ToEmus() <= size.ToEmus();
-            if (picture.HasTwoCellAnchor && picture.ToRowIndex is int toRow && picture.ToColumnIndex is int toColumn
+            bool hasOwnSize = picture.Placement != ExcelDrawingPlacement.MoveAndSize && picture.Width.ToEmus() > 0 && picture.Height.ToEmus() > 0;
+            if (picture.HasTwoCellAnchor && !hasOwnSize && picture.ToRowIndex is int toRow && picture.ToColumnIndex is int toColumn
                 && IsInside(picture.OffsetX, geometry.GetColumnLength(picture.ColumnIndex)) && IsInside(picture.OffsetY, geometry.GetRowLength(picture.RowIndex))
                 && IsInside(picture.ToOffsetX, geometry.GetColumnLength(toColumn)) && IsInside(picture.ToOffsetY, geometry.GetRowLength(toRow))) {
                 (startColumn, startX, startRow, startY) = (picture.ColumnIndex - 1, picture.OffsetX.ToEmus(), picture.RowIndex - 1, picture.OffsetY.ToEmus());
