@@ -74,6 +74,17 @@ internal static partial class MarkdownReader {
             if (leading - lineStart >= 4) continue;
             if (leading < lineEnd && lineText[leading] == '\t') continue;
 
+            // The content of an HTML block is literal, except for a details element, whose body is Markdown.
+            if (first == '<'
+                && (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[idx], options)
+                    || (HtmlBlockParser.IsHtmlBlockStart(lines[idx], options) && !openParagraph.IsOpen()))
+                && string.Compare(lineText, leading, "<details", 0, "<details".Length, StringComparison.OrdinalIgnoreCase) != 0
+                && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount)) {
+                idx += htmlLineCount - 1;
+                openParagraph.Clear();
+                continue;
+            }
+
             bool containsPotentialDefinition = ContainsPotentialReferenceLinkDefinition(lineText, lineStart, lineEnd);
             if (containsPotentialDefinition && TryParseReferenceLinkDefinition(
                 lines,

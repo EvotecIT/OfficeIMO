@@ -114,6 +114,8 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("> > <span>\nb\n", "<blockquote><blockquote><span></blockquote></blockquote><p>b</p>")]
     [InlineData("-     a\n      *b*\n", "<ul><li><pre><code>a\n*b*\n</code></pre></li></ul>")]
     [InlineData("-     a\n\n      - b\n", "<ul><li><pre><code>a\n\n- b\n</code></pre></li></ul>")]
+    [InlineData("-     a\n      b\nc\n", "<ul><li><pre><code>a\nb\n</code></pre></li></ul><p>c</p>")]
+    [InlineData("<pre>\n- [a]: /x\n[a]: /y\n</pre>\n\n[a]\n\n[a]: /u\n", "<pre>\n- [a]: /x\n[a]: /y\n</pre><p><a href=\"/u\">a</a></p>")]
     [InlineData("[a]: /u\\ \"t)\"\n\n[a]\n", "<p><a href=\"/u%5C\" title=\"t)\">a</a></p>")]
     [InlineData("- a\n\n  > <span>\n  c\n", "<ul><li><p>a</p><blockquote><span></blockquote><p>c</p></li></ul>")]
     [InlineData("- [a]: /u\n  \"t\"\n\n[a]\n", "<ul><li></li></ul><p><a href=\"/u\" title=\"t\">a</a></p>")]
@@ -128,6 +130,14 @@ public sealed class Markdown_Specification_Tests {
 
         Assert.Equal(expected, RenderCommonMark(MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())));
         Assert.Equal(expected, RenderCommonMark(ParseWithoutSyntaxTree(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())));
+    }
+
+    [Fact]
+    public void Lazy_Quote_Text_In_A_List_Item_Keeps_Its_Source_Position() {
+        MarkdownParseInfo result = MarkdownReader.ParseWithSyntaxTree("- a\n\n  > b\n    c\n", MarkdownLoadOptions.CreateCommonMarkProfile());
+
+        MarkdownTextRun text = Assert.Single(result.Document.DescendantObjectsOfType<MarkdownTextRun>(), run => run.Text == "c");
+        Assert.Equal((4, 5), (text.SourceSpan!.Value.StartLine, text.SourceSpan.Value.StartColumn));
     }
 
     // Addresses are links in text, but not in code, link destinations or link labels.

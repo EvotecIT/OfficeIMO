@@ -48,11 +48,11 @@ public class MarkdownRepositoryDocumentBenchmarks {
         MarkdownBenchmarkValidation.ValidateMeasuredLanes(Document, "GitHub profile", Normalize(html), ("Markdig", Normalize(Markdig_ParseAndToHtml())));
     }
 
-    // Differences in how the same HTML is written: quotes in text, column alignment and white space between tags.
+    // Differences in how the same HTML is written: quotes in text, column alignment and a line break between inline elements.
     private static string Normalize(string html) =>
-        System.Text.RegularExpressions.Regex.Replace(html
+        System.Text.RegularExpressions.Regex.Replace(html, "(</(?:a|code|strong|em)>)\n(?=<(?:a|code|strong|em|img)\\b)", "$1 ")
             .Replace("&#39;", "'")
-            .Replace("text-align: right;", "text-align:right").Replace("text-align: center;", "text-align:center").Replace("text-align: left;", "text-align:left"), ">\\s+<", "><");
+            .Replace("text-align: right;", "text-align:right").Replace("text-align: center;", "text-align:center").Replace("text-align: left;", "text-align:left");
 
     [Benchmark(Baseline = true)]
     public string Gfm_ParseAndToHtml() => MarkdownDocument.Parse(_markdown, _gfmOptions).ToHtml(_htmlOptions);

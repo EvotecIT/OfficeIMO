@@ -66,9 +66,12 @@ internal static partial class MarkdownReader {
         // The item starts with indented code, and only code has followed.
         bool holdsCode = options.StrictListIndentation && options.IndentedCodeBlocks && CountLeadingIndentColumns(collected[0]) >= 4;
 
+        int codeLine = k;
+
         while (k < lines.Length) {
             if (holdsCode) {
-                int codeLine = k;
+                // The next line with text; blank lines before it are read once.
+                codeLine = Math.Max(codeLine, k);
                 while (codeLine < lines.Length && lines.IsBlank(codeLine)) codeLine++;
                 if (codeLine < lines.Length && lines.GetIndentColumns(codeLine) >= continuationIndent + 4) {
                     for (; k <= codeLine; k++) {
@@ -208,6 +211,7 @@ internal static partial class MarkdownReader {
             int indentColumns = lineIndentColumns;
             if (indentColumns < continuationIndent) {
                 if (collected.Count > 0 &&
+                    !holdsCode &&
                     !string.IsNullOrWhiteSpace(collected[collected.Count - 1]) &&
                     (options.StrictListIndentation || LooksLikeParagraphLine(collected, collected.Count - 1, options)) &&
                     EndsWithOpenParagraph(collected[collected.Count - 1], options) &&
@@ -579,7 +583,7 @@ internal static partial class MarkdownReader {
             collectedSourceLines.Add(new MarkdownSourceLineSlice(
                 normalizedLazyLine,
                 state.SourceLineOffset + j + 1,
-                GetLazyLineStartColumn(raw, options)));
+                GetLazyLineStartColumn(raw, keepsIndent: normalizedLazyLine.StartsWith("    ", StringComparison.Ordinal))));
             quoteContentBeforeLast = previousQuoteContent;
             lastQuoteContent = normalizedLazyLine;
             lastLineIsLazy = true;
