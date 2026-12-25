@@ -603,13 +603,13 @@ internal static partial class MarkdownReader {
                         text,
                         pos,
                         out int consumedRefImg,
-                        out var altRef,
                         out var refLabel,
                         out int altRefStart,
                         out int altRefLength,
                         inlineHtmlWrapperMatches)) {
                         var key = NormalizeReferenceLabel(refLabel);
                         if (state.LinkRefs.TryGetValue(key, out var defImg)) {
+                            string altRef = text.Substring(altRefStart, altRefLength);
                             var resolved = ResolveImageUrl(defImg.Url, options);
                             if (resolved is null) {
                                 AddTextNode(string.IsNullOrEmpty(altRef) ? "image" : ExtractImageAltPlainText(altRef, options, state, imageAltDepth), pos, consumedRefImg);
@@ -629,7 +629,7 @@ internal static partial class MarkdownReader {
                             }
                         } else {
                             // Without a definition the syntax is literal, but inlines inside it still count.
-                            if (LabelMayContainInlines(text.Substring(pos + 2, altRefLength), options)) {
+                            if (altRefLength > MaxReferenceLabelLength || LabelMayContainInlines(text.Substring(altRefStart, altRefLength), options)) {
                                 AddTextNode("!", pos, 1);
                                 pos++;
                                 continue;
@@ -758,7 +758,8 @@ internal static partial class MarkdownReader {
                     }
                     if (state != null && TryParseRefLink(text, pos, options, out int consumedR, out int lblLength, out var refLabel, inlineHtmlWrapperMatches)) {
                         var key = NormalizeReferenceLabel(refLabel);
-                        if (ContainsResolvedLinkInLabel(text, pos + 1, pos + 1 + lblLength, options, state, inlineHtmlWrapperMatches)) {
+                        // The label is only searched for a defined reference; nested ones without a definition would each search it again.
+                        if (state.LinkRefs.ContainsKey(key) && ContainsResolvedLinkInLabel(text, pos + 1, pos + 1 + lblLength, options, state, inlineHtmlWrapperMatches)) {
                             AddTextNode("[", pos, 1);
                             pos++;
                             continue;

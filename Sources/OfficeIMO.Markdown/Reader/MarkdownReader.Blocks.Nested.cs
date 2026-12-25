@@ -494,6 +494,8 @@ internal static partial class MarkdownReader {
         var collectedSourceLines = new List<MarkdownSourceLineSlice>();
         bool sawQuotedLine = false;
         string? lastQuoteContent = null;
+        string quoteContentBeforeLast = string.Empty;
+        bool lastLineIsLazy = false;
         var nestedQuoteOptions = GetNestedListQuoteOptions(options, state);
         var literalBlock = new QuotedLiteralBlockState(state);
         while (j < lines.Length) {
@@ -539,7 +541,9 @@ internal static partial class MarkdownReader {
                     state.SourceLineOffset + j + 1,
                     markerStartColumn));
                 sawQuotedLine = true;
+                quoteContentBeforeLast = lastQuoteContent ?? string.Empty;
                 lastQuoteContent = quoteContent;
+                lastLineIsLazy = false;
                 j++;
                 continue;
             }
@@ -549,16 +553,19 @@ internal static partial class MarkdownReader {
             if (IsNestedListLineForParentItem(raw, itemLevelAbs, continuationIndent, options)) break;
             var previousQuoteContent = lastQuoteContent;
             if (previousQuoteContent == null || previousQuoteContent.Length == 0) break;
-            var quoteContext = new[] { previousQuoteContent, part };
-            if (!LooksLikeQuoteLazyContinuationPredecessor(quoteContext, 0, options) ||
-                !TryNormalizeQuoteLazyContinuationLine(quoteContext, 1, options, out var normalizedLazyLine)) break;
+            var quoteContext = new[] { quoteContentBeforeLast, previousQuoteContent, part };
+            if (!(lastLineIsLazy && CountLeadingIndentColumns(previousQuoteContent) >= 4
+                    || LooksLikeQuoteLazyContinuationPredecessor(quoteContext, 1, options)) ||
+                !TryNormalizeQuoteLazyContinuationLine(quoteContext, 2, options, out var normalizedLazyLine)) break;
 
             collected.Add(normalizedLazyLine);
             collectedSourceLines.Add(new MarkdownSourceLineSlice(
                 normalizedLazyLine,
                 state.SourceLineOffset + j + 1,
                 GetLazyLineStartColumn(raw, options)));
+            quoteContentBeforeLast = previousQuoteContent;
             lastQuoteContent = normalizedLazyLine;
+            lastLineIsLazy = true;
             j++;
         }
 

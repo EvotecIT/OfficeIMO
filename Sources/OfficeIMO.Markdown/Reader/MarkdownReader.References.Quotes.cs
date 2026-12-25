@@ -44,6 +44,7 @@ internal static partial class MarkdownReader {
         int index,
         MarkdownLoadOptions options,
         MarkdownReaderState state,
+        ref (string[] Lines, int[] StartColumns)? quoteContent,
         out MarkdownReferenceLinkDefinition definition,
         out int consumedLines) {
         definition = null!;
@@ -53,27 +54,13 @@ internal static partial class MarkdownReader {
             return false;
         }
 
-        if (!TryStripQuotedPreScanLine(lines[index], out var indexedContent, out var indexedContentStartColumn)) {
+        if (!TryStripQuotedPreScanLine(lines[index], out _, out _)) {
             return false;
         }
 
-        var strippedLines = new string[lines.Length];
-        var contentStartColumns = new int[lines.Length];
-        for (int i = Math.Max(0, index - 1); i < lines.Length; i++) {
-            if (i == index) {
-                strippedLines[i] = indexedContent;
-                contentStartColumns[i] = indexedContentStartColumn;
-                continue;
-            }
-
-            if (TryStripQuotedPreScanLine(lines[i], out var content, out var contentStartColumn)) {
-                strippedLines[i] = content;
-                contentStartColumns[i] = contentStartColumn;
-                continue;
-            }
-
-            strippedLines[i] = string.Empty;
-        }
+        // Every quoted definition of the scan reads the same lines, so they are stripped once.
+        quoteContent ??= StripQuotedPreScanLines(lines);
+        var (strippedLines, contentStartColumns) = quoteContent.Value;
 
         if (contentStartColumns[index] == 0) {
             return false;
@@ -87,14 +74,26 @@ internal static partial class MarkdownReader {
         return TryParseContainedReferenceLinkDefinition(strippedLines, contentStartColumns, index, options, state, out definition, out consumedLines);
     }
 
-    // A definition that starts on the line of a list marker and ends there.
+    private static (string[] Lines, int[] StartColumns) StripQuotedPreScanLines(MarkdownSourceLines lines) {
+        var strippedLines = new string[lines.Length];
+        var contentStartColumns = new int[lines.Length];
+        for (int i = 0; i < lines.Length; i++) {
+            strippedLines[i] = TryStripQuotedPreScanLine(lines[i], out var content, out contentStartColumns[i]) ? content : string.Empty;
+        }
+
+        return (strippedLines, contentStartColumns);
+    }
+
+    // A definition that starts on the line of a list marker, with the lines of the item that continue it.
     private static bool TryParseListItemReferenceLinkDefinition(
         MarkdownSourceLines lines,
         int index,
         MarkdownLoadOptions options,
         MarkdownReaderState state,
-        out MarkdownReferenceLinkDefinition definition) {
+        out MarkdownReferenceLinkDefinition definition,
+        out int consumedLines) {
         definition = null!;
+        consumedLines = 0;
         if (!lines.MayStartListItem(index)) {
             return false;
         }
@@ -110,11 +109,14 @@ internal static partial class MarkdownReader {
             return false;
         }
 
-        var strippedLines = new string[index + 1];
-        var contentStartColumns = new int[index + 1];
-        strippedLines[index] = content.ToString();
-        contentStartColumns[index] = contentStartColumn;
-        return TryParseContainedReferenceLinkDefinition(strippedLines, contentStartColumns, index, options, state, out definition, out _);
+        var strippedLines = new List<string> { content.ToString() };
+        var contentStartColumns = new List<int> { contentStartColumn };
+        for (int i = index + 1; i < lines.Length && !lines.IsBlank(i) && lines.GetIndentColumns(i) >= contentStartColumn - 1; i++) {
+            strippedLines.Add(StripLeadingIndentColumns(lines[i], contentStartColumn - 1));
+            contentStartColumns.Add(contentStartColumn);
+        }
+
+        return TryParseContainedReferenceLinkDefinition(strippedLines.ToArray(), contentStartColumns.ToArray(), 0, options, state, out definition, out consumedLines, firstLine: index);
     }
 
     private static bool TryParseContainedReferenceLinkDefinition(
@@ -124,7 +126,8 @@ internal static partial class MarkdownReader {
         MarkdownLoadOptions options,
         MarkdownReaderState state,
         out MarkdownReferenceLinkDefinition definition,
-        out int consumedLines) {
+        out int consumedLines,
+        int firstLine = 0) {
         definition = null!;
         if (!TryParseReferenceLinkDefinition(
             strippedLines,
@@ -156,19 +159,19 @@ internal static partial class MarkdownReader {
 
         var sourceSpan = CreateLineSpan(
             state,
-            state.SourceLineOffset + index + 1,
-            state.SourceLineOffset + index + consumedLines);
+            state.SourceLineOffset + firstLine + index + 1,
+            state.SourceLineOffset + firstLine + index + consumedLines);
 
         definition = new MarkdownReferenceLinkDefinition(
             label,
             resolved,
             title,
             sourceSpan,
-            RemapQuotedReferenceSourceSpan(labelSpan, contentStartColumns, state),
-            RemapQuotedReferenceSourceSpan(urlSpan, contentStartColumns, state),
-            RemapQuotedReferenceSourceSpan(titleSpan, contentStartColumns, state),
-            RemapQuotedReferenceSourceSpan(openingMarkerSpan, contentStartColumns, state),
-            RemapQuotedReferenceSourceSpan(separatorMarkerSpan, contentStartColumns, state));
+            RemapQuotedReferenceSourceSpan(labelSpan, contentStartColumns, state, firstLine),
+            RemapQuotedReferenceSourceSpan(urlSpan, contentStartColumns, state, firstLine),
+            RemapQuotedReferenceSourceSpan(titleSpan, contentStartColumns, state, firstLine),
+            RemapQuotedReferenceSourceSpan(openingMarkerSpan, contentStartColumns, state, firstLine),
+            RemapQuotedReferenceSourceSpan(separatorMarkerSpan, contentStartColumns, state, firstLine));
         return true;
     }
 
@@ -232,7 +235,8 @@ internal static partial class MarkdownReader {
     private static MarkdownSourceSpan? RemapQuotedReferenceSourceSpan(
         MarkdownSourceSpan? span,
         int[] contentStartColumns,
-        MarkdownReaderState state) {
+        MarkdownReaderState state,
+        int firstLine) {
         if (!span.HasValue) {
             return null;
         }
@@ -247,8 +251,8 @@ internal static partial class MarkdownReader {
             return null;
         }
 
-        int startLine = state.SourceLineOffset + value.StartLine;
-        int endLine = state.SourceLineOffset + value.EndLine;
+        int startLine = state.SourceLineOffset + firstLine + value.StartLine;
+        int endLine = state.SourceLineOffset + firstLine + value.EndLine;
         if (!value.StartColumn.HasValue || !value.EndColumn.HasValue) {
             return CreateLineSpan(state, startLine, endLine);
         }

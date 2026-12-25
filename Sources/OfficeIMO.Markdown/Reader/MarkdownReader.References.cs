@@ -31,6 +31,7 @@ internal static partial class MarkdownReader {
         // Whether a paragraph is open is needed only in front of a definition, so the line that
         // decides it is remembered and checked there instead of on every line.
         var openParagraph = new LazyParagraphContinuation(lines, options);
+        (string[] Lines, int[] StartColumns)? quoteContent = null;
         bool inQuotedFence = false;
         char quotedFenceChar = '\0';
         int quotedFenceLen = 0;
@@ -124,11 +125,13 @@ internal static partial class MarkdownReader {
                 idx,
                 options,
                 state,
-                out var listItemDefinition)) {
+                out var listItemDefinition,
+                out var listItemConsumedLines)) {
                 if (!state.LinkRefs.ContainsKey(listItemDefinition.Label)) {
                     state.EditLinkRefs()[listItemDefinition.Label] = listItemDefinition;
                 }
 
+                idx += listItemConsumedLines - 1;
                 openParagraph.Clear();
                 continue;
             }
@@ -138,6 +141,7 @@ internal static partial class MarkdownReader {
                 idx,
                 options,
                 state,
+                ref quoteContent,
                 out var quotedDefinition,
                 out var quotedConsumedLines)) {
                 if (!state.LinkRefs.ContainsKey(quotedDefinition.Label)) {

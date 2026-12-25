@@ -90,7 +90,9 @@ internal static partial class MarkdownReader {
                     // Only continue lazily when both sides look like paragraph content.
                     // A non-quoted list/item/code starter should end the blockquote instead of being swallowed into it.
                     if (inner.Count > 0) {
-                        if (LooksLikeQuoteLazyContinuationPredecessor(inner, inner.Count - 1, options)) {
+                        // An indented line that was taken as continuation text keeps the paragraph open.
+                        if (innerSourceLines[inner.Count - 1].IsLazyQuoteContinuation && CountLeadingIndentColumns(inner[inner.Count - 1]) >= 4
+                            || LooksLikeQuoteLazyContinuationPredecessor(inner, inner.Count - 1, options)) {
                             if (!TryNormalizeQuoteLazyContinuationLine(lines, j, options, out var normalizedLazyLine)) break;
 
                             inner.Add(normalizedLazyLine);
@@ -281,9 +283,9 @@ internal static partial class MarkdownReader {
     private static bool LooksLikeQuoteLazyContinuationPredecessor(IReadOnlyList<string>? lines, int index, MarkdownLoadOptions options) {
         if (lines == null || index < 0 || index >= lines.Count) return false;
         var line = lines[index] ?? string.Empty;
-        // An HTML block that cannot interrupt a paragraph is one when it comes first or after a blank line.
+        // An HTML block that cannot interrupt a paragraph is one when no paragraph is open before it.
         if (!EndsWithOpenParagraph(line, options)
-            || ((index == 0 || string.IsNullOrWhiteSpace(lines[index - 1])) && HtmlBlockParser.IsHtmlBlockStart(line, options))) {
+            || ((index == 0 || !EndsWithOpenParagraph(lines[index - 1] ?? string.Empty, options)) && HtmlBlockParser.IsHtmlBlockStart(line, options))) {
             return false;
         }
         if (LooksLikeParagraphLine(lines, index, options)) return true;
@@ -331,6 +333,7 @@ internal static partial class MarkdownReader {
                 return true;
             }
 
+            // The line is outside the quote, so its marker starts a list whatever its number.
             if (IsUnorderedListLine(source) || IsOrderedListLine(source, options)) return false;
         }
 

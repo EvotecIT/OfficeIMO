@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests.MarkdownSuite;
 /// <summary>
 /// Brings specification HTML and exported HTML to one form. Only differences that cannot be seen in the parsed page
 /// are removed: white space between block tags, void-tag and character-reference spelling, heading identifiers and
-/// the task-list class names. Text inside <c>pre</c> is compared exactly.
+/// the task-list class names. Tags with their attributes and text inside <c>pre</c> are compared exactly.
 /// </summary>
 internal static class MarkdownSpecHtml {
     private const string BlockTags = "p|h[1-6]|ul|ol|li|blockquote|table|thead|tbody|tr|td|th|hr|pre|div|section";
@@ -44,7 +44,8 @@ internal static class MarkdownSpecHtml {
 
     private static string CollapseLayoutWhitespace(string html) {
         html = Regex.Replace(html, "(<br />|-->)\n", "$1", RegexOptions.CultureInvariant);
-        html = Regex.Replace(html, "[ \t\n]+", " ", RegexOptions.CultureInvariant);
+        html = Regex.Replace(html, "<!--(?:-?>|.*?-->)|<(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>|[ \t\n]+",
+            static match => match.Value[0] == '<' ? match.Value : " ", RegexOptions.Singleline | RegexOptions.CultureInvariant);
         return Regex.Replace(html, " ?(</?(?:" + BlockTags + ")(?: [^>]*)?/?>) ?", "$1", RegexOptions.CultureInvariant);
     }
 }

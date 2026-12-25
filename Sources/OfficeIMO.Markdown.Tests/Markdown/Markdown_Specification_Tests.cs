@@ -15,17 +15,32 @@ public sealed class Markdown_Specification_Tests {
         new(() => LoadExamples("GitHubFlavoredMarkdown", "gfm-0.29-spec.json"));
 
     /// <summary>GitHub Flavored Markdown examples the GitHub profile renders differently on purpose.</summary>
-    private static readonly IReadOnlyDictionary<int, string> GitHubDifferences = CreateGitHubDifferences();
+    private static readonly IReadOnlyDictionary<int, (string Html, string Reason)> GitHubDifferences = CreateGitHubDifferences();
 
-    private static IReadOnlyDictionary<int, string> CreateGitHubDifferences() {
+    private static IReadOnlyDictionary<int, (string Html, string Reason)> CreateGitHubDifferences() {
         const string tagFilter = "The example is written without the tag filter, which the profile turns on.";
         const string autolink = "The example is written without bare autolinks, which the profile turns on.";
         const string nestedStrong = "cmark-gfm merges nested strong tags when it writes HTML; the profile keeps them, as CommonMark does.";
-        var differences = new Dictionary<int, string>();
-        foreach (int number in new[] { 140, 141, 142, 145, 147 }) differences.Add(number, tagFilter);
-        foreach (int number in new[] { 398, 426, 434, 435, 436, 473, 474, 475, 477 }) differences.Add(number, nestedStrong);
-        foreach (int number in new[] { 610, 616, 619, 620 }) differences.Add(number, autolink);
-        return differences;
+        return new Dictionary<int, (string Html, string Reason)> {
+            [140] = ("&lt;script type=\"text/javascript\"> // JavaScript example document.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\"; &lt;/script><p>okay</p>", tagFilter),
+            [141] = ("&lt;style type=\"text/css\"> h1 {color:red;} p {color:blue;} &lt;/style><p>okay</p>", tagFilter),
+            [142] = ("&lt;style type=\"text/css\"> foo", tagFilter),
+            [145] = ("&lt;style>p{color:red;}&lt;/style><p><em>foo</em></p>", tagFilter),
+            [147] = ("&lt;script> foo &lt;/script>1. *bar*", tagFilter),
+            [398] = ("<p><strong>foo, <strong>bar</strong>, baz</strong></p>", nestedStrong),
+            [426] = ("<p>foo<strong><strong><strong>bar</strong></strong></strong>***baz</p>", nestedStrong),
+            [434] = ("<p><strong>foo <strong>bar</strong> baz</strong></p>", nestedStrong),
+            [435] = ("<p><strong><strong>foo</strong> bar</strong></p>", nestedStrong),
+            [436] = ("<p><strong>foo <strong>bar</strong></strong></p>", nestedStrong),
+            [473] = ("<p><strong><strong>foo</strong></strong></p>", nestedStrong),
+            [474] = ("<p><strong><strong>foo</strong></strong></p>", nestedStrong),
+            [475] = ("<p><strong><strong><strong>foo</strong></strong></strong></p>", nestedStrong),
+            [477] = ("<p><em><strong><strong>foo</strong></strong></em></p>", nestedStrong),
+            [610] = ("<p>&lt;<a href=\"http://foo.bar/baz\">http://foo.bar/baz</a> bim&gt;</p>", autolink),
+            [616] = ("<p>&lt; <a href=\"http://foo.bar\">http://foo.bar</a> &gt;</p>", autolink),
+            [619] = ("<p><a href=\"http://example.com\">http://example.com</a></p>", autolink),
+            [620] = ("<p><a href=\"mailto:foo@bar.example.com\">foo@bar.example.com</a></p>", autolink)
+        };
     }
 
     public static IEnumerable<object[]> GitHubExampleNumbers() =>
@@ -64,8 +79,9 @@ public sealed class Markdown_Specification_Tests {
         string withoutSyntaxTree = RenderGitHub(ParseWithoutSyntaxTree(example.Markdown, MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile()));
 
         Assert.Equal(actual, withoutSyntaxTree);
-        if (GitHubDifferences.TryGetValue(number, out string? reason)) {
-            Assert.False(expected == actual, "Example " + number + " now matches; remove it from the list: " + reason);
+        if (GitHubDifferences.TryGetValue(number, out var difference)) {
+            Assert.False(expected == actual, "Example " + number + " now matches; remove it from the list: " + difference.Reason);
+            Assert.Equal(MarkdownSpecHtml.Normalize(difference.Html), actual);
         } else {
             Assert.Equal(expected, actual);
         }
@@ -89,6 +105,12 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("> - # a\nb\n", "<blockquote><ul><li><h1>a</h1></li></ul></blockquote><p>b</p>")]
     [InlineData("> <div>\n> a\nb\n", "<blockquote><div> a</blockquote><p>b</p>")]
     [InlineData("> > a\n===\n", "<blockquote><blockquote><p>a ===</p></blockquote></blockquote>")]
+    [InlineData("> a\n2. b\n", "<blockquote><p>a</p></blockquote><ol start=\"2\"><li>b</li></ol>")]
+    [InlineData("> a\n    b\nc\n", "<blockquote><p>a b c</p></blockquote>")]
+    [InlineData("- > a\n      b\n  c\n", "<ul><li><blockquote><p>a b c</p></blockquote></li></ul>")]
+    [InlineData("- a\n\n  > b\n  > <span>\n  c\n", "<ul><li><p>a</p><blockquote><p>b <span> c</p></blockquote></li></ul>")]
+    [InlineData("- a\n\n  > <span>\n  c\n", "<ul><li><p>a</p><blockquote><span></blockquote><p>c</p></li></ul>")]
+    [InlineData("- [a]: /u\n  \"t\"\n\n[a]\n", "<ul><li></li></ul><p><a href=\"/u\" title=\"t\">a</a></p>")]
     [InlineData("#\n-\n", "<h1></h1><ul><li></li></ul>")]
     [InlineData("[a]: )\n", "<p>[a]: )</p>")]
     [InlineData("[**a**] ![*b*]\n", "<p>[<strong>a</strong>] ![<em>b</em>]</p>")]
@@ -108,7 +130,7 @@ public sealed class Markdown_Specification_Tests {
     [InlineData("See [a](https://example.com/b) and `<c>`\nor `https://d.example`\n", "<p>See <a href=\"https://example.com/b\">a</a> and <code>&lt;c&gt;</code> or <code>https://d.example</code></p>")]
     [InlineData("`a` me@example.com `b`\n", "<p><code>a</code> <a href=\"mailto:me@example.com\">me@example.com</a> <code>b</code></p>")]
     [InlineData("[a](/b) https://example.com\n", "<p><a href=\"/b\">a</a> <a href=\"https://example.com\">https://example.com</a></p>")]
-    [InlineData("\\`<b\nc>`\n", "<p>`<b c>`</p>")]
+    [InlineData("\\`<b\nc>`\n", "<p>`<b\nc>`</p>")]
     public void GitHub_Profile_Links_Addresses_Only_In_Text(string markdown, string html) {
         string expected = MarkdownSpecHtml.Normalize(html);
 
