@@ -247,7 +247,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
-                runningStory, nativeDefaults.RunningContentSection, inlineObjects);
+                runningStory, nativeDefaults.RunningContentSection, inlineObjects,
+                CreateNativeGroupTextPainter(pdf, paragraph, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 ReportNativeLineEnds(blockShape, options);
@@ -1186,20 +1187,20 @@ namespace OfficeIMO.Word.Pdf {
             }, style);
         }
 
+        private static IReadOnlyList<WordParagraph> GetNativeTextBoxContentParagraphs(WordDocument document, OfficeXmlNode content) =>
+            content.ModelDescendants("p")
+                .Where(paragraph => paragraph.Ancestor(WordXml.W, "txbxContent") == content)
+                .Select(paragraph => {
+                    OfficeXmlNode firstRun = paragraph.ModelDescendants("r")
+                        .FirstOrDefault(run => run.Ancestor(WordXml.W, "p") == paragraph);
+                    return firstRun.IsNone ? document.ParagraphView(paragraph) : document.RunView(paragraph, firstRun);
+                })
+                .ToList();
+
         private static IReadOnlyList<WordParagraph> GetNativeTextBoxParagraphs(WordTextBox textBox) {
             OfficeXmlNode content = textBox.ContentNode();
             IReadOnlyList<WordParagraph> directParagraphs = content.IsNone
-                ? Array.Empty<WordParagraph>()
-                : content.ModelDescendants("p")
-                    .Where(paragraph => paragraph.Ancestor(WordXml.W, "txbxContent") == content)
-                    .Select(paragraph => {
-                        OfficeXmlNode firstRun = paragraph.ModelDescendants("r")
-                            .FirstOrDefault(run => run.Ancestor(WordXml.W, "p") == paragraph);
-                        return firstRun.IsNone
-                            ? textBox.Document.ParagraphView(paragraph)
-                            : textBox.Document.RunView(paragraph, firstRun);
-                    })
-                    .ToList();
+                ? Array.Empty<WordParagraph>() : GetNativeTextBoxContentParagraphs(textBox.Document, content);
             if (HasNativeRenderableTextBoxText(directParagraphs) || directParagraphs.Any(paragraph => paragraph.IsListItem)) {
                 return directParagraphs;
             }

@@ -66,7 +66,9 @@ public static partial class WordPdfConverterExtensions {
         NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
         if (IsNativeShapeGroupDrawing(drawing)) {
-            ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount);
+            ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount,
+                groupText: getMarker == null || notes == null ? null
+                    : CreateNativeGroupTextPainter(pdf, paragraph, getMarker, notes, options, defaults, fontMap));
             return style.AnchoredCanvas != before;
         }
         List<WordTextBox> boxes = view.GetTextBoxes().ToList();

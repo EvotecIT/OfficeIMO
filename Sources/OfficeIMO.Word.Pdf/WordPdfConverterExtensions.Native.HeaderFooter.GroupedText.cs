@@ -5,8 +5,8 @@ namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
     /// <summary>
-    /// Grouped header/footer building blocks print white numbers on a filled shape. Only the text
-    /// is drawn, so white text would vanish on the page; it takes the shape's fill colour instead.
+    /// Grouped header/footer building blocks print white numbers on a filled shape. Where only the text
+    /// is drawn, white text would vanish on the page, so it takes the shape's fill colour instead.
     /// </summary>
     private static global::OfficeIMO.OfficeColor? ResolveNativeGroupedHeaderFooterTextColor(WordParagraph paragraph, global::OfficeIMO.OfficeColor? color) {
         if (color is not { } resolved) return color;

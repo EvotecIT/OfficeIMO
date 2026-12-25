@@ -59,7 +59,8 @@ public static partial class WordPdfConverterExtensions {
                         groupStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
                         RenderNativeParagraphShapeGroups(pdf, paragraph, new[] { view },
                             ResolveNativeParagraphAlign(paragraph, allowJustify: false), options, groupStyle, ref imageCount, null,
-                            runningStory: defaults.RunningContentContext != null);
+                            runningStory: defaults.RunningContentContext != null,
+                            groupText: CreateNativeGroupTextPainter(pdf, paragraph, getMarker, notes, options, defaults, fontMap));
                         if (groupStyle.AnchoredCanvas != null) {
                             pdf.Paragraph(builder => builder.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
                                 defaults, GetNativeParagraphStyleDefaults(paragraph)))), style: groupStyle);

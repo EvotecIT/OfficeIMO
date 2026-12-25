@@ -154,8 +154,10 @@ namespace OfficeIMO.Word.Pdf {
                 color ??= global::OfficeIMO.OfficeColor.Black;
                 markerColor ??= global::OfficeIMO.OfficeColor.Black;
             }
-            color = ResolveNativeGroupedHeaderFooterTextColor(paragraph, color);
-            markerColor = ResolveNativeGroupedHeaderFooterTextColor(paragraph, markerColor);
+            if (!resolvedNativeDefaults.ShapeGroupIsDrawn) {
+                color = ResolveNativeGroupedHeaderFooterTextColor(paragraph, color);
+                markerColor = ResolveNativeGroupedHeaderFooterTextColor(paragraph, markerColor);
+            }
 
             NativeTextSpacing textSpacing = resolvedNativeDefaults.TextSpacing.Merge(tableRunStyleDefaults.TextSpacing)
                 .Merge(styleDefaults.TextSpacing).Merge(characterStyleDefaults.TextSpacing).Merge(runProperties).Resolve(resolvedNativeDefaults.OpenTypeFeaturesEnabled);

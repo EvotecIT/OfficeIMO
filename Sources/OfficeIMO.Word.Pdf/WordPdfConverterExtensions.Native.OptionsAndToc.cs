@@ -485,7 +485,8 @@ namespace OfficeIMO.Word.Pdf {
             HashSet<string> registeredFamilies,
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots,
             bool allowSystemFontEmbedding,
-            NativeFontMap nativeFontMap) {
+            NativeFontMap nativeFontMap,
+            bool includeTextBoxes = true) {
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
             OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
             if (markFonts.Exists) {
@@ -517,6 +518,12 @@ namespace OfficeIMO.Word.Pdf {
                         nativeFontMap);
                 }
             }
+
+            // Text boxes in the paragraph are laid out with their own fonts. The descendants include boxes within boxes.
+            if (includeTextBoxes)
+                foreach (OfficeXmlNode boxed in paragraph.Node().ModelDescendants("p"))
+                    RegisterNativeParagraphContentFonts(paragraph._document.ParagraphView(boxed), NativeTableRunStyleDefaults.Empty,
+                        pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap, includeTextBoxes: false);
 
             // Both authored states belong to the document even though only one
             // has a cached visible run. Filling the PDF selects its other AP.
