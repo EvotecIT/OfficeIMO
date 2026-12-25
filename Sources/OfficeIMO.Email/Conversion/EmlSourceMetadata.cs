@@ -80,6 +80,7 @@ internal static class EmlSourceMetadata {
     };
     private const uint IntendedBusyStatus = 0x8224;
     private const uint SeriesTimeZone = 0x8233;
+    private const uint SeriesTimeZoneDefinition = 0x8260;
 
     /// <summary>
     /// Reports the values EML does not carry. Losing stored Outlook data follows the loss policy. Bcc recipients and
@@ -280,8 +281,8 @@ internal static class EmlSourceMetadata {
         if (name.PropertySet == MapiPropertySets.Appointment && document.OutlookItemKind == OutlookItemKind.Appointment) {
             return AppointmentDerived.Contains(id) || AppointmentLostWhenSet.Contains(id) && IsUnset(value) ||
                 id == IntendedBusyStatus && value is -1 ||
-                // MS-OXOCAL 2.2.1.39: the zone of a series. A single item has the zones of its start and end, which count as derived.
-                id == SeriesTimeZone && document.Appointment is { Recurrence: null, RecurrenceState: null };
+                // MS-OXOCAL 2.2.1.39 and 2.2.1.41: the zone of a series. It says nothing more about a single item, whose start and end are written.
+                id is SeriesTimeZone or SeriesTimeZoneDefinition && document.Appointment is { Recurrence: null, RecurrenceState: null };
         }
         return name.PropertySet == MapiPropertySets.Task && IsUnset(value) && (TaskLostWhenSet.Contains(id) ||
             document.OutlookItemKind == OutlookItemKind.Task && TaskItemLostWhenSet.Contains(id));
