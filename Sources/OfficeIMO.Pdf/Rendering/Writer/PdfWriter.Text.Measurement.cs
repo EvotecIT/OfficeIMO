@@ -118,19 +118,23 @@ internal static partial class PdfWriter {
         return width;
     }
 
-    private static double CalculateDefaultTabAdvance(double lineWidth, double spaceWidth, double tabStopWidth = DefaultParagraphTabStopWidth) {
+    // An imported paragraph counts its default stops from the text margin: tabCursor is the line's end on that scale. A stop that
+    // is only a few twips away counts as reached.
+    private static double CalculateDefaultTabAdvance(double lineWidth, double spaceWidth, double tabStopWidth = DefaultParagraphTabStopWidth, double? tabCursor = null) {
         if (lineWidth < 0 || double.IsNaN(lineWidth) || double.IsInfinity(lineWidth) ||
             tabStopWidth <= 0 || double.IsNaN(tabStopWidth) || double.IsInfinity(tabStopWidth)) {
             return spaceWidth;
         }
 
+        if (tabCursor.HasValue)
+            return (Math.Floor((tabCursor.Value + 0.2D) / tabStopWidth) + 1D) * tabStopWidth - tabCursor.Value;
         double nextStop = (Math.Floor(lineWidth / tabStopWidth) + 1D) * tabStopWidth;
         return Math.Max(spaceWidth, nextStop - lineWidth);
     }
 
-    private static double CalculateTabAdvance(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null, PdfTabStop? explicitTabStop = null, double lineOriginOffset = 0D, PdfNamedFontFace? followingNamedFont = null, OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, double? decimalAnchorWidthOverride = null) {
+    private static double CalculateTabAdvance(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null, PdfTabStop? explicitTabStop = null, double lineOriginOffset = 0D, PdfNamedFontFace? followingNamedFont = null, OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, double? decimalAnchorWidthOverride = null, double? defaultTabCursor = null) {
         if (explicitTabStop == null && alignment == PdfTabAlignment.Left) {
-            return CalculateDefaultTabAdvance(lineWidth, spaceWidth, tabStopWidth);
+            return CalculateDefaultTabAdvance(lineWidth, spaceWidth, tabStopWidth, defaultTabCursor);
         }
 
         if (lineWidth < 0 || double.IsNaN(lineWidth) || double.IsInfinity(lineWidth) ||

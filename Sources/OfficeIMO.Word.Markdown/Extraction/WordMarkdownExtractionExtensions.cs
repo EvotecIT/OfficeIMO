@@ -52,6 +52,7 @@ public static class WordMarkdownExtractionExtensions {
         // made current around each conversion. Like any enumeration, this assumes the document
         // doesn't change meanwhile.
         var conversionState = new ConversionState(document);
+        converter.UseWrittenLabels(document, cancellationToken);
 
         foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
             cancellationToken.ThrowIfCancellationRequested();

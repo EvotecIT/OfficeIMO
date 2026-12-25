@@ -38,6 +38,9 @@ public static partial class WordPdfConverterExtensions {
             result.Add(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(0D)));
         }
 
+        // Default stops stay at multiples of their interval from the text margin whatever the paragraph's own indents.
+        if (leftIndent != 0D || firstLineIndent != 0D)
+            result.Add(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(-leftIndent)) { IsDefaultStopOrigin = true });
         return result;
     }
 

@@ -371,7 +371,7 @@ internal static partial class PdfWriter {
                     if (!table.SpanFlow.Contains(rowIndex, borderColumn) && tableStyle.CellBorders.TryGetValue((rowIndex, borderColumn), out PdfCellBorder? cellBorder) &&
                         TryGetTableCellLayoutAtColumn(cells, borderColumn, out TableCellLayout borderCell) &&
                         (borderColumn >= rowFillSkips.Length || !rowFillSkips[borderColumn]) &&
-                        HasCellBorderPaintOrConflict(cellBorder, collapsedBorders)) {
+                        HasRenderableCellBorder(cellBorder)) {
                         int span = wholeRowSegment || cellBorder.HasHiddenSegments ? borderCell.ColumnSpan : 1;
                         double borderHeight = rowHeight;
                         double borderBottom = rowBottom;

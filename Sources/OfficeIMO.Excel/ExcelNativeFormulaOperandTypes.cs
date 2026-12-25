@@ -32,7 +32,14 @@ namespace OfficeIMO.Excel {
                 tokens.AddRange(scanned.Select(item => new TypeToken(item.TokenOffset, item.Token, item.FunctionId, item.FunctionParameterCount)));
             }
             var stack = new Stack<Node>();
+            Dictionary<int, int>? computedReferences = null;
             foreach (TypeToken token in tokens) {
+                if (token.Code is 0x29 or 0x49 or 0x69) {
+                    // PtgMemFunc has the class of the reference behind it, which ends the given number of bytes later.
+                    int last = token.Offset + 2 + (bytes[token.Offset + 1] | bytes[token.Offset + 2] << 8);
+                    (computedReferences ??= new Dictionary<int, int>())[last] = token.Offset;
+                    continue;
+                }
                 if (token.Code == 0x19) continue; // IF/CHOOSE jumps and volatility do not consume expression operands.
                 int count = token.Function.HasValue ? token.Count ?? -1
                     : token.Code is >= 0x03 and <= 0x11 ? 2 : token.Code is >= 0x12 and <= 0x15 ? 1 : 0;
@@ -67,6 +74,7 @@ namespace OfficeIMO.Excel {
                         pending.Push((node.Children[index], argument, arrayEvaluation));
                     }
                 } else if (node.Children.Length != 0) {
+                    if (computedReferences != null && computedReferences.TryGetValue(token.Offset, out int header)) bytes[header] = (byte)(0x09 | required);
                     byte operand = token.Code == 0x15 ? required : token.Code is 0x0f or 0x10 or 0x11 ? Reference : required == Array ? Array : Value;
                     foreach (Node child in node.Children) pending.Push((child, operand, work.ArrayEvaluation));
                 } else if (token.Code >= 0x20 && kind is 0x03 or 0x04 or 0x05 or 0x0a or 0x0b or 0x0c or 0x0d or 0x19 or 0x1a or 0x1b or 0x1c or 0x1d) {

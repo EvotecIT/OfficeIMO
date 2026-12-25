@@ -10,7 +10,7 @@ internal static partial class LegacyBiffWorksheetParser {
     // DIMENSIONS and view records must never enter the enclosing worksheet model.
     private static void ReadNestedChartRecord(BiffRecord record, string sheetName, BiffChartMetadataReaderState state,
         IReadOnlyList<BiffExternSheetReference> externSheets, IReadOnlyList<LegacyXlsExternalReference> externalReferences,
-        IReadOnlyList<string> sheetNames, IReadOnlyList<string?> names, List<LegacyXlsChartRecord> charts,
+        IReadOnlyList<string> sheetNames, IReadOnlyList<BiffDefinedNameEntry> names, List<LegacyXlsChartRecord> charts,
         List<LegacyXlsDrawingRecord> drawings, List<LegacyXlsFormulaTokenRecord> tokens,
         List<XlsUnsupportedFeature> unsupported, List<XlsPreservedFeatureRecord> preserved,
         List<XlsImportDiagnostic> diagnostics, LegacyXlsImportOptions options, LegacyXlsDecodedImageBudget? budget) {

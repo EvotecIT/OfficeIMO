@@ -16,6 +16,8 @@ public sealed class PdfInlineFormLineMetricsTests {
     [InlineData("table", false)]
     [InlineData("canvas", false)]
     [InlineData("flow", true)]
+    // Smaller raised text on the line leaves the room the check box needs.
+    [InlineData("raised", false)]
     public void LargerSourceCheckBoxUsesTheSameLineAdvanceAndPaintAsItsOrdinaryRun(string frame, bool exactSpacing) {
         byte[] source = Render(frame, exactSpacing, field: true);
         Assert.True(Assert.Single(PdfReadDocument.Open(source).FormFields).IsCheckBox);
@@ -77,10 +79,12 @@ public sealed class PdfInlineFormLineMetricsTests {
             content = PdfTextRun.Inline(widget);
         }
         var runs = new[] { PdfTextRun.Create("P", fontSize: global::OfficeIMO.OfficeLength.Points(10)), content, PdfTextRun.Create("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(10)) };
-        PdfLineSpacing? spacing = exactSpacing ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)) : null;
+        PdfLineSpacing? spacing = exactSpacing ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12))
+            : frame == "raised" ? PdfLineSpacing.Multiple(1.15D).WithFontLineBoxBaseline(1.15D) : null;
+        if (frame == "raised") runs[0].BaselineShift = 3D;
         var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LayoutLineSpacing = spacing };
         var document = PdfDocument.Create(options);
-        if (frame == "flow") document.Paragraph(paragraph => paragraph.AddRuns(runs), style: style);
+        if (frame is "flow" or "raised") document.Paragraph(paragraph => paragraph.AddRuns(runs), style: style);
         else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column =>
             column.Paragraph(paragraph => paragraph.AddRuns(runs), style: style)));
         else if (frame == "canvas") document.Canvas(canvas => canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(240),

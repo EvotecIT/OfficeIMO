@@ -13,7 +13,8 @@ namespace OfficeIMO.Word.OpenXml;
 /// paragraph indentation named start and end, and each translated relationship listed after the ones that kept their type.
 /// Values that Strict (ISO/IEC 29500-1, Strict conformance) spells differently take their Transitional form too:
 /// <c>w:jc</c> start and end become left and right, a Strict percentage such as <c>50%</c> becomes fiftieths of a
-/// percent in a WordprocessingML width, thousandths in DrawingML and a whole number in a chart.
+/// percent in a WordprocessingML width, thousandths in DrawingML and a whole number in a chart. A length with its unit,
+/// such as <c>36pt</c>, becomes twentieths of a point, or half-points for a font size.
 /// Shapes, groups, canvases and their graphic frames, which Strict writes in the drawing namespace with their text in
 /// <c>wp:txbxContent</c> (or Word's <c>wne:txbxContent</c>), take the Word 2010 namespaces and <c>w:txbxContent</c> that
 /// Transitional readers know them by, and their relative sizes and positions take thousandths of a percent.
@@ -127,6 +128,7 @@ internal static class WordStrictPackage {
                             : elementNamespace == chart ? 1
                             : 0;
                         bool empty = reader.IsEmptyElement;
+                        string elementName = reader.LocalName;
                         relativePercentage = !empty && reader.NamespaceURI == WordprocessingDrawing2010 &&
                             reader.LocalName is "pctWidth" or "pctHeight" or "pctPosHOffset" or "pctPosVOffset";
                         percentage.Clear();
@@ -151,6 +153,7 @@ internal static class WordStrictPackage {
                                     if (justification && localName == "val") value = TransitionalJustification(value, ref changed);
                                     // ST_MeasurementOrPercent: tblW, tcW, tblInd, wBefore, wAfter, tblCellSpacing and the cell margins.
                                     if (strictWord && localName == "w") value = TransitionalPercentage(value, 50, ref changed);
+                                    if (strictWord) value = TransitionalLength(localName, elementName, value, ref changed);
                                 } else if (percentScale != 0 && reader.NamespaceURI.Length == 0 && IsPercentageAttribute(localName, percentScale)) {
                                     value = TransitionalPercentage(value, percentScale, ref changed);
                                 }
@@ -275,7 +278,7 @@ internal static class WordStrictPackage {
     private static bool IsPercentageAttribute(string name, int scale) => scale == 1
         ? name == "val"
         : name is "val" or "amt" or "thresh" or "l" or "t" or "r" or "g" or "b" or "a" or "tx" or "ty" or "sx" or "sy" or "pos"
-            or "bright" or "contrast" or "stA" or "endA" or "stPos" or "endPos" or "sat" or "lum" or "fontScale" or "lnSpcReduction";
+            or "bright" or "contrast" or "stA" or "endA" or "stPos" or "endPos" or "sat" or "lum" or "fontScale" or "lnSpcReduction" or "baseline";
 
     // A Strict percentage ("50%", "-12.5%") as the whole number of 1/scale percent units Transitional stores.
     private static string TransitionalPercentage(string value, int scale, ref bool changed) {
@@ -284,6 +287,28 @@ internal static class WordStrictPackage {
                 System.Globalization.CultureInfo.InvariantCulture, out decimal percent)) return value;
         changed = true;
         return decimal.Round(percent * scale, MidpointRounding.AwayFromZero).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    // A length with a unit ("36pt", "1.5cm") in the whole twips or half-points a Transitional attribute stores. Strict
+    // allows a unit wherever it stores a length; attributes that hold text, such as a level's "%1in", keep their value.
+    private static string TransitionalLength(string name, string element, string value, ref bool changed) {
+        if (value.Length < 3 || !char.IsLetter(value[value.Length - 1]) || value[0] != '-' && !char.IsDigit(value[0])) return value;
+        decimal scale = 20M;
+        if (name == "val") {
+            if (element is "sz" or "szCs" or "kern" or "position" or "hps" or "hpsRaise" or "hpsBaseText") scale = 2M;
+            else if (element is not ("spacing" or "trHeight" or "defaultTabStop" or "hyphenationZone" or "drawingGridHorizontalSpacing"
+                or "drawingGridVerticalSpacing" or "drawingGridHorizontalOrigin" or "drawingGridVerticalOrigin")) return value;
+        } else if (name is not ("w" or "h" or "x" or "y" or "pos" or "space" or "top" or "bottom" or "left" or "right" or "start" or "end"
+            or "header" or "footer" or "gutter" or "before" or "after" or "line" or "firstLine" or "hanging" or "hSpace" or "vSpace"
+            or "leftFromText" or "rightFromText" or "topFromText" or "bottomFromText" or "tblpX" or "tblpY" or "distance"
+            or "dxaOrig" or "dyaOrig")) return value;
+        decimal? points = value.Substring(value.Length - 2) switch {
+            "pt" => 1M, "in" => 72M, "cm" => 72M / 2.54M, "mm" => 72M / 25.4M, "pc" or "pi" => 12M, _ => null
+        };
+        if (points == null || !decimal.TryParse(value.Substring(0, value.Length - 2), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out decimal length) || Math.Abs(length) > 100000M) return value;
+        changed = true;
+        return decimal.Round(length * points.Value * scale, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture);
     }
 
     private static string ProjectNamespace(string uri, ref bool changed) {

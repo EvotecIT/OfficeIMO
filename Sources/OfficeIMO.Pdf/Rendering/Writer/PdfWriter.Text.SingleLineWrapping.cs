@@ -109,7 +109,7 @@ internal static partial class PdfWriter {
                 font, runFontSize, baseline, tokenWidth, !first, leadingAdvance, true, PdfTabLeaderStyle.None,
                 namedFont: namedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: run.DecorationColor,
                 featureSettings: featureSettings, horizontalTextScaling: horizontalTextScaling, characterSpacing: characterSpacing,
-                contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize,
+                contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox,
                 footnoteReference: null, leadingTabStop: null,
                 leadingUnderlineStyle: first ? OfficeIMO.OfficeTextDecorationStyle.None : runUnderlineStyle,
                 leadingDecorationColor: first ? null : runUnderlineColor,
@@ -117,7 +117,7 @@ internal static partial class PdfWriter {
                 leadingDecorationTextRise: first ? 0D : decorationTextRise,
                 leadingStrikethroughStyle: first || !strike ? OfficeIMO.OfficeTextDecorationStyle.None : RunStrikethroughStyle(strikethroughStyle),
                 leadingIsTab: false, leadingTabAlignment: PdfTabAlignment.Left, leadingSpaceCount: first ? 0 : 1,
-                leadingIsOrdinarySpace: !first).WithSourceTabRun(null));
+                leadingIsOrdinarySpace: !first) { StartsRun = first }.WithSourceTabRun(null));
             lineWidth += tokenWidth + leadingAdvance;
             start = end + 1;
         }

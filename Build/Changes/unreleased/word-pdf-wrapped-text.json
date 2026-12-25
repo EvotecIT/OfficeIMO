@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4780,
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF keeps text inside direction marks and fields inside ruby text when other text shares the paragraph, also in headers and footers."
+}

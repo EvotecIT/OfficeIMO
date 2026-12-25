@@ -69,6 +69,16 @@ public sealed class PdfTablePosition {
     /// </summary>
     internal bool StaysOnPage { get; init; }
     /// <summary>
+    /// Whether a page-anchored table too tall for its page moves up to end at the text area's bottom. Before Word 2013
+    /// layout, it keeps its place and runs to the page edge.
+    /// </summary>
+    internal bool SplitsAtTextBottom { get; init; } = true;
+    /// <summary>
+    /// Whether text that keeps with the table goes to the next page with it when the table finds no room beside earlier
+    /// paragraphs. Before Word 2013 layout, that text stays behind.
+    /// </summary>
+    internal bool TakesKeptTextAlong { get; init; } = true;
+    /// <summary>
     /// Page-relative left or right alignment places the table in the page margin against the
     /// text area, as Word does for frames, moving it inward only when it would leave the page.
     /// </summary>
@@ -79,6 +89,15 @@ public sealed class PdfTablePosition {
     /// and keeps at least 0.5pt of horizontal text clearance.
     /// </summary>
     internal bool UsesWordOutsideEdges { get; init; }
+    /// <summary>How far the border paint reaches above the table's first row and below its last one, in points.</summary>
+    internal (double Top, double Bottom) BorderOutsets { get; private set; }
+
+    /// <summary>Places the table, and keeps text clear of it, by the outside of its top and bottom borders.</summary>
+    internal PdfTablePosition WithBorderOutsets(double top, double bottom) {
+        var position = (PdfTablePosition)MemberwiseClone();
+        position.BorderOutsets = (top, bottom);
+        return position;
+    }
 
     /// <summary>Horizontal reference rectangle.</summary>
     public PdfTableAnchor HorizontalAnchor { get; }

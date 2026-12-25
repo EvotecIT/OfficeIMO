@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
             int leadingSpaceCount = 1, double leadingSpaceRemainder = 0, double leadingSpaceUnitAdvance = 0,
             bool contributesLineBoxDescent = true, bool isLineBoxStrut = false,
             bool preservesPaintedGlyphs = false, PdfInlineFormField? formField = null, PdfFootnoteDefinition? footnoteReference = null,
-            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, double scriptLineBoxSize = 0D, string? sourceText = null) {
+            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, PdfScriptLineBox scriptLineBox = default, string? sourceText = null) {
             Text = text;
             Bold = bold;
             Italic = italic;
@@ -101,7 +101,7 @@ internal static partial class PdfWriter {
             SourceText = sourceText;
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
-            ScriptLineBoxSize = scriptLineBoxSize;
+            ScriptLineBox = scriptLineBox;
             LineAlignmentRise = baselineShift;
         }
 
@@ -164,22 +164,29 @@ internal static partial class PdfWriter {
         /// <summary>The source run's own baseline offset, part of <see cref="LineAlignmentRise"/>.</summary>
         public double BaselineShift { get; private set; }
 
-        public double ScriptLineBoxSize { get; private set; }
+        public PdfScriptLineBox ScriptLineBox { get; private set; }
 
         /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
         internal PdfTextHyphenation? Hyphenation { get; set; }
+        /// <summary>Whether this is the first segment of a source run.</summary>
+        internal bool StartsRun { get; set; }
+        /// <summary>The source run's own rules for ending a line inside a word.</summary>
+        internal PdfTextLineBreakRules? LineBreakRules { get; set; }
         /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
         internal bool EndsWithAddedHyphen { get; set; }
         /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
         internal bool ContinuesHyphenatedWord(RichSeg previous) =>
-            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) &&
+            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) && ReferenceEquals(previous.LineBreakRules, LineBreakRules) &&
             !previous.EndsWithHardBreak && !previous.EndsWithTextSeparator && !LeadingSpace && !LeadingIsTab &&
             IsPlainWord(previous) && IsPlainWord(this) &&
             previous.Font == Font && previous.NamedFont == NamedFont && previous.FontSize == FontSize && previous.Bold == Bold && previous.Italic == Italic &&
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
             previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
-            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.LayoutAnchor == LayoutAnchor &&
-            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBoxSize == ScriptLineBoxSize &&
+            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents &&
+            // What an anchor marks at the end of one run or the start of the next would move with the joined text.
+            previous.LayoutAnchor?.Contains('!') != true && LayoutAnchor?.Contains('^') != true &&
+            PdfTextRun.KeepLayoutAnchorEdges(previous.LayoutAnchor, false, false) == PdfTextRun.KeepLayoutAnchorEdges(LayoutAnchor, false, false) &&
+            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBox == ScriptLineBox &&
             previous.HorizontalTextScaling == HorizontalTextScaling && previous.CharacterSpacing == CharacterSpacing &&
             previous.TextDirection == TextDirection && previous.FeatureSettings.Equals(FeatureSettings) &&
             previous.ContributesLineBoxDescent == ContributesLineBoxDescent;
@@ -207,8 +214,10 @@ internal static partial class PdfWriter {
             IsLineBoxStrut = source.IsLineBoxStrut;
             LineAlignmentRise = source.LineAlignmentRise;
             BaselineShift = source.BaselineShift;
-            ScriptLineBoxSize = source.ScriptLineBoxSize;
+            ScriptLineBox = source.ScriptLineBox;
             Hyphenation = source.Hyphenation;
+            StartsRun = source.StartsRun;
+            LineBreakRules = source.LineBreakRules;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
@@ -262,7 +271,7 @@ internal static partial class PdfWriter {
         /// <summary>Opaque marker whose laid-out rectangles the page records, such as a comment anchor.</summary>
         public string? LayoutAnchor {
             get => _extras?.LayoutAnchor;
-            private set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
+            internal set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
         }
         /// <summary>What the document says where this segment paints a replacement; null when it paints the source text.</summary>
         public string? SourceText {
@@ -378,6 +387,7 @@ internal static partial class PdfWriter {
             slice.KerningAdvance = 0D;
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.StartsRun = first && StartsRun;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;

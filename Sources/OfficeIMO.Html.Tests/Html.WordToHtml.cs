@@ -995,6 +995,76 @@ namespace OfficeIMO.Tests {
             Assert.Contains("list-style-type:'+\\a0\\a0 '", html, StringComparison.OrdinalIgnoreCase);
         }
 
+        // Word leaves no gap behind a label or bullet whose level says so.
+        [Theory]
+        [InlineData(true, "Note:", "'Note:'")]
+        [InlineData(false, "\u2713", "'\u2713'")]
+        [InlineData(false, "\u2013", "'\\2013'")]
+        public void Test_WordToHtml_MarkerWithoutASuffixHasNoGap(bool label, string marker, string expected) {
+            using var doc = WordDocument.Create();
+            var list = doc.AddList(WordListStyle.Bulleted);
+            if (label) list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+            list.Numbering.Levels[0].LevelText = marker;
+            list.Numbering.Levels[0].Node.WChild("rPr").Remove();
+            list.Numbering.Levels[0].LevelSuffix = WordListLevelSuffix.Nothing;
+            list.AddItem("Item");
+
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListStyles = true, IncludeListDefinitions = true });
+
+            Assert.Contains("list-style-type:" + expected, html, StringComparison.Ordinal);
+            Assert.DoesNotContain("\\a0", html, StringComparison.Ordinal);
+            using var imported = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+            WordParagraph item = imported.Paragraphs.First(paragraph => paragraph.IsListItem);
+            Assert.Equal(marker, WordDocumentTraversal.GetListInfo(item)!.Value.LevelText);
+        }
+
+        // Two labels that differ only in characters a class name leaves out still need a rule each.
+        [Theory]
+        [InlineData(true, "Tip:", "Tip!")]
+        [InlineData(false, "\u2713", "\u25C6")]
+        public void Test_WordToHtml_ListDefinitions_SimilarLabelsKeepTheirOwnRules(bool label, string first, string second) {
+            using var doc = WordDocument.Create();
+            foreach (string text in new[] { first, second, first }) {
+                var list = doc.AddList(WordListStyle.Bulleted);
+                if (label) list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+                list.Numbering.Levels[0].LevelText = text;
+                list.AddItem("Item");
+                doc.AddParagraph("Between");
+            }
+
+            var parsed = new HtmlParser().ParseDocument(doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true, IncludeListStyles = false }));
+
+            string[] rules = parsed.QuerySelector("style[data-word-list-definitions]")!.TextContent.Split('\n');
+            string[] classes = parsed.QuerySelectorAll("[data-word-list-level]").Select(list => list.ClassName!).ToArray();
+            // The first label keeps the name it has alone.
+            Assert.Equal(new[] { classes[0], classes[0] + "-2", classes[0] }, classes);
+            string Rule(string name) => Assert.Single(rules, rule => rule.StartsWith("." + name + " ", StringComparison.Ordinal));
+            Assert.Contains("'" + first, Rule(classes[0]), StringComparison.Ordinal);
+            Assert.Contains("'" + second, Rule(classes[1]), StringComparison.Ordinal);
+        }
+
+        // The style element that holds list markers is raw text, which "</style" ends even inside a CSS string.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_WordToHtml_ListMarkerTextStaysInsideTheStyleElement(bool label) {
+            const string marker = "</style><script>x</script>";
+            using var doc = WordDocument.Create();
+            var list = doc.AddList(WordListStyle.Bulleted);
+            if (label) list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+            list.Numbering.Levels[0].LevelText = marker;
+            list.AddItem("One");
+
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true });
+
+            var parsed = new HtmlParser().ParseDocument(html);
+            Assert.Empty(parsed.Scripts);
+            Assert.Contains(parsed.QuerySelectorAll("style"), style => style.TextContent.Contains("script>x", StringComparison.Ordinal));
+            using var imported = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+            WordParagraph item = imported.Paragraphs.First(paragraph => paragraph.IsListItem);
+            Assert.StartsWith(marker, WordDocumentTraversal.GetListInfo(item)!.Value.LevelText, StringComparison.Ordinal);
+        }
+
         [Fact]
         public void Test_WordToHtml_CustomBulletListStyle() {
             using var doc = WordDocument.Create();

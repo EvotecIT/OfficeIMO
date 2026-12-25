@@ -8,6 +8,7 @@ internal static class MimeHeaderParser {
     internal const string EncodedWordInStructuredHeaderDiagnosticCode = "EMAIL_MIME_STRUCTURED_HEADER_ENCODED_WORD";
     internal const string InvalidFieldNameDiagnosticCode = "EMAIL_MIME_HEADER_FIELD_NAME_INVALID";
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
+    private static readonly char[] AsciiWhiteSpace = { ' ', '\t', '\r', '\n', '\f', '\v' };
     private static readonly char[] LineBreaks = { '\r', '\n' };
     private static readonly string[] SingletonContentHeaders = {
         "Content-Type",
@@ -22,33 +23,9 @@ internal static class MimeHeaderParser {
     internal static EmailDocument ReadEnvelope(Stream input, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         const string location = "message";
-        // A UTF-8 BOM and a CRLF separator can sit outside the configured header byte count.
-        long captureLimit = (long)options.MaxHeaderBytes + 7;
-        using var captured = new MemoryStream();
-        var buffer = new byte[1024];
-        int scanStart = 0;
-        while (true) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int allowed = (int)Math.Min(buffer.Length, captureLimit - captured.Length);
-            if (allowed == 0)
-                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes),
-                    options.MaxHeaderBytes + 1L, options.MaxHeaderBytes);
-            int read = input.Read(buffer, 0, allowed);
-            if (read == 0) break;
-            captured.Write(buffer, 0, read);
-            int length = checked((int)captured.Length);
-            byte[] bytes = captured.GetBuffer();
-            int offset = SkipUtf8Bom(bytes, 0, length);
-            int end = FindHeaderEnd(bytes, offset, length, out int separatorLength, scanStart);
-            if (separatorLength != 0) {
-                captured.SetLength(end + separatorLength);
-                break;
-            }
-            scanStart = Math.Max(0, length - 3);
-        }
-
+        byte[] captured = CaptureBlock(input.Read, options.MaxHeaderBytes, cancellationToken, out int length);
         var headers = new List<EmailHeader>();
-        Parse(captured.GetBuffer(), 0, checked((int)captured.Length), options, headers, diagnostics, location);
+        Parse(captured, 0, length, options, headers, diagnostics, location);
         if (headers.Count == 0) throw new InvalidDataException("The indexed payload has no RFC message headers.");
         var document = new EmailDocument { Format = EmailFileFormat.Eml, OutlookItemKind = OutlookItemKind.Message };
         MimeParser.PopulateEnvelope(document, headers, diagnostics, location, includeRecipients: false);
@@ -56,26 +33,111 @@ internal static class MimeHeaderParser {
         return document;
     }
 
+    /// <summary>Reads up to the end of a header block without reading much of the body that follows it.</summary>
+    /// <returns>A buffer whose first <paramref name="length"/> bytes are the header block and its blank line.</returns>
+    internal static byte[] CaptureBlock(Func<byte[], int, int, int> read, int maxHeaderBytes,
+        CancellationToken cancellationToken, out int length) {
+        // A UTF-8 BOM and the blank line can sit outside the configured header byte count.
+        long captureLimit = (long)maxHeaderBytes + 16;
+        using var captured = new MemoryStream();
+        var buffer = new byte[1024];
+        int scanStart = 0;
+        while (true) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int allowed = (int)Math.Min(buffer.Length, captureLimit - captured.Length);
+            if (allowed == 0)
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), maxHeaderBytes + 1L, maxHeaderBytes);
+            int count = read(buffer, 0, allowed);
+            if (count == 0) break;
+            captured.Write(buffer, 0, count);
+            length = checked((int)captured.Length);
+            byte[] bytes = captured.GetBuffer();
+            int offset = SkipUtf8Bom(bytes, 0, length);
+            int end = FindHeaderEnd(bytes, offset, length, out int separatorLength, scanStart);
+            // A line ending at the end of what was read so far may still continue.
+            if (separatorLength != 0 && end + separatorLength < length) {
+                length = end + separatorLength;
+                return bytes;
+            }
+            scanStart = length;
+            while (scanStart > offset && (bytes[scanStart - 1] == '\r' || bytes[scanStart - 1] == '\n')) scanStart--;
+        }
+        length = checked((int)captured.Length);
+        return captured.GetBuffer();
+    }
+
     // Mailers in Japanese, Chinese, Korean and Cyrillic locales put raw Shift-JIS, GBK or KOI8-R bytes in headers.
-    // Decode such a block with the first charset the message declares for its text (its own Content-Type, or the
-    // first text part of a multipart message), provided the charset keeps ASCII intact and accepts every byte.
-    private static bool TryDecodeWithDeclaredCharset(byte[] data, int offset, int count, int end, out string block, out string? charset) {
-        block = string.Empty;
-        charset = null;
-        int window = Math.Min(end - offset, count + DeclaredCharsetSearchBytes);
-        string? declared = FindTextCharset(Latin1(data, offset, window));
-        if (declared == null) return false;
-        charset = MimeTextCodec.NormalizeCharset(declared);
-        if (charset is "utf-8" or "utf8") return false;
+    // Such a field is decoded with the first charset the message declares for its text (its own Content-Type, or the
+    // first text part of a multipart message), provided the charset keeps ASCII intact.
+    private static Encoding? ResolveDeclaredCharset(string? declared, out string charset) {
+        charset = declared == null ? string.Empty : MimeTextCodec.NormalizeCharset(declared);
+        if (declared == null || charset is "utf-8" or "us-ascii" or "ascii") return null;
         try {
             Encoding encoding = MimeTextCodec.ResolveStrictEncoding(charset);
-            if (encoding.GetString(AsciiProbe) != "Az:\r\n") return false;
-            block = encoding.GetString(data, offset, count);
-            return true;
+            return encoding.GetString(AsciiProbe) == "Az:\r\n" ? encoding : null;
         } catch (Exception exception) when (exception is DecoderFallbackException
                                             || exception is ArgumentException
                                             || exception is NotSupportedException) {
-            return false;
+            return null;
+        }
+    }
+
+    /// <summary>The charset that the text of a message or part declares, looked for in a limited part of its start.</summary>
+    internal static string? FindTextCharset(byte[] data, int offset, int headerBytes, int end) =>
+        FindTextCharset(Latin1(data, offset, Math.Min(end - offset, headerBytes + DeclaredCharsetSearchBytes)));
+
+    /// <summary>
+    /// Decodes the fields of a header block that is not UTF-8 one by one, so a single field in an old charset does not
+    /// damage the others. The block is held as one character for each byte.
+    /// </summary>
+    private sealed class RawFieldDecoder {
+        private readonly Func<string?> _findCharset;
+        private Encoding? _declared;
+        private string _declaredName = string.Empty;
+        private bool _charsetRead;
+
+        internal RawFieldDecoder(Func<string?> findCharset) {
+            _findCharset = findCharset;
+        }
+
+        internal string? DeclaredCharsetUsed { get; private set; }
+        internal bool Guessed { get; private set; }
+
+        internal string Decode(string field) {
+            int index = 0;
+            while (index < field.Length && field[index] < 0x80) index++;
+            if (index == field.Length) return field;
+            var bytes = new byte[field.Length];
+            for (index = 0; index < bytes.Length; index++) bytes[index] = (byte)field[index];
+            try {
+                return StrictUtf8.GetString(bytes);
+            } catch (DecoderFallbackException) {
+            }
+            // UTF-8 that was cut inside a character, as some mailers do with long subjects, stays UTF-8.
+            string lenient = Encoding.UTF8.GetString(bytes);
+            int replaced = 0, decoded = 0;
+            foreach (char character in lenient) {
+                if (character == '\uFFFD') replaced++;
+                else if (character >= 0x80) decoded++;
+            }
+            if (decoded > replaced * 2) {
+                Guessed = true;
+                return lenient;
+            }
+            if (!_charsetRead) {
+                _charsetRead = true;
+                _declared = ResolveDeclaredCharset(_findCharset(), out _declaredName);
+            }
+            if (_declared != null) {
+                try {
+                    string value = _declared.GetString(bytes);
+                    DeclaredCharsetUsed = _declaredName;
+                    return value;
+                } catch (DecoderFallbackException) {
+                }
+            }
+            Guessed = true;
+            return MimeTextCodec.DecodeWindows1252(bytes);
         }
     }
 
@@ -126,7 +188,8 @@ internal static class MimeHeaderParser {
         while (position < end) {
             int lineEnd = text.IndexOf('\n', position, end - position);
             int next = lineEnd < 0 ? end : lineEnd + 1;
-            int contentEnd = lineEnd < 0 ? end : lineEnd > position && text[lineEnd - 1] == '\r' ? lineEnd - 1 : lineEnd;
+            int contentEnd = lineEnd < 0 ? end : lineEnd;
+            while (contentEnd > position && text[contentEnd - 1] == '\r') contentEnd--;
             if (IsBoundaryLine(text, position, contentEnd, delimiter, out bool closing)) {
                 if (partStart >= 0) {
                     string? charset = FindTextCharset(text, partStart, position, depth + 1);
@@ -159,7 +222,8 @@ internal static class MimeHeaderParser {
         while (position < end) {
             int lineEnd = text.IndexOf('\n', position, end - position);
             if (lineEnd < 0) break;
-            int contentEnd = lineEnd > position && text[lineEnd - 1] == '\r' ? lineEnd - 1 : lineEnd;
+            int contentEnd = lineEnd;
+            while (contentEnd > position && text[contentEnd - 1] == '\r') contentEnd--;
             if (contentEnd == position) {
                 bodyStart = lineEnd + 1;
                 return position;
@@ -191,7 +255,7 @@ internal static class MimeHeaderParser {
     }
 
     internal static int Parse(byte[] data, int offset, int count, EmailLoadOptions options,
-        IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location) {
+        IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location, Func<string?>? messageCharset = null) {
         int end = offset + count;
         offset = SkipUtf8Bom(data, offset, end);
         int headerEnd = FindHeaderEnd(data, offset, end, out int separatorLength);
@@ -201,24 +265,14 @@ internal static class MimeHeaderParser {
         }
 
         string block;
+        RawFieldDecoder? rawFields = null;
         try {
             block = StrictUtf8.GetString(data, offset, headerBytes);
         } catch (DecoderFallbackException) {
-            if (TryDecodeWithDeclaredCharset(data, offset, headerBytes, end, out block, out string? charset)) {
-                diagnostics.Add(new EmailDiagnostic(
-                    LegacyCharsetHeaderDiagnosticCode,
-                    string.Concat("A MIME header block contains raw 8-bit text that is not UTF-8; it was decoded with the message charset ",
-                        charset, "."),
-                    OfficeDiagnosticSeverity.Warning,
-                    location));
-            } else {
-                diagnostics.Add(new EmailDiagnostic(
-                    InvalidUtf8HeaderDiagnosticCode,
-                    "A MIME header block contains an invalid UTF-8 byte sequence.",
-                    OfficeDiagnosticSeverity.Warning,
-                    location));
-                block = Encoding.UTF8.GetString(data, offset, headerBytes);
-            }
+            block = Latin1(data, offset, headerBytes);
+            int blockStart = offset;
+            rawFields = new RawFieldDecoder(() =>
+                FindTextCharset(data, blockStart, headerBytes, end) ?? messageCharset?.Invoke());
         }
         string? currentName = null;
         string currentValue = string.Empty;
@@ -226,12 +280,19 @@ internal static class MimeHeaderParser {
         StringBuilder? foldedValue = null;
         int malformedIndex = 0;
 
+        // White space outside ASCII is only recognized once the bytes of a raw field were decoded.
+        string Trim(string value) => rawFields == null ? value.Trim() : value.Trim(AsciiWhiteSpace);
+
         void Flush() {
             if (currentName == null) return;
             if (headers.Count >= options.MaxHeaderCount) {
                 throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
             }
-            string rawValue = foldedValue is { Length: > 0 } ? foldedValue.ToString().Trim() : currentValue;
+            string rawValue = foldedValue is { Length: > 0 } ? Trim(foldedValue.ToString()) : currentValue;
+            if (rawFields != null) {
+                currentName = rawFields.Decode(currentName).Trim();
+                rawValue = rawFields.Decode(rawValue).Trim();
+            }
             if (MimeTextCodec.ContainsEncodedWord(rawValue) && IsSingletonContentHeader(currentName)) {
                 diagnostics.Add(new EmailDiagnostic(
                     EncodedWordInStructuredHeaderDiagnosticCode,
@@ -249,12 +310,12 @@ internal static class MimeHeaderParser {
             int lineEnd = block.IndexOfAny(LineBreaks, position);
             if (lineEnd < 0) lineEnd = block.Length;
             string line = block.Substring(position, lineEnd - position);
-            position = lineEnd + (lineEnd + 1 < block.Length && block[lineEnd] == '\r' && block[lineEnd + 1] == '\n' ? 2 : 1);
+            position = lineEnd + Math.Max(1, GetLineEndingLength(block, lineEnd));
             if (line.Length > 0 && (line[0] == ' ' || line[0] == '\t') && currentName != null) {
                 foldedValue ??= new StringBuilder();
                 if (foldedValue.Length == 0) foldedValue.Append(currentValue);
                 if (foldedValue.Length > 0) foldedValue.Append(' ');
-                foldedValue.Append(line.Trim());
+                foldedValue.Append(Trim(line));
                 continue;
             }
 
@@ -278,10 +339,25 @@ internal static class MimeHeaderParser {
                     string.Concat(location, "/header[", malformedIndex.ToString(CultureInfo.InvariantCulture), "]")));
                 malformedIndex++;
             }
-            currentName = rawName.Trim();
-            currentValue = line.Substring(colon + 1).Trim();
+            currentName = Trim(rawName);
+            currentValue = Trim(line.Substring(colon + 1));
         }
         Flush();
+        if (rawFields?.DeclaredCharsetUsed != null) {
+            diagnostics.Add(new EmailDiagnostic(
+                LegacyCharsetHeaderDiagnosticCode,
+                string.Concat("A MIME header block contains raw 8-bit text that is not UTF-8; it was decoded with the message charset ",
+                    rawFields.DeclaredCharsetUsed, "."),
+                OfficeDiagnosticSeverity.Warning,
+                location));
+        }
+        if (rawFields?.Guessed == true) {
+            diagnostics.Add(new EmailDiagnostic(
+                InvalidUtf8HeaderDiagnosticCode,
+                "A MIME header block contains an invalid UTF-8 byte sequence. Fields that are mostly UTF-8 keep a replacement character; Windows-1252 recovery was used for the others.",
+                OfficeDiagnosticSeverity.Warning,
+                location));
+        }
 
         return headerEnd + separatorLength;
     }
@@ -361,35 +437,56 @@ internal static class MimeHeaderParser {
         end - offset >= 3 && bytes[offset] == 0xef && bytes[offset + 1] == 0xbb && bytes[offset + 2] == 0xbf
             ? offset + 3 : offset;
 
+    /// <summary>
+    /// Finds the first blank line. Gateways mix line endings, so any two line endings in a row are one, except a lone
+    /// carriage return after a line feed, which is a damaged character rather than an empty line.
+    /// </summary>
     private static int FindHeaderEnd(byte[] data, int offset, int end, out int separatorLength, int scanStart = 0) {
-        if (offset < end && data[offset] == '\r') {
-            separatorLength = offset + 1 < end && data[offset + 1] == '\n' ? 2 : 1;
-            return offset;
-        }
-        if (offset < end && data[offset] == '\n') {
-            separatorLength = 1;
-            return offset;
-        }
+        separatorLength = GetLineEndingLength(data, offset, end);
+        if (separatorLength != 0) return offset;
         for (int i = Math.Max(offset, scanStart); i < end; i++) {
 #if NET8_0_OR_GREATER
             int newline = data.AsSpan(i, end - i).IndexOfAny((byte)'\r', (byte)'\n');
             if (newline < 0) break;
             i += newline;
 #endif
-            if (i + 3 < end && data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n') {
-                separatorLength = 4;
+            int first = GetLineEndingLength(data, i, end);
+            if (first == 0) continue;
+            int next = i + first;
+            int second = GetLineEndingLength(data, next, end);
+            if (second != 0 && (data[next + second - 1] == '\n' || data[next - 1] == '\r')) {
+                separatorLength = first + second;
                 return i;
             }
-            if (i + 1 < end && data[i] == '\n' && data[i + 1] == '\n') {
-                separatorLength = 2;
-                return i;
-            }
-            if (i + 1 < end && data[i] == '\r' && data[i + 1] == '\r') {
-                separatorLength = 2;
-                return i;
-            }
+            i = next - 1;
         }
         separatorLength = 0;
         return end;
+    }
+
+    /// <summary>
+    /// Length of the line ending at a position, or zero. Files that were saved in text mode twice end each line with
+    /// CR CR LF, which counts as one ending.
+    /// </summary>
+    internal static int GetLineEndingLength(byte[] data, int position, int end) {
+        if (position >= end) return 0;
+        if (data[position] == '\n') return 1;
+        if (data[position] != '\r') return 0;
+        if (position + 1 < end && data[position + 1] == '\n') return 2;
+        return position + 2 < end && data[position + 1] == '\r' && data[position + 2] == '\n' ? 3 : 1;
+    }
+
+    private static int GetLineEndingLength(string text, int position) {
+        if (position >= text.Length) return 0;
+        if (text[position] == '\n') return 1;
+        if (text[position] != '\r') return 0;
+        if (position + 1 < text.Length && text[position + 1] == '\n') return 2;
+        return position + 2 < text.Length && text[position + 1] == '\r' && text[position + 2] == '\n' ? 3 : 1;
+    }
+
+    /// <summary>True when the first line of a message ends with CR CR LF.</summary>
+    internal static bool HasDoubledCarriageReturns(byte[] data, int offset, int end) {
+        while (offset < end && data[offset] != '\r' && data[offset] != '\n') offset++;
+        return GetLineEndingLength(data, offset, end) == 3;
     }
 }

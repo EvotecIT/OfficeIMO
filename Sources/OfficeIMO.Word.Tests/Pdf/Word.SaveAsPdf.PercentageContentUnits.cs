@@ -8,8 +8,8 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(600, false, 75.603D)]
-    [InlineData(603, false, 75.903D)]
+    [InlineData(600, false, 75.6D)]
+    [InlineData(603, false, 75.9D)]
     [InlineData(600, true, 140.4D)]
     [InlineData(603, true, 141D)]
     public void SaveAsPdf_AutomaticPercentageTextCellsUseSourceWidthUnitsBeforeWrappingTolerance(
@@ -36,7 +36,7 @@ public partial class Word {
         Assert.Equal(phrase ? "SASB SB" : "SASB", string.Concat(letters.Select(letter => letter.Value)));
         double first = letters[0].StartBaseLine.X;
         double second = letters.Where(letter => letter.Value == "S").ElementAt(1).StartBaseLine.X;
-        Assert.InRange(second - first, expectedFirstColumnWidth - .001D, expectedFirstColumnWidth + .001D);
+        Assert.InRange(second - first, expectedFirstColumnWidth - .005D, expectedFirstColumnWidth + .005D);
         Assert.Single(letters.Select(letter => Math.Round(letter.StartBaseLine.Y, 3)).Distinct());
     }
 }

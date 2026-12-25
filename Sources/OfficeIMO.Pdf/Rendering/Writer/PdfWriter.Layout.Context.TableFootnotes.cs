@@ -44,7 +44,7 @@ internal static partial class PdfWriter {
             FlowTableCellTextFrame frame = PrepareFlowTableCellTextFrame(style, cell, lines, row, startLine,
                 requestedLines, x, top, width, height, size, leading, bold, verticalOffset);
             var visible = SliceTableCellLines(lines, startLine, frame.VisibleLineCount);
-            if (cell.Viewport != null || style.PreservePartialCellLines) {
+            if (cell.Viewport != null || style.PreservesPartialLinesInRow(row)) {
                 var heights = SliceTableCellLineHeights(lines, startLine, frame.VisibleLineCount, leading);
                 var alignments = SliceTableCellLineAlignments(lines, startLine, frame.VisibleLineCount);
                 var offsets = SliceTableCellLineXOffsets(lines, startLine, frame.VisibleLineCount);

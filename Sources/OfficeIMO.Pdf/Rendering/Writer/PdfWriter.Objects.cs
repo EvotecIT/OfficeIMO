@@ -240,6 +240,9 @@ internal static partial class PdfWriter {
         public string? Contents { get; set; }
         /// <summary>Marks a laid-out anchor rectangle rather than a link; the page moves these to <see cref="LayoutResult.Page.LayoutAnchors"/>.</summary>
         public string? LayoutAnchor { get; set; }
+        /// <summary>How far the line of an anchor rectangle, its paragraph's spacing included, reaches above and below it.</summary>
+        public double LineAbove { get; set; }
+        public double LineBelow { get; set; }
         public int? StructParentIndex { get; set; }
         public int? StructElementIndex { get; set; }
         public PageStructElement? StructureParentElement { get; set; }
@@ -637,6 +640,8 @@ internal static partial class PdfWriter {
         public string? AlternativeText { get; set; }
         /// <summary>Set for an equation drawing: the text extraction returns in place of its glyphs.</summary>
         public string? EquationText { get; set; }
+        /// <summary>Content that writes the characters the drawing stands for as invisible text.</summary>
+        public string? SearchableTextContent { get; set; }
         public long? LogicalOrder { get; set; }
         public bool SuppressAccessibilityWrapper { get; set; }
         public int? StructureParentElementIndex { get; set; }

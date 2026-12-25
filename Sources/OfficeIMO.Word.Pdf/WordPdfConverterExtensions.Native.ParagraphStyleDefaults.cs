@@ -33,11 +33,20 @@ namespace OfficeIMO.Word.Pdf {
             bool? ContextualSpacing,
             string? ShadingFillColorHex,
             NativeParagraphBorders Borders) {
+            /// <summary>The values that give way to a table style although a paragraph style sets them.</summary>
+            public NativeNormalStyleValues NormalStyle { get; init; }
+            /// <summary>The style's own alignment. A table style comes between it and the document default.</summary>
+            public string? StyleAlignment { get; init; }
+            public string? DocumentAlignment { get; init; }
+            /// <summary>The style's own values. A table style comes between them and the document defaults.</summary>
+            public NativeParagraphPaginationDefaults StylePagination { get; init; }
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
             /// <summary>The left indent that still applies once numbering from the style chain has set its own.</summary>
             public double? ListLeftIndent { get; init; }
             public double? ListFirstLineIndent { get; init; }
+            /// <summary>Whether the style numbers its paragraphs.</summary>
+            public bool Numbered { get; init; }
             /// <summary>The style's own value. A table style comes between it and the document default.</summary>
             public bool? SuppressAutoHyphens { get; init; }
             public bool? SuppressLineNumbers { get; init; }
@@ -84,6 +93,13 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static NativeParagraphStyleDefaults GetNativeParagraphStyleDefaults(WordParagraph paragraph) {
+            NativeParagraphStyleDefaults defaults = ResolveNativeParagraphStyleDefaults(paragraph);
+            // A paragraph that leaves its style's list also gives up the style's indents, which belong to the number.
+            return defaults.Numbered && WordXml.ParseInt32(paragraph.ParagraphPropertiesNode().WChild("numPr").ChildVal("numId")) == 0
+                ? defaults with { LeftIndent = 0D, FirstLineIndent = 0D } : defaults;
+        }
+
+        private static NativeParagraphStyleDefaults ResolveNativeParagraphStyleDefaults(WordParagraph paragraph) {
             NativeStyleLookupCache? cache = GetNativeStyleLookupCache(paragraph._document);
             string? styleId = WordRunFormatting.GetParagraphStyleId(paragraph);
             string? resolvedStyleId = cache?.ResolveParagraphStyleId(styleId);
@@ -102,7 +118,7 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
                 return NativeParagraphStyleDefaults.Empty with {
-                    BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers, Alignment = documentAlignment,
+                    BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers, Alignment = documentAlignment, DocumentAlignment = documentAlignment,
                     KeepTogether = documentKeepTogether, KeepWithNext = documentKeepWithNext
                 };
             }
@@ -134,11 +150,14 @@ namespace OfficeIMO.Word.Pdf {
             double? firstLineIndent = null;
             double? listLeftIndent = null;
             double? listFirstLineIndent = null;
-            string? alignment = documentAlignment;
+            bool numbered = false;
+            string? styleAlignment = null;
+            NativeNormalStyleValues normalStyle = default;
             bool? pageBreakBefore = null;
             bool? keepTogether = documentKeepTogether;
             bool? keepWithNext = documentKeepWithNext;
             bool? widowControl = null;
+            NativeParagraphPaginationDefaults stylePagination = default;
             bool? contextualSpacing = null;
             bool? bidi = documentBidi;
             NativeParagraphSpacing paragraphSpacing = default;
@@ -147,6 +166,7 @@ namespace OfficeIMO.Word.Pdf {
 
             foreach (OfficeXmlNode style in styleChain) {
                 OfficeXmlNode runProperties = style.WChild("rPr");
+                normalStyle = normalStyle.Merge(style, cache?.DefaultParagraphStyleId);
                 complexScript = complexScript.Merge(runProperties);
                 textSpacing = textSpacing.Merge(runProperties);
                 fontSize = GetNativeStyleFontSize(runProperties) ?? fontSize;
@@ -189,13 +209,16 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     // The style that attaches the numbering takes the level's indents over those it inherits.
-                    if (paragraphProperties.WChild("numPr").Exists) listLeftIndent = listFirstLineIndent = null;
+                    if (paragraphProperties.WChild("numPr") is { Exists: true } numbering) {
+                        listLeftIndent = listFirstLineIndent = null;
+                        if (WordXml.ParseInt32(numbering.ChildVal("numId")) is { } numberingId) numbered = numberingId > 0;
+                    }
                     OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                     if (indentation.Exists) {
-                        double? styleLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start"));
+                        double? styleLeftIndent = ReadNativeSideIndent(indentation, "left", "start");
                         leftIndent = styleLeftIndent ?? leftIndent;
                         listLeftIndent = styleLeftIndent ?? listLeftIndent;
-                        rightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")) ?? rightIndent;
+                        rightIndent = ReadNativeSideIndent(indentation, "right", "end") ?? rightIndent;
 
                         double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                         double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));
@@ -206,11 +229,12 @@ namespace OfficeIMO.Word.Pdf {
                         }
                     }
 
-                    alignment = paragraphProperties.WChild("jc").WVal() ?? alignment;
+                    styleAlignment = paragraphProperties.WChild("jc").WVal() ?? styleAlignment;
                     pageBreakBefore = ReadNativeOnOff(paragraphProperties.WChild("pageBreakBefore")) ?? pageBreakBefore;
                     keepTogether = ReadNativeOnOff(paragraphProperties.WChild("keepLines")) ?? keepTogether;
                     keepWithNext = ReadNativeOnOff(paragraphProperties.WChild("keepNext")) ?? keepWithNext;
                     widowControl = ReadNativeOnOff(paragraphProperties.WChild("widowControl")) ?? widowControl;
+                    stylePagination = stylePagination.Merge(paragraphProperties);
                     contextualSpacing = ReadNativeOnOff(paragraphProperties.WChild("contextualSpacing")) ?? contextualSpacing;
                     bidi = ReadNativeOnOff(paragraphProperties.WChild("bidi")) ?? bidi;
                     suppressAutoHyphens = ReadNativeOnOff(paragraphProperties.WChild("suppressAutoHyphens")) ?? suppressAutoHyphens;
@@ -243,14 +267,14 @@ namespace OfficeIMO.Word.Pdf {
                 leftIndent,
                 rightIndent,
                 firstLineIndent,
-                alignment,
+                styleAlignment ?? documentAlignment,
                 pageBreakBefore,
                 keepTogether,
                 keepWithNext,
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent };
+                borders) { NormalStyle = normalStyle, StyleAlignment = styleAlignment, DocumentAlignment = documentAlignment, StylePagination = stylePagination, SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent, Numbered = numbered };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }
@@ -287,6 +311,11 @@ namespace OfficeIMO.Word.Pdf {
         private static NativeCharacterStyleDefaults GetNativeCharacterStyleDefaults(WordDocument? document, OfficeXmlNode runProperties) {
             string? styleId = runProperties.WChild("rStyle").WVal();
             NativeStyleLookupCache? cache = GetNativeStyleLookupCache(document);
+            if (cache != null && !string.IsNullOrWhiteSpace(styleId) && styleId == cache.HyperlinkStyleId &&
+                IsNativeTableOfContentsLinkRun(document!, cache, runProperties)) {
+                return NativeCharacterStyleDefaults.Empty;
+            }
+
             if (cache != null && !string.IsNullOrWhiteSpace(styleId) && cache.CharacterDefaults.TryGetValue(styleId!, out NativeCharacterStyleDefaults cachedDefaults)) {
                 return cachedDefaults;
             }

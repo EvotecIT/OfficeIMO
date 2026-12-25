@@ -80,9 +80,8 @@ public static partial class WordPdfConverterExtensions {
         double width, double height, PdfCore.PdfParagraphStyle style, PdfCore.PdfPageCanvas? target,
         WordParagraph? paragraph, WordPdfExportOptions? options, string source, WordSection? anchorSection = null,
         bool runningStory = false) {
-        OfficeXmlNode drawing = image.DrawingNode();
-        if (drawing.Child(WordXml.Wp, "anchor").IsNone ||
-            !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout))
+        OfficeXmlNode drawing = GetNativeFloatingPictureNode(image);
+        if (drawing.IsNone || !TryReadNativeFloatingPictureLayout(drawing, out WordDrawingLayoutInfo layout))
             return false;
 
         WordSection? section = paragraph?.GetBodySection() ?? anchorSection;
