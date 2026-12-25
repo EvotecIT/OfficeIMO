@@ -62,7 +62,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     OfficeTransform pageGroupTransform = pageToDrawing
                         .Then(groupTransform)
                         .Then(drawingToPage);
-                    OfficeDrawing nestedDrawing = drawingGroup.Drawing;
+                    OfficeDrawing nestedDrawing = drawingGroup.InnerDrawing;
                     Action<PdfCore.PdfPageCanvas> addGroupPaint = groupTarget => groupTarget.Effect(pageGroupTransform, 1D, grouped => {
                         grouped.SourceClip(
                             originX,
@@ -120,14 +120,14 @@ internal static partial class HtmlPdfRenderedConverter {
                     OfficeTransform pageTransform = pageToDrawing
                         .Then(effectGroup.Transform)
                         .Then(drawingToPage);
-                    OfficeDrawing nestedDrawing = effectGroup.Drawing;
+                    OfficeDrawing nestedDrawing = effectGroup.InnerDrawing;
                     target.Effect(pageTransform, effectGroup.Opacity, effectGroup.BlendMode,
                         nested => AddElements(nested, nestedDrawing.Elements));
                     continue;
                 }
                 if (element is OfficeDrawingTilingPattern tilingPattern) {
                     FlushShapes();
-                    OfficeDrawing tileDrawing = tilingPattern.Tile;
+                    OfficeDrawing tileDrawing = tilingPattern.InnerTile;
                     OfficeImagePlacement area = tilingPattern.Area;
                     double clipX = (visual.X + (area.X * scaleX)) * PointsPerCssPixel;
                     double clipY = (visual.Y + (area.Y * scaleY)) * PointsPerCssPixel;
@@ -230,7 +230,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     baselineOffset: 0D,
                     decorationColor: text.DecorationColor,
                     featureSettings: text.FeatureSettings,
-                    fontPalette: text.FontPalette)
+                    fontPalette: text.FontPalette,
+                    fontDescriptor: text.Font.Face)
                     .WithPreparedShaping(text.PreparedShaping != null &&
                         string.Equals(text.RasterText, text.PreparedShaping.Text, StringComparison.Ordinal)
                             ? text.PreparedShaping : null);
@@ -277,5 +278,4 @@ internal static partial class HtmlPdfRenderedConverter {
             canvas.Shape(linkArea, global::OfficeIMO.OfficeLength.Points(linkX), global::OfficeIMO.OfficeLength.Points(linkY), style: new PdfCore.PdfDrawingStyle { Decorative = true }, linkUri: visual.LinkUri, linkContents: visual.Source);
         }
     }
-
 }
