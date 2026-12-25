@@ -76,10 +76,18 @@ internal sealed class NsfFields {
         foreach (NsfNote.NsfItemEntry item in Named(name)) {
             if (item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = Read(item);
-            if (value.Type == NsfItemType.Time && value.Length > 0 && value.Length < 8) ReportDamagedValue();
-            if (value.Type == NsfItemType.Time && value.Length >= 8) return NsfText.DecodeTime(value.Bytes, value.Start);
-            if (value.Type == NsfItemType.Rfc822Text && TryReadHeader(value, out NsfHeaderField field) &&
-                field.Kind == Rfc822Date && field.ValueLength >= 8) return NsfText.DecodeTime(value.Bytes, field.ValueOffset);
+            int start = value.Start;
+            int length = value.Length;
+            if (value.Type == NsfItemType.Rfc822Text) {
+                if (!TryReadHeader(value, out NsfHeaderField field)) ReportDamagedValue();
+                if (field.Kind != Rfc822Date) continue;
+                start = field.ValueOffset;
+                length = field.ValueLength;
+            } else if (value.Type != NsfItemType.Time) {
+                continue;
+            }
+            if (length >= 8) return NsfText.DecodeTime(value.Bytes, start);
+            if (length > 0) ReportDamagedValue();
         }
         return null;
     }

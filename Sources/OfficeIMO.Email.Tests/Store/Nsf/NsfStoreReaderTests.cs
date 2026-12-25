@@ -224,6 +224,8 @@ public sealed class NsfStoreReaderTests {
         var builder = new NsfTestDatabase();
         builder.AddNote(Memo("Complete"));
         builder.AddNote(Memo("Truncated"), status: 0x0010);
+        // The second byte has no known character in this group.
+        builder.AddNote(Memo("Replaced").Append(RichText(Paragraph, TextRun(new byte[] { 65, 0x02, 0x80 }))));
         string root = Path.Combine(Path.GetTempPath(), "officeimo-nsf-export-" + Guid.NewGuid().ToString("N"));
         try {
             foreach (OfficeLossPolicy policy in new[] { OfficeLossPolicy.Fail, OfficeLossPolicy.Report }) {
@@ -237,9 +239,11 @@ public sealed class NsfStoreReaderTests {
                     ? Assert.IsType<EmailStoreExportReport>(Assert.Throws<OfficeConversionException>(() => Export()).Report)
                     : Export();
 
-                Assert.Equal(new[] { true, policy == OfficeLossPolicy.Report }, report.Entries.Select(entry => entry.Succeeded));
-                Assert.Contains(report.Entries[1].Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_ITEM_INCOMPLETE");
-                Assert.Equal(policy == OfficeLossPolicy.Report ? 2 : 1,
+                Assert.Equal(new[] { true, policy == OfficeLossPolicy.Report, policy == OfficeLossPolicy.Report },
+                    report.Entries.Select(entry => entry.Succeeded));
+                Assert.All(report.Entries.Skip(1), entry =>
+                    Assert.Contains(entry.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_ITEM_INCOMPLETE"));
+                Assert.Equal(policy == OfficeLossPolicy.Report ? 3 : 1,
                     Directory.GetFiles(destination, "*.em*", SearchOption.AllDirectories).Length);
             }
         } finally {
@@ -394,12 +398,16 @@ public sealed class NsfStoreReaderTests {
     }
 
     [Fact]
-    public void ReportsATruncatedRecipientListAndAPartlyReplicatedMessage() {
+    public void ReportsDamagedFieldsAndAPartlyReplicatedMessage() {
         var builder = new NsfTestDatabase();
         Item recipients = TextList("SendTo", "ada@example.com", "grace@example.com");
         recipients = recipients with { Value = recipients.Value.Take(recipients.Value.Length - 3).ToArray() };
         builder.AddNote(new[] { Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), recipients });
         builder.AddNote(Memo("Truncated"), status: 0x0010);
+        // A date header field with seven of the eight bytes of its value.
+        Item date = Header("PostedDate", "Date", "1234567");
+        date.Value[2] = 1;
+        builder.AddNote(new[] { Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), date });
 
         using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
         EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
@@ -409,6 +417,8 @@ public sealed class NsfStoreReaderTests {
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
         Assert.True(items[1].ContentAvailability.IndeterminateParts.HasFlag(EmailStoreItemReadParts.AttachmentMetadata));
         Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_MESSAGE_TRUNCATED");
+        Assert.Null(items[2].Document.Date);
+        Assert.True(items[2].ContentAvailability.IsPotentiallyPartial);
     }
 
     // Both structures are small in the file but would expand to gigabytes when every entry refers to the same bytes.

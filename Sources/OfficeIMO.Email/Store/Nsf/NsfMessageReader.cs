@@ -509,9 +509,12 @@ internal sealed class NsfMessageReader {
             EmailDataLossRisk.Confirmed, null));
     }
 
-    private void ReportUnknownCharacters() => _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_TEXT_UNMAPPED",
-        "Some characters have no known mapping and were replaced.", OfficeDiagnosticSeverity.Warning, _location,
-        "read-item", null, null, null, null, EmailDiagnosticDisposition.Recovered, EmailDataLossRisk.Confirmed, null));
+    private void ReportUnknownCharacters() {
+        _unavailableParts++;
+        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_TEXT_UNMAPPED",
+            "Some characters have no known mapping and were replaced.", OfficeDiagnosticSeverity.Warning, _location,
+            "read-item", null, null, null, null, EmailDiagnosticDisposition.Recovered, EmailDataLossRisk.Confirmed, null));
+    }
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
