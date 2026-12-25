@@ -12,6 +12,7 @@ public static partial class PowerPointOdpConverterExtensions {
         internal int TextRuns;
         internal int LineBreaks;
         internal int Fields;
+        internal int Equations;
         internal int ListParagraphs;
         internal int ApproximatedAlignments;
         internal int SkippedBasicFormatting;
@@ -48,7 +49,7 @@ public static partial class PowerPointOdpConverterExtensions {
             if (ApplyPowerPointParagraphLayout(sourceParagraph, targetParagraph)) {
                 state.ApproximatedAlignments++;
             }
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = sourceParagraph.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = sourceParagraph.ShownInlineNodes;
             if (inlineNodes.Count == 0) {
                 targetParagraph.Text = sourceParagraph.Text;
             } else {
@@ -64,6 +65,11 @@ public static partial class PowerPointOdpConverterExtensions {
                             targetParagraph.AddText(inlineNode.Text);
                             continue;
                         }
+                    }
+                    if (inlineNode.IsEquation) {
+                        targetParagraph.AddText(inlineNode.Text);
+                        state.Equations++;
+                        continue;
                     }
                     PowerPointTextRun run = inlineNode.Run!;
                     if (HasApproximatedPowerPointUnderline(run.UnderlineStyle)) {

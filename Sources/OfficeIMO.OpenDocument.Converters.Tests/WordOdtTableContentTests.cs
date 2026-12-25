@@ -9,15 +9,16 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class WordOdtTableContentTests {
     [Fact]
-    public void ReverseConversionReportsNestedTableLossAndStrictPolicyRejectsIt() {
+    public void NestedWordTableIsReadBack() {
         using WordDocument source = WordDocument.Create();
         WordTable outer = source.AddTable(1, 1);
         outer.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Nested Word text";
         OdfConversionResult<OdtDocument> converted = source.ConvertToOdtWithEvidence();
-        Assert.Contains(converted.Report.Mappings, mapping => mapping.Feature == "nested-tables" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
-            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Equal(OdfConversionMappingStatus.Converted, Assert.Single(converted.Report.Mappings, mapping => mapping.Feature == "nested-tables").Status);
+        Assert.DoesNotContain(converted.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+        OdtDocument reopened = OdtDocument.Load(new MemoryStream(converted.Value.ToBytes()));
+        OdtTable nested = Assert.Single(Assert.Single(reopened.Tables).Cell(0, 0).ReadContentBlocks(), block => block.Table != null).Table!;
+        Assert.Equal("Nested Word text", nested.Cell(0, 0).Text);
     }
 
     [Fact]

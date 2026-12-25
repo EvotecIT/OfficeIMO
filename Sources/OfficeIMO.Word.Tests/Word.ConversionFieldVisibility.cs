@@ -276,6 +276,19 @@ public sealed class WordConversionFieldVisibilityTests {
     }
 
     [Fact]
+    public void InspectionShowsTextAfterAComplexFieldThatEndsInsideAHiddenSimpleField() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Prefix ").Edit(p => p.Append(
+            new SimpleField(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })) { Instruction = " PAGE " },
+            new SimpleField(new Run(new FieldChar { FieldCharType = FieldCharValues.End })) { Instruction = " PAGE " },
+            new Run(new Text("suffix"))));
+
+        WordParagraphInfo inspected = Assert.Single(document.Inspect().Sections[0].Elements.OfType<WordParagraphInfo>());
+
+        Assert.Equal("Prefix suffix", string.Concat(inspected.Runs.Select(run => run.Text)));
+    }
+
+    [Fact]
     public void SimpleFieldInsideComplexInstructionIsHiddenAcrossRunConverters() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Prefix ");

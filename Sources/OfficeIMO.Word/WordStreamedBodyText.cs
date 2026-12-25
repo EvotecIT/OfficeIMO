@@ -196,9 +196,15 @@ internal static class WordStreamedBodyText {
                     if (!ReadSectionProperties(reader, context, out SectionReferences final)) return false;
                     if (!WriteSection(final, context)) return false;
                     break;
-                case "sdt": case "altChunk": case "customXml":
+                case "altChunk":
                     // The inspection snapshot keeps only paragraphs and tables of a section.
                     if (!SkipBlockWithoutFields(reader, context)) return false;
+                    break;
+                case "sdt": case "sdtContent": case "customXml":
+                    // Their blocks belong to the section; the loop reads them as it descends.
+                    break;
+                case "sdtPr": case "sdtEndPr": case "customXmlPr":
+                    if (!ReadBlockContainerProperties(reader, context)) return false;
                     break;
                 case "bookmarkStart": case "bookmarkEnd": case "proofErr": case "permStart": case "permEnd":
                 case "commentRangeStart": case "commentRangeEnd":
@@ -246,7 +252,7 @@ internal static class WordStreamedBodyText {
         return true;
     }
 
-    // A header or footer contributes its direct paragraphs and tables; content controls and other markup do not.
+    // A header or footer contributes its paragraphs and tables, including the ones inside content controls and w:customXml.
     private static bool ReadHeaderFooter(OfficeXmlPullReader reader, Context context) {
         var fields = new ParagraphState();
         while (reader.Read()) {
@@ -255,7 +261,6 @@ internal static class WordStreamedBodyText {
                 if (reader.NamespaceId != W || reader.LocalName is not ("hdr" or "ftr")) return context.Decline("header part without w:hdr or w:ftr");
                 continue;
             }
-            if (reader.Depth != 2) continue;
             if (reader.NamespaceId == W && reader.LocalName == "p") {
                 // Header and footer paragraphs are kept even when they hold no text.
                 if (!ReadParagraph(reader, context, fields, recordNotes: true, canDrop: false, out string? text, out SectionReferences? section)) return false;
@@ -263,6 +268,10 @@ internal static class WordStreamedBodyText {
                 context.Lines.Add(text!);
             } else if (reader.NamespaceId == W && reader.LocalName == "tbl") {
                 if (!ReadTable(reader, context, fields, recordNotes: true)) return false;
+            } else if (reader.NamespaceId == W && reader.LocalName is "sdt" or "sdtContent" or "customXml") {
+                // The loop reads the container's blocks as it descends.
+            } else if (reader.NamespaceId == W && reader.LocalName is "sdtPr" or "sdtEndPr" or "customXmlPr") {
+                if (!ReadBlockContainerProperties(reader, context)) return false;
             } else if (!SkipBlockWithoutFields(reader, context)) {
                 return false;
             }
@@ -334,16 +343,6 @@ internal static class WordStreamedBodyText {
                     continue;
                 }
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                if (reader.NamespaceId == OfficeXmlNamespaces.Math && reader.Depth == depth + 1
-                    && (reader.LocalNameEquals("oMath") || reader.LocalNameEquals("oMathPara"))) {
-                    // Paragraph-level math is no part of the paragraph's text, but it keeps the paragraph.
-                    children++;
-                    if (children == 1) first = "oMath";
-                    else if (children == 2) second = "oMath";
-                    hasPart = true;
-                    reader.SkipElement();
-                    continue;
-                }
                 if (reader.NamespaceId != W) return context.Decline(Outside(reader));
                 string name = reader.LocalName;
                 if (reader.Depth == depth + 1) {
@@ -366,7 +365,7 @@ internal static class WordStreamedBodyText {
                         if (partsCount) hasPart = true;
                         if (partsCount && !reader.IsEmptyElement) hyperlinkDepth = reader.Depth;
                         break;
-                    case "customXml": case "ins": case "moveTo": case "smartTag":
+                    case "customXml": case "ins": case "moveTo": case "smartTag": case "bdo": case "dir":
                         break;
                     case "smartTagPr": case "customXmlPr":
                         reader.SkipElement();
@@ -417,9 +416,22 @@ internal static class WordStreamedBodyText {
 
     // The model follows complex field markers through every paragraph of a story, those inside skipped block
     // content controls included. A skipped block that holds one would leave the field state behind, so it declines.
-    private static bool SkipBlockWithoutFields(OfficeXmlPullReader reader, Context context) {
+    private static bool SkipBlockWithoutFields(OfficeXmlPullReader reader, Context context) =>
+        reader.IsEmptyElement || SkipToEndWithoutFields(reader, context, reader.Depth);
+
+    // Leaves out a whole watermark control, as the model does; the properties of other containers hold no text.
+    private static bool ReadBlockContainerProperties(OfficeXmlPullReader reader, Context context) {
         if (reader.IsEmptyElement) return true;
         int depth = reader.Depth;
+        bool watermark = false;
+        while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
+            watermark |= reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.NamespaceId == W && reader.LocalName == "docPartGallery"
+                && reader.TryGetAttribute(W, "val", out string gallery) && gallery == WordWatermark.BuildingBlockGallery;
+        }
+        return !watermark || SkipToEndWithoutFields(reader, context, depth - 1);
+    }
+
+    private static bool SkipToEndWithoutFields(OfficeXmlPullReader reader, Context context, int depth) {
         while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
             if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.NamespaceId == W && reader.LocalName == "fldChar") {
                 return context.Decline("complex field marker in a skipped block");
@@ -511,7 +523,7 @@ internal static class WordStreamedBodyText {
                 continue;
             }
             switch (reader.LocalName) {
-                case "sdtContent": case "customXml": case "smartTag": case "hyperlink": case "ins": case "moveTo":
+                case "sdtContent": case "customXml": case "smartTag": case "bdo": case "dir": case "hyperlink": case "ins": case "moveTo":
                     if (!ReadContentControlRuns(reader, context, builder, state)) return false;
                     break;
                 case "r":
@@ -966,8 +978,10 @@ internal static class WordStreamedBodyText {
                     case "tcPr":
                         if (!ReadCellProperties(reader, context)) return false;
                         break;
-                    case "sdt": case "customXml":
-                        if (!SkipBlockWithoutFields(reader, context)) return false;
+                    case "sdt": case "sdtContent": case "customXml":
+                        break;
+                    case "sdtPr": case "sdtEndPr": case "customXmlPr":
+                        if (!ReadBlockContainerProperties(reader, context)) return false;
                         break;
                     case "p":
                         if (!ReadParagraph(reader, context, fields, recordNotes, canDrop: true, out string? text, out SectionReferences? section)) return false;
@@ -1041,7 +1055,12 @@ internal static class WordStreamedBodyText {
                     int depth = reader.Depth;
                     while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
                         if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                        if (reader.Depth == depth + 1 && reader.NamespaceId == W && reader.LocalName == "p") {
+                        if (reader.NamespaceId == W && reader.LocalName is "sdt" or "sdtContent" or "customXml") continue;
+                        if (reader.NamespaceId == W && reader.LocalName is "sdtPr" or "sdtEndPr" or "customXmlPr") {
+                            if (!ReadBlockContainerProperties(reader, context)) return false;
+                        } else if (reader.NamespaceId == W && reader.LocalName == "tbl") {
+                            return context.Decline("table in a note");
+                        } else if (reader.NamespaceId == W && reader.LocalName == "p") {
                             int references = context.NoteReferences.Count;
                             if (!ReadParagraph(reader, context, fields, recordNotes: true, canDrop: true, out string? text, out SectionReferences? section)) return false;
                             if (section != null || context.NoteReferences.Count != references) return context.Decline("note with a section or a note reference");

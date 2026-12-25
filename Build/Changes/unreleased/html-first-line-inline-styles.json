@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "In HTML converted to PDF or images, text in a paragraph with a `::first-line` style keeps its own bold, italics, colors, superscripts, code font and link underlines. A `::first-letter` now also takes the `::first-line` style, and keeps the bold or italics of the element it starts in."
+}
