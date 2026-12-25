@@ -34,11 +34,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointSmartArtNodeTexts NodeTexts => new(this);
 
-        internal IReadOnlyList<string> GetNodeTexts() {
-            var (_, ns, textBodies, _) = LoadNodeTextBodiesWithPart();
-            return textBodies.Select(body => ReadNodeText(body, ns.a))
-                .ToList().AsReadOnly();
-        }
+        internal IReadOnlyList<string> GetNodeTexts() => ReadNodeTexts(LoadDiagramXDocument(GetDiagramDataPart())).ToList().AsReadOnly();
 
         /// <summary>
         /// Tries to expose the current SmartArt content through the shared
@@ -591,6 +587,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The node texts of a diagram data part, in reading order.</summary>
         internal static IEnumerable<string> ReadNodeTexts(XDocument data) {
             var (ns, textBodies) = FindNodeTextBodies(data);
+            if (data.Root?.Name != ns.dgm + "dataModel") throw new InvalidDataException("The SmartArt data part has no data model.");
             return textBodies.Select(body => ReadNodeText(body, ns.a));
         }
 

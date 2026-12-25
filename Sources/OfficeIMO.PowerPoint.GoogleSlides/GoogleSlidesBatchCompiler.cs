@@ -80,10 +80,12 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 }
 
                 int inheritedText = source.EnumerateShownInheritedShapes()
-                    .Count(shape => shape is PowerPointTextBox box
-                        && box.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => !string.IsNullOrWhiteSpace(node.Text))));
+                    .Count(shape => (shape is PowerPointTextBox box ? box.Paragraphs
+                            : shape is PowerPointTable table ? table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs)
+                            : Enumerable.Empty<PowerPointParagraph>())
+                        .Any(paragraph => paragraph.ShownInlineNodes.Any(node => !string.IsNullOrWhiteSpace(node.Text))));
                 if (inheritedText > 0) {
-                    report.Add(OfficeDiagnosticSeverity.Warning, "Layouts", $"Slide {slideIndex + 1} shows {inheritedText} text box(es) of its layout or master, which are not exported.",
+                    report.Add(OfficeDiagnosticSeverity.Warning, "Layouts", $"Slide {slideIndex + 1} shows {inheritedText} text box(es) or table(s) of its layout or master, which are not exported.",
                         path: $"slide/{slideIndex + 1}/layout", code: "SLIDES.LAYOUT_TEXT.SKIPPED", action: TranslationAction.Skip, count: inheritedText);
                 }
 

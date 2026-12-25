@@ -244,7 +244,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             : (shape.Left.ToPoints(), shape.Top.ToPoints(), shape.Width.ToPoints(), shape.Height.ToPoints(),
                 shape.Rotation ?? 0D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
 
-    private static void AppendPlacementAttributes(StringBuilder body, (double Left, double Top, double Width, double Height,
+    private static void AppendPlacementAttributes(StringBuilder body, PptCore.PowerPointShape shape, (double Left, double Top, double Width, double Height,
         double Rotation, bool HorizontalFlip, bool VerticalFlip) placement) {
         AppendDataAttribute(body, "data-officeimo-left", placement.Left, omitWhenZero: false);
         AppendDataAttribute(body, "data-officeimo-top", placement.Top, omitWhenZero: false);
@@ -253,6 +253,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         AppendDataAttribute(body, "data-officeimo-rotation", placement.Rotation);
         AppendDataAttribute(body, "data-officeimo-flip-horizontal", placement.HorizontalFlip);
         AppendDataAttribute(body, "data-officeimo-flip-vertical", placement.VerticalFlip);
+        AppendDataAttribute(body, "data-officeimo-hidden", shape.IsHiddenOnSlide);
     }
 
     private static void AppendSemanticShapeAttributes(StringBuilder body, PptCore.PowerPointShape shape, string kind) {
@@ -261,7 +262,6 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append("\" data-officeimo-layer-index=\"")
             .Append(shape.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
             .Append('"');
-        AppendPlacementAttributes(body, GetSlidePlacement(shape));
-        AppendDataAttribute(body, "data-officeimo-hidden", shape.IsHiddenOnSlide);
+        AppendPlacementAttributes(body, shape, GetSlidePlacement(shape));
     }
 }

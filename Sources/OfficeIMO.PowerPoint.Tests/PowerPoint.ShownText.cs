@@ -155,11 +155,14 @@ namespace OfficeIMO.Tests {
 
         /// <summary>An equation is drawn in the style of its paragraph, not of the first run before it.</summary>
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void ToImage_DrawsAnEquationInTheStyleOfItsParagraph(bool table) {
-            string inlines = "<a:pPr><a:defRPr sz=\"2400\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>"
-                + "<a:r><a:rPr sz=\"1200\" b=\"1\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:rPr><a:t>Before</a:t></a:r>" + PowerPointShownText.Equation;
+        [InlineData(false, true, true, "#0000FF")]
+        [InlineData(true, true, true, "#0000FF")]
+        [InlineData(true, true, false, "#0000FF")]
+        [InlineData(true, false, true, "#000000")]
+        public void ToImage_DrawsAnEquationInTheStyleOfItsParagraph(bool table, bool styledParagraph, bool afterRun, string color) {
+            string inlines = (styledParagraph ? "<a:pPr><a:defRPr sz=\"2400\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>" : "")
+                + (afterRun ? "<a:r><a:rPr sz=\"1200\" b=\"1\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill><a:latin typeface=\"Courier New\"/></a:rPr><a:t>Before</a:t></a:r>" : "")
+                + PowerPointShownText.Equation;
             using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(table ? PowerPointShownText.CreateTable(inlines) : PowerPointShownText.Create(inlines)));
 
             string svg = System.Text.Encoding.UTF8.GetString(presentation.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
@@ -167,8 +170,9 @@ namespace OfficeIMO.Tests {
             System.Xml.Linq.XElement equation = System.Xml.Linq.XDocument.Parse(svg).Descendants()
                 .Last(element => !element.HasElements && element.Value.Contains("InNumerator"));
             string style = string.Join(" ", equation.AncestorsAndSelf().TakeWhile(element => element.Name.LocalName is "tspan" or "text").SelectMany(element => element.Attributes()));
-            Assert.Contains("#0000FF", style, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("bold", style);
+            Assert.Contains(color, style, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Courier", style);
+            Assert.DoesNotMatch("font-weight=\"(bold|[6-9]00)", style);
         }
 
         [Fact]
@@ -186,18 +190,20 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(true, "<c:chartSpace")]
         [InlineData(false, "<cx:chartSpace xmlns:cx=\"http://schemas.microsoft.com/office/drawing/2014/chartex\"/>")]
-        public void ExtractMarkdownChunks_ReportsADamagedChart(bool withText, string damaged) {
+        [InlineData(false, "<other/>", "^ppt/graphics/data[0-9]*\\.xml$")]
+        public void ExtractMarkdownChunks_ReportsADamagedGraphic(bool withText, string damaged, string part = "^ppt/charts/chart[0-9]*\\.xml$") {
             using var file = new MemoryStream();
             using (PowerPointDocument authored = PowerPointDocument.Create()) {
                 PowerPointSlide slide = authored.AddSlide();
-                slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }));
+                if (part.Contains("chart")) slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }));
+                else slide.AddSmartArt(nodeTexts: new[] { "Step" });
                 if (withText) slide.AddTextBox("After the chart");
                 authored.Save(file);
             }
             using (var archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry chart = archive.Entries.Single(entry => Regex.IsMatch(entry.FullName, "^ppt/charts/chart[0-9]*\\.xml$"));
-                string name = chart.FullName;
-                chart.Delete();
+                ZipArchiveEntry graphic = archive.Entries.Single(entry => Regex.IsMatch(entry.FullName, part));
+                string name = graphic.FullName;
+                graphic.Delete();
                 using var writer = new StreamWriter(archive.CreateEntry(name).Open());
                 writer.Write(damaged);
             }
@@ -238,12 +244,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ToHtml_KeepsTheShapesOfAHiddenGroupHidden() {
-            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create()));
-            presentation.Slides[0].Shapes.OfType<PowerPointGroupShape>().Single().Hidden = true;
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+            slide.AddTextBox("InGroup");
+            slide.AddImage(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+            slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }));
+            slide.GroupShapes(slide.Shapes.ToArray()).Hidden = true;
 
             using PowerPointDocument imported = HtmlConversionDocument.Parse(presentation.ToHtml(new PowerPointHtmlExportOptions { IncludeHiddenShapes = true })).ToPowerPoint();
 
-            Assert.True(imported.Slides[0].Shapes.OfType<PowerPointTextBox>().Single(box => box.Text == "InGroup").Hidden);
+            IReadOnlyList<PowerPointShape> shapes = imported.Slides[0].Shapes;
+            Assert.True(shapes.OfType<PowerPointTextBox>().Single(box => box.Text == "InGroup").Hidden);
+            Assert.True(Assert.Single(shapes.OfType<PowerPointImage>()).Hidden);
+            Assert.True(Assert.Single(shapes.OfType<PowerPointChart>()).Hidden);
         }
 
         /// <summary>The parts an equation marks as hidden stay out of its text.</summary>

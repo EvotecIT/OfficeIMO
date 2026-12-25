@@ -66,7 +66,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
         var padding = new OfficeTextPadding(marginLeft, marginTop, marginRight, marginBottom);
         List<OfficeRichTextRun> richRuns = CreateRichTextRuns(cell, colorScheme, mapping);
-        if (ShouldRenderRichText(richRuns)) {
+        if (ShouldRenderRichText(richRuns) || cell.Paragraphs.Any(HasEquation)) {
             drawing.AddRichText(
                 richRuns,
                 cellLeft,
@@ -155,19 +155,21 @@ internal static partial class PowerPointSlideImageRenderer {
         return richRuns;
     }
 
+    // The plain-text paths take their style from the first run, which says nothing about an equation.
+    private static bool HasEquation(PowerPointParagraph paragraph) => paragraph.ShownInlineNodes.Any(node => node.IsEquation);
+
     private static OfficeRichTextRun CreateRichTextRun(PowerPointParagraphInline inline, PowerPointTableCell cell, PowerPointParagraph paragraph,
         OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
-        OfficeRichTextRun run = CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
-        if (!inline.IsEquation) return run;
+        if (!inline.IsEquation) return CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
         PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default);
         return new OfficeRichTextRun(inline.Text,
-            style.FontSizePoints is double size ? OfficeLength.Points(mapping.MapFontSize(size)) : run.FontSize,
-            style.Color is { } color ? OfficeColor.Parse(color) : run.Color,
+            OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? 10)),
+            style.Color is { } color ? OfficeColor.Parse(color) : OfficeColor.Black,
             style.Bold == true, style.Italic == true,
             style.UnderlineStyle is { } line && line != PowerPointUnderlineStyle.None,
-            style.FontName ?? run.FontFamily,
+            style.FontName ?? "Calibri",
             style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
-            run.BackgroundColor, MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle()), MapStrikeStyle(style.StrikeStyle),
+            ResolveTableCellTextRunBackgroundColor(null, cell, paragraph, colorScheme), MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle()), MapStrikeStyle(style.StrikeStyle),
             MapBaseline(style.BaselinePercent));
     }
 

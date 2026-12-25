@@ -93,7 +93,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-feature=\"smartart\" data-officeimo-layer-index=\"")
                 .Append(smartArt.SlideLayerIndex.ToString(CultureInfo.InvariantCulture)).Append('"');
             var placement = GetSlidePlacement(smartArt);
-            AppendPlacementAttributes(body, placement);
+            AppendPlacementAttributes(body, smartArt, placement);
             body.Append('>');
             // An enclosing group can scale the diagram.
             double width = smartArt.Width.ToPoints(), height = smartArt.Height.ToPoints();

@@ -297,7 +297,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append(picture.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
                 .Append('"');
             var placement = GetSlidePlacement(picture);
-            AppendPlacementAttributes(body, placement);
+            AppendPlacementAttributes(body, picture, placement);
             AppendDataAttribute(body, "data-officeimo-crop-left", picture.Crop.Left);
             AppendDataAttribute(body, "data-officeimo-crop-top", picture.Crop.Top);
             AppendDataAttribute(body, "data-officeimo-crop-right", picture.Crop.Right);
@@ -375,7 +375,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append(chart.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
                 .Append('"');
             var placement = GetSlidePlacement(chart);
-            AppendPlacementAttributes(body, placement);
+            AppendPlacementAttributes(body, chart, placement);
             body.Append("><div class=\"officeimo-feature-meta\">Size: ")
                 .Append(FormatNumber(placement.Width))
                 .Append("pt x ")

@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
                         Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
                         Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D)),
                         layout.Width, layout.Clipped, absoluteLineHeight: true));
-                } else if (ShouldRenderParagraphRichText(richRuns, marker)) {
+                } else if (ShouldRenderParagraphRichText(richRuns, marker) || HasEquation(paragraph)) {
                     height = EstimateParagraphRichTextHeight(richRuns, maxFontSize, lineHeight, textWidth, indent, out paintedHeight, measure);
                     results.Add(new PowerPointParagraphDrawing(
                         string.Empty,
