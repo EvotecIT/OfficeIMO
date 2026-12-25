@@ -107,7 +107,7 @@ public partial class ExcelSheet {
             } else if (shape.Source.LocalName == "sp") {
                 OfficeXmlNode body = shape.Source.Child(Xdr, "txBody");
                 text = string.Join("\n", body.Children(OfficeXmlNamespaces.DrawingML, "p").ToList().Select(static paragraph => ExcelDrawingShapeReader.GetParagraphText(paragraph, "\n")));
-                format = ExcelDrawingShapeReader.ReadRuns(body, workbook).FirstOrDefault(static run => !string.IsNullOrWhiteSpace(run.Text)) ?? format;
+                format = ExcelDrawingShapeReader.ReadRuns(body, workbook).FirstOrDefault(static run => run.Text.Trim('\r', '\n').Length > 0) ?? format;
                 if (shape.UnsupportedReason != null) ExcelWorksheetDrawingObjectResolver.ReadAppearance(shape, workbook, drawings);
             } else {
                 text = ReadDrawingText(shape.Source, drawings);
@@ -151,10 +151,10 @@ public partial class ExcelSheet {
         bool hasWords = false;
         foreach ((char field, string literal) in ReadHeaderFooterParts(section)) {
             text.Append(field switch {
-                'P' => "&[Page]", 'N' => "&[Pages]", 'D' => "&[Date]", 'T' => "&[Time]",
+                'P' => "&[Page]" + literal, 'N' => "&[Pages]", 'D' => "&[Date]", 'T' => "&[Time]",
                 'A' => "&[Tab]", 'F' => "&[File]", 'Z' => "&[Path]", _ => literal
             });
-            hasWords |= literal.Any(char.IsLetterOrDigit);
+            hasWords |= field == '\0' && literal.Any(char.IsLetterOrDigit);
         }
         return hasWords ? text.ToString().Trim() : string.Empty;
     }
@@ -162,6 +162,7 @@ public partial class ExcelSheet {
     /// <summary>
     /// Splits a header or footer section into its literal text and its fields, named by their Excel code in upper case
     /// (<c>P</c>, <c>N</c>, <c>D</c>, <c>T</c>, <c>A</c>, <c>F</c>, <c>Z</c>). Codes for formatting and pictures are left out.
+    /// The text of a page number is the signed number that Excel adds to it, as in <c>&amp;P+1</c>.
     /// </summary>
     internal static IReadOnlyList<(char Field, string Text)> ReadHeaderFooterParts(string section) {
         var parts = new List<(char Field, string Text)>();
@@ -179,7 +180,7 @@ public partial class ExcelSheet {
             char code = section[++index];
             if (char.ToUpperInvariant(code) is 'P' or 'N' or 'D' or 'T' or 'A' or 'F' or 'Z') {
                 EndText();
-                parts.Add((char.ToUpperInvariant(code), string.Empty));
+                parts.Add((char.ToUpperInvariant(code), code is 'P' or 'p' ? ReadPageAdjustment(section, ref index) : string.Empty));
             } else if (code == '[' && section.IndexOf(']', index) is var close and > 0 &&
                 section.Substring(index + 1, close - index - 1).ToUpperInvariant() is
                     "PAGE" or "PAGES" or "DATE" or "TIME" or "TAB" or "FILE" or "PATH" or "PICTURE") {
@@ -188,7 +189,7 @@ public partial class ExcelSheet {
                 index = close;
                 if (name == "PICTURE") continue;
                 EndText();
-                parts.Add((name switch { "PAGES" => 'N', "TAB" => 'A', "PATH" => 'Z', _ => name[0] }, string.Empty));
+                parts.Add((name switch { "PAGES" => 'N', "TAB" => 'A', "PATH" => 'Z', _ => name[0] }, name == "PAGE" ? ReadPageAdjustment(section, ref index) : string.Empty));
             } else if (code == '&') {
                 text.Append('&');
             } else if (code == '"') {
@@ -204,6 +205,18 @@ public partial class ExcelSheet {
         }
         EndText();
         return parts;
+    }
+
+    private static string ReadPageAdjustment(string section, ref int index) {
+        int end = index + 1;
+        if (end >= section.Length || section[end] is not ('+' or '-')) return string.Empty;
+        end++;
+        while (end < section.Length && section[end] is >= '0' and <= '9') end++;
+        // A sign without a number, or a number that no page reaches, is ordinary text.
+        if (end - index is < 3 or > 8) return string.Empty;
+        string adjustment = section.Substring(index + 1, end - index - 1);
+        index = end - 1;
+        return adjustment;
     }
 
     /// <summary>Counts the conditional number formats that show words of their own.</summary>

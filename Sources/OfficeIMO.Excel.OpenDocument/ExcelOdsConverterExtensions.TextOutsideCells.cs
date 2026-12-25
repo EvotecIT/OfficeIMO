@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.OpenDocument;
 
@@ -92,7 +93,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static IEnumerable<string> ReadEmptyLines(IEnumerable<XElement> elements) => elements
-        .TakeWhile(static element => OdfTextTraversal.IsParagraph(element) && OdfTextCodec.Read(element).Length == 0).Select(static _ => string.Empty);
+        .TakeWhile(static element => OdfTextTraversal.IsParagraph(element) && string.IsNullOrWhiteSpace(OdfTextCodec.Read(element))).Select(static _ => string.Empty);
 
     /// <summary>Reads the text formats that add words of their own. An empty code means that Excel cannot hold the format.</summary>
     private static IReadOnlyDictionary<string, string> ReadOdsTextFormats(OdsDocument source) {
@@ -131,7 +132,9 @@ public static partial class ExcelOdsConverterExtensions {
                 string? code = field.Name.LocalName switch {
                     "file-name" when display == "path" => "Z",
                     "file-name" when display == "full" => "Z\u0001F",
-                    "page-number" => "P",
+                    // Excel adds a signed number that follows the code to the page number.
+                    "page-number" => "P" + (int.TryParse((string?)field.Attribute(OdfNamespaces.Text + "page-adjust"), NumberStyles.AllowLeadingSign,
+                        CultureInfo.InvariantCulture, out int adjustment) && adjustment != 0 ? adjustment.ToString("+0;-0", CultureInfo.InvariantCulture) : string.Empty),
                     "page-count" => "N",
                     "date" => "D",
                     "time" => "T",

@@ -196,7 +196,9 @@ public static partial class ExcelOdsConverterExtensions {
         var paragraphs = new List<XElement> { paragraph };
         foreach ((char field, string text) in parts) {
             XElement? element = field switch {
-                'P' => new XElement(OdfNamespaces.Text + "page-number", "1"),
+                'P' => new XElement(OdfNamespaces.Text + "page-number",
+                    int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int adjustment) && adjustment != 0
+                        ? new XAttribute(OdfNamespaces.Text + "page-adjust", adjustment.ToString(CultureInfo.InvariantCulture)) : null, "1"),
                 'N' => new XElement(OdfNamespaces.Text + "page-count", "1"),
                 'D' => new XElement(OdfNamespaces.Text + "date"),
                 'T' => new XElement(OdfNamespaces.Text + "time"),

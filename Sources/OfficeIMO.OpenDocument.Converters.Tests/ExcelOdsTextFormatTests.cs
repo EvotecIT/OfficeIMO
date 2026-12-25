@@ -38,7 +38,7 @@ public sealed class ExcelOdsTextFormatTests {
         ExcelSheetPageSetup setup = sheet.PageSetup;
         setup.Header.Left.Text = "&\"Arial,Bold\"R&&D &A";
         setup.Footer.Center.Text = "Page &[Page] of &N\nPrinted &D &T";
-        setup.Footer.Right.Text = "&Z&F&[Picture]";
+        setup.Footer.Right.Text = "&Z&F&[Picture] &P+2 &P-1 &P+";
         setup.DifferentFirstPage = true;
         setup.FirstPageFooter.Center.Text = "Cover";
 
@@ -60,7 +60,7 @@ public sealed class ExcelOdsTextFormatTests {
         ExcelSheetPageSetup copied = target.PageSetup;
         Assert.Equal("R&&D &A", copied.Header.Left.Text);
         Assert.Equal("Page &P of &N\nPrinted &D &T", copied.Footer.Center.Text);
-        Assert.Equal("&Z&F", copied.Footer.Right.Text);
+        Assert.Equal("&Z&F &P+2 &P-1 &P+", copied.Footer.Right.Text);
         Assert.True(copied.DifferentFirstPage);
         Assert.Equal("Cover", copied.FirstPageFooter.Center.Text);
         OdfConversionMapping omitted = Assert.Single(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
