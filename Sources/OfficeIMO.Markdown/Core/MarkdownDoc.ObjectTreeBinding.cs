@@ -20,7 +20,7 @@ public partial class MarkdownDocument {
         if (block is IFrontMatterMarkdownBlock frontMatter) {
             _frontMatter = frontMatter;
         } else {
-            BoundBlocks.Add(block);
+            _blockItems.Add(block);
             _lastBlock = block;
         }
 
@@ -29,7 +29,7 @@ public partial class MarkdownDocument {
 
     /// <summary>Empties a parser-owned holder document whose blocks were added unbound.</summary>
     internal void ClearParserScratchBlocks() {
-        BoundBlocks.Clear();
+        _blockItems.Clear();
         _lastBlock = null;
         _frontMatter = null;
     }

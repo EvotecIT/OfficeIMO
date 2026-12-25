@@ -34,7 +34,7 @@ internal static partial class MarkdownReader {
                     lineOffset: 0,
                     transformDiagnostics: null);
                 bool hasAbbreviations = SnapshotAbbreviationDefinitions(state).Count != 0;
-                if (!hasAbbreviations && !effectiveOptions.GenericAttributes) {
+                if (!hasAbbreviations && !effectiveOptions.GenericAttributes && document.DocumentHeader == null) {
                     document.DeferBinding(markdown, options == null ? null : effectiveOptions.Clone());
                     return document;
                 }

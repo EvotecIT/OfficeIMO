@@ -399,6 +399,7 @@ public partial class MarkdownDocument : MarkdownObject {
     /// </summary>
     [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection over an arbitrary runtime type. For NativeAOT, call FrontMatter<T> or pass a dictionary.")]
     public MarkdownDocument FrontMatter(object data) {
+        CompletePendingBinding();
         _frontMatter = FrontMatterBlock.FromObject(data);
         MarkdownObjectTreeBinder.BindDocument(this);
         return this;
@@ -407,6 +408,7 @@ public partial class MarkdownDocument : MarkdownObject {
     /// <summary>Sets YAML front matter from a type known at publish time. See <see cref="FrontMatterBlock.FromObject{T}(T)"/>.</summary>
     public MarkdownDocument FrontMatter<
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>(T data) {
+        CompletePendingBinding();
         _frontMatter = FrontMatterBlock.FromObject(data);
         MarkdownObjectTreeBinder.BindDocument(this);
         return this;
@@ -415,6 +417,7 @@ public partial class MarkdownDocument : MarkdownObject {
     /// <summary>Sets the caption of the last block when it takes one (an image or code block).</summary>
     /// <exception cref="InvalidOperationException">The last block does not take a caption.</exception>
     public MarkdownDocument Caption(string caption) {
+        CompletePendingBinding();
         if (_lastBlock is not ICaptionable captionable) {
             throw new InvalidOperationException("The last block does not take a caption. Captions apply to image and code blocks.");
         }

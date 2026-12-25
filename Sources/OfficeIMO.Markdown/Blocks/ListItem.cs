@@ -22,12 +22,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     /// MarkdownParagraph blocks owned by this list item.
     /// This exposes list-item paragraph content as blocks for AST-style consumers.
     /// </summary>
-    public IReadOnlyList<ParagraphBlock> ParagraphBlocks {
-        get {
-            EnsureParagraphBlocks();
-            return _rare!.ParagraphBlocks!;
-        }
-    }
+    public IReadOnlyList<ParagraphBlock> ParagraphBlocks => ReadParagraphBlocks();
     /// <summary>Nested block content inside the list item (e.g., nested ordered/unordered lists, code blocks). Use <see cref="AddNestedBlock"/> and <see cref="RemoveNestedBlock"/> to change them.</summary>
     public IReadOnlyList<IMarkdownBlock> NestedBlocks => NestedBlocksOrEmpty;
     internal List<IMarkdownBlock> NestedBlockList => _nestedBlocks ??= new List<IMarkdownBlock>();
@@ -57,12 +52,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     }
 
     /// <summary>Ordered AST-style view of all list-item child blocks, including lead paragraphs.</summary>
-    public IReadOnlyList<IMarkdownBlock> ChildBlocks {
-        get {
-            EnsureChildBlocks();
-            return _rare!.BlockChildren!;
-        }
-    }
+    public IReadOnlyList<IMarkdownBlock> ChildBlocks => ReadChildBlocks();
     IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks;
     /// <summary>True when rendered as a task item (<c>- [ ]</c> or <c>- [x]</c>).</summary>
     public bool IsTask { get; }
@@ -522,36 +512,41 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         return -1;
     }
 
-    private void EnsureParagraphBlocks() {
+    // Several threads may read one document, so a list that callers can hold is never refilled: it is
+    // returned while it still matches the item, and otherwise a finished one takes its place.
+    private List<ParagraphBlock> ReadParagraphBlocks() {
         ListItemRareState rare = Rare;
-        rare.ParagraphBlocks ??= new List<ParagraphBlock>();
         SyncAdditionalParagraphBlocks();
-
-        rare.ParagraphBlocks.Clear();
-        if (IncludesLeadParagraphBlock) {
-            rare.ParagraphBlocks.Add(_leadParagraphBlock);
+        List<ParagraphBlock> additional = rare.AdditionalParagraphBlocks!;
+        int lead = IncludesLeadParagraphBlock ? 1 : 0;
+        List<ParagraphBlock>? current = rare.ParagraphBlocks;
+        if (current != null && current.Count == lead + additional.Count && (lead == 0 || ReferenceEquals(current[0], _leadParagraphBlock))) {
+            int same = 0;
+            while (same < additional.Count && ReferenceEquals(current[lead + same], additional[same])) same++;
+            if (same == additional.Count) return current;
         }
 
-        for (int i = 0; i < rare.AdditionalParagraphBlocks!.Count; i++) {
-            rare.ParagraphBlocks.Add(rare.AdditionalParagraphBlocks[i]);
-        }
+        var blocks = new List<ParagraphBlock>(lead + additional.Count);
+        if (lead != 0) blocks.Add(_leadParagraphBlock);
+        blocks.AddRange(additional);
+        rare.ParagraphBlocks = blocks;
+        return blocks;
     }
 
-    private void EnsureChildBlocks() {
+    private List<IMarkdownBlock> ReadChildBlocks() {
         ListItemRareState rare = Rare;
-        rare.BlockChildren ??= new List<IMarkdownBlock>();
-        EnsureParagraphBlocks();
-
-        rare.BlockChildren.Clear();
-        for (int i = 0; i < rare.ParagraphBlocks!.Count; i++) {
-            rare.BlockChildren.Add(rare.ParagraphBlocks[i]);
+        int count = SyntaxBlockChildCount;
+        List<IMarkdownBlock>? current = rare.BlockChildren;
+        if (current != null && current.Count == count) {
+            int same = 0;
+            while (same < count && ReferenceEquals(current[same], GetSyntaxBlockChild(same))) same++;
+            if (same == count) return current;
         }
 
-        if (_nestedBlocks != null) {
-            for (int i = 0; i < _nestedBlocks.Count; i++) {
-                rare.BlockChildren.Add(_nestedBlocks[i]);
-            }
-        }
+        var blocks = new List<IMarkdownBlock>(count);
+        for (int i = 0; i < count; i++) blocks.Add(GetSyntaxBlockChild(i));
+        rare.BlockChildren = blocks;
+        return blocks;
     }
 
     private void SyncAdditionalParagraphBlocks() {
@@ -577,7 +572,8 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         }
     }
 
-    private ListItemRareState Rare => _rare ??= new ListItemRareState();
+    private ListItemRareState Rare =>
+        _rare ?? System.Threading.Interlocked.CompareExchange(ref _rare, new ListItemRareState(), null) ?? _rare!;
 
     internal override void AdoptCapturedSourceInformation(MarkdownObject captured, MarkdownCapturedObjectMap map) {
         var source = (ListItem)captured;

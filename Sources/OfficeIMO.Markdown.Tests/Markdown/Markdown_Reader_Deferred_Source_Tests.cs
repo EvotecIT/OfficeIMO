@@ -178,6 +178,33 @@ public sealed class Markdown_Reader_Deferred_Source_Tests {
         }
     }
 
+    [Fact]
+    public void Parse_Can_Be_Rendered_While_Other_Threads_Read_The_Document() {
+        var expected = MarkdownReader.ParseWithSyntaxTree(RichMarkdown).Document;
+        string expectedHtml = expected.ToHtml();
+        var expectedSpans = expected.Descendants().Select(item => item.SourceSpan).ToList();
+
+        for (int attempt = 0; attempt < 50; attempt++) {
+            var document = MarkdownDocument.Parse(RichMarkdown);
+            using var start = new Barrier(4);
+            var results = new object?[4];
+            var threads = Enumerable.Range(0, 4)
+                .Select(worker => new Thread(() => {
+                    start.SignalAndWait();
+                    results[worker] = worker % 2 == 0
+                        ? document.ToHtml()
+                        : document.Descendants().Select(item => item.SourceSpan).ToList();
+                }))
+                .ToList();
+            threads.ForEach(thread => thread.Start());
+            threads.ForEach(thread => thread.Join());
+
+            Assert.Equal(new[] { expectedHtml, expectedHtml }, results.OfType<string>());
+            Assert.Equal(2, results.OfType<List<MarkdownSourceSpan?>>().Count());
+            Assert.All(results.OfType<List<MarkdownSourceSpan?>>(), spans => Assert.Equal(expectedSpans, spans));
+        }
+    }
+
     private static string NodeSignature(MarkdownSyntaxNode? node) =>
         node == null ? "<none>" : node.Kind + "|" + node.SourceSpan?.ToString() + "|" + node.Literal;
 }

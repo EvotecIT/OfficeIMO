@@ -41,6 +41,7 @@ public partial class MarkdownDocument {
 
     /// <summary>Adds blocks a converter created, without the snapshot <see cref="AddRange"/> returns.</summary>
     internal void AppendBlocks(IReadOnlyList<IMarkdownBlock> added) {
+        CompletePendingBinding();
         // Only the first append sizes the list exactly; doing so for each of many would copy it every time.
         if (BoundBlocks.Count == 0 && BoundBlocks.Capacity < added.Count) BoundBlocks.Capacity = added.Count;
         for (int i = 0; i < added.Count; i++) {
@@ -58,6 +59,7 @@ public partial class MarkdownDocument {
 
     private MarkdownDocument Append(IMarkdownBlock block) {
         ArgumentNullException.ThrowIfNull(block);
+        CompletePendingBinding();
         if (block is IFrontMatterMarkdownBlock frontMatter) {
             _frontMatter = frontMatter;
         } else {
