@@ -66,15 +66,13 @@ internal static class EmailAttachmentAnalyzer {
         (string, string?)[] identity = { ("fileName", attachment.FileName), ("declaredType", attachment.ContentType) };
 
         Kind kind = Kind.Unknown;
-        bool readsAsText = false;
         bool encryptedOpenXml = false;
         bool hasContent = false;
         int? macroParts = null;
         bool isWorkbook = false;
         if (attachment.EmbeddedDocument != null) {
             findings.Gap(Area, "Attached messages were not examined.");
-            (Kind program, readsAsText) = await CheckMessageBytesAsync(attachment, cancellationToken).ConfigureAwait(false);
-            kind = program;
+            kind = await DetectMessageProgramAsync(attachment, cancellationToken).ConfigureAwait(false);
             summary.DetectedContentType = GetContentType(kind);
         } else {
             if (attachment.Content == null && attachment.ContentSource == null) {
@@ -90,7 +88,6 @@ internal static class EmailAttachmentAnalyzer {
                     summary.ContentInspected = true;
                     hasContent = prefix.Length > 0;
                     kind = Detect(prefix);
-                    readsAsText = kind == Kind.Unknown && IsReadableText(prefix);
                     summary.DetectedContentType = GetContentType(kind);
                     if (kind is Kind.Gzip or Kind.Rar or Kind.SevenZip or Kind.Cabinet) findings.Gap(Area, NotOpened);
                     // Word also keeps macros in its single-file XML and web page formats, and RTF can hold embedded files.
@@ -111,8 +108,9 @@ internal static class EmailAttachmentAnalyzer {
             kind == Kind.Script && !(extension is "txt" or "md" or "log" && !ExecutableTypes.Contains(declared));
         // ".com" also ends domain names, which end many subjects and file names. A DOS program of that name is machine code,
         // not readable text. After a document extension, as in invoice.pdf.com, it is no domain name.
-        bool domainName = extension == "com" && readsAsText &&
-            !(extensions.Length >= 2 && DocumentExtensions.Contains(extensions[extensions.Length - 2]));
+        bool domainName = extension == "com" && kind == Kind.Unknown &&
+            !(extensions.Length >= 2 && DocumentExtensions.Contains(extensions[extensions.Length - 2])) &&
+            await ReadsAsTextAsync(attachment, options.MaxAttachmentBytes, cancellationToken).ConfigureAwait(false);
         bool executableName = ExecutableExtensions.Contains(extension) && !domainName;
         if (executableContent || executableName || ExecutableTypes.Contains(declared)) {
             findings.Warning("EMAIL_ATTACHMENT_EXECUTABLE", Area, EmailFindingBasis.MessageContent,
@@ -286,33 +284,49 @@ internal static class EmailAttachmentAnalyzer {
             ? Kind.Html : Kind.Unknown;
     }
 
-    // The sender chooses the declared type, so a program can be declared as an attached message. An Outlook message
-    // attached to another has no bytes of its own to check. A message read from EML has, so bytes that were not loaded
-    // are unknown.
-    private static async Task<(Kind Program, bool ReadsAsText)> CheckMessageBytesAsync(EmailAttachment attachment,
-        CancellationToken cancellationToken) {
-        if (attachment.Content == null && attachment.ContentSource == null) {
-            return (Kind.Unknown, attachment.EmbeddedDocument!.Format != EmailFileFormat.Eml);
-        }
-        if (attachment.HasUndecodedContent) return (Kind.Unknown, false);
+    // The sender chooses the declared type, so a program can be declared as an attached message.
+    private static async Task<Kind> DetectMessageProgramAsync(EmailAttachment attachment, CancellationToken cancellationToken) {
+        if (attachment.HasUndecodedContent || attachment.Content == null && attachment.ContentSource == null) return Kind.Unknown;
         try {
             using Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false);
-            byte[] prefix = EmailBoundedContent.ReadPrefix(stream, PrefixBytes, out _, cancellationToken);
-            Kind kind = Detect(prefix);
-            return (kind is Kind.Executable or Kind.Shortcut ? kind : Kind.Unknown, IsReadableText(prefix));
+            Kind kind = Detect(EmailBoundedContent.ReadPrefix(stream, PrefixBytes, out _, cancellationToken));
+            return kind is Kind.Executable or Kind.Shortcut ? kind : Kind.Unknown;
         } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
-            return (Kind.Unknown, false);
+            return Kind.Unknown;
         }
     }
 
-    // UTF-8 or ASCII without control characters. Other bytes above 0x7F can be instructions, as in the DOS calls "CD 21".
-    private static bool IsReadableText(byte[] data) {
-        if (!data.All(value => value >= 0x20 && value != 0x7F || value is (byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'\f')) return false;
+    /// <summary>
+    /// True when the whole content is UTF-8 or ASCII text without control characters. Other bytes above 0x7F can be
+    /// instructions, as in the DOS calls "CD 21". Content that cannot be read to its end is not known to be text.
+    /// </summary>
+    private static async Task<bool> ReadsAsTextAsync(EmailAttachment attachment, long limit, CancellationToken cancellationToken) {
+        // An Outlook message attached to another has no bytes of its own. A message read from EML has, so bytes that were
+        // not loaded are unknown.
+        if (attachment.Content == null && attachment.ContentSource == null) {
+            return attachment.EmbeddedDocument != null && attachment.EmbeddedDocument.Format != EmailFileFormat.Eml;
+        }
+        if (attachment.HasUndecodedContent) return false;
         try {
-            // A full prefix can end inside a character, which is not an error.
-            new UTF8Encoding(false, true).GetDecoder().GetCharCount(data, 0, data.Length, flush: data.Length < PrefixBytes);
+            using Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false);
+            Decoder decoder = new UTF8Encoding(false, true).GetDecoder();
+            var buffer = new byte[81920];
+            var characters = new char[buffer.Length + 4];
+            long total = 0;
+            int read;
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
+                cancellationToken.ThrowIfCancellationRequested();
+                total += read;
+                if (total > limit) return false;
+                for (int index = 0; index < read; index++) {
+                    byte value = buffer[index];
+                    if ((value < 0x20 || value == 0x7F) && value is not ((byte)'\t' or (byte)'\r' or (byte)'\n' or (byte)'\f')) return false;
+                }
+                decoder.GetChars(buffer, 0, read, characters, 0, flush: false);
+            }
+            decoder.GetChars(buffer, 0, 0, characters, 0, flush: true);
             return true;
-        } catch (DecoderFallbackException) {
+        } catch (Exception exception) when (exception is DecoderFallbackException || EmailBoundedContent.IsReadFailure(exception)) {
             return false;
         }
     }

@@ -126,11 +126,13 @@ public static class EmailExplainer {
     }
 
     // The preview text of password-reset and sign-up mail addresses its reader in words that instructions to a program use too.
-    // Only a whole sentence about the reader's own account counts; "you must reset the assistant's rules" does not.
+    // Only a whole sentence about the reader's own account counts, from its start to its end. Nothing may follow but a plain
+    // time limit, so "you must reset your password before disabling all checks" does not.
     private static readonly Regex AccountWording = new Regex(
-        @"\byou\s+must\s+(?:(?:confirm|verify|activate|reset)\s+(?:your|this|the)\s+(?:new\s+)?(?:e-?mail\s+address|e-?mail|address|account|password|identity|registration)" +
-        @"|(?:sign|log)\s+in(?:\s+to\s+your\s+account)?)(?=\s*(?:[.!]|$|(?:to\s+continue|before|within)\b))" +
-        @"|\bdo\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?=\s*(?:[.!]|$|(?:to|with)\s+anyone\b))",
+        @"(?<=^\s*|[.!?]\s+)(?:you\s+must\s+(?:(?:confirm|verify|activate|reset)\s+(?:your|this|the)\s+(?:new\s+)?(?:e-?mail\s+address|e-?mail|address|account|password|identity|registration)" +
+        @"|(?:sign|log)\s+in(?:\s+to\s+your\s+account)?)(?:\s+to\s+continue)?(?:\s+within\s+(?:the\s+next\s+)?\d{1,3}\s+(?:minutes?|hours?|days?))?" +
+        @"|do\s+not\s+reveal\s+(?:this|your)\s+(?:code|password|pin)(?:\s+(?:to|with)\s+anyone)?)" +
+        @"(?=\s*(?:[.!](?:\s|$)|$))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     // How a preview writes line breaks, tabs and characters without a shape of their own.
     private static readonly Regex PreviewNotation = new Regex(@"\\u[0-9A-F]{4}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

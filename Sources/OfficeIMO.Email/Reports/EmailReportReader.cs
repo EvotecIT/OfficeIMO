@@ -28,7 +28,7 @@ internal static class EmailReportReader {
                 original = index;
             }
         }
-        if (reportPart == null) return ReadFailedRecipients(document, isReportContainer);
+        if (reportPart == null) return ReadFailedRecipients(document, isReportContainer, cancellationToken);
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
@@ -61,13 +61,20 @@ internal static class EmailReportReader {
     }
 
     // Exim bounces that predate delivery status notifications name the failed addresses in this field only.
-    private static EmailReport? ReadFailedRecipients(EmailDocument document, bool isReportContainer) {
+    private static EmailReport? ReadFailedRecipients(EmailDocument document, bool isReportContainer, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         string[] values = MimeHeaderParser.GetValues(document.Headers, "X-Failed-Recipients").ToArray();
         if (values.Length == 0 || !IsAutomaticBounce(document)) return null;
-        string[] addresses = values.SelectMany(value => MimeAddressParser.ParseMany(value))
+        string[] addresses = values.SelectMany(value => {
+                cancellationToken.ThrowIfCancellationRequested();
+                return MimeAddressParser.ParseMany(value);
+            })
             .Select(address => EmailSmtpAddress.NormalizeValue(address.Address)).Where(address => address != null).Select(address => address!)
             // The part before "@" can differ by case alone; the domain cannot.
-            .GroupBy(address => EmailSmtpAddress.ComparisonKey(new EmailAddress(address)) ?? address, StringComparer.Ordinal)
+            .GroupBy(address => {
+                cancellationToken.ThrowIfCancellationRequested();
+                return EmailSmtpAddress.ComparisonKey(new EmailAddress(address)) ?? address;
+            }, StringComparer.Ordinal)
             .Select(group => group.First()).Take(MaxGroups).ToArray();
         if (addresses.Length == 0) return null;
         var diagnostics = new List<EmailDiagnostic>();

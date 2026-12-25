@@ -238,6 +238,8 @@ public sealed class EmailReportTests {
         EmailFinding finding = Assert.Single((await EmailExplainer.ExplainAsync(bounce)).Findings, item => item.Area == EmailExplanationArea.Report);
         Assert.Equal("X-Failed-Recipients", finding.Evidence["source"]);
 
+        Assert.Throws<OperationCanceledException>(() => EmailReport.TryRead(bounce, out _, new CancellationToken(canceled: true)));
+
         // Local parts can differ by case alone, and only the domain is compared without it.
         Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\nContent-Type: multipart/report; boundary=b\n" +
             "X-Failed-Recipients: Ann@example.net, ann@example.net, ann@EXAMPLE.NET\n\n--b\n\nx\n--b--\n")), out EmailReport? cased));
