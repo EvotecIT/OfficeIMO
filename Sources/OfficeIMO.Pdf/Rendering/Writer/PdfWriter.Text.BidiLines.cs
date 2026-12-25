@@ -291,7 +291,8 @@ internal static partial class PdfWriter {
                 itemSegment.Add(index);
                 itemIsGap.Add(true);
             }
-            int level = textEnd[index] > textStart[index] ? int.MaxValue : line.Level;
+            // Spaces kept as a segment of their own have no text. They stay with what comes before them instead of parting the words around them.
+            int level = textEnd[index] > textStart[index] ? int.MaxValue : itemLevels.Count > 0 ? itemLevels[itemLevels.Count - 1] : line.Level;
             for (int position = textStart[index]; position < textEnd[index]; position++) level = Math.Min(level, levels[position]);
             itemLevels.Add(level);
             itemSegment.Add(index);
@@ -320,7 +321,7 @@ internal static partial class PdfWriter {
             Array.Copy(levels, start, slice, 0, slice.Length);
             if (!authoredDirection && MatchesStandaloneBidiLevels(segment.Text, slice)) continue;
             commands ??= new PdfTextShowCommand?[segments.Count];
-            commands[index] = EncodeRichSegmentText(segment, options, slice, line.Level);
+            commands[index] = EncodeRichSegmentText(segment, options, slice, line.Level).WithJustificationAdvancesOf(segment.KerningCommand);
         }
         if (!reordered && commands == null) return null;
 

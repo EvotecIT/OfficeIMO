@@ -280,7 +280,7 @@ namespace OfficeIMO.Word {
 
         private OfficeLength? ReadMargin(string name) {
             string? width = this.PropertiesNode().WChild("tcMar").WChild(name).WAttr("w");
-            return short.TryParse(width, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out short twips)
+            return WordXml.ParseWholeTwips(width) is int twips && twips >= short.MinValue && twips <= short.MaxValue
                 ? OfficeLength.Points(twips / 20D)
                 : null;
         }

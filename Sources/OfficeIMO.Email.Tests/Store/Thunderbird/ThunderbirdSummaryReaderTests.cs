@@ -184,7 +184,7 @@ public sealed class ThunderbirdSummaryReaderTests {
     public void HeaderDecodingWarningsRespectDiagnosticBound() {
         string text = Header +
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)(83=ns:msg:db:table:kind:msgs)>\n" +
-            "{1:^80 {(k^83:c)} [1(^81==?x-unknown?B?SGVsbG8=?=)] [2(^81==?x-unknown?B?SGVsbG8=?=)] }\n";
+            "{1:^80 {(k^83:c)} [1(^81==?x-nonexistent?B?SGVsbG8=?=)] [2(^81==?x-nonexistent?B?SGVsbG8=?=)] }\n";
 
         Assert.NotEmpty(Read(text).Diagnostics);
         Assert.Single(Read(text, new ThunderbirdSummaryReaderOptions { MaxDiagnostics = 1 }).Diagnostics);

@@ -66,6 +66,14 @@ public sealed partial class PdfTableStyle {
     /// <summary>Drops the horizontal padding of a column narrower than it, as Word does for thin spacer columns, instead of rejecting the table.</summary>
     internal bool DropPaddingInNarrowColumns { get; set; }
     internal bool PreservePartialCellLines { get; set; }
+    /// <summary>Paints the visible part of a line that a fixed-height row is too low for, as Word does, instead of leaving the line out.</summary>
+    internal bool PreservePartialFixedRowLines { get; set; }
+    internal bool PreservesPartialLinesInRow(int row) => PreservePartialCellLines ||
+        PreservePartialFixedRowLines && FixedRowHeights != null && row < FixedRowHeights.Count && FixedRowHeights[row].HasValue;
+    /// <summary>Gives the height a row-spanning cell needs beyond its rows to the last of them, as Word does, instead of sharing it out.</summary>
+    internal bool GrowLastSpannedRow { get; set; }
+    /// <summary>The rows that stay on one page with the row after them.</summary>
+    internal System.Collections.Generic.IReadOnlyList<bool>? RowKeepWithNext { get; set; }
     /// <summary>Document adapters center the complete line boxes, including their line spacing, as the source application does.</summary>
     internal bool CentersCompleteLineBoxes { get; set; }
     /// <summary>
@@ -88,6 +96,8 @@ public sealed partial class PdfTableStyle {
     /// wrap within the preferred grid, rather than for the unwrapped line width.
     /// </summary>
     internal bool AutoFitWidthUsesContentMinimum { get; set; }
+    /// <summary>The authored widths from which layout fits an imported automatic table. Other width settings then have no effect.</summary>
+    internal PdfAutomaticColumnFit? AutomaticColumnFit { get; set; }
     /// <summary>
     /// Captured absolute source preferences remain the compression basis when
     /// their complete grid exceeds an explicit width limit. Normal AutoFit
@@ -721,6 +731,9 @@ public sealed partial class PdfTableStyle {
             ConsumesVerticalFlow = ConsumesVerticalFlow,
             ClipTextToCellBounds = ClipTextToCellBounds,
             PreservePartialCellLines = PreservePartialCellLines,
+            PreservePartialFixedRowLines = PreservePartialFixedRowLines,
+            GrowLastSpannedRow = GrowLastSpannedRow,
+            RowKeepWithNext = RowKeepWithNext,
             DropPaddingInNarrowColumns = DropPaddingInNarrowColumns,
             Position = Position,
             BorderWidth = BorderWidth,
@@ -815,6 +828,7 @@ public sealed partial class PdfTableStyle {
         clone.AutoFitPreferencesShareTableWidth = AutoFitPreferencesShareTableWidth;
         if (AutoFitColumnPreferredWidthPoints != null) clone.AutoFitColumnPreferredWidthPoints = new System.Collections.Generic.List<double?>(AutoFitColumnPreferredWidthPoints);
         if (ImportedColumnWidthFractions != null) clone.ImportedColumnWidthFractions = new System.Collections.Generic.List<double?>(ImportedColumnWidthFractions);
+        clone.AutomaticColumnFit = AutomaticColumnFit;
         clone.StoredColumnWidthsAreFinal = StoredColumnWidthsAreFinal;
         if (StoredColumnWidths != null) clone.StoredColumnWidths = new System.Collections.Generic.List<double>(StoredColumnWidths);
         if (ColumnMaxWidths != null) clone.ColumnMaxWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMaxWidths);

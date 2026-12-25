@@ -66,6 +66,55 @@ public class PdfLayoutPageOverlayTests {
         Assert.True(space.Right - space.Left > 1D, $"Anchor width {space.Right - space.Left} does not cover the space.");
     }
 
+    // The line an anchor stands on is higher than its text and turns and scales with it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnchorInATransformedCanvas_ReportsItsTransformedLine(bool turned) {
+        PdfLayoutAnchorRectangle Anchor(OfficeTransform transform) {
+            var anchors = new List<PdfLayoutAnchorRectangle>();
+            var options = new PdfCreateOptions { PageOverlay = context => { anchors.AddRange(context.Anchors); return null; } };
+            PdfDocument.Create(options).Canvas(page => page.Effect(transform, 1D, canvas => canvas.TextBox(new[] { PdfTextRun.Create("Alpha").WithLayoutAnchor("a") },
+                OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(100),
+                new PdfCanvasTextBoxStyle { LineHeight = OfficeLength.Points(40D) }))).ToBytes();
+            return Assert.Single(anchors);
+        }
+        PdfLayoutAnchorRectangle plain = Anchor(OfficeTransform.Identity);
+        PdfLayoutAnchorRectangle changed = Anchor(turned ? new OfficeTransform(0D, 1D, -1D, 0D, 400D, 0D) : OfficeTransform.Scale(0.5D, 0.5D));
+        double height = plain.LineBottom - plain.LineTop, width = plain.Right - plain.Left;
+        Assert.True(height > plain.Bottom - plain.Top + 5D);
+        Assert.Equal(turned ? width : height / 2D, changed.LineBottom - changed.LineTop, 2);
+        Assert.Equal(turned ? 0D : (plain.Top - plain.LineTop) / 2D, changed.Top - changed.LineTop, 2);
+    }
+
+    // The anchor of an empty paragraph has no width, and so no height once its box is turned by 90 degrees.
+    [Theory]
+    [InlineData(1D)]
+    [InlineData(-1D)]
+    public void AnchorOfAnEmptyLineInATurnedCanvas_KeepsItsPlace(double turn) {
+        var anchors = new List<PdfLayoutAnchorRectangle>();
+        var options = new PdfCreateOptions { PageOverlay = context => { anchors.AddRange(context.Anchors); return null; } };
+        var line = new SpacerBlock(20D) { IsEmptyLine = true, FitHeight = 20D, LayoutAnchor = ("a", 0D) };
+        PdfDocument.Create(options).Canvas(page => page.Effect(new OfficeTransform(0D, turn, -turn, 0D, 300D, 300D), 1D, canvas =>
+            canvas.PlacedFlow(new IPdfBlock[] { line }, 10D, 10D, 100D, 50D, 0D, 0D, 100D, 50D))).ToBytes();
+
+        PdfLayoutAnchorRectangle place = Assert.Single(anchors);
+        Assert.Equal(300D + turn * 10D, place.Top, 2);
+        Assert.Equal(20D, place.Right - place.Left, 2);
+    }
+
+    // A word over three lines: what an anchor marks at the start or the end of its run stays with the first or the last piece.
+    [Fact]
+    public void AnchorPartsOfARunsStartAndEnd_StayOnItsFirstAndLastLine() {
+        var anchors = new List<PdfLayoutAnchorRectangle>();
+        var options = new PdfCreateOptions { PageOverlay = context => { anchors.AddRange(context.Anchors); return null; } };
+        options.PageWidth = OfficeLength.Points(options.PageSetup.Margins.Left.ToPoints() + options.PageSetup.Margins.Right.ToPoints() + 100D);
+        PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(new[] {
+            new PdfTextRun(new string('w', 35), fontSize: OfficeLength.Points(12D), standardFont: PdfStandardFont.Courier).WithLayoutAnchor("r;c=1^,2,3!") })).ToBytes();
+
+        Assert.Equal(new[] { "r;c=1^,2", "r;c=2", "r;c=2,3!" }, anchors.OrderBy(anchor => anchor.Top).Select(anchor => anchor.Anchor).Distinct());
+    }
+
     private static long PeakRetainedPageContent(PdfCreateOptions options, string? expectedText = null) {
         using var output = new MemoryStream();
         PdfSaveResult result = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("Body text")).SaveWithEvidence(output);

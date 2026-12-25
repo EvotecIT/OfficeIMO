@@ -100,8 +100,8 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Adds the line of an empty paragraph, in points. A line that does not fit starts the next page.</summary>
-    internal PdfDocument EmptyLine(double height, bool suppressLineNumber = false, double? fitHeight = null) {
-        AddBlock(new SpacerBlock(height) { IsEmptyLine = true, SuppressLineNumber = suppressLineNumber, FitHeight = Math.Min(height, fitHeight ?? height) });
+    internal PdfDocument EmptyLine(double height, bool suppressLineNumber = false, double? fitHeight = null, (string Name, double SpacingAfter)? layoutAnchor = null) {
+        AddBlock(new SpacerBlock(height) { IsEmptyLine = true, SuppressLineNumber = suppressLineNumber, FitHeight = Math.Min(height, fitHeight ?? height), LayoutAnchor = layoutAnchor });
         return this;
     }
 

@@ -15,8 +15,7 @@ namespace OfficeIMO.Word.Pdf {
                 ignoreFallbackTableStyle: hasExplicitDefaultTableStyle);
             bool hasNestedTables = table.Node().ModelDescendants("tbl").Any();
             bool preservesNestedTables = hasNestedTables &&
-                nativeDefaults.RunningContentContext == null &&
-                (tableNestingDepth > 0 || supportsPositionedTables || nativeDefaults.NoteContentSection != null) &&
+                (tableNestingDepth > 0 || supportsPositionedTables || nativeDefaults.RunningContentContext != null || nativeDefaults.NoteContentSection != null) &&
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
                 AddNativeNestedTableLayoutWarning(options, "table");
@@ -165,7 +164,8 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
             if (IsNativeFloatingTablePosition(tablePosition)) {
-                style.ConsumesVerticalFlow = false;
+                // A cell keeps a positioned table in its flow, at the place of the paragraph it is anchored to.
+                style.ConsumesVerticalFlow = tableNestingDepth > 0;
                 if (!supportsPositionedTables && options != null) {
                     AddNativeExportWarning(options,
                         "native-positioned-table-wrap-approximation",
@@ -174,7 +174,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 if (supportsPositionedTables) {
                     style.Position = CreateNativeTablePosition(tablePosition,
-                        table.PropertiesNode().ChildVal("tblOverlap") != "never");
+                        table.PropertiesNode().ChildVal("tblOverlap") != "never", UsesModernNativeWordLayout(table.Document));
                     // tblpX is a placement coordinate, not a width reservation.
                     style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }
@@ -237,6 +237,10 @@ namespace OfficeIMO.Word.Pdf {
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
+            ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
+                // A table with a style of its own in the document takes nothing from the caller's.
+                hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null
+                    ? options!.PdfOptions!.DefaultTableStyle : null, containedTable: tableNestingDepth > 0);
             style = CreateNativeNoteTableStyle(table, style, nativeDefaults);
 
             if (horizontalAlignments != null) {
@@ -247,7 +251,12 @@ namespace OfficeIMO.Word.Pdf {
                 style.VerticalAlignments = verticalAlignments;
             }
 
-            return new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            var block = new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            if (block.Style is { Position: { } position, BorderFrame.ReserveCellBorderOutsets: true } positioned) {
+                var (tops, bottoms) = PdfCore.PdfWriter.MeasureTableCellBorderFlowOutsets(block);
+                positioned.Position = position.WithBorderOutsets(tops.FirstOrDefault(), bottoms.LastOrDefault());
+            }
+            return block;
         }
 
     }

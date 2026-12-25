@@ -17,6 +17,9 @@ public sealed class PdfTabStop {
     internal double LineEndAllowance { get; set; }
     // Before Word 2013 a stop past the end of the line keeps the tabs that follow on that line.
     internal bool KeepsTabsOnFullLine { get; set; }
+    // Not a stop to reach: it marks the text margin an imported paragraph's default stops are counted from, so an
+    // indented paragraph keeps them where the unindented ones have them.
+    internal bool IsDefaultStopOrigin { get; set; }
 
     /// <summary>
     /// Creates a paragraph tab stop at the specified position.
@@ -82,6 +85,7 @@ public sealed class PdfTabStop {
     /// <summary>Creates a copy of this tab stop.</summary>
     public PdfTabStop Clone() => new PdfTabStop(Position, Alignment, Leader) {
         DecimalSeparator = DecimalSeparator, IsFrameRightRelative = IsFrameRightRelative, LineEndAllowance = LineEndAllowance, KeepsTabsOnFullLine = KeepsTabsOnFullLine,
+        IsDefaultStopOrigin = IsDefaultStopOrigin,
         BarWidth = BarWidth, BarColor = BarColor
     };
 

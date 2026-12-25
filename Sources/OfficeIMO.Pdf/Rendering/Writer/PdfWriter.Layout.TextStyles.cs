@@ -75,8 +75,21 @@ internal static partial class PdfWriter {
         return tabStopWidth;
     }
 
-    private static PdfTabStop[]? GetParagraphTabStops(PdfParagraphStyle? style) =>
-        style?.TabStops.Count > 0 ? style.TabStops.ToArray() : null;
+    /// <summary>
+    /// The paragraph's stops from the start of its text. A start indent that was narrowed to fit the frame moves the text
+    /// but not the stops, except the one at the indent itself.
+    /// </summary>
+    private static PdfTabStop[]? GetParagraphTabStops(PdfParagraphStyle? style, double frameWidth) {
+        if (style == null || style.TabStops.Count == 0) return null;
+        double narrowed = style.FitIndentsToFrame ? style.IndentStart.ToPoints() - GetParagraphTextFrame(style, 0D, frameWidth).X : 0D;
+        if (narrowed <= 0.001D) return style.TabStops.ToArray();
+        return style.TabStops.Select(tabStop => {
+            PdfTabStop stop = tabStop.Clone();
+            double position = stop.Position.ToPoints();
+            if (position != 0D && !stop.IsFrameRightRelative) stop.Position = global::OfficeIMO.OfficeLength.Points(position + narrowed);
+            return stop;
+        }).ToArray();
+    }
 
     private static PdfHeadingStyle? ResolveHeadingStyle(HeadingBlock block, PdfCreateOptions options) {
         return block.Style ?? options.DefaultHeadingStylesSnapshot?.GetSnapshot(block.Level);

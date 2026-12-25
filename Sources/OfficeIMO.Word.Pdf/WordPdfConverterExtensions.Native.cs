@@ -68,7 +68,7 @@ namespace OfficeIMO.Word.Pdf {
             void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default);
             void ColumnBreak();
             void Spacer(double height);
-            void EmptyLine(double height, double fitHeight, bool suppressLineNumber);
+            void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null);
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _pdf.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
-            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber) => _pdf.EmptyLine(height, suppressLineNumber, fitHeight);
+            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null) => _pdf.EmptyLine(height, suppressLineNumber, fitHeight, layoutAnchor);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.SpaceBeforeParagraph(height); }
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
@@ -165,7 +165,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _column.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
-            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber) => _column.EmptyLine(height, suppressLineNumber, fitHeight);
+            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null) => _column.EmptyLine(height, suppressLineNumber, fitHeight, layoutAnchor);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.SpaceBeforeParagraph(height); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.SpaceAfterParagraph(height); }
             public void Bookmark(string name) => _column.Bookmark(name);
@@ -410,7 +410,7 @@ namespace OfficeIMO.Word.Pdf {
                         RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);
                         // Notes rendered at the end of the section are not body text, so the
                         // boundary is read before them.
-                        previousSectionSpacingAfter = GetNativeSectionOutgoingSpacingAfter(elements, collapseFlow, nativeDefaults, nativeFontMap);
+                        previousSectionSpacingAfter = GetNativeSectionOutgoingSpacingAfter(section, elements, collapseFlow, nativeDefaults, nativeFontMap);
                         RenderNativeSectionEndNotes(collapseFlow, footnotes, section, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                     }
                 });
@@ -527,12 +527,16 @@ namespace OfficeIMO.Word.Pdf {
         /// The space after that ends a section, which the next new-page section's first paragraph
         /// collapses against. An empty section-mark paragraph is not drawn, but its space after counts.
         /// </summary>
-        private static double? GetNativeSectionOutgoingSpacingAfter(IReadOnlyList<WordElement> elements,
-            NativeSpacingCollapseFlow flow, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) =>
-            elements.Count > 0 && elements[elements.Count - 1] is WordParagraph sectionMark &&
-            sectionMark.Node().Exists && IsSectionMarkOnly(sectionMark.Node())
+        private static double? GetNativeSectionOutgoingSpacingAfter(WordSection section, IReadOnlyList<WordElement> elements,
+            NativeSpacingCollapseFlow flow, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+            WordParagraph? sectionMark = elements.Count > 0 ? elements[elements.Count - 1] as WordParagraph : null;
+            // The section's elements leave out a mark that follows a table.
+            if (elements.Count > 0 && elements[elements.Count - 1] is WordTable && section.Node().Parent.Parent is var mark && mark.IsW("p"))
+                sectionMark = section._document.ParagraphView(mark);
+            return sectionMark != null && sectionMark.Node().Exists && IsSectionMarkOnly(sectionMark.Node())
                 ? CreateNativeParagraphStyle(sectionMark, nativeDefaults, nativeFontMap).SpacingAfter?.ToPoints()
                 : flow.PendingSpacingAfter;
+        }
 
         private static PdfCore.PdfPageParity? GetNativeSectionStartParity(WordSection section) {
             int? restart = WordXml.ParseInt32(section.Node().WChild("pgNumType").WAttr("start")) is int start && start > 0 ? start : null;

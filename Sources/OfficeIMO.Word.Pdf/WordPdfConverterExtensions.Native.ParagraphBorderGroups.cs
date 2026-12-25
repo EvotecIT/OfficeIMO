@@ -87,7 +87,7 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
         // A neighbour with a page or column break is consumed as a flow break, so it would not draw the rule either.
         if (HasNativePageBreakBefore(neighbor) || HasNativeParagraphBorderFlowBreak(neighbor) ||
-            WordDocumentTraversal.GetListInfo(neighbor) != null) return false;
+            WordDocumentTraversal.GetListInfo(neighbor) != null && !HasNativeRemovedNumber(neighbor)) return false;
         NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
         if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||
             !NativeParagraphBordersMatch(borders.Bottom, other.Bottom) || !NativeParagraphBordersMatch(borders.Left, other.Left) ||
@@ -117,7 +117,11 @@ public static partial class WordPdfConverterExtensions {
         // Mixed text boxes emit separate flow segments. Numbering can use a list
         // block or change the frame indents after paragraph style resolution.
         // Neither route currently owns a compatible shared paragraph frame.
-        !source.HasDescendant(WordXml.W, "txbxContent") && WordDocumentTraversal.GetListInfo(paragraph) == null;
+        !source.HasDescendant(WordXml.W, "txbxContent") && (WordDocumentTraversal.GetListInfo(paragraph) == null || HasNativeRemovedNumber(paragraph));
+
+    // A number that a tracked change removed is text at the paragraph's own indents, inside its own borders.
+    private static bool HasNativeRemovedNumber(WordParagraph paragraph) =>
+        WordDocumentTraversal.GetListInfo(paragraph) is { Revision: WordDocumentTraversal.ListRevision.Removed };
 
     // An empty paragraph paints a panel when side borders make it a visible piece of a box, or when it is
     // shaded without borders. Top and bottom edges alone are rules, which keep the empty line's own height.

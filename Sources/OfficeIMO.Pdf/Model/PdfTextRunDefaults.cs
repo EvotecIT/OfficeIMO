@@ -88,4 +88,7 @@ public sealed class PdfTextRunDefaults {
 
     /// <summary>Automatic hyphenation of new text runs, or null to keep their words whole.</summary>
     internal PdfTextHyphenation? Hyphenation { get; set; }
+
+    /// <summary>Where the words of new text runs may end a line, or null for the default rules.</summary>
+    internal PdfTextLineBreakRules? LineBreakRules { get; set; }
 }

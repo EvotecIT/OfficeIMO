@@ -10,13 +10,16 @@ namespace OfficeIMO.Word.Pdf {
             if (!HasNativePageBorders(borders)) return;
             bool fromText = borders.WAttr("offsetFrom") != "page";
             OfficeXmlNode settings = section._document.SettingsNode();
-            page.PageBorder(new PdfCore.PdfPageBorder {
-                Frame = new PdfCore.PdfPageBorderFrame {
-                    Top = CreateNativePageBorderSide(borders.WChild("top"), section._document),
-                    Right = CreateNativePageBorderSide(borders.WChild("right"), section._document),
-                    Bottom = CreateNativePageBorderSide(borders.WChild("bottom"), section._document),
-                    Left = CreateNativePageBorderSide(borders.WChild("left"), section._document),
-                    Space = (Space("top"), Space("right"), Space("bottom"), Space("left")),
+            page.PageBorder(new PdfCore.PdfPageBorder { Frame = CreateFrame(inner: false) });
+
+            PdfCore.PdfPageBorderFrame CreateFrame(bool inner) =>
+                new PdfCore.PdfPageBorderFrame {
+                    Top = Side("top", inner),
+                    Right = Side("right", inner),
+                    Bottom = Side("bottom", inner),
+                    Left = Side("left", inner),
+                    Space = (Space("top", inner), Space("right", inner), Space("bottom", inner), Space("left", inner)),
+                    Inner = !inner && NativePageBorderSides.Any(side => HasNativeInnerPageBorderLine(borders.WChild(side).WVal(), side)) ? CreateFrame(inner: true) : null,
                     MeasuredFromText = fromText,
                     // Unless the document turns it off, a border measured from the text goes around headers and footers too.
                     HeaderDistance = fromText && settings.WChild("bordersDoNotSurroundHeader").OnOff() != true && HasNativeSectionStory(section, isFooter: false)
@@ -28,11 +31,33 @@ namespace OfficeIMO.Word.Pdf {
                         "notFirstPage" => PdfCore.PdfPageBorderPages.NotFirst,
                         _ => PdfCore.PdfPageBorderPages.All
                     }
-                }
-            });
+                };
 
-            double Space(string side) => borders.WChild(side).WUInt32("space") ?? 0U;
+            PdfCore.PdfCellBorderSide? Side(string side, bool inner) {
+                OfficeXmlNode border = borders.WChild(side);
+                PdfCore.PdfCellBorderSide? line = CreateNativePageBorderSide(border, section._document);
+                if (!inner) return line;
+                if (line == null || !HasNativeInnerPageBorderLine(border.WVal(), side)) return null;
+                line.Width = global::OfficeIMO.OfficeLength.Points(line.Width.ToPoints() / 2D);
+                return line;
+            }
+
+            // The thick line stands outside, and the gap and the thin line inside it are half as wide.
+            double Space(string side, bool inner) {
+                OfficeXmlNode border = borders.WChild(side);
+                double space = border.WUInt32("space") ?? 0U;
+                if (!HasNativeInnerPageBorderLine(border.WVal(), side)) return space;
+                double thick = (border.WUInt32("sz") ?? 4U) / 8D;
+                return fromText ? inner ? space : space + thick : inner ? space + thick * 1.5D : space;
+            }
         }
+
+        /// <summary>
+        /// Whether a side has the medium gap border that Word offers for a page: a thick line outside a thin one. Word names it
+        /// from the inside for the top and left sides, and from the outside for the others.
+        /// </summary>
+        private static bool HasNativeInnerPageBorderLine(string? style, string side) =>
+            style == (side is "top" or "left" ? "thinThickMediumGap" : "thickThinMediumGap");
 
         private static PdfCore.PdfCellBorderSide? CreateNativePageBorderSide(OfficeXmlNode border, WordDocument document) {
             string? color = WordConverterNodes.ResolveBorderColorHex(border, document);
@@ -57,8 +82,9 @@ namespace OfficeIMO.Word.Pdf {
             NativePageBorderSides.Any(side => HasNativeBorder(borders.WChild(side).WVal()));
 
         private static bool IsNativePageBorderApproximated(OfficeXmlNode borders) =>
-            NativePageBorderSides.Select(side => borders.WChild(side)).Any(border => HasNativeBorder(border.WVal()) &&
-                (border.WVal() is not ("single" or "thick" or "double" or "dotted" or "dashed" or "dashSmallGap" or "dotDash" or "dotDotDash") ||
+            NativePageBorderSides.Select(side => (Name: side, Border: borders.WChild(side))).Any(side => side.Border is var border && HasNativeBorder(border.WVal()) &&
+                (border.WVal() is not ("single" or "thick" or "double" or "dotted" or "dashed" or "dashSmallGap" or "dotDash" or "dotDotDash") &&
+                 !HasNativeInnerPageBorderLine(border.WVal(), side.Name) ||
                  WordXml.ParseOnOff(border.WAttr("shadow")) == true || WordXml.ParseOnOff(border.WAttr("frame")) == true));
 
         private static bool IsNativeArtBorder(string? style) => HasNativeBorder(style) && style is not (

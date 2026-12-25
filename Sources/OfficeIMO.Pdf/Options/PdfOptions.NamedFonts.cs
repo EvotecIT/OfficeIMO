@@ -151,7 +151,7 @@ public sealed partial class PdfCreateOptions {
 
     internal bool TryGetNamedFontProgram(PdfNamedFontFace face, out PdfTrueTypeFontProgram? fontProgram) {
         if (_namedFontPrograms != null && _namedFontPrograms.TryGetValue(face, out PdfTrueTypeFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -185,7 +185,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_namedFontPrograms != null && _namedFontPrograms.TryGetValue(face, out PdfTrueTypeFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -204,7 +204,7 @@ public sealed partial class PdfCreateOptions {
     internal bool TryGetNamedOpenTypeCffFontProgram(PdfNamedFontFace face, out PdfOpenTypeCffFontProgram? fontProgram) {
         if (_namedOpenTypeCffFontPrograms != null &&
             _namedOpenTypeCffFontPrograms.TryGetValue(face, out PdfOpenTypeCffFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -239,7 +239,7 @@ public sealed partial class PdfCreateOptions {
 
         if (_namedOpenTypeCffFontPrograms != null &&
             _namedOpenTypeCffFontPrograms.TryGetValue(face, out PdfOpenTypeCffFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 

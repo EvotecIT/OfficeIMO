@@ -112,7 +112,9 @@ internal static class MboxStreamReader {
         EmailMailboxLoadOptions options, CancellationToken cancellationToken) {
         bool framed = envelope.BodyEnd >= 0;
         // Only line endings can follow the declared body.
-        if (framed && messageBytes.LongLength > envelope.BodyEnd) Array.Resize(ref messageBytes, (int)envelope.BodyEnd);
+        int end = framed ? (int)Math.Min(messageBytes.LongLength, envelope.BodyEnd)
+            : MboxFraming.TrimSeparatingLine(messageBytes, 0, messageBytes.Length);
+        if (end < messageBytes.Length) Array.Resize(ref messageBytes, end);
         MboxVariant variant = MboxFraming.ResolveVariant(options.Variant, messageBytes,
             framed && envelope.HasUnescapedSeparator, cancellationToken);
         byte[] unescaped = EmailMailboxReader.UnescapeOwnedMessage(messageBytes, variant, cancellationToken);

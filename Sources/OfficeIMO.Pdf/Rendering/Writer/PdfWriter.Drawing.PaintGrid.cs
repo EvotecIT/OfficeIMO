@@ -2,55 +2,67 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     /// <summary>The device grid of one page, which borders and shading share with the text.</summary>
-    private readonly record struct PaintGrid(PdfTextPlacement Placement, double PageHeight) {
+    private readonly record struct PaintGrid(PdfTextPlacement Placement, double PageWidth, double PageHeight) {
         internal static PaintGrid? For(PdfCreateOptions options) =>
-            options.TextPlacement is { } placement ? new PaintGrid(placement, options.PageHeight.ToPoints()) : null;
+            options.TextPlacement is { } placement ? new PaintGrid(placement, options.PageWidth.ToPoints(), options.PageHeight.ToPoints()) : null;
 
-        private double Snap(double position) => Placement.GetPosition(Math.Floor(position / Placement.Unit + 0.5D + 1E-6D));
+        private double Column(double x) => Placement.GetGridLine(x);
+
+        // Rows count from the top of the page.
+        private double Row(double y) => Placement.GetGridLine(PageHeight - y);
+
+        private double X(double column) => Placement.GetX(column, PageWidth);
+
+        private double Y(double row) => Placement.GetY(row, PageHeight);
+
+        private double Steps(double strokeWidth) => Math.Round(Placement.SnapLength(strokeWidth) / Placement.Unit);
+
+        internal double SnapX(double x) => X(Column(x));
 
         /// <summary>Moves a filled area's edges onto the grid.</summary>
         internal void Align(ref double x, ref double y, ref double width, ref double height) {
-            double left = Snap(x), top = Snap(PageHeight - y - height);
-            width = Snap(x + width) - left;
-            height = Snap(PageHeight - y) - top;
+            double left = SnapX(x), bottom = Y(Row(y));
+            width = SnapX(x + width) - left;
+            height = Y(Row(y + height)) - bottom;
             x = left;
-            y = PageHeight - top - height;
+            y = bottom;
         }
 
         /// <summary>Fills a solid straight line as a rectangle of whole steps, at least one step thick.</summary>
         internal void FillLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x1, double y1, double x2, double y2) {
-            double thickness = Placement.SnapLength(strokeWidth), left, top, width, height;
+            double thickness = Steps(strokeWidth), left, right, top, bottom;
             if (y1 == y2) {
-                left = Snap(Math.Min(x1, x2));
-                width = Snap(Math.Max(x1, x2)) - left;
-                top = Snap(PageHeight - y1 - strokeWidth / 2D);
-                height = thickness;
+                left = Column(Math.Min(x1, x2));
+                right = Column(Math.Max(x1, x2));
+                top = Row(y1 + strokeWidth / 2D);
+                bottom = top + thickness;
             } else {
-                left = Snap(x1 - strokeWidth / 2D);
-                width = thickness;
-                top = Snap(PageHeight - Math.Max(y1, y2));
-                height = Snap(PageHeight - Math.Min(y1, y2)) - top;
+                left = Column(x1 - strokeWidth / 2D);
+                right = left + thickness;
+                top = Row(Math.Max(y1, y2));
+                bottom = Row(Math.Min(y1, y2));
             }
             new ContentStreamBuilder(sb)
                 .SaveState()
                 .FillColor(color)
-                .Rectangle(left, PageHeight - top - height, width, height)
+                .Rectangle(X(left), Y(bottom), X(right) - X(left), Y(top) - Y(bottom))
                 .FillPath()
                 .RestoreState();
         }
 
         /// <summary>Fills the outline of a rectangle as four such lines, whose ends meet in full corners.</summary>
         internal void FillFrame(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x, double y, double width, double height) {
-            double thickness = Placement.SnapLength(strokeWidth), half = strokeWidth / 2D;
-            double left = Snap(x - half), right = Snap(x + width - half) + thickness;
-            double top = PageHeight - Snap(PageHeight - y - height - half), bottom = PageHeight - Snap(PageHeight - y - half) - thickness;
+            double thickness = Steps(strokeWidth), half = strokeWidth / 2D;
+            double leftLine = Column(x - half), rightLine = Column(x + width - half), topLine = Row(y + height + half), bottomLine = Row(y + half);
+            double left = X(leftLine), innerLeft = X(leftLine + thickness), innerRight = X(rightLine), right = X(rightLine + thickness);
+            double top = Y(topLine), innerTop = Y(topLine + thickness), innerBottom = Y(bottomLine), bottom = Y(bottomLine + thickness);
             new ContentStreamBuilder(sb)
                 .SaveState()
                 .FillColor(color)
-                .Rectangle(left, top - thickness, right - left, thickness).PathSeparator()
-                .Rectangle(right - thickness, bottom, thickness, top - bottom).PathSeparator()
-                .Rectangle(left, bottom, right - left, thickness).PathSeparator()
-                .Rectangle(left, bottom, thickness, top - bottom)
+                .Rectangle(left, innerTop, right - left, top - innerTop).PathSeparator()
+                .Rectangle(innerRight, bottom, right - innerRight, top - bottom).PathSeparator()
+                .Rectangle(left, bottom, right - left, innerBottom - bottom).PathSeparator()
+                .Rectangle(left, bottom, innerLeft - left, top - bottom)
                 .FillPath()
                 .RestoreState();
         }

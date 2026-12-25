@@ -15,7 +15,6 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions.Clone() ?? PdfCore.PdfCreateOptions.CreateConversionSnapshot(null);
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.BreaksBetweenIdeographs = UsesNativeEastAsianLayout(document);
-            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
@@ -54,6 +53,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             pdfOptions.PageSetup.Size = firstSection == null ? global::OfficeIMO.OfficePageSizes.Letter : GetNativePageSize(firstSection, options);
+            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.PageSetup.Margins(firstSection == null
                 ? global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
@@ -386,6 +386,13 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            if (nativeFontMap.RightToLeftText.Count > 0)
+                nativeFontMap.RegisterRightToLeftSubstitutes(pdfOptions, family => {
+                    if (pdfOptions.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(family), out _) ||
+                        pdfOptions.TryResolveEmbeddedFontFamilySlot(family, out _) ||
+                        nativeFontMap.UsesInstalledFonts && allowSystemFontEmbedding && PdfCore.PdfEmbeddedFontFamily.TryFromSystem(family, out _))
+                        RegisterNativeFontCandidate(family, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+                });
             return registeredFontSlots;
         }
 
