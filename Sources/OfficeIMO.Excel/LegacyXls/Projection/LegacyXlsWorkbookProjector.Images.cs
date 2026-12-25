@@ -1,4 +1,5 @@
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
     internal static partial class LegacyXlsWorkbookProjector {
@@ -156,22 +157,51 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if (startRow >= ExcelA1.MaxRows || startColumn >= ExcelA1.MaxColumns) return;
             int endRow = Math.Min(Math.Max(startRow, anchor.EndRow + 1), ExcelA1.MaxRows - 1);
             int endColumn = Math.Min(Math.Max(startColumn, anchor.EndColumn + 1), ExcelA1.MaxColumns - 1);
-            string name = $"Legacy XLS Picture {drawing.RecordOffset}";
+            string name = PictureText(drawing, 0x0380) ?? $"Legacy XLS Picture {drawing.RecordOffset}";
+            ExcelWorksheetGeometryIndex geometry = OpenXml.ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
+            OfficeLength Column(int column, ushort offset) => Fraction(geometry.GetColumnLength(column), offset, 1024);
+            OfficeLength Row(int row, ushort offset) => Fraction(geometry.GetRowLength(row), offset, 256);
 
-            if (endRow > startRow || endColumn > startColumn) {
-                string range = BuildA1Range(startRow, startColumn, endRow, endColumn);
-                sheet.AddImage(range, image.EmbeddedBlipPayloadBytes, new OfficeIMO.Excel.ExcelImageOptions {
-                    ContentType = image.EmbeddedBlipContentType!,
-                    Name = name,
-                    AltText = name
-                });
-            } else {
-                sheet.AddImage(startRow, startColumn, image.EmbeddedBlipPayloadBytes, new OfficeIMO.Excel.ExcelImageOptions {
-                    ContentType = image.EmbeddedBlipContentType!,
-                    Name = name,
-                    AltText = name
-                });
-            }
+            ExcelImage picture = sheet.AddImage(BuildA1Range(startRow, startColumn, endRow, endColumn), image.EmbeddedBlipPayloadBytes, new ExcelImageOptions {
+                ContentType = image.EmbeddedBlipContentType!,
+                Name = name,
+                AltText = PictureText(drawing, 0x0381),
+                OffsetX = Column(startColumn, anchor.StartDx),
+                OffsetY = Row(startRow, anchor.StartDy),
+                Placement = (anchor.Flags & 0x0003) switch {
+                    0 => ExcelDrawingPlacement.MoveAndSize,
+                    2 => ExcelDrawingPlacement.MoveOnly,
+                    _ => ExcelDrawingPlacement.FreeFloating
+                },
+                LockAspectRatio = PictureValue(drawing, 0x007f) is not uint protection || (protection & 0x00800080U) != 0x00800000U
+            });
+            // The anchor names the cell the picture ends in and how far it reaches into that cell.
+            picture.SetNativeTwoCellEndingMarker(endRow, endColumn, Column(endColumn, anchor.EndDx), Row(endRow, anchor.EndDy));
+            long width = Column(endColumn, anchor.EndDx).ToEmus() - Column(startColumn, anchor.StartDx).ToEmus();
+            long height = Row(endRow, anchor.EndDy).ToEmus() - Row(startRow, anchor.StartDy).ToEmus();
+            for (int column = startColumn; column < endColumn; column++) width += geometry.GetColumnLength(column).ToEmus();
+            for (int row = startRow; row < endRow; row++) height += geometry.GetRowLength(row).ToEmus();
+            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), unchecked((int)(PictureValue(drawing, 0x0004) ?? 0U)) / 65536d);
+            if (TryReadCrop(drawing, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
+            LegacyXlsDrawingShape? shape = drawing.ShapeEntries.FirstOrDefault(entry => entry.ShapeType == 0x004B);
+            if (shape != null && (shape.Flags & 0xc0U) != 0) picture.SetFlip((shape.Flags & 0x40U) != 0, (shape.Flags & 0x80U) != 0);
+        }
+
+        private static OfficeLength Fraction(OfficeLength length, ushort offset, int units) =>
+            OfficeLength.Emus((long)Math.Round((double)length.ToEmus() * Math.Min((int)offset, units) / units));
+
+        private static uint? PictureValue(LegacyXlsDrawingRecord drawing, ushort id) =>
+            drawing.ShapeProperties.FirstOrDefault(property => property.PropertyId == id)?.Value;
+
+        private static string? PictureText(LegacyXlsDrawingRecord drawing, ushort id) =>
+            drawing.ShapeProperties.FirstOrDefault(property => property.PropertyId == id)?.ComplexText;
+
+        private static bool TryReadCrop(LegacyXlsDrawingRecord drawing, out double left, out double top, out double right, out double bottom) {
+            double Edge(ushort id) => PictureValue(drawing, id) is uint value ? unchecked((int)value) / 65536d : 0d;
+            (left, top, right, bottom) = (Edge(0x0102), Edge(0x0100), Edge(0x0103), Edge(0x0101));
+            bool cropped = left != 0d || top != 0d || right != 0d || bottom != 0d;
+            // A negative edge adds space around the image, which a crop can't express.
+            return cropped && left >= 0d && top >= 0d && right >= 0d && bottom >= 0d && left + right < 1d && top + bottom < 1d;
         }
     }
 }

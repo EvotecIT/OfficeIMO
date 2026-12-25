@@ -113,7 +113,7 @@ internal static partial class LegacyXlsWriter {
             cells.Sort((left, right) => left.Row == right.Row ? left.Column.CompareTo(right.Column) : left.Row.CompareTo(right.Row));
             using var output = new MemoryStream();
             var calculation = ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
-            WriteWorksheet(output, calculation, sheet, index, cells, dummyStrings, styles, document.DateSystem, names, fonts);
+            WriteWorksheet(output, calculation, sheet, index, cells, dummyStrings, styles, document.DateSystem, names, fonts, LegacyXlsDrawingTable.SheetDrawing.Empty);
             var generated = BiffRecordReader.ReadRecords(output.ToArray(), new(), token).ToList();
             if (structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName) && !generated.Any(record => record.Type == 0x01ba)
                 && BuildCodeNamePayload(sheet, codeName) is byte[] codeNamePayload)
@@ -131,7 +131,7 @@ internal static partial class LegacyXlsWriter {
     }
 
     internal static byte[] EncodePreservedRow(ushort row, IReadOnlyList<ushort> columns, byte[]? original) {
-        byte[] payload = original == null ? BuildRowPayload(new LegacyXlsWorksheetRow(row, Array.Empty<LegacyXlsCell>(), null)) : (byte[])original.Clone();
+        byte[] payload = original == null ? BuildRowPayload(new LegacyXlsWorksheetRow(row, Array.Empty<LegacyXlsCell>(), null), defaultRowHeight: 12.75d) : (byte[])original.Clone();
         WriteUInt16(payload, 2, columns.Count == 0 ? (ushort)0 : columns.Min());
         WriteUInt16(payload, 4, columns.Count == 0 ? (ushort)0 : checked((ushort)(columns.Max() + 1)));
         return payload;

@@ -5,6 +5,7 @@ using OfficeIMO.Excel.LegacyXls.Compound;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using System.Diagnostics;
 using System.Globalization;
@@ -291,9 +292,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            byte[] workbookDrawingGroup = LegacyXlsCommentWriter.BuildWorkbookDrawingGroupPayload(sheets, fontTable);
-            if (workbookDrawingGroup.Length != 0) {
-                WriteRecord(stream, 0x00eb, workbookDrawingGroup);
+            LegacyXlsDrawingTable drawings = LegacyXlsDrawingTable.Create(sheets, fontTable);
+            if (drawings.GroupPayload.Length != 0) {
+                WriteContinuedRecord(stream, 0x00eb, drawings.GroupPayload);
             }
 
             sharedStrings.WriteRecords(stream, maximumBytes: maximumBytes - stream.Position);
@@ -302,7 +303,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             for (int i = 0; i < sheets.Length; i++) {
                 int sheetOffset = checked((int)stream.Position);
-                WriteWorksheet(stream, calculation, sheets[i], i, worksheetCells[i], sharedStrings, styleTable, document.DateSystem, formulaNameIndex, fontTable);
+                WriteWorksheet(stream, calculation, sheets[i], i, worksheetCells[i], sharedStrings, styleTable, document.DateSystem, formulaNameIndex, fontTable, drawings[i]);
 
                 long patchOffset = boundSheetPositions[i] + 4;
                 long currentPosition = stream.Position;
@@ -323,7 +324,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsStyleTable styleTable,
             ExcelDateSystem dateSystem,
             LegacyXlsFormulaNameIndex formulaNameIndex,
-            LegacyXlsFontTable fontTable) {
+            LegacyXlsFontTable fontTable,
+            LegacyXlsDrawingTable.SheetDrawing drawing) {
             LegacyXlsWorksheetLayout layout = ExtractWorksheetLayout(sheet, styleTable);
             LegacyXlsWorksheetRow[] worksheetRows = CreateWorksheetRows(cells, layout.Rows);
             LegacyXlsDimensions dimensions = GetWorksheetDimensions(cells, layout);
@@ -371,23 +373,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 worksheetRows,
                 sharedStrings,
                 dimensions,
+                layout.DefaultRowHeight,
                 indexRecordPosition,
                 defaultColumnWidthPosition);
 
-            IReadOnlyList<LegacyXlsCommentWriter.CommentRecordSet> commentRecordSets =
-                LegacyXlsCommentWriter.CreateCommentRecordSets(sheet, fontTable, checked((ushort)(sheetIndex + 1)));
-            foreach (LegacyXlsCommentWriter.CommentRecordSet commentRecordSet in commentRecordSets) {
-                WriteRecord(stream, 0x00ec, commentRecordSet.DrawingPayload);
-                WriteRecord(stream, 0x005d, commentRecordSet.ObjectPayload);
-                WriteRecord(stream, 0x00ec, commentRecordSet.TextboxPayload);
-                WriteRecord(stream, 0x01b6, commentRecordSet.TextObjectPayload);
-                WriteRecord(stream, 0x003c, commentRecordSet.TextPayload);
-                WriteRecord(stream, 0x003c, commentRecordSet.FormattingPayload);
-            }
-
-            foreach (LegacyXlsCommentWriter.CommentRecordSet commentRecordSet in commentRecordSets) {
-                WriteRecord(stream, 0x001c, commentRecordSet.NotePayload);
-            }
+            WriteDrawing(stream, drawing);
 
             if (!Omits(sheet, LegacyXlsWritePreflight.Codes.DataConsolidation)
                 && LegacyXlsDataConsolidationWriter.TryCreatePayload(sheet, out byte[]? dataConsolidationPayload) && dataConsolidationPayload != null) {
@@ -418,6 +408,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (layout.View.Selections.Count == 0) {
                 WriteRecord(stream, 0x001d, BuildDefaultSelectionPayload());
+            }
+
+            // The exact default width; the record before the cells only counts whole characters.
+            if (GetExactDefaultColumnWidth(sheet) is double defaultWidth) {
+                WriteRecord(stream, 0x0099, BuildUInt16Payload((ushort)Math.Round(defaultWidth * 256d)));
             }
 
             foreach (byte[] mergeChunk in BuildMergeCellsPayloads(layout.MergedRanges)) {
@@ -550,6 +545,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IReadOnlyList<LegacyXlsWorksheetRow> rows,
             LegacyXlsSharedStringTable sharedStrings,
             LegacyXlsDimensions dimensions,
+            double? defaultRowHeight,
             long indexRecordPosition,
             long defaultColumnWidthPosition) {
             var dbCellPositions = new List<uint>(dimensions.RowBlockCount);
@@ -567,7 +563,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 long firstRowPosition = stream.Position;
                 for (int index = 0; index < blockCount; index++) {
                     LegacyXlsWorksheetRow row = rows[blockStart + index];
-                    WriteRecord(stream, 0x0208, BuildRowPayload(row));
+                    WriteRecord(stream, 0x0208, BuildRowPayload(row, defaultRowHeight));
                 }
 
                 var firstCellPositions = new List<long>(blockCount);
@@ -1388,14 +1384,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static byte[] BuildRowPayload(LegacyXlsWorksheetRow row) {
+        // The height of a row without one of its own, as in a workbook with the usual 11-point font.
+        private const double StandardRowHeightPoints = 15d;
+
+        private static byte[] BuildRowPayload(LegacyXlsWorksheetRow row, double? defaultRowHeight) {
             using var stream = new MemoryStream();
             WriteUInt16(stream, row.Row);
             WriteUInt16(stream, row.Cells.Count == 0 ? (ushort)0 : row.Cells[0].Column);
             WriteUInt16(stream, row.Cells.Count == 0
                 ? (ushort)0
                 : checked((ushort)(row.Cells[row.Cells.Count - 1].Column + 1)));
-            WriteUInt16(stream, checked((ushort)Math.Round((row.Layout?.Height ?? 12.75d) * 20d)));
+            WriteUInt16(stream, checked((ushort)Math.Round((row.Layout?.Height ?? defaultRowHeight ?? StandardRowHeightPoints) * 20d)));
             WriteUInt16(stream, 0);
             WriteUInt16(stream, 0);
             ushort options = (ushort)(0x0100 | ((row.Layout?.OutlineLevel ?? 0) & 0x07));
@@ -1543,7 +1542,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 pageSetup.GridLinesSet == false ? (ushort)0 : (ushort)1));
             WriteRecord(stream, 0x0080, new byte[8]);
             WriteRecord(stream, 0x0225, BuildDefaultRowHeightPayload(
-                defaultRowHeight ?? 12.75d,
+                defaultRowHeight ?? StandardRowHeightPoints,
                 defaultRowsHidden));
             WriteRecord(stream, 0x0081, TryBuildWorksheetOptionsPayload(pageSetup, out byte[]? worksheetOptionsPayload)
                 ? worksheetOptionsPayload!
@@ -1999,6 +1998,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || ch == 'X'
                 || ch == 'Y'
                 || ch == 'Z';
+        }
+
+        /// <summary>The default column width in characters, or null for the 64 pixels that eight whole characters already give.</summary>
+        private static double? GetExactDefaultColumnWidth(ExcelSheet sheet) {
+            double? width = sheet.DefaultColumnWidth?.ToCharacters(sheet);
+            if (width is not > 0d) {
+                double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(ExcelPartRef.Worksheet(sheet));
+                int pixels = ExcelColumnGeometry.GetWidthPixels(null, null, (uint)sheet.BaseColumnWidth, digitWidth);
+                if (pixels != 64) width = ExcelColumnGeometry.ToStoredWidth(pixels, digitWidth);
+            }
+            return width is > 0d and <= 255d ? width : null;
         }
 
         private static double? NormalizeDefaultColumnWidth(double? width) {

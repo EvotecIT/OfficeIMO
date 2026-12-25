@@ -307,6 +307,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     case BiffRecordType.DefColWidth:
                         ParseDefaultColumnWidth(sheet, payload);
                         break;
+                    case BiffRecordType.DxGCol:
+                        if (payload.Length >= 2 && BiffRecordReader.ReadUInt16(payload, 0) is ushort exactWidth && exactWidth is > 0 and <= 255 * 256) {
+                            sheet.SetExactDefaultColumnWidth(exactWidth / 256d);
+                        }
+                        break;
                     case BiffRecordType.AutoFilterInfo:
                         if (BiffAutoFilterReader.TryReadInfo(payload, out ushort dropDownCount)) {
                             sheet.SetAutoFilterDropDownCount(dropDownCount);

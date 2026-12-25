@@ -1965,11 +1965,12 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyXls_NativeSave_BlocksWorksheetImagesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("drawings, images, or charts", (document, sheet) => {
+        public void LegacyXls_NativeSave_BlocksUnreadableImagesBeforeWriting() {
+            AssertNativeXlsSaveNotSupported("the image format of the picture 'Broken'", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Worksheet image");
-                sheet.AddImage(2, 1, new byte[] { 0x89, 0x50, 0x4E, 0x47 }, new OfficeIMO.Excel.ExcelImageOptions {
+                sheet.AddImage(2, 1, new byte[] { 0x01, 0x02, 0x03, 0x04 }, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
+                    Name = "Broken",
                     Width = OfficeIMO.OfficeLength.Pixels(24),
                     Height = OfficeIMO.OfficeLength.Pixels(16)
                 });

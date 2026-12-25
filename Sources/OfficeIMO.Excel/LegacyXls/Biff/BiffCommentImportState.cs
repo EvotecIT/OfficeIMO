@@ -36,6 +36,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort cb = BiffRecordReader.ReadUInt16(payload, 2);
             ushort objectType = BiffRecordReader.ReadUInt16(payload, 4);
             if (ft != 0x0015 || cb != 0x0012 || objectType != 0x0019) {
+                // The object of a picture or shape takes the anchor of its own drawing record, not the next comment.
+                if (ft == 0x0015 && _pendingAnchors.Count > 0) _pendingAnchors.Dequeue();
                 return false;
             }
 
