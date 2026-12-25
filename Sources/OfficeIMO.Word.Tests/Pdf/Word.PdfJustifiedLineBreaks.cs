@@ -37,8 +37,6 @@ public partial class Word {
     [InlineData("aaaa -\u201Dcdefgh", "-")]
     [InlineData("aaaa 2023\u201324cd", "2023\u2013")]
     [InlineData("aaaa ab\u2011cdefg", "aaaa")]
-    // A combining mark outside the basic plane stays with the hyphen it modifies.
-    [InlineData("aaaa ab-\U0001D165cdefg", "aaaa")]
     // Word 2007 layout knows no break after the hyphen character.
     [InlineData("aaaa ab\u2010cdefg", "ab-")]
     [InlineData("aaaa ab\u2010cdefg", "aaaa", 12)]
@@ -67,6 +65,13 @@ public partial class Word {
             $"<w:p><w:pPr>{paragraph}</w:pPr><w:r><w:rPr><w:lang w:eastAsia=\"zh-CN\"/></w:rPr><w:t>aaaa ab-)cdefg</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
             MonospacedDefaults + "<w:style w:type=\"table\" w:styleId=\"Free\"><w:name w:val=\"Free\"/><w:pPr><w:kinsoku w:val=\"0\"/></w:pPr></w:style>");
         Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text);
+    }
+
+    // A mark that needs two UTF-16 units; few systems have a font to draw it with.
+    [Fact]
+    public void DashKeepsACombiningMarkOutsideTheBasicPlane() {
+        Assert.False(OfficeIMO.Pdf.PdfTextLineBreakRules.Default.BreaksBetween('-', "\U0001D165c", 0));
+        Assert.True(OfficeIMO.Pdf.PdfTextLineBreakRules.Default.BreaksBetween('-', "\U0001D400c", 0));
     }
 
     [Theory]
