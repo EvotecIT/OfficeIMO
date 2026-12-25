@@ -23,12 +23,11 @@ internal sealed class XlsbDefinedNameRewrite {
     private IReadOnlyDictionary<uint, HashSet<uint>> _uses = new Dictionary<uint, HashSet<uint>>();
 
     internal XlsbDefinedNameRewrite(ExcelDocument document, XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, Func<int, int> map,
-        IReadOnlyDictionary<string, string> keptTables) {
+        IReadOnlyDictionary<string, string> keptTables, XlsbSourceFormulas sourceFormulas) {
         _document = document;
         _source = source;
         _bindings = bindings;
         _sheets = document.Sheets.ToArray();
-        IReadOnlyDictionary<string, string> renames = document.NativeXlsbPreservation.ReverseRenames(document);
         OfficeXmlNode collection = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName);
         var names = new Dictionary<(string Name, uint Scope), Name>(new KeyComparer());
         var order = new List<(string Name, uint Scope)>();
@@ -62,7 +61,8 @@ internal sealed class XlsbDefinedNameRewrite {
                 continue;
             }
             paired.Add(key);
-            if (projected && XlsbDefinedNameProjector.Matches(current.Source.Node, original, renames)) continue;
+            if (projected && XlsbDefinedNameProjector.Matches(current.Source.Node, original)
+                && sourceFormulas.Matches(original.FormulaText, current.Source.Node.InnerText)) continue;
             if (!projected || !original.IsSimpleName) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, $"Native XLSB rewriting cannot change defined name '{original.Name}'. Save that change as .xlsx.");
                 continue;
@@ -70,7 +70,7 @@ internal sealed class XlsbDefinedNameRewrite {
             _changed.Add(index, current);
         }
         // Formulas kept from the source would turn into #REF! instead of keeping the text of a missing name.
-        if (_missing.Count != 0 && XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => _uses = XlsbKeptFormulas.FindNames(document, source, keptTables))) {
+        if (_missing.Count != 0 && XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => _uses = XlsbKeptFormulas.FindNames(document, source, keptTables, sourceFormulas))) {
             _removed.UnionWith(_missing);
             KeepUsed();
         }

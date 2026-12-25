@@ -92,6 +92,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         return checked((uint)(XlsbDefinedNameWriter.CountPlannedRecords(Names, _sheets) + added + 1));
     }
 
+    public bool MatchesSource(string? source, string? current) => string.Equals(source, current, StringComparison.Ordinal);
+
     public XlsbWriteCell RebindSourceCell(XlsbWriteCell cell) => cell;
 
     public byte[] RebindSourceFormula(byte[] payload) => payload;
@@ -145,6 +147,9 @@ internal interface IXlsbFormulaEncodingContext {
     /// <remarks>resultClass is the operand class the formula result takes (ExcelNativeFormulaOperandTypes), or 0 for the
     /// cell default: value class, or array class for array formulas.</remarks>
     bool TryEncode(string text, string sheetName, out byte[] payload, out string? reason, bool arrayFormula = false, byte resultClass = 0);
+
+    /// <summary>Whether a formula still is the loaded one, so that its tokens can stay.</summary>
+    bool MatchesSource(string? source, string? current);
 
     XlsbWriteCell RebindSourceCell(XlsbWriteCell cell);
 

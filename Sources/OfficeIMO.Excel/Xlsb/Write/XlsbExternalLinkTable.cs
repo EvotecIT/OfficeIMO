@@ -46,6 +46,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return table;
         }
 
+        /// <summary>The loaded link that a number in a formula stands for now, or null when it's another link or none.</summary>
+        internal XlsbExternalLink? SourceOf(int number) => number <= _links.Count ? _links[number - 1].Source : null;
+
         /// <summary>Resolves <c>[1]Sheet1</c> or <c>[1]First:Last</c>.</summary>
         internal bool TryFindSheets(string qualifier, out Link? link, out int first, out int last, out string? reason) {
             first = last = -1;

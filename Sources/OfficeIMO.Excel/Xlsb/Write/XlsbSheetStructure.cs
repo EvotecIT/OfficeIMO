@@ -22,6 +22,8 @@ internal sealed class XlsbSheetStructure {
     internal bool Changed { get; }
     internal IReadOnlyDictionary<string, string> KeptTables { get; }
     internal XlsbDefinedNameRewrite Names { get; }
+    internal XlsbExternalLinkTable ExternalLinks { get; }
+    internal XlsbSourceFormulas SourceFormulas { get; }
     internal Dictionary<uint, uint?> NameIndexes { get; } = new();
 
     /// <param name="document">The workbook being saved.</param>
@@ -38,7 +40,9 @@ internal sealed class XlsbSheetStructure {
         _firstSheet = XlsbWorkbookMarkup.ReadUInt32(view, "firstSheet");
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
-        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, KeptTables);
+        ExternalLinks = XlsbExternalLinkTable.Create(document, source);
+        SourceFormulas = new XlsbSourceFormulas(source, Bindings, ExternalLinks);
+        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, KeptTables, SourceFormulas);
         Changed = Names.HasRemoved || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         BindNames();

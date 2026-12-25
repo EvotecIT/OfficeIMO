@@ -127,6 +127,24 @@ public sealed class ExcelXlsbExternalLinkTests {
         Assert.Equal(2, package.Entries.Count(static entry => entry.FullName.StartsWith("xl/externalLinks/externalLink", StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public void A_formula_that_takes_the_number_of_a_broken_link_refers_to_the_new_one() {
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet report = created.AddSheet("Report");
+        report.Cell(1, 1).Formula("[First.xlsx]Data!A1");
+        report.Cell(2, 1).Formula("[Second.xlsx]Data!A1");
+        created.SetNamedFormula("Outside", "[1]Data!A1", save: false);
+        using ExcelDocument document = Load(Save(created));
+        document.ExternalLinks[0].Break();
+        document["Report"].Cell(1, 1).Formula("[Second.xlsx]Data!A1");
+        document.SetNamedFormula("Outside", "[1]Data!A1", save: false);
+
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Equal(new[] { "Second.xlsx" }, saved.ExternalLinks.Select(static link => link.Target));
+        Assert.Equal(new[] { "[1]Data!A1", "[1]Data!A1" }, Stored(saved));
+        Assert.Equal(Describe(document), Describe(saved));
+    }
+
     // The links with their cached values, then every formula and defined name.
     private static string[] Describe(ExcelDocument document) {
         var lines = new List<string>();

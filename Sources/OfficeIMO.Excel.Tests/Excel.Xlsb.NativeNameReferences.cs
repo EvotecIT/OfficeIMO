@@ -86,6 +86,31 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
     }
 
     [Fact]
+    public void Renamed_sheets_do_not_hide_which_formulas_were_edited() {
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        ExcelSheet other = seed.AddSheet("Other");
+        seed.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        seed.SetNamedRange("Total", "'Data'!$A$2", save: false);
+        other.Cell(1, 1).Formula("Rate+Total");
+        other.Cell(2, 1).Formula("Data!B1*2");
+        other.Cell(3, 1).Formula("'Data'!B1*3");
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        loaded["Data"].Name = "My data";
+        loaded.AddSheet("Data");
+        loaded["Other"].Cell(1, 1).Formula("Rate*2");
+        // This one now means the new sheet, although its text is the loaded one.
+        loaded["Other"].Cell(3, 1).Formula("'Data'!B1*3");
+        Assert.True(loaded.RemoveNamedRange("Total"));
+
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.Null(saved.GetNamedRange("Total"));
+        Assert.Equal("Rate*2", saved["Other"].GetFormulaText(1, 1));
+        Assert.Equal("'My data'!B1*2", saved["Other"].GetFormulaText(2, 1));
+        Assert.Equal("'Data'!B1*3", saved["Other"].GetFormulaText(3, 1));
+    }
+
+    [Fact]
     public void Deleting_local_names_does_not_retarget_validation_condition_or_unknown_future_formulas() {
         using var seed = ExcelDocument.Create();
         var first = seed.AddSheet("First"); first.Cell(1, 1).Value(10);

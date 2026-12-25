@@ -26,12 +26,11 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        /// <summary>True when a name of the model still says what its source record does; the scope is compared by the caller.</summary>
-        internal static bool Matches(OfficeXmlNode item, XlsbDefinedName source, IReadOnlyDictionary<string, string> reverseRenames) =>
+        /// <summary>True when a name of the model still says what its source record does; the caller compares the scope and the formula.</summary>
+        internal static bool Matches(OfficeXmlNode item, XlsbDefinedName source) =>
             item.FirstChild.IsNone
             && UnsupportedAttribute(item) == null
             && string.Equals(item.Attribute("name"), ToOpenXmlName(source), StringComparison.Ordinal)
-            && string.Equals(ExcelDocument.ReplaceSheetNameReferences(item.InnerText, reverseRenames), source.FormulaText, StringComparison.Ordinal)
             && (XlsbWorkbookMarkup.ReadBoolean(item, "hidden") ?? false) == source.Hidden
             && string.Equals(item.Attribute("comment") ?? string.Empty, source.Comment ?? string.Empty, StringComparison.Ordinal);
 

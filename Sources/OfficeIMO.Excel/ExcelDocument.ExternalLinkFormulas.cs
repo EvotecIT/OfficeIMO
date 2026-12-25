@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void CollectExternalLinkIndexes(string? formula, HashSet<int> used) {
+        internal static void CollectExternalLinkIndexes(string? formula, HashSet<int> used) {
             if (string.IsNullOrEmpty(formula) || formula!.IndexOf('[') < 0) return;
             ExcelFormulaReferenceRewriter.RewriteOutsideStrings(formula, segment => {
                 for (int position = 0; position < segment.Length; position++) {

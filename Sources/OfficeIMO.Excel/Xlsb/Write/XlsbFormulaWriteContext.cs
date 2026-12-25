@@ -21,11 +21,12 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
 
     internal XlsbFormulaWriteContext(ExcelDocument document, XlsbWorkbook source, XlsbSheetStructure structure) {
         _document = document; _source = source; _structure = structure;
-        ExternalLinks = XlsbExternalLinkTable.Create(document, source);
         _otherWorkbooks = new XlsbExternalReferences(ExternalLinks, ReferToLink);
     }
 
-    internal XlsbExternalLinkTable ExternalLinks { get; }
+    internal XlsbExternalLinkTable ExternalLinks => _structure.ExternalLinks;
+
+    internal XlsbSourceFormulas SourceFormulas => _structure.SourceFormulas;
 
     internal XlsbDefinedNameRewrite Names => _structure.Names;
 
@@ -134,6 +135,8 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         }
         return checked(KeptNames + (uint)_structure.Names.Added.Count + (uint)added + 1U);
     }
+
+    public bool MatchesSource(string? source, string? current) => SourceFormulas.Matches(source, current);
 
     public XlsbWriteCell RebindSourceCell(XlsbWriteCell cell) {
         if (cell.SourceRecordType == null || cell.SourceRecordData == null || !_structure.NameIndexes.Any(item => item.Value != item.Key)) return cell;
