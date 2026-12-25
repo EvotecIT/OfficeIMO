@@ -66,7 +66,7 @@ internal static class HtmlSemanticDocumentBuilder {
             sections.AsReadOnly(),
             rootTables.AsReadOnly(),
             resourceOccurrences,
-            DeduplicateResources(resources));
+            DeduplicateResources(resources)) { VisibleDocument = document };
     }
 
     private static HtmlSemanticBlock BuildBlock(

@@ -22,7 +22,9 @@ public partial class WordDocument {
         foreach (OfficeXmlNode equation in equations) {
             if (equation.Exists && !equation.Descendants(WordXml.M, "t").Any()) equation.Remove();
         }
-        paragraphs.RemoveAll(paragraph => !HidesParagraphMark(copy, paragraph) || HasContent(paragraph));
+        using (WordRunFormatting.BeginConversionScope()) {
+            paragraphs.RemoveAll(paragraph => !HidesParagraphMark(copy, paragraph) || HasContent(paragraph));
+        }
         List<OfficeXmlNode> rows = paragraphs.Select(paragraph => paragraph.Ancestor(WordXml.W, "tr")).Where(row => row.Exists).Distinct().ToList();
         foreach (OfficeXmlNode paragraph in paragraphs) {
             // A cell always ends in a paragraph.

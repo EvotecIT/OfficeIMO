@@ -98,7 +98,7 @@ internal static class HtmlSemanticVisibleDocument {
         && !text.Any(character => char.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.PrivateUse);
 
     private static bool HasNoBox(IElement element, IReadOnlyDictionary<IElement, HtmlComputedStyle> styles) {
-        if (HtmlGenericDocumentProjector.IsIgnoredElement(element)) return false;
+        if (element.LocalName != "noscript" && HtmlGenericDocumentProjector.IsIgnoredElement(element)) return false;
         styles.TryGetValue(element, out HtmlComputedStyle? style);
         string display = (style?.GetValue("display") ?? string.Empty).Trim();
         if (display.Equals("none", StringComparison.OrdinalIgnoreCase)) return true;

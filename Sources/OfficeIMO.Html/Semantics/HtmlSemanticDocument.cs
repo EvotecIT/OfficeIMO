@@ -68,6 +68,9 @@ public sealed class HtmlSemanticDocument {
     /// <summary>Normalized document title.</summary>
     public string Title { get; }
 
+    /// <summary>The document the blocks were read from, without the elements a page hides.</summary>
+    internal IParentNode? VisibleDocument { get; init; }
+
     /// <summary>Declared document language.</summary>
     public string Language { get; }
 
