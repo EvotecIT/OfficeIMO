@@ -43,6 +43,18 @@ public sealed class HtmlSvgFontSizeProjectionTests {
     }
 
     [Fact]
+    public void SvgViewportSizesFollowTheNamedFirstPage() {
+        var source = HtmlConversionDocument.Parse("<style>@page{size:400px 300px;margin:0}@page narrow{size:200px 300px;margin:0}"
+            + "body{margin:0}section{page:narrow}text{font-size:10vw}</style>"
+            + "<section><svg width='150' height='100'><text x='10' y='70'>Visible SVG</text></svg></section>");
+        var rendered = HtmlRenderEngine.Render(source, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Equal(200D, rendered.Pages[0].Width, 3);
+        var drawing = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderDrawing>());
+        var text = Assert.Single(OfficeIMO.Tests.DrawingTestTraversal.Elements(drawing.Drawing).OfType<OfficeDrawingText>());
+        Assert.Equal(20D, text.Font.Size, 3);
+    }
+
+    [Fact]
     public void RelativeSvgSizesRespectTheCallerDefaultFontSize() {
         var source = HtmlConversionDocument.Parse("<style>svg{font-size:2em}text{font-size:50%}</style>"
             + "<svg width='400' height='100'><text x='10' y='70'>Visible SVG</text></svg>");
