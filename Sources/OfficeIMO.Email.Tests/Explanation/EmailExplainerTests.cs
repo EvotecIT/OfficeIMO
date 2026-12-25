@@ -418,9 +418,9 @@ public sealed class EmailExplainerTests {
         return new TheoryData<string, string, byte[], string[]> {
             { "invoice.pdf", "application/pdf", pdf, new string[0] },
             { "notes.txt", "text/plain", text, new string[0] },
-            { "report.v2.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Package(macros: false), new string[0] },
+            { "report.v2.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Package(macros: false, main: "word/document.xml"), new string[0] },
             { "data.csv", "application/vnd.ms-excel", Encoding.ASCII.GetBytes("a,b\n1,2\n"), new string[0] },
-            { "invoice.pdf.gz", "application/octet-stream", new byte[] { 0x1F, 0x8B, 8, 0 }, new string[0] },
+            { "letter.doc", "application/msword", Compound("WordDocument", "1Table"), new[] { "EMAIL_ATTACHMENT_MACRO_CAPABLE" } },
             { "invoice.pdf", "application/pdf", program,
                 new[] { "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_EXTENSION_MISMATCH", "EMAIL_ATTACHMENT_TYPE_MISMATCH" } },
             { "photo.jpg", "image/jpeg", png, new[] { "EMAIL_ATTACHMENT_EXTENSION_MISMATCH", "EMAIL_ATTACHMENT_TYPE_MISMATCH" } },
@@ -428,7 +428,7 @@ public sealed class EmailExplainerTests {
             { "open.js", "text/plain", Encoding.ASCII.GetBytes("var a = 1;"), new[] { "EMAIL_ATTACHMENT_EXECUTABLE" } },
             { "budget.xlsm", "application/octet-stream", Package(macros: true), new[] { "EMAIL_ATTACHMENT_HAS_MACROS" } },
             { "budget.xlsx", "application/vnd.ms-excel", Package(macros: false), new string[0] },
-            { "letter.docm", "application/octet-stream", Package(macros: false), new[] { "EMAIL_ATTACHMENT_MACRO_CAPABLE" } },
+            { "letter.docm", "application/octet-stream", Package(macros: false, main: "word/document.xml"), new[] { "EMAIL_ATTACHMENT_MACRO_CAPABLE" } },
             { "budget.xlsx", "application/octet-stream", Package(macros: true), new[] { "EMAIL_ATTACHMENT_HAS_MACROS" } }
         };
     }
@@ -457,11 +457,44 @@ public sealed class EmailExplainerTests {
     [Theory]
     [InlineData("budget.xlsm", "application/octet-stream", "EMAIL_ATTACHMENT_MACRO_CAPABLE")]
     [InlineData("budget", "application/vnd.ms-excel")]
+    [InlineData("budget", "application/octet-stream")]
     public async Task WorkbookWithoutVbaIsNotReportedAsFreeOfMacroSheets(string fileName, string contentType, params string[] expected) {
         EmailExplanation explanation = await ExplainAttachment(fileName, contentType, Package(macros: false));
 
         Assert.Equal(expected, Codes(explanation, EmailExplanationArea.Attachments));
         Assert.Contains("Excel 4.0", Coverage(explanation, EmailExplanationArea.Attachments).Message);
+    }
+
+    public static TheoryData<string, byte[]> UnsearchedAttachments() => new TheoryData<string, byte[]> {
+        { "slides.ppt", Compound("PowerPoint Document", "Current User") },
+        { "slides.pot", Compound("PowerPoint Document", "Current User") },
+        { "slides.bin", Compound("PowerPoint Document", "Current User") },
+        { "slides.doc", Compound("PowerPoint Document", "Current User") },
+        { "old.doc", Compound("WordDocument") },
+        { "old.xls", Compound("Book") },
+        { "both.xls", Compound("Workbook", "Book") },
+        { "leaflet.pub", Compound("Contents", "Quill/QuillSub/CONTENTS") },
+        { "plan.vsd", Compound("VisioDocument") },
+        { "unknown.bin", Compound("Data") },
+        { "nested.doc", Compound("WordDocument", "1Table", "ObjectPool/_1/Package") },
+        { "nested.docx", Package(macros: false, "word/embeddings/sheet.xlsm", 1, "word/document.xml") },
+        { "nested.docm", Package(macros: false, "word/embeddings/sheet.xlsm", 1, "word/document.xml") },
+        { "letter.rtf", Encoding.ASCII.GetBytes("{\\rtf1 text}") },
+        { "letter.doc", Encoding.ASCII.GetBytes("{\\rtf1 text}") },
+        { "letter.xml", Encoding.ASCII.GetBytes("<?xml version=\"1.0\"?><?mso-application progid=\"Word.Document\"?><w/>") },
+        { "page.mht", Encoding.ASCII.GetBytes("MIME-Version: 1.0\n\nx") },
+        { "data.accdb", new byte[] { 0, 1, 0, 0, 0x53, 0x74 } },
+        { "files.zip", Archive("budget.xlsm") },
+        { "invoice.pdf.gz", new byte[] { 0x1F, 0x8B, 8, 0 } }
+    };
+
+    [Theory]
+    [MemberData(nameof(UnsearchedAttachments), DisableDiscoveryEnumeration = true)]
+    public async Task AttachmentThatWasNotSearchedIsNotReportedAsFreeOfMacros(string fileName, byte[] content) {
+        EmailExplanation explanation = await ExplainAttachment(fileName, "application/octet-stream", content);
+
+        Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Attachments).Status);
+        Assert.DoesNotContain(explanation.Findings, finding => finding.Message.Contains("No VBA macros"));
     }
 
     [Theory]
@@ -642,11 +675,20 @@ public sealed class EmailExplainerTests {
         public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenRead());
     }
 
-    private static byte[] Package(bool macros, string? largePart = null, int largePartBytes = 0) {
+    private static byte[] Compound(params string[] streams) =>
+        OfficeCompoundFileWriter.Write(streams.Select(name => new OfficeCompoundStream(name, new byte[] { 1 })).ToArray());
+
+    private static byte[] Archive(string name) {
+        using var output = new MemoryStream();
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) archive.CreateEntry(name);
+        return output.ToArray();
+    }
+
+    private static byte[] Package(bool macros, string? largePart = null, int largePartBytes = 0, string main = "xl/workbook.xml") {
         using var output = new MemoryStream();
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
             Write("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/></Types>");
-            Write("xl/workbook.xml", "<workbook/>");
+            Write(main, "<main/>");
             if (macros) Write("xl/vbaProject.bin", "synthetic");
             if (largePart != null) Write(largePart, new string(' ', largePartBytes));
 

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
@@ -7,6 +8,8 @@ internal static class EmailAttachmentAnalyzer {
     private const EmailExplanationArea Area = EmailExplanationArea.Attachments;
     private const int PrefixBytes = 8192;
     private const int MaxMetadataPartBytes = 4 * 1024 * 1024;
+    private const string NotSearched = "Some attachments have a format that was not searched for macros or embedded files.";
+    private const string NotOpened = "Some attachments are archives or packages, and the files inside them were not examined.";
 
     private enum Kind {
         Unknown, Executable, Shortcut, Script, Pdf, Zip, Compound, Rtf, Html, Gzip, Rar, SevenZip, Cabinet,
@@ -66,7 +69,10 @@ internal static class EmailAttachmentAnalyzer {
         bool encryptedOpenXml = false;
         bool hasContent = false;
         int? macroParts = null;
-        if (attachment.EmbeddedDocument == null) {
+        bool isWorkbook = false;
+        if (attachment.EmbeddedDocument != null) {
+            findings.Gap(Area, "Attached messages were not examined.");
+        } else {
             if (attachment.Content == null && attachment.ContentSource == null) {
                 findings.Gap(Area, "The content of some attachments was not loaded, so only their names and types were checked.");
             } else if (attachment.HasUndecodedContent) {
@@ -81,10 +87,16 @@ internal static class EmailAttachmentAnalyzer {
                     hasContent = prefix.Length > 0;
                     kind = Detect(prefix);
                     summary.DetectedContentType = GetContentType(kind);
+                    if (kind is Kind.Gzip or Kind.Rar or Kind.SevenZip or Kind.Cabinet) findings.Gap(Area, NotOpened);
+                    // Word also keeps macros in its single-file XML and web page formats, and RTF can hold embedded files.
+                    if (kind == Kind.Rtf || kind is Kind.Unknown or Kind.Html && hasContent && (MacroExtensions.Contains(extension) || IsMacroType(declared) ||
+                        extension is "mht" or "mhtml" || EmailAuthenticationMessage.ToText(prefix, 0, prefix.Length).IndexOf("mso-application", StringComparison.Ordinal) >= 0)) {
+                        findings.Gap(Area, NotSearched);
+                    }
                 } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
                     findings.Gap(Area, "The content of some attachments could not be read, so only their names and types were checked.");
                 }
-                if (kind is Kind.Zip or Kind.Compound) (macroParts, encryptedOpenXml) =
+                if (kind is Kind.Zip or Kind.Compound) (macroParts, encryptedOpenXml, isWorkbook) =
                     await InspectContainerAsync(attachment, summary.Length, options, findings, cancellationToken).ConfigureAwait(false);
             }
         }
@@ -121,7 +133,7 @@ internal static class EmailAttachmentAnalyzer {
             }
         }
 
-        if (macroParts == 0 && CanHoldMacroSheets(extension, declared)) {
+        if (macroParts == 0 && (CanHoldMacroSheets(extension, declared) || isWorkbook && extension is not ("xlsx" or "xltx"))) {
             findings.Gap(Area, "Excel attachments were searched for VBA macros, not for Excel 4.0 macro sheets.");
         }
         if (macroParts > 0) {
@@ -132,7 +144,7 @@ internal static class EmailAttachmentAnalyzer {
             findings.Information("EMAIL_ATTACHMENT_MACRO_CAPABLE", Area, EmailFindingBasis.MessageContent,
                 macroParts == 0
                     ? "An attachment has a type that can contain macros. No VBA macros were found."
-                    : "An attachment has a type that can contain macros. It was not searched for them.",
+                    : "An attachment has a type that can contain macros. It was not completely searched for them.",
                 location, identity);
         }
         return summary;
@@ -141,13 +153,13 @@ internal static class EmailAttachmentAnalyzer {
     private static (string, string?)[] With((string, string?)[] identity, params (string, string?)[] more) => identity.Concat(more).ToArray();
 
     // The package inspector reads directories and relationship parts only; it never runs or extracts content.
-    private static async Task<(int? MacroParts, bool EncryptedOpenXml)> InspectContainerAsync(EmailAttachment attachment, long? length,
+    private static async Task<(int? MacroParts, bool EncryptedOpenXml, bool IsWorkbook)> InspectContainerAsync(EmailAttachment attachment, long? length,
         EmailExplanationOptions options, EmailFindingCollector findings, CancellationToken cancellationToken) {
         const string tooLarge = "Some attachments are larger than the configured limit and were not searched for macros.";
         const string unreadable = "Some attachments could not be read completely and were not searched for macros.";
         if (length > options.MaxAttachmentBytes) {
             findings.Gap(Area, tooLarge);
-            return (null, false);
+            return (null, false, false);
         }
         try {
             byte[]? content = attachment.Content;
@@ -156,7 +168,7 @@ internal static class EmailAttachmentAnalyzer {
                 content = EmailBoundedContent.ReadPrefix(stream, (int)Math.Min(options.MaxAttachmentBytes, int.MaxValue - 64), out bool truncated, cancellationToken);
                 if (truncated) {
                     findings.Gap(Area, tooLarge);
-                    return (null, false);
+                    return (null, false, false);
                 }
             }
             OfficePackageSecurityReport report = OfficePackageSecurityInspector.Inspect(content, new OfficePackageSecurityOptions {
@@ -170,16 +182,50 @@ internal static class EmailAttachmentAnalyzer {
             });
             if (report.Findings.Any(IsIncomplete)) {
                 findings.Gap(Area, unreadable);
-                if (report.MacroPartCount == 0) return (null, false);
+                return (report.MacroPartCount == 0 ? null : report.MacroPartCount, false, false);
             }
             bool encrypted = report.ContainerKind == OfficePackageContainerKind.CompoundBinary &&
                 OfficeCompoundDocumentDetector.Detect(content, out _) == OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage;
             if (encrypted) findings.Gap(Area, "Some attachments are encrypted, so they were not searched for macros.");
-            return (encrypted && report.MacroPartCount == 0 ? null : report.MacroPartCount, encrypted);
+            bool isWorkbook = false;
+            bool searched = !encrypted;
+            if (report.ContainerKind == OfficePackageContainerKind.CompoundBinary) {
+                if (searched && !KeepsMacrosInDirectory(content, out isWorkbook)) {
+                    findings.Gap(Area, NotSearched);
+                    searched = false;
+                }
+            } else {
+                using var archive = new ZipArchive(new MemoryStream(content, writable: false), ZipArchiveMode.Read);
+                isWorkbook = archive.Entries.Any(entry => entry.FullName.StartsWith("xl/", StringComparison.OrdinalIgnoreCase));
+                if (!archive.Entries.Any(entry => entry.FullName.Equals("[Content_Types].xml", StringComparison.OrdinalIgnoreCase))) {
+                    findings.Gap(Area, NotOpened);
+                    searched = false;
+                }
+            }
+            if (report.EmbeddedPayloadPartCount > 0) {
+                findings.Gap(Area, "Some attachments contain embedded files that were not searched for macros.");
+                searched = false;
+            }
+            return (searched || report.MacroPartCount > 0 ? report.MacroPartCount : null, encrypted, isWorkbook);
         } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
             findings.Gap(Area, unreadable);
-            return (null, false);
+            return (null, false, false);
         }
+    }
+
+    /// <summary>
+    /// True for Word and Excel files since Office 97, whose macros have a directory of their own. PowerPoint, Publisher, Visio and
+    /// older Word and Excel versions keep them inside other streams, so a directory without macros says nothing about them.
+    /// </summary>
+    private static bool KeepsMacrosInDirectory(byte[] content, out bool isWorkbook) {
+        OfficeCompoundDocumentDetector.DocumentKind kind = OfficeCompoundDocumentDetector.Detect(content, out _);
+        isWorkbook = kind == OfficeCompoundDocumentDetector.DocumentKind.ExcelWorkbook;
+        if (!isWorkbook && kind != OfficeCompoundDocumentDetector.DocumentKind.WordDocument) return false;
+        using var stream = new MemoryStream(content, writable: false);
+        if (!OfficeCompoundFileReader.TryInspectDirectory(stream, content.LongLength, 65536, out IReadOnlyList<OfficeCompoundFileEntry> entries, out _)) return false;
+        return isWorkbook ? !HasStream("Book") : HasStream("0Table") || HasStream("1Table");
+
+        bool HasStream(string name) => entries.Any(entry => entry.IsStream && entry.Path.Equals(name, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsIncomplete(OfficePackageSecurityFinding finding) {
