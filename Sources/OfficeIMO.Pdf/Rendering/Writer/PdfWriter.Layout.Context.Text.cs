@@ -150,7 +150,8 @@ internal static partial class PdfWriter {
             internal RichFontUse(PdfCreateOptions options) => Options = options;
 
             internal PdfCreateOptions Options { get; }
-            internal HashSet<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new();
+            // A paragraph uses a few fonts at most, so a short list is searched instead of hashed.
+            internal List<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new(1);
             internal bool HasBold { get; set; }
             internal bool HasItalic { get; set; }
             internal bool HasBoldItalic { get; set; }
@@ -196,9 +197,10 @@ internal static partial class PdfWriter {
                         : run.Italic
                             ? ChooseItalic(runBaseFont)
                             : runBaseFont;
-                use.Fonts.Add(currentOpts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont)
+                (PdfStandardFont, PdfNamedFontFace?) face = currentOpts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont)
                     ? (runFont, namedFont)
-                    : (runFont, null));
+                    : (runFont, null);
+                if (!use.Fonts.Contains(face)) use.Fonts.Add(face);
             }
             return use;
         }
