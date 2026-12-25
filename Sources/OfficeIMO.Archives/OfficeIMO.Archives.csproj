@@ -27,6 +27,7 @@
     <None Include="SUPPORT.md" Pack="true" PackagePath="\" />
     <InternalsVisibleTo Include="OfficeIMO.Archives.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Parquet" />
+    <InternalsVisibleTo Include="OfficeIMO.Browser" />
     <InternalsVisibleTo Include="OfficeIMO.Comic" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Archives" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
