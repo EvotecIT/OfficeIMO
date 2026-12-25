@@ -86,6 +86,9 @@ namespace OfficeIMO.Excel {
         public string? DifferentialFontName { get; set; }
         /// <summary>Gets or sets the rule's physical differential font size, when present. Authored sizes must be between 1 and 409 points.</summary>
         public OfficeLength? DifferentialFontSize { get; set; }
+
+        /// <summary>Number format the rule applies to the cells it matches.</summary>
+        internal (uint Id, string Code)? DifferentialNumberFormat { get; set; }
         /// <summary>Gets or sets the rule's differential format border, when present.</summary>
         public ExcelCellBorderInfo? DifferentialBorder { get; set; }
         /// <summary>Gets or sets formulas attached to the rule. The setter copies the supplied list.</summary>

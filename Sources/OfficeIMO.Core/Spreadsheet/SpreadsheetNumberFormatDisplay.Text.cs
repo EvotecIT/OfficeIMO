@@ -13,6 +13,17 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Tells whether a format shows words or symbols of its own around a text value, as <c>"Ref "@</c> does.
+    /// Formats that only pad or hide text, such as the accounting formats, do not.
+    /// </summary>
+    internal static bool AddsTextLiterals(string? formatCode) {
+        if (formatCode == null || formatCode.Length < 2 || formatCode.IndexOf('@') < 0 && formatCode.IndexOf(';') < 0) return false;
+        bool adds = false;
+        ComposeTextValue(string.Empty, formatCode, (text, value) => adds |= !value && !string.IsNullOrWhiteSpace(text));
+        return adds;
+    }
+
     /// <summary>Emits display literals separately from value placeholders so rich-text consumers retain run metrics.</summary>
     internal static void ComposeTextValue(string value, string? formatCode, Action<string, bool> append) {
         if (string.IsNullOrEmpty(formatCode)) { append(value, true); return; }

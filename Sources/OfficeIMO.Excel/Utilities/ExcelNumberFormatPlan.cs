@@ -25,11 +25,15 @@ namespace OfficeIMO.Excel {
             _dateSystem = dateSystem;
             _provider = provider;
             _sections = Compile(numberFormatId, formatCode, provider);
+            AddsTextLiterals = SpreadsheetNumberFormatDisplay.AddsTextLiterals(formatCode);
         }
 
         internal uint NumberFormatId { get; }
 
         internal string FormatCode { get; }
+
+        /// <summary>True when the format shows words of its own around text, as <c>"Ref "@</c> does.</summary>
+        internal bool AddsTextLiterals { get; }
 
         /// <summary>Returns null for formats that display like General, so callers keep their typed-value route.</summary>
         internal static ExcelNumberFormatPlan? Create(uint numberFormatId, string? formatCode, ExcelDateSystem dateSystem, IFormatProvider provider) {

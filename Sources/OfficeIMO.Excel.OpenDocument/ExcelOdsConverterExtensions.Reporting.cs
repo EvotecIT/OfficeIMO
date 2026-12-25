@@ -11,6 +11,16 @@ public static partial class ExcelOdsConverterExtensions {
         if (count > 0) report.Add(feature, OdfConversionMappingStatus.Unsupported, count, message);
     }
 
+    /// <summary>Reports worksheet words that the ODS spreadsheet model has no place for.</summary>
+    private static void ReportTextOutsideCells(ExcelSheet sheet, OdfConversionReport report) {
+        AddUnsupported(report, "drawing-objects", sheet.GetShapeTexts().Count(),
+            "The text of shapes, text boxes and SmartArt on worksheet '" + sheet.Name + "' is not carried into the ODS file.");
+        AddUnsupported(report, "headers-footers", sheet.GetHeaderFooterTexts().Count(),
+            "The header and footer text of worksheet '" + sheet.Name + "' is not carried into the ODS file.");
+        AddUnsupported(report, "form-controls", sheet.CountFormControls(),
+            "Form and ActiveX controls on worksheet '" + sheet.Name + "', including their captions, are not carried into the ODS file.");
+    }
+
     private static void AddUnmappedOdfFindings(OdfFeatureReport features, OdfConversionReport report,
         int formulas, int validations, int hyperlinks, int annotations, int namedRanges,
         int conditionalStyleMaps, int convertedEmbeddedObjects = 0, int convertedDataPilots = 0, int convertedHeaderFields = 0) {

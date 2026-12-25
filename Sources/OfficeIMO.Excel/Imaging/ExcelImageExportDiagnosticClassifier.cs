@@ -96,6 +96,8 @@ namespace OfficeIMO.Excel {
                 case ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable:
                 case ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported:
                 case OfficeDiagnosticCodes.UnsupportedChart:
+                case OfficeDiagnosticCodes.FormControlsOmitted:
+                case OfficeDiagnosticCodes.ContentOmitted:
                 case ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartTrendlineUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported:

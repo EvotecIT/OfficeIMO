@@ -161,6 +161,10 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     SheetName = worksheet.Name
                 };
 
+                var displayedComments = new Dictionary<(int Row, int Column), ExcelCommentInfo>();
+                foreach (ExcelCommentInfo comment in sourceSheet?.GetDisplayedComments() ?? Array.Empty<ExcelCommentInfo>())
+                    displayedComments[(comment.Row, comment.Column)] = comment;
+
                 foreach (var cell in worksheet.Cells) {
                     if (nativePivots.Any(pivot => TryRangeContainsCell(pivot.OutputRange, cell.Row, cell.Column))) {
                         continue;
@@ -175,6 +179,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     }
 
                     var cellValue = BuildCellValue(cell, options.Formulas);
+                    displayedComments.TryGetValue((cell.Row, cell.Column), out ExcelCommentInfo? displayedComment);
                     updateCells.AddCell(new GoogleSheetsCellData {
                         RowIndex = cell.Row - 1,
                         ColumnIndex = cell.Column - 1,
@@ -183,7 +188,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         Style = BuildCellStyle(cell.Style),
                         DataValidationRule = BuildCellValidationRule(workbookSnapshot, worksheet, cell.Row, cell.Column, report, ref cellValidationNoticeAdded),
                         Hyperlink = BuildHyperlink(cell.Hyperlink),
-                        Comment = BuildComment(cell.Comment),
+                        Comment = BuildComment(displayedComment ?? cell.Comment),
                         TextFormatRuns = BuildTextFormatRuns(document, cell.RichTextRuns),
                     });
                 }

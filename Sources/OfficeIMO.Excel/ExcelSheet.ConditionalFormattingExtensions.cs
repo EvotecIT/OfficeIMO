@@ -62,6 +62,7 @@ namespace OfficeIMO.Excel {
                 DifferentialFontUnderlineStyle = ReadDifferentialUnderline(ExcelStylesheet.StyleCollection(font, "u")),
                 DifferentialFontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val"),
                 DifferentialFontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val") is double fontSize ? OfficeLength.Points(fontSize) : null,
+                DifferentialNumberFormat = ReadDifferentialNumberFormat(ExcelStylesheet.StyleCollection(differential, "numFmt")),
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(
                     BuildBorderSnapshot(ExcelStylesheet.StyleCollection(differential, "border"), ResolveColor)),
                 Formulas = rule.Children().ToList().Where(formula => formula.Is(ExcelFormulaNamespace, "f")).Select(formula => formula.InnerText).ToArray(),

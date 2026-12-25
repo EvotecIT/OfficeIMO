@@ -283,6 +283,17 @@ public sealed partial class OdsDocument {
                 new XAttribute(OdfNamespaces.Number + "min-integer-digits", 1)));
     }
 
+    /// <summary>Adds a text style that shows its own words around the cell text; a null part stands for that text.</summary>
+    internal void AddTextStyle(string name, IEnumerable<string?> parts) {
+        XElement container = GetXml("content.xml").Root?.Element(OdfNamespaces.Office + "automatic-styles")
+            ?? throw new InvalidDataException("OpenDocument content has no automatic styles.");
+        container.Add(new XElement(OdfNamespaces.Number + "text-style", new XAttribute(OdfNamespaces.Style + "name", name),
+            parts.Select(part => part == null
+                ? new XElement(OdfNamespaces.Number + "text-content")
+                : new XElement(OdfNamespaces.Number + "text", part))));
+        MarkPartDirty("content.xml");
+    }
+
     /// <summary>Adds a percentage style.</summary>
     public OdsDataStyle AddPercentageStyle(string name, int decimalPlaces = 2, bool useGrouping = false) {
         ArgumentOutOfRangeException.ThrowIfNegative(decimalPlaces);

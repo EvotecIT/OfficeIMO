@@ -28,10 +28,11 @@ public static partial class ExcelOdsConverterExtensions {
 
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
         int rows = 0, columns = 0, convertedValidations = 0, skippedValidations = 0, overlappingValidationAssignments = 0;
-        int tables = 0, filters = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0;
+        int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0;
         long materializedCells = 0, skippedCells = 0, skippedRows = 0, skippedColumns = 0, skippedMerges = 0;
         bool truncated = false;
         var dataStyles = new Dictionary<uint, string>();
+        var textStyles = new Dictionary<uint, string?>();
         var convertedCellsBySheet = new Dictionary<string, HashSet<(int Row, int Column)>>(StringComparer.Ordinal);
         int worksheetOrdinal = 0;
         foreach (ExcelWorksheetInfo worksheet in snapshot.Worksheets) {
@@ -82,8 +83,11 @@ public static partial class ExcelOdsConverterExtensions {
                         formulaTranslationFailures++;
                     }
                 }
-                bool exactValue = SetOdsValue(converted, cell.Value);
-                if (!exactValue) unsupportedStyles++;
+                // The snapshot falls back to the formula text when no result was saved; that text is not the cell's value.
+                bool withoutResult = cell.Formula != null && !cell.HasStoredValue
+                    && (cell.Value is null or "" || cell.Value is string shown && (shown == cell.Formula || shown == cell.StoredFormula));
+                if (withoutResult) formulasWithoutResult++;
+                else if (!SetOdsValue(converted, cell.Value)) unsupportedStyles++;
                 if (cell.Hyperlink != null && !string.IsNullOrWhiteSpace(cell.Hyperlink.Target)) {
                     string? href = null;
                     if (cell.Hyperlink.IsExternal) {
@@ -96,7 +100,7 @@ public static partial class ExcelOdsConverterExtensions {
                         if (address.Length > 0) href = "#" + address;
                     }
                     if (href != null) {
-                        converted.SetHyperlink(ValueText(cell.Value), href);
+                        converted.SetHyperlink(withoutResult ? string.Empty : ValueText(cell.Value), href);
                         hyperlinks++;
                     } else {
                         unsupportedHyperlinks++;
@@ -104,7 +108,7 @@ public static partial class ExcelOdsConverterExtensions {
                     if (!string.IsNullOrWhiteSpace(cell.Hyperlink.Tooltip)) hyperlinkTooltips++;
                 }
                 if (effective.IncludeBasicStyles && cell.Style != null) {
-                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, ref unsupportedStyles);
+                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, textStyles, withoutResult || cell.StoredValueType == "e" ? null : cell.Value as string, ref unsupportedStyles);
                     styles++;
                 } else if (cell.Style != null) {
                     skippedStyles++;
@@ -300,6 +304,7 @@ public static partial class ExcelOdsConverterExtensions {
             convertedConditionalRules += ApplyExcelConditionalFormatting(source.Sheets[worksheetOrdinal - 1],
                 worksheet, target, sheet, effective, materializedCoordinates, ref materializedCells, ref truncated);
             convertedCellsBySheet.Add(worksheet.Name, materializedCoordinates);
+            ReportTextOutsideCells(source.Sheets[worksheetOrdinal - 1], report);
             tables += worksheet.Tables.Count;
             if (worksheet.AutoFilter != null) filters++;
             if (worksheet.FrozenRowCount > 0 || worksheet.FrozenColumnCount > 0 || worksheet.RightToLeft || !worksheet.ShowGridlines) {
@@ -351,6 +356,8 @@ public static partial class ExcelOdsConverterExtensions {
             "Formula syntax is parsed and translated to OpenFormula; cached values are retained.");
         if (formulaTranslationFailures > 0) report.Add("formulas", OdfConversionMappingStatus.Skipped, formulaTranslationFailures,
             "Formula syntax without a safe OpenFormula representation was omitted; the cached cell value was retained.");
+        if (formulasWithoutResult > 0) report.Add("formula-results", OdfConversionMappingStatus.Approximated, formulasWithoutResult,
+            "Formulas saved without a result have no value to show until the ODS file is recalculated.");
         if (styles > 0) report.Add("cell-styles", OdfConversionMappingStatus.Approximated, styles,
             "Bold, italic, font, foreground, fill, and common number formats are mapped; other Excel style details are omitted.");
         if (skippedStyles > 0) report.Add("cell-styles", OdfConversionMappingStatus.Skipped, skippedStyles,
