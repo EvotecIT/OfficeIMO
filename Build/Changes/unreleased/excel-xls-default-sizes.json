@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Rows without a height of their own are saved to `.xls` as 15 points high, as in the workbook, instead of 12.75 points, which could cut off text. The default column width of the worksheet is also kept."
+}

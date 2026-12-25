@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Workbooks with pictures can now be saved as `.xls`. A picture keeps its image, place, size, name, alternative text, crop, rotation and flips, and a picture used several times is stored once. Formats that `.xls` lacks, such as GIF, are stored as PNG with the same pixels; SVG pictures are saved as an image, and borders and effects are dropped, both reported. Reading `.xls` now finds pictures larger than about 8 KB and restores the same details. Rows and columns without a size of their own keep their default size when saved as `.xls`; rows were 12.75 points high before."
+  "description": "Workbooks with pictures can now be saved as `.xls`. A picture keeps its image, place, size, name, alternative text, crop, rotation and flips, and a picture used several times is stored once. Formats that `.xls` lacks, such as GIF, are stored as PNG with the same pixels; SVG pictures are saved as an image, and borders and effects are dropped, both reported. Reading `.xls` now finds pictures larger than about 8 KB and restores the same details."
 }
