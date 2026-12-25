@@ -38,4 +38,14 @@ public sealed class PdfKhmerMyanmarShapingTests {
         Assert.Contains(text, PdfDocument.Load(first).ExtractText());
         Assert.False(report.HasLoss);
     }
+
+    [Fact]
+    public void ScriptTextIsStillCheckedWhenSystemFontsAreTurnedOffAfterTextFallbacks() {
+        var options = new PdfCreateOptions().TextFallbacks();
+        options.ResourcePolicy.AllowSystemFontEmbedding = false;
+        var document = PdfDocument.Create(options);
+        document.AddParagraph().AddText("ព្រះរាជាណាចក្រ");
+
+        Assert.NotEmpty(document.AnalyzeTextEncoding());
+    }
 }
