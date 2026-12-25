@@ -19,7 +19,13 @@ internal static partial class OpenDocumentReaderAdapter {
                     ProjectParagraph(paragraph, new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "speaker-notes" }, null);
         }
         // Keep each authored master once, independently of whether any slide references it.
-        foreach (OdpMasterPage master in document.MasterPages) { token.ThrowIfCancellationRequested(); ProjectShapes(master.Shapes, null, master.Name); }
+        foreach (OdpMasterPage master in document.MasterPages) {
+            token.ThrowIfCancellationRequested();
+            ProjectShapes(master.Shapes, null, master.Name);
+            foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadDrawingPage(document, master.Element, read, token))
+                blocks.Add(item.Label == null ? item.Text : item.Label + ": " + item.Text, "paragraph",
+                    new ReaderLocation { Path = path, SourceBlockKind = "master-shape", BlockAnchor = "styles.xml#" + master.Name });
+        }
 
         void ProjectShapes(IEnumerable<OdpShape> source, int? slide, string? master) {
             var pending = new Stack<(OdpShape Shape, bool InGroup)>();

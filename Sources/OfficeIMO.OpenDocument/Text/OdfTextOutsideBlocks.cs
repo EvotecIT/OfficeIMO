@@ -31,6 +31,8 @@ internal enum OdfOutsideTextKind { Other, Note, Shape }
 /// form fields, ruby text and alternative text. One pass over the XML, in document order and without recursion.
 /// </summary>
 internal static class OdfTextOutsideBlocks {
+    private const int MaximumFormulaDepth = 64;
+
     private enum Region { Blocks, Inline, Outside }
 
     private readonly struct State {
@@ -78,9 +80,9 @@ internal static class OdfTextOutsideBlocks {
     /// <summary>Finds the master page that holds the header and footer of a sheet.</summary>
     internal static XElement? FindMasterPage(OdsDocument document, XElement sheet) {
         string? styleName = (string?)sheet.Attribute(OdfNamespaces.Table + "style-name");
-        XElement? style = styleName == null ? null : document.GetExistingXml("content.xml")?.Root?
-            .Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "style")
-            .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == styleName &&
+        XElement? style = styleName == null ? null : (document.GetExistingXml("content.xml")?.Root?.Element(OdfNamespaces.Office + "automatic-styles")?.Elements() ?? Enumerable.Empty<XElement>())
+            .Concat(document.GetExistingXml("styles.xml")?.Root?.Element(OdfNamespaces.Office + "styles")?.Elements() ?? Enumerable.Empty<XElement>())
+            .FirstOrDefault(element => element.Name == OdfNamespaces.Style + "style" && (string?)element.Attribute(OdfNamespaces.Style + "name") == styleName &&
                 (string?)element.Attribute(OdfNamespaces.Style + "family") == "table");
         return FindMasterPage(document, (string?)style?.Attribute(OdfNamespaces.Style + "master-page-name"));
     }
@@ -250,17 +252,45 @@ internal static class OdfTextOutsideBlocks {
         return ("Chart", string.Join("; ", words.Distinct(StringComparer.Ordinal)));
     }
 
-    private static string ReadFormula(XElement math) {
-        try {
-            string formula = OfficeMathMarkup.ToLatex(OfficeMathMarkup.FromMathMl(math.ToString(SaveOptions.DisableFormatting))).Trim();
-            if (formula.Length > 0) return formula;
-        } catch (Exception error) when (error is OfficeMathParseException || error is ArgumentException || error is NotSupportedException ||
-            error is FormatException || error is InvalidDataException || error is System.Xml.XmlException) {
-            // Unsupported markup still has readable symbols.
+    /// <summary>Writes a formula on one line, such as <c>x=(a+b)/2</c>.</summary>
+    private static string ReadFormula(XElement math) => ReadFormulaPart(math, 0).Trim();
+
+    private static string ReadFormulaPart(XElement part, int depth) {
+        if (depth > MaximumFormulaDepth) return part.Value.Trim();
+        string[] parts = part.Elements().Where(static child => child.Name.LocalName is not ("annotation" or "annotation-xml" or "mphantom" or "mspace"))
+            .Select(child => ReadFormulaPart(child, depth + 1)).ToArray();
+        string At(int index) => index < parts.Length ? parts[index] : string.Empty;
+        switch (part.Name.LocalName) {
+            case "mfrac": return Operand(At(0)) + "/" + Operand(At(1));
+            case "msup" or "mover": return Operand(At(0)) + Script("^", At(1));
+            case "msub" or "munder": return Operand(At(0)) + Script("_", At(1));
+            case "msubsup" or "munderover": return Operand(At(0)) + Script("_", At(1)) + Script("^", At(2));
+            case "msqrt": return "\u221A" + Operand(Join(parts));
+            case "mroot": return At(1) + "\u221A" + Operand(At(0));
+            case "mfenced": return ((string?)part.Attribute("open") ?? "(") + string.Join((string?)part.Attribute("separators") ?? ",", parts) + ((string?)part.Attribute("close") ?? ")");
+            case "mtable": return string.Join("; ", parts);
+            case "mtr" or "mlabeledtr": return string.Join(", ", parts);
         }
-        return string.Join(" ", math.Descendants()
-            .Where(part => part.Name.LocalName is "mi" or "mn" or "mo" or "mtext" && !part.HasElements)
-            .Select(part => part.Value.Trim()).Where(value => value.Length > 0));
+        // U+2061 to U+2064 are the invisible signs for function use, multiplication, separation and addition.
+        return part.HasElements ? Join(parts) : new string(part.Value.Where(static character => character is < '\u2061' or > '\u2064').ToArray()).Trim();
+
+        static string Script(string mark, string text) => text.Length == 0 ? string.Empty : mark + Operand(text);
+
+        static string Operand(string text) => text.Length < 2 || text.All(char.IsLetterOrDigit) || text[0] == '(' && text.IndexOf(')') == text.Length - 1 ? text : "(" + text + ")";
+
+        // A name such as "sin" and an exponent need a space before the next letter.
+        static string Join(string[] parts) {
+            var line = new StringBuilder();
+            string previous = string.Empty;
+            foreach (string next in parts) {
+                if (next.Length == 0) continue;
+                if (previous.Length > 0 && char.IsLetterOrDigit(next[0]) && (previous.IndexOfAny(new[] { '^', '_' }) >= 0 ||
+                    char.IsLetter(previous[previous.Length - 1]) && char.IsLetter(next[0]) && (previous.Length > 1 || next.Length > 1))) line.Append(' ');
+                line.Append(next);
+                previous = next;
+            }
+            return line.ToString();
+        }
     }
 
     private static string CellName(long row, long column) {

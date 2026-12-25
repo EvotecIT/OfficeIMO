@@ -162,7 +162,7 @@ internal static partial class RtfSemanticReader {
             }
 
             if (destination == "pict") {
-                RtfImage? image = ReadPicture(group);
+                RtfImage? image = ReadPicture(group, state);
                 if (image != null) {
                     AddImage(image);
                 }
@@ -203,7 +203,7 @@ internal static partial class RtfSemanticReader {
             if (destination is "mmath" or "moMathPara" or "moMath" && TryAppendMath(group, state)) return;
 
             if (destination == "shppict") {
-                RtfImage? image = group.Children.OfType<RtfGroup>().FirstOrDefault(static child => child.Destination == "pict") is { } picture ? ReadPicture(picture) : null;
+                RtfImage? image = group.Children.OfType<RtfGroup>().FirstOrDefault(static child => child.Destination == "pict") is { } picture ? ReadPicture(picture, state) : null;
                 if (image != null) AddImage(image);
                 _readShapePicture = image != null;
                 return;
@@ -549,7 +549,7 @@ internal static partial class RtfSemanticReader {
             AppendText(RtfTextDecoder.DecodeUnicode(value, state), state);
         }
 
-        private RtfImage? ReadPicture(RtfGroup group) {
+        private RtfImage? ReadPicture(RtfGroup group, CharacterState characters) {
             _limits.BeginImage(group.Position);
             OfficeImageFormat format = OfficeImageFormat.Unknown;
             int? sourceWidth = null;
@@ -606,8 +606,7 @@ internal static partial class RtfSemanticReader {
                     }
                 } else if (node is RtfGroup { Destination: "picprop" } properties) {
                     var picture = new RtfShape();
-                    var state = new CharacterState { AnsiCodePage = _document.Settings.AnsiCodePage ?? 1252, UnicodeSkipCount = 1 };
-                    foreach (RtfGroup property in properties.Children.OfType<RtfGroup>()) ReadShapeProperty(property, picture, state);
+                    foreach (RtfGroup property in properties.Children.OfType<RtfGroup>()) ReadShapeProperty(property, picture, characters);
                     description = EmptyToNull(picture.Properties.LastOrDefault(static property => property.Name == "wzDescription")?.Value ?? string.Empty);
                 } else if (node is RtfText text) {
                     if (data != null) AppendHexBytes(text.Text, data, count => _limits.AddImageBytes(ref imageBytes, count, text.Position));

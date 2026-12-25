@@ -680,14 +680,14 @@ internal static class RtfToMarkdownConverter {
                 break;
             case RtfObject { Result.Inlines.Count: > 0 } rtfObject:
                 ReportFlattened(context, "RTFMD011", "RTF object converted to the text of its result.", "rtf-object");
-                foreach (IRtfInline item in rtfObject.Result.Inlines) AppendInline(sequence, item, context, ref imageIndex);
+                foreach (var node in ConvertParagraphInlines(rtfObject.Result, context, ref imageIndex).Nodes) sequence.AddRaw(node);
                 break;
             case RtfShape { TextBoxParagraphs.Count: > 0 } shape:
                 ReportFlattened(context, "RTFMD011", "RTF drawing shape converted to its text.", "rtf-shape");
                 foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) {
                     // The text box stands beside the text around it, so its words need a space.
                     if (sequence.Nodes.Count > 0) sequence.Text(" ");
-                    foreach (IRtfInline item in paragraph.Inlines) AppendInline(sequence, item, context, ref imageIndex);
+                    foreach (var node in ConvertParagraphInlines(paragraph, context, ref imageIndex).Nodes) sequence.AddRaw(node);
                 }
                 sequence.Text(" ");
                 break;
@@ -928,13 +928,15 @@ internal static class RtfToMarkdownConverter {
             registry.Register(note, context);
         }
 
-        foreach (KeyValuePair<string, RtfNote> entry in registry.Ordered) {
+        // A note can hold a comment, which joins the list while its text is converted.
+        for (int index = 0; index < registry.Ordered.Count; index++) {
+            KeyValuePair<string, RtfNote> entry = registry.Ordered[index];
             var noteBlocks = new List<IMarkdownBlock>(entry.Value.Paragraphs.Count);
             foreach (RtfParagraph paragraph in entry.Value.Paragraphs) {
                 noteBlocks.Add(ConvertParagraph(document, paragraph, context, ref imageIndex));
             }
             if (entry.Value is { Kind: RtfNoteKind.Annotation, Author.Length: > 0 }) {
-                noteBlocks.Insert(0, new ParagraphBlock(CreateInlineSequence().Text(entry.Value.Author + ":")));
+                noteBlocks.Insert(0, new ParagraphBlock(CreateInlineSequence().AddRaw(new DecodedHtmlEntityTextRun(entry.Value.Author!)).Text(":")));
             }
 
             blocks.Add(new FootnoteDefinitionBlock(entry.Key, entry.Value.ToPlainText(), noteBlocks));

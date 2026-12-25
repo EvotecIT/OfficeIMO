@@ -7,7 +7,10 @@ public sealed partial class OdgPage {
 
     /// <summary>Draws the words of an object that has no projection of its own, such as a table, formula or chart.</summary>
     private static bool TryProjectFallbackText(OdgDocument document, OdgShape shape, OfficeDrawing drawing, OfficeTransform transform, CancellationToken cancellationToken) {
-        string Read(XElement element) => string.Join("\n", OdfTextOutsideBlocks.ReadAll(document, element, string.Empty, cancellationToken).Select(static item => item.Text));
+        string Read(XElement element) => string.Join("\n", OdfTextOutsideBlocks.ReadAll(document, element, string.Empty, cancellationToken)
+            // Comments and descriptions are not part of the picture.
+            .Where(static item => item.Source.Name != OdfNamespaces.Svg + "title" && item.Source.Name != OdfNamespaces.Svg + "desc" &&
+                !item.Source.Ancestors(OdfNamespaces.Office + "annotation").Any()).Select(static item => item.Text));
         XElement? table = shape.Element.Element(OdfNamespaces.Table + "table");
         List<List<string>> rows = table == null
             ? new List<List<string>> { new List<string> { Read(shape.Element) } }
@@ -21,9 +24,11 @@ public sealed partial class OdgPage {
         if (width <= 0D || height <= 0D) return false;
         var local = new OfficeDrawing(width, height);
         CopyDrawingResources(drawing, local);
-        double cellHeight = height / rows.Count;
+        // A hair less than an equal share, because the rounded cells must not end outside the drawing.
+        const double Share = 1D - 1E-9D;
+        double cellHeight = height / rows.Count * Share;
         for (int row = 0; row < rows.Count; row++) {
-            double cellWidth = width / Math.Max(1, rows[row].Count);
+            double cellWidth = width / Math.Max(1, rows[row].Count) * Share;
             for (int column = 0; column < rows[row].Count; column++)
                 if (!string.IsNullOrWhiteSpace(rows[row][column])) local.AddText(rows[row][column], column * cellWidth, row * cellHeight, cellWidth, cellHeight, wrapText: true, shrinkToFit: true);
         }

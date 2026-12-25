@@ -17,6 +17,10 @@ internal static partial class RtfSemanticReader {
 
         private string ReadMath(RtfGroup group, CharacterState state, int depth) {
             if (depth > MaximumEquationDepth) return CollectPlainText(group, state.AnsiCodePage, state.UnicodeSkipCount);
+            if (group.Children.OfType<RtfControlWord>().FirstOrDefault(static control => control.Name == "uc") is { Parameter: >= 0 } fallback) {
+                state = state.Clone();
+                state.UnicodeSkipCount = fallback.Parameter.Value;
+            }
             string Part(string name) => group.Children.OfType<RtfGroup>().FirstOrDefault(child => child.Destination == name) is { } part
                 ? ReadMath(part, state, depth + 1).Trim() : string.Empty;
             string[] Parts(string name) => group.Children.OfType<RtfGroup>().Where(child => child.Destination == name)

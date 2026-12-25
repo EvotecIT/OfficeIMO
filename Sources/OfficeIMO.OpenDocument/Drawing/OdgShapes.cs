@@ -14,8 +14,11 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         (element.Name.Namespace == OdfNamespaces.Draw && element.Name.LocalName != "page-thumbnail" && element.Name.LocalName != "layer-set" && element.Name.LocalName != "glue-point") ||
         element.Name.NamespaceName == "urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0");
     private IEnumerable<XElement> Elements => _parent.Name == OdfNamespaces.Draw + "g" ? NativeElements
-        : NativeElements.Select((element, ordinal) => new { Element = element, Order = ReadZIndex(element, ordinal) })
+        : NativeElements.Select((element, ordinal) => new { Element = element, Order = ReadZIndex(FindPainted(element), ordinal) })
             .OrderBy(item => item.Order).Select(item => item.Element);
+    /// <summary>A link has no order of its own; it paints where its shape does.</summary>
+    private static XElement FindPainted(XElement element) => element.Name != OdfNamespaces.Draw + "a" || element.Attribute(OdfNamespaces.Draw + "z-index") != null ? element
+        : element.Elements().FirstOrDefault(static child => child.Name.Namespace == OdfNamespaces.Draw) ?? element;
     private static long ReadZIndex(XElement element, int ordinal) =>
         long.TryParse((string?)element.Attribute(OdfNamespaces.Draw + "z-index"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long index) && index >= 0 ? index : ordinal;
     /// <summary>Number of shapes.</summary>

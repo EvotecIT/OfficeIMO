@@ -9,7 +9,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     /// <summary>Moves the text of shapes, headers and footers to Excel, and counts the words that no Excel feature holds.</summary>
     private static void ConvertOdsTextOutsideCells(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
-        ref int shapes, ref int headers, ref int shortenedHeaders, ref int omittedTexts, ref bool truncated) {
+        ref int shapes, ref int headers, ref int shortenedHeaders, ref int omittedTexts, HashSet<XElement> headerFields, ref bool truncated) {
         var texts = new List<(XElement Shape, long Row, long Column, List<string> Lines)>();
         foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadSheet(source, odsSheet.Element, default)) {
             XElement? shape = item.Label == "Shape" && OdfTextTraversal.IsParagraph(item.Source)
@@ -33,7 +33,9 @@ public static partial class ExcelOdsConverterExtensions {
             OfficeLength x = ReadPosition(shape, "x"), y = ReadPosition(shape, "y");
             var settings = new ExcelShapeOptions {
                 TextBox = true, Text = string.Join("\n", lines), Name = (string?)shape.Attribute(OdfNamespaces.Draw + "name"),
-                Width = ReadExtent(shape, "width"), Height = ReadExtent(shape, "height")
+                Width = ReadExtent(shape, "width"), Height = ReadExtent(shape, "height"),
+                // The position of a shape in a cell is measured from the corner of that cell.
+                OffsetX = row >= 0 ? x : OfficeLength.Zero, OffsetY = row >= 0 ? y : OfficeLength.Zero
             };
             if (row >= 0) sheet.AddShape(checked((int)row + 1), checked((int)column + 1), settings);
             else sheet.AddShape(x, y, settings);
@@ -52,7 +54,7 @@ public static partial class ExcelOdsConverterExtensions {
             // A header without regions is centered.
             if (sections.All(static section => section.Length == 0)) sections[1] = ReadHeaderFooter(story);
             if (sections.All(static section => section.Length == 0)) continue;
-            if (sections.Sum(static section => section.Length + 2) > MaximumHeaderFooterLength) {
+            if (sections.Sum(static section => section.Length == 0 ? 0 : section.Length + 2) > MaximumHeaderFooterLength) {
                 shortenedHeaders++;
                 continue;
             }
@@ -69,6 +71,8 @@ public static partial class ExcelOdsConverterExtensions {
             target.Left.Text = sections[0];
             target.Center.Text = sections[1];
             target.Right.Text = sections[2];
+            headerFields.UnionWith(story.Descendants().Where(static field => OdfTextField.TryGetKind(field.Name, out OdfTextFieldKind fieldKind) &&
+                fieldKind is OdfTextFieldKind.PageNumber or OdfTextFieldKind.PageCount or OdfTextFieldKind.Date or OdfTextFieldKind.Time));
             headers++;
         }
     }
@@ -76,7 +80,7 @@ public static partial class ExcelOdsConverterExtensions {
     /// <summary>Reads the text formats that add words of their own. An empty code means that Excel cannot hold the format.</summary>
     private static IReadOnlyDictionary<string, string> ReadOdsTextFormats(OdsDocument source) {
         var formats = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach ((string part, string container) in new[] { ("content.xml", "automatic-styles"), ("styles.xml", "styles") })
+        foreach ((string part, string container) in new[] { ("content.xml", "automatic-styles"), ("styles.xml", "automatic-styles"), ("styles.xml", "styles") })
             foreach (XElement style in source.GetExistingXml(part)?.Root?.Element(OdfNamespaces.Office + container)?
                 .Elements(OdfNamespaces.Number + "text-style") ?? Enumerable.Empty<XElement>()) {
                 string? name = (string?)style.Attribute(OdfNamespaces.Style + "name");
@@ -102,20 +106,20 @@ public static partial class ExcelOdsConverterExtensions {
     private static string ReadHeaderFooter(XElement? region) {
         if (region == null) return string.Empty;
         return string.Join("\n", region.Elements().Where(OdfTextTraversal.IsParagraph).Select(paragraph => {
-            int remaining = OdfTextCodec.MaximumDecodedCharacters;
-            // The decoder changes only its copy of the text, so the markers never reach the document.
-            string text = OdfTextCodec.Snapshot(paragraph, projectField: static (field, _) => field.Name.LocalName switch {
-                "page-number" => "\u0001P",
-                "page-count" => "\u0001N",
-                "date" => "\u0001D",
-                "time" => "\u0001T",
-                _ => null
-            }).ReadNodes(paragraph.Nodes(), ref remaining);
-            foreach (XElement field in paragraph.Descendants(OdfNamespaces.Text + "sheet-name").Concat(paragraph.Descendants(OdfNamespaces.Text + "file-name"))) {
-                if (field.Value.Length == 0) continue;
-                int start = text.IndexOf(field.Value, StringComparison.Ordinal);
-                if (start >= 0) text = text.Substring(0, start) + (field.Name.LocalName == "sheet-name" ? "\u0001A" : "\u0001F") + text.Substring(start + field.Value.Length);
+            var copy = new XElement(paragraph);
+            foreach (XElement field in copy.Descendants().Where(static element => element.Name.Namespace == OdfNamespaces.Text).ToList()) {
+                string? code = field.Name.LocalName switch {
+                    "page-number" => "P",
+                    "page-count" => "N",
+                    "date" => "D",
+                    "time" => "T",
+                    "sheet-name" => "A",
+                    "file-name" => "F",
+                    _ => null
+                };
+                if (code != null) field.ReplaceWith(new XText("\u0001" + code));
             }
+            string text = OdfTextCodec.Read(copy);
             return text.Replace("&", "&&").Replace('\u0001', '&');
         })).Trim();
     }

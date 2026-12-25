@@ -19,15 +19,20 @@ internal static partial class RtfDocumentWriter {
             builder.Append("}}");
         }
 
-        // Text that only repeats the words of WordArt would become a text box on top of it.
-        if (shape.TextBoxParagraphs.Count > 0 && (shape.ArtText is not { } artText ||
-            !shape.ToPlainText().Split('\r', '\n').Where(static line => line.Length > 0).SequenceEqual(artText.Split('\r', '\n').Where(static line => line.Length > 0)))) {
-            builder.Append(@"{\shptxt");
-            foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) {
-                WriteParagraph(builder, paragraph, context);
-            }
+        if (shape.TextBoxParagraphs.Count > 0) {
+            string text = WriteTextBox(shape.TextBoxParagraphs);
+            // Text that only repeats the words of WordArt would become a text box on top of it.
+            if (shape.ArtText is not { } artText || text != WriteTextBox(RtfShape.SplitArtText(artText).Select(static line => {
+                var paragraph = new RtfParagraph();
+                if (line.Length > 0) paragraph.AddText(line);
+                return paragraph;
+            }))) builder.Append(@"{\shptxt").Append(text).Append('}');
+        }
 
-            builder.Append('}');
+        string WriteTextBox(IEnumerable<RtfParagraph> paragraphs) {
+            var text = new StringBuilder();
+            foreach (RtfParagraph paragraph in paragraphs) WriteParagraph(text, paragraph, context);
+            return text.ToString();
         }
 
         builder.Append("}}");

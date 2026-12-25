@@ -25,7 +25,10 @@ internal static partial class RtfSemanticReader {
 
             // WordArt keeps its words in a property instead of a text box.
             if (shape.TextBoxParagraphs.Count == 0 && shape.ArtText is { } artText) {
-                foreach (string line in artText.Replace("\r\n", "\n").Split('\r', '\n')) shape.AddTextBoxParagraph(line);
+                foreach (string line in RtfShape.SplitArtText(artText)) {
+                    CountSemanticBlock();
+                    shape.AddTextBoxParagraph(line);
+                }
             }
 
             return shape.Instructions.Count > 0 || shape.Properties.Count > 0 || shape.TextBoxParagraphs.Count > 0 ? shape : null;
@@ -33,9 +36,11 @@ internal static partial class RtfSemanticReader {
 
         /// <summary>Reads the shapes of a group one by one. How the group arranges them stays in the syntax only.</summary>
         private void ReadShapeGroup(RtfGroup group, CharacterState state, int depth) {
-            foreach (RtfGroup instructions in group.Children.OfType<RtfGroup>().Where(static child => child.Destination == "shpinst"))
-                foreach (RtfGroup child in instructions.Children.OfType<RtfGroup>().Where(static child => child.Destination is "shp" or "shpgrp"))
-                    WalkGroup(child, state.Clone(), depth + 1, allowDestinationSkip: true);
+            // The shapes stand in the instructions of the group or directly in it.
+            foreach (RtfGroup child in group.Children.OfType<RtfGroup>()) {
+                foreach (RtfGroup shape in child.Destination == "shpinst" ? child.Children.OfType<RtfGroup>() : new[] { child })
+                    if (shape.Destination is "shp" or "shpgrp") WalkGroup(shape, state.Clone(), depth + 1, allowDestinationSkip: true);
+            }
             RecordUnboundDestination(group);
         }
 

@@ -434,6 +434,7 @@ public static partial class ExcelOdsConverterExtensions {
         int filteredRows = 0, filteredColumns = 0;
         int forcedVisibleWorksheets = 0;
         int shapeTexts = 0, headerFooters = 0, longHeaderFooters = 0, omittedTexts = 0;
+        var headerFields = new HashSet<XElement>();
         var chartTargets = new List<(OdsSheet Source, ExcelSheet Target)>();
         var pivotConvertedCells = new Dictionary<string, List<long>>(StringComparer.Ordinal);
         var pivotSourceSheets = new HashSet<string>(StringComparer.Ordinal);
@@ -802,7 +803,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
 
             sheet.AddImportedComments(sheetComments, default);
-            ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, ref truncated);
+            ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -931,7 +932,7 @@ public static partial class ExcelOdsConverterExtensions {
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
-            source.DataPilotTables.Count);
+            source.DataPilotTables.Count, headerFields.Count);
         target = Normalize(target);
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }

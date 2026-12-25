@@ -12,6 +12,8 @@ public sealed class RtfTextOutsideParagraphsTests {
     [Theory]
     [InlineData(@"{\*\do\dobxcolumn\dptxbx{\dptxbxtext\pard Oldword\par}\dpx10\dpy20\dpxsize3000\dpysize900}", "Oldword")]
     [InlineData(@"{\shpgrp{\*\shpinst\shpleft0{\sp{\sn groupLeft}{\sv 0}}" + Shape + @"{\shpgrp{\*\shpinst" + Shape + "}}}}", "BoxwordBoxword")]
+    [InlineData(@"{\shpgrp{\*\shpinst\shpleft0}" + Shape + "}", "Boxword")]
+    [InlineData(@"{\*\moMath\uc0{\mr \u945x}}", "αx")]
     [InlineData(@"{\shp{\*\shpinst{\sp{\sn shapeType}{\sv 136}}{\sp{\sn gtextUNICODE}{\sv Artword}}}}", "Artword")]
     [InlineData(@"{\mmath{\*\moMathPara{\*\moMath{\mr x=}{\mf{\mfPr{\mtype bar}}{\mnum{\mr a+b}}{\mden{\mr 2}}}}}{\mmathPict picture}}", "x=(a+b)/2")]
     [InlineData(@"{\*\moMath{\msSup{\me{\mr x}}{\msup{\mr 2}}}{\mrad{\mdeg}{\me{\mr y}}}{\mnary{\mnaryPr{\mchr \u8721?}}{\msub{\mr i}}{\msup{\mr n}}{\me{\mr z}}}}", "x^2√y∑_i^n z")]
@@ -34,6 +36,18 @@ public sealed class RtfTextOutsideParagraphsTests {
             RtfShape shape => shape.ToPlainText(),
             _ => string.Empty
         };
+    }
+
+    [Fact]
+    public void FormattingAddedToWordArtTextIsSaved() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A {\shp{\*\shpinst{\sp{\sn shapeType}{\sv 136}}{\sp{\sn gtextUNICODE}{\sv Artword}}}}\par}");
+        Assert.DoesNotContain("shptxt", document.ToRtf());
+
+        FindRun(document).Bold = true;
+        Assert.True(FindRun(RtfDocument.Parse(document.ToRtf())).Bold);
+
+        static RtfRun FindRun(RtfDocument source) => source.Blocks.OfType<RtfParagraph>().SelectMany(paragraph => paragraph.Inlines).OfType<RtfShape>().Single()
+            .TextBoxParagraphs.Single().Inlines.OfType<RtfRun>().Single();
     }
 
     [Fact]
@@ -61,15 +75,20 @@ public sealed class RtfTextOutsideParagraphsTests {
 
     [Fact]
     public void MarkdownKeepsShapesAndCommentsAndHtmlReportsHeaders() {
-        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\header Headerword\par}Before" + Shape + @"after {\deleted gone} noted{\*\atnid A}{\*\atnauthor Ann}\chatn{\*\annotation Remark\par}\par}");
-        Assert.Equal("Ann", Assert.Single(document.Notes).Author);
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi{\header Headerword\par}Before" + Shape + @"after {\deleted gone} noted{\*\atnid A}{\*\atnauthor <b>Ann}\chatn{\*\annotation Remark\par}\par}");
+        Assert.Equal("<b>Ann", Assert.Single(document.Notes).Author);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         foreach (string word in new[] { "Before Boxword after", "~~gone~~", "[^comment1]:", "Ann:", "Remark" }) Assert.Contains(word, markdown);
+        // The name is text, never markup.
+        Assert.DoesNotContain("<b>", markdown);
 
-        OfficeConversionReport? report = null;
-        string html = document.ToHtml(new RtfHtmlExportOptions { OnReport = value => report = value }).ToString();
-        Assert.DoesNotContain("Headerword", html);
-        Assert.Contains(report!.Diagnostics, diagnostic => diagnostic.Message.Contains("headers and footers", StringComparison.Ordinal));
+        foreach (OfficeHtmlShell shell in new[] { OfficeHtmlShell.Document, OfficeHtmlShell.Fragment }) {
+            OfficeConversionReport? report = null;
+            var options = new RtfHtmlExportOptions { OnReport = value => report = value };
+            options.DocumentOutput.Shell = shell;
+            Assert.DoesNotContain("Headerword", document.ToHtml(options).ToString());
+            Assert.Contains(report!.Diagnostics, diagnostic => diagnostic.Message.Contains("headers and footers", StringComparison.Ordinal));
+        }
     }
 }
