@@ -17,7 +17,7 @@ public sealed class PdfPageTextTests {
         Assert.Equal(2, both.EmbeddedFontFallbacks!.Candidates.Count);
 
         PdfDocument document = PdfDocument.Load(PdfDocument.Create(d => d.Content(c => c.Paragraph("Body"))).ToBytes());
-        PdfPageText.AddPageNumbers(document, new PdfPageNumberOptions { Text = "Страница หน้า {n}", RenderingOptions = both }, null);
+        PdfPageText.AddPageNumbers(document, new PdfPageNumberOptions { Text = "Страница หน้า {n}", RenderingOptions = both });
         Assert.Contains("Страница", document.ExtractText());
     }
 
@@ -27,7 +27,7 @@ public sealed class PdfPageTextTests {
         double height = document.GetPageLayouts()[0].VisualHeight;
         document.Pages.ApplyAttributes([PdfPageAttributeEdit.CropMargins(0D, height - 40D, 0D, 0D)]);
 
-        double size = PdfPageText.AddPageNumbers(document, new PdfPageNumberOptions { StartNumber = int.MaxValue, FontSize = 36D, AtTop = true }, null);
+        double size = PdfPageText.AddPageNumbers(document, new PdfPageNumberOptions { StartNumber = int.MaxValue, FontSize = OfficeLength.Points(36D), AtTop = true });
 
         Assert.Equal(20D, size, 3);
         Assert.Contains("2147483648", document.ExtractText());
@@ -36,7 +36,7 @@ public sealed class PdfPageTextTests {
     [Fact]
     public void PageNumbersOnSeveralLinesAreRefused() {
         var options = new PdfPageNumberOptions { Text = "Page\n{n}" };
-        Assert.Contains("one line", Assert.Throws<ArgumentException>(options.Snapshot).Message);
+        Assert.Contains("one line", Assert.Throws<ArgumentException>(options.Validate).Message);
     }
 
     private static PdfEmbeddedFontFamily Font(string file) =>

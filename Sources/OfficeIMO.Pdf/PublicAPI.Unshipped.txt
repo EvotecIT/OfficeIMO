@@ -3083,8 +3083,8 @@ OfficeIMO.Pdf.PdfCreateOptions.Properties.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
 OfficeIMO.Pdf.PdfDocumentReadResult.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
 OfficeIMO.Pdf.PdfDocumentInfo.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
-OfficeIMO.Pdf.PdfAnnotationEditResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
-OfficeIMO.Pdf.PdfInteractiveContentFlattenResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+OfficeIMO.Pdf.PdfAnnotationEditResult.TextEncodingDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+OfficeIMO.Pdf.PdfInteractiveContentFlattenResult.TextEncodingDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
 OfficeIMO.Pdf.PdfWatermarkOptions.RenderingOptions.get -> OfficeIMO.Pdf.PdfCreateOptions?
 OfficeIMO.Pdf.PdfWatermarkOptions.RenderingOptions.set -> void
 static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
@@ -3127,3 +3127,30 @@ OfficeIMO.Pdf.PdfWatermarkOptions.PageShare.set -> void
 static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.PageShare(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, double? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
 OfficeIMO.Pdf.PdfTextRedlineResult.InputWarnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Pdf.PdfVisualComparisonReport.InputWarnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.PdfPageNumberOptions
+OfficeIMO.Pdf.PdfPageNumberOptions.PdfPageNumberOptions() -> void
+OfficeIMO.Pdf.PdfPageNumberOptions.Clone() -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptionsFluent
+OfficeIMO.Pdf.PdfDocumentStamper.PageNumbers(OfficeIMO.Pdf.PdfPageNumberOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Pdf.PdfPageNumberOptions.Alignment.get -> OfficeIMO.OfficeAlignment
+OfficeIMO.Pdf.PdfPageNumberOptions.Alignment.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.Alignment(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptions.AtTop.get -> bool
+OfficeIMO.Pdf.PdfPageNumberOptions.AtTop.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.AtTop(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, bool value = true) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptions.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.Pdf.PdfPageNumberOptions.FontSize.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.FontSize(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptions.RenderingOptions.get -> OfficeIMO.Pdf.PdfCreateOptions?
+OfficeIMO.Pdf.PdfPageNumberOptions.RenderingOptions.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptions.StartNumber.get -> int
+OfficeIMO.Pdf.PdfPageNumberOptions.StartNumber.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.StartNumber(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, int value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptions.TargetPages.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Pdf.PdfPageNumberOptions.TargetPages.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.TargetPages(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+OfficeIMO.Pdf.PdfPageNumberOptions.Text.get -> string!
+OfficeIMO.Pdf.PdfPageNumberOptions.Text.set -> void
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.Text(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, string! value) -> OfficeIMO.Pdf.PdfPageNumberOptions!
+static OfficeIMO.Pdf.PdfPageNumberOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfPageNumberOptions! pdfPageNumberOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfPageNumberOptions!
