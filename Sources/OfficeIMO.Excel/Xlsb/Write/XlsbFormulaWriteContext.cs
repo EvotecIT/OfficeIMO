@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -12,7 +13,6 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private LegacyXlsExternSheetTable? _links;
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
-    private readonly HashSet<string> _sourceTableSheets = new(StringComparer.Ordinal);
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
     private readonly XlsbExternalReferences _otherWorkbooks;
@@ -71,25 +71,44 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         _structure.Bindings.First(binding => binding.Name == sheet.Name).Original is { } original ? _source.Sheets[original.NativeIndex] : null;
 
     private XlsbTableReferenceIndex CreateTableIndex(IReadOnlyList<ExcelSheet> sheets) {
-        XlsbTableReferenceIndex index = XlsbTableReferenceIndex.Create(sheets.Where(sheet => !_sourceTableSheets.Contains(sheet.Name)));
-        foreach (ExcelSheet sheet in sheets.Where(sheet => _sourceTableSheets.Contains(sheet.Name))) {
+        XlsbTableReferenceIndex index = XlsbTableReferenceIndex.Create(sheets.Where(sheet => !KeptTables.ContainsKey(sheet.Name)));
+        foreach (ExcelSheet sheet in sheets.Where(sheet => KeptTables.ContainsKey(sheet.Name))) {
             foreach (XlsbTable table in SourceSheet(sheet)?.Tables.Values.Where(static table => table.IsProjected) ?? Enumerable.Empty<XlsbTable>()) index.Add(table, sheet.Name);
         }
         return index;
     }
 
     /// <summary>
-    /// Finds the worksheets whose table changes a collecting save will leave out, so that formulas refer to the tables the
-    /// file really gets. Returns whether there are more of them than before, which formulas encoded so far don't know.
+    /// Finds the worksheets that keep their loaded tables because a collecting save leaves the changes to them out, with the
+    /// reason. Names and formulas are encoded afterwards, against the tables that the file really gets.
     /// </summary>
-    internal bool KeepSourceTables() {
-        if (!XlsbWriteLoss.Collecting) return false;
-        string[] failed = _document.Sheets.Where(sheet => !_sourceTableSheets.Contains(sheet.Name)
-            && !XlsbWorksheetPartsRewrite.CanWriteTables(_document, sheet, SourceSheet(sheet), _source, this)).Select(static sheet => sheet.Name).ToArray();
-        if (failed.Length == 0) return false;
-        _sourceTableSheets.UnionWith(failed);
-        _tables = null;
-        return true;
+    internal static IReadOnlyDictionary<string, string> FindKeptTables(ExcelDocument document, XlsbWorkbook source) {
+        var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!XlsbWriteLoss.Collecting || !source.Sheets.Any(static sheet => sheet.Tables.Count != 0 || sheet.HasUnreadableTables)
+            && !document.Sheets.Any(static sheet => ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table).Any())) return kept;
+        // The save itself reports the loss.
+        using ExcelBinaryWriteLoss probe = ExcelBinaryWriteLoss.BeginProbe(document, xlsb: true);
+        while (true) {
+            var structure = new XlsbSheetStructure(document, source, kept);
+            var formulas = new XlsbFormulaWriteContext(document, source, structure);
+            structure.Names.Encode(formulas, structure.BindNames);
+            // A table that stays can need names and tables that were free to go before.
+            var found = new List<KeyValuePair<string, string>>();
+            foreach (ExcelSheet sheet in document.Sheets) {
+                if (!kept.ContainsKey(sheet.Name) && XlsbWorksheetPartsRewrite.FindTableRefusal(document, sheet, formulas.SourceSheet(sheet), source, formulas) is { } reason) {
+                    found.Add(new KeyValuePair<string, string>(sheet.Name, reason));
+                }
+            }
+            if (found.Count == 0) return kept;
+            foreach (KeyValuePair<string, string> item in found) kept.Add(item.Key, item.Value);
+        }
+    }
+
+    internal IReadOnlyDictionary<string, string> KeptTables => _structure.KeptTables;
+
+    /// <summary>Refuses to write the tables of a worksheet that keeps its loaded ones, which formulas already refer to.</summary>
+    internal void EnsureTablesChange(ExcelSheet sheet) {
+        if (KeptTables.TryGetValue(sheet.Name, out string? reason)) throw new NotSupportedException(reason);
     }
 
     private uint KeptNames => (uint)_structure.NameIndexes.Count(static item => item.Value.HasValue);

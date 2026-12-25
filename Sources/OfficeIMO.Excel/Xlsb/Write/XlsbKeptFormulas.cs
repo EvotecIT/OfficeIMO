@@ -17,9 +17,10 @@ internal static class XlsbKeptFormulas {
     private const string TableRelationshipSuffix = "/table";
 
     /// <summary>The one-based positions of the names that kept formulas use, with the position of each name that uses them, or 0 for any other formula.</summary>
-    internal static IReadOnlyDictionary<uint, HashSet<uint>> FindNames(ExcelDocument document, XlsbWorkbook source) {
+    internal static IReadOnlyDictionary<uint, HashSet<uint>> FindNames(ExcelDocument document, XlsbWorkbook source,
+        IReadOnlyDictionary<string, string> keptTableSheets) {
         var result = new Dictionary<uint, HashSet<uint>>();
-        Visit(document, source, user => (data, offset, length) => XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => {
+        Visit(document, source, keptTableSheets, user => (data, offset, length) => XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => {
             if (token is not (0x23 or 0x43 or 0x63)) return;
             uint name = XlsbFormulaTokenScanner.ReadUInt32(data, operand);
             if (!result.TryGetValue(name, out HashSet<uint>? users)) result.Add(name, users = new HashSet<uint>());
@@ -29,9 +30,10 @@ internal static class XlsbKeptFormulas {
     }
 
     /// <summary>The ids of the tables that kept formulas use, those of the names that <paramref name="names"/> keeps included.</summary>
-    internal static ISet<uint> FindTables(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names) {
+    internal static ISet<uint> FindTables(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names,
+        IReadOnlyDictionary<string, string> keptTableSheets) {
         var result = new HashSet<uint>();
-        Visit(document, source, user => (data, offset, length) => {
+        Visit(document, source, keptTableSheets, user => (data, offset, length) => {
             if (user != 0U && names.Replaces((int)user - 1)) return;
             XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => {
                 // PtgList: its second byte, a sheet reference and flags precede the id (MS-XLSB 2.5.97.52).
@@ -41,7 +43,8 @@ internal static class XlsbKeptFormulas {
         return result;
     }
 
-    private static void Visit(ExcelDocument document, XlsbWorkbook source, Func<uint, XlsbFormulaRecordRebinder.TokenHandler> handler) {
+    private static void Visit(ExcelDocument document, XlsbWorkbook source, IReadOnlyDictionary<string, string> keptTableSheets,
+        Func<uint, XlsbFormulaRecordRebinder.TokenHandler> handler) {
         using var archive = new ZipArchive(new MemoryStream(source.OriginalPackageBytes, writable: false), ZipArchiveMode.Read);
         byte[] Read(string name) => XlsbNativePackageWriter.ReadPart(archive, name, source.MaxPartBytes);
         XlsbFormulaRecordRebinder.TokenHandler formula = handler(0U), ignore = static (_, _, _) => { };
@@ -77,7 +80,7 @@ internal static class XlsbKeptFormulas {
             var keptTables = new HashSet<string>(XlsbWorksheetTableProjector.Pair(current, sheet).Select(static pair => pair.Source.RelationshipId), StringComparer.Ordinal);
             foreach (XlsbPackageRelationship relationship in sheet.Relationships.Values) {
                 if (relationship.IsExternal || !relationship.Type.EndsWith(TableRelationshipSuffix, StringComparison.Ordinal)
-                    || !sheet.HasUnreadableTables && !keptTables.Contains(relationship.Id)) continue;
+                    || !sheet.HasUnreadableTables && !keptTableSheets.ContainsKey(current.Name) && !keptTables.Contains(relationship.Id)) continue;
                 XlsbFormulaRecordRebinder.Visit(Read(XlsbPackagePartReader.ResolveTarget(partName, relationship.Target)), _ => formula);
             }
         }

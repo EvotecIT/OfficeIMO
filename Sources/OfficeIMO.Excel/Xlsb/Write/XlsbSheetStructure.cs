@@ -20,10 +20,15 @@ internal sealed class XlsbSheetStructure {
     internal Dictionary<string, string> PartNames { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> NewCodeNames { get; } = new(StringComparer.Ordinal);
     internal bool Changed { get; }
+    internal IReadOnlyDictionary<string, string> KeptTables { get; }
     internal XlsbDefinedNameRewrite Names { get; }
     internal Dictionary<uint, uint?> NameIndexes { get; } = new();
 
-    internal XlsbSheetStructure(ExcelDocument document, XlsbWorkbook source) {
+    /// <param name="document">The workbook being saved.</param>
+    /// <param name="source">The workbook as it was loaded.</param>
+    /// <param name="keptTables">Worksheets that keep their loaded tables because the changes to them can't be written, with the reason.</param>
+    internal XlsbSheetStructure(ExcelDocument document, XlsbWorkbook source, IReadOnlyDictionary<string, string>? keptTables = null) {
+        KeptTables = keptTables ?? new Dictionary<string, string>();
         _source = source; Bindings = document.NativeXlsbPreservation.ReadCurrent(document);
         // The workbook view's active and first tab, set by activation or by hiding the active sheet, are written over
         // the source view record; other view settings keep their source values.
@@ -33,7 +38,7 @@ internal sealed class XlsbSheetStructure {
         _firstSheet = XlsbWorkbookMarkup.ReadUInt32(view, "firstSheet");
         if (Bindings.Count == 0 || Bindings.Count > 32767 || Bindings.Select(binding => binding.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Bindings.Count)
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
-        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map);
+        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, KeptTables);
         Changed = Names.HasRemoved || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         BindNames();

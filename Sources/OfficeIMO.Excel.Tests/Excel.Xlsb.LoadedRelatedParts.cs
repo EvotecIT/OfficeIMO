@@ -135,6 +135,32 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
     }
 
     [Fact]
+    public void A_table_that_has_to_stay_keeps_its_names_and_can_be_used_by_new_ones() {
+        using ExcelDocument created = Load(CreateSource());
+        AddContent(created["Data"], "Codes");
+        created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        created["Data"].Table("Codes").CalculatedColumn("Count", "Rate*2");
+        created.AddSheet("Other").Cell(1, 1).Formula("SUM(Codes[Count])");
+
+        using ExcelDocument document = Load(Save(created));
+        ExcelSheet data = document["Data"];
+        Assert.True(data.RemoveTable("Codes"));
+        data.Cell(11, 2).Value(4);
+        Assert.True(document.RemoveNamedRange("Rate"));
+        document.SetNamedFormula("Size", "ROWS(Codes[Count])", save: false);
+        document["Other"].Cell(2, 1).Formula("Size*2");
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+        using ExcelDocument reloaded = Load(saved);
+        Assert.NotNull(reloaded.GetNamedRange("Rate"));
+        Assert.Equal("SUM(Codes[Count])", reloaded["Other"].GetFormulaText(1, 1));
+        Assert.Equal("Size*2", reloaded["Other"].GetFormulaText(2, 1));
+        using var archive = new ZipArchive(new MemoryStream(reloaded.ToBytes(ExcelFileFormat.Xlsx)), ZipArchiveMode.Read);
+        using var reader = new StreamReader(archive.Entries.Single(static entry => entry.FullName.StartsWith("xl/tables/", StringComparison.Ordinal)).Open());
+        Assert.Contains("Rate*2</", reader.ReadToEnd());
+    }
+
+    [Fact]
     public void Notes_that_a_loaded_xlsb_cannot_take_are_reported() {
         using ExcelDocument created = Load(CreateSource());
         created["Data"].AddComment("B2", "Note", "Alice");

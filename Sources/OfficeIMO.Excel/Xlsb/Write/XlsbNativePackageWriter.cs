@@ -28,10 +28,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var structure = new XlsbSheetStructure(document, sourceWorkbook);
             ThrowIfUnsupportedWorkbookMutation(document, sourceWorkbook, sourcePackageBytes, structure);
             ExcelSheet[] sheets = document.Sheets.ToArray();
+            // A name can need a table and a table can need a name, so the names are settled again once it's known which tables stay.
+            IReadOnlyDictionary<string, string> keptTables = XlsbFormulaWriteContext.FindKeptTables(document, sourceWorkbook);
+            if (keptTables.Count != 0) structure = new XlsbSheetStructure(document, sourceWorkbook, keptTables);
             var formulas = new XlsbFormulaWriteContext(document, sourceWorkbook, structure);
-            // A name can need a table and a table can need a name, so both are settled before other formulas refer to them.
-            do structure.Names.Encode(formulas, structure.BindNames);
-            while (formulas.KeepSourceTables());
+            structure.Names.Encode(formulas, structure.BindNames);
             var replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var deletions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var generatedTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

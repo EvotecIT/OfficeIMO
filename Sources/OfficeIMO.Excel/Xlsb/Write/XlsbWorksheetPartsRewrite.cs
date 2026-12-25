@@ -74,20 +74,20 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return notes == (_source.Comments != null);
         }
 
-        /// <summary>Whether the tables of a worksheet can be written as they are now. A new worksheet has no <paramref name="source"/>.</summary>
-        internal static bool CanWriteTables(ExcelDocument document, ExcelSheet sheet, XlsbSheet? source, XlsbWorkbook workbook, XlsbFormulaWriteContext formulas) {
+        /// <summary>Why the tables of a worksheet can't be written as they are now, or null when they can. A new worksheet has no <paramref name="source"/>.</summary>
+        internal static string? FindTableRefusal(ExcelDocument document, ExcelSheet sheet, XlsbSheet? source, XlsbWorkbook workbook, XlsbFormulaWriteContext formulas) {
             var context = new XlsbWorksheetFeatureContext(document, sheet, formulas,
                 new XlsbWorksheetPackageParts("xl/worksheets/sheet1.bin", new XlsbPartNameAllocator(), Array.Empty<string>()));
             try {
                 HashSet<string>? keptIds = null;
                 if (source != null) {
                     XlsbWorksheetTableWriter.Rewrite(context, XlsbWorksheetTableProjector.Pair(sheet, source), new Dictionary<string, byte[]>(), new HashSet<string>());
-                    if (!ChangesTableList(document, sheet, source, workbook, formulas, out keptIds, out _)) return true;
+                    if (!ChangesTableList(document, sheet, source, workbook, formulas, out keptIds, out _)) return null;
                 }
                 XlsbWorksheetTableWriter.Create(context, keptIds);
-                return true;
-            } catch (NotSupportedException) {
-                return false;
+                return null;
+            } catch (NotSupportedException exception) {
+                return exception.Message;
             }
         }
 
@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB rewriting cannot add or remove tables on worksheet '{sheet.Name}', which holds a table that could not be read; save as .xlsx to retain that change.");
             }
             removed = source.Tables.Keys.Where(id => !kept.Contains(id)).ToArray();
-            foreach (string id in removed) XlsbWorksheetTableWriter.EnsureRemovable(source.Tables[id], document, workbook, formulas.Names, sheet.Name);
+            foreach (string id in removed) XlsbWorksheetTableWriter.EnsureRemovable(source.Tables[id], document, workbook, formulas, sheet.Name);
             return true;
         }
 
@@ -115,6 +115,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var tableParts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var tablePartNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Table, _sheet, () => {
+                _formulas.EnsureTablesChange(_sheet);
                 XlsbWorksheetTableWriter.Rewrite(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, parts: null),
                     XlsbWorksheetTableProjector.Pair(_sheet, _source), tableParts, tablePartNames);
                 if (!ChangesTableList(_document, _sheet, _source, _workbook, _formulas, out HashSet<string> keptIds, out removed)) return;

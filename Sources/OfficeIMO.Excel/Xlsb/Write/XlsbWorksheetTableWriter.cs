@@ -51,8 +51,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static readonly string[] StyleAttributes = { "name", "showFirstColumn", "showLastColumn", "showRowStripes", "showColumnStripes" };
 
-        internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) =>
+        internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) {
+            (context.Formulas as XlsbFormulaWriteContext)?.EnsureTablesChange(context.Sheet);
             records.TableParts.AddRange(Create(context));
+        }
 
         /// <summary>Validates and encodes the worksheet's tables, adding one Table part per table to <see cref="XlsbWorksheetFeatureContext.Parts"/>.</summary>
         /// <param name="context">The worksheet being written.</param>
@@ -144,8 +146,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Refuses to remove a table that a formula or a pivot table kept by the save still uses.</summary>
-        internal static void EnsureRemovable(Model.XlsbTable table, ExcelDocument document, Model.XlsbWorkbook workbook, XlsbDefinedNameRewrite names, string sheetName) {
-            string? user = XlsbKeptFormulas.FindTables(document, workbook, names).Contains(table.Id) ? "formulas in the source refer to it"
+        internal static void EnsureRemovable(Model.XlsbTable table, ExcelDocument document, Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, string sheetName) {
+            string? user = XlsbKeptFormulas.FindTables(document, workbook, formulas.Names, formulas.KeptTables).Contains(table.Id) ? "formulas in the source refer to it"
                 : XlsbPivotCacheTable.IsSource(document, table.DisplayName) ? "a pivot table takes its data from it" : null;
             if (user != null) throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because {user}; save as .xlsx to retain that change.");
         }

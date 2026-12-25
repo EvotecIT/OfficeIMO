@@ -22,7 +22,8 @@ internal sealed class XlsbDefinedNameRewrite {
     private readonly IReadOnlyList<ExcelLegacySheetBindings.Binding> _bindings;
     private IReadOnlyDictionary<uint, HashSet<uint>> _uses = new Dictionary<uint, HashSet<uint>>();
 
-    internal XlsbDefinedNameRewrite(ExcelDocument document, XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, Func<int, int> map) {
+    internal XlsbDefinedNameRewrite(ExcelDocument document, XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, Func<int, int> map,
+        IReadOnlyDictionary<string, string> keptTables) {
         _document = document;
         _source = source;
         _bindings = bindings;
@@ -69,7 +70,7 @@ internal sealed class XlsbDefinedNameRewrite {
             _changed.Add(index, current);
         }
         // Formulas kept from the source would turn into #REF! instead of keeping the text of a missing name.
-        if (_missing.Count != 0 && XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => _uses = XlsbKeptFormulas.FindNames(document, source))) {
+        if (_missing.Count != 0 && XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => _uses = XlsbKeptFormulas.FindNames(document, source, keptTables))) {
             _removed.UnionWith(_missing);
             KeepUsed();
         }
