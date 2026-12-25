@@ -299,7 +299,7 @@ internal static partial class ManagedTextShapingTestAssets {
             WriteUInt16(table, leaf + 29, 1);
             WriteUInt16(table, leaf + 31, 0x4000);
         }
-        return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 4, colr: table, cpal: CreateCpalV1());
+        return CreateFontFromCmap(CreateFormat12Cmap(new[] { scalar }), glyphCount: 4, blankGlyphIds: new[] { 1 }, colr: table, cpal: CreateCpalV1());
     }
 
     /// <summary>

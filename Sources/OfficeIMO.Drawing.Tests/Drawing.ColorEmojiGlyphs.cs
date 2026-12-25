@@ -231,6 +231,8 @@ public sealed class DrawingColorEmojiGlyphTests {
 
         Assert.True(((IOfficeColorFontProgram)font).HasColorGlyph(1));
         Assert.False(font.TryGetBitmapGlyph(1, out _));
+        Assert.True(font.IsUnpaintableColorGlyph(1));
+        Assert.True(font.ContainsUnpaintableColorGlyph("\U0001F600"));
     }
 
     // Reading an element recurses into its children, and a stack overflow cannot be caught.

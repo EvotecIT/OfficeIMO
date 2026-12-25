@@ -32,7 +32,9 @@ public sealed partial class OfficeTrueTypeFont {
 
     private readonly bool _hasUnreadColorTable;
 
-    /// <summary>Whether the font has CBDT, sbix, SVG or unparsed COLR data.</summary>
+    /// <summary>
+    /// Whether the font has color data that can fail to become a picture: CBDT, sbix, SVG, COLR v1 paint graphs or an unparsed COLR table.
+    /// </summary>
     internal bool HasUnreadColorTable => _hasUnreadColorTable;
     private readonly OfficeOpenTypeBitmapGlyphs? _bitmapGlyphs;
 
@@ -96,12 +98,12 @@ public sealed partial class OfficeTrueTypeFont {
 
     /// <summary>Whether a glyph is painted from color artwork rather than its plain outline.</summary>
     internal bool IsPaintedColorGlyph(int glyphId, CancellationToken cancellationToken = default) =>
-        _colorGlyphs?.HasColorGlyph(glyphId) == true || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
+        _colorGlyphs?.HasColorGlyph(glyphId) == true && !_colorGlyphs.HasPaintGraph(glyphId) || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
 
     internal bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null || _svgGlyphs != null;
 
     /// <summary>
-    /// Whether a mapped glyph depends on a color table that cannot be read: its outline is
+    /// Whether a mapped glyph depends on color artwork that cannot be read or drawn: its outline is
     /// empty, so painting it as an ordinary glyph would leave a silent blank.
     /// </summary>
     internal bool ContainsUnpaintableColorGlyph(string text, CancellationToken cancellationToken = default) {
@@ -113,10 +115,10 @@ public sealed partial class OfficeTrueTypeFont {
         return false;
     }
 
-    /// <summary>Whether a glyph, such as a shaped ligature, has only unreadable color artwork.</summary>
+    /// <summary>Whether a glyph, such as a shaped ligature, has only color artwork that cannot be painted.</summary>
     internal bool IsUnpaintableColorGlyph(int glyph, CancellationToken cancellationToken = default) =>
-        _hasUnreadColorTable && glyph > 0 && glyph < _numGlyphs && !IsPaintedColorGlyph(glyph, cancellationToken)
-        && HasEmptyOutline((ushort)glyph);
+        _hasUnreadColorTable && glyph > 0 && glyph < _numGlyphs && HasEmptyOutline((ushort)glyph)
+        && !IsPaintedColorGlyph(glyph, cancellationToken);
 
     // The (xMin, yMin) of a glyph's outline bounding box, or null when it has no outline.
     private (int XMin, int YMin)? GetOutlineOrigin(int glyph) {

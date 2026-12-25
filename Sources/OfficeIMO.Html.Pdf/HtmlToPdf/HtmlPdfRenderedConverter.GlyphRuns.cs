@@ -43,7 +43,8 @@ internal static partial class HtmlPdfRenderedConverter {
             // The writer thickens a glyph on both sides of its outline.
             if (run.SimulateBold) shift += OfficeSyntheticTextStyle.BoldOffset(size) / 2D;
             pdfRuns.Add(new PdfCore.PdfCanvasGlyphRun(face, (visual.X + textX + cursor * scaleX + shift) * PointsPerCssPixel, text,
-                run.ShapingResult?.Direction == OfficeTextDirection.RightToLeft, placedRuns[index], size, run.SimulateBold, shear, visual.FontPalette));
+                run.ShapingResult?.Direction == OfficeTextDirection.RightToLeft, placedRuns[index], size, run.SimulateBold, shear,
+                shift * PointsPerCssPixel, visual.FontPalette));
             cursor += run.Advance;
         }
 

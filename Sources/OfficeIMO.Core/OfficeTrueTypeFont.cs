@@ -126,7 +126,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         _bitmapGlyphs = reader == null ? null : OfficeOpenTypeBitmapGlyphs.TryCreate(reader, _unitsPerEm, GetOutlineOrigin);
         _svgGlyphs = reader == null ? null : OfficeOpenTypeSvgGlyphs.TryCreate(reader);
         _hasUnreadColorTable = tables.ContainsKey("sbix") || tables.ContainsKey("CBDT") || tables.ContainsKey("SVG ")
-            || tables.ContainsKey("COLR") && _colorGlyphs == null;
+            || tables.ContainsKey("COLR") && _colorGlyphs?.HasPaintGraphs != false;
         _variations = variationModel != null && variationModel.IsVariable
             ? OfficeTrueTypeVariations.Parse(data, tables, variationModel, _numGlyphs)
             : null;

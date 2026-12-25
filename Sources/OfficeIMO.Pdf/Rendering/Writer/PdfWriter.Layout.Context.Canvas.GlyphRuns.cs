@@ -37,6 +37,7 @@ internal static partial class PdfWriter {
             foreach (PdfCanvasGlyphRun run in item.Runs) {
                 cancellationToken.ThrowIfCancellationRequested();
                 content.Font(run.Face.ResourceName, item.FontSize, syntheticBold: run.SyntheticBold);
+                content.SyntheticSlant = (run.Skew, run.Shift);
                 content.TextMatrix(1D, 0D, run.Skew, 1D, run.X, baseline)
                     .ShowText(CreateGlyphRunCommand(run), item.FontSize, suppressActualText: _suppressCanvasActualTextChildren);
                 currentPage!.UsedNamedFonts.Add(run.Face);

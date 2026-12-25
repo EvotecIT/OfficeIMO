@@ -93,12 +93,15 @@ public sealed class HtmlPdfFontCoverageTests {
         Assert.Equal("A", PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
     }
 
-    [Fact]
-    public void HtmlPdf_BitmapOnlyColorGlyphReportsReplacementInsteadOfPaintingBlank() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HtmlPdf_ColorGlyphWithoutPaintableArtworkReportsReplacementInsteadOfPaintingBlank(bool paintGraph) {
         const int emoji = 0x1F600;
         string text = char.ConvertFromUtf32(emoji);
 
-        HtmlPdfRenderRequestResult result = RenderWithWebFont(ManagedTextShapingTestAssets.CreateBitmapOnlyColorFont(emoji), text);
+        HtmlPdfRenderRequestResult result = RenderWithWebFont(paintGraph
+            ? ManagedTextShapingTestAssets.CreateNestedColrV1CompositeFont(emoji, 40) : ManagedTextShapingTestAssets.CreateBitmapOnlyColorFont(emoji), text);
 
         Assert.Contains(result.Output.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.TextGlyphReplaced
             && item.Message.Contains("U+1F600", StringComparison.Ordinal));

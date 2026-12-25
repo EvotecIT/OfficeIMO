@@ -453,8 +453,8 @@ internal static partial class HtmlPdfRenderedConverter {
             } else {
                 scalar = first;
             }
-            if (program.TryGetGlyphMetrics(scalar, out int glyphId, out _) && (colorProgram.HasColorGlyph(glyphId)
-                || program is OfficeTrueTypeFont trueType && trueType.IsPaintedColorGlyph(glyphId, cancellationToken))) return true;
+            if (program.TryGetGlyphMetrics(scalar, out int glyphId, out _) && (program is OfficeTrueTypeFont trueType
+                ? trueType.IsPaintedColorGlyph(glyphId, cancellationToken) : colorProgram.HasColorGlyph(glyphId))) return true;
         }
         return false;
     }
