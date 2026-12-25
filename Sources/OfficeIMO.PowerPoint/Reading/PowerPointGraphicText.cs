@@ -69,6 +69,7 @@ internal sealed class PowerPointGraphicText {
 
     private static PowerPointGraphicText FromExtendedChart(OfficeXmlNode chartSpace) {
         OfficeXmlNode chart = chartSpace.Child(Cx, "chart");
+        if (chart.IsNone) throw new InvalidDataException("The chart part has no chart.");
         OfficeXmlNode plotArea = chart.Child(Cx, "plotArea");
         return new PowerPointGraphicText {
             Title = TitleText(chart.Child(Cx, "title")),

@@ -41,9 +41,12 @@ public static partial class PowerPointHtmlConverterExtensions {
                     }
                 } else if (node.IsEquation) {
                     body.Append("<span data-officeimo-powerpoint-run=\"true\"");
-                    AppendSemanticTextStyleAttributes(body, null, PptCore.PowerPointEffectiveRunStyleResolver.ResolveEquation(
-                        paragraph, listStyle, masterTextStyle, tableTextStyles));
-                    body.Append('>').Append(OfficeHtmlText.Escape(node.Text)).Append("</span>");
+                    PptCore.PowerPointEffectiveRunStyle style = PptCore.PowerPointEffectiveRunStyleResolver.ResolveEquation(
+                        paragraph, listStyle, masterTextStyle, tableTextStyles);
+                    AppendSemanticTextStyleAttributes(body, null, style);
+                    body.Append('>');
+                    AppendSemanticTextRunContent(body, null, style, node.Text);
+                    body.Append("</span>");
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.LineBreak) {
                     body.Append("<br data-officeimo-powerpoint-inline-break=\"true\">");
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.Field) {
@@ -176,11 +179,11 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendSemanticTextRunContent(
         StringBuilder body,
-        PptCore.PowerPointTextRun run,
+        PptCore.PowerPointTextRun? run,
         PptCore.PowerPointEffectiveRunStyle effective,
         string? text = null) {
         string hyperlink = HtmlUrlPolicyEvaluator.ResolveUrl(
-            run.Hyperlink?.ToString(),
+            run?.Hyperlink?.ToString(),
             null,
             HtmlUrlPolicy.CreateHyperlinkProfile());
         if (hyperlink.Length > 0) {
@@ -190,7 +193,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         }
         AppendPowerPointDecorationStart(body, "underline", GetPowerPointUnderlineCssStyle(effective.UnderlineStyle?.ToOfficeStyle()));
         AppendPowerPointDecorationStart(body, "line-through", GetPowerPointStrikeCssStyle(effective.StrikeStyle));
-        body.Append(OfficeHtmlText.Escape(text ?? run.Text));
+        body.Append(OfficeHtmlText.Escape(text ?? run?.Text ?? string.Empty));
         AppendPowerPointDecorationEnd(body, effective.StrikeStyle.HasValue && effective.StrikeStyle.Value != OfficeTextDecorationStyle.None);
         AppendPowerPointDecorationEnd(body, effective.UnderlineStyle.HasValue && effective.UnderlineStyle.Value != PptCore.PowerPointUnderlineStyle.None);
         if (hyperlink.Length > 0) body.Append("</a>");
@@ -259,6 +262,6 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append(shape.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
             .Append('"');
         AppendPlacementAttributes(body, GetSlidePlacement(shape));
-        AppendDataAttribute(body, "data-officeimo-hidden", shape.Hidden);
+        AppendDataAttribute(body, "data-officeimo-hidden", shape.IsHiddenOnSlide);
     }
 }

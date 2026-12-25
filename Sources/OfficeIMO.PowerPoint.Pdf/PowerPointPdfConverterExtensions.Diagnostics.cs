@@ -47,12 +47,19 @@ public static partial class PowerPointPdfConverterExtensions {
                     lossKind: OfficeConversionLossKind.Omission);
             }
 
-            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps(shape => !shape.Hidden)) {
+            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps(shape => IsDrawn(shape, options))) {
                 AddWarning(options, slideNumber, lossKind == OfficeConversionLossKind.Omission ? "unsupported-shape" : "equation-approximation",
                     message, lossKind: lossKind);
             }
         }
     }
+
+    private static bool IsDrawn(PptCore.PowerPointShape shape, PowerPointPdfExportOptions options) =>
+        (!shape.Hidden || options.Includes(PowerPointPdfContent.HiddenShapes)) && shape switch {
+            PptCore.PowerPointTextBox => options.Includes(PowerPointPdfContent.TextBoxes),
+            PptCore.PowerPointTable => options.Includes(PowerPointPdfContent.Tables),
+            _ => true
+        };
 
     private static void AddWarning(PowerPointPdfExportOptions options, int slideNumber, string code, string message,
         PdfCore.PdfLayoutDiagnostic? layoutDiagnostic = null, OfficeConversionLossKind? lossKind = null) {

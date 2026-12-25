@@ -186,7 +186,7 @@ namespace OfficeIMO.PowerPoint {
             for (int i = 0; i < inlineNodes.Count; i++) {
                 PowerPointParagraphInline inline = inlineNodes[i];
                 if (!string.IsNullOrEmpty(inline.Text)) {
-                    richRuns.Add(CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping));
+                    richRuns.Add(CreateRichTextRun(inline, cell, paragraph, colorScheme, mapping));
                 }
             }
 

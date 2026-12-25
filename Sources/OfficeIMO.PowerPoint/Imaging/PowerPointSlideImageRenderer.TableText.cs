@@ -148,11 +148,27 @@ internal static partial class PowerPointSlideImageRenderer {
                     continue;
                 }
 
-                richRuns.Add(CreateRichTextRun(runText, inline.Run, cell, paragraphModel, colorScheme, mapping));
+                richRuns.Add(CreateRichTextRun(inline, cell, paragraphModel, colorScheme, mapping));
             }
         }
 
         return richRuns;
+    }
+
+    private static OfficeRichTextRun CreateRichTextRun(PowerPointParagraphInline inline, PowerPointTableCell cell, PowerPointParagraph paragraph,
+        OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
+        OfficeRichTextRun run = CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
+        if (!inline.IsEquation) return run;
+        PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default);
+        return new OfficeRichTextRun(inline.Text,
+            style.FontSizePoints is double size ? OfficeLength.Points(mapping.MapFontSize(size)) : run.FontSize,
+            style.Color is { } color ? OfficeColor.Parse(color) : run.Color,
+            style.Bold == true, style.Italic == true,
+            style.UnderlineStyle is { } line && line != PowerPointUnderlineStyle.None,
+            style.FontName ?? run.FontFamily,
+            style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
+            run.BackgroundColor, MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle()), MapStrikeStyle(style.StrikeStyle),
+            MapBaseline(style.BaselinePercent));
     }
 
     private static OfficeRichTextRun CreateRichTextRun(string text, PowerPointTextRun? run, PowerPointTableCell cell, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {

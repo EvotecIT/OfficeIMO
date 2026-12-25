@@ -7,6 +7,7 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.GoogleSlides;
 using OfficeIMO.PowerPoint.Html;
+using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -50,6 +51,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ExtractMarkdownChunks_ShortensALongChartTitleBeforeTheRestOfTheSlide() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+            slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) })).Title = new string('t', 300);
+            slide.AddTextBox("After the chart");
+
+            PowerPointExtractChunk chunk = Assert.Single(presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 256 }));
+
+            Assert.Contains("After the chart", chunk.Text);
+            Assert.Contains("names were left out", Assert.Single(chunk.Warnings!));
+        }
+
+        [Fact]
         public void ToHtml_KeepsWrappedShapesEquationsGroupsAndAxisTitles() {
             using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create()));
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions { IncludeExtractionProof = false });
@@ -74,7 +88,7 @@ namespace OfficeIMO.Tests {
         /// <summary>An equation takes the style of its paragraph but not its capitals, and leaves the field beside it a field.</summary>
         [Fact]
         public void ToHtml_KeepsAnEquationBesideAField() {
-            string inlines = "<a:pPr><a:defRPr cap=\"all\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>"
+            string inlines = "<a:pPr><a:defRPr cap=\"all\" u=\"sng\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>"
                 + "<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}\" type=\"slidenum\"><a:rPr/><a:t>1</a:t></a:fld>" + PowerPointShownText.Equation;
             using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create(inlines)));
             // The slide can sit inside a list of its own.
@@ -88,6 +102,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("(InNumerator)/(InDenominator)", nodes[1].Text);
             Assert.Equal(OfficeColor.Parse("0000FF"), nodes[1].Run!.Color);
             Assert.Null(nodes[1].Run!.Capitalization);
+            Assert.Matches("text-decoration-line:underline[^>]*>\\(InNumerator", html);
             Assert.Single(imported.Slides[0].Charts);
         }
 
@@ -113,14 +128,70 @@ namespace OfficeIMO.Tests {
             Assert.Empty(slide.DescribeExportGaps(shape => !shape.Hidden));
         }
 
-        /// <summary>A chart whose part is damaged is reported, and the rest of the slide is still read.</summary>
+        /// <summary>A PDF without text boxes has no equations to report.</summary>
+        [Theory]
+        [InlineData(PowerPointPdfContent.Pictures, false)]
+        [InlineData(PowerPointPdfContent.TextBoxes, true)]
+        public void ToPdf_ReportsOnlyTheEquationsItDraws(PowerPointPdfContent content, bool reported) {
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create()));
+            var messages = new List<string>();
+
+            presentation.ToPdf(new PowerPointPdfExportOptions { Content = content, OnReport = report => messages.AddRange(report.Diagnostics.Select(item => item.Message)) });
+
+            Assert.Equal(reported, messages.Any(message => message.Contains("equation(s)")));
+        }
+
+        /// <summary>A layout shape stored in more than one version is drawn, and reported where layouts are left out.</summary>
         [Fact]
-        public void ExtractMarkdownChunks_ReportsADamagedChart() {
+        public void WrappedLayoutShape_IsShownOnTheSlide() {
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create(onLayout: true)));
+            PowerPointSlide slide = presentation.Slides[0];
+
+            Assert.Equal("Equation", Assert.Single(slide.GetInheritedShapesForExport()).Name);
+            Assert.Contains("1 equation(s)", Assert.Single(slide.DescribeExportGaps(shape => !shape.Hidden)).Message);
+            GoogleSlidesBatch batch = presentation.BuildGoogleSlidesBatch(new GoogleSlidesSaveOptions { ComplexSlides = GoogleSlidesComplexSlideMode.PreferNativeAndReport });
+            Assert.Contains(batch.Plan.Report.Notices, notice => notice.Code == "SLIDES.LAYOUT_TEXT.SKIPPED");
+        }
+
+        /// <summary>An equation is drawn in the style of its paragraph, not of the first run before it.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ToImage_DrawsAnEquationInTheStyleOfItsParagraph(bool table) {
+            string inlines = "<a:pPr><a:defRPr sz=\"2400\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>"
+                + "<a:r><a:rPr sz=\"1200\" b=\"1\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:rPr><a:t>Before</a:t></a:r>" + PowerPointShownText.Equation;
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(table ? PowerPointShownText.CreateTable(inlines) : PowerPointShownText.Create(inlines)));
+
+            string svg = System.Text.Encoding.UTF8.GetString(presentation.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+
+            System.Xml.Linq.XElement equation = System.Xml.Linq.XDocument.Parse(svg).Descendants()
+                .Last(element => !element.HasElements && element.Value.Contains("InNumerator"));
+            string style = string.Join(" ", equation.AncestorsAndSelf().TakeWhile(element => element.Name.LocalName is "tspan" or "text").SelectMany(element => element.Attributes()));
+            Assert.Contains("#0000FF", style, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("bold", style);
+        }
+
+        [Fact]
+        public void ExtractMarkdownChunks_ReadsTheShownVersionOfPartOfAnEquation() {
+            byte[] deck = PowerPointShownText.Create(PowerPointShownText.Equation.Replace("<m:den>", "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">"
+                + "<mc:Choice Requires=\"a14\"><m:den>").Replace("</m:den>", "</m:den></mc:Choice></mc:AlternateContent>"));
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(deck));
+            using PowerPointSlideReader reader = PowerPointSlideReader.Open(new MemoryStream(deck));
+
+            Assert.Contains("(InNumerator)/(InDenominator)", Assert.Single(PowerPointExtractionExtensions.ExtractModelChunks(presentation, new(), 8000, null, default)).Text);
+            Assert.Contains("(InNumerator)/(InDenominator)", Assert.Single(reader.ExtractMarkdownChunks()).Text);
+        }
+
+        /// <summary>A chart whose part is damaged is reported, and the rest of the slide is still read.</summary>
+        [Theory]
+        [InlineData(true, "<c:chartSpace")]
+        [InlineData(false, "<cx:chartSpace xmlns:cx=\"http://schemas.microsoft.com/office/drawing/2014/chartex\"/>")]
+        public void ExtractMarkdownChunks_ReportsADamagedChart(bool withText, string damaged) {
             using var file = new MemoryStream();
             using (PowerPointDocument authored = PowerPointDocument.Create()) {
                 PowerPointSlide slide = authored.AddSlide();
                 slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }));
-                slide.AddTextBox("After the chart");
+                if (withText) slide.AddTextBox("After the chart");
                 authored.Save(file);
             }
             using (var archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
@@ -128,15 +199,15 @@ namespace OfficeIMO.Tests {
                 string name = chart.FullName;
                 chart.Delete();
                 using var writer = new StreamWriter(archive.CreateEntry(name).Open());
-                writer.Write("<c:chartSpace");
+                writer.Write(damaged);
             }
 
             using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(file.ToArray()));
-            var options = new PowerPointExtractionExtensions.PowerPointExtractOptions();
+            var options = new PowerPointExtractionExtensions.PowerPointExtractOptions { IncludeMarkdown = withText };
             foreach (PowerPointExtractChunk chunk in new[] {
                          Assert.Single(presentation.ExtractMarkdownChunks(options)),
                          Assert.Single(PowerPointExtractionExtensions.ExtractModelChunks(presentation, options, 8000, null, default)) }) {
-                Assert.Contains("After the chart", chunk.Text);
+                Assert.Equal(withText, chunk.Text.Contains("After the chart"));
                 Assert.Contains("could not be read", Assert.Single(chunk.Warnings!));
             }
         }
@@ -163,6 +234,16 @@ namespace OfficeIMO.Tests {
             Assert.All(boxes, box => Assert.Equal(80, box.Height.ToPoints(), 1));
             Assert.All(boxes, box => Assert.True(box.HorizontalFlip));
             Assert.Equal(new double?[] { 90, 60 }, boxes.Select(box => box.Rotation));
+        }
+
+        [Fact]
+        public void ToHtml_KeepsTheShapesOfAHiddenGroupHidden() {
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create()));
+            presentation.Slides[0].Shapes.OfType<PowerPointGroupShape>().Single().Hidden = true;
+
+            using PowerPointDocument imported = HtmlConversionDocument.Parse(presentation.ToHtml(new PowerPointHtmlExportOptions { IncludeHiddenShapes = true })).ToPowerPoint();
+
+            Assert.True(imported.Slides[0].Shapes.OfType<PowerPointTextBox>().Single(box => box.Text == "InGroup").Hidden);
         }
 
         /// <summary>The parts an equation marks as hidden stay out of its text.</summary>

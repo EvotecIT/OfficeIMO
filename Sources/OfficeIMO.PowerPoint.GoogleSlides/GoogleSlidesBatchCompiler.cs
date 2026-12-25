@@ -79,7 +79,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         action: TranslationAction.Skip);
                 }
 
-                int inheritedText = source.EnumerateShapesDeep(source.GetInheritedShapesForExport())
+                int inheritedText = source.EnumerateShownInheritedShapes()
                     .Count(shape => shape is PowerPointTextBox box
                         && box.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => !string.IsNullOrWhiteSpace(node.Text))));
                 if (inheritedText > 0) {

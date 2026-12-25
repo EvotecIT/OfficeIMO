@@ -22,7 +22,8 @@ internal static class PowerPointShownText {
         """;
 
     /// <param name="inlines">What the wrapped shape holds instead of its two lines.</param>
-    internal static byte[] Create(string? inlines = null) {
+    /// <param name="onLayout">Whether the wrapped shape sits on the slide's layout instead of the slide.</param>
+    internal static byte[] Create(string? inlines = null, bool onLayout = false) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("InGroup", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(40));
@@ -41,7 +42,7 @@ internal static class PowerPointShownText {
                 + "<mc:Choice xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\" Requires=\"a14\">"
                 + Shape(90, inlines ?? "<a:r><a:t>InWrappedShape</a:t></a:r><a:br/><a:r><a:t>InSharedPart</a:t></a:r>" + Equation) + "</mc:Choice>"
                 + "<mc:Fallback>" + Shape(90, "<a:r><a:t>" + FallbackWord + "</a:t></a:r>") + "</mc:Fallback></mc:AlternateContent>";
-            Edit(archive, "ppt/slides/slide", xml => xml.Replace("</p:spTree>", wrapped + "</p:spTree>"));
+            Edit(archive, onLayout ? "ppt/slideLayouts/slideLayout" : "ppt/slides/slide", xml => xml.Replace("</p:spTree>", wrapped + "</p:spTree>"));
             // One node says that it is a node, and the other is an assistant in an organization chart.
             Edit(archive, "ppt/graphics/data", xml => new Regex("<dgm:pt (?=(?:(?!</dgm:pt>).)*InSmartArt)(?![^>]*type=)", RegexOptions.Singleline)
                 .Replace(new Regex("<dgm:pt (?=(?:(?!</dgm:pt>).)*InAssistant)(?![^>]*type=)", RegexOptions.Singleline).Replace(xml, "<dgm:pt type=\"asst\" "), "<dgm:pt type=\"node\" "));
@@ -51,13 +52,29 @@ internal static class PowerPointShownText {
         return package.ToArray();
     }
 
+    /// <summary>A slide with one table cell that holds <paramref name="inlines"/>.</summary>
+    internal static byte[] CreateTable(string inlines) {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        presentation.AddSlide().AddTable(1, 1).GetCell(0, 0).Text = "Cell";
+        using var package = new MemoryStream();
+        byte[] saved = presentation.ToBytes();
+        package.Write(saved, 0, saved.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            Edit(archive, "ppt/slides/slide", xml => new Regex("<a:p>(?:(?!</a:p>).)*Cell.*?</a:p>", RegexOptions.Singleline).Replace(xml, "<a:p>" + inlines + "</a:p>", 1));
+        }
+        return package.ToArray();
+    }
+
     private static void Edit(ZipArchive archive, string prefix, Func<string, string> edit) {
-        ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith(prefix, StringComparison.Ordinal));
-        string name = entry.FullName, xml;
-        using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-        entry.Delete();
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-        writer.Write(edit(xml));
+        ZipArchiveEntry[] entries = archive.Entries.Where(item => item.FullName.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        if (entries.Length == 0) throw new InvalidOperationException("The presentation has no part " + prefix + ".");
+        foreach (ZipArchiveEntry entry in entries) {
+            string name = entry.FullName, xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+            writer.Write(edit(xml));
+        }
     }
 
     private static string Shape(int id, string inlines) =>

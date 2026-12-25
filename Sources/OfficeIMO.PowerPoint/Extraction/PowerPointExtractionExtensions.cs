@@ -136,7 +136,8 @@ public static class PowerPointExtractionExtensions {
 
         if (!extract.IncludeMarkdown) {
             string plain = BuildSlidePlainText(slide, extract, cancellationToken);
-            for (int offset = 0, fragment = 0; offset < plain.Length; fragment++) {
+            // A slide whose only content could not be read still gives a chunk, which carries the warning.
+            for (int offset = 0, fragment = 0; offset < plain.Length || fragment == 0 && warnings.Count > 0; fragment++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int length = Math.Min(maxChars, plain.Length - offset);
                 if (offset + length < plain.Length && char.IsHighSurrogate(plain[offset + length - 1]) && char.IsLowSurrogate(plain[offset + length])) length--;
@@ -428,12 +429,12 @@ public static class PowerPointExtractionExtensions {
         if (shape.Kind == PowerPointShapeContentType.Chart) {
             markdown.Append("### Chart ").AppendLine((++chartIndex).ToString(CultureInfo.InvariantCulture));
             markdown.AppendLine();
-            if (graphic.Title != null) {
-                markdown.AppendLine(graphic.Title);
-                markdown.AppendLine();
-            }
         }
         int omitted = 0;
+        if (graphic.Title != null) {
+            foreach (string title in Fit(new[] { graphic.Title })) markdown.AppendLine(title);
+            markdown.AppendLine();
+        }
         foreach ((string label, IReadOnlyList<string> texts) in new[] {
                      ("Axis titles", graphic.AxisTitles), ("Series", graphic.Series), ("Categories", graphic.Categories) }) {
             if (texts.Count > 0) markdown.Append("- ").Append(label).Append(": ").AppendLine(string.Join("; ", Fit(texts)));

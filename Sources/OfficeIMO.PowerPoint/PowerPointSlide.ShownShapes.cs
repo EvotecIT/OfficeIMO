@@ -13,7 +13,14 @@ namespace OfficeIMO.PowerPoint {
         internal IEnumerable<PowerPointShape> EnumerateShownShapes(bool includeHidden = false) =>
             CountAlternateContentShapes().Shapes == 0
                 ? EnumerateShapesDeep(Shapes, includeHidden)
-                : EnumerateShownShapes(ShapeTreeNode, includeHidden, 0, new int[1]);
+                : EnumerateShownShapes(ShapeTreeNode, PartRef, includeHidden, 0, new int[1]);
+
+        /// <summary>The visible shapes of the layout and master the slide shows, with the shapes of their groups.</summary>
+        internal IEnumerable<PowerPointShape> EnumerateShownInheritedShapes() {
+            var count = new int[1];
+            return InheritedShapeParts().SelectMany(part => EnumerateShownShapes(ShapeTree(part), part, includeHidden: false, 0, count))
+                .Where(shape => !shape.HasPlaceholderShape);
+        }
 
         /// <summary>The top-level shapes among <see cref="EnumerateShownShapes(bool)"/>, hidden ones included.</summary>
         internal IReadOnlyList<PowerPointShape> ShownTopLevelShapes =>
@@ -31,8 +38,10 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         internal IEnumerable<(string Message, OfficeConversionLossKind LossKind)> DescribeExportGaps(Func<PowerPointShape, bool> isDrawn) {
             int omitted = 0, equations = 0;
-            CountExportGaps(ShapeTreeNode, isDrawn, ref omitted, ref equations);
-            foreach (PowerPointShape shape in GetInheritedShapesForExport()) CountExportGaps(shape, isDrawn, ref omitted, ref equations);
+            CountExportGaps(ShapeTreeNode, PartRef, isDrawn, ref omitted, ref equations);
+            foreach (PowerPointPartRef part in InheritedShapeParts()) {
+                CountExportGaps(ShapeTree(part), part, shape => !shape.HasPlaceholderShape && isDrawn(shape), ref omitted, ref equations);
+            }
             if (omitted > 0) {
                 yield return (omitted.ToString(CultureInfo.InvariantCulture)
                     + " shape(s) of a kind such as ink are not drawn.", OfficeConversionLossKind.Omission);
@@ -43,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private void CountExportGaps(OfficeXmlNode container, Func<PowerPointShape, bool> isDrawn, ref int omitted, ref int equations) {
+        private void CountExportGaps(OfficeXmlNode container, PowerPointPartRef owner, Func<PowerPointShape, bool> isDrawn, ref int omitted, ref int equations) {
             foreach (OfficeXmlNode child in container.Children()) {
                 bool alternate = child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
                 OfficeXmlNode[] shown = alternate
@@ -51,36 +60,35 @@ namespace OfficeIMO.PowerPoint {
                     : new[] { child };
                 if (shown.Length == 0) omitted++;
                 foreach (OfficeXmlNode element in shown) {
-                    if (WrapSlideShape(element, PartRef) is { } shape) CountExportGaps(shape, isDrawn, ref omitted, ref equations);
+                    if (WrapSlideShape(element, owner) is { } shape) CountExportGaps(shape, owner, isDrawn, ref omitted, ref equations);
                     else if (alternate || element.LocalName == "contentPart") omitted++;
                 }
             }
         }
 
-        private void CountExportGaps(PowerPointShape shape, Func<PowerPointShape, bool> isDrawn, ref int omitted, ref int equations) {
+        private void CountExportGaps(PowerPointShape shape, PowerPointPartRef owner, Func<PowerPointShape, bool> isDrawn, ref int omitted, ref int equations) {
             if (!isDrawn(shape)) return;
-            if (shape is PowerPointGroupShape) CountExportGaps(shape.XmlElement, isDrawn, ref omitted, ref equations);
+            if (shape is PowerPointGroupShape) CountExportGaps(shape.XmlElement, owner, isDrawn, ref omitted, ref equations);
             else equations += shape.XmlElement.Descendants(OfficeXmlNamespaces.Math, "oMath").Count;
         }
 
         /// <summary>How many modern and classic comments the slide has, for exports that leave them out.</summary>
         internal int CommentCount => Comments.Count + ClassicComments.Count;
 
-        private OfficeXmlNode ShapeTreeNode =>
-            PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "spTree");
+        private OfficeXmlNode ShapeTreeNode => ShapeTree(PartRef);
 
-        private IEnumerable<PowerPointShape> EnumerateShownShapes(OfficeXmlNode container, bool includeHidden, int depth, int[] count) {
+        private IEnumerable<PowerPointShape> EnumerateShownShapes(OfficeXmlNode container, PowerPointPartRef owner, bool includeHidden, int depth, int[] count) {
             if (depth > PowerPointSlideReader.MaxGroupDepth) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", PowerPointSlideReader.MaxGroupDepth, message: "The grouped-shape nesting depth exceeds the configured limit.");
             }
             foreach (OfficeXmlNode element in ShownElements(container)) {
-                if (WrapSlideShape(element, PartRef) is not { } shape || (!includeHidden && shape.Hidden)) continue;
+                if (WrapSlideShape(element, owner) is not { } shape || (!includeHidden && shape.Hidden)) continue;
                 if (++count[0] > PowerPointSlideReader.MaxShapeCount) {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", PowerPointSlideReader.MaxShapeCount, message: "The shape count exceeds the configured inspection limit.");
                 }
                 yield return shape;
                 if (shape is not PowerPointGroupShape) continue;
-                foreach (PowerPointShape child in EnumerateShownShapes(element, includeHidden, depth + 1, count)) yield return child;
+                foreach (PowerPointShape child in EnumerateShownShapes(element, owner, includeHidden, depth + 1, count)) yield return child;
             }
         }
 
@@ -100,6 +108,18 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointShape {
         /// <summary>Whether the shape sits in a group or in alternate content instead of directly on the slide.</summary>
         internal bool IsNestedOnSlide => IsNesting(XmlElement.Parent);
+
+        /// <summary>Whether the shape or a group around it is hidden.</summary>
+        internal bool IsHiddenOnSlide {
+            get {
+                if (Hidden) return true;
+                for (OfficeXmlNode element = XmlElement.Parent; IsNesting(element); element = element.Parent) {
+                    if (element.Child(OfficeXmlNamespaces.PresentationML, "nvGrpSpPr").Child(OfficeXmlNamespaces.PresentationML, "cNvPr")
+                            .BooleanAttribute("hidden") == true) return true;
+                }
+                return false;
+            }
+        }
 
         /// <summary>The place of the shape in the drawing order of the slide, with every shape of a group counted on its own.</summary>
         internal int SlideLayerIndex {

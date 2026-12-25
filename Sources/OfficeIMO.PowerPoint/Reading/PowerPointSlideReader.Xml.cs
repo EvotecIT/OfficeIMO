@@ -558,6 +558,10 @@ namespace OfficeIMO.PowerPoint {
         // Copies what the text of an equation is read from: its elements, their values and their text.
         private static void CopyMath(OfficeXmlPullReader reader, OfficeXmlNode target) {
             for (var children = new Children(reader); children.Next(reader);) {
+                if (IsAlternateContent(reader)) {
+                    ReadShownBranch(reader, () => CopyMath(reader, target));
+                    continue;
+                }
                 if (reader.NamespaceId != OfficeXmlNamespaces.Math) continue;
                 OfficeXmlNode copy = target.Append(target.CreateElement(OfficeXmlNamespaces.Math, reader.LocalName));
                 if (reader.TryGetAttribute(OfficeXmlNamespaces.Math, "val", out string value)) copy.SetAttribute(OfficeXmlNamespaces.Math, "val", value);
