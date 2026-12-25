@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 4780,
   "packages": ["OfficeIMO.Word", "OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
-  "description": "Tables in PDFs made from Word documents sit closer to where Word puts them: column widths, cell margins, borders, table styles, spaced and floating tables, and rows that break across pages follow Word's rules, also in documents of Word 2010 and older. Missing fonts that name themselves as their alternate are substituted as in Word, and the space above a paragraph with a top border is shared with the paragraph before it."
+  "description": "Tables in PDFs made from Word documents sit closer to where Word puts them: column widths, cell margins, borders, table styles, spaced and floating tables, and rows that break across pages follow Word's rules, also in documents of Word 2010 and older. Text kept with a floating table moves with it, column widths set by the caller apply to every table, missing fonts that name themselves as their alternate are substituted as in Word, and the space above a paragraph with a top border is shared with the paragraph before it."
 }

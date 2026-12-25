@@ -202,7 +202,7 @@ internal static partial class PdfWriter {
                 tableContentHeight = (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints()) + GetTableRowsHeight(rowHeights, 0, rowHeights.Length, rowGapPx);
             }
             if (logicalTopBoundary && style.Position is { } verticalPosition) {
-                if (CoversEarlierParagraphs(verticalPosition, blockList, blockIndex, xOrigin, tableWidth, tableContentHeight)) {
+                if (CoversEarlierParagraphs(verticalPosition, GetPrecedingFlowBlock(blockList, blockIndex), xOrigin, tableWidth, tableContentHeight)) {
                     NewBlockFrame(forcePhysicalPage: true);
                     flowYBeforeTable = y;
                     pageBeforeTable = currentPage;

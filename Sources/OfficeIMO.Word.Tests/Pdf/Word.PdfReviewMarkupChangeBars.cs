@@ -57,6 +57,24 @@ public partial class Word {
         Assert.Equal(changed.Split(' '), new[] { "One", "Two", "Three" }.Where(word => BalloonBaseline(pdf, word) is var y && y > bar.Bottom && y < bar.Top));
     }
 
+    // A word without spaces wraps over a narrow column and goes on in a wider one. Changed paragraph formatting marks its first line, a changed mark its last one.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_ChangeBarOfALongWordStandsBesideItsFirstOrLastLine(bool formatting) {
+        string properties = formatting ? "" : "<w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr>";
+        string body = NarrowThenWideColumn("<w:r><w:rPr><w:lang w:val=\"en-US\"/></w:rPr><w:t>" + new string('w', 55) + "</w:t></w:r>", 2600, properties);
+        if (formatting) body = body.Replace("</w:sectPr></w:pPr>", "</w:sectPr><w:pPrChange w:id=\"5\" " + ReviewMarkupRevision + "><w:pPr/></w:pPrChange></w:pPr>");
+        using PdfPigDocument pdf = RenderTextFlow(body, MonospacedDefaults, settings: "<w:autoHyphenation/>", markup: WordPdfMarkupView.Inline);
+
+        List<UglyToad.PdfPig.Content.Letter> letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "w").ToList();
+        Assert.Equal(55, letters.Count);
+        PdfRectangle bar = Assert.Single(ChangeBars(pdf.GetPage(1)));
+        double first = letters.Max(letter => letter.StartBaseLine.Y), last = letters.Where(letter => letter.StartBaseLine.X > 150D).Min(letter => letter.StartBaseLine.Y);
+        Assert.InRange(formatting ? first : last, bar.Bottom, bar.Top);
+        Assert.InRange(bar.Height, 5D, 15D);
+    }
+
     // A line break at the end leaves an empty last line, where the paragraph mark stands.
     [Theory]
     [InlineData("paragraph", "", "One")]

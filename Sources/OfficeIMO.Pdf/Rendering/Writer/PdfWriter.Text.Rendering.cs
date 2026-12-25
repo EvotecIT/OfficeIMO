@@ -483,7 +483,7 @@ internal static partial class PdfWriter {
                             ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             content
                                 .TextMatrix(lineXOrigin + xCursor + leaderOffset, lineY)
-                            .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
+                            .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, TabLeaderFeatures(s, opts), s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
                             ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             if (artifactLeader) {
                                 content.EndText();

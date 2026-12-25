@@ -64,12 +64,16 @@ internal static partial class PdfWriter {
         string leader = BuildTabLeaderText(gap, segment, options);
         if (leader.Length == 0 || !options.UseFontUnitTextLayout) return leader;
         double advance = MeasureRichText(leader.Substring(0, 1), segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline,
-            options, segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing,
+            options, TabLeaderFeatures(segment, options), segment.HorizontalTextScaling, segment.CharacterSpacing,
             segment.TextDirection, segment.FontMetricScale);
         offset = Math.Max(0D, Math.Ceiling(pageX / advance - 0.001D) * advance - pageX);
         int count = Math.Min(leader.Length, (int)Math.Floor((gap - offset) / advance + 0.001D));
         return leader.Substring(0, Math.Max(0, count));
     }
+
+    // Word never kerns a leader, whatever the font does between two dots of the text.
+    private static OfficeIMO.Drawing.OfficeTextFeatureSettings TabLeaderFeatures(RichSeg segment, PdfCreateOptions options) =>
+        options.UseFontUnitTextLayout ? segment.FeatureSettings.With("kern", 0) : segment.FeatureSettings;
 
     private static string BuildTabLeaderText(double gap, RichSeg segment, PdfCreateOptions options) {
         string leaderGlyph = segment.LeadingTabLeader switch {
@@ -83,9 +87,10 @@ internal static partial class PdfWriter {
             return string.Empty;
         }
 
+        var features = TabLeaderFeatures(segment, options);
         return OfficeIMO.Drawing.OfficeTextTabLeaderLayout.Create(leaderGlyph, gap, MaxTabLeaderGlyphCount,
             value => MeasureRichText(value, segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline,
-                options, segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing,
+                options, features, segment.HorizontalTextScaling, segment.CharacterSpacing,
                 segment.TextDirection, segment.FontMetricScale), System.Threading.CancellationToken.None,
             minimumGapGlyphs: 3).Text ?? string.Empty;
     }

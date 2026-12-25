@@ -22,7 +22,9 @@ internal static partial class PdfWriter {
 
         // Virtual reservations use the same page-space geometry as painting, but never
         // emit content or mutate capture/destination state. The caller restores them.
-        private bool TryMeasureFloatingTable(TableBlock table, double frameWidth, double fontSize, out double bottom) {
+        // A table that goes to the next page and takes the text kept with it along, which is what keptBlock
+        // stands for, ends below this page.
+        private bool TryMeasureFloatingTable(TableBlock table, double frameWidth, double fontSize, out double bottom, IPdfBlock? keptBlock = null) {
             var style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
             bottom = y;
             if (style.Position is not { } position) return false;
@@ -34,6 +36,10 @@ internal static partial class PdfWriter {
                 GetTableBodyFontSize(style, fontSize), style.HeaderRowCount, table.Rows.Count - style.FooterRowCount).Width;
             double flowY = y;
             double left = PositionTableX(position, tableWidth, table, style) + style.HorizontalOffset.ToPoints();
+            if (position.TakesKeptTextAlong && keptBlock != null && CoversEarlierParagraphs(position, keptBlock, left, tableWidth, height)) {
+                bottom = FootnoteBodyBottom - 1D;
+                return true;
+            }
             y = PositionTableY(position, height);
             // Measure a header or footer float, or a frame, where painting puts it: moved up onto the page.
             if (isRunningContent || KeepsFloatOnPage(position)) y = Math.Max(y, Math.Min(height, currentOpts.PageHeight.ToPoints()));

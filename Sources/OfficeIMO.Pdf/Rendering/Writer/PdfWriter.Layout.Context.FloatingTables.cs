@@ -188,17 +188,22 @@ internal static partial class PdfWriter {
         /// Whether a table placed on the page covers paragraphs that already stand there and that would have no room left
         /// below it. Word then takes the table to the next page together with the text it is anchored to.
         /// </summary>
-        private bool CoversEarlierParagraphs(PdfTablePosition position, IList<IPdfBlock> blocks, int blockIndex, double left, double tableWidth, double height) {
+        private bool CoversEarlierParagraphs(PdfTablePosition position, IPdfBlock? precedingBlock, double left, double tableWidth, double height) {
             if (isRunningContent || activeColumnFlow != null || !position.WrapsText || KeepsFloatOnPage(position) ||
                 position.VerticalAnchor == PdfTableAnchor.Flow) return false;
-            int previous = blockIndex - 1;
-            while (previous >= 0 && (IsNonVisualFlowMarker(blocks[previous]) || blocks[previous] is TableBlock { Style.Position: not null })) previous--;
-            if (previous < 0 || blocks[previous] is not (RichParagraphBlock or HeadingBlock or SpacerBlock { IsEmptyLine: true })) return false;
+            if (precedingBlock is not (RichParagraphBlock or HeadingBlock or SpacerBlock { IsEmptyLine: true })) return false;
             double frameLeft = currentOpts.MarginLeft.ToPoints(), frameTop = GetCurrentFramePageStartY();
             if (left - frameLeft >= WordMinimumWidthBesideTable || frameLeft + width - left - tableWidth >= WordMinimumWidthBesideTable) return false;
             double top = PositionTableY(position, height);
             double covered = Math.Min(top, frameTop) - y;
             return covered > .001D && top - height - covered < FootnoteBodyBottom - .001D;
+        }
+
+        /// <summary>The block whose content stands right before the one at <paramref name="blockIndex"/>, floating tables aside.</summary>
+        private static IPdfBlock? GetPrecedingFlowBlock(IList<IPdfBlock> blocks, int blockIndex) {
+            int previous = blockIndex - 1;
+            while (previous >= 0 && (IsNonVisualFlowMarker(blocks[previous]) || blocks[previous] is TableBlock { Style.Position: not null })) previous--;
+            return previous < 0 ? null : blocks[previous];
         }
 
         private static bool KeepsFloatOnPage(PdfTablePosition position) =>
@@ -233,7 +238,7 @@ internal static partial class PdfWriter {
                 moved = false;
                 foreach (var region in floatingTables) {
                     if ((position.AllowOverlap && region.AllowOverlap) || !ReferenceEquals(region.Page, currentPage) || left + tableWidth <= region.Left || left >= region.Right ||
-                        y - height >= region.Top || y <= region.Bottom) continue;
+                        y - height - position.BorderOutsets.Bottom >= region.Top - .001D || y + position.BorderOutsets.Top <= region.Bottom + .001D) continue;
                     y = region.Bottom - position.DistanceTop.ToPoints() - position.BorderOutsets.Top;
                     moved = true;
                 }

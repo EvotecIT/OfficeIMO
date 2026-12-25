@@ -53,6 +53,7 @@ public partial class Word {
     [InlineData("textBox")]
     [InlineData("behindTextBox")]
     [InlineData("ruby")]
+    [InlineData("space")]
     public void SaveAsPdf_HangsABalloonFromTheEndOfItsComment(string scenario) {
         string other = BalloonParagraph(BalloonRun("Other"));
         string body = scenario switch {
@@ -69,6 +70,8 @@ public partial class Word {
             // A text box anchored in the commented paragraph does not end it.
             "textBox" => BalloonParagraph(CommentStart, BalloonRun("Target"), BalloonTextBox("Boxed"), CommentEnd, CommentMark) + other,
             "behindTextBox" => other + BalloonParagraph(CommentStart, BalloonTextBox("Boxed"), BalloonRun("Target"), CommentEnd, CommentMark) + BalloonParagraph(BalloonRun("After")),
+            // A commented space is laid out with the word behind it.
+            "space" => other + BalloonParagraph(CommentStart, BalloonRun(" "), CommentEnd, CommentMark, BalloonRun("Target")),
             // The guide above ruby text is not drawn, so it holds no balloon.
             "ruby" => BalloonParagraph(BalloonRun("Before")) + BalloonParagraph(CommentStart, RubyRun(BalloonRun("Target"))) +
                 "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" + other + "</w:tc></w:tr></w:tbl>" + CommentEnd +

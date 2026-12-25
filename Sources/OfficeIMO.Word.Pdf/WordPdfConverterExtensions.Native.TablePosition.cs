@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("topFromText") ?? 0) / 20D)),
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("bottomFromText") ?? 0) / 20D)),
                 mirrorHorizontalOnEvenPages: horizontal == "inside" || horizontal == "outside",
-                allowOverlap: allowOverlap) { UsesWordOutsideEdges = true, SplitsAtTextBottom = modernLayout };
+                allowOverlap: allowOverlap) { UsesWordOutsideEdges = true, SplitsAtTextBottom = modernLayout, TakesKeptTextAlong = modernLayout };
         }
     }
 }

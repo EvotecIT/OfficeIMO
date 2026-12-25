@@ -176,13 +176,14 @@ internal static partial class PdfWriter {
         internal bool EndsWithAddedHyphen { get; set; }
         /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
         internal bool ContinuesHyphenatedWord(RichSeg previous) =>
-            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) &&
+            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) && ReferenceEquals(previous.LineBreakRules, LineBreakRules) &&
             !previous.EndsWithHardBreak && !previous.EndsWithTextSeparator && !LeadingSpace && !LeadingIsTab &&
             IsPlainWord(previous) && IsPlainWord(this) &&
             previous.Font == Font && previous.NamedFont == NamedFont && previous.FontSize == FontSize && previous.Bold == Bold && previous.Italic == Italic &&
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
             previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
-            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.LayoutAnchor == LayoutAnchor &&
+            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents &&
+            PdfTextRun.KeepLayoutAnchorEdges(previous.LayoutAnchor, false, false) == PdfTextRun.KeepLayoutAnchorEdges(LayoutAnchor, false, false) &&
             previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBox == ScriptLineBox &&
             previous.HorizontalTextScaling == HorizontalTextScaling && previous.CharacterSpacing == CharacterSpacing &&
             previous.TextDirection == TextDirection && previous.FeatureSettings.Equals(FeatureSettings) &&
@@ -268,7 +269,7 @@ internal static partial class PdfWriter {
         /// <summary>Opaque marker whose laid-out rectangles the page records, such as a comment anchor.</summary>
         public string? LayoutAnchor {
             get => _extras?.LayoutAnchor;
-            private set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
+            internal set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
         }
         /// <summary>What the document says where this segment paints a replacement; null when it paints the source text.</summary>
         public string? SourceText {
