@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Convenience lookup APIs for retained standard and named MAPI properties.</summary>
+/// <summary>Looks up MAPI properties by key. <see cref="MapiKnownProperties"/> has the documented ones; create a key for any other.</summary>
 public static class MapiPropertyExtensions {
     /// <summary>Finds the last property matching a typed key's identity and accepted wire types.</summary>
     public static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties, MapiPropertyKey key) {
@@ -10,7 +10,7 @@ public static class MapiPropertyExtensions {
     }
 
     /// <summary>Finds the last property matching a typed key's identity without checking its wire type.</summary>
-    public static MapiProperty? GetRawMapiProperty(this IEnumerable<MapiProperty> properties, MapiPropertyKey key) {
+    internal static MapiProperty? GetRawMapiProperty(this IEnumerable<MapiProperty> properties, MapiPropertyKey key) {
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(key);
         return FindLast(properties, key, requireAcceptedType: false);
@@ -33,13 +33,13 @@ public static class MapiPropertyExtensions {
     }
 
     /// <summary>Reads a value-type property, or null when it is absent or incompatible.</summary>
-    public static T? GetNullableMapiValue<T>(this IEnumerable<MapiProperty> properties, MapiPropertyKey<T> key)
+    internal static T? GetNullableMapiValue<T>(this IEnumerable<MapiProperty> properties, MapiPropertyKey<T> key)
         where T : struct {
         return TryGetMapiValue(properties, key, out T value) ? value : (T?)null;
     }
 
     /// <summary>Finds the last standard property with the specified property identifier.</summary>
-    public static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties, ushort propertyId) {
+    internal static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties, ushort propertyId) {
         ArgumentNullException.ThrowIfNull(properties);
         if (properties is IReadOnlyList<MapiProperty> list) {
             for (int index = list.Count - 1; index >= 0; index--) {
@@ -82,7 +82,7 @@ public static class MapiPropertyExtensions {
     }
 
     /// <summary>Finds the last numeric named property with the specified canonical identity.</summary>
-    public static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties,
+    internal static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties,
         Guid propertySet, uint localId) {
         ArgumentNullException.ThrowIfNull(properties);
         return properties.LastOrDefault(property => property.Name?.PropertySet == propertySet &&
@@ -90,7 +90,7 @@ public static class MapiPropertyExtensions {
     }
 
     /// <summary>Finds the last string named property with the specified canonical identity.</summary>
-    public static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties,
+    internal static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties,
         Guid propertySet, string name) {
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(name);
@@ -99,19 +99,19 @@ public static class MapiPropertyExtensions {
     }
 
     /// <summary>Gets a typed standard property value, or the default value when it is absent or has another type.</summary>
-    public static T? GetMapiValue<T>(this IEnumerable<MapiProperty> properties, ushort propertyId) {
+    internal static T? GetMapiValue<T>(this IEnumerable<MapiProperty> properties, ushort propertyId) {
         MapiProperty? property = GetMapiProperty(properties, propertyId);
         return property?.Value is T value ? value : default;
     }
 
     /// <summary>Gets a typed numeric named property value, or the default value when it is absent or has another type.</summary>
-    public static T? GetMapiValue<T>(this IEnumerable<MapiProperty> properties, Guid propertySet, uint localId) {
+    internal static T? GetMapiValue<T>(this IEnumerable<MapiProperty> properties, Guid propertySet, uint localId) {
         MapiProperty? property = GetMapiProperty(properties, propertySet, localId);
         return property?.Value is T value ? value : default;
     }
 
     /// <summary>Gets a typed string named property value, or the default value when it is absent or has another type.</summary>
-    public static T? GetMapiValue<T>(this IEnumerable<MapiProperty> properties, Guid propertySet, string name) {
+    internal static T? GetMapiValue<T>(this IEnumerable<MapiProperty> properties, Guid propertySet, string name) {
         MapiProperty? property = GetMapiProperty(properties, propertySet, name);
         return property?.Value is T value ? value : default;
     }

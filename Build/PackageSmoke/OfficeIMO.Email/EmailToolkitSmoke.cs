@@ -28,7 +28,7 @@ internal static class EmailToolkitSmoke {
             Require(htmlReply.Document.Body.Html?.Contains("<script", StringComparison.OrdinalIgnoreCase) != true,
                 "resource-free HTML draft");
 
-            EmailShareCopyResult share = EmailShareCopy.Create(message, new EmailShareCopyOptions {
+            EmailShareCopyResult share = message.CreateShareCopy(new EmailShareCopyOptions {
                 ReplacementBodyText = index.SelectedText, ReplacementSubject = "Shared smoke"
             });
             Require(share.Document.Recipients.Count == 0 && share.Document.Subject == "Shared smoke", "field-selected share copy");

@@ -52,6 +52,6 @@ public static class EmailHtmlShareCopy {
             effective.ReplacementBodyText = body.SelectedText;
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return new EmailHtmlShareCopyResult(EmailShareCopy.Create(source, effective, cancellationToken), body, removed);
+        return new EmailHtmlShareCopyResult(source.CreateShareCopy(effective, cancellationToken), body, removed);
     }
 }

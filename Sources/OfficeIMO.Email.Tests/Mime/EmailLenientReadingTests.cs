@@ -346,7 +346,7 @@ public sealed class EmailLenientReadingTests {
 
         var share = new EmailShareCopyOptions();
         share.AttachmentIndexes.Add(0);
-        EmailShareCopyResult copy = EmailShareCopy.Create(document, share);
+        EmailShareCopyResult copy = document.CreateShareCopy(share);
         Assert.Equal("attachments/0", Assert.Single(copy.Diagnostics, item => item.Code == "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED").Location);
         // The core composer and share copy use only the plain-text body.
         Assert.Equal(kind == "plain" ? location : null, Location(copy.Diagnostics));
@@ -356,7 +356,7 @@ public sealed class EmailLenientReadingTests {
         else if (kind == "html") document.Body.Html = "Readable";
         else document.Body.Rtf = "{\\rtf1 Readable}";
         Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi").Diagnostics));
-        Assert.Null(Location(EmailShareCopy.Create(document).Diagnostics));
+        Assert.Null(Location(document.CreateShareCopy().Diagnostics));
     }
 
     [Fact]

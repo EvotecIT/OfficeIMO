@@ -16,7 +16,7 @@ public sealed class EmailShareCopyTests {
         var options = new EmailShareCopyOptions();
         options.RetainedHeaderNames.Add(headerName);
         options.AddressReplacements.Add("private@example.test", null);
-        var copy = EmailShareCopy.Create(source, options);
+        var copy = source.CreateShareCopy(options);
         using var output = new MemoryStream();
         Assert.False(new EmailDocumentWriter().Write(copy.Document, output).HasErrors);
         string artifact = Encoding.UTF8.GetString(output.ToArray());
@@ -33,13 +33,13 @@ public sealed class EmailShareCopyTests {
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 4, MaxTotalAttachmentBytes = 7 };
         options.AttachmentIndexes.Add(0);
         options.AttachmentIndexes.Add(1);
-        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => source.CreateShareCopy(options));
         options.AttachmentIndexes.Clear();
         options.RetainedFields = EmailShareFields.Author;
         options.MaxTextCharacters = 5;
-        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => source.CreateShareCopy(options));
         options.AddressReplacements.Add("long-address@example.test", "a@b.c");
-        Assert.Equal("a@b.c", EmailShareCopy.Create(source, options).Document.From!.Address);
+        Assert.Equal("a@b.c", source.CreateShareCopy(options).Document.From!.Address);
     }
     [Fact]
     public void UnknownLengthAttachmentReadIsBoundedAndCancellationClosesItsSource() {
@@ -48,13 +48,13 @@ public sealed class EmailShareCopyTests {
         source.AddAttachment(new EmailAttachment { ContentSource = content });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 10 };
         options.AttachmentIndexes.Add(0);
-        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => source.CreateShareCopy(options));
         Assert.Equal(11, content.Stream!.BytesRead);
         Assert.True(content.Stream.Disposed);
         using var cancellation = new CancellationTokenSource();
         content.Cancel = cancellation;
         options.MaxAttachmentBytes = 30;
-        Assert.Throws<OperationCanceledException>(() => EmailShareCopy.Create(source, options, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => source.CreateShareCopy(options, cancellation.Token));
         Assert.True(content.Stream!.Disposed);
     }
 
@@ -78,7 +78,7 @@ public sealed class EmailShareCopyTests {
             "Subject: Secret subject\r\nDKIM-Signature: original-signature\r\nReceived: confidential-route\r\nMessage-ID: <secret@example.test>\r\n" +
             "Content-Type: text/plain; charset=utf-8\r\n\r\nPublic body";
         using var read = new EmailDocumentReader().ReadDocument(new MemoryStream(Encoding.UTF8.GetBytes(text)));
-        var result = EmailShareCopy.Create(read.Document);
+        var result = read.Document.CreateShareCopy();
         Assert.Equal("Public body", result.Document.Body.Text);
         Assert.Null(result.Document.From);
         Assert.Null(result.Document.Subject);
@@ -118,7 +118,7 @@ public sealed class EmailShareCopyTests {
         foreach (string header in new[] { "From", "DKIM-Signature", "X-Category" }) options.RetainedHeaderNames.Add(header);
         options.AttachmentIndexes.Add(0);
         options.AttachmentNames.Add(0, "shared.txt");
-        var result = EmailShareCopy.Create(source, options);
+        var result = source.CreateShareCopy(options);
         Assert.Equal("author@example.test", result.Document.From!.Address);
         Assert.Null(result.Document.From.DisplayName);
         Assert.Null(result.Document.From.RawValue);
@@ -146,11 +146,11 @@ public sealed class EmailShareCopyTests {
         source.AddAttachment(new EmailAttachment { Content = new byte[4] });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 3 };
         options.AttachmentIndexes.Add(0);
-        Assert.Throws<InvalidDataException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<InvalidDataException>(() => source.CreateShareCopy(options));
         options.AttachmentIndexes.Clear(); options.AttachmentIndexes.Add(1);
-        Assert.Throws<ArgumentException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<ArgumentException>(() => source.CreateShareCopy(options));
         options.AttachmentIndexes.Clear(); options.AttachmentIndexes.Add(2);
-        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => source.CreateShareCopy(options));
     }
 
     [Fact]

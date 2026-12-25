@@ -6,8 +6,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailExplainerOrdinaryMailTests {
     private const string Gmail = "Authentication-Results: mx.example.org; dkim=pass header.d=example.com; spf=pass smtp.mailfrom=example.com; dmarc=pass header.from=example.com\n";
 
-    private static Task<EmailExplanation> Explain(string message) => EmailExplainer.ExplainAsync(
-        EmailDocument.Load(Encoding.UTF8.GetBytes(message)), new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
+    private static Task<EmailExplanation> Explain(string message) => EmailDocument.Load(Encoding.UTF8.GetBytes(message)).ExplainAsync(new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
 
     private static Task<EmailExplanation> Html(string html) =>
         Explain("From: a@example.com\nMIME-Version: 1.0\nContent-Type: text/html; charset=utf-8\n\n" + html);
@@ -105,7 +104,7 @@ public sealed class EmailExplainerOrdinaryMailTests {
             "--b\nContent-Type: message/rfc822\nContent-Disposition: attachment; filename=example.com\n\nSubject: Order\n\nhi\n--b--\n"),
             new EmailLoadOptions { IncludeAttachmentContent = false });
 
-        Assert.Contains("EMAIL_ATTACHMENT_EXECUTABLE", Warnings(await EmailExplainer.ExplainAsync(document)));
+        Assert.Contains("EMAIL_ATTACHMENT_EXECUTABLE", Warnings(await document.ExplainAsync()));
     }
 
     [Theory]
@@ -158,8 +157,7 @@ public sealed class EmailExplainerOrdinaryMailTests {
     // Another inspector gives a preview, which is not the whole text.
     [Fact]
     public async Task HiddenTextKnownByItsPreviewKeepsTheDetectorsAnswer() {
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(
-            EmailDocument.Load(Encoding.ASCII.GetBytes("From: a@example.com\nMIME-Version: 1.0\nContent-Type: text/html\n\n<p>x</p>")),
+        EmailExplanation explanation = await EmailDocument.Load(Encoding.ASCII.GetBytes("From: a@example.com\nMIME-Version: 1.0\nContent-Type: text/html\n\n<p>x</p>")).ExplainAsync(
             new EmailExplanationOptions { HtmlInspector = new PreviewOnlyInspector() });
 
         Assert.Equal("EMAIL_HTML_HIDDEN_TEXT", Assert.Single(Warnings(explanation)));

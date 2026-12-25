@@ -83,7 +83,7 @@ public sealed class EmailCompositionTests {
         using EmailDocument sent = EmailDocument.Load(forward.Document.ToBytes());
         Assert.Equal(new[] { "notes.txt", "logo.png", "original.eml" }, sent.Attachments.Select(item => item.FileName));
         Assert.All(sent.Attachments, item => Assert.False(item.IsInline));
-        Assert.Equal("Zażółć", EmailAttachmentTextReader.Read(sent.Attachments[0], 100).Text);
+        Assert.Equal("Zażółć", sent.Attachments[0].ReadText(100).Text);
         Assert.Equal("utf-8", sent.Attachments[0].ContentTypeParameters["charset"]);
         Assert.Equal(new byte[] { 1, 2 }, sent.Attachments[1].Content);
         Assert.Equal("Attached message", sent.Attachments[2].EmbeddedDocument!.Subject);

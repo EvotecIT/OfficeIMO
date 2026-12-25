@@ -7,7 +7,7 @@ namespace OfficeIMO.Email;
 /// Explains a loaded message offline: how it travelled, what authenticates it, and what stands out about its sender, links,
 /// hidden text and attachments.
 /// </summary>
-public static class EmailExplainer {
+internal static class EmailExplainer {
     /// <summary>
     /// Explains an EML or MSG message or a store item. The document is not changed and nothing is opened, run or downloaded.
     /// Attached messages are not explained; pass their <see cref="EmailAttachment.EmbeddedDocument"/> to explain them.

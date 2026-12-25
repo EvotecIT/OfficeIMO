@@ -35,7 +35,7 @@ public sealed class EmailSmimeVerificationResult {
     /// <summary>Email-layer extraction and content-projection diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>True when the CMS signature and content digest both validated.</summary>
-    public bool IsCryptographicallyValid => Cryptography?.IsCryptographicallyValid == true;
+    public bool IsValid => Cryptography?.IsCryptographicallyValid == true;
 }
 
 /// <summary>Result of decrypting opaque S/MIME EnvelopedData.</summary>
@@ -68,7 +68,7 @@ public sealed class EmailSmimeDecryptionResult {
     /// <summary>Email-layer extraction and content-projection diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>True when CMS decryption succeeded.</summary>
-    public bool Decrypted => Cryptography?.Decrypted == true;
+    public bool IsDecrypted => Cryptography?.Decrypted == true;
 }
 
 /// <summary>Result of decrypting an S/MIME envelope and then verifying protected signed content.</summary>
@@ -95,6 +95,6 @@ public sealed class EmailSmimeProcessingResult {
     /// <summary>Combined extraction, trust-policy, and processing diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>True when decryption succeeded and any discovered inner signature validated.</summary>
-    public bool IsSuccessful => Decryption.Decrypted &&
-        (Verification == null || Verification.IsCryptographicallyValid);
+    public bool IsSuccessful => Decryption.IsDecrypted &&
+        (Verification == null || Verification.IsValid);
 }

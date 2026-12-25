@@ -41,25 +41,6 @@ public static class EmailDkim {
 
         return new EmailDkimVerificationResult(signatures, diagnostics);
     }
-
-    /// <summary>
-    /// Verifies DKIM signatures over the source bytes retained by the reader. Read the message with
-    /// <see cref="EmailLoadOptions.PreserveRawSource"/> enabled; a regenerated or modified model cannot be verified.
-    /// </summary>
-    public static Task<EmailDkimVerificationResult> VerifyAsync(
-        EmailDocument document,
-        IEmailDkimKeyResolver keyResolver,
-        IOfficePublicKeySignatureVerifier signatureVerifier,
-        EmailAuthenticationOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        if (document.RawSource == null) {
-            return Task.FromResult(new EmailDkimVerificationResult(Array.Empty<EmailDkimSignatureResult>(),
-                new[] { EmailAuthenticationParsing.RawSourceMissing("dkim") }));
-        }
-
-        return VerifyAsync(document.RawSource, keyResolver, signatureVerifier, options, cancellationToken);
-    }
 }
 
 internal static class EmailAuthenticationParsing {
@@ -89,7 +70,4 @@ internal static class EmailAuthenticationParsing {
         return message;
     }
 
-    internal static EmailDiagnostic RawSourceMissing(string area) => new EmailDiagnostic("EMAIL_AUTH_RAW_SOURCE_MISSING",
-        "The document does not retain its original bytes. Read it with PreserveRawSource enabled to verify transport signatures.",
-        OfficeDiagnosticSeverity.Error, area);
 }

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Creates an independent field-selected share artifact. Retained body and payload content still require caller review.</summary>
-public static class EmailShareCopy {
+internal static class EmailShareCopy {
     /// <summary>Copies only explicitly selected metadata and attachments, with a plain-text body and omission evidence.</summary>
     public static EmailShareCopyResult Create(EmailDocument source, EmailShareCopyOptions? options = null,
         CancellationToken cancellationToken = default) {
