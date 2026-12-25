@@ -21,7 +21,6 @@ public sealed class WordPdfChartExtensionMarkupTests {
         WordChart chart = AddChart(document);
         WordChartXml.Edit(document, chart, space => {
             C.PlotArea plotArea = space.Descendants<C.PlotArea>().Single();
-            // A data table keeps the chart on the PDF projection, which can't draw error bars and refuses them.
             plotArea.InsertAfter(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), plotArea.Elements<C.ValueAxis>().Last());
             C.BarChartSeries series = plotArea.Descendants<C.BarChartSeries>().First();
             series.AppendChild(Extension("<c:errBars><c:errDir val=\"y\"/><c:errBarType val=\"both\"/><c:errValType val=\"fixedVal\"/>" +
@@ -62,7 +61,7 @@ public sealed class WordPdfChartExtensionMarkupTests {
     }
 
     [Fact]
-    public void SeriesErrorBarsOnAChartWithADataTableAreStillRefused() {
+    public void SeriesErrorBarsOnAChartWithADataTableAreRead() {
         using var document = WordDocument.Create();
         WordChart chart = AddChart(document);
         WordChartXml.Edit(document, chart, space => {
@@ -73,8 +72,9 @@ public sealed class WordPdfChartExtensionMarkupTests {
                 new C.NoEndCap { Val = false }, new C.ErrorBarValue { Val = 1D }), series.GetFirstChild<C.CategoryAxisData>()!);
         });
 
-        Assert.False(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out _, out string? warning));
-        Assert.Contains("Error bars", warning);
+        Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out OfficeChartSnapshot? snapshot, out string? warning), warning);
+        Assert.NotNull(snapshot!.Data.Series[0].ErrorBars);
+        Assert.NotNull(snapshot.Layout.PlotDetails?.DataTable);
     }
 
     [Fact]
@@ -96,7 +96,6 @@ public sealed class WordPdfChartExtensionMarkupTests {
         Assert.Equal(new[] { "A", "B", "C" }, snapshot.Data.Categories);
     }
 
-    // A data table keeps the chart on the PDF projection, which can't draw error bars and refuses them.
     private static C.PlotArea AddDataTable(C.ChartSpace space) {
         C.PlotArea plotArea = space.Descendants<C.PlotArea>().Single();
         plotArea.InsertAfter(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), plotArea.Elements<C.ValueAxis>().Last());

@@ -352,7 +352,6 @@ public sealed class WordChartProjectionQualificationTests {
     }
 
     [Theory]
-    [InlineData("unevenDateAxis")]
     [InlineData("dateAxisWithLimits")]
     [InlineData("legendEntry")]
     [InlineData("rotation")]
@@ -363,8 +362,8 @@ public sealed class WordChartProjectionQualificationTests {
     [InlineData("differentCategories")]
     [InlineData("titleParagraphs")]
     [InlineData("titleBreak")]
-    [InlineData("dataTable")]
-    [InlineData("hierarchy")]
+    [InlineData("dataTableEffect")]
+    [InlineData("radialHierarchy")]
     [InlineData("secondaryCategory")]
     [InlineData("labelOffset")]
     [InlineData("rounded")]
@@ -378,7 +377,7 @@ public sealed class WordChartProjectionQualificationTests {
         using var document = WordDocument.Create();
         var kind = feature.StartsWith("radial", StringComparison.Ordinal) ? OfficeChartType.Pie :
             feature.StartsWith("bar", StringComparison.Ordinal) ? OfficeChartType.ColumnClustered : OfficeChartType.Line;
-        bool dates = feature is "unevenDateAxis" or "dateAxisWithLimits";
+        bool dates = feature == "dateAxisWithLimits";
         var chart = document.AddChart(kind, new OfficeChartData(dates ? new[] { "A", "B", "C" } : new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", dates ? new[] { 3d, 4d, 5d } : new[] { 3d, 4d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Revenue" });
         if (feature == "secondaryCategory") chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
@@ -418,8 +417,9 @@ public sealed class WordChartProjectionQualificationTests {
             }
             else if (feature == "titleParagraphs") native.GetFirstChild<C.Title>()!.Descendants<C.RichText>().Single().Append(new A.Paragraph(new A.Run(new A.Text("2026"))));
             else if (feature == "titleBreak") native.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!.Descendants<A.Paragraph>().Single().Append(new A.Break(), new A.Run(new A.Text("2026")));
-            else if (feature == "dataTable") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), true);
-            else if (feature == "hierarchy") series.GetFirstChild<C.CategoryAxisData>()!.Append(new C.MultiLevelStringReference());
+            else if (feature == "dataTableEffect") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.ChartShapeProperties(new A.EffectList(new A.Glow(new A.RgbColorModelHex { Val = "FF0000" }) { Radius = 63500L }))), true);
+            else if (feature == "radialHierarchy") series.GetFirstChild<C.CategoryAxisData>()!.InnerXml = "<c:multiLvlStrRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:multiLvlStrCache><c:ptCount val=\"2\"/>" +
+                "<c:lvl><c:pt idx=\"0\"><c:v>A</c:v></c:pt><c:pt idx=\"1\"><c:v>B</c:v></c:pt></c:lvl><c:lvl><c:pt idx=\"0\"><c:v>Both</c:v></c:pt></c:lvl></c:multiLvlStrCache></c:multiLvlStrRef>";
             else if (feature == "secondaryCategory") plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).GetFirstChild<C.Delete>()!.Val = false;
             else if (feature == "labelOffset") plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.LabelOffset>()!.Val = 200;
             else if (feature == "rounded") space.GetFirstChild<C.RoundedCorners>()!.Val = true;
@@ -439,14 +439,13 @@ public sealed class WordChartProjectionQualificationTests {
                 new C.ShowValue { Val = true }), true);
             else if (feature == "radialNoVary") layer.RemoveAllChildren<C.VaryColors>();
             else if (dates) {
-                // A month and a year apart: a date axis spaces these points by date.
-                string[] days = feature == "unevenDateAxis" ? new[] { "45292", "45323", "45689" } : new[] { "45292", "45293", "45294" };
+                string[] days = { "45292", "45293", "45294" };
                 int day = 0;
                 foreach (C.NumericValue text in series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.NumericValue>()) text.Text = days[day++];
                 var category = plot.GetFirstChild<C.CategoryAxis>()!;
                 var replacement = new C.DateAxis();
                 foreach (var child in category.ChildElements) replacement.Append(child.CloneNode(true));
-                if (feature == "dateAxisWithLimits") replacement.GetFirstChild<C.Scaling>()!.AddChild(new C.MinAxisValue { Val = 45293D }, true);
+                replacement.GetFirstChild<C.Scaling>()!.AddChild(new C.MinAxisValue { Val = 45293D }, true);
                 plot.ReplaceChild(replacement, category);
             }
         });

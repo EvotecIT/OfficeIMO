@@ -1,0 +1,80 @@
+using OfficeIMO.Drawing;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Date axes, nested categories and data tables of charts read from files. The numbers come from the exports in Documents/Charts/CategoryAxes.</summary>
+public sealed class DrawingChartCategoryAxisTests {
+    private static readonly OfficeColor Bar = OfficeColor.FromRgb(1, 2, 3), Border = OfficeColor.FromRgb(4, 5, 6);
+
+    private static OfficeDrawing Render(OfficeChartType kind, OfficeChartPlotDetails details, string[] categories, params double[] values) =>
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind,
+            new OfficeChartData(categories, new[] { new OfficeSeries("Series", values) { SeriesStyle = new OfficeChartPointStyle(Bar, showOutline: false) } })) {
+            Name = "Categories",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, PlotDetails = details with { OfficeAxisSteps = true } }
+        });
+
+    private static List<OfficeDrawingShape> Bars(OfficeDrawing drawing) =>
+        drawing.Shapes.Where(shape => shape.Shape.FillColor == Bar).OrderBy(shape => shape.X).ToList();
+
+    private static List<string> Texts(OfficeDrawing drawing) => drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
+
+    [Fact]
+    public void ColumnsStandAtTheirDates() {
+        var axis = new OfficeChartDateAxis(null, null, null, "m/d/yyyy");
+        // March 1, 6 and 3, 2024, stored out of order.
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { DateAxis = axis }, new[] { "45352", "45357", "45354" }, 1D, 2D, 3D);
+
+        List<OfficeDrawingShape> bars = Bars(drawing);
+        double day = (bars[1].X - bars[0].X) / 2D;
+        Assert.Equal(5D * day, bars[2].X - bars[0].X, 3);
+        Assert.Equal(new[] { 1D, 3D, 2D }, bars.Select(bar => Math.Round(bar.Shape.Height / bars[0].Shape.Height, 3)));
+        Assert.True(bars[0].Shape.Width < day);
+        Assert.Contains("3/4/2024", Texts(drawing));
+    }
+
+    // The label steps on PowerPoint's 538.6 point wide axes with 10 point labels.
+    [Theory]
+    [InlineData(70, 2)]
+    [InlineData(84, 3)]
+    [InlineData(120, 4)]
+    [InlineData(180, 5)]
+    [InlineData(360, 10)]
+    [InlineData(600, 17)]
+    public void MonthLabelsUseTheStepsOfTheOfficeExport(int months, int step) {
+        var first = new DateTime(1960, 1, 1);
+        string[] categories = { Serial(first), Serial(first.AddMonths(months - 1)) };
+        OfficeChartDrawingRenderer.DateSlots slots = OfficeChartDrawingRenderer.DateSlots.Create(
+            new OfficeChartDateAxis(OfficeChartDateUnit.Months, null, null, null), categories)!;
+
+        Assert.Equal(months, slots.Count);
+        Assert.Equal(step, slots.GetMajorSlots(538.6D / months, 10D)[1]);
+
+        static string Serial(DateTime date) => date.ToOADate().ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    [Fact]
+    public void OuterCategoryNamesAreCentredBelowTheirGroup() {
+        var levels = new OfficeChartCategoryLevels(new[] { new[] { new OfficeChartCategoryGroup(0, "Wide"), new OfficeChartCategoryGroup(3, "Narrow") } }, Joined: false);
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { CategoryLevels = levels }, new[] { "A", "B", "C", "D" }, 1D, 2D, 3D, 4D);
+
+        List<OfficeDrawingShape> bars = Bars(drawing);
+        double Centre(string text) => drawing.Elements.OfType<OfficeDrawingText>().Where(item => item.Text == text).Select(item => item.X + item.Width / 2D).Single();
+        Assert.Equal(bars[1].X + bars[1].Shape.Width / 2D, Centre("Wide"), 1);
+        Assert.Equal(bars[3].X + bars[3].Shape.Width / 2D, Centre("Narrow"), 1);
+    }
+
+    [Fact]
+    public void DataTableListsEveryValueOnceAndLeavesMissingOnesEmpty() {
+        var table = new OfficeChartDataTable(ShowKeys: true, ShowHorizontalBorders: true, ShowVerticalBorders: true, ShowOutline: true, Border, 1D);
+        OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, new OfficeChartPlotDetails { DataTable = table }, new[] { "First", "Second", "Third" }, 131D, double.NaN, 257D);
+
+        List<string> texts = Texts(drawing);
+        // The row of categories takes the place of the axis labels.
+        foreach (string text in new[] { "First", "Second", "Third", "Series", "131", "257" }) Assert.Single(texts, item => item == text);
+        Assert.DoesNotContain("0", texts.Skip(texts.IndexOf("Series")));
+        Assert.Contains(drawing.Shapes, shape => shape.Shape.StrokeColor == Border);
+    }
+}
