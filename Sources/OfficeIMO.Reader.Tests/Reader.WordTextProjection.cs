@@ -61,17 +61,22 @@ public sealed class ReaderWordTextProjectionTests {
         }
     }
 
+    // One graphic per document: the streamed pass leaves the whole document to the model when it meets one.
     [Theory]
     [InlineData(OfficeChartType.ColumnClustered)]
     // Word 2016 charts sit in a compatibility choice with an empty fallback.
     [InlineData(OfficeChartType.Waterfall)]
-    public void ChartAndSmartArtWordsAreInEveryProjection(OfficeChartType type) {
+    [InlineData(null)]
+    public void ChartAndSmartArtWordsAreInEveryProjection(OfficeChartType? chart) {
         using var saved = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("Body");
-            document.AddChart(type, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
-                new WordChartOptions { Title = "Sales" });
-            document.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Plan");
+            if (chart is { } type) {
+                document.AddChart(type, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
+                    new WordChartOptions { Title = "Sales" });
+            } else {
+                document.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Plan");
+            }
             document.Save(saved);
         }
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
@@ -79,7 +84,7 @@ public sealed class ReaderWordTextProjectionTests {
         foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata, ReaderProjection.Text }) {
             string[] chunks = reader.ReadDocument(saved.ToArray(), "report.docx", new ReaderOptions { Projection = projection }).Chunks.Select(chunk => chunk.Text).ToArray();
 
-            Assert.Equal(new[] { "Body", "Sales\nSeries: Orders\nCategories: North; South", "Plan" }, chunks);
+            Assert.Equal(new[] { "Body", chart == null ? "Plan" : "Sales\nSeries: Orders\nCategories: North; South" }, chunks);
         }
     }
 
