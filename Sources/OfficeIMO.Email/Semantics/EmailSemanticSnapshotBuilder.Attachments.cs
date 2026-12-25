@@ -20,10 +20,12 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
             string path = string.Concat(prefix, "/attachments/",
                 index.ToString("D8", CultureInfo.InvariantCulture));
             AddMapiProperties(path + "/mapi", CreateAttachmentProperties(attachment, index, path).Properties);
-            AddValue(path + "/mime-related", attachment.IsMimeRelated);
+            if (!IsDeduplication) AddValue(path + "/mime-related", attachment.IsMimeRelated);
             AddValue(path + "/content-type-parameters", attachment.ContentTypeParameters);
 
-            if (_options.IncludeAttachmentContent) {
+            if (IsDeduplication && _options.IncludeEmbeddedMessageContent && attachment.EmbeddedDocument != null) {
+                // The embedded message is compared below. Only MIME also has it as bytes.
+            } else if (_options.IncludeAttachmentContent) {
                 await AddAttachmentContent(attachment, path, useAsync, cancellationToken)
                     .ConfigureAwait(false);
             } else {

@@ -4,6 +4,23 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailSemanticComparerTests {
     [Fact]
+    public void DeduplicationMatchesAMessageWithItsCopyInAnotherFormat() {
+        EmailDocument eml = EmailDocument.Load(Encoding.ASCII.GetBytes(
+            "From: Ada <ada@example.test>\r\nCc: cy@example.test\r\nTo: ben@example.test\r\nSubject: Plans\r\n" +
+            "Date: Thu, 24 Dec 2026 10:00:00 +0100\r\nMessage-ID: <1@example.test>\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\nContent-Type: multipart/related; boundary=r\r\n\r\n" +
+            "--r\r\nContent-Type: text/html; charset=iso-8859-2\r\n\r\n<img src=\"cid:a@example.test\">\r\n" +
+            "--r\r\nContent-Type: image/png\r\nContent-ID: <a@example.test>\r\nContent-Disposition: inline; filename=a.png\r\n\r\nx\r\n--r--\r\n" +
+            "--m\r\nContent-Type: message/rfc822\r\n\r\nFrom: cy@example.test\r\nSubject: Inner\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nInner\r\n--m--\r\n"));
+        EmailDocument msg = EmailDocument.Load(eml.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
+        var options = new EmailSemanticComparisonOptions { Profile = EmailSemanticComparisonProfile.Deduplication };
+
+        Assert.Empty(EmailSemanticComparer.Compare(eml, msg, options).Differences);
+        msg.Body.Html += "changed";
+        Assert.False(EmailSemanticComparer.Compare(eml, msg, options).IsMatch);
+    }
+
+    [Fact]
     public void IdenticalPortableDocumentsProduceStableFingerprint() {
         EmailDocument source = CreateDocument(Encoding.UTF8.GetBytes("attachment payload"));
         EmailDocument destination = CreateDocument(Encoding.UTF8.GetBytes("attachment payload"));
