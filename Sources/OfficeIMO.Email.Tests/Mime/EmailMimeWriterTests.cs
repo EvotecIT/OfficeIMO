@@ -278,11 +278,14 @@ public sealed class EmailMimeWriterTests {
     }
 
     [Theory]
-    [InlineData(500, false)]
-    [InlineData(1000, true)]
-    public void AValueThatCannotBeFoldedIsReported(int length, bool reported) {
+    [InlineData("List-Unsubscribe", "<https://example.test/", 'a', 500, false)]
+    [InlineData("List-Unsubscribe", "<https://example.test/", 'a', 1000, true)]
+    // The limit counts bytes, and each of these letters has three.
+    [InlineData("Authentication-Results", "mx.example.test; none (", '\u754c', 300, false)]
+    [InlineData("Authentication-Results", "mx.example.test; none (", '\u754c', 400, true)]
+    public void AValueThatCannotBeFoldedIsReported(string name, string start, char letter, int length, bool reported) {
         var document = EmailDocument.Create().Subject("s");
-        document.AddHeader("List-Unsubscribe", "<https://example.test/" + new string('a', length) + ">, <mailto:" + new string('b', 500) + "@example.test>");
+        document.AddHeader(name, start + new string(letter, length) + (name == "List-Unsubscribe" ? ">, <mailto:" + new string('b', 500) + "@example.test>" : ")"));
 
         new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport report);
 
@@ -294,6 +297,11 @@ public sealed class EmailMimeWriterTests {
     [InlineData(EmailRecipientKind.Bcc, true, "a@example.test, b@example.test", true)]
     [InlineData(EmailRecipientKind.Bcc, false, "a@example.test, b@example.test", false)]
     [InlineData(EmailRecipientKind.To, false, "undisclosed-recipients:;", false)]
+    // A quotation mark or an escaped parenthesis in a comment is only a character.
+    [InlineData(EmailRecipientKind.To, false, "v@example.test (6\" screen)", false)]
+    [InlineData(EmailRecipientKind.To, false, "v@example.test (a \\) b)", false)]
+    [InlineData(EmailRecipientKind.To, false, "v@example.test (\"), evil@example.test (\")", true)]
+    [InlineData(EmailRecipientKind.To, false, "v@example.test (\\), evil@example.test", true)]
     public void OnlyWrittenAddressesAreReported(EmailRecipientKind kind, bool includeBcc, string raw, bool reported) {
         var document = EmailDocument.Create().Subject("s");
         document.AddRecipient(new EmailRecipient(kind, new EmailAddress(null, null, raw)));
@@ -301,7 +309,11 @@ public sealed class EmailMimeWriterTests {
         byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions { IncludeBccHeader = includeBcc }).ToBytes(document,
             EmailFileFormat.Eml, out EmailSaveReport report);
 
-        Assert.Equal(reported, Encoding.ASCII.GetString(bytes).Contains(": \"" + raw + "\"\r\n", StringComparison.Ordinal));
+        string quoted = "\"" + raw.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        Assert.Equal(reported, Encoding.ASCII.GetString(bytes).Contains(": " + quoted + "\r\n", StringComparison.Ordinal));
+        if (raw.StartsWith("v@", StringComparison.Ordinal)) {
+            Assert.Equal(!reported, Assert.Single(EmailDocument.Load(bytes).Recipients).Address.Address == "v@example.test");
+        }
         Assert.Equal(reported ? OfficeDiagnosticSeverity.Warning : (OfficeDiagnosticSeverity?)null,
             report.NativeDiagnostics.SingleOrDefault(item => item.Code == "EMAIL_ADDRESS_SYNTAX_INVALID")?.Severity);
     }

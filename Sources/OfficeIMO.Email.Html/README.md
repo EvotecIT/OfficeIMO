@@ -13,7 +13,7 @@ Console.WriteLine(copy.AssetsDirectory);
 
 The conversion selects HTML, then RTF, then plain text, removes active content, and blocks remote resources. Embedded attachments are extracted into a fresh companion resource directory, and supported image attributes, responsive sources, and CSS URLs are rewritten through the shared HTML resource policy. `IncludeAttachments` also saves regular files and adds download links. `Extraction` on the report keeps original names, logical attachment indexes, byte counts, and hashes; body and resource findings are the report's `Diagnostics`.
 
-The copy retains the message body, sender, date, and To and Cc recipients at the path you choose. HTML sanitization does not anonymize message content.
+The copy retains the message body, sender, date, and To and Cc recipients at the path you choose. Appointments, tasks and contacts also list details such as the time, location, due date, addresses and phone numbers. HTML sanitization does not anonymize message content.
 
 Keep the HTML file and its `.assets-<id>` directory together. HTML commits are atomic; `FileConflict` chooses between replacing (the default) and failing when the file exists. A replacement creates a fresh resource directory; earlier resource files survive cancellation or later failures and may be removed when no longer needed. Native email artifacts remain the appropriate choice when original message structure and format-specific metadata matter.
 

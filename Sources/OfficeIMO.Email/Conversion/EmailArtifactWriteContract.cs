@@ -49,4 +49,6 @@ public static class EmailArtifactDiagnosticCodes {
     public const string RecipientRoleNotRepresentedInEml = "EMAIL_RECIPIENT_ROLE_NOT_REPRESENTED_IN_EML";
     /// <summary>A native address lacks the portable SMTP mailbox required for its EML header.</summary>
     public const string NativeAddressUnresolvedForEml = "EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML";
+    /// <summary>Bcc recipients were left out of EML because <see cref="EmailSaveOptions.IncludeBccHeader"/> is off.</summary>
+    public const string BccRecipientsOmitted = "EMAIL_BCC_RECIPIENTS_OMITTED";
 }

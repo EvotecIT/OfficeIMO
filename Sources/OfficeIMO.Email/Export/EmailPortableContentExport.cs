@@ -91,7 +91,7 @@ public static class EmailPortableContentExport {
             foreach (var semantic in ReadSemanticSources(document, true, policy, cancellationToken)) {
                 EmailAttachmentTextResult text = semantic.Text;
                 diagnostics.AddRange(text.Diagnostics);
-                foreach (ContentLineComponent root in IcsDocument.Parse(text.Text, ReaderOptions(policy)).Calendars) {
+                foreach (ContentLineComponent root in IcsDocument.Parse(text.Text, ContentLineLoadOptions.ForSize(checked(policy.MaxSourceBytes * 3))).Calendars) {
                     if (root.GetFirstProperty("METHOD") == null && semantic.Attachment.ContentTypeParameters.TryGetValue("method", out string? method) && !string.IsNullOrWhiteSpace(method)) {
                         root.AddProperty("METHOD", method!.Trim().ToUpperInvariant());
                         diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_MIME_METHOD_RETAINED",
@@ -102,7 +102,8 @@ public static class EmailPortableContentExport {
             }
         } else {
             RequireProjection(document, policy, diagnostics, "iCalendar");
-            calendar = IcsDocument.Load(IcsCalendarCodec.Create(document, policy.MaxOutputBytes, cancellationToken), ReaderOptions(policy, true));
+            byte[] content = IcsCalendarCodec.Create(document, policy.MaxOutputBytes, cancellationToken);
+            calendar = IcsDocument.Load(content, ContentLineLoadOptions.ForOwnOutput(content));
         }
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = calendar.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
@@ -130,16 +131,21 @@ public static class EmailPortableContentExport {
             foreach (var semantic in ReadSemanticSources(document, false, policy, cancellationToken)) {
                 EmailAttachmentTextResult text = semantic.Text;
                 diagnostics.AddRange(text.Diagnostics);
-                foreach (ContentLineComponent root in VCardDocument.Parse(text.Text, ReaderOptions(policy)).Cards) {
+                foreach (ContentLineComponent root in VCardDocument.Parse(text.Text, ContentLineLoadOptions.ForSize(checked(policy.MaxSourceBytes * 3))).Cards) {
                     NormalizeUtf8Charset(root, diagnostics);
                     cards.Cards.Add(root);
                 }
+            }
+            if (VCardCodec.FindPhoto(document) != null && VCardCodec.FindPhotoInCard(document, sourceReused: true) == null) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PICTURE_NOT_IN_SOURCE",
+                    "The contact has its picture next to the source card, which is exported unchanged, so the vCard has no picture.",
+                    OfficeDiagnosticSeverity.Warning, "contact/photo", OfficeConversionLossKind.Omission));
             }
         } else {
             RequireProjection(document, policy, diagnostics, "vCard");
             byte[] content = VCardCodec.CreateAttachment(document, maxOutputBytes: policy.MaxOutputBytes,
                 cancellationToken: cancellationToken).Content!;
-            cards = VCardDocument.Load(content, ReaderOptions(policy, true));
+            cards = VCardDocument.Load(content, ContentLineLoadOptions.ForOwnOutput(content));
         }
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = cards.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
@@ -147,9 +153,6 @@ public static class EmailPortableContentExport {
         policy.ReportCompleted(1, bytes);
         return new EmailPortableContentExportResult<VCardDocument>(cards, bytes, retained, diagnostics.AsReadOnly(), "vCard", 1, timer.Elapsed);
     }
-
-    private static ContentLineLoadOptions ReaderOptions(EmailPortableContentExportOptions policy, bool generated = false) =>
-        new ContentLineLoadOptions { MaxInputBytes = generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3) };
 
     private static IEnumerable<(EmailAttachmentTextResult Text, EmailAttachment Attachment)> ReadSemanticSources(EmailDocument document, bool calendar,
         EmailPortableContentExportOptions policy, CancellationToken cancellationToken) {
@@ -171,7 +174,8 @@ public static class EmailPortableContentExport {
     private static void NormalizeUtf8Charset(ContentLineComponent card, List<EmailDiagnostic> diagnostics) {
         foreach (ContentLineProperty property in card.Properties) {
             // Encoded payload spelling remains untouched, so its original charset still applies.
-            bool encoded = property.Parameters.Where(parameter => parameter.Name.Equals("ENCODING", StringComparison.OrdinalIgnoreCase))
+            bool encoded = property.Parameters.Any(parameter => parameter.Values.Count == 0 &&
+                    parameter.Name.ToUpperInvariant() is "QUOTED-PRINTABLE" or "BASE64") || property.Parameters.Where(parameter => parameter.Name.Equals("ENCODING", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(parameter => parameter.Values).Any(value =>
                     value.Equals("QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase) || value.Equals("QP", StringComparison.OrdinalIgnoreCase) ||
                     value.Equals("BASE64", StringComparison.OrdinalIgnoreCase) || value.Equals("B", StringComparison.OrdinalIgnoreCase));

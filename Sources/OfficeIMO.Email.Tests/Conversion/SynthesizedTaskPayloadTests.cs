@@ -47,17 +47,16 @@ public sealed class SynthesizedTaskPayloadTests {
     [Theory]
     [InlineData(EmailFileFormat.OutlookMsg)]
     [InlineData(EmailFileFormat.Tnef)]
-    public void SynthesizedTaskTransportSignaturesBlockBeforeWriting(EmailFileFormat format) {
+    public void SynthesizedTaskTransportSignaturesAreReportedAndDoNotBlock(EmailFileFormat format) {
         EmailDocument root = Request();
         root.TaskCommunication!.EmbeddedTask!.AddHeader(new EmailHeader("DKIM-Signature", "v=1; a=rsa-sha256; bh=hash; b=signature"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-        Assert.False(writer.AnalyzeConversion(root, format).CanWrite);
+        Assert.True(writer.AnalyzeConversion(root, format).CanWrite);
         using var output = new MemoryStream();
-        output.WriteByte(123);
         EmailSaveReport result = writer.Write(root, output, format);
-        Assert.True(result.HasErrors);
+        Assert.False(result.HasErrors);
         Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
-        Assert.Equal(new byte[] { 123 }, output.ToArray());
+        Assert.NotNull(EmailDocument.Load(output.ToArray()).TaskCommunication);
     }
 
     [Theory]

@@ -178,6 +178,31 @@ public sealed class EmailMailboxTests {
     }
 
     [Theory]
+    [InlineData("\r")]
+    [InlineData("\r\r\n")]
+    public void AQuotedSenderAndABlankLineDoNotStartASecondMessage(string lineEnding) {
+        // The reader works in blocks of 81920 bytes, and the padding moves the line endings across the end of a block.
+        string start = ("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\n").Replace("\n", lineEnding);
+        const string Quotation = "From vendor@example.test";
+        for (int shift = -1; shift < 2 * lineEnding.Length; shift++) {
+            string padding = new string('x', 81920 - start.Length - lineEnding.Length - Quotation.Length - shift);
+            string quoted = start + padding + (lineEnding + Quotation);
+
+            Assert.Equal(EmailFileFormat.Eml, Read(quoted + lineEnding + lineEnding + "Subject: quotation" + lineEnding));
+            Assert.Equal(EmailFileFormat.Mbox, Read(quoted + lineEnding + "Subject: B" + lineEnding + lineEnding + "B" + lineEnding));
+        }
+
+        static EmailFileFormat Read(string source) {
+            var formats = new List<EmailFileFormat>();
+            foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
+                using EmailReadResult result = new EmailDocumentReader().ReadDocument(new MemoryStream(Encoding.ASCII.GetBytes(source)), storage, "mail.eml");
+                formats.Add(result.Document.Format);
+            }
+            return Assert.Single(formats.Distinct());
+        }
+    }
+
+    [Theory]
     [InlineData("Mon Mar  2 10:00:00 2026", "2026-03-02T10:00:00Z")]
     // Exporters often write a weekday that does not match the date.
     [InlineData("Tue Mar 12 10:00:00 2026", "2026-03-12T10:00:00Z")]

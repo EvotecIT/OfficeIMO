@@ -98,18 +98,28 @@ internal static class MboxFraming {
         int length = 0;
         bool firstLine = true;
         bool maySeparate = false;
-        byte previous = 0;
+        // Carriage returns since the last line ended. The second one starts CR CR LF or is a blank line of its own.
+        int carriageReturns = 0;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             int read = input.Read(buffer, 0, buffer.Length);
             if (read == 0) return EndLine();
             for (int index = 0; index < read; index++) {
                 byte value = buffer[index];
-                // CR LF and CR CR LF end one line.
-                bool continuesLineEnding = previous == '\r' && (value == '\r' || value == '\n');
-                previous = value;
-                if (continuesLineEnding) continue;
-                if (value is (byte)'\r' or (byte)'\n') {
+                if (value == '\n' && carriageReturns > 0) {
+                    carriageReturns = 0;
+                    continue;
+                }
+                if (carriageReturns == 2) {
+                    EndLine();
+                    carriageReturns = 1;
+                }
+                if (value == '\r') {
+                    if (carriageReturns++ == 0 && EndLine()) return true;
+                    continue;
+                }
+                carriageReturns = 0;
+                if (value == '\n') {
                     if (EndLine()) return true;
                 } else if (length < line.Length) {
                     line[length++] = value;

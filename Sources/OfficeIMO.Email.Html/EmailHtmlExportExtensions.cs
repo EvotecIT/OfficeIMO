@@ -4,7 +4,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>Writes safe local HTML copies of email messages, saving embedded images without downloading remote resources.</summary>
-/// <remarks>Copies retain the body, sender, date, and To and Cc recipients; HTML sanitization does not anonymize message content.
+/// <remarks>Copies retain the body, sender, date, and To and Cc recipients. For appointments, tasks and contacts they also list details
+/// such as the time, location, due date, addresses and phone numbers. HTML sanitization does not anonymize message content.
 /// Body and resource findings arrive as report diagnostics.</remarks>
 public static class EmailHtmlExportExtensions {
     private static readonly UTF8Encoding Utf8NoBom = new(false);
@@ -201,10 +202,11 @@ public static class EmailHtmlExportExtensions {
         var header = new StringBuilder();
         AppendHeaderField(header, "From", document.From?.ToString());
         // A date outside the range of the culture's calendar has no text in that calendar.
-        if (document.Date is { } sent) culture = Internal.OfficeDateText.CultureFor(sent.DateTime, culture);
-        AppendHeaderField(header, "Date", document.Date?.ToString("dddd, d MMMM yyyy HH:mm zzz", culture ?? System.Globalization.CultureInfo.InvariantCulture));
+        System.Globalization.CultureInfo? dateCulture = document.Date is { } sent ? Internal.OfficeDateText.CultureFor(sent.DateTime, culture) : culture;
+        AppendHeaderField(header, "Date", document.Date?.ToString("dddd, d MMMM yyyy HH:mm zzz", dateCulture ?? System.Globalization.CultureInfo.InvariantCulture));
         AppendHeaderField(header, "To", FormatRecipients(document, EmailRecipientKind.To));
         AppendHeaderField(header, "Cc", FormatRecipients(document, EmailRecipientKind.Cc));
+        foreach (KeyValuePair<string, string?> field in EmailHtmlItemFields.Create(document, culture)) AppendHeaderField(header, field.Key, field.Value);
         using var content = new HtmlConversionSourceWriter.BoundedWriter(
             limits ?? new HtmlConversionLimits(), cancellationToken);
         content.Append("<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><title>")

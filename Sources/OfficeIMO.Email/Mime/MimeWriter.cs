@@ -126,20 +126,22 @@ internal static partial class MimeWriter {
             document.OutlookItemKind == OutlookItemKind.Task
             ? calendarIsAttachment
                 ? null
-                : retainedCalendarContent ?? IcsCalendarCodec.Create(document)
+                : retainedCalendarContent ?? IcsCalendarCodec.Create(document, state.Options.MaxOutputBytes)
             : null;
         EmailAttachment? vcardAttachment = VCardCodec.FindSemanticAttachment(document);
         var regularAttachmentList = document.Attachments.Where(attachment =>
             !ReferenceEquals(attachment, calendarAttachment) && !ReferenceEquals(attachment, vcardAttachment)).ToList();
+        // The vCard holds the contact picture. The HTML body can only show a picture that is a part of its own.
+        if (VCardCodec.FindPhotoInCard(document, semanticSourceUnchanged && vcardAttachment != null) is { } contactPhoto && !IsRelatedResource(document, contactPhoto)) regularAttachmentList.Remove(contactPhoto);
         if (calendarIsAttachment && calendarAttachment != null) {
             regularAttachmentList.Add(calendarSourceReused
                 ? calendarAttachment
-                : IcsCalendarCodec.CreateRegeneratedAttachment(document, calendarAttachment));
+                : IcsCalendarCodec.CreateRegeneratedAttachment(document, calendarAttachment, state.Options.MaxOutputBytes));
         }
         EmailAttachment? contactBodyPart = null;
         if (document.OutlookItemKind == OutlookItemKind.Contact && document.Contact != null) {
             EmailAttachment contactPart = VCardCodec.CreateAttachment(document,
-                semanticSourceUnchanged ? vcardAttachment : null);
+                semanticSourceUnchanged ? vcardAttachment : null, state.Options.MaxOutputBytes);
             if (!document.MimeHasMessageBody && document.Body.Html == null && document.Body.Rtf == null &&
                 calendarContent == null) {
                 contactBodyPart = contactPart;
