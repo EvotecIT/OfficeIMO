@@ -49,6 +49,16 @@ namespace OfficeIMO.Word.Pdf {
             return default;
         }
 
+        private static bool HoldsOnlyNativeTextBoxes(OfficeXmlNode run) {
+            bool any = false;
+            foreach (OfficeXmlNode child in run.SelectedChildren()) {
+                if (child.IsW("rPr")) continue;
+                if (!child.HasDescendant(WordXml.W, "txbxContent")) return false;
+                any = true;
+            }
+            return any;
+        }
+
         /// <summary>
         /// Applies the markup view's revision formatting to a run inside a tracked change.
         /// Returns the source run unchanged in the final view or outside revisions.
@@ -72,6 +82,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (revision.IsNone) revision = ancestor;
             }
             if (!deleted && !inserted) return sourceRun;
+            // A text box keeps its place in the document: its outline, lists and section are read from there, and its text carries
+            // revision marks of its own.
+            if (sourceRun == content && HoldsOnlyNativeTextBoxes(sourceRun)) return sourceRun;
             // Every reading of a run gets the same markup, so what one finds in it, such as a picture, another recognizes.
             if (sourceRun == content && !pageNumber && CurrentNativeReviewMarkup?.GetMarkupRun(sourceRun) is { Exists: true } known) return known;
 

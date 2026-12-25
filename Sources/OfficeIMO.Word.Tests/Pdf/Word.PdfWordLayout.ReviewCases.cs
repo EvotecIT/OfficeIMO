@@ -241,4 +241,14 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(new[] { "0COVER", "1TEXT" }, pdf.GetPages().Select(page => page.Text));
     }
+
+    // A text box in a tracked change keeps its fill and outline.
+    [Theory]
+    [InlineData("del")]
+    [InlineData("ins")]
+    public void SaveAsPdf_TextBoxInATrackedChangeKeepsItsFill(string change) {
+        using PdfPigDocument pdf = Render($"<w:p><w:{change} w:id=\"5\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:r>" +
+            AnchoredShape(7, 0, 100D, "00FF00", Exact("BOX", 30D), "t") + $"</w:r></w:{change}></w:p>");
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.GetBoundingRectangle() is { Width: > 100D, Height: > 90D });
+    }
 }
