@@ -7,10 +7,10 @@ internal static class BookmarkReader {
     internal static BrowserBookmarks Read(byte[] bytes, BrowserBookmarksLoadOptions options, CancellationToken cancellationToken, BookmarkCount? count = null) {
         cancellationToken.ThrowIfCancellationRequested();
         var building = new BookmarkBuilder(options, count ?? new BookmarkCount(), cancellationToken);
-        BrowserBookmarkFormat format = options.Format ?? Detect(bytes);
+        BrowserBookmarkFormat format = options.Format ?? Detect(bytes, options.Encoding);
         switch (format) {
             case BrowserBookmarkFormat.NetscapeHtml:
-                NetscapeBookmarkReader.Read(bytes, building);
+                NetscapeBookmarkReader.Read(bytes, options.Encoding, building);
                 break;
             case BrowserBookmarkFormat.ChromiumJson:
                 ChromiumBookmarkReader.Read(Json(bytes), building);
@@ -32,13 +32,20 @@ internal static class BookmarkReader {
         return bookmarks;
     }
 
-    private static BrowserBookmarkFormat Detect(byte[] bytes) {
+    private static BrowserBookmarkFormat Detect(byte[] bytes, Encoding? encoding) {
         if (MozillaLz4.HasHeader(bytes)) return BrowserBookmarkFormat.FirefoxJsonLz4;
         if (StartsWith(bytes, BinaryPropertyList)) return BrowserBookmarkFormat.SafariPropertyList;
         string start = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, 8192)).TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
         if (start.StartsWith("{", StringComparison.Ordinal))
             return JsonMembers.Has(Json(bytes), "roots") ? BrowserBookmarkFormat.ChromiumJson : BrowserBookmarkFormat.FirefoxJson;
         if (start.IndexOf("<plist", StringComparison.Ordinal) >= 0) return BrowserBookmarkFormat.SafariPropertyList;
+        // Only HTML can have another encoding, and in UTF-16 its tags look different.
+        if (encoding != null) {
+            // The part can end inside a character, which a decoder waits for instead of refusing it.
+            int length = Math.Min(bytes.Length, 8192);
+            var characters = new char[encoding.GetMaxCharCount(length)];
+            start = new string(characters, 0, encoding.GetDecoder().GetChars(bytes, 0, length, characters, 0, flush: false));
+        }
         if (start.IndexOf("NETSCAPE-Bookmark-file", StringComparison.OrdinalIgnoreCase) >= 0 || start.IndexOf("<DL", StringComparison.OrdinalIgnoreCase) >= 0)
             return BrowserBookmarkFormat.NetscapeHtml;
         throw new InvalidDataException("The file isn't a bookmark file of a supported browser.");

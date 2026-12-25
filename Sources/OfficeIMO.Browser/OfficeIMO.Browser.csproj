@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageVersion>4.0.1</PackageVersion>
-    <Description>Reads, converts, merges, backs up and restores browser bookmarks per profile for Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari.</Description>
+    <Description>Reads, converts, merges, backs up and restores browser bookmarks per profile for Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari. Reads and exports their history and download lists.</Description>
     <VersionPrefix>4.0.1</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <OfficeIMOFluent>true</OfficeIMOFluent>
@@ -9,7 +9,7 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>browser;bookmarks;favorites;chrome;edge;firefox;safari;chromium;netscape-bookmarks;backup;migration</PackageTags>
+    <PackageTags>browser;bookmarks;favorites;history;downloads;chrome;edge;firefox;safari;chromium;netscape-bookmarks;backup;migration</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>

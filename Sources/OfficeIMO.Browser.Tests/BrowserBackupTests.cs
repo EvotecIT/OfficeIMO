@@ -105,6 +105,7 @@ public sealed class BrowserBackupTests {
     [InlineData("outside")]
     [InlineData("newer")]
     [InlineData("repeated")]
+    [InlineData("unnamed")]
     public void AChangedBackupIsRefused(string change) {
         using var folder = new TemporaryFolder();
         Create(folder);
@@ -115,17 +116,74 @@ public sealed class BrowserBackupTests {
                 using var writer = new StreamWriter(archive.CreateEntry(change == "changed" ? file : change == "extra" ? "profiles/1/more.txt" : "../outside.txt").Open());
                 writer.Write("{}");
             }
-            if (change is "newer" or "repeated") {
+            if (change is "newer" or "repeated" or "unnamed") {
                 string manifest;
                 using (var reader = new StreamReader(archive.GetEntry("manifest.json")!.Open())) manifest = reader.ReadToEnd();
                 archive.GetEntry("manifest.json")!.Delete();
                 using var writer = new StreamWriter(archive.CreateEntry("manifest.json").Open());
                 const string original = "\"profiles/1/original/Bookmarks\"";
-                writer.Write(change == "newer" ? manifest.Replace("\"version\":1", "\"version\":2") : manifest.Replace($"[{original}]", $"[{original},{original}]"));
+                writer.Write(change == "newer" ? manifest.Replace("\"version\":1", "\"version\":2") : change == "unnamed" ? manifest.Replace("\"bookmarks\":\"profiles/1/bookmarks.json\",", "") : manifest.Replace($"[{original}]", $"[{original},{original}]"));
             }
         }
         Exception failure = Assert.ThrowsAny<Exception>(() => BrowserBackup.Load(folder.At("backup.zip")));
         Assert.IsType(change == "newer" ? typeof(NotSupportedException) : typeof(OfficeInvalidFileException), failure);
+    }
+
+    [Theory]
+    [InlineData("damaged")]
+    [InlineData("without folders")]
+    [InlineData("encrypted")]
+    [InlineData("older and empty")]
+    public void BookmarksThatCannotBeReadAreNotAnEmptySet(string problem) {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Chromium);
+        if (problem != "encrypted") folder.Write("Chromium/Default/Bookmarks", problem switch { "damaged" => "{", "without folders" => "{\"roots\":{}}", _ => BrowserTestFiles.Text(BrowserBookmarks.Create(), BrowserBookmarkFormat.ChromiumJson) });
+        if (problem is "encrypted" or "older and empty") folder.Write("Chromium/Default/EncryptedBookmarks2", "v10 opaque");
+        if (problem == "older and empty") File.SetLastWriteTimeUtc(folder.At("Chromium/Default/Bookmarks"), DateTime.UtcNow.AddHours(-1));
+        Assert.Throws<InvalidOperationException>(() => BrowserBackup.Create(new[] { profile }, folder.At("none.zip")));
+
+        BrowserBackup.Create(new[] { profile }, folder.At("backup.zip"), new BrowserBackupOptions { History = new BrowserHistoryLoadOptions() });
+        BrowserBackup backup = BrowserBackup.Load(folder.At("backup.zip"));
+
+        BrowserBackupProfile saved = Assert.Single(backup.Profiles);
+        Assert.False(saved.HasBookmarks);
+        Assert.Throws<InvalidOperationException>(() => saved.LoadBookmarks());
+        Assert.Contains(backup.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission && diagnostic.Message.Contains("aren't in the backup"));
+        using (BrowserHistory history = saved.LoadHistory()) Assert.Equal(4, history.GetVisits().Count());
+        using ZipArchive archive = ZipFile.OpenRead(folder.At("backup.zip"));
+        Assert.DoesNotContain(archive.Entries, entry => entry.FullName.Contains("bookmarks"));
+    }
+
+    [Fact]
+    public void AnEmptySetComesBackAndThePlanSaysWhatThatRemoves() {
+        using var folder = new TemporaryFolder();
+        folder.Write("Empty/Default/Bookmarks", BrowserTestFiles.Text(BrowserBookmarks.Create(), BrowserBookmarkFormat.ChromiumJson));
+        folder.Write("Full/Default/Bookmarks", File.ReadAllBytes(BrowserTestFiles.Fixture("chrome-159.json")));
+        folder.Write("Firefox/prefs.js", "");
+        BrowserProfile full = Assert.Single(BrowserProfile.Find(folder.At("Full/Default"))), firefox = Assert.Single(BrowserProfile.Find(folder.At("Firefox")));
+        BrowserBackupProfile saved = Assert.Single(BrowserBackup.Create(BrowserProfile.Find(folder.At("Empty/Default")), folder.At("backup.zip")).Profiles);
+        Assert.True(saved.HasBookmarks);
+        BrowserBookmarks empty = saved.LoadBookmarks();
+        Assert.Empty(empty.GetBookmarks());
+
+        BrowserRestorePlan plan = full.PlanRestore(empty, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace });
+        Assert.Contains(plan.Diagnostics, diagnostic => diagnostic.Message.Contains("removes everything the profile has: " + plan.Changes.Removed.Count));
+        Assert.DoesNotContain(full.PlanRestore(empty).Diagnostics, diagnostic => diagnostic.Message.Contains("removes everything"));
+        plan.Apply();
+        Assert.Empty(full.LoadBookmarks().GetBookmarks());
+        Assert.Contains(firefox.PlanRestore(empty, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace }).Diagnostics, diagnostic => diagnostic.Message.Contains("leaves Firefox without any"));
+    }
+
+    [Fact]
+    public void ACopyOfTheOptionsCanStillBeChanged() {
+        var options = new BrowserBackupOptions { History = new BrowserHistoryLoadOptions { Hosts = { "https://not-a-host/" }, MaxInputBytes = -1 } };
+        BrowserBackupOptions copy = options.Clone();
+        copy.History!.Hosts.Clear();
+        copy.History.Hosts.Add("example.com");
+        copy.History.MaxInputBytes = 1_000_000;
+        Assert.Equal("https://not-a-host/", Assert.Single(options.History!.Hosts));
+        copy.Validate();
+        Assert.Throws<ArgumentOutOfRangeException>(() => options.Validate());
     }
 
     [Fact]

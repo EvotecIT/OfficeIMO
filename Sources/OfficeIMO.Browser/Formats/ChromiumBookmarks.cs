@@ -94,6 +94,10 @@ internal static class ChromiumBookmarkReader {
             }
         }
         if (roots is not { Kind: JsonDataKind.Object }) throw new InvalidDataException("The bookmarks file has no roots.");
+        // A browser without bookmarks still writes its folders. A file without them is damaged, not empty.
+        JsonData[] known = roots.Properties.Where(static root => ChromiumFormat.Roots.Contains(root.Key)).Select(static root => root.Value).ToArray();
+        if (known.Length == 0 || known.Any(static root => root.Kind != JsonDataKind.Object || !root.TryGetProperty("children", out JsonData children) || children.Kind != JsonDataKind.Array))
+            throw new InvalidDataException("The bookmarks file doesn't have the browser's top folders.");
         ReadRoot(roots, ChromiumFormat.Toolbar, building.Bookmarks.Toolbar, building);
         ReadRoot(roots, ChromiumFormat.Other, building.Bookmarks.Other, building);
         ReadRoot(roots, ChromiumFormat.Mobile, building.Bookmarks.Mobile, building);

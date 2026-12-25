@@ -48,7 +48,10 @@ public sealed partial class BrowserBookmarks : IDisposable {
     /// <summary>The five top folders, empty ones included.</summary>
     public IReadOnlyList<BrowserBookmarkFolder> Roots => _roots;
 
-    /// <summary>The format these bookmarks were read from, or null for new ones.</summary>
+    /// <summary>
+    /// The format these bookmarks were read from, or null for new ones. Firefox's database counts as
+    /// <see cref="BrowserBookmarkFormat.FirefoxJson"/>, which holds the same.
+    /// </summary>
     public BrowserBookmarkFormat? SourceFormat { get; internal set; }
 
     /// <summary>Findings of the load, such as entries that couldn't be read.</summary>

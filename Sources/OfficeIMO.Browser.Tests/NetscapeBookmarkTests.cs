@@ -71,6 +71,36 @@ public sealed class NetscapeBookmarkTests {
         Assert.Equal(new[] { "toolbar/Fav -> https://example.com/|||||", "reading/Later -> https://example.com/later|||||" }, BrowserTestFiles.Describe(bookmarks));
     }
 
+    [Theory]
+    [InlineData("<H1>Bookmarks", "<DT><H3>Folder</H3>", "One</A>")]
+    [InlineData("<H1>Bookmarks</H1>", "<DT><H3>Folder", "One</A>")]
+    [InlineData("<H1>Bookmarks</H1>", "<DT><H3>Folder</H3>", "One")]
+    public void AMissingEndTagLosesNoBookmark(string heading, string folder, string first) {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse($"<!DOCTYPE NETSCAPE-Bookmark-file-1>{heading}<DL>{folder}<DL><DT><A HREF=\"https://example.com/1\">{first}<DT><A HREF=\"https://example.com/2\">Two</A></DL></DL>");
+        Assert.Equal(new[] { "Folder/One https://example.com/1", "Folder/Two https://example.com/2" }, bookmarks.GetBookmarks().Select(bookmark => $"{bookmark.Parent!.Title}/{bookmark.Title} {bookmark.Url}"));
+    }
+
+    [Theory]
+    [InlineData("One<!-- <DT -->Two", "OneTwo")]
+    [InlineData("One<!-- </A> --><b>Two</b>", "OneTwo")]
+    [InlineData("One<!-->Two", "OneTwo")]
+    [InlineData("One <!-- Two", "One ")]
+    public void ACommentInATitleHidesNothingElse(string title, string expected) {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse($"<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><DT><A HREF=\"https://example.com/1\">{title}</A><DT><A HREF=\"https://example.com/2\">Next</A></DL>");
+        Assert.Equal(new[] { expected, "Next" }, bookmarks.GetBookmarks().Select(bookmark => bookmark.Title));
+    }
+
+    [Fact]
+    public void AnEncodingThatRefusesErrorsReadsAFileOfAnyLength() {
+        var strict = new UTF8Encoding(false, throwOnInvalidBytes: true);
+        const string start = "<!DOCTYPE NETSCAPE-Bookmark-file-1><DL>";
+        // The format is recognized by the first 8192 bytes, and one of these letters lies across their end.
+        for (int shift = 0; shift < 2; shift++) {
+            string html = start + new string(' ', shift) + "<DT><A HREF=\"https://example.com/\">" + new string('ż', 6000) + "</A></DL>";
+            Assert.Equal(6000, Assert.Single(BrowserTestFiles.Parse(html, new BrowserBookmarksLoadOptions { Encoding = strict }).GetBookmarks()).Title.Length);
+        }
+    }
+
     [Fact]
     public void WhatABookmarkSaysDoesNotNameTheBrowser() {
         BrowserBookmarks bookmarks = BrowserBookmarks.Create();
@@ -107,10 +137,34 @@ public sealed class NetscapeBookmarkTests {
     [Theory]
     [InlineData("iso-8859-2", 0xBF, "ż")]
     [InlineData("no-such-charset", 0xE9, "é")]
+    [InlineData("us-ascii", 0xE9, "é")]
     public void OldExportsUseTheirCodePage(string charset, int letter, string expected) {
         byte[] html = Encoding.ASCII.GetBytes($"<META CONTENT=\"text/html; charset={charset}\"><DL><DT><A HREF=\"http://example.com/\">?</A></DL>");
         html[Array.IndexOf(html, (byte)'?')] = (byte)letter;
         Assert.Equal(expected, BrowserBookmarks.Load(new MemoryStream(html)).GetBookmarks()[0].Title);
+    }
+
+    [Theory]
+    [InlineData("windows-1252", "Â©", true)]
+    [InlineData("windows-1252", "plain", false)]
+    [InlineData("utf-8", "Â©", false)]
+    [InlineData("us-ascii", "Â©", false)]
+    [InlineData("no-such-charset", "Â©", false)]
+    public void AnEncodingTheContentSpeaksAgainstIsReported(string charset, string title, bool isReported) {
+        string html = $"<META CONTENT=\"text/html; charset={charset}\"><DL><DT><A HREF=\"http://example.com/?charset=windows-1250\">{title}</A></DL>";
+        // Both are valid readings of the same bytes.
+        byte[] bytes = Encoding.GetEncoding(28591).GetBytes(html);
+
+        BrowserBookmarks bookmarks = BrowserBookmarks.Load(new MemoryStream(bytes));
+        Assert.Equal(title == "plain" ? title : "©", bookmarks.GetBookmarks()[0].Title);
+        Assert.Equal(isReported, bookmarks.LoadDiagnostics.Any(diagnostic => diagnostic.Message.Contains("windows-1252")));
+
+        BrowserBookmarks forced = BrowserBookmarks.Load(new MemoryStream(bytes), new BrowserBookmarksLoadOptions { Encoding = Encoding.GetEncoding(28591) });
+        Assert.Equal(title, forced.GetBookmarks()[0].Title);
+        Assert.Empty(forced.LoadDiagnostics);
+
+        var wide = new BrowserBookmarksLoadOptions { Encoding = Encoding.Unicode };
+        Assert.Equal(title, BrowserBookmarks.Load(new MemoryStream(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(html)).ToArray()), wide).GetBookmarks()[0].Title);
     }
 
     [Theory]

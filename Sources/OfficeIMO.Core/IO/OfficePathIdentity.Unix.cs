@@ -35,12 +35,22 @@ namespace OfficeIMO.Internal {
         private const uint UnixFileTypeMask = 0xf000;
         private const uint UnixDirectoryType = 0x4000;
 
-        private static FileStream OpenUnixRegularFileForRead(string path, int bufferSize) {
+        /// <param name="path">File to open.</param>
+        /// <param name="bufferSize">Buffer size of the stream.</param>
+        /// <param name="asManaged">Follows links and reports a missing or refused file like <see cref="FileStream"/> does.</param>
+        private static FileStream OpenUnixRegularFileForRead(string path, int bufferSize, bool asManaged = false) {
             int nonBlocking = IsDarwinFileSystem ? 0x0004 : 0x0800;
             int closeOnExec = IsDarwinFileSystem ? 0x01000000 : 0x00080000;
             int noFollow = IsDarwinFileSystem ? 0x00000100 : 0x00020000;
-            int descriptor = LinuxOpen(path, nonBlocking | closeOnExec | noFollow);
-            if (descriptor < 0) throw UnixIdentityError(path);
+            int descriptor = LinuxOpen(path, nonBlocking | closeOnExec | (asManaged ? 0 : noFollow));
+            if (descriptor < 0) {
+                int error = Marshal.GetLastWin32Error();
+                throw (asManaged ? error : 0) switch {
+                    2 => new FileNotFoundException("Could not find file '" + path + "'.", path),
+                    1 or 13 => new UnauthorizedAccessException("Access to the path '" + path + "' is denied."),
+                    _ => UnixIdentityError(path, error)
+                };
+            }
 
             var handle = new SafeFileHandle(new IntPtr(descriptor), ownsHandle: true);
             try {

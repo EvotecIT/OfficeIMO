@@ -172,6 +172,18 @@ public sealed class BookmarkModelTests {
             bookmarks.Roots.Select(root => $"{root.Title}|{root.Added:O}|{root.Modified:O}").Concat(BrowserTestFiles.Describe(bookmarks)).ToArray();
     }
 
+    [Theory]
+    [InlineData(BrowserBookmarkFormat.Csv, true)]
+    [InlineData(BrowserBookmarkFormat.Opml, true)]
+    [InlineData(BrowserBookmarkFormat.ChromiumJson, false)]
+    [InlineData(BrowserBookmarkFormat.FirefoxJson, false)]
+    public void OnlyTextHoldsTheFirstDate(BrowserBookmarkFormat format, bool isHeld) {
+        BrowserBookmarks bookmarks = BrowserBookmarks.Create();
+        bookmarks.Toolbar.AddBookmark("Bookmark", "https://example.com/").Added =
+            format == BrowserBookmarkFormat.FirefoxJson ? new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero) : format == BrowserBookmarkFormat.ChromiumJson ? new DateTimeOffset(1601, 1, 1, 0, 0, 0, TimeSpan.Zero) : DateTimeOffset.MinValue;
+        Assert.Equal(!isHeld, BrowserTestFiles.Report(bookmarks, format).HasLoss);
+    }
+
     [Fact]
     public void ACancelledSaveWritesNothing() {
         foreach (BrowserBookmarkFormat format in new[] { BrowserBookmarkFormat.NetscapeHtml, BrowserBookmarkFormat.ChromiumJson, BrowserBookmarkFormat.FirefoxJson, BrowserBookmarkFormat.Csv, BrowserBookmarkFormat.Markdown, BrowserBookmarkFormat.Opml })
@@ -254,7 +266,12 @@ public sealed class BookmarkModelTests {
     [InlineData("{")]
     [InlineData("{\"roots\":")]
     [InlineData("{\"roots\":[]}")]
+    [InlineData("{\"roots\":{}}")]
+    [InlineData("{\"roots\":{\"bookmark_bar\":[]}}")]
+    [InlineData("{\"roots\":{\"bookmark_bar\":{\"type\":\"folder\"}}}")]
     [InlineData("{\"guid\":\"other\"}")]
+    [InlineData("{\"guid\":\"root________\",\"children\":[]}")]
+    [InlineData("<plist version=\"1.0\"><dict><key>WebBookmarkType</key><string>WebBookmarkTypeList</string></dict></plist>")]
     [InlineData("<plist version=\"1.0\"><dict><key>Children</key></dict></plist>")]
     [InlineData("<plist version=\"1.0\"><array/></plist>")]
     [InlineData("mozLz40\0")]

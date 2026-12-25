@@ -556,9 +556,10 @@ _Dependency footprint:_ only `OfficeIMO.Core`; no external parser or runtime dep
 - [x] Bookmarks of Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari, from exported files or a named profile
 - [x] Netscape HTML, Chromium JSON, Firefox JSON and `jsonlz4`, CSV, Markdown and OPML output with a report of what the target can't hold
 - [x] Merging and duplicates by normalized address
-- [x] Backups with a documented manifest and SHA-256 checks, and planned restores that keep the replaced files
+- [x] Visited pages and download lists with date and site filters, exports to CSV, JSON and HTML, and counts per site and day
+- [x] Backups with a documented manifest and SHA-256 checks, history only when asked for, and planned restores that keep the replaced files
 
-Passwords, cookies, form data, payment cards, sessions, settings, extensions and sync data are never read or backed up. Backups aren't encrypted.
+Passwords, cookies, form data, payment cards, sessions, settings, extensions and sync data are never read or backed up. Backups aren't encrypted. History can't be put back into a browser.
 
 _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Archives`, `OfficeIMO.Csv`, `OfficeIMO.Json` and `OfficeIMO.Opml`; no browser, database or network dependency.
 

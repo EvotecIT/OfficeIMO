@@ -2,23 +2,30 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.Browser;
 
-/// <summary>What the files a restore plan depends on looked like, to notice any change before the plan is applied.</summary>
+/// <summary>What a restore plan depends on, to notice any change before the plan is applied.</summary>
 internal sealed class ProfileState {
-    private readonly Func<IEnumerable<ProfileFile>> _files;
+    // A larger file isn't read for a plan either.
+    private static readonly long MaximumBytes = new BrowserBookmarksLoadOptions().MaxInputBytes;
+
+    private readonly Func<CancellationToken, string> _describe;
     private readonly string _planned;
 
-    /// <param name="files">Lists the files, now and again for every comparison.</param>
+    /// <param name="describe">Describes the profile's files or bookmarks, now and again for every comparison.</param>
     /// <param name="cancellationToken">Cancels reading them.</param>
-    internal ProfileState(Func<IEnumerable<ProfileFile>> files, CancellationToken cancellationToken) {
-        _files = files;
-        _planned = Describe(cancellationToken);
-    }
+    internal ProfileState(Func<CancellationToken, string> describe, CancellationToken cancellationToken) : this(describe, describe(cancellationToken)) { }
+
+    /// <param name="describe">Describes the profile's bookmarks for every comparison.</param>
+    /// <param name="planned">The same description of the bookmarks the plan was made from.</param>
+    internal ProfileState(Func<CancellationToken, string> describe, string planned) => (_describe, _planned) = (describe, planned);
 
     internal void ThrowIfChanged(CancellationToken cancellationToken) {
-        if (Describe(cancellationToken) != _planned) throw new InvalidOperationException("The profile's bookmarks changed after the restore was planned. Plan it again.");
+        if (_describe(cancellationToken) != _planned) throw Changed();
     }
 
-    private string Describe(CancellationToken cancellationToken) => string.Join("\n", _files().Select(file => Describe(file, cancellationToken)));
+    internal static InvalidOperationException Changed() => new("The profile's bookmarks changed after the restore was planned. Plan it again.");
+
+    internal static string Describe(IEnumerable<ProfileFile> files, CancellationToken cancellationToken) =>
+        string.Join("\n", files.Select(file => Describe(file, cancellationToken)));
 
     private static string Describe(ProfileFile file, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -29,7 +36,15 @@ internal sealed class ProfileState {
             if (!file.IsReadable) return state;
             using var stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using SHA256 algorithm = SHA256.Create();
-            return state + "|" + ChromiumFormat.Hex(algorithm.ComputeHash(stream));
+            var buffer = new byte[81920];
+            long total = 0;
+            for (int read; (read = stream.Read(buffer, 0, buffer.Length)) > 0;) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if ((total += read) > MaximumBytes) return state + "|too large";
+                algorithm.TransformBlock(buffer, 0, read, null, 0);
+            }
+            algorithm.TransformFinalBlock(buffer, 0, 0);
+            return state + "|" + ChromiumFormat.Hex(algorithm.Hash!);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             return file.Path + "|unreadable";
         }

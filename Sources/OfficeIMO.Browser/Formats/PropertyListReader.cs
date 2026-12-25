@@ -28,7 +28,7 @@ internal sealed class PropertyListReader {
 
     private void Count(int depth) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (++_values > _maximumValues || depth > _maximumDepth) throw new InvalidDataException("The property list holds more values than its bookmarks can need.");
+        if (++_values > _maximumValues || depth > _maximumDepth) throw new InvalidDataException("The property list holds more values than expected.");
     }
 
     private object? ReadBinary(byte[] bytes) {

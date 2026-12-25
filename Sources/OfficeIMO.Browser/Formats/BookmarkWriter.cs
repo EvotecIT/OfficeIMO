@@ -70,7 +70,7 @@ internal static class BookmarkWriter {
     }
 
     // The texts the CSV writer's spreadsheet profile prefixes.
-    private static bool IsFormula(string? value) => value?.TrimStart(' ') is { Length: > 0 } text && text[0] is ('=' or '+' or '-' or '@' or '\t' or '\r' or '\n');
+    internal static bool IsFormula(string? value) => value?.TrimStart(' ') is { Length: > 0 } text && text[0] is ('=' or '+' or '-' or '@' or '\t' or '\r' or '\n');
 
     private static string? Date(DateTimeOffset? value) => value is { } date ? BookmarkText.Iso(date) : null;
 
