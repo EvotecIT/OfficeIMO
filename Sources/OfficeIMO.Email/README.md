@@ -430,7 +430,9 @@ or at the end of the file; otherwise the reader looks for the next separator, so
 does no harm. A line inside the declared body that starts with `From ` and contains a time such as `12:30` and a four-digit
 number still starts a new message, even in ordinary prose. When you know that a file is mboxcl or mboxcl2, set
 `EmailMailboxLoadOptions.Variant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
-message, and a message whose length is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
+message. A length that is missing, or that does not end at a `From ` line or at the end of the file, is reported as
+`EMAIL_MBOX_CONTENT_LENGTH_INVALID`, and the message ends at the next separator. A wrong length that happens to end at a later
+`From ` line is accepted without a warning, and the messages before that line stay inside the first one.
 
 For a large mailbox, enumerate or write one entry at a time:
 

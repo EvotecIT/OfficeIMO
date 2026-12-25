@@ -57,27 +57,49 @@ internal sealed class NsfMessageReader {
 
     internal EmailStoreItemSummary ReadSummary(NsfNote note) {
         var fields = CreateFields(note, _options.MaxDecodedPropertyBytesPerItem);
-        // Another body is read last, so that a large one cannot use up the limit before the fields are read.
+        // A body that is damaged or over the limit does not stop a search that only needs the fields. MIME parts have a
+        // limit of their own, because the first one continues the header. Another body is read after the fields.
+        bool isBodyReadable = true;
         bool hasOtherContent = false;
-        List<NsfValue> parts = HasMimeBody(note) ? ReadMimeParts(note, fields, out hasOtherContent) : new List<NsfValue>();
-        var document = new EmailDocument { MessageClass = "IPM.Note" };
-        if (parts.Count > 0) {
-            using var headers = new MemoryStream();
-            var writer = new NsfMimeWriter(fields, Array.Empty<NsfAttachment>(), headers, _options.MaxMessageBytes, _cancellationToken);
-            writer.WriteHeaders(note);
-            writer.WriteParts(parts, headersOnly: true);
-            headers.Position = 0;
-            var diagnostics = new List<EmailDiagnostic>();
+        var parts = new List<NsfValue>();
+        if (HasMimeBody(note)) {
+            note.CountsBodySeparately = true;
             try {
-                document = MimeHeaderParser.ReadEnvelope(headers, EmailStoreMessageReader.CreateOptions(_options),
-                    diagnostics, _cancellationToken);
-            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
-                throw EmailStoreMessageReader.ConvertLimit(exception);
+                hasOtherContent = ReadMimeParts(note, fields, parts);
+            } catch (Exception exception) when (IsUnreadable(exception)) {
+                isBodyReadable = false;
             }
-            CopyDiagnostics(diagnostics);
         }
+        EmailDocument document = parts.Count > 0 || !isBodyReadable
+            ? ReadEnvelope(note, fields, parts) : new EmailDocument { MessageClass = "IPM.Note" };
         ApplyFields(document, note, fields);
-        return new EmailStoreItemSummary(document, HasAttachments(note, fields, parts, hasOtherContent), isRead: null, isHeaderOnly: false);
+        return new EmailStoreItemSummary(document, isBodyReadable ? HasAttachments(note, fields, parts, hasOtherContent) : null,
+            isRead: null, isHeaderOnly: false);
+    }
+
+    private static bool IsUnreadable(Exception exception) => exception is InvalidDataException or OfficeLimitExceededException;
+
+    /// <summary>Reads the internet header, or returns an empty message that the fields of the note fill.</summary>
+    private EmailDocument ReadEnvelope(NsfNote note, NsfFields fields, List<NsfValue> parts) {
+        using var headers = new MemoryStream();
+        var writer = new NsfMimeWriter(fields, Array.Empty<NsfAttachment>(), headers, _options.MaxMessageBytes, _cancellationToken);
+        var diagnostics = new List<EmailDiagnostic>();
+        try {
+            writer.WriteHeaders(note);
+            try {
+                writer.WriteParts(parts, headersOnly: true);
+            } catch (InvalidDataException) {
+                // The header fields of the note remain. The state of the attachments shows the damaged part.
+            }
+            headers.Position = 0;
+            EmailDocument document = MimeHeaderParser.ReadEnvelope(headers, EmailStoreMessageReader.CreateOptions(_options),
+                diagnostics, _cancellationToken);
+            CopyDiagnostics(diagnostics);
+            return document;
+        } catch (Exception exception) when (IsUnreadable(exception)) {
+            ReportUnavailable("The internet header fields cannot be read: " + exception.Message);
+            return new EmailDocument { MessageClass = "IPM.Note" };
+        }
     }
 
     /// <summary>Tells whether reading the message returns attachments, or null when content is missing that can include some.</summary>
@@ -103,11 +125,8 @@ internal sealed class NsfMessageReader {
                 if (body?.Images.Count > 0) return true;
                 isComplete &= !hasOtherFormats && (body == null || !body.IsDamaged && body.UnsupportedImageCount == 0);
             }
-        } catch (InvalidDataException) {
-            // Reading the message reports the damaged part.
-            isComplete = false;
-        } catch (OfficeLimitExceededException) when (parts.Count == 0) {
-            // A body over the limit does not stop a search that only needs the fields.
+        } catch (Exception exception) when (IsUnreadable(exception)) {
+            // Reading the message reports the damaged part or the limit.
             isComplete = false;
         }
         return isComplete ? false : null;
@@ -122,7 +141,8 @@ internal sealed class NsfMessageReader {
         var fields = CreateFields(note, maximumDecodedBytes);
         List<NsfAttachment> attachments = ReadAttachments(fields, out bool isComplete);
         if (!isComplete) ReportUnavailable("The description of a file is damaged.", attachmentsIncomplete: true);
-        List<NsfValue> parts = ReadMimeParts(note, fields, out bool hasOtherContent);
+        var parts = new List<NsfValue>();
+        bool hasOtherContent = ReadMimeParts(note, fields, parts);
         ReportEncryption(note, hasMimeParts: parts.Count > 0);
 
         EmailReadResult? result = null;
@@ -208,18 +228,17 @@ internal sealed class NsfMessageReader {
 
     /// <param name="note">Note with the parts.</param>
     /// <param name="fields">Values of the note.</param>
-    /// <param name="hasOtherContent">True when a MIME message also has readable body items in another format.</param>
-    private static List<NsfValue> ReadMimeParts(NsfNote note, NsfFields fields, out bool hasOtherContent) {
-        hasOtherContent = false;
-        var parts = new List<NsfValue>();
+    /// <param name="parts">Receives the parts, also those before a part that cannot be read.</param>
+    /// <returns>True when a MIME message also has readable body items in another format.</returns>
+    private static bool ReadMimeParts(NsfNote note, NsfFields fields, List<NsfValue> parts) {
+        bool hasOtherContent = false;
         foreach (NsfNote.NsfItemEntry item in note.Items) {
             if (!item.Is(BodyField) || item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = fields.Read(item);
             if (value.Type == NsfItemType.MimePart) parts.Add(value);
             else if (value.Length > 0) hasOtherContent = true;
         }
-        hasOtherContent &= parts.Count > 0;
-        return parts;
+        return hasOtherContent && parts.Count > 0;
     }
 
     /// <summary>Reads the descriptions of the stored files.</summary>

@@ -42,18 +42,22 @@ internal static class NsfText {
         return text.ToString();
     }
 
-    /// <summary>Decodes a point in time. Values without a date return null.</summary>
-    internal static DateTimeOffset? DecodeTime(byte[] bytes, int offset) {
+    /// <summary>Decodes a point in time. Values without a date, or with an impossible one, return null.</summary>
+    internal static DateTimeOffset? DecodeTime(byte[] bytes, int offset) => DecodeTime(bytes, offset, out _);
+
+    /// <summary>Decodes a point in time and tells an impossible value from one that has no date.</summary>
+    internal static DateTimeOffset? DecodeTime(byte[] bytes, int offset, out bool isDamaged) {
+        isDamaged = false;
         if (offset > bytes.Length - 8) return null;
         uint time = NsfSource.UInt32(bytes, offset);
         uint date = NsfSource.UInt32(bytes, offset + 4);
         long day = date & 0xFFFFFF;
         if (date == uint.MaxValue || day == 0xFFFFFF || day == 0) return null;
         if (time == uint.MaxValue) time = 0;
-        else if (time >= HundredthsPerDay) return null;
         long days = day - JulianDayOfUnixEpoch;
         // Year 1 and year 9999 bound the values .NET can hold.
-        if (days < -719162 || days > 2932896) return null;
+        isDamaged = time >= HundredthsPerDay || days < -719162 || days > 2932896;
+        if (isDamaged) return null;
         return new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(days).AddMilliseconds(time * 10d);
     }
 

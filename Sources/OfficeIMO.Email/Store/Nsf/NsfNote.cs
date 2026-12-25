@@ -37,9 +37,13 @@ internal sealed class NsfNote {
     private readonly uint _length;
     private List<NsfItemEntry>? _items;
     private byte[]? _nonSummary;
+    private NsfRecord? _nonSummaryRecord;
+    private long _nonSummaryStart;
+    private string? _nonSummaryFailure;
     private bool _isNonSummaryInline;
     private readonly HashSet<int> _decodedItems = new HashSet<int>();
     private long _decodedBytes;
+    private long _decodedBodyBytes;
 
     private NsfNote(NsfDatabase database, NsfRecord record, uint identifier, byte[] header, uint length) {
         _database = database;
@@ -111,6 +115,9 @@ internal sealed class NsfNote {
     /// <summary>Total size of the values stored apart from the note's fields.</summary>
     internal long NonSummaryLength { get; private set; }
 
+    /// <summary>True to apply the limit to the body and to the other values separately.</summary>
+    internal bool CountsBodySeparately { get; set; }
+
     /// <summary>Reads one value.</summary>
     /// <param name="item">Entry of this note.</param>
     /// <param name="maximumDecodedBytes">Most bytes all values read from this note may have together.</param>
@@ -122,9 +129,7 @@ internal sealed class NsfNote {
         if (item.IsSummary) {
             bytes = _record.Read(item.Offset, item.Length, cancellationToken);
         } else {
-            _nonSummary ??= ReadNonSummary(maximumDecodedBytes, cancellationToken);
-            bytes = new byte[item.Length];
-            Buffer.BlockCopy(_nonSummary, (int)item.Offset, bytes, 0, bytes.Length);
+            bytes = ReadNonSummary(item, maximumDecodedBytes, cancellationToken);
         }
         int type = item.Field.Type;
         int start = 0;
@@ -147,28 +152,46 @@ internal sealed class NsfNote {
     // Values are read again when a field is needed twice. Only the first time counts.
     private void CountDecoded(NsfItemEntry item, long length, long maximumDecodedBytes) {
         if (_decodedItems.Contains(item.Index)) return;
-        if (length > maximumDecodedBytes - _decodedBytes) {
+        ref long total = ref CountsBodySeparately && item.Is("Body") ? ref _decodedBodyBytes : ref _decodedBytes;
+        if (length > maximumDecodedBytes - total) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-                _decodedBytes + length, maximumDecodedBytes);
+                total + length, maximumDecodedBytes);
         }
         _decodedItems.Add(item.Index);
-        _decodedBytes += length;
+        total += length;
     }
 
-    private byte[] ReadNonSummary(long maximumDecodedBytes, CancellationToken cancellationToken) {
-        maximumDecodedBytes = Math.Min(maximumDecodedBytes, MaximumArrayLength);
-        if (NonSummaryLength > maximumDecodedBytes) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-                NonSummaryLength, maximumDecodedBytes);
+    // All values are read together once. When they are larger than the limit, each value is read alone, so that a large
+    // body does not hide a small field next to it.
+    private byte[] ReadNonSummary(NsfItemEntry item, long maximumDecodedBytes, CancellationToken cancellationToken) {
+        if (_nonSummaryFailure != null) throw new InvalidDataException(_nonSummaryFailure);
+        try {
+            _nonSummaryRecord ??= OpenNonSummary(cancellationToken);
+            if (_nonSummary == null && NonSummaryLength <= Math.Min(maximumDecodedBytes, MaximumArrayLength))
+                _nonSummary = _nonSummaryRecord.Read(_nonSummaryStart, (int)NonSummaryLength, cancellationToken);
+            if (_nonSummary == null) return _nonSummaryRecord.Read(_nonSummaryStart + item.Offset, item.Length, cancellationToken);
+        } catch (InvalidDataException exception) {
+            _nonSummaryFailure = exception.Message;
+            throw;
         }
+        var bytes = new byte[item.Length];
+        Buffer.BlockCopy(_nonSummary, (int)item.Offset, bytes, 0, bytes.Length);
+        return bytes;
+    }
+
+    private NsfRecord OpenNonSummary(CancellationToken cancellationToken) {
         uint location = NsfSource.UInt32(_header, 56);
-        if (_isNonSummaryInline) return _record.Read(location, checked((int)NonSummaryLength), cancellationToken);
+        if (_isNonSummaryInline) {
+            _nonSummaryStart = location;
+            return _record;
+        }
         NsfRecord record = _database.OpenNonSummary(location, cancellationToken);
         byte[] header = record.Read(0, NonSummaryHeaderLength, cancellationToken);
         if (header[0] != 0x10 || header[1] != 0 || NsfSource.UInt32(header, 6) != Identifier ||
             NsfSource.UInt32(header, 2) != NonSummaryLength + NonSummaryHeaderLength)
             throw NsfSource.Invalid("The message content does not match its note.");
-        return record.Read(NonSummaryHeaderLength, checked((int)NonSummaryLength), cancellationToken);
+        _nonSummaryStart = NonSummaryHeaderLength;
+        return record;
     }
 
     /// <summary>One entry of the item table.</summary>

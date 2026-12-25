@@ -41,7 +41,7 @@ internal sealed class NsfMimeWriter {
             if (item.IsEncrypted || item.Field.Type != NsfItemType.Rfc822Text && item.Length < 2) continue;
             // Body parts are read separately, and a field can hold a type other than its usual one.
             if (item.Field.Type is NsfItemType.MimePart or NsfItemType.Composite or NsfItemType.Object) continue;
-            NsfValue value = _fields.Read(item);
+            if (!_fields.TryRead(item, out NsfValue value)) continue;
             if (value.Type != NsfItemType.Rfc822Text) continue;
             if (!NsfFields.TryReadHeader(value, out NsfHeaderField field)) _fields.ReportDamagedValue();
             // A damaged field has no positions and is left out as well.

@@ -290,6 +290,54 @@ public sealed class NsfStoreReaderTests {
         Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnUnreadableMimeBodyDoesNotStopASearch(bool isDamaged) {
+        var builder = new NsfTestDatabase();
+        Item start = MimePart(1, string.Empty, "Content-Type: multipart/mixed; boundary=part\r\n\r\n", string.Empty);
+        Item part = MimePart(2, "--part\r\n", "Content-Type: text/plain\r\n\r\n", new string('t', 400) + "\r\n");
+        // The first byte is the version of the part.
+        if (isDamaged) part.Value[0] = 9;
+        // The subject is stored next to the body instead of among the short fields.
+        builder.AddNote(new[] { start }.Concat(Enumerable.Repeat(part, isDamaged ? 1 : 5)).Concat(new[] {
+            Header("From", "From", "Ada <ada@example.com>"), Text("Subject", "Unreadable body") with { Flags = 0 }
+        }));
+        builder.AddNote(Memo("Next"));
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf",
+            new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 1000 });
+
+        EmailStoreItemSummary[] found = session.Search(new EmailStoreQuery()).Results.Select(result => result.Summary).ToArray();
+        Assert.Equal(new[] { "Unreadable body", "Next" }, found.Select(summary => summary.Subject));
+        Assert.Contains("ada@example.com", found[0].From!.ToString(), StringComparison.Ordinal);
+        Assert.Null(found[0].HasAttachments);
+        Exception? failure = Record.Exception(() => session.ReadItem(session.EnumerateItems().First()));
+        Assert.IsType(isDamaged ? typeof(InvalidDataException) : typeof(OfficeLimitExceededException), failure);
+    }
+
+    [Fact]
+    public void ReportsAnImpossibleDateButNotAMissingOne() {
+        static Item Stored(uint time, uint date) {
+            Item item = Time("PostedDate", Posted);
+            UInt32(item.Value, 0, time);
+            UInt32(item.Value, 4, date);
+            return item;
+        }
+        Item[] missing = { Stored(0, 0), Stored(uint.MaxValue, uint.MaxValue), Stored(3600, 0xFFFFFF) };
+        Item[] impossible = { Stored(24 * 60 * 60 * 100, 2440588), Stored(0, 1), Stored(0, 0xFFFFFE) };
+        var builder = new NsfTestDatabase();
+        foreach (Item date in missing.Concat(impossible))
+            builder.AddNote(new[] { Text("Form", "Memo"), Text("From", "CN=Jane Doe/O=Example"), date });
+
+        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
+        EmailStoreItem[] items = session.EnumerateItems().Select(reference => session.ReadItem(reference)).ToArray();
+
+        Assert.All(items, item => Assert.Null(item.Document.Date));
+        Assert.Equal(new[] { false, false, false, true, true, true },
+            items.Select(item => item.ContentAvailability.IsPotentiallyPartial));
+    }
+
     [Fact]
     public void UsesEachStoredFileForOneMimePart() {
         byte[] file = Encoding.ASCII.GetBytes("original bytes");

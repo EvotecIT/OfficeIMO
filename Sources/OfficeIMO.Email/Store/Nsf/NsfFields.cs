@@ -37,19 +37,33 @@ internal sealed class NsfFields {
 
     internal NsfValue Read(NsfNote.NsfItemEntry item) => _note.ReadValue(item, _maximumDecodedBytes, _cancellationToken);
 
+    /// <summary>Reads a value, or reports it as damaged.</summary>
+    internal bool TryRead(NsfNote.NsfItemEntry item, out NsfValue value) {
+        try {
+            value = Read(item);
+            return true;
+        } catch (InvalidDataException) {
+            ReportDamagedValue();
+            value = default;
+            return false;
+        }
+    }
+
     /// <summary>First non-empty text of a field.</summary>
     internal string? Text(string name) {
         string? value = Texts(name).FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
         return value?.Trim();
     }
 
-    internal List<string> Texts(string name) => Texts(Named(name));
+    internal List<string> Texts(string name) => Texts(Named(name), skipDamaged: true);
 
-    internal List<string> Texts(IEnumerable<NsfNote.NsfItemEntry> items) {
+    internal List<string> Texts(IEnumerable<NsfNote.NsfItemEntry> items, bool skipDamaged = false) {
         var result = new List<string>();
         foreach (NsfNote.NsfItemEntry item in items) {
             if (item.IsEncrypted || item.IsPlaceholder) continue;
-            NsfValue value = Read(item);
+            NsfValue value;
+            if (!skipDamaged) value = Read(item);
+            else if (!TryRead(item, out value)) continue;
             byte[] bytes = value.Bytes;
             switch (value.Type) {
                 case NsfItemType.Text:
@@ -74,8 +88,7 @@ internal sealed class NsfFields {
 
     internal DateTimeOffset? Time(string name) {
         foreach (NsfNote.NsfItemEntry item in Named(name)) {
-            if (item.IsEncrypted || item.IsPlaceholder) continue;
-            NsfValue value = Read(item);
+            if (item.IsEncrypted || item.IsPlaceholder || !TryRead(item, out NsfValue value)) continue;
             int start = value.Start;
             int length = value.Length;
             if (value.Type == NsfItemType.Rfc822Text) {
@@ -86,8 +99,11 @@ internal sealed class NsfFields {
             } else if (value.Type != NsfItemType.Time) {
                 continue;
             }
-            if (length >= 8) return NsfText.DecodeTime(value.Bytes, start);
-            if (length > 0) ReportDamagedValue();
+            if (length == 0) continue;
+            bool isDamaged = length < 8;
+            DateTimeOffset? time = isDamaged ? null : NsfText.DecodeTime(value.Bytes, start, out isDamaged);
+            if (!isDamaged) return time;
+            ReportDamagedValue();
         }
         return null;
     }
