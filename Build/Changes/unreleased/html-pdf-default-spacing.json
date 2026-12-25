@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 0,
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Html", "OfficeIMO.Mhtml.Pdf", "OfficeIMO.Epub.Image", "OfficeIMO.Chm.Pdf", "OfficeIMO.Email.Pdf"],
+  "description": "PDFs made from web pages, MHTML, EPUB, CHM and HTML email use a browser's default spacing: 40-pixel indents for lists, descriptions, quotes and figures, separate margins for each heading level, no extra gap between list items, and table cells centered vertically. Text in PDFs of unstyled or lightly styled pages moves, and page breaks can differ. Author styles and `valign` still win. Images, Word output and PDFs from Markdown, notebooks and plain-text email don't change, and `new HtmlPdfExportOptions(renderOptions)` keeps the spacing of the options it is given."
+}

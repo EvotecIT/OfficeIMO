@@ -457,6 +457,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             ApplyDefaultMargins(tag, fontSize, style);
             // A list inside another list continues it, so it adds no space of its own.
             if (tag is "ul" or "ol" && IsNestedList(element)) style.MarginBottom = 0D;
+            if (_options.UsesBrowserBlockSpacing) ApplyBrowserBlockSpacing(element, tag, fontSize, style);
             ApplyQuirksMargins(element, tag, fontSize, style);
         }
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
@@ -1262,6 +1263,40 @@ internal sealed partial class HtmlRenderStyleResolver {
             } else {
                 style.PaddingLeft = fontSize * 2.5D;
             }
+        }
+    }
+
+    /// <summary>Spacing of headings, lists, quotes and figures in the HTML Standard's default style sheet.</summary>
+    private static void ApplyBrowserBlockSpacing(IElement element, string tag, double fontSize, HtmlRenderBoxStyle style) {
+        const double Indent = 40D;
+        bool rightToLeft = string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+        double? margin = tag switch {
+            "h1" => 0.67D,
+            "h2" => 0.83D,
+            "h3" => 1D,
+            "h4" => 1.33D,
+            "h5" => 1.67D,
+            "h6" => 2.33D,
+            "ul" or "ol" or "dl" => IsInsideList(element) ? 0D : 1D,
+            "blockquote" or "figure" => 1D,
+            _ => null
+        };
+        if (margin.HasValue) style.MarginTop = style.MarginBottom = fontSize * margin.Value;
+        switch (tag) {
+            case "ul" or "ol":
+                if (rightToLeft) style.PaddingRight = Indent;
+                else style.PaddingLeft = Indent;
+                break;
+            case "dd":
+                if (rightToLeft) style.MarginRight = Indent;
+                else style.MarginLeft = Indent;
+                break;
+            case "blockquote" or "figure":
+                style.MarginLeft = style.MarginRight = Indent;
+                break;
+            case "li":
+                style.MarginBottom = 0D;
+                break;
         }
     }
 
