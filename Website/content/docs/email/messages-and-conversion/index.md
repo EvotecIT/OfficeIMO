@@ -74,7 +74,7 @@ When you don't know whether a file is a message, a mailbox, a calendar or a cont
 using OfficeIMO.Email.Data;
 
 using EmailDataArtifact file = EmailDataArtifact.Open("unknown-file");
-Console.WriteLine($"{file.Kind}: {file.EmailDocument?.Subject}");
+Console.WriteLine($"{file.Kind}: {file.Email?.Subject}");
 ```
 
 ## Save attachments

@@ -11,7 +11,7 @@ using EmailDataArtifact result = EmailDataArtifact.Open("unknown-file");
 
 switch (result.Kind) {
     case EmailDataArtifactKind.EmailDocument:
-        Console.WriteLine(result.EmailDocument!.Subject);
+        Console.WriteLine(result.Email!.Subject);
         break;
     case EmailDataArtifactKind.Store:
         Console.WriteLine(result.Store!.Folders.Count);

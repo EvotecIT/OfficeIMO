@@ -68,7 +68,7 @@ using OfficeIMO.Email.Data;
 using EmailDataArtifact file = EmailDataArtifact.Open("unknown-file");
 
 Console.WriteLine(file.Kind switch {
-    EmailDataArtifactKind.EmailDocument => $"Message: {file.EmailDocument!.Subject}",
+    EmailDataArtifactKind.EmailDocument => $"Message: {file.Email!.Subject}",
     EmailDataArtifactKind.Store => $"Mailbox with {file.Store!.Folders.Count} folders",
     EmailDataArtifactKind.Calendar => $"Calendar with {file.Calendar!.GetComponents("VEVENT").Count()} events",
     EmailDataArtifactKind.Contact => $"{file.Contact!.Cards.Count} contacts",
