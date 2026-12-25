@@ -90,9 +90,7 @@ internal static partial class PdfWriter {
                     TableFlowCursor? position = end - 1 == start ? tableCursor : null;
                     // A zero-height partial stand-in measures precisely the panel
                     // edges that must be withheld before asking the table owner.
-                    var placeholderCursor = position ?? new TableFlowCursor(0, 0,
-                        new TableSpanFlow(geometry.Table, geometry.Style, geometry.Columns,
-                            geometry.Style.HeaderRowCount, geometry.Table.Rows.Count - geometry.Style.FooterRowCount));
+                    var placeholderCursor = position ?? new TableFlowCursor(0, 0, CreateTableSpanFlow(geometry));
                     tables[end - 1] = new TableFragmentPlan(geometry, placeholderCursor, placeholderCursor,
                         new List<TableRowSlice>(), 0D, 0D, 0D, new Dictionary<(int, int), int>(), 0D);
                     double overhead = MeasureFootnoteFragmentHeight(units, start, end - start,

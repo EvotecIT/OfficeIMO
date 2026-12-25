@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.Pdf {
             cell.HorizontalMerge == WordCellMerge.Continue;
 
         private static bool IsNativeVerticalMergeContinuation(WordTableCell cell) =>
-            cell.VerticalMerge == WordCellMerge.Continue;
+            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell);
 
         private static int GetNativeCellColumnSpan(WordTableCell cell) =>
             Math.Max(1, cell.ColumnSpan);
@@ -206,7 +206,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static NativeCellText CreateNativeCellText(WordTableCell cell, NativeNoteNumbering? footnoteNumbersById, NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults tableStyleDefaults, NativeFontMap? nativeFontMap = null, Func<WordParagraph, (int Level, string Marker)?>? getMarker = null, int tableNestingDepth = 0, bool ignoreFallbackTableStyle = false, WordPdfExportOptions? options = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool preserveNestedBlocks = false,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, INativePdfFlow? flow = null) {
             var runs = new List<PdfCore.PdfTextRun>();
             var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
             List<PdfCore.IPdfBlock>? blocks = preserveNestedBlocks ? new() : null;
@@ -228,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (blocks != null && nativeFontMap != null) {
                         PdfCore.TableBlock? nestedBlock = BuildNativeTableBlock(nestedTable, getMarker, footnoteNumbersById,
                             options, contentWidth: null, nativeDefaults, nativeFontMap,
-                            supportsPositionedTables: false, tableNestingDepth: tableNestingDepth + 1);
+                            supportsPositionedTables: false, tableNestingDepth: tableNestingDepth + 1, flow: flow);
                         if (nestedBlock != null) blocks.Add(nestedBlock);
                     }
                     // Runs retain a semantic summary for intrinsic widths and diagnostics;

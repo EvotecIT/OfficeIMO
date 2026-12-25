@@ -59,6 +59,9 @@ internal static partial class PdfWriter {
                     case PdfListBlock list:
                         keepWithNext = AppendFootnoteList(list, frameX, frameWidth, panels, units);
                         break;
+                    case TableBlock { Style.Position: { } position } floatingTable when panels.Length == 0 &&
+                        TryAppendFloatingCellTable(floatingTable, position, frameWidth, units):
+                        break;
                     case TableBlock { Style.BorderFrame: not null } framedTable:
                         PdfTableStyle framedStyle = ResolveContainedTableWidth(framedTable.Style!, frameWidth);
                         var capturedTable = new TableBlock(framedTable.Cells.Select(row => row.ToArray()), framedTable.Alignment, framedStyle);
@@ -110,10 +113,17 @@ internal static partial class PdfWriter {
             AddFootnoteKeepChains(units, spans);
         }
 
-        private void PaintFootnoteUnit(FootnoteUnit unit, ref double top, double? originX = null) {
+        private void PaintFootnoteUnit(FootnoteUnit unit, ref double top, double? originX = null, int? structureParent = null) {
             cancellationToken.ThrowIfCancellationRequested();
             top -= unit.Before;
             if (unit.Block is BookmarkBlock bookmark) AddNamedDestination(bookmark, top);
+            if (unit.FloatingTable != null) {
+                double tableTop = top + unit.Rise;
+                PaintTableFragment(unit.FloatingTable, 0D, unit.FloatingTable.Geometry.Width, ref tableTop, structureParent: structureParent,
+                    noteContext: false, tableLeft: (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X);
+            }
+            if (unit.ObjectCell != null)
+                RenderTableCellObjects(currentPage!, unit.ObjectCell, unit.ObjectAlignment, originX ?? currentOpts.MarginLeft.ToPoints(), unit.Width, top);
             if (unit.Block is ImageBlock image) {
                 PdfImageStyle style = ResolveImageStyle(image, currentOpts);
                 double left = GetAlignedObjectX((originX ?? currentOpts.MarginLeft.ToPoints()) + unit.FrameX, unit.FrameWidth, unit.Width, style.Alignment);

@@ -355,6 +355,7 @@ public partial class Word {
             const string styleId = "NativeColumnBandBorderTable";
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Column Band Border Table" },
+                new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
                         new TableCellBorders(
@@ -521,6 +522,7 @@ public partial class Word {
             const string styleId = "NativeBandingConditionalTextTable";
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Banding Conditional Text Table" },
+                new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
                 new TableStyleProperties(
                     new RunPropertiesBaseStyle(new Bold(), new Color { Val = "AA0000" }))
                 { Type = TableStyleOverrideValues.Band1Horizontal },
@@ -570,6 +572,7 @@ public partial class Word {
             const string styleId = "NativeHorizontalBandTable";
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Horizontal Band Table" },
+                new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "99CCFF" }))
@@ -611,6 +614,7 @@ public partial class Word {
             const string styleId = "NativeVerticalBandTable";
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Vertical Band Table" },
+                new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
                 new TableStyleProperties(
                     new TableStyleConditionalFormattingTableCellProperties(
                         new Shading { Val = ShadingPatternValues.Clear, Fill = "CC99FF" }))

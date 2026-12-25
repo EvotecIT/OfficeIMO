@@ -5,6 +5,13 @@ internal static partial class PdfWriter {
         private sealed class FootnoteUnit {
             public IPdfBlock? Block { get; init; }
             public PreparedTableGeometry? Table { get; init; }
+            /// <summary>The cell whose pictures, check boxes and form fields stand below its text.</summary>
+            public TableCellLayout? ObjectCell { get; init; }
+            public OfficeAlignment ObjectAlignment { get; init; }
+            /// <summary>A table that floats in its cell and takes no room in the flow.</summary>
+            public TableFragmentPlan? FloatingTable { get; init; }
+            /// <summary>How far above its place in the flow the floating table starts.</summary>
+            public double Rise { get; init; }
             public List<RichSeg>? Line { get; init; }
             public double Advance { get; init; }
             public double Before { get; init; }
@@ -30,7 +37,7 @@ internal static partial class PdfWriter {
             public double PrefixHeight { get; set; }
             public double MaximumKeepHeight { get; set; } = double.PositiveInfinity;
             public double Height => PanelBefore + Before + Advance + After + PanelAfter;
-            public bool IsVisual => Line != null || Table != null || Block is ImageBlock or HorizontalRuleBlock;
+            public bool IsVisual => Line != null || Table != null || ObjectCell != null || Block is ImageBlock or HorizontalRuleBlock;
         }
 
         private sealed class FootnoteKeepRange {

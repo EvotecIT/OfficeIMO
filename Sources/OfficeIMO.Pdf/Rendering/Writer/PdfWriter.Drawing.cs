@@ -942,6 +942,7 @@ internal static partial class PdfWriter {
             return;
         }
 
+        y += border.PaintRise;
         DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x1 - GetCellBorderPairOutset(leftSide), x2 + GetCellBorderPairOutset(rightSide),
             y - doubleLineDirection * GetCellBorderPairOutset(border), artifact, border.DashPattern, grid: grid);

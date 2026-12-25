@@ -3,10 +3,28 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
-        private static bool HasNativeDirectCellBorder(WordTableCellBorder borders) =>
-            HasNativeDirectCellBorder(borders, NativeBorderEdge.Top) || HasNativeDirectCellBorder(borders, NativeBorderEdge.Right) ||
-            HasNativeDirectCellBorder(borders, NativeBorderEdge.Bottom) || HasNativeDirectCellBorder(borders, NativeBorderEdge.Left) ||
-            borders.TopLeftToBottomRightStyle.HasValue || borders.TopRightToBottomLeftStyle.HasValue;
+        /// <summary>The borders a cell sets itself. Below a merged cell, Word draws the bottom border of its last row.</summary>
+        private readonly record struct NativeDirectCellBorders(WordTableCellBorder Cell, WordTableCellBorder LastRow);
+
+        private static bool HasNativeDirectCellBorder(NativeDirectCellBorders borders, NativeBorderEdge edge) =>
+            HasNativeDirectCellBorder(edge == NativeBorderEdge.Bottom ? borders.LastRow : borders.Cell, edge);
+
+        private static NativeDirectCellBorders GetNativeDirectCellBorders(TableLayout layout, WordTableCell cell, int row, int column) =>
+            new(cell.Borders, (GetNativeCellRowSpan(cell) > 1 ? GetNativeCellAt(layout, GetNativeCellEndRow(layout, cell, row), column) : null)?.Borders ?? cell.Borders);
+
+        private static WordTableCell? GetNativeCellAt(TableLayout layout, int row, int column) {
+            int current = GetNativeTableRowStartColumn(layout, row);
+            foreach (WordTableCell cell in layout.Rows[row]) {
+                if (IsNativeHorizontalMergeContinuation(cell)) continue;
+                if (current == column) return cell;
+                current += GetNativeCellColumnSpan(cell);
+            }
+            return null;
+        }
+
+        private static bool HasNativeDirectCellBorder(NativeDirectCellBorders direct) => HasNativeDirectCellBorder(direct, NativeBorderEdge.Bottom) ||
+            direct.Cell is var borders && (HasNativeDirectCellBorder(borders, NativeBorderEdge.Top) || HasNativeDirectCellBorder(borders, NativeBorderEdge.Right) || HasNativeDirectCellBorder(borders, NativeBorderEdge.Left) ||
+            borders.TopLeftToBottomRightStyle.HasValue || borders.TopRightToBottomLeftStyle.HasValue);
 
         /// <summary>Whether a cell sets this side itself, see <see cref="IsNativeUnsetCellBorder"/>.</summary>
         private static bool HasNativeDirectCellBorder(WordTableCellBorder borders, NativeBorderEdge edge) {
@@ -26,7 +44,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeDirectCellBorders(
             PdfCore.PdfTableStyle style,
             TableLayout layout,
-            Dictionary<(int Row, int Column), WordTableCellBorder> directBorders) {
+            Dictionary<(int Row, int Column), NativeDirectCellBorders> directBorders) {
             if (directBorders.Count == 0) {
                 return;
             }
@@ -40,7 +58,7 @@ namespace OfficeIMO.Word.Pdf {
             MaterializeNativeTableBorderGrid(style, layout, effective);
 
             foreach (var entry in directBorders) {
-                WordTableCellBorder source = entry.Value;
+                WordTableCellBorder source = entry.Value.Cell, bottom = entry.Value.LastRow;
                 PdfCore.PdfCellBorder border = effective.TryGetValue(entry.Key, out PdfCore.PdfCellBorder? inherited)
                     ? inherited.Clone()
                     : new PdfCore.PdfCellBorder {
@@ -60,9 +78,9 @@ namespace OfficeIMO.Word.Pdf {
                     border.Right = HasNativeBorder(source.RightStyle);
                     border.RightBorder = CreateNativeCellBorderSide(source.RightStyle, source.RightColorValue, WordBorderLengths.ToSize(source.RightSize)) ?? NativeHiddenCellBorderSide();
                 }
-                if (HasNativeDirectCellBorder(source, NativeBorderEdge.Bottom)) {
-                    border.Bottom = HasNativeBorder(source.BottomStyle);
-                    border.BottomBorder = CreateNativeCellBorderSide(source.BottomStyle, source.BottomColorValue, WordBorderLengths.ToSize(source.BottomSize)) ?? NativeHiddenCellBorderSide();
+                if (HasNativeDirectCellBorder(bottom, NativeBorderEdge.Bottom)) {
+                    border.Bottom = HasNativeBorder(bottom.BottomStyle);
+                    border.BottomBorder = CreateNativeCellBorderSide(bottom.BottomStyle, bottom.BottomColorValue, WordBorderLengths.ToSize(bottom.BottomSize)) ?? NativeHiddenCellBorderSide();
                 }
                 if (HasNativeDirectCellBorder(source, NativeBorderEdge.Left)) {
                     border.Left = HasNativeBorder(source.LeftStyle);
@@ -93,7 +111,7 @@ namespace OfficeIMO.Word.Pdf {
             TableLayout layout,
             NativeTableStyleDefaults tableStyleDefaults,
             PdfCore.PdfTableStyle style,
-            Dictionary<(int Row, int Column), WordTableCellBorder> directBorders,
+            Dictionary<(int Row, int Column), NativeDirectCellBorders> directBorders,
             WordPdfExportOptions? options) {
             var borders = new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
             foreach (var entry in style.CellBorders!) borders[entry.Key] = entry.Value;

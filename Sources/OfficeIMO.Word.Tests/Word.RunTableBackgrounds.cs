@@ -108,7 +108,8 @@ public sealed class WordRunTableBackgroundTests {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => {
             styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(Shade("FF0000"))));
-            styles.Append(new Style(new TableStyleProperties(new RunPropertiesBaseStyle(Shade("0000FF"))) {
+            styles.Append(new Style(new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
+                new TableStyleProperties(new RunPropertiesBaseStyle(Shade("0000FF"))) {
                 Type = new TableStyleOverrideValues(condition)
             }) { Type = StyleValues.Table, StyleId = "ConditionalBackground" });
         });
@@ -137,7 +138,8 @@ public sealed class WordRunTableBackgroundTests {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => {
             styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(Shade("FFFF00"))));
-            styles.Append(new Style(new TableStyleProperties(new RunPropertiesBaseStyle(Shade("0000FF"))) {
+            styles.Append(new Style(new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }, new TableStyleColumnBandSize { Val = 1 }),
+                new TableStyleProperties(new RunPropertiesBaseStyle(Shade("0000FF"))) {
                 Type = vertical ? TableStyleOverrideValues.Band2Vertical : TableStyleOverrideValues.Band2Horizontal
             }) { Type = StyleValues.Table, StyleId = "SecondBandBackground" });
         });

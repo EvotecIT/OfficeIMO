@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<(int Row, int Column), (int Rows, int Columns)> spans,
             Dictionary<(int Row, int Column), (int Row, int Column)> occupied,
             Dictionary<(int Row, int Column), PdfCore.PdfCellBorder> borders,
-            Dictionary<(int Row, int Column), WordTableCellBorder> direct) {
+            Dictionary<(int Row, int Column), NativeDirectCellBorders> direct) {
             bool conditional = HasNativeConditionalCellBorders(table, defaults);
             bool olderLayout = conditional && !UsesModernNativeWordLayout(table.Document);
             foreach (var entry in spans) {
@@ -56,7 +56,7 @@ namespace OfficeIMO.Word.Pdf {
                 HasCellOverride(key, span, edge) ? PdfCore.PdfCellBorderPriority.Cell : PdfCore.PdfCellBorderPriority.Table;
 
             bool HasCellOverride((int Row, int Column) key, (int Rows, int Columns) span, NativeBorderEdge edge) {
-                if (direct.TryGetValue(key, out WordTableCellBorder? source) && HasNativeDirectCellBorder(source, edge)) return true;
+                if (direct.TryGetValue(key, out NativeDirectCellBorders source) && HasNativeDirectCellBorder(source, edge)) return true;
                 return conditional && HasNativeConditionalCellBorder(table, layout, defaults, olderLayout, headerRows, columns, key, span, edge);
             }
         }

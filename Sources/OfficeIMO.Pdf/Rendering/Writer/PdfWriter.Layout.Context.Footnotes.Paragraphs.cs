@@ -7,9 +7,14 @@ internal static partial class PdfWriter {
             double size = style?.FontSize?.ToPoints() ?? currentOpts.DefaultFontSize.ToPoints();
             double leading = GetParagraphLeading(style, size);
             var frame = GetParagraphTextFrame(style, frameX, frameWidth);
+            double lineDepth = 0D;
+            if (orderedCellFloats is { } floats) {
+                lineDepth = floats.MeasureDepth(units) + GetParagraphSpacingBefore(style);
+                floats.Exclusions.Add(style?.AnchoredCanvas, GetParagraphSpacingBefore(style), floats.Index++, lineDepth);
+            }
             var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                 frame.FirstLineWidth, frame.FirstLineX - frame.X, GetParagraphTabStopWidth(style), currentOpts,
-                GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+                GetParagraphTabStops(style, frameWidth), rowLayout: orderedCellFloats?.Exclusions.CreateRowLayout(frame, lineDepth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
             var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
             // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
             BidiParagraphLine?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines, captured.ExplicitBidiLevel);
@@ -27,7 +32,7 @@ internal static partial class PdfWriter {
                     ParagraphLine = index, ParagraphLines = wrapped.Lines.Count, ParagraphBidiLevels = bidiLevels,
                     MinimumOrphanLines = style == null ? 1 : Math.Max(1, ResolveMinimumOrphanLines(style)),
                     MinimumWidowLines = style == null ? 1 : Math.Max(1, ResolveMinimumWidowLines(style)),
-                    KeepParagraphTogether = style?.KeepTogether == true, Panels = panels
+                    KeepParagraphTogether = style?.KeepTogether == true, FrameX = frameX, Panels = panels
                 });
             }
         }
@@ -48,6 +53,8 @@ internal static partial class PdfWriter {
                 heights.Add(units[index].Advance);
                 advance += units[index].Advance;
             }
+            if (first.ParagraphLine == 0 && orderedCellCanvases != null && EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is { } canvas)
+                orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before));
             top -= first.Before;
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);

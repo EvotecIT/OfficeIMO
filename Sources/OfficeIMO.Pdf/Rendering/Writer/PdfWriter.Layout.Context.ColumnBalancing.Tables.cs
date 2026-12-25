@@ -14,6 +14,12 @@ internal static partial class PdfWriter {
             int footerStart = table.Rows.Count - style.FooterRowCount;
             ValidateTableRowSpansWithinRoleBoundaries(table, columns, style.HeaderRowCount, footerStart);
             style = PreparePairedTableBorders(table, style);
+            if (HasContainedCellBlocks(table)) {
+                // Rows with ordered content balance whole. They still split where a column ends inside one.
+                PreparedTableGeometry geometry = PrepareTableGeometry(table, style, frameWidth);
+                return MeasurePreparedTableColumnBalanceUnits(table, geometry.Style, geometry.Rows, columns, geometry.Widths, geometry.Gap,
+                    GetMeasuredContinuationFrameHeight(), balanceRowLines: false, initialHeight: ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()));
+            }
             double gap = GetTableCellSpacing(style);
             double fontSize = GetTableBodyFontSize(style, currentOpts.DefaultFontSize.ToPoints());
             TableColumnLayout layout = ResolveTableColumnLayout(table, currentOpts, style, columns, frameWidth, fontSize,

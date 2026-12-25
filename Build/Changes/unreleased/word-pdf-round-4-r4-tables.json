@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
+  "description": "Word documents with tables inside table cells convert to PDF in many more cases: in text columns, in merged cells, in rows of exact height, in headers and footers, beside pictures, and as floating tables with text around them. A row taller than a page starts on the next page instead of stopping the conversion. Rows leave room for borders and margins set inside merged cells, thin and thick borders of one row line up at the top, and the bottom border of a merged cell comes from its last row. A cell that holds only a hidden table takes no line of text, and a nested table with cell spacing no longer widens its column. Text of a cell marked as merged without a cell above it is kept, table styles without a band size draw no bands, a table style's row alignment places the table, and a table that names a missing style uses the default one."
+}

@@ -207,7 +207,7 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, Left("IN") - Left("OUT"), 0.1D);
     }
 
-    // A positioned table inside a cell keeps its columns.
+    // A positioned table inside a cell keeps its columns, and the text of the cell runs beside it.
     [Fact]
     public void SaveAsPdf_PositionedTableInsideACellKeepsItsColumns() {
         string inner = Table(200D, Row(Cell(100D, Exact("LEFT", 20D)) + Cell(100D, Exact("RIGHT", 20D))),
@@ -216,7 +216,9 @@ public sealed partial class WordPdfWordLayoutTests {
         Page page = pdf.GetPage(1);
         Assert.Equal(Below(page, "LEFT"), Below(page, "RIGHT"), 0.1D);
         Assert.Equal(Below(page, "TITLE") + 20D, Below(page, "LEFT"), 1D);
-        Assert.True(Below(page, "NOTE") > Below(page, "LEFT") + 15D);
+        Assert.Equal(Below(page, "LEFT"), Below(page, "NOTE"), 1D);
+        double Left(string text) => page.GetWords().Single(word => word.Text == text).BoundingBox.Left;
+        Assert.True(Left("NOTE") > Left("RIGHT") + 90D);
     }
 
     // A floating table is placed by the outside of its borders, and the text below it stays clear of them.

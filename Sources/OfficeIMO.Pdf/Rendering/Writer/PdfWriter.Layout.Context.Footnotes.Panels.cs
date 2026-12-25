@@ -85,7 +85,7 @@ internal static partial class PdfWriter {
                         if (ReferenceEquals(paint.Panel.Container.FrameTable, unit.Block))
                             paint.TableContentBottom = top + table.After + table.Slices[table.Slices.Count - 1].GapAfter;
                     }
-                } else PaintFootnoteUnit(unit, ref top, originX);
+                } else PaintFootnoteUnit(unit, ref top, originX, structureParent);
                 while (active.Count > 0 && (active[active.Count - 1].Panel.End == next || next == end)) {
                     FootnotePanelPaint paint = active[active.Count - 1];
                     active.RemoveAt(active.Count - 1);
