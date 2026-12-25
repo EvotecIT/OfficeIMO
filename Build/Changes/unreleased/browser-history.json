@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 4848,
   "packages": [
     "OfficeIMO.Browser"
   ],

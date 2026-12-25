@@ -32,13 +32,14 @@ public sealed class BrowserBackup {
     /// <summary>Backs up the bookmarks of the given profiles and checks the written file.</summary>
     /// <remarks>
     /// Browsers may keep running. A profile whose bookmarks can't be read is left out and listed in <see cref="Diagnostics"/>, or
-    /// refuses the backup under <see cref="OfficeLossPolicy.Fail"/>. On Linux and macOS only the current user can read the file.
+    /// refuses the backup under <see cref="OfficeLossPolicy.Fail"/>. When its history can be saved, the profile is in the backup
+    /// with <see cref="BrowserBackupProfile.HasBookmarks"/> false. On Linux and macOS only the current user can read the file.
     /// </remarks>
     /// <param name="profiles">Profiles from <see cref="BrowserProfile.Find"/>.</param>
     /// <param name="path">Destination ZIP file.</param>
     /// <param name="options">Backup settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the backup before the destination changes.</param>
-    /// <exception cref="InvalidOperationException">None of the profiles has bookmarks that can be read.</exception>
+    /// <exception cref="InvalidOperationException">None of the profiles has anything that can be backed up.</exception>
     public static BrowserBackup Create(IEnumerable<BrowserProfile> profiles, string path, BrowserBackupOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
             ArgumentNullException.ThrowIfNull(profiles);
@@ -159,15 +160,27 @@ public sealed class BrowserBackup {
             try {
                 stored = OfficeInvalidFile.Read(BrowserBookmarks.LimitOwner,
                     () => BookmarkStore.For(profile).Read(new BrowserBookmarksLoadOptions().Snapshot(), cancellationToken));
+                // An empty older copy says nothing about the bookmarks the browser has now.
+                if (!stored.IsCurrent && !stored.Bookmarks.Nodes().Any())
+                    throw new NotSupportedException(string.Join(" ", new[] { "Only an older copy without any bookmarks can be read." }.Concat(stored.Bookmarks.LoadDiagnostics.Select(static diagnostic => diagnostic.Message))));
             } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException) {
+                stored = null;
                 saved.Add(BookmarkFindings.Diagnostic($"The bookmarks of the {label} aren't in the backup: {Reason(exception, profile)}", OfficeConversionLossKind.Omission, profile.Name));
             }
             string folder = "profiles/" + (ProfileCount + 1).ToString(CultureInfo.InvariantCulture) + "/";
             JsonData? history = options.History == null ? null : AddHistory(profile, folder, label, options.History, saved, cancellationToken);
-            if (stored == null) {
-                if (history == null) return;
-                stored = new StoredBookmarks(BrowserBookmarks.Create());
-            }
+            if (stored == null && history == null) return;
+            var fields = new List<KeyValuePair<string, JsonData>> {
+                Field("browser", profile.Browser.ToString()), Field("name", profile.Name), Field("folder", Path.GetFileName(profile.Path)), Field(BrowserBackupProfile.HasBookmarksField, JsonData.CreateBoolean(stored != null))
+            };
+            if (profile.BrowserVersion != null) fields.Insert(1, Field("browserVersion", profile.BrowserVersion));
+            if (stored != null) AddBookmarks(fields, stored, profile, folder, label, options, saved, cancellationToken);
+            if (history is { } entry) fields.Add(new KeyValuePair<string, JsonData>("history", entry));
+            _profiles.Add(JsonData.CreateObject(fields));
+        }
+
+        private void AddBookmarks(List<KeyValuePair<string, JsonData>> fields, StoredBookmarks stored, BrowserProfile profile, string folder, string label, BrowserBackupOptions options,
+            OfficeSaveReport saved, CancellationToken cancellationToken) {
             BrowserBookmarks bookmarks = stored.Bookmarks;
             saved.Add(bookmarks.LoadDiagnostics.Select(diagnostic => BookmarkFindings.Diagnostic(label + ": " + diagnostic.Message, diagnostic.LossKind, diagnostic.Location)));
             // The Firefox format holds everything the model does. The HTML opens in any browser, without this library, and restores don't use it.
@@ -184,13 +197,9 @@ public sealed class BrowserBackup {
             }
             // Without the browser's own file the portable one is all a restore has.
             if (originals.Count == 0) saved.Add(findings.Diagnostics.Select(finding => BookmarkFindings.Diagnostic(label + ": " + finding.Message, finding.LossKind, finding.Location)));
-            var fields = new List<KeyValuePair<string, JsonData>> {
-                Field("browser", profile.Browser.ToString()), Field("name", profile.Name), Field("folder", Path.GetFileName(profile.Path)),
+            fields.AddRange(new[] {
                 Field("bookmarkCount", bookmarks.GetBookmarks().Count), Field("bookmarks", portable), Field("html", html), Field("originals", JsonData.CreateArray(originals))
-            };
-            if (profile.BrowserVersion != null) fields.Insert(1, Field("browserVersion", profile.BrowserVersion));
-            if (history is { } entry) fields.Add(new KeyValuePair<string, JsonData>("history", entry));
-            _profiles.Add(JsonData.CreateObject(fields));
+            });
         }
 
         private JsonData? AddHistory(BrowserProfile profile, string folder, string label, BrowserHistoryLoadOptions options, OfficeSaveReport saved, CancellationToken cancellationToken) {
@@ -243,12 +252,13 @@ public sealed class BrowserBackup {
 
 /// <summary>One profile in a backup.</summary>
 public sealed class BrowserBackupProfile {
-    private readonly byte[] _portable;
-    private readonly IReadOnlyList<KeyValuePair<string, byte[]>> _originals;
+    internal const string HasBookmarksField = "hasBookmarks";
 
+    private readonly byte[]? _portable;
+    private readonly IReadOnlyList<KeyValuePair<string, byte[]>> _originals;
     private readonly SavedHistory? _history;
 
-    private BrowserBackupProfile(BrowserKind browser, string? version, string name, string folder, int count, byte[] portable, IReadOnlyList<KeyValuePair<string, byte[]>> originals, SavedHistory? history) =>
+    private BrowserBackupProfile(BrowserKind browser, string? version, string name, string folder, int count, byte[]? portable, IReadOnlyList<KeyValuePair<string, byte[]>> originals, SavedHistory? history) =>
         (Browser, BrowserVersion, Name, FolderName, BookmarkCount, _portable, _originals, _history) = (browser, version, name, folder, count, portable, originals, history);
 
     /// <summary>The browser the profile belonged to.</summary>
@@ -263,7 +273,13 @@ public sealed class BrowserBackupProfile {
     /// <summary>Name of the profile's folder, without the path to it.</summary>
     public string FolderName { get; }
 
-    /// <summary>Number of bookmarks.</summary>
+    /// <summary>
+    /// Whether the backup holds the profile's bookmarks. It is false when only the history was saved, because the bookmarks
+    /// couldn't be read or the browser had no file for them yet. For an empty set that was read it is true.
+    /// </summary>
+    public bool HasBookmarks => _portable != null;
+
+    /// <summary>Number of bookmarks, or 0 when <see cref="HasBookmarks"/> is false.</summary>
     public int BookmarkCount { get; }
 
     /// <summary>Whether the backup holds the profile's history.</summary>
@@ -279,13 +295,15 @@ public sealed class BrowserBackupProfile {
     /// <remarks>Pass the result to <see cref="BrowserProfile.PlanRestore"/> of any profile, also of another browser.</remarks>
     /// <param name="options">Limits and report callback, or null for the defaults. The format is the backup's own.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
+    /// <exception cref="InvalidOperationException">The bookmarks couldn't be read when the backup was made.</exception>
     public BrowserBookmarks LoadBookmarks(BrowserBookmarksLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.LoadDocument(BrowserBookmarks.LimitOwner, options?.OnReport, () => {
+            byte[] portable = _portable ?? throw new InvalidOperationException("The backup doesn't hold this profile's bookmarks, because they couldn't be read when it was made. Its diagnostics say why.");
             BrowserBookmarksLoadOptions settings = (options ?? new BrowserBookmarksLoadOptions()).Snapshot();
             settings.Format = null;
             BrowserBookmarks? bookmarks = null;
             var count = new BookmarkCount();
-            foreach (byte[] content in _originals.Count > 0 ? _originals.Select(static original => original.Value) : new[] { _portable }) {
+            foreach (byte[] content in _originals.Count > 0 ? _originals.Select(static original => original.Value) : new[] { portable }) {
                 if (content.LongLength > settings.MaxInputBytes) {
                     throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxInputBytes), settings.MaxInputBytes, content.LongLength);
                 }
@@ -304,12 +322,14 @@ public sealed class BrowserBackupProfile {
             if (path == null || !files.TryGetValue(path, out byte[]? content)) throw new InvalidDataException("The backup's manifest names a file it doesn't list.");
             return used.Add(path) ? content : throw new InvalidDataException($"The backup's manifest uses '{path}' twice.");
         }
+        // Bookmarks that are only missing are damage. Their absence counts when the manifest says so.
+        bool hasBookmarks = !(data.TryGetProperty(HasBookmarksField, out JsonData flag) && flag.Kind == JsonDataKind.Boolean && !flag.GetBoolean());
         // A browser this version doesn't know still has readable bookmarks.
         BrowserKind browser = Enum.TryParse(data.Text("browser"), out BrowserKind known) && OfficeRuntimeCompatibility.IsDefined(known) ? known : BrowserKind.Chromium;
         KeyValuePair<string, byte[]>[] originals = BrowserBackup.Items(data, "originals").Select(static path => path.Kind == JsonDataKind.String ? path.GetString() : null)
             .Select(path => new KeyValuePair<string, byte[]>(path ?? string.Empty, File(path))).ToArray();
         return new BrowserBackupProfile(browser, data.Text("browserVersion"), data.Text("name") ?? string.Empty, data.Text("folder") ?? string.Empty,
-            (int)Math.Max(0, Math.Min(int.MaxValue, data.Whole("bookmarkCount") ?? 0)), File(data.Text("bookmarks")), originals,
+            (int)Math.Max(0, Math.Min(int.MaxValue, data.Whole("bookmarkCount") ?? 0)), hasBookmarks ? File(data.Text("bookmarks")) : null, originals,
             data.Object("history") is { } history ? new SavedHistory(File(history.Text("visits")), File(history.Text("downloads"))) : null);
     }
 }

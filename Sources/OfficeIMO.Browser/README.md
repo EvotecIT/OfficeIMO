@@ -131,11 +131,11 @@ profiles/1/history/*.jsonl     visits and downloads, one JSON object per line, o
 | --- | --- |
 | `format`, `version` | `officeimo-browser-backup` and `1`. A backup with a newer version is refused. |
 | `created` | Time of the backup in UTC. |
-| `profiles` | `browser`, `browserVersion`, `name`, `folder` (name only), `bookmarkCount`, the paths in `bookmarks`, `html` and `originals`, and `history` with `visits`, `visitCount`, `downloads` and `downloadCount` when it was asked for. |
+| `profiles` | `browser`, `browserVersion`, `name`, `folder` (name only), `hasBookmarks`, `bookmarkCount`, the paths in `bookmarks`, `html` and `originals`, and `history` with `visits`, `visitCount`, `downloads` and `downloadCount` when it was asked for. |
 | `files` | `path`, `length`, `sha256` and `modified` of every other file. |
 | `findings` | What the backup is missing, with `code`, `message`, `location` and `loss`. |
 
-`Create` opens the finished archive and checks every file before it reports success. `Load` does the same, and refuses a backup with changed, missing or additional files or with paths that lead out of it. A profile that can't be read is left out and named in `Diagnostics`; `LossPolicy = OfficeLossPolicy.Fail` stops the backup instead. `IncludeOriginalFiles = false` leaves the browsers' own files out. They are also left out when they can't be separated from other data, as Firefox's database and Safari's file with sync data. A backup without them reports the fields only the browser's own file holds, and `OfficeLossPolicy.Fail` refuses it.
+`Create` opens the finished archive and checks every file before it reports success. `Load` does the same, and refuses a backup with changed, missing or additional files or with paths that lead out of it. A profile that can't be read is left out and named in `Diagnostics`; `LossPolicy = OfficeLossPolicy.Fail` stops the backup instead. When only the bookmarks can't be read but the history can, the backup has the history alone: `hasBookmarks` is `false`, `BrowserBackupProfile.HasBookmarks` too, and `LoadBookmarks` refuses. An empty set always means that the profile had no bookmarks. `IncludeOriginalFiles = false` leaves the browsers' own files out. They are also left out when they can't be separated from other data, as Firefox's database and Safari's file with sync data. A backup without them reports the fields only the browser's own file holds, and `OfficeLossPolicy.Fail` refuses it.
 
 ## Restore
 
@@ -155,7 +155,7 @@ BrowserRestoreReport result = plan.Apply();
 Console.WriteLine(result.NextStep);
 ```
 
-`Merge` adds what the profile doesn't have. `Replace` leaves only the given bookmarks, except for those a Chromium browser keeps in `AccountBookmarks` for the signed-in account, which always stay. The source can come from any browser or file.
+`Merge` adds what the profile doesn't have. `Replace` leaves only the given bookmarks, except for those a Chromium browser keeps in `AccountBookmarks` for the signed-in account, which always stay. The source can come from any browser or file. Replacing with an empty set removes everything, and the plan says so.
 
 `Apply` refuses a plan when any file it was made from has changed since, also when there was nothing to do. Plan the restore again then.
 

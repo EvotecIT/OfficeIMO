@@ -28,6 +28,7 @@ OfficeIMO.Browser.BrowserBackupProfile.BookmarkCount.get -> int
 OfficeIMO.Browser.BrowserBackupProfile.Browser.get -> OfficeIMO.Browser.BrowserKind
 OfficeIMO.Browser.BrowserBackupProfile.BrowserVersion.get -> string?
 OfficeIMO.Browser.BrowserBackupProfile.FolderName.get -> string!
+OfficeIMO.Browser.BrowserBackupProfile.HasBookmarks.get -> bool
 OfficeIMO.Browser.BrowserBackupProfile.HasHistory.get -> bool
 OfficeIMO.Browser.BrowserBackupProfile.LoadBookmarks(OfficeIMO.Browser.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Browser.BrowserBookmarks!
 OfficeIMO.Browser.BrowserBackupProfile.LoadHistory(OfficeIMO.Browser.BrowserHistoryLoadOptions? options = null) -> OfficeIMO.Browser.BrowserHistory!
