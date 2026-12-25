@@ -101,6 +101,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
+            IReadOnlyList<string> sheetNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? reference) {
             reference = null;
             if (offset + 6 > formulaBytes.Length) {
@@ -120,6 +122,22 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             LegacyXlsExternalReference externalReference = externalReferences[supBookIndex];
             int nameIndex = checked((int)oneBasedNameIndex) - 1;
+            if (externalReference.Kind == LegacyXlsExternalReferenceKind.Self) {
+                // A name of this workbook. Excel refers to a name of another sheet through a reference without a sheet
+                // (-2), so the sheet comes from the name itself.
+                const short withoutSheet = -2;
+                if (nameIndex >= definedNames.Count || definedNames[nameIndex] is not { Name: { } name } entry || string.IsNullOrWhiteSpace(name)) return false;
+                string? sheetQualifier = null;
+                if (externSheets[externSheetIndex].FirstSheetIndex != withoutSheet) {
+                    if (!TryResolveSheetQualifier(externSheets, externalReferences, sheetNames, externSheetIndex, out sheetQualifier)) return false;
+                } else if (entry.OneBasedSheetIndex != 0) {
+                    if (entry.OneBasedSheetIndex > sheetNames.Count) return false;
+                    sheetQualifier = sheetNames[entry.OneBasedSheetIndex - 1];
+                    if (sheetQualifier != MissingProjectedSheetReference) sheetQualifier = QuoteSheetReference(sheetQualifier);
+                }
+                reference = sheetQualifier == null ? name : sheetQualifier == MissingProjectedSheetReference ? "#REF!" : sheetQualifier + "!" + name;
+                return true;
+            }
             if (nameIndex >= externalReference.ExternalNames.Count) {
                 return false;
             }

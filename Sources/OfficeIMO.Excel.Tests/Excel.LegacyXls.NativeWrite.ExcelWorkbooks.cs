@@ -332,6 +332,38 @@ namespace OfficeIMO.Tests {
             Assert.Equal(cell + "*10", result.Workbook.Worksheets[0].Cells.Single(item => item.IsFormula).FormulaText);
         }
 
+        [Theory]
+        [InlineData("1E+20*B1", "1E+20*B1")]
+        [InlineData("SIN(-1.5E-20*2)", "SIN(-1.5E-20*2)")]
+        [InlineData("$E1+E1-1", "$E1+E1-1")]
+        [InlineData("SUM(B1:INDEX(B1:B5,3))", "SUM(B1:INDEX(B1:B5,3))")]
+        [InlineData("IF(B1>0,SUM(INDEX(B1:B5,1,1):$B2),0)", "IF(B1>0,SUM(INDEX(B1:B5,1,1):$B2),0)")]
+        [InlineData("AREAS(B1:INDEX(B1:B5,3) B2:B4)", "AREAS((B1:INDEX(B1:B5,3) B2:B4))")]
+        [InlineData("COUNT(OFFSET(B1,1,0):B5)+1", "COUNT(OFFSET(B1,1,0):B5)+1")]
+        [InlineData("SUM(Data:Last!B1:'Data:Last'!B2)", "SUM('Data:Last'!B1:'Data:Last'!B2)")]
+        [InlineData("SUM(Data:Last!B1:B2)", "SUM('Data:Last'!B1:B2)")]
+        [InlineData("ISO.CEILING(4.3)", "ISO.CEILING(4.3)")]
+        [InlineData("'O''Brien'!Rate*2", "'O''Brien'!Rate*2")]
+        [InlineData("Last!Total*2", "Total*2")]
+        [InlineData("SUM('O''Brien'!Rate:INDEX(B1:B5,3))", "SUM('O''Brien'!Rate:INDEX(B1:B5,3))")]
+        [InlineData("_xlfn.XMATCH(2,B1:B5)", "_xlfn.XMATCH(2,B1:B5)")]
+        [InlineData("_xlfn.F.TEST(B1:B3,B2:B4)", "_xlfn.F.TEST(B1:B3,B2:B4)")]
+        [InlineData("_xlfn.SUMIFS(B1:B5,B1:B5,\">1\")", "SUMIFS(B1:B5,B1:B5,\">1\")")]
+        public void SavesFormulasInTheirOriginalForm(string formula, string saved) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet data = document.AddSheet("Data");
+            for (int row = 1; row <= 5; row++) data.Cell(row, 2).Value(row);
+            ExcelSheet scoped = document.AddSheet("O'Brien");
+            document.AddSheet("Last");
+            document.SetNamedRange("Rate", "A1", scoped, save: false);
+            document.SetNamedRange("Rate", "B1", data, save: false);
+            document.SetNamedRange("Total", "'Data'!B5", save: false);
+            data.Cell(1, 1).Formula(formula);
+
+            using LegacyXlsLoadResult result = Reopen(document.ToBytes(ExcelFileFormat.Xls));
+            Assert.Equal(saved, result.Workbook.Worksheets[0].Cells.Single(cell => cell.IsFormula).FormulaText);
+        }
+
         [Fact]
         public void WorksheetNamesReferToTheirOwnSpilledCells() {
             using ExcelDocument source = ExcelDocument.Create();

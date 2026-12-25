@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var externSheets = new List<BiffExternSheetReference>();
             var boundSheetNames = new List<string>();
             var boundSheetProjectedSheetIndexes = new List<int?>();
-            var definedNameTable = new List<string?>();
+            var definedNameTable = new List<BiffDefinedNameEntry>();
             LegacyXlsExternalReference? currentExternalReference = null;
             BiffRecord? addInBook = null;
             LegacyXlsExternalCellCache? currentExternalCellCache = null;
@@ -676,13 +676,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static void PopulateDefinedNameTable(IReadOnlyList<BiffRecord> records, List<string?> definedNameTable, Biff5FormulaConverter? biff5Formulas) {
+        private static void PopulateDefinedNameTable(IReadOnlyList<BiffRecord> records, List<BiffDefinedNameEntry> definedNameTable, Biff5FormulaConverter? biff5Formulas) {
             foreach (BiffRecord record in records) {
                 if (record.Type != (ushort)BiffRecordType.Lbl) {
                     continue;
                 }
 
-                definedNameTable.Add(TryReadDefinedNameTableEntry(record.Payload, out string? name, biff5Formulas) ? name : null);
+                definedNameTable.Add(TryReadDefinedNameTableEntry(record.Payload, out string? name, biff5Formulas)
+                    ? new BiffDefinedNameEntry(name, BiffRecordReader.ReadUInt16(record.Payload, 8)) : default);
             }
         }
 
@@ -721,7 +722,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<int?> boundSheetProjectedSheetIndexes,
-            List<string?> definedNameTable,
+            List<BiffDefinedNameEntry> definedNameTable,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
             List<XlsImportDiagnostic> diagnostics,
             Biff5FormulaConverter? biff5Formulas) {
