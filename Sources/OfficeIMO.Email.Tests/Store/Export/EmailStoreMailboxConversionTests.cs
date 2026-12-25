@@ -163,8 +163,8 @@ public sealed class EmailStoreMailboxConversionTests {
     public void CalendarsAndContactsKeepUnmodeledPropertiesOrReportThem() {
         string root = CreateRoot();
         try {
-            static string Calendar(string uid) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:" + uid +
-                "\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nX-CUSTOM:kept-" + uid + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+            static string Calendar(string uid) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nX-WR-CALNAME:Team " + uid +
+                "\r\nBEGIN:VEVENT\r\nUID:" + uid + "\r\nDTSTART:20260105T090000Z\r\nSUMMARY:Call\r\nX-CUSTOM:kept-" + uid + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
             // Zimbra names the calendar part of a stored appointment.
             static byte[] Stored(string uid) => Encoding.ASCII.GetBytes(
                 "Subject: Call\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; charset=utf-8; name=meeting.ics\r\n\r\n" + Calendar(uid));
@@ -183,7 +183,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
             AssertCommitted(report);
             string written = ReadGzip(destination);
-            Assert.All(new[] { "X-CUSTOM:kept-file", "X-CUSTOM:kept-card", "X-CUSTOM:kept-stored", "CATEGORIES:Work" },
+            Assert.All(new[] { "X-WR-CALNAME:Team file", "X-CUSTOM:kept-file", "X-CUSTOM:kept-card", "X-CUSTOM:kept-stored", "CATEGORIES:Work" },
                 line => Assert.Contains(line, written, StringComparison.Ordinal));
             // The stored calendar has no place for the tag, so that one is regenerated.
             string[] codes = report.Folders.SelectMany(folder => folder.Diagnostics).Select(diagnostic => diagnostic.Code).ToArray();

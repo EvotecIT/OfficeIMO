@@ -427,10 +427,10 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 
 Reading detects the variant of each message. A `Content-Length` counts only when it ends exactly at the next `From ` line
 or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
-does no harm. A line inside the declared body that looks like a full separator, with a time and a year, still starts a new
-message. When you know that a file is mboxcl or mboxcl2, set `EmailMailboxLoadOptions.Variant` (or
-`EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the message, and a message whose length
-is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
+does no harm. A line inside the declared body that starts with `From ` and contains a time such as `12:30` and a four-digit
+number still starts a new message, even in ordinary prose. When you know that a file is mboxcl or mboxcl2, set
+`EmailMailboxLoadOptions.Variant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
+message, and a message whose length is missing or wrong is recovered at the next separator with an `EMAIL_MBOX_CONTENT_LENGTH_INVALID` warning.
 
 For a large mailbox, enumerate or write one entry at a time:
 
