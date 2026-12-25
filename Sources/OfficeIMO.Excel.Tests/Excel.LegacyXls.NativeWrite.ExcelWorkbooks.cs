@@ -272,6 +272,24 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        [Theory]
+        [InlineData("B1*B2", true)]
+        [InlineData("IF(B1>0,\"more: \"&ROUND(B1/3,1),SUM(B1:B2*2))", true)]
+        [InlineData("SUM(B1:B2)+B1:B1", false)]
+        [InlineData("B1:B2*2", false)]
+        [InlineData("SEQUENCE(B1)", false)]
+        [InlineData("OFFSET(B1,0,0,B2)", false)]
+        public void OnlyFormulasThatCanSpillAreReported(string formula, bool oneValue) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 2).Value(1d);
+            sheet.Cell(2, 2).Value(1d);
+            sheet.SetDynamicArrayFormula("D1", formula);
+
+            SaveWithReport(document, out OfficeDiagnostic[] losses);
+            Assert.Equal(oneValue, losses.Length == 0);
+        }
+
         [Fact]
         public void SavesInlineArraysInArrayFormulasAndNewerFunctions() {
             using ExcelDocument document = ExcelDocument.Create();

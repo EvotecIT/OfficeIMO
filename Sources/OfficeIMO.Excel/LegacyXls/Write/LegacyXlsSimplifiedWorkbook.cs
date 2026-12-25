@@ -84,11 +84,42 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        // Excel marks every formula it calculates as an array, also when an aggregate leaves one value that can never spill.
-        private static bool ReturnsOneValue(string formula) =>
-            ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)
-            && call!.Name.ToUpperInvariant() is "SUM" or "SUMPRODUCT" or "COUNT" or "COUNTA" or "AVERAGE" or "MIN" or "MAX"
-                or "MEDIAN" or "PRODUCT" or "STDEV" or "VAR" or "AND" or "OR" or "ROWS" or "COLUMNS";
+        /// <summary>
+        /// Whether a formula can never spill, although it is marked as an array: it works on single cells and constants, and
+        /// reads ranges only through functions that sum them up in one value.
+        /// </summary>
+        private static bool ReturnsOneValue(string formula) {
+            int depth = 0, aggregateDepth = -1;
+            bool afterReference = false;
+            foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(formula).Nodes) {
+                if (node is ExcelFormulaTextSyntax text) {
+                    if (aggregateDepth < 0 && afterReference && text.Text[0] == '#') return false;
+                    foreach (char character in text.Text) {
+                        if (character == '(') depth++;
+                        else if (character == ')' && --depth == aggregateDepth) aggregateDepth = -1;
+                        else if (character is '{' or ':' && aggregateDepth < 0) return false;
+                    }
+                } else if (aggregateDepth < 0) {
+                    switch (node) {
+                        case ExcelFormulaFunctionSyntax function:
+                            string name = function.Name.ToUpperInvariant();
+                            if (name.StartsWith("_XLFN.", StringComparison.Ordinal)) name = name.Substring(6);
+                            if (name is "SUM" or "SUMPRODUCT" or "COUNT" or "COUNTA" or "AVERAGE" or "MIN" or "MAX" or "MEDIAN" or "PRODUCT"
+                                or "STDEV" or "VAR" or "AND" or "OR" or "ROWS" or "COLUMNS" or "GCD" or "LCM") aggregateDepth = depth;
+                            else if (name is "OFFSET" or "INDIRECT" || !ExcelFormulaCapabilities.IsBuiltInFunction(name)
+                                || ExcelFormulaCapabilities.IsArrayFunction(name)) return false;
+                            break;
+                        case ExcelFormulaReferenceSyntax reference when reference.Reference.Kind != ExcelReferenceKind.Cell:
+                        case ExcelFormulaStructuredReferenceSyntax:
+                            return false;
+                        case ExcelFormulaNameSyntax constant when constant.Name.ToUpperInvariant() is not ("TRUE" or "FALSE"):
+                            return false;
+                    }
+                }
+                afterReference = node is ExcelFormulaReferenceSyntax;
+            }
+            return true;
+        }
 
         private void RewriteFormulas(ExcelSheet sheet) {
             List<ExcelGridCell> cells = ExcelWorksheetScan.FormulaCells(sheet.GetWorksheetGridIncludingPendingCells()).Where(cell => cell.Reference != null).ToList();
