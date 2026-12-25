@@ -283,7 +283,7 @@ internal static partial class MimeParser {
             if (skipAttachmentDecoding) {
                 EmailAttachment skipped = CreateAttachment(headers, contentType, disposition, fileName,
                     inlineDisposition || additionalInlineBody, attachmentDisposition, null, decodedLength,
-                    isRelatedSibling);
+                    isRelatedSibling, location: location);
                 if (embeddedMessage) skipped.MapiAttachMethod = 5;
                 skipped.MimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
                 document.AttachmentList.Add(skipped);
@@ -349,7 +349,7 @@ internal static partial class MimeParser {
         if (embeddedMessage) {
             EmailAttachment embedded = CreateAttachment(headers, contentType, disposition, fileName,
                 inlineDisposition, attachmentDisposition, state.Options.IncludeAttachmentContent ? decoded : null,
-                decoded.LongLength, isRelatedSibling);
+                decoded.LongLength, isRelatedSibling, location: location);
             embedded.MapiAttachMethod = 5;
             embedded.MimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
             bool undecoded = state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic);
@@ -375,7 +375,7 @@ internal static partial class MimeParser {
         EmailAttachment attachment = CreateAttachment(headers, contentType, disposition, fileName,
             inlineDisposition || additionalInlineBody, attachmentDisposition,
             state.Options.IncludeAttachmentContent || semanticBodyPart ? decoded : null, decoded.LongLength,
-            isRelatedSibling);
+            isRelatedSibling, location: location);
         attachment.MimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
         if (state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic)) attachment.MarkContentUndecoded();
         if (semanticBodyPart) attachment.IsMimeBodyPart = true;
@@ -466,9 +466,14 @@ internal static partial class MimeParser {
         contentType.Parameters.Keys.Any(parameter =>
             !parameter.Equals("charset", StringComparison.OrdinalIgnoreCase));
 
+    private static string? GetContainerLocation(string? location) {
+        int part = location?.LastIndexOf("/part[", StringComparison.Ordinal) ?? -1;
+        return part < 0 ? null : location!.Substring(0, part);
+    }
+
     internal static EmailAttachment CreateAttachment(IReadOnlyList<EmailHeader> headers, MimeValue contentType,
         MimeValue disposition, string? fileName, bool inlineDisposition, bool attachmentDisposition,
-        byte[]? content, long length, bool isMimeRelated = false) {
+        byte[]? content, long length, bool isMimeRelated = false, string? location = null) {
         var attachment = new EmailAttachment {
             FileName = fileName,
             ContentType = contentType.Value,
@@ -481,6 +486,7 @@ internal static partial class MimeParser {
             Length = length,
             Content = content,
             IsMimeAttachment = attachmentDisposition,
+            MimeContainerLocation = GetContainerLocation(location),
             IsMimeBodyPart = !attachmentDisposition && !inlineDisposition &&
                 string.IsNullOrWhiteSpace(fileName) &&
                 string.IsNullOrWhiteSpace(MimeHeaderParser.GetValue(headers, "Content-ID")) &&

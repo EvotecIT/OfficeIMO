@@ -161,3 +161,18 @@ body and catalog-only inspection. Finding samples that reach their bound remain 
 inspection is not a malware verdict or proof that all content is safe. `BodyContentSafety` separately reports the
 selected HTML, RTF or plain-text body's bounded instruction evidence, including inline Base64; it does not qualify
 all MIME alternatives or unselected store items. Cancellation is observed before and after shared synchronous passes.
+
+## Check links and hidden text
+
+`EmailHtmlInspector` reads links and hidden text from an HTML body for `EmailExplainer` in `OfficeIMO.Email`. It parses
+the body with the OfficeIMO HTML engine, loads nothing and has fixed limits.
+
+```csharp
+using OfficeIMO.Email;
+
+EmailDocument message = EmailDocument.Load("received.eml");
+EmailExplanation explanation = await EmailExplainer.ExplainAsync(message,
+    new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
+```
+
+The finding codes are listed in the `OfficeIMO.Email` README.
