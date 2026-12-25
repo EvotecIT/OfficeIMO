@@ -29,12 +29,13 @@ public static partial class HtmlComputedStyleEngine {
             out HashSet<string> originRevertedProperties, out HashSet<string> specifiedProperties,
             out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
             out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
+            out string? relativeFontWeight,
             includeCascadeTraces: false, customPropertyRegistrations: customPropertyRegistrations, enforceResolutionLimits: enforceResolutionLimits);
         cancellationToken.ThrowIfCancellationRequested();
         MaterializeInitialFontValues(resolvedProperties, resetProperties, originRevertedProperties,
             cascadeTraces, fontDefaults);
         return HtmlComputedStyle.FromOwnedCollections(resolvedProperties, inheritedProperties,
-            resetProperties, originRevertedProperties, specifiedProperties, cascadePriorities, cascadeTraces);
+            resetProperties, originRevertedProperties, specifiedProperties, cascadePriorities, cascadeTraces, relativeFontWeight);
     }
 }
 

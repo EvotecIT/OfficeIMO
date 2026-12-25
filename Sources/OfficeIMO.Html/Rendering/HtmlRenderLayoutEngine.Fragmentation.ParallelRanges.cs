@@ -23,6 +23,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>
+    /// The height that a flex or grid container has beyond its content is empty, so a page can end between its items
+    /// and below the content of an item that was stretched into it.
+    /// </summary>
+    private static IReadOnlyList<HtmlRenderBreakRange> AddedContainerHeight(double contentY, double height, double naturalHeight,
+        IEnumerable<(HtmlRenderFlowBlock Block, double Y, bool Stretched)> items) {
+        if (height <= naturalHeight + 0.0001D) return Array.Empty<HtmlRenderBreakRange>();
+        return HtmlRenderBreakRange.Exclude(new[] { new HtmlRenderBreakRange(contentY, contentY + height) }, items.Select(item => {
+            double end = item.Block.Height;
+            if (item.Stretched) {
+                end = item.Block.BreakOffsets.Where(offset => offset < item.Block.Height - 0.0001D).DefaultIfEmpty(0D).Max();
+                foreach ((double _, double bottom) in CollectAtomicParallelVisualRanges(item.Block.Visuals)) end = Math.Max(end, bottom);
+            }
+            return new HtmlRenderBreakRange(item.Y, item.Y + end);
+        }));
+    }
+
+    /// <summary>
     /// Imports source intervals only where every overlapping item permits the
     /// same cut. Paragraph groups remain on the container for fragment-relative
     /// widow/orphan checks by the shared paginator.

@@ -666,7 +666,7 @@ public static partial class HtmlComputedStyleEngine {
         return false;
     }
 
-    private static bool IsInheritedProperty(
+    internal static bool IsInheritedProperty(
         string propertyName,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations = null) {
         if (!propertyName.StartsWith("--", StringComparison.Ordinal)) return InheritedProperties.Contains(propertyName);
@@ -684,6 +684,7 @@ public static partial class HtmlComputedStyleEngine {
         out HashSet<string> specifiedProperties,
         out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
         out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
+        out string? relativeFontWeight,
         bool includeCascadeTraces,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations = null,
         bool enforceResolutionLimits = true) {
@@ -700,9 +701,7 @@ public static partial class HtmlComputedStyleEngine {
                 if (!IsInheritedProperty(pair.Key, customPropertyRegistrations)) continue;
                 raw[pair.Key] = pair.Value;
                 inherited.Add(pair.Key);
-                priorities[pair.Key] = new HtmlCssCascadePriority(
-                    inherited: true, important: false, inline: false, layerOrder: null,
-                    ids: -1, classes: -1, elements: -1, ruleOrder: -1, declarationOrder: -1);
+                priorities[pair.Key] = HtmlCssCascadePriority.ImplicitInheritance;
             }
         }
         foreach (KeyValuePair<string, CascadedProperty> pair in properties) {
@@ -731,9 +730,7 @@ public static partial class HtmlComputedStyleEngine {
                   && parentProperties != null
                   && parentProperties.TryGetValue(pair.Key, out string? inheritedValue)) {
                 raw[pair.Key] = inheritedValue;
-                priorities[pair.Key] = new HtmlCssCascadePriority(
-                    inherited: true, important: false, inline: false, layerOrder: null,
-                    ids: -1, classes: -1, elements: -1, ruleOrder: -1, declarationOrder: -1);
+                priorities[pair.Key] = HtmlCssCascadePriority.ImplicitInheritance;
                 inherited.Add(pair.Key);
                 reset.Remove(pair.Key);
                 originReverted.Add(pair.Key);
@@ -768,7 +765,7 @@ public static partial class HtmlComputedStyleEngine {
         ExpandResolvedCascadeShorthands(resolved, priorities, inherited, reset, specified);
         MaterializeBackgroundResets(resolved, reset);
         NormalizeOwnedComputedValues(resolved);
-        ResolveRelativeComputedFontWeight(resolved, parentProperties);
+        relativeFontWeight = ResolveRelativeComputedFontWeight(resolved, parentProperties);
 
         inherited.IntersectWith(resolved.Keys);
         inheritedProperties = inherited;

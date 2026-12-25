@@ -283,6 +283,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string ResolvePowerPointDisplayText(string text, PowerPointTextRun? run, PowerPointParagraph? paragraph, bool markerRun = false) {
+            // An equation has no run, and capitals would rename its variables.
+            if (run == null) return text;
             OfficeCapitalization? capitalization = ResolvePowerPointCapitalization(run, paragraph);
             if (markerRun || capitalization is not (OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps)) {
                 return text;
@@ -293,13 +295,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string ResolvePowerPointDisplayText(PowerPointTextBox textBox) {
-            if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+            if (!textBox.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.IsEquation || node.Run != null &&
                     ResolvePowerPointCapitalization(node.Run, paragraph) is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps))) {
                 return textBox.Text;
             }
 
             return string.Join(Environment.NewLine, textBox.Paragraphs.Select(paragraph =>
-                string.Concat(paragraph.InlineNodes.Select(node =>
+                string.Concat(paragraph.ShownInlineNodes.Select(node =>
                     node.Run == null ? node.Text : ResolvePowerPointDisplayText(node.Text, node.Run, paragraph)))));
         }
 
@@ -345,7 +347,7 @@ namespace OfficeIMO.PowerPoint {
         private static void AddSmallCapsApproximationDiagnosticIfNeeded(
             PowerPointTextBox textBox,
             List<OfficeDiagnostic> diagnostics) {
-            if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+            if (!textBox.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.Run != null &&
                     ResolvePowerPointCapitalization(node.Run, paragraph) == OfficeCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)))) {
                 return;
             }
@@ -361,7 +363,7 @@ namespace OfficeIMO.PowerPoint {
         private static void AddBaselineApproximationDiagnosticIfNeeded(
             PowerPointTextBox textBox,
             List<OfficeDiagnostic> diagnostics) {
-            if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+            if (!textBox.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.Run != null &&
                     IsPowerPointBaselineApproximated(ResolvePowerPointBaselinePercent(node.Run, paragraph))))) {
                 return;
             }
@@ -382,7 +384,7 @@ namespace OfficeIMO.PowerPoint {
         private static void AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(
             PowerPointTextBox textBox,
             List<OfficeDiagnostic> diagnostics) {
-            if (!textBox.Paragraphs.SelectMany(paragraph => paragraph.InlineNodes)
+            if (!textBox.Paragraphs.SelectMany(paragraph => paragraph.ShownInlineNodes)
                 .Any(node => node.Run?.UnderlineStyle == OfficeTextDecorationStyle.WavyDouble && !string.IsNullOrEmpty(node.Text))) {
                 return;
             }
@@ -421,8 +423,8 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeColor ResolveTextRunColor(PowerPointTextRun? run, PowerPointTextBox textBox, OfficeXmlNode colorScheme,
             PowerPointParagraph? paragraph = null) {
-            if (run == null) return ResolveTextBoxColor(textBox, colorScheme);
-            paragraph ??= FindRunParagraph(textBox.Paragraphs, run);
+            if (run == null && paragraph == null) return ResolveTextBoxColor(textBox, colorScheme);
+            paragraph ??= FindRunParagraph(textBox.Paragraphs, run!);
             return PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
                 ?? OfficeColor.Black;
         }
@@ -442,9 +444,9 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeColor ResolveTextBoxColor(PowerPointTextBox textBox, OfficeXmlNode colorScheme) {
             PowerPointParagraph? paragraph = textBox.Paragraphs.FirstOrDefault(item =>
-                item.InlineNodes.Any(node => node.Run != null && !string.IsNullOrEmpty(node.Text)))
+                item.ShownInlineNodes.Any(node => node.Run != null && !string.IsNullOrEmpty(node.Text)))
                 ?? textBox.Paragraphs.FirstOrDefault();
-            PowerPointTextRun? run = paragraph?.InlineNodes
+            PowerPointTextRun? run = paragraph?.ShownInlineNodes
                 .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
             return PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
                 ?? OfficeColor.Black;

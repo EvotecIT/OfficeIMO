@@ -58,6 +58,8 @@ namespace OfficeIMO.Word {
                     case "moveTo":
                     case "customXml":
                     case "smartTag":
+                    case "bdo":
+                    case "dir":
                         nested = element;
                         break;
                     case "hyperlink":

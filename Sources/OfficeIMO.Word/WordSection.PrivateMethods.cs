@@ -474,25 +474,26 @@ namespace OfficeIMO.Word {
                     if (element.IsModel("tbl")) _ = new WordTable(_document, element);
                     continue;
                 }
-                List<WordElement> target = elements;
-                if (element.IsModel("p")) {
-                    if (!IsPureSectionBreakParagraph(element)) {
-                        List<WordParagraph> paragraphs = _document.ConvertParagraphNodeToWordParagraphs(element);
-                        target.AddRange(paragraphs);
-                    }
-                } else if (element.IsModel("altChunk")) {
-                    var embeddedDocument = new WordEmbeddedDocument(_document, element);
-                    target.Add(embeddedDocument);
-                } else if (WordConverterNodes.IsBlockContentControl(element)) {
-                    WordElement structuredElement = ConvertStdBlockToWordElements(_document, element);
-                    target.Add(structuredElement);
-                } else if (element.IsModel("tbl")) {
-                    var wordTable = new WordTable(_document, element);
-                    target.Add(wordTable);
+                if (element.IsModel("customXml")) {
+                    foreach (OfficeXmlNode nested in WordInlineCollections.FlattenBlocks(new[] { element }, expandControls: false)) Append(nested);
+                } else {
+                    Append(element);
                 }
             }
 
             return elements;
+
+            void Append(OfficeXmlNode element) {
+                if (element.IsModel("p")) {
+                    if (!IsPureSectionBreakParagraph(element)) elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
+                } else if (element.IsModel("altChunk")) {
+                    elements.Add(new WordEmbeddedDocument(_document, element));
+                } else if (WordConverterNodes.IsBlockContentControl(element)) {
+                    elements.Add(ConvertStdBlockToWordElements(_document, element));
+                } else if (element.IsModel("tbl")) {
+                    elements.Add(new WordTable(_document, element));
+                }
+            }
         }
 
         /// <summary>

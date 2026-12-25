@@ -34,9 +34,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style,
         double crossSize,
         double gap,
-        string source) {
+        string source,
+        bool rightToLeft = false) {
         if (lines.Count == 0) return;
-        if (lines.Count == 1) {
+        if (lines.Count == 1 && (style.FlexWrap == "nowrap" || style.AlignContent is "normal" or "stretch")) {
             lines[0].CrossSize = crossSize;
             lines[0].CrossOffset = 0D;
             return;
@@ -44,8 +45,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double used = lines.Sum(line => line.CrossSize) + gap * (lines.Count - 1D);
         double remaining = Math.Max(0D, crossSize - used);
-        bool reverse = style.FlexWrap == "wrap-reverse";
-        if (reverse && crossSize + 0.0001D < used) {
+        // Wrapped columns of a right-to-left container stand from right to left.
+        bool reverse = (style.FlexWrap == "wrap-reverse") != rightToLeft;
+        if (reverse && !rightToLeft && crossSize + 0.0001D < used) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "Reverse-wrapped overflow used the normal cross direction to keep page coordinates non-negative.", OfficeDiagnosticSeverity.Warning, source, "flex-wrap=wrap-reverse; cross-size-overflow");
             reverse = false;
         }
@@ -66,16 +68,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 start = remaining;
                 break;
             case "start":
-                start = reverse ? remaining : 0D;
+                start = reverse != rightToLeft ? remaining : 0D;
                 break;
             case "end":
-                start = reverse ? 0D : remaining;
+                start = reverse != rightToLeft ? 0D : remaining;
                 break;
             case "center":
                 start = remaining / 2D;
                 break;
             case "space-between":
-                between += remaining / (lines.Count - 1D);
+                if (lines.Count > 1) between += remaining / (lines.Count - 1D);
                 break;
             case "space-around":
                 double around = remaining / lines.Count;

@@ -178,7 +178,7 @@ internal static class WordRichMapping {
         }
     }
 
-    private static IEnumerable<WordParagraphInfo> EnumerateWordParagraphs(IEnumerable<WordBlockInfo> elements) {
+    internal static IEnumerable<WordParagraphInfo> EnumerateWordParagraphs(IEnumerable<WordBlockInfo> elements) {
         foreach (WordBlockInfo element in elements) {
             if (element is WordParagraphInfo paragraph) {
                 yield return paragraph;
