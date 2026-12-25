@@ -124,6 +124,117 @@ public class PdfAConversionTests {
     }
 
     [Fact]
+    public void ConvertToPdfA_RemovesATranslucentHiddenAnnotationForPdfA1() {
+        byte[] source = RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R]",
+            extraObjects: new[] { "<< /Type /Annot /Subtype /Square /Rect [40 40 160 120] /C [0 0 1] /F 2 /CA 0.5 >>" });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        Assert.Contains(result.Report.Changes, change => change.Kind == PdfAConversionChangeKind.AnnotationRemoved);
+        AssertRendersSame(source, result.ToBytes());
+    }
+
+    // The check builds the appearance that the button lacks, to see whether one is possible.
+    [Fact]
+    public void CheckingPdfA1LeavesTheOpenDocumentAlone() {
+        PdfReadDocument document = PdfReadDocument.Open(RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R]",
+            catalogEntries: "/AcroForm << /Fields [5 0 R] >>",
+            extraObjects: new[] {
+                "<< /Type /Annot /Subtype /Widget /FT /Btn /T (Agree) /Rect [10 100 50 120] /MK << /BC [0 0 1] >> >>"
+            }));
+        var annotation = (PdfDictionary)document.Objects[5].Value;
+        string[] Keys() => annotation.Items.Keys.OrderBy(static key => key, StringComparer.Ordinal).ToArray();
+        int objects = document.Objects.Count;
+        string[] keys = Keys();
+
+        Assert.NotEmpty(PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None));
+
+        Assert.Equal(objects, document.Objects.Count);
+        Assert.Equal(keys, Keys());
+    }
+
+    // Other producers choose their own prefix and write the identification as attributes.
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("2", false)]
+    public void CheckingPdfA1ReadsTheIdentificationInAnyRdfForm(string part, bool identified) {
+        PdfReadDocument document = PdfReadDocument.Open(PdfDocument.Load(new MemoryStream(RawPdf.Build("0 g 0 0 10 10 re f\n")))
+            .TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B }).ToBytes());
+        Assert.Empty(PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None));
+        KeyValuePair<int, PdfIndirectObject> metadata = Assert.Single(document.Objects,
+            static entry => entry.Value.Value is PdfStream stream && stream.Dictionary.Get<PdfName>("Type")?.Name == "Metadata");
+        var packet = (PdfStream)metadata.Value.Value;
+        string xml = Encoding.UTF8.GetString(packet.Data);
+        string rewritten = System.Text.RegularExpressions.Regex.Replace(xml, "<pdfaid:(part|conformance)>[^<]*</pdfaid:\\1>", string.Empty)
+            .Replace("</rdf:RDF>", "<rdf:Description rdf:about=\"\" xmlns:id=\"http://www.aiim.org/pdfa/ns/id/\" id:part=\"" + part + "\" id:conformance=\"B\"/></rdf:RDF>");
+        document.Objects[metadata.Key] = new PdfIndirectObject(metadata.Key, metadata.Value.Generation, new PdfStream(packet.Dictionary, Encoding.UTF8.GetBytes(rewritten)));
+
+        IReadOnlyList<string> violations = PdfAConverter.Check(document, PdfComplianceProfile.PdfA1B, CancellationToken.None);
+
+        Assert.Equal(identified, violations.Count == 0);
+    }
+
+    // The symbolic font may keep one character map only, while the other font selects its glyph through the Macintosh one.
+    [Fact]
+    public void ConvertToPdfA_KeepsTheCharacterMapsOfAProgramThatANonsymbolicFontShares() {
+        string Font(int descriptor, string encoding) => "<< /Type /Font /Subtype /TrueType /BaseFont /Shared /FirstChar 65 /LastChar 65 /Widths [578.613] " +
+            encoding + " /FontDescriptor " + descriptor + " 0 R >>";
+        string Descriptor(int flags) => "<< /Type /FontDescriptor /FontName /Shared /Flags " + flags +
+            " /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile2 9 0 R >>";
+        byte[] source = RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj /F2 24 Tf 40 0 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R /F2 6 0 R >>",
+            extraObjects: new[] {
+                Font(7, string.Empty), Font(8, "/Encoding /MacRomanEncoding"), Descriptor(4), Descriptor(32),
+                RawPdf.Stream(string.Empty, RawPdf.Latin1(TrueTypeWithoutUnicodeCmap()))
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA1B });
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        PdfReadDocument output = PdfReadDocument.Open(result.ToBytes());
+        int[] maps = output.Objects.Values.Select(static entry => entry.Value).OfType<PdfDictionary>()
+            .Where(static dictionary => dictionary.Items.ContainsKey("FontFile2"))
+            .Select(dictionary => {
+                var program = Assert.IsType<PdfStream>(PdfObjectLookup.Resolve(output.Objects, dictionary.Items["FontFile2"]));
+                byte[] font = OfficeIMO.Pdf.Filters.StreamDecoder.Decode(program.Dictionary, program.Data);
+                return font[FindTable(font, "cmap", out _) + 3];
+            }).Select(static count => (int)count).OrderBy(static count => count).ToArray();
+        Assert.Equal(2, maps.Length);
+        Assert.Equal(1, maps[0]);
+        Assert.True(maps[1] > 1, "The nonsymbolic font lost its character maps.");
+        AssertRendersSame(source, result.ToBytes());
+        AssertVeraPdfPasses(result.ToBytes(), "1b");
+    }
+
+    [Fact]
+    public void ConvertToPdfA_KeepsCourierWidthsWhenPdfA1NeedsASymbolicSubstitute() {
+        byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        int metrics = FindTable(font, "hmtx", out _), header = FindTable(font, "hhea", out _);
+        int units = FindTable(font, "head", out _) + 18;
+        int advance = (int)Math.Round(0.6D * (font[units] << 8 | font[units + 1]));
+        for (int glyph = 0, count = font[header + 34] << 8 | font[header + 35]; glyph < count; glyph++) {
+            font[metrics + glyph * 4] = (byte)(advance >> 8);
+            font[metrics + glyph * 4 + 1] = (byte)advance;
+        }
+        // Symbol also names a glyph "one", which is 500 units wide there.
+        byte[] source = RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] { "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding << /Type /Encoding /Differences [65 /one] >> >>" });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions {
+            Profile = PdfComplianceProfile.PdfA1B, FontSubstitution = PdfAFontSubstitution.Supplied(new PdfEmbeddedFontFamily("Courier New", font))
+        });
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        PdfReadDocument output = PdfReadDocument.Open(result.ToBytes());
+        PdfDictionary written = Assert.Single(output.Objects.Values.Select(static entry => entry.Value).OfType<PdfDictionary>(),
+            static dictionary => dictionary.Get<PdfName>("Type")?.Name == "Font");
+        var widths = Assert.IsType<PdfArray>(PdfObjectLookup.Resolve(output.Objects, written.Items["Widths"]));
+        int first = (int)written.Get<PdfNumber>("FirstChar")!.Value;
+        Assert.Equal(600D, ((PdfNumber)widths.Items[65 - first]).Value, 3);
+        AssertVeraPdfPasses(result.ToBytes(), "1b");
+    }
+
+    [Fact]
     public void ConvertToPdfA_StoresTheAppearanceViewersDrawForAnnotationsWithoutOne() {
         byte[] source = RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R]",
             extraObjects: new[] { "<< /Type /Annot /Subtype /Square /Rect [40 40 160 120] /C [0 0 1] /Border [0 0 3] >>" });
