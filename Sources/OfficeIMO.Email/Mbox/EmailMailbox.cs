@@ -174,8 +174,8 @@ public sealed class EmailMailbox : IDisposable {
     public static EmailSaveReport WriteMessages(IEnumerable<EmailMailboxEntry> messages, string path,
         EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(messages);
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, null);
         ArgumentNullException.ThrowIfNull(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, null);
         EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
         string stagingPath = string.Empty;

@@ -162,8 +162,14 @@ public sealed partial class EmailDataArtifact : IDisposable {
             : reader.ReadDocument(path, loadOptions.ContentStorage, cancellationToken);
         if (result.Document.Format != EmailFileFormat.Unknown) {
             var report = new EmailLoadReport(result);
-            loadOptions.OnReport?.Invoke(report);
-            return new EmailDataArtifact(path, EmailDocument.TakeOver(result, path), report);
+            var artifact = new EmailDataArtifact(path, EmailDocument.TakeOver(result, path), report);
+            try {
+                loadOptions.OnReport?.Invoke(report);
+            } catch {
+                artifact.Dispose();
+                throw;
+            }
+            return artifact;
         }
         string detail = result.Diagnostics.FirstOrDefault(diagnostic =>
             diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message ?? "The artifact format is unknown.";
