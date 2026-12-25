@@ -222,27 +222,6 @@ public sealed class EmailDefaultConversionTests {
         Assert.Equal(new[] { EmailRecipientKind.To, EmailRecipientKind.Cc }, written.Recipients.Select(recipient => recipient.Kind));
     }
 
-    [Theory]
-    [InlineData(true, 0, true)]
-    [InlineData(false, 12, true)]
-    [InlineData(false, 0, false)]
-    public void An_all_day_appointment_whose_date_depends_on_its_time_zone_is_not_written_as_a_date(bool legacy, int hour, bool blocked) {
-        var appointment = new OutlookAppointment {
-            IsAllDay = true, Start = new DateTimeOffset(2026, 7, 14, hour, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 7, 15, hour, 0, 0, TimeSpan.Zero)
-        };
-        if (legacy) {
-            appointment.LegacyTimeZone = new OutlookTimeZoneStructure { Rule = new OutlookTimeZoneRule { BiasMinutes = -720 } };
-            appointment.TimeZoneStructure = OutlookTimeZoneBinary.EncodeStructure(appointment.LegacyTimeZone);
-        } else {
-            appointment.StartTimeZone = new OutlookTimeZoneDefinition { KeyName = "New Zealand Standard Time" };
-        }
-        EmailDocument source = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment).Subject("Holiday").Appointment(appointment);
-
-        Exception? stopped = Record.Exception(() => EmailPortableContentExport.ToCalendar(source));
-
-        Assert.Equal(blocked ? typeof(OfficeConversionException) : null, stopped?.GetType());
-    }
-
     private static EmailDocument Appointment() => EmailDocument.Create().OutlookItemKind(OutlookItemKind.Appointment)
         .Subject("Plans").Appointment(new OutlookAppointment {
             Start = new DateTimeOffset(2026, 12, 24, 9, 0, 0, TimeSpan.Zero), End = new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero)

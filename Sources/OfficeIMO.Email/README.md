@@ -847,7 +847,8 @@ that a contact has no field for, such as `X-SOCIALPROFILE`, and saving such a co
 `OfficeLossPolicy.Report`. Labels and identifiers of the program that wrote the card, such as `X-ABLabel` and `UID`, are
 listed as information and don't block a save. An anniversary, a spouse, a manager, an assistant or a child that Apple
 Contacts marks with a label goes to its own contact field. A `PHOTO` that is only a web address, as in many Google
-exports, is never downloaded. The contact saves without a picture, and the report has a warning.
+exports, is never downloaded. The contact saves without a picture, and the report has a warning. A new PST reports the
+same, and its default `OfficeLossPolicy.Fail` stops at warnings.
 
 An embedded contact photo is an attachment with `IsContactPhoto` set on the message and `PHOTO` in the vCard. The year
 1604 in `Birthday` or `WeddingAnniversary` means that the year isn't known, as in Apple's cards. It is read from `--MMDD`
@@ -940,6 +941,62 @@ var customName = new MapiPropertyKey<string>(
 string? customValue = item.Mapi.GetValueOrDefault(customName);
 item.Mapi.Set(customName, "Retained with the artifact");
 ```
+
+### Calendars and Outlook items
+
+`EmailPortableContentImport.FromCalendar` turns an ICS file into Outlook items for MSG or PST, one per event or task:
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Email;
+
+OfficeConversionResult<IReadOnlyList<EmailDocument>> imported =
+    EmailPortableContentImport.FromCalendar(IcsDocument.Load("team.ics"));
+
+foreach (OfficeDiagnostic diagnostic in imported.Report.Diagnostics)
+    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+foreach (EmailDocument item in imported.Value)
+    item.Save($"{Guid.NewGuid():N}.msg");
+```
+
+- A series and its changed occurrences become one item. `METHOD` decides whether an event is an appointment, a meeting
+  request, a cancellation or a response. Journal entries and free/busy data are reported and not imported.
+- The `UID` is kept in the meeting identifiers Outlook uses, so a request, its updates, its cancellation and the
+  responses stay together in both directions.
+- `OutlookAppointment.Organizer` names the organizer when somebody else sent the message, such as a calendar service or
+  the attendee who responds. Neither replaces the other, and `EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER` names both.
+  Outlook shows the sender "on behalf of" the organizer, whether or not the organizer knows about it.
+- Outlook takes the recipients of a meeting message as its attendees. A recipient the calendar doesn't list as `ATTENDEE`
+  blocks the conversion under the default policy.
+- Time zone rules from Google, Exchange, Outlook, Zimbra and Apple calendars are read. Without a `VTIMEZONE`, the zone is
+  looked up on the system; one that is still unknown is reported.
+- All-day items use the date in their own time zone. A task with `VALUE=DATE` keeps its dates.
+- Outlook keeps every changed occurrence between its neighbours, one a day. An occurrence that doesn't fit, `RDATE`, and
+  rules Outlook has no pattern for block the conversion under the default policy. With `OfficeLossPolicy.Report` that
+  occurrence is left out, and the diagnostic names it. A rule without a pattern, such as one with several `BYHOUR` values,
+  is left out as a whole: the item then has only the first occurrence.
+- Outlook ends every occurrence at the same clock time, while `DTEND` and `PT24H` give an exact length.
+  `EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK` says as information when the clocks change during an occurrence.
+  `DURATION:P1D` is a calendar day in both. A calendar made from an Outlook series lists such occurrences with their own
+  end. A series without an end, or with more than 100 of them, can't list them: `EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK`
+  blocks that export under the default policy, and with `OfficeLossPolicy.Report` they end an hour earlier or later.
+- An Outlook item has one reminder. It is taken from the first alarm that shows or plays something, and the others are
+  reported. Outlook counts it in minutes: when the clocks change between a `TRIGGER:-P1D` and an occurrence of a series,
+  `EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE` says that this reminder is an hour off.
+- A recurring task keeps its times in UTC. One with times in a time zone blocks the conversion under the default policy,
+  because Outlook repeats a task by date and has no zone for it.
+- An Outlook item has one subject and one text. Without a `SUMMARY` or `DESCRIPTION`, a calendar made from the item takes
+  those of the message, and `EMAIL_CALENDAR_TEXT_FROM_MESSAGE` says so. An HTML description, `X-ALT-DESC`, becomes the
+  HTML body of an imported item. The links of a description have to be in the text of the message too.
+- An appointment made in code gets a `UID` that stays the same through MSG and PST. A series that only names its time zone
+  gets the rules of that zone from the system.
+- What an Outlook item can't hold is found by writing the calendar again from the item and comparing both: the
+  occurrences, people, reminder, status and text. `EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE` names every difference and
+  blocks the conversion under the default policy. An endless series is compared by its occurrences for more than two years
+  after its last listed date, and then by its rule. Bookkeeping such as `CREATED`, and what Google, Exchange, Teams or
+  Apple calendars repeat in properties of their own, is left out without a report. The link to an online meeting counts as
+  repeated only when the item has it in its text or location. `EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED` says as
+  information that the coordinates Apple adds to a `LOCATION` are left out.
 
 ### Calendar occurrences
 

@@ -27,7 +27,7 @@ internal static class IcsDurationCodec {
     }
 
     internal static int? ToWholeMinutes(TimeSpan value, IList<EmailDiagnostic> diagnostics,
-        string location, ref bool incomplete, bool invert = false) {
+        string location, ref bool incomplete) {
         if (value.Ticks % TimeSpan.TicksPerMinute != 0) {
             AddDiagnosticOnce(diagnostics, "EMAIL_ICALENDAR_DURATION_PRECISION_LOSS",
                 "An iCalendar duration contains sub-minute precision that the Outlook model cannot represent exactly.",
@@ -35,7 +35,6 @@ internal static class IcsDurationCodec {
             incomplete = true;
         }
         double minutes = value.TotalMinutes;
-        if (invert) minutes = -minutes;
         if (minutes >= int.MinValue && minutes <= int.MaxValue) return (int)minutes;
         AddDiagnosticOnce(diagnostics, "EMAIL_ICALENDAR_DURATION_OUT_OF_RANGE",
             "An iCalendar duration exceeds the supported whole-minute range and was retained only in the semantic source.",

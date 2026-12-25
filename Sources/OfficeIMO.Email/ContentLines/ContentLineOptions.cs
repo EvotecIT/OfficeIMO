@@ -27,8 +27,11 @@ public sealed class ContentLineLoadOptions {
     };
 
     /// <summary>Limits for a document that this library has just written from objects in memory.</summary>
-    internal static ContentLineLoadOptions ForOwnOutput(byte[] content) {
-        ContentLineLoadOptions limits = ForSize(content.LongLength);
+    internal static ContentLineLoadOptions ForOwnOutput(byte[] content) => ForOwnOutput(content.LongLength);
+
+    /// <summary>Limits for a text of this many UTF-8 bytes that this library has just written from objects in memory.</summary>
+    internal static ContentLineLoadOptions ForOwnOutput(long bytes) {
+        ContentLineLoadOptions limits = ForSize(bytes);
         limits.MaxComponents = limits.MaxProperties = int.MaxValue;
         limits.MaxNestingDepth = ContentLineComponent.MaxTraversalDepth;
         return limits;

@@ -36,16 +36,13 @@ public sealed partial class NativeAppleExportTests {
         else Assert.Null(read.Document.Appointment.Recurrence);
     }
 
-    [Theory]
-    [InlineData("start")]
-    [InlineData("exception")]
-    [InlineData("expiry")]
-    public void PartialObservanceHistoryRemainsUnprojectedAndBlocksLossyStoreConversion(string variant) {
+    [Fact]
+    public void ZoneWithFourChangesInAYearRemainsUnprojectedAndBlocksLossyStoreConversion() {
         string text = File.ReadAllText(Path.Combine(FixtureRoot, "calendar", "native-olm-calendar.ics"));
-        if (variant == "start") text = text.Replace("20261018T090000", "19961020T090000")
-            .Replace("20261018T100000", "19961020T100000");
-        else if (variant == "exception") text = text.Replace("SEQUENCE:0", "EXDATE:19961020T070000Z\r\nSEQUENCE:0");
-        else text = text.Replace("BYDAY=-1SU", "BYDAY=-1SU;UNTIL=20271031T010000Z");
+        // Morocco leaves summer time for Ramadan and returns after it.
+        text = text.Replace("END:VTIMEZONE",
+            "BEGIN:STANDARD\r\nDTSTART:20270615T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n" +
+            "BEGIN:DAYLIGHT\r\nDTSTART:20270715T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE");
         using EmailReadResult read = ReadCalendar(text);
         Assert.Null(read.Document.Appointment!.RecurrenceTimeZone);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED");

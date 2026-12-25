@@ -35,8 +35,10 @@ internal static partial class MimeParser {
         ParseEntity(headers, data, bodyOffset, bodyCount, document, state, 0, nestedMessageDepth, location, nameIsBody: true);
         state.Message = enclosing;
         MimeProtectionProjection.Apply(document, headers);
+        IcsCalendarCodec.CompleteProjection(document);
         bool hasSemanticContent = document.Attachments.Any(attachment => attachment.IsProjectedSemanticContent);
-        if (hasSemanticContent && document.MimeHasMessageBody && !document.MimeSemanticSourceHasTextBody &&
+        // A vCard regenerated from the item would gain the message text as a note.
+        if (document.OutlookItemKind == OutlookItemKind.Contact && hasSemanticContent && document.MimeHasMessageBody && !document.MimeSemanticSourceHasTextBody &&
             !string.IsNullOrWhiteSpace(document.Body.Text)) {
             document.MimeSemanticProjectionIsIncomplete = true;
             document.VCardProjection?.AddLost("the message text next to the card");
@@ -429,6 +431,10 @@ internal static partial class MimeParser {
         if (attachment.IsProjectedSemanticContent && semanticCharsetFallback) {
             document.MimeSemanticProjectionIsIncomplete = true;
             document.VCardProjection?.AddLost("text that could not be decoded");
+        }
+        if (attachment.IsProjectedSemanticContent && vcardContent && document.VCardProjection is { } card) {
+            VCardCodec.AssessPartParameters(contentType.Parameters, card);
+            document.MimeSemanticProjectionIsIncomplete |= card.Lost.Count > 0;
         }
         if (attachment.IsProjectedSemanticContent && mimeDepth > 0) {
             if (calendarContent) document.MimeSemanticProjectionIsIncomplete |= FindUnpreservedSemanticPartHeaders(headers).Any();

@@ -45,14 +45,6 @@ internal static partial class IcsCalendarCodec {
         AppendLine(output, "PRODID:-//Evotec//OfficeIMO.Email//EN");
         AppendLine(output, "VERSION:2.0");
         AppendLine(output, string.Concat("METHOD:", GetMethod(document)));
-        OutlookRecurrence? appointmentRecurrence = document.Appointment?.Recurrence;
-        OutlookTimeZoneDefinition? appointmentRecurrenceTimeZone =
-            document.Appointment?.RecurrenceTimeZone;
-        if (document.OutlookItemKind == OutlookItemKind.Appointment &&
-            HasUsableTypedRecurrence(appointmentRecurrence) &&
-            appointmentRecurrenceTimeZone?.StateDecoded == true) {
-            WriteTimeZone(output, appointmentRecurrenceTimeZone, appointmentRecurrence!.Start.Year);
-        }
         if (document.OutlookItemKind == OutlookItemKind.Task) WriteTask(output, document);
         else WriteEvent(output, document);
         AppendLine(output, "END:VCALENDAR");
@@ -62,7 +54,7 @@ internal static partial class IcsCalendarCodec {
     internal static bool HasOpaqueAppointmentState(OutlookAppointment appointment) {
         if (appointment.Recurrence != null && !HasUsableTypedRecurrence(appointment.Recurrence)) return true;
         if (appointment.RecurrenceState != null && appointment.Recurrence == null) return true;
-        // The start and end of a single timed appointment are written in UTC, which is exact without its time zone.
+        // The start and end of a single timed appointment can be written in UTC, which is exact without its time zone.
         // Outlook writes the recurrence type 0 to such appointments.
         if (appointment.Recurrence == null && appointment.IsAllDay != true) {
             return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
@@ -73,19 +65,22 @@ internal static partial class IcsCalendarCodec {
         if (appointment.EndTimeZoneDefinition != null && appointment.EndTimeZone?.StateDecoded != true) return true;
         if (appointment.RecurrenceTimeZoneDefinition != null &&
             appointment.RecurrenceTimeZone?.StateDecoded != true) return true;
+        if (appointment.Recurrence == null && OutlookAllDayDates.Find(appointment.Start, appointment.End, appointment) is { IsCertain: false }) return true;
         if (appointment.Recurrence != null) {
-            OutlookRecurrenceIcsExportResult result = OutlookRecurrenceIcsConverter.Export(appointment.Recurrence,
-                new OutlookRecurrenceIcsExportOptions {
-                    TimeZone = appointment.RecurrenceTimeZone,
-                    DateOnly = appointment.IsAllDay == true
-                });
-            return !result.Report.IsLossless;
+            bool dateOnly = appointment.IsAllDay == true;
+            OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
+            return timeZone == null && timeZoneId != null && !dateOnly ||
+                !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly).Report.IsLossless;
         }
-        // The date of an all-day appointment is midnight in its own time zone. The stored UTC time can be on another day.
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
-            !string.IsNullOrWhiteSpace(appointment.RecurrencePattern) || appointment.TimeZoneStructure != null ||
-            (appointment.StartTimeZone != null || appointment.StartTimeZoneDefinition != null) && appointment.Start is { } start && start.TimeOfDay != TimeSpan.Zero;
+            !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
     }
+
+    private static OutlookRecurrenceIcsExportResult ExportRecurrence(OutlookRecurrence recurrence,
+        OutlookTimeZoneDefinition? timeZone, string? timeZoneId, bool dateOnly) =>
+        OutlookRecurrenceIcsConverter.Export(recurrence, new OutlookRecurrenceIcsExportOptions {
+            TimeZone = timeZone, TimeZoneId = timeZoneId, DateOnly = dateOnly
+        });
 
     internal static bool HasOpaqueTaskState(OutlookTask task) {
         if (task.Recurrence != null && !HasUsableTypedRecurrence(task.Recurrence)) return true;
@@ -102,41 +97,53 @@ internal static partial class IcsCalendarCodec {
 
     private static void WriteEvent(EmailContentLineOutput output, EmailDocument document) {
         OutlookAppointment appointment = document.Appointment ?? new OutlookAppointment();
-        OutlookRecurrence? recurrence = HasUsableTypedRecurrence(appointment.Recurrence)
-            ? appointment.Recurrence
-            : null;
-        OutlookTimeZoneDefinition? recurrenceTimeZone = appointment.RecurrenceTimeZone?.StateDecoded == true
-            ? appointment.RecurrenceTimeZone
-            : null;
-        OutlookRecurrenceIcsExportResult? recurrenceExport = recurrence == null ? null :
-            OutlookRecurrenceIcsConverter.Export(recurrence, new OutlookRecurrenceIcsExportOptions {
-                TimeZone = recurrenceTimeZone,
-                DateOnly = appointment.IsAllDay == true
-            });
-        AppendLine(output, "BEGIN:VEVENT");
-        WriteCommon(output, document, appointment.Start);
+        string method = GetMethod(document);
+        OutlookMeetingCommunication? proposal = method == "COUNTER" ? document.MeetingCommunication : null;
+        DateTimeOffset? start = proposal?.ProposedStart ?? appointment.Start;
+        DateTimeOffset? end = proposal == null ? appointment.End : proposal.ProposedEnd;
+        int? minutes = proposal == null ? appointment.DurationMinutes : proposal.ProposedDurationMinutes;
+        bool isAllDay = appointment.IsAllDay == true;
+        OutlookRecurrence? recurrence = proposal == null && HasUsableTypedRecurrence(appointment.Recurrence) ? appointment.Recurrence : null;
+        OutlookRecurrenceIcsExportResult? series = null;
+        IcsTemporalValue? startValue = null;
+        IcsTemporalValue? endValue = null;
+        string? length = null;
+        IReadOnlyList<OutlookRecurrenceIcsException> exceptions = Array.Empty<OutlookRecurrenceIcsException>();
         if (recurrence != null) {
-            string? timeZoneId = recurrence.TimeZoneId ?? recurrenceTimeZone?.KeyName;
-            AppendTemporal(output, "DTSTART", ToRecurrenceTemporal(recurrence.Start, timeZoneId,
-                appointment.IsAllDay == true));
-            AppendTemporal(output, "DTEND", ToRecurrenceTemporal(recurrence.Start.Add(recurrence.Duration),
-                timeZoneId, appointment.IsAllDay == true));
-        } else if (appointment.Start.HasValue) {
-            if (appointment.IsAllDay == true) {
-                AppendLine(output, string.Concat("DTSTART;VALUE=DATE:", FormatDate(appointment.Start.Value)));
-                DateTimeOffset end = appointment.End ?? appointment.Start.Value.AddDays(1);
-                AppendLine(output, string.Concat("DTEND;VALUE=DATE:", FormatDate(end)));
-            } else {
-                AppendLine(output, string.Concat("DTSTART:", FormatUtc(appointment.Start.Value)));
-                if (appointment.End.HasValue) AppendLine(output, string.Concat("DTEND:", FormatUtc(appointment.End.Value)));
-                else if (appointment.DurationMinutes.HasValue) AppendLine(output,
-                    string.Concat("DURATION:", IcsDurationCodec.Format(
-                        TimeSpan.FromMinutes(appointment.DurationMinutes.Value))));
-            }
+            OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? timeZoneId);
+            series = ExportRecurrence(recurrence, timeZone, timeZoneId, isAllDay);
+            TimeSpan duration = isAllDay && recurrence.Duration < TimeSpan.FromDays(1) ? TimeSpan.FromDays(1) : recurrence.Duration;
+            DateTime first = GetFirstOccurrence(recurrence);
+            startValue = OutlookRecurrenceIcsConverter.ToTemporal(first, timeZoneId, isAllDay);
+            // Outlook ends every occurrence at the same clock time. Whole days say so, while DTEND would make each exactly as long.
+            SeriesEnds ends = isAllDay ? SeriesEnds.None : SeriesEnds.Find(recurrence, timeZone, startValue.Value);
+            exceptions = series.Exceptions.Concat(ends.Occurrences).OrderBy(exception => exception.OriginalStart.Value).ToArray();
+            if (startValue.Value.Kind == IcsTemporalValueKind.ZonedDateTime && duration > TimeSpan.Zero && duration.Ticks % TimeSpan.TicksPerDay == 0)
+                length = IcsDurationCodec.Format(duration);
+            else if (ends.StartsWithOther) length = FormatExact(duration);
+            else endValue = OutlookRecurrenceIcsConverter.ToTemporal(first.Add(duration), timeZoneId, isAllDay);
+            WriteTimeZones(output, new[] { startValue }.Concat(exceptions.Select(exception => (IcsTemporalValue?)exception.Start)), timeZone);
+        } else if (isAllDay && OutlookAllDayDates.Find(start, end, appointment) is { } dates) {
+            // A date without an end is one day. Only the last day of the calendar has no day after it.
+            startValue = IcsTemporalValue.Date(dates.First);
+            if (dates.After > dates.First) endValue = IcsTemporalValue.Date(dates.After);
+            minutes = null;
+        } else if (start.HasValue) {
+            startValue = ToEventTimes(start.Value, end, appointment, out endValue);
+            WriteTimeZones(output, new[] { startValue, endValue }, appointment.StartTimeZone, appointment.EndTimeZone);
         }
-        if (recurrenceExport?.Rule != null) {
-            AppendLine(output, string.Concat("RRULE:", recurrenceExport.Rule.ToString()));
-            foreach (IcsTemporalValue excluded in recurrenceExport.ExcludedDates)
+
+        AppendLine(output, "BEGIN:VEVENT");
+        WriteCommon(output, document);
+        if (recurrence == null) WriteRecurrenceId(output, document, appointment);
+        if (startValue.HasValue) AppendTemporal(output, "DTSTART", startValue.Value);
+        if (endValue.HasValue) AppendTemporal(output, "DTEND", endValue.Value);
+        else if (length != null) AppendLine(output, string.Concat("DURATION:", length));
+        else if (startValue.HasValue && minutes.HasValue) AppendLine(output,
+            string.Concat("DURATION:", IcsDurationCodec.Format(TimeSpan.FromMinutes(minutes.Value))));
+        if (series?.Rule != null) {
+            AppendLine(output, string.Concat("RRULE:", series.Rule.ToString()));
+            foreach (IcsTemporalValue excluded in series.ExcludedDates)
                 AppendTemporal(output, "EXDATE", excluded);
         }
         AppendText(output, "LOCATION", appointment.Location);
@@ -149,6 +156,7 @@ internal static partial class IcsCalendarCodec {
         }
         if (appointment.NotAllowPropose.HasValue) AppendLine(output,
             string.Concat("X-MICROSOFT-DISALLOW-COUNTER:", appointment.NotAllowPropose.Value ? "TRUE" : "FALSE"));
+        WriteMeetingState(output, document, method);
         AppendInteger(output, "X-OFFICEIMO-MEETING-STATUS", appointment.MeetingStatus);
         AppendInteger(output, "X-OFFICEIMO-RESPONSE-STATUS", appointment.ResponseStatus);
         AppendInteger(output, "X-OFFICEIMO-CLIENT-INTENT", appointment.ClientIntentFlags);
@@ -156,26 +164,48 @@ internal static partial class IcsCalendarCodec {
         WriteReminderMetadata(output, appointment.ReminderTime, appointment.ReminderSignalTime);
         WriteOrganizerAndAttendees(output, document);
         WriteAlarm(output, appointment.ReminderIsSet, appointment.ReminderDeltaMinutes,
-            appointment.ReminderSignalTime ?? appointment.ReminderTime, document.Subject);
+            appointment.ReminderSignalTime ?? appointment.ReminderTime, GetSummary(document), HasSound(appointment.Reminder));
         AppendLine(output, "END:VEVENT");
-        if (recurrenceExport != null)
-            WriteExceptionEvents(output, document, appointment, recurrenceExport.Exceptions);
+        WriteExceptionEvents(output, document, appointment, exceptions);
+    }
+
+    /// <summary>DTSTART is an occurrence even when the rule skips its date, so it has to be the first one of the rule.</summary>
+    private static DateTime GetFirstOccurrence(OutlookRecurrence recurrence) {
+        try {
+            return OutlookRecurrenceExpander.FindFirstOccurrence(recurrence) ?? recurrence.Start;
+        } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException) {
+            return recurrence.Start; // The pattern is incomplete, which its conversion reports.
+        }
+    }
+
+    /// <summary>Writes the rules of the time zones the values name, each once.</summary>
+    private static void WriteTimeZones(EmailContentLineOutput output, IEnumerable<IcsTemporalValue?> values,
+        params OutlookTimeZoneDefinition?[] timeZones) {
+        foreach (IGrouping<string, IcsTemporalValue> group in values.Where(value => value?.Kind == IcsTemporalValueKind.ZonedDateTime)
+                     .Select(value => value!.Value).GroupBy(value => value.TimeZoneId!, StringComparer.OrdinalIgnoreCase)) {
+            OutlookTimeZoneDefinition? definition = timeZones.FirstOrDefault(timeZone =>
+                string.Equals(AsUsable(timeZone)?.KeyName, group.Key, StringComparison.OrdinalIgnoreCase));
+            if (definition != null) WriteTimeZone(output, definition, group.Min(value => value.Value.Year));
+        }
     }
 
     private static void WriteTask(EmailContentLineOutput output, EmailDocument document) {
         OutlookTask task = document.Task ?? new OutlookTask();
         OutlookRecurrence? recurrence = HasUsableTypedRecurrence(task.Recurrence) ? task.Recurrence : null;
         OutlookRecurrenceIcsExportResult? recurrenceExport = recurrence == null ? null :
-            OutlookRecurrenceIcsConverter.Export(recurrence);
+            ExportRecurrence(recurrence, null, recurrence.TimeZoneId, IsWholeDays(recurrence));
         AppendLine(output, "BEGIN:VTODO");
-        WriteCommon(output, document, task.Start ?? task.Due);
+        WriteCommon(output, document);
         if (recurrence != null) {
-            AppendTemporal(output, "DTSTART", ToRecurrenceTemporal(recurrence.Start, recurrence.TimeZoneId, false));
-            AppendTemporal(output, "DUE", ToRecurrenceTemporal(recurrence.Start.Add(recurrence.Duration),
-                recurrence.TimeZoneId, false));
+            DateTime first = GetFirstOccurrence(recurrence);
+            bool isDate = IsWholeDays(recurrence);
+            AppendTemporal(output, "DTSTART", OutlookRecurrenceIcsConverter.ToTemporal(first, recurrence.TimeZoneId, isDate));
+            if (task.Due.HasValue || recurrence.Duration > TimeSpan.Zero)
+                AppendTemporal(output, "DUE", OutlookRecurrenceIcsConverter.ToTemporal(first.Add(recurrence.Duration), recurrence.TimeZoneId, isDate));
         } else {
-            if (task.Start.HasValue) AppendLine(output, string.Concat("DTSTART:", FormatUtc(task.Start.Value)));
-            if (task.Due.HasValue) AppendLine(output, string.Concat("DUE:", FormatUtc(task.Due.Value)));
+            bool isDate = HasOnlyDates(task);
+            if (task.Start.HasValue) AppendTemporal(output, "DTSTART", ToTaskTime(task.Start.Value, isDate));
+            if (task.Due.HasValue) AppendTemporal(output, "DUE", ToTaskTime(task.Due.Value, isDate));
         }
         if (recurrenceExport?.Rule != null) {
             AppendLine(output, string.Concat("RRULE:", recurrenceExport.Rule.ToString()));
@@ -222,25 +252,49 @@ internal static partial class IcsCalendarCodec {
         WriteReminderMetadata(output, task.ReminderTime, task.ReminderSignalTime);
         WriteAttendees(output, document);
         WriteAlarm(output, task.ReminderIsSet, task.ReminderDeltaMinutes,
-            task.ReminderSignalTime ?? task.ReminderTime, document.Subject);
+            task.ReminderSignalTime ?? task.ReminderTime, document.Subject, HasSound(task.Reminder));
         AppendLine(output, "END:VTODO");
     }
+
+    /// <summary>Outlook repeats a task on dates. Only a task made from a calendar can have times too.</summary>
+    private static bool IsWholeDays(OutlookRecurrence recurrence) => recurrence.Start.TimeOfDay == TimeSpan.Zero &&
+        recurrence.Duration.Ticks % TimeSpan.TicksPerDay == 0 && (recurrence.TimeZoneId == null || OutlookTimeZoneRules.IsUtcName(recurrence.TimeZoneId));
+
+    /// <summary>
+    /// Outlook stores the pattern of a task without a time and the first start and due time next to it, as instants. Together
+    /// they are a series in UTC.
+    /// </summary>
+    internal static void RestoreTaskTimes(OutlookTask task) {
+        if (task.Recurrence is not { StateDecoded: true } recurrence || task.RecurrenceState == null || !task.Start.HasValue) return;
+        DateTime start = task.Start.Value.UtcDateTime;
+        TimeSpan duration = task.Due - task.Start ?? TimeSpan.Zero;
+        if (recurrence.Start.Date != start.Date || duration < TimeSpan.Zero) return;
+        recurrence.Start = start;
+        recurrence.Duration = duration;
+        recurrence.TimeZoneId = OutlookTimeZoneRules.UtcKeyName;
+        recurrence.AcceptDecodedState(task.RecurrenceState);
+    }
+
+    private static IcsTemporalValue ToTaskTime(DateTimeOffset value, bool isDate) =>
+        isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
         OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions) {
         if (exceptions.Count == 0) return;
-        string uid = GetUid(document, appointment.Start);
+        string uid = GetUid(document);
         foreach (OutlookRecurrenceIcsException exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
-            AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(document.Date ?? appointment.Start ??
-                DeterministicEpoch)));
+            AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(GetTimestamp(document))));
             AppendTemporal(output, "RECURRENCE-ID", exception.OriginalStart);
             AppendTemporal(output, "DTSTART", exception.Start);
             AppendTemporal(output, "DTEND", exception.End);
-            AppendText(output, "SUMMARY", exception.Subject ?? document.Subject);
+            if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
+            else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
             AppendText(output, "DESCRIPTION", document.Body.Text);
-            AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
+            WriteClassification(output, document);
+            if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
+            else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
             if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
                 appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
             int? busy = exception.BusyStatus ?? appointment.BusyStatus;
@@ -251,76 +305,9 @@ internal static partial class IcsCalendarCodec {
             WriteOrganizerAndAttendees(output, document);
             WriteAlarm(output, exception.ReminderIsSet ?? appointment.ReminderIsSet,
                 exception.ReminderDeltaMinutes ?? appointment.ReminderDeltaMinutes,
-                absoluteTime: null, exception.Subject ?? document.Subject);
+                absoluteTime: null, exception.Subject ?? GetSummary(document), HasSound(appointment.Reminder));
             AppendLine(output, "END:VEVENT");
         }
-    }
-
-    private static void WriteTimeZone(EmailContentLineOutput output, OutlookTimeZoneDefinition definition,
-        int seriesStartYear) {
-        if (string.IsNullOrWhiteSpace(definition.KeyName) || definition.Rules.Count == 0) return;
-        OutlookTimeZoneRule initial = definition.GetRule(seriesStartYear);
-        OutlookTimeZoneRule[] rules = new[] { initial }.Concat(definition.Rules.Where(rule =>
-                rule.EffectiveYear > seriesStartYear))
-            .Distinct().OrderBy(rule => rule.EffectiveYear).ToArray();
-        AppendLine(output, "BEGIN:VTIMEZONE");
-        AppendText(output, "TZID", definition.KeyName);
-        for (int index = 0; index < rules.Length; index++) {
-            OutlookTimeZoneRule rule = rules[index];
-            int ruleYear = index == 0 ? seriesStartYear : Math.Max(1, (int)rule.EffectiveYear);
-            int? nextYear = index + 1 < rules.Length ? (int?)rules[index + 1].EffectiveYear : null;
-            if (!rule.HasDaylightSaving) {
-                WriteObservance(output, "STANDARD", new DateTime(ruleYear, 1, 1), rule.StandardUtcOffset,
-                    rule.StandardUtcOffset, null, nextYear, rule);
-                continue;
-            }
-            DateTime? daylight = rule.DaylightTransition.GetDateTime(ruleYear);
-            DateTime? standard = rule.StandardTransition.GetDateTime(ruleYear);
-            if (daylight.HasValue) WriteObservance(output, "DAYLIGHT", daylight.Value,
-                rule.StandardUtcOffset, rule.DaylightUtcOffset, rule.DaylightTransition, nextYear, rule);
-            if (standard.HasValue) WriteObservance(output, "STANDARD", standard.Value,
-                rule.DaylightUtcOffset, rule.StandardUtcOffset, rule.StandardTransition, nextYear, rule);
-        }
-        AppendLine(output, "END:VTIMEZONE");
-    }
-
-    private static void WriteObservance(EmailContentLineOutput output, string name, DateTime start,
-        TimeSpan offsetFrom, TimeSpan offsetTo, OutlookTimeZoneTransition? transition, int? nextRuleYear,
-        OutlookTimeZoneRule rule) {
-        AppendLine(output, string.Concat("BEGIN:", name));
-        AppendLine(output, string.Concat("DTSTART:", start.ToString("yyyyMMdd'T'HHmmss",
-            CultureInfo.InvariantCulture)));
-        AppendLine(output, string.Concat("TZOFFSETFROM:", FormatUtcOffset(offsetFrom)));
-        AppendLine(output, string.Concat("TZOFFSETTO:", FormatUtcOffset(offsetTo)));
-        if (transition != null && transition.Year == 0) {
-            string recurrence = string.Concat("FREQ=YEARLY;BYMONTH=",
-                transition.Month.ToString(CultureInfo.InvariantCulture), ";BYDAY=",
-                transition.Day == 5 ? "-1" : transition.Day.ToString(CultureInfo.InvariantCulture),
-                DayTokensForCalendar[(int)transition.DayOfWeek]);
-            if (nextRuleYear.HasValue && nextRuleYear.Value > 1) {
-                DateTime cutoff = new DateTime(nextRuleYear.Value, 1, 1).AddSeconds(-1);
-                DateTimeOffset resolved = OutlookTimeZoneResolver.Resolve(rule, cutoff).Resolve();
-                recurrence += string.Concat(";UNTIL=", resolved.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'",
-                    CultureInfo.InvariantCulture));
-            }
-            AppendLine(output, string.Concat("RRULE:", recurrence));
-        }
-        AppendLine(output, string.Concat("END:", name));
-    }
-
-    private static readonly string[] DayTokensForCalendar = { "SU", "MO", "TU", "WE", "TH", "FR", "SA" };
-
-    private static string FormatUtcOffset(TimeSpan value) {
-        string sign = value < TimeSpan.Zero ? "-" : "+";
-        TimeSpan magnitude = value.Duration();
-        return string.Concat(sign, ((int)magnitude.TotalHours).ToString("00", CultureInfo.InvariantCulture),
-            magnitude.Minutes.ToString("00", CultureInfo.InvariantCulture));
-    }
-
-    private static IcsTemporalValue ToRecurrenceTemporal(DateTime local, string? timeZoneId, bool dateOnly) {
-        if (dateOnly) return IcsTemporalValue.Date(local);
-        return string.IsNullOrWhiteSpace(timeZoneId) ? IcsTemporalValue.Floating(local) :
-            IcsTemporalValue.Zoned(local, timeZoneId!);
     }
 
     private static void AppendTemporal(EmailContentLineOutput output, string propertyName, IcsTemporalValue value) {
@@ -339,13 +326,18 @@ internal static partial class IcsCalendarCodec {
         AppendLine(output, string.Concat(name, ":", formatted));
     }
 
-    private static void WriteCommon(EmailContentLineOutput output, EmailDocument document, DateTimeOffset? fallbackDate) {
-        string uid = GetUid(document, fallbackDate);
-        AppendText(output, "UID", uid);
-        AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(document.Date ?? fallbackDate ?? DeterministicEpoch)));
-        AppendText(output, "SUMMARY", document.Subject);
+    private static void WriteCommon(EmailContentLineOutput output, EmailDocument document) {
+        AppendText(output, "UID", GetUid(document));
+        AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(GetTimestamp(document))));
+        AppendText(output, "SUMMARY", GetSummary(document));
         AppendText(output, "DESCRIPTION", document.Body.Text);
+        WriteClassification(output, document);
+    }
+
+    private static void WriteClassification(EmailContentLineOutput output, EmailDocument document) {
         WriteCalendarSensitivity(output, document.MessageMetadata.Sensitivity);
+        if (document.MessageMetadata.Importance == EmailMessageImportance.High) AppendLine(output, "PRIORITY:1");
+        else if (document.MessageMetadata.Importance == EmailMessageImportance.Low) AppendLine(output, "PRIORITY:9");
         if (document.MessageMetadata.Categories.Count > 0) AppendLine(output, string.Concat("CATEGORIES:",
             string.Join(",", document.MessageMetadata.Categories.Where(category =>
                 !string.IsNullOrWhiteSpace(category)).Select(EscapeText))));
@@ -357,97 +349,10 @@ internal static partial class IcsCalendarCodec {
         else if (sensitivity == 1 || sensitivity == 2) AppendLine(output, "CLASS:PRIVATE");
     }
 
-    private static void WriteOrganizerAndAttendees(EmailContentLineOutput output, EmailDocument document) {
-        WriteOrganizer(output, document.From);
-        WriteAttendees(output, document);
-    }
-
-    private static void WriteOrganizer(EmailContentLineOutput output, EmailAddress? address) {
-        string? mailbox = EmailSmtpAddress.Normalize(address);
-        if (mailbox == null) return;
-        string organizer = string.Concat("ORGANIZER");
-        if (!string.IsNullOrWhiteSpace(address!.DisplayName)) organizer += string.Concat(";CN=\"",
-            EscapeParameter(address.DisplayName!), "\"");
-        AppendLine(output, string.Concat(organizer, ":mailto:", EscapeUriValue(mailbox)));
-    }
-
-    private static void WriteAttendees(EmailContentLineOutput output, EmailDocument document) {
-        foreach (EmailRecipient recipient in document.Recipients.Where(recipient =>
-            recipient.Kind is EmailRecipientKind.To or EmailRecipientKind.Cc or EmailRecipientKind.Room or EmailRecipientKind.Resource)) {
-            string? mailbox = GetPortableAttendeeMailbox(recipient.Address);
-            if (mailbox == null) continue;
-            string role = recipient.Kind == EmailRecipientKind.Cc ? "OPT-PARTICIPANT" :
-                recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource
-                    ? "NON-PARTICIPANT"
-                    : "REQ-PARTICIPANT";
-            string attendee = string.Concat("ATTENDEE;ROLE=", role);
-            if (recipient.Kind == EmailRecipientKind.Room) attendee += ";CUTYPE=ROOM";
-            else if (recipient.Kind == EmailRecipientKind.Resource) attendee += ";CUTYPE=RESOURCE";
-            if (!string.IsNullOrWhiteSpace(recipient.Address.DisplayName)) attendee += string.Concat(";CN=\"",
-                EscapeParameter(recipient.Address.DisplayName!), "\"");
-            AppendLine(output, string.Concat(attendee, ":mailto:", EscapeUriValue(mailbox)));
-        }
-    }
-
-    private static string GetUid(EmailDocument document, DateTimeOffset? fallbackDate) =>
-        string.IsNullOrWhiteSpace(document.MessageId)
-            ? CreateDeterministicUid(document, fallbackDate)
-            : document.MessageId!.Trim().Trim('<', '>');
-
     private static IcsProperty? GetProperty(IEnumerable<IcsProperty> properties, string name) =>
         properties.FirstOrDefault(property => property.Name == name);
 
     private static string? GetValue(IEnumerable<IcsProperty> properties, string name) => GetProperty(properties, name)?.Value;
-
-    private static string? GetOrganizer(IEnumerable<IcsProperty> properties) {
-        string? value = GetValue(properties, "ORGANIZER");
-        return StripMailTo(value);
-    }
-
-    private static IEnumerable<string> GetAttendees(IEnumerable<IcsProperty> properties, bool optional) {
-        foreach (IcsProperty property in properties.Where(property => property.Name == "ATTENDEE")) {
-            bool isOptional = property.Parameters.TryGetValue("ROLE", out string? role) &&
-                string.Equals(role, "OPT-PARTICIPANT", StringComparison.OrdinalIgnoreCase);
-            if (isOptional != optional) continue;
-            yield return property.Parameters.TryGetValue("CN", out string? name) && !string.IsNullOrWhiteSpace(name)
-                ? name
-                : StripMailTo(property.Value) ?? property.Value;
-        }
-    }
-
-    private static void AddAttendeeRecipients(IEnumerable<IcsProperty> properties, EmailDocument document) {
-        foreach (IcsProperty property in properties.Where(property => property.Name == "ATTENDEE")) {
-            string? address = StripMailTo(property.Value);
-            if (string.IsNullOrWhiteSpace(address)) continue;
-            bool optional = property.Parameters.TryGetValue("ROLE", out string? role) &&
-                string.Equals(role, "OPT-PARTICIPANT", StringComparison.OrdinalIgnoreCase);
-            EmailRecipientKind kind = optional ? EmailRecipientKind.Cc : EmailRecipientKind.To;
-            if (property.Parameters.TryGetValue("CUTYPE", out string? calendarUserType)) {
-                if (calendarUserType.Equals("ROOM", StringComparison.OrdinalIgnoreCase)) kind = EmailRecipientKind.Room;
-                else if (calendarUserType.Equals("RESOURCE", StringComparison.OrdinalIgnoreCase)) {
-                    kind = EmailRecipientKind.Resource;
-                }
-            }
-            property.Parameters.TryGetValue("CN", out string? name);
-            // One mailbox can be both a To and a Cc recipient.
-            EmailRecipient[] sameAddress = document.Recipients.Where(recipient =>
-                string.Equals(recipient.Address.Address, address, StringComparison.OrdinalIgnoreCase)).ToArray();
-            EmailRecipient? existing = sameAddress.FirstOrDefault(recipient => recipient.Kind == kind) ?? sameAddress.FirstOrDefault();
-            if (existing == null) {
-                document.RecipientList.Add(new EmailRecipient(kind, new EmailAddress(address!, name)));
-            } else {
-                // Calendar projection must never promote an envelope Bcc address into a
-                // visible To/Cc header during later MIME serialization.
-                if (existing.Kind != EmailRecipientKind.Bcc) existing.Kind = kind;
-                if (string.IsNullOrWhiteSpace(existing.Address.DisplayName)) {
-                    existing.Address.DisplayName = name;
-                } else if (!string.IsNullOrWhiteSpace(name) &&
-                           !string.Equals(existing.Address.DisplayName, name, StringComparison.Ordinal)) {
-                    document.MimeSemanticProjectionIsIncomplete = true;
-                }
-            }
-        }
-    }
 
     private static string? StripMailTo(string? value) {
         if (string.IsNullOrWhiteSpace(value)) return null;
@@ -487,6 +392,18 @@ internal static partial class IcsCalendarCodec {
         string.Equals(value, "PRIVATE", StringComparison.OrdinalIgnoreCase) ? 2 :
         string.Equals(value, "CONFIDENTIAL", StringComparison.OrdinalIgnoreCase) ? 3 : (int?)null;
 
+    private static EmailMessageImportance? ParseImportance(IReadOnlyList<IcsProperty> properties) {
+        int? importance = ParseInt(GetValue(properties, "X-MICROSOFT-CDO-IMPORTANCE"));
+        if (importance is >= 0 and <= 2) return (EmailMessageImportance)importance.Value;
+        // RFC 5545 section 3.8.1.9: 1 to 4 is high, 5 is normal, 6 to 9 is low and 0 says nothing.
+        return ParseInt(GetValue(properties, "PRIORITY")) switch {
+            >= 1 and <= 4 => EmailMessageImportance.High,
+            5 => EmailMessageImportance.Normal,
+            >= 6 and <= 9 => EmailMessageImportance.Low,
+            _ => null
+        };
+    }
+
     private static int? ParseTaskStatus(string? value) {
         if (string.Equals(value, "NOT-STARTED", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(value, "NEEDS-ACTION", StringComparison.OrdinalIgnoreCase)) return 0;
@@ -499,125 +416,8 @@ internal static partial class IcsCalendarCodec {
     private static string FormatBusyStatus(int value) => value == 0 ? "FREE" : value == 1 ? "TENTATIVE" :
         value == 3 ? "OOF" : value == 4 ? "WORKINGELSEWHERE" : "BUSY";
 
-    private static string MessageClassForMethod(string? method, IEnumerable<IcsProperty> properties) {
-        if (string.Equals(method, "REQUEST", StringComparison.OrdinalIgnoreCase)) {
-            return "IPM.Schedule.Meeting.Request";
-        }
-        if (string.Equals(method, "CANCEL", StringComparison.OrdinalIgnoreCase)) {
-            return "IPM.Schedule.Meeting.Canceled";
-        }
-        if (!string.Equals(method, "REPLY", StringComparison.OrdinalIgnoreCase)) return "IPM.Appointment";
-        string? participationStatus = properties.Where(property => property.Name == "ATTENDEE")
-            .Select(property => property.Parameters.TryGetValue("PARTSTAT", out string? value) ? value : null)
-            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-        if (string.Equals(participationStatus, "TENTATIVE", StringComparison.OrdinalIgnoreCase)) {
-            return "IPM.Schedule.Meeting.Resp.Tent";
-        }
-        if (string.Equals(participationStatus, "DECLINED", StringComparison.OrdinalIgnoreCase)) {
-            return "IPM.Schedule.Meeting.Resp.Neg";
-        }
-        return "IPM.Schedule.Meeting.Resp.Pos";
-    }
-
-    private static bool IsStoreProjectableMethod(string? method) => string.IsNullOrWhiteSpace(method) ||
-        string.Equals(method, "PUBLISH", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(method, "REQUEST", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(method, "REPLY", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(method, "CANCEL", StringComparison.OrdinalIgnoreCase);
-
-    private static bool HasCalendarRecipients(EmailDocument document) => document.Recipients.Any(recipient =>
-        recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
-        recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource);
-
-    /// <summary>Gets the SMTP mailbox represented in an iCalendar attendee URI, including a resolved native address.</summary>
-    internal static string? GetPortableAttendeeMailbox(EmailAddress? address) =>
-        EmailSmtpAddress.NormalizeValue(address?.Address);
-
-    internal static string GetMethod(EmailDocument document) {
-        string messageClass = document.MessageClass ?? string.Empty;
-        if (messageClass.IndexOf("Canceled", StringComparison.OrdinalIgnoreCase) >= 0) return "CANCEL";
-        if (messageClass.IndexOf("Request", StringComparison.OrdinalIgnoreCase) >= 0) return "REQUEST";
-        if (messageClass.IndexOf("Resp", StringComparison.OrdinalIgnoreCase) >= 0) return "REPLY";
-        return HasCalendarRecipients(document) ? "REQUEST" : "PUBLISH";
-    }
-
     private static string FormatUtc(DateTimeOffset value) =>
         value.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-
-    private static string FormatDate(DateTimeOffset value) =>
-        value.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-
-    private static bool ApplyReminder(IReadOnlyList<IcsProperty> properties, OutlookAppointment appointment,
-        IList<EmailDiagnostic> diagnostics, string location) {
-        IcsProperty? trigger = GetProperty(properties, "TRIGGER");
-        appointment.ReminderIsSet = trigger == null ? ParseBoolean(GetValue(properties, "X-OFFICEIMO-REMINDER-SET")) : true;
-        appointment.ReminderDeltaMinutes = ParseRelativeTriggerMinutes(trigger, diagnostics, location,
-            out bool incomplete);
-        appointment.ReminderTime = ParseDate(GetProperty(properties, "X-OFFICEIMO-REMINDER-TIME"),
-            diagnostics, location, out _);
-        appointment.ReminderSignalTime = ParseDate(GetProperty(properties, "X-OFFICEIMO-REMINDER-SIGNAL-TIME"),
-            diagnostics, location, out _);
-        if (!appointment.ReminderSignalTime.HasValue) {
-            appointment.ReminderSignalTime = ParseAbsoluteTrigger(trigger, diagnostics, location);
-        }
-        return incomplete;
-    }
-
-    private static bool ApplyReminder(IReadOnlyList<IcsProperty> properties, OutlookTask task,
-        IList<EmailDiagnostic> diagnostics, string location) {
-        IcsProperty? trigger = GetProperty(properties, "TRIGGER");
-        task.ReminderIsSet = trigger == null ? ParseBoolean(GetValue(properties, "X-OFFICEIMO-REMINDER-SET")) : true;
-        task.ReminderDeltaMinutes = ParseRelativeTriggerMinutes(trigger, diagnostics, location, out bool incomplete);
-        task.ReminderTime = ParseDate(GetProperty(properties, "X-OFFICEIMO-REMINDER-TIME"),
-            diagnostics, location, out _);
-        task.ReminderSignalTime = ParseDate(GetProperty(properties, "X-OFFICEIMO-REMINDER-SIGNAL-TIME"),
-            diagnostics, location, out _);
-        if (!task.ReminderSignalTime.HasValue) {
-            task.ReminderSignalTime = ParseAbsoluteTrigger(trigger, diagnostics, location);
-        }
-        return incomplete;
-    }
-
-    private static int? ParseRelativeTriggerMinutes(IcsProperty? trigger, IList<EmailDiagnostic> diagnostics,
-        string location, out bool incomplete) {
-        incomplete = false;
-        if (trigger == null || trigger.Parameters.TryGetValue("VALUE", out string? valueType) &&
-            valueType.Equals("DATE-TIME", StringComparison.OrdinalIgnoreCase)) return null;
-        TimeSpan? value = IcsDurationCodec.Parse(trigger.Value);
-        return value.HasValue
-            ? IcsDurationCodec.ToWholeMinutes(value.Value, diagnostics, location, ref incomplete, invert: true)
-            : null;
-    }
-
-    private static DateTimeOffset? ParseAbsoluteTrigger(IcsProperty? trigger,
-        IList<EmailDiagnostic> diagnostics, string location) {
-        if (trigger == null || !trigger.Parameters.TryGetValue("VALUE", out string? valueType) ||
-            !valueType.Equals("DATE-TIME", StringComparison.OrdinalIgnoreCase)) return null;
-        return ParseDate(trigger, diagnostics, location, out _);
-    }
-
-    private static void WriteReminderMetadata(EmailContentLineOutput output, DateTimeOffset? reminderTime,
-        DateTimeOffset? reminderSignalTime) {
-        AppendDateTime(output, "X-OFFICEIMO-REMINDER-TIME", reminderTime);
-        AppendDateTime(output, "X-OFFICEIMO-REMINDER-SIGNAL-TIME", reminderSignalTime);
-    }
-
-    private static void WriteAlarm(EmailContentLineOutput output, bool? isSet, int? deltaMinutes,
-        DateTimeOffset? absoluteTime, string? subject) {
-        if (isSet != true) {
-            AppendBoolean(output, "X-OFFICEIMO-REMINDER-SET", isSet);
-            return;
-        }
-        AppendLine(output, "BEGIN:VALARM");
-        AppendLine(output, "ACTION:DISPLAY");
-        AppendText(output, "DESCRIPTION", string.IsNullOrWhiteSpace(subject) ? "Reminder" : subject);
-        if (deltaMinutes.HasValue) AppendLine(output, string.Concat("TRIGGER:",
-            IcsDurationCodec.Format(TimeSpan.FromMinutes(-deltaMinutes.Value))));
-        else if (absoluteTime.HasValue) AppendLine(output,
-            string.Concat("TRIGGER;VALUE=DATE-TIME:", FormatUtc(absoluteTime.Value)));
-        else AppendLine(output, "TRIGGER:PT0S");
-        AppendLine(output, "END:VALARM");
-    }
 
     private static void AppendInteger(EmailContentLineOutput output, string name, int? value) {
         if (value.HasValue) AppendLine(output,
@@ -690,7 +490,7 @@ internal static partial class IcsCalendarCodec {
         yield return Unescape(current.ToString());
     }
 
-    private static string Unescape(string? value) {
+    internal static string Unescape(string? value) {
         if (string.IsNullOrEmpty(value)) return string.Empty;
         var result = new StringBuilder(value!.Length);
         for (int index = 0; index < value.Length; index++) {
@@ -717,7 +517,7 @@ internal static partial class IcsCalendarCodec {
     private static string EscapeUriValue(string value) => value.Replace("\r", string.Empty).Replace("\n", string.Empty)
         .Replace("%", "%25").Replace(";", "%3B").Replace(",", "%2C");
 
-    private sealed class IcsProperty {
+    internal sealed class IcsProperty {
         internal IcsProperty(string name, string value) { Name = name; Value = value; }
         internal string Name { get; }
         internal string Value { get; }

@@ -26,11 +26,11 @@ internal static class ZimbraCalendarProjection {
     /// Joins the calendars of a series and its changed occurrences. The series comes first because the projection takes
     /// the first component as the master.
     /// </summary>
-    internal static string? Combine(IReadOnlyList<string> calendars, out int masterIndex) {
+    internal static string? Combine(IReadOnlyList<string> calendars, ContentLineLoadOptions limits, out int masterIndex) {
         masterIndex = 0;
         var parsed = new List<IcsDocument>(calendars.Count);
         foreach (string calendar in calendars) {
-            try { parsed.Add(IcsDocument.Parse(calendar.TrimStart('\uFEFF'))); }
+            try { parsed.Add(IcsDocument.Parse(calendar.TrimStart('\uFEFF'), limits)); }
             catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { return null; }
         }
         for (int index = 0; index < parsed.Count; index++) {
@@ -52,57 +52,8 @@ internal static class ZimbraCalendarProjection {
         return TryWrite(parsed[masterIndex]);
     }
 
-    /// <summary>
-    /// Splits a calendar file into its event and task series. Each text is written only when it is asked for, with the time
-    /// zones the series names, so a file with many zones and events does not multiply in memory.
-    /// </summary>
-    internal static IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> Split(IcsDocument document) {
-        var result = new List<KeyValuePair<OutlookItemKind, Func<string>>>();
-        foreach (ContentLineComponent calendar in document.Calendars) {
-            var zones = new Dictionary<string, ContentLineComponent>(StringComparer.OrdinalIgnoreCase);
-            foreach (ContentLineComponent zone in calendar.GetComponents("VTIMEZONE")) {
-                if (zone.GetFirstProperty("TZID")?.Value is { } id && !zones.ContainsKey(id)) zones.Add(id, zone);
-            }
-            var series = new Dictionary<string, List<ContentLineComponent>>(StringComparer.Ordinal);
-            var order = new List<List<ContentLineComponent>>();
-            foreach (ContentLineComponent component in calendar.Components.Where(IsItem)) {
-                string? uid = component.GetFirstProperty("UID")?.Value;
-                List<ContentLineComponent>? group = null;
-                if (uid == null || !series.TryGetValue(component.Name.ToUpperInvariant() + ":" + uid, out group)) {
-                    group = new List<ContentLineComponent>();
-                    order.Add(group);
-                    if (uid != null) series.Add(component.Name.ToUpperInvariant() + ":" + uid, group);
-                }
-                group.Add(component);
-            }
-            foreach (List<ContentLineComponent> group in order) {
-                OutlookItemKind kind = string.Equals(group[0].Name, "VEVENT", StringComparison.OrdinalIgnoreCase)
-                    ? OutlookItemKind.Appointment : OutlookItemKind.Task;
-                result.Add(new KeyValuePair<OutlookItemKind, Func<string>>(kind, () => Write(group, calendar, zones)));
-            }
-        }
-        return result;
-    }
-
-    private static string Write(List<ContentLineComponent> series, ContentLineComponent source, Dictionary<string, ContentLineComponent> zones) {
-        IcsDocument document = IcsDocument.Create();
-        ContentLineComponent calendar = document.Calendars[0];
-        foreach (ContentLineProperty property in source.Properties) {
-            if (!string.Equals(property.Name, "PRODID", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(property.Name, "VERSION", StringComparison.OrdinalIgnoreCase)) calendar.Properties.Add(property);
-        }
-        foreach (string id in series.SelectMany(static component => component.Properties)
-                     .SelectMany(static property => property.GetParameter("TZID")?.Values ?? Array.Empty<string>())
-                     .Distinct(StringComparer.OrdinalIgnoreCase)) {
-            if (zones.TryGetValue(id, out ContentLineComponent? zone)) calendar.Components.Add(zone);
-        }
-        foreach (ContentLineComponent component in series.OrderBy(static component =>
-                     component.GetFirstProperty("RECURRENCE-ID") == null ? 0 : 1)) calendar.Components.Add(component);
-        return document.ToIcs();
-    }
-
     private static string? TryWrite(IcsDocument document) {
-        try { return document.ToIcs(); }
+        try { return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue }); }
         catch (InvalidDataException) { return null; }
     }
 
@@ -285,9 +236,5 @@ internal static class ZimbraCalendarProjection {
     private static bool IsForbidden(char character) => character < ' ' && character != '\t' || character == '\u007F';
 
     private static IEnumerable<ContentLineComponent> Components(IcsDocument document) =>
-        document.Calendars.SelectMany(static calendar => calendar.Components).Where(IsItem);
-
-    private static bool IsItem(ContentLineComponent component) =>
-        string.Equals(component.Name, "VEVENT", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(component.Name, "VTODO", StringComparison.OrdinalIgnoreCase);
+        document.Calendars.SelectMany(static calendar => calendar.Components).Where(IcsCalendarItems.IsItem);
 }

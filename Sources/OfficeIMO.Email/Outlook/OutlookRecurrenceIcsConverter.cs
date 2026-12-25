@@ -18,7 +18,7 @@ public static class OutlookRecurrenceIcsConverter {
     private static OutlookRecurrenceIcsExportResult ExportCore(OutlookRecurrence recurrence, OutlookRecurrenceIcsExportOptions effective) {
         var report = new OutlookRecurrenceIcsConversionReport();
         var rule = new IcsRecurrenceRule();
-        string? timeZoneId = recurrence.TimeZoneId ?? effective.TimeZone?.KeyName;
+        string? timeZoneId = effective.TimeZoneId ?? recurrence.TimeZoneId ?? effective.TimeZone?.KeyName;
         if (!TryWritePattern(recurrence, rule, report))
             return new OutlookRecurrenceIcsExportResult(null, Array.Empty<IcsTemporalValue>(),
                 Array.Empty<OutlookRecurrenceIcsException>(), report);
@@ -51,19 +51,21 @@ public static class OutlookRecurrenceIcsConverter {
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(options);
         var report = new OutlookRecurrenceIcsConversionReport();
-        DateTime start = ToLocal(options.Start, options.TimeZone, report, "DTSTART");
+        bool isUtcSeries = options.Start.Kind == IcsTemporalValueKind.UtcDateTime;
+        DateTime start = ToLocal(options.Start, options.TimeZone, report, "DTSTART", isUtcSeries);
         var recurrence = new OutlookRecurrence { Start = start, Duration = options.Duration };
-        recurrence.TimeZoneId = options.Start.TimeZoneId ?? options.TimeZone?.KeyName;
+        recurrence.TimeZoneId = options.Start.TimeZoneId ?? options.TimeZone?.KeyName ??
+            (options.Start.Kind == IcsTemporalValueKind.UtcDateTime ? OutlookTimeZoneRules.UtcKeyName : null);
         ReadCommon(rule, recurrence, options, report);
         ReadPattern(rule, recurrence, start, report);
         if (!report.Succeeded) return new OutlookRecurrenceIcsImportResult(null, report);
         foreach (IcsTemporalValue value in options.ExcludedDates)
-            recurrence.DeletedOccurrenceDates.Add(ToLocal(value, options.TimeZone, report, "EXDATE").Date);
+            recurrence.DeletedOccurrenceDates.Add(ToLocal(value, options.TimeZone, report, "EXDATE", isUtcSeries).Date);
         foreach (OutlookRecurrenceIcsException value in options.Exceptions) {
             recurrence.Exceptions.Add(new OutlookRecurrenceException {
-                OriginalStart = ToLocal(value.OriginalStart, options.TimeZone, report, "RECURRENCE-ID"),
-                Start = ToLocal(value.Start, options.TimeZone, report, "exception DTSTART"),
-                End = ToLocal(value.End, options.TimeZone, report, "exception DTEND"),
+                OriginalStart = ToLocal(value.OriginalStart, options.TimeZone, report, "RECURRENCE-ID", isUtcSeries),
+                Start = ToLocal(value.Start, options.TimeZone, report, "exception DTSTART", isUtcSeries),
+                End = ToLocal(value.End, options.TimeZone, report, "exception DTEND", isUtcSeries),
                 Subject = value.Subject,
                 Location = value.Location,
                 ReminderDeltaMinutes = value.ReminderDeltaMinutes,
@@ -135,6 +137,10 @@ public static class OutlookRecurrenceIcsConverter {
             rule.SetValue("UNTIL", localUntil.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
             return;
         }
+        if (OutlookTimeZoneRules.IsUtcName(timeZoneId)) {
+            rule.SetValue("UNTIL", localUntil.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture));
+            return;
+        }
         if (options.TimeZone != null) {
             try {
                 DateTimeOffset resolved = options.TimeZone.ResolveLocal(localUntil, options.AmbiguousTimePolicy);
@@ -158,8 +164,8 @@ public static class OutlookRecurrenceIcsConverter {
                 "One or more Outlook-only exception fields require a non-standard extension or embedded item.");
         return new OutlookRecurrenceIcsException {
             OriginalStart = ToTemporal(value.OriginalStart, timeZoneId, dateOnly),
-            Start = ToTemporal(value.Start, timeZoneId, dateOnly || value.IsAllDay == true),
-            End = ToTemporal(value.End, timeZoneId, dateOnly || value.IsAllDay == true),
+            Start = ToTemporal(value.Start, timeZoneId, value.IsAllDay ?? dateOnly),
+            End = ToTemporal(value.End, timeZoneId, value.IsAllDay ?? dateOnly),
             Subject = value.Subject,
             Location = value.Location,
             ReminderDeltaMinutes = value.ReminderDeltaMinutes,
@@ -181,12 +187,12 @@ public static class OutlookRecurrenceIcsConverter {
                 Error(report, "ICAL_COUNT_INVALID", "RRULE COUNT must be a positive integer.");
             else { recurrence.RangeKind = OutlookRecurrenceRangeKind.OccurrenceCount; recurrence.OccurrenceCount = parsed; }
         } else if (until != null) {
-            var property = new ContentLineProperty("UNTIL", until);
-            if (!IcsTemporalValue.TryParse(property, out IcsTemporalValue parsed)) {
+            if (!IcsDocument.TryReadUntil(rule, out IcsTemporalValue parsed)) {
                 Error(report, "ICAL_UNTIL_INVALID", "RRULE UNTIL is not a supported DATE or DATE-TIME.");
             } else {
                 recurrence.RangeKind = OutlookRecurrenceRangeKind.EndDate;
-                DateTime localUntil = ToLocal(parsed, options.TimeZone, report, "UNTIL");
+                DateTime localUntil = ToLocal(parsed, options.TimeZone, report, "UNTIL",
+                    options.Start.Kind == IcsTemporalValueKind.UtcDateTime);
                 DateTime endDate = localUntil.Date;
                 bool excludesUntilDate = parsed.Kind != IcsTemporalValueKind.Date &&
                     localUntil.TimeOfDay < recurrence.Start.TimeOfDay;
@@ -216,8 +222,17 @@ public static class OutlookRecurrenceIcsConverter {
 
         var allowed = new HashSet<string>(new[] { "FREQ", "INTERVAL", "COUNT", "UNTIL", "WKST", "BYDAY",
             "BYMONTHDAY", "BYSETPOS", "BYMONTH" }, StringComparer.OrdinalIgnoreCase);
-        foreach (IcsRecurrencePart part in rule.Parts.Where(part => !allowed.Contains(part.Name)))
-            Warning(report, "ICAL_RRULE_PART_UNSUPPORTED", "RRULE part " + part.Name + " is not represented by Outlook.");
+        foreach (IcsRecurrencePart part in rule.Parts.Where(part => !allowed.Contains(part.Name))) {
+            string name = part.Name.ToUpperInvariant();
+            int? startValue = name == "BYHOUR" ? recurrence.Start.Hour : name == "BYMINUTE" ? recurrence.Start.Minute :
+                name == "BYSECOND" ? recurrence.Start.Second : (int?)null;
+            // Repeating the time of DTSTART adds nothing. Any other BY part changes which occurrences there are.
+            if (startValue.HasValue && int.TryParse(part.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int number) &&
+                number == startValue) continue;
+            string message = "RRULE part " + part.Name + " is not represented by Outlook.";
+            if (name.StartsWith("BY", StringComparison.Ordinal)) Error(report, "ICAL_RRULE_PART_UNSUPPORTED", message);
+            else Warning(report, "ICAL_RRULE_PART_UNSUPPORTED", message);
+        }
     }
 
     private static void ReadPattern(IcsRecurrenceRule rule, OutlookRecurrence recurrence, DateTime start,
@@ -254,6 +269,9 @@ public static class OutlookRecurrenceIcsConverter {
                 out int month) || month != start.Month))
                 Error(report, "ICAL_YEAR_MONTH_UNSUPPORTED",
                     "A yearly RRULE BYMONTH must match the DTSTART month for Outlook recurrence.");
+            else if (byMonth == null && (byDay != null || byMonthDay != null))
+                Error(report, "ICAL_YEAR_MONTH_UNSUPPORTED",
+                    "Without BYMONTH, a yearly RRULE selects days across the whole year, which Outlook recurrence cannot represent.");
         } else if (byMonth != null) {
             Error(report, "ICAL_MONTHLY_BYMONTH_UNSUPPORTED",
                 "A monthly RRULE BYMONTH filter cannot be represented by Outlook recurrence.");
@@ -275,6 +293,14 @@ public static class OutlookRecurrenceIcsConverter {
                 Error(report, "ICAL_SET_POSITION_INVALID", "RRULE BYSETPOS must be 1 through 4 or -1 for Outlook.");
             else recurrence.WeekOrdinal = position == -1 ? OutlookRecurrenceWeekOrdinal.Last :
                 (OutlookRecurrenceWeekOrdinal)position;
+            return;
+        }
+        if (byDay != null && bySetPosition == null && byMonthDay == null &&
+            TryParseOrdinalDay(byDay, out int ordinal, out DayOfWeek ordinalDay)) {
+            // 1TU and TU with BYSETPOS=1 both name the first Tuesday.
+            recurrence.PatternKind = OutlookRecurrencePatternKind.MonthNth;
+            recurrence.DaysOfWeek = (OutlookRecurrenceDays)(1 << (int)ordinalDay);
+            recurrence.WeekOrdinal = ordinal == -1 ? OutlookRecurrenceWeekOrdinal.Last : (OutlookRecurrenceWeekOrdinal)ordinal;
             return;
         }
         if (byMonthDay == null && byDay == null && bySetPosition == null) {
@@ -302,6 +328,14 @@ public static class OutlookRecurrenceIcsConverter {
         return result;
     }
 
+    private static bool TryParseOrdinalDay(string value, out int ordinal, out DayOfWeek day) {
+        ordinal = 0;
+        day = default;
+        return value.Length > 2 && TryParseDay(value.Substring(value.Length - 2), out day) &&
+            int.TryParse(value.Substring(0, value.Length - 2), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out ordinal) &&
+            (ordinal == -1 || ordinal >= 1 && ordinal <= 4);
+    }
+
     private static string FormatDays(OutlookRecurrenceDays days) => string.Join(",",
         Enumerable.Range(0, 7).Where(index => (days & (OutlookRecurrenceDays)(1 << index)) != 0)
             .Select(index => DayTokens[index]));
@@ -316,15 +350,20 @@ public static class OutlookRecurrenceIcsConverter {
         return false;
     }
 
-    private static IcsTemporalValue ToTemporal(DateTime local, string? timeZoneId, bool dateOnly) {
+    internal static IcsTemporalValue ToTemporal(DateTime local, string? timeZoneId, bool dateOnly) {
         if (dateOnly) return IcsTemporalValue.Date(local);
-        return string.IsNullOrWhiteSpace(timeZoneId) ? IcsTemporalValue.Floating(local) :
-            IcsTemporalValue.Zoned(local, timeZoneId!);
+        if (string.IsNullOrWhiteSpace(timeZoneId)) return IcsTemporalValue.Floating(local);
+        // RFC 5545 section 3.2.19: UTC times have the Z form and no TZID.
+        return OutlookTimeZoneRules.IsUtcName(timeZoneId)
+            ? IcsTemporalValue.Utc(new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TimeSpan.Zero))
+            : IcsTemporalValue.Zoned(local, timeZoneId!);
     }
 
     private static DateTime ToLocal(IcsTemporalValue value, OutlookTimeZoneDefinition? timeZone,
-        OutlookRecurrenceIcsConversionReport report, string field) {
+        OutlookRecurrenceIcsConversionReport report, string field, bool isUtcSeries) {
         if (value.Kind == IcsTemporalValueKind.UtcDateTime) {
+            // A series in UTC keeps its values as they are.
+            if (timeZone == null && isUtcSeries) return DateTime.SpecifyKind(value.Value, DateTimeKind.Unspecified);
             if (timeZone == null) {
                 Warning(report, "ICAL_UTC_TIMEZONE_UNRESOLVED", field + " is UTC but no Outlook time-zone rules were supplied.");
                 return DateTime.SpecifyKind(value.Value, DateTimeKind.Unspecified);
@@ -332,6 +371,8 @@ public static class OutlookRecurrenceIcsConverter {
             return DateTime.SpecifyKind(timeZone.ConvertUtc(new DateTimeOffset(value.Value, TimeSpan.Zero)).DateTime,
                 DateTimeKind.Unspecified);
         }
+        if (value.Kind == IcsTemporalValueKind.ZonedDateTime && timeZone == null && isUtcSeries && !OutlookTimeZoneRules.IsUtcName(value.TimeZoneId))
+            Warning(report, "ICAL_TIMEZONE_UNRESOLVED", field + " is in a time zone, but the series is in UTC and no Outlook time-zone rules were supplied.");
         if (value.Kind == IcsTemporalValueKind.ZonedDateTime && timeZone != null &&
             !string.Equals(value.TimeZoneId, timeZone.KeyName, StringComparison.OrdinalIgnoreCase))
             Warning(report, "ICAL_TIMEZONE_ID_MISMATCH", field + " TZID does not match the supplied Outlook definition key.");

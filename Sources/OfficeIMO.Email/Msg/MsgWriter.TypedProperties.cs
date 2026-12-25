@@ -4,8 +4,11 @@ internal static partial class MsgWriter {
     private static void AddTypedProperties(MsgPropertyBuilder properties, EmailDocument document) {
         if (document.Appointment != null) {
             OutlookAppointment item = document.Appointment;
-            properties.Set(MapiKnownProperties.PidLid.GlobalObjectId, item.GlobalObjectId);
-            properties.Set(MapiKnownProperties.PidLid.CleanGlobalObjectId, item.CleanGlobalObjectId);
+            byte[]? identity = item.GlobalObjectId == null && item.CleanGlobalObjectId == null
+                ? IcsCalendarCodec.CreateMeetingIdentity(document)
+                : null;
+            properties.Set(MapiKnownProperties.PidLid.GlobalObjectId, item.GlobalObjectId ?? identity);
+            properties.Set(MapiKnownProperties.PidLid.CleanGlobalObjectId, item.CleanGlobalObjectId ?? identity);
             properties.Set(MapiKnownProperties.PidLid.AppointmentStartWhole, item.Start);
             properties.Set(MapiKnownProperties.PidLid.AppointmentEndWhole, item.End);
             properties.Set(MapiKnownProperties.PidLid.CommonStart, item.Start);
@@ -29,7 +32,7 @@ internal static partial class MsgWriter {
             properties.Set(MapiKnownProperties.PidLid.RecurrencePattern, item.RecurrencePattern);
             byte[]? appointmentRecurrence = item.Recurrence == null
                 ? item.RecurrenceState
-                : OutlookRecurrenceBinary.EncodeAppointment(item.Recurrence, document.OutlookCodePage ?? 1252);
+                : OutlookRecurrenceBinary.EncodeRepresentableAppointment(item.Recurrence, document.OutlookCodePage ?? 1252);
             properties.Set(MapiKnownProperties.PidLid.AppointmentRecur, appointmentRecurrence);
             properties.Set(MapiKnownProperties.PidLid.Recurring,
                 item.IsRecurring ?? (appointmentRecurrence != null || item.RecurrenceType.GetValueOrDefault() != 0));
@@ -39,14 +42,16 @@ internal static partial class MsgWriter {
                 ? item.TimeZoneStructure
                 : OutlookTimeZoneBinary.EncodeStructure(item.LegacyTimeZone));
             properties.Set(MapiKnownProperties.PidLid.TimeZoneDescription, item.TimeZoneDescription);
+            byte[]? namedTimeZone = IcsCalendarCodec.OnlyNamesSeriesTimeZone(document, out OutlookTimeZoneDefinition? seriesTimeZone) && seriesTimeZone != null
+                ? OutlookTimeZoneBinary.EncodeDefinition(seriesTimeZone) : null;
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionStartDisplay,
-                item.StartTimeZone == null ? item.StartTimeZoneDefinition :
+                item.StartTimeZone == null ? item.StartTimeZoneDefinition ?? namedTimeZone :
                     OutlookTimeZoneBinary.EncodeDefinition(item.StartTimeZone));
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionEndDisplay,
                 item.EndTimeZone == null ? item.EndTimeZoneDefinition :
                     OutlookTimeZoneBinary.EncodeDefinition(item.EndTimeZone));
             properties.Set(MapiKnownProperties.PidLid.AppointmentTimeZoneDefinitionRecur,
-                item.RecurrenceTimeZone == null ? item.RecurrenceTimeZoneDefinition :
+                item.RecurrenceTimeZone == null ? item.RecurrenceTimeZoneDefinition ?? namedTimeZone :
                     OutlookTimeZoneBinary.EncodeDefinition(item.RecurrenceTimeZone));
         }
         if (document.MeetingCommunication != null) {

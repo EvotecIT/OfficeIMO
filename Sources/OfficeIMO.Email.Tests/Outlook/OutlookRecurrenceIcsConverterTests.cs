@@ -163,6 +163,23 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         Assert.Contains(result.Report.Issues, issue => issue.Code == issueCode);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("America/New_York", true)]
+    public void ZonedExclusionOfAUtcSeriesIsReported(string? timeZoneId, bool isReported) {
+        // 19:30 in New York is 00:30Z on the next day, the start of the series.
+        DateTime local = new DateTime(2026, 1, 1, 0, 30, 0);
+        var options = new OutlookRecurrenceIcsImportOptions {
+            Start = IcsTemporalValue.Utc(new DateTimeOffset(local, TimeSpan.Zero)), Duration = TimeSpan.FromHours(1)
+        };
+        options.ExcludedDates.Add(timeZoneId == null ? options.Start : IcsTemporalValue.Zoned(local.AddHours(-5), timeZoneId));
+
+        OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(IcsRecurrenceRule.Parse("FREQ=DAILY;COUNT=3"), options);
+
+        Assert.Equal(isReported, !result.Report.IsLossless);
+        Assert.Equal(isReported, result.Report.Issues.Any(issue => issue.Code == "ICAL_TIMEZONE_UNRESOLVED"));
+    }
+
     [Fact]
     public void SupportsMultiYearOutlookPeriodAndExpansion() {
         var recurrence = new OutlookRecurrence {

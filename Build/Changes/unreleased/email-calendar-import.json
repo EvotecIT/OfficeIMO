@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4830,
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailPortableContentImport.FromCalendar` turns an `.ics` file into appointments, meeting messages and tasks that can be saved as MSG or added to a PST. `OutlookAppointment.Organizer` names the organizer when somebody else sent the message."
+}
