@@ -1,10 +1,10 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>
-/// Finds installed fonts that can form the syllables of Indic scripts. General Unicode fonts have glyphs for
-/// these scripts, but not always the layout tables that a shaping provider needs.
+/// Finds installed fonts that can form the syllables of Indic and Southeast Asian scripts. General Unicode fonts
+/// have glyphs for some of these scripts, but not always the layout tables that a shaping provider needs.
 /// </summary>
-internal static class OfficeIndicScriptFonts {
+internal static class OfficeShapedScriptFonts {
     private static readonly string[] BlockOrder = { "dev2", "bng2", "gur2", "gjr2", "ory2", "tml2", "tel2", "knd2", "mlm2" };
 
     // Windows, macOS and common Linux families, in that order. A family that is not installed costs one lookup.
@@ -18,6 +18,12 @@ internal static class OfficeIndicScriptFonts {
         "tel2" => new[] { "Nirmala UI", "Telugu Sangam MN", "Noto Sans Telugu", "Lohit Telugu" },
         "knd2" => new[] { "Nirmala UI", "Kannada Sangam MN", "Noto Sans Kannada", "Lohit Kannada" },
         "mlm2" => new[] { "Nirmala UI", "Malayalam Sangam MN", "Noto Sans Malayalam", "Lohit Malayalam" },
+        "sinh" => new[] { "Nirmala UI", "Sinhala Sangam MN", "Noto Sans Sinhala", "LKLUG" },
+        // Thonburi and the other Thai fonts of macOS position marks only through Apple's own layout tables.
+        "thai" => new[] { "Leelawadee UI", "Tahoma", "Noto Sans Thai", "Loma" },
+        "lao " => new[] { "Leelawadee UI", "Lao Sangam MN", "Noto Sans Lao", "Phetsarath OT" },
+        "khmr" => new[] { "Leelawadee UI", "Khmer Sangam MN", "Khmer UI", "Noto Sans Khmer", "Khmer OS" },
+        "mym2" => new[] { "Myanmar Text", "Myanmar Sangam MN", "Noto Sans Myanmar", "Padauk" },
         _ => Array.Empty<string>()
     };
 
@@ -26,7 +32,8 @@ internal static class OfficeIndicScriptFonts {
         string? script = null;
         for (int index = 0; index <= text.Length; index++) {
             // All of these scripts are in the Basic Multilingual Plane.
-            string? next = index < text.Length ? OfficeIndicProfiles.ScriptTag(text[index]) : null;
+            string? next = index < text.Length
+                ? OfficeIndicProfiles.ScriptTag(text[index]) ?? OfficeSoutheastAsianProfiles.ScriptTag(text[index]) : null;
             if (next == script || script != null && index < text.Length && text[index] is '\u200C' or '\u200D') continue;
             if (script != null) yield return (script, text.Substring(start, index - start));
             script = next;
@@ -34,13 +41,27 @@ internal static class OfficeIndicScriptFonts {
         }
     }
 
-    /// <summary>The script's Unicode block, and the joiners, dandas and Vedic signs its text can contain.</summary>
+    /// <summary>The script's Unicode blocks, and the shared joiners and signs its text can contain.</summary>
     internal static IEnumerable<OfficeFontUnicodeRange> RangesFor(string script) {
+        yield return new OfficeFontUnicodeRange(0x200C, 0x200D);
+        switch (script) {
+            case "thai": yield return new OfficeFontUnicodeRange(0x0E00, 0x0E7F); yield break;
+            case "lao ": yield return new OfficeFontUnicodeRange(0x0E80, 0x0EFF); yield break;
+            case "sinh": yield return new OfficeFontUnicodeRange(0x0D80, 0x0DFF); yield break;
+            case "khmr":
+                yield return new OfficeFontUnicodeRange(0x1780, 0x17FF);
+                yield return new OfficeFontUnicodeRange(0x19E0, 0x19FF);
+                yield break;
+            case "mym2":
+                yield return new OfficeFontUnicodeRange(0x1000, 0x109F);
+                yield return new OfficeFontUnicodeRange(0xA9E0, 0xA9FF);
+                yield return new OfficeFontUnicodeRange(0xAA60, 0xAA7F);
+                yield break;
+        }
         int block = 0x0900 + 0x80 * Array.IndexOf(BlockOrder, script);
         yield return new OfficeFontUnicodeRange(block, block + 0x7F);
         yield return new OfficeFontUnicodeRange(0x0964, 0x0965);
         yield return new OfficeFontUnicodeRange(0x1CD0, 0x1CFF);
-        yield return new OfficeFontUnicodeRange(0x200C, 0x200D);
         if (script == "dev2") yield return new OfficeFontUnicodeRange(0xA8E0, 0xA8FF);
     }
 

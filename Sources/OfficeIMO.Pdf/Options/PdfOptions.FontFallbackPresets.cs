@@ -155,7 +155,7 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Puts an installed font that can form the syllables of each Indic script in the text before the preset's
+    /// Puts an installed font that can form the syllables of each Indic or Southeast Asian script in the text before the preset's
     /// general Unicode fonts, which have the glyphs but not always the layout tables. It serves only its script.
     /// </summary>
     private void AddShapedScriptFallbacks(IEnumerable<string?> text, IEnumerable<PdfStandardFont> reservedFontSlots) {
@@ -170,20 +170,20 @@ public sealed partial class PdfCreateOptions {
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (string? value in text) {
             if (string.IsNullOrEmpty(value)) continue;
-            foreach ((string script, string run) in OfficeIndicScriptFonts.EnumerateRuns(value!)) {
+            foreach ((string script, string run) in OfficeShapedScriptFonts.EnumerateRuns(value!)) {
                 if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
                 if (samples.Count < maximumRunsPerScript) samples.Add(run);
             }
         }
         var families = new List<(PdfEmbeddedFontFamily Family, List<OfficeFontUnicodeRange> Ranges)>();
         foreach (KeyValuePair<string, HashSet<string>> script in runs) {
-            foreach (string name in OfficeIndicScriptFonts.InstalledFamiliesFor(script.Key)) {
-                if (!script.Value.Any(run => OfficeIndicScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
+            foreach (string name in OfficeShapedScriptFonts.InstalledFamiliesFor(script.Key)) {
+                if (!script.Value.Any(run => OfficeShapedScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
                         maximumFontBytes, maximumFontBytes, CancellationToken.None))
                     || !PdfEmbeddedFontFamily.TryFromSystem(name, out PdfEmbeddedFontFamily? family) || family == null) continue;
                 int index = families.FindIndex(item => ReferenceEquals(item.Family, family));
-                if (index < 0) families.Add((family, OfficeIndicScriptFonts.RangesFor(script.Key).ToList()));
-                else families[index].Ranges.AddRange(OfficeIndicScriptFonts.RangesFor(script.Key));
+                if (index < 0) families.Add((family, OfficeShapedScriptFonts.RangesFor(script.Key).ToList()));
+                else families[index].Ranges.AddRange(OfficeShapedScriptFonts.RangesFor(script.Key));
                 break;
             }
         }

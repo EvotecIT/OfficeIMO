@@ -140,6 +140,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (script == "arab") {
                 if (!substitution.TryApplyArabicDefaults(segment, request.FeatureSettings, request.Language,
                     request.CancellationToken, request.Text, context)) return false;
+            } else if (script == "sinh") {
+                if (!substitution.TryApplySinhalaDefaults(segment, context)) return false;
             } else if (OfficeIndicProfiles.IsActiveTag(script)) {
                 if (!substitution.TryApplyIndicDefaults(segment, script, context)) return false;
             } else if (OfficeSoutheastAsianProfiles.IsActiveTag(script)) {
@@ -250,7 +252,9 @@ public sealed partial class OfficeManagedTextShapingProvider {
     private static bool ZeroTypographyAdvance(OfficeOpenTypeSubstitution.GlyphToken token,
         OfficeOpenTypeMarkAttachment attachment, string source, int clusterStart) {
         if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)) return true;
-        if (!attachment.IsMark || OfficeIndicProfiles.IsIndic(token.Scalar)) return false;
+        if (!attachment.IsMark) return false;
+        // Sinhala fonts draw the marks they do not attach over the preceding letter.
+        if (OfficeIndicProfiles.ScriptTag(token.Scalar) is string script) return script == "sinh";
         // A shared mark follows the script of the cluster it belongs to. Some
         // Indic spacing marks, including Vedic signs, have a font-defined advance.
         return !OfficeIndicProfiles.IsSharedIndic(token.Scalar) ||

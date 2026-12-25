@@ -62,7 +62,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" or "iw" => "IWR ",
             "en" => "ENG ", "fr" => "FRA ", "de" => "DEU ", "tr" => "TRK ",
-            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", "si" => "SNH ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
         };
         // Preserve the original default-language route for callers without a language hint.
         if (tag != null) {
