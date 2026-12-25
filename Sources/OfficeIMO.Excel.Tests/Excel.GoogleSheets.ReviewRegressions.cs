@@ -404,6 +404,10 @@ namespace OfficeIMO.Tests
                 document.BuildGoogleSheetsBatch().Requests.OfType<GoogleSheetsAddSheetRequest>());
             Assert.Equal((20, 16384), (grid.RowCount, grid.ColumnCount));
 
+            sheet.AddComment(500, 16384, "On an empty cell below the used range", author: "Tester", initials: "TT");
+            grid = Assert.Single(document.BuildGoogleSheetsBatch().Requests.OfType<GoogleSheetsAddSheetRequest>());
+            Assert.Equal((500, 16384), (grid.RowCount, grid.ColumnCount));
+
             sheet.Cell(1000, 1).Value("Too many rows for that width");
             Assert.Throws<NotSupportedException>(() => document.BuildGoogleSheetsBatch());
         }

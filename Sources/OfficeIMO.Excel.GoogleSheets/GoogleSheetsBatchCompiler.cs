@@ -273,6 +273,12 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 columnCount = Math.Max(columnCount, lastColumn);
             }
 
+            // A comment on an empty cell can lie outside the used range.
+            foreach (var cell in worksheet.Cells) {
+                rowCount = Math.Max(rowCount, cell.Row);
+                columnCount = Math.Max(columnCount, cell.Column);
+            }
+
             foreach (ExcelDataValidation validation in worksheet.Validations) {
                 foreach (string a1Range in validation.Ranges) {
                     ExpandGridToInclude(a1Range, ref rowCount, ref columnCount);
