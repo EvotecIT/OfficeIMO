@@ -109,6 +109,7 @@ internal static partial class PdfWriter {
         string resumedWordStart = string.Empty;
         int runStartLine = 0, runStartSegment = 0;
         PdfTextLineBreakRules? currentRunBreakRules = null;
+        string? currentRunAnchor = null;
         // How many characters of the current word, counted from the next run, the line still takes before it ends at a dash.
         int? charactersToLineEnd = null;
         double CurrentRunLineBoxSize(double size) => ResolveScriptLineBoxSize(size, currentRunScriptLineBox, lineSpacing);
@@ -403,6 +404,7 @@ internal static partial class PdfWriter {
 
         // Marks where the run just wrapped starts and gives its segments its hyphenation and line break rules.
         void RetainRunProvenance() {
+            if (PdfTextRun.HasLayoutAnchorEdges(currentRunAnchor)) KeepRunAnchorEdges();
             bool started = false;
             for (int line = runStartLine; line < lines.Count; line++) {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
@@ -413,6 +415,14 @@ internal static partial class PdfWriter {
                     segment.LineBreakRules ??= currentRunBreakRules;
                 }
             }
+        }
+
+        // What an anchor marks at the start or the end of its run stays with the first or the last piece of a run that wraps.
+        void KeepRunAnchorEdges() {
+            var pieces = lines.Skip(runStartLine).SelectMany((line, index) => index == 0 ? line.Skip(runStartSegment) : line)
+                .Where(segment => segment.LayoutAnchor != null).ToList();
+            for (int index = 0; index < pieces.Count; index++)
+                pieces[index].LayoutAnchor = PdfTextRun.KeepLayoutAnchorEdges(pieces[index].LayoutAnchor, index == 0, index == pieces.Count - 1);
         }
 
         void StartNewLine(bool forceRow = false) {
@@ -844,6 +854,7 @@ internal static partial class PdfWriter {
             runStartLine = lines.Count - 1;
             runStartSegment = lines[runStartLine].Count;
             currentRunBreakRules = run.LineBreakRules;
+            currentRunAnchor = run.LayoutAnchor;
             double runLineBoxSize = CurrentRunLineBoxSize(runFontSize);
             bool whitespaceFootnote = run.InlineElement == null && run.FootnoteReference != null && text.All(character => character is ' ' or '\t' or '\n');
             if (whitespaceFootnote) {

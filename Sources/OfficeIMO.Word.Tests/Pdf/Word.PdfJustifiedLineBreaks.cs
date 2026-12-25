@@ -83,6 +83,20 @@ public partial class Word {
         Assert.Equal(line, string.Join(" ", FirstLineWords(pdf).Select(word => word.Text)));
     }
 
+    // The word goes on in a wider column, where its second run still keeps the bracket off the start of a line.
+    [Fact]
+    public void SaveAsPdf_WordOfTwoRunsKeepsTheLineBreakRulesOfEachInTheNextColumn() {
+        static string Run(string text, string language) => $"<w:r><w:rPr><w:lang w:val=\"en-US\" w:eastAsia=\"{language}\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        using PdfPigDocument pdf = RenderTextFlow(NarrowThenWideColumn(Run("zzzzzzzz zzzzzzzz aaaa-", "en-US") + Run("bbb-)ccc", "zh-CN"), 1500), MonospacedDefaults, settings: "<w:autoHyphenation/>");
+        Assert.Equal(new[] { "zzzzzzzz", "zzzzzzzz", "aaaa-", "bbb-)ccc" }, pdf.GetPage(1).GetWords()
+            .OrderBy(word => Math.Round(word.Letters[0].StartBaseLine.X)).ThenByDescending(word => word.Letters[0].StartBaseLine.Y).Select(word => word.Text));
+    }
+
+    // Two lines of ten characters in a first column and wider lines in the second, where the rest of the paragraph wraps again.
+    private static string NarrowThenWideColumn(string runs, int wide, string properties = "") =>
+        "<w:p><w:pPr>" + properties + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"3360\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>" +
+        "<w:cols w:num=\"2\" w:equalWidth=\"0\"><w:col w:w=\"1280\" w:space=\"400\"/><w:col w:w=\"" + wide + "\"/></w:cols></w:sectPr></w:pPr>" + runs + "</w:p><w:p/>";
+
     // Spaces after a no-break space (~) don't end a line, wherever the runs begin. A line has room for six letters.
     [Theory]
     [InlineData("X AB CDE", "X AB/CDE")]
