@@ -100,7 +100,8 @@ public static class EmailComposer {
                 "The attachment could not be decoded when the message was read, so its encoded source was copied as its content.", location: location));
             var copy = new EmailAttachment {
                 FileName = attachment.FileName ?? (attachment.IsProjectedSemanticContent
-                    ? string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase) ? "invite.ics" : "contact.vcf" : null),
+                    ? string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase) ? "invite.ics" : "contact.vcf"
+                    : attachment.EmbeddedDocument != null ? "message.eml" : null),
                 ContentType = attachment.ContentType,
                 Content = attachment.Content,
                 ContentSource = attachment.ContentSource,

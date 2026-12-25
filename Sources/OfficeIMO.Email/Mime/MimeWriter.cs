@@ -427,7 +427,8 @@ internal static partial class MimeWriter {
     }
 
     private static void WriteAttachment(Stream output, EmailAttachment attachment, MimeWriterState state, int depth, int index) {
-        EmailDocument? regeneratedMessage = attachment.WritesOriginalMessage ? null : attachment.EmbeddedDocument;
+        bool writesOriginalMessage = attachment.WritesOriginalMessage;
+        EmailDocument? regeneratedMessage = writesOriginalMessage ? null : attachment.EmbeddedDocument;
         bool embeddedMessage = regeneratedMessage != null;
         bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
             EmailAttachmentStreamScope.HasStagedContent(attachment);
@@ -444,7 +445,8 @@ internal static partial class MimeWriter {
         string? messageTransferEncoding = null;
         if (!embeddedMessage && hasContent && !preservePartHeaders && !WritesUndecodedContent(attachment) &&
             IsUnencodedMessageType(contentType)) {
-            messageTransferEncoding = FindMessageTransferEncoding(state.PrepareAttachmentStream(attachment), state.Options.MaxOutputBytes);
+            messageTransferEncoding = writesOriginalMessage && !CarriesMessageUnchanged(attachment.Content!) ? null
+                : FindMessageTransferEncoding(state.PrepareAttachmentStream(attachment), state.Options.MaxOutputBytes);
             if (messageTransferEncoding == null) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MESSAGE_ATTACHMENT_WRITTEN_OPAQUE",
                     string.Concat("Attached ", contentType, " content has lines that mail cannot carry unencoded, and that type must not be encoded. ",

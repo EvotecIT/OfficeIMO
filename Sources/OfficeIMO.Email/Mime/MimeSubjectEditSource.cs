@@ -47,7 +47,7 @@ internal sealed class MimeSubjectEditSource {
     internal MimeSubjectEdit CreateEdit(EmailDocument document) => new MimeSubjectEdit(document.RawSource!,
         _subjectStart, _subjectEnd, MimeWriter.SerializeSubjectHeader(document.Subject));
 
-    internal static bool RequiresIncludingBcc(EmailDocument document) {
+    private static bool RequiresIncludingBcc(EmailDocument document) {
         if (document.Headers.Any(header => string.Equals(header.Name, "Bcc", StringComparison.OrdinalIgnoreCase)))
             return true;
         foreach (EmailAttachment attachment in document.Attachments) {

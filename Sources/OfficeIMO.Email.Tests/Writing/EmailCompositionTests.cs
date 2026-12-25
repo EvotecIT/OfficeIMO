@@ -138,6 +138,67 @@ public sealed class EmailCompositionTests {
         Assert.Equal("Inner", message.EmbeddedDocument!.Subject);
     }
 
+    [Theory]
+    [InlineData("replaced")]
+    [InlineData("edited in place")]
+    [InlineData("both edited")]
+    public void ForwardRefusesToChooseWhenTheContentOfAnAttachedMessageChanged(string change) {
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage("From: carl@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n"));
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        EmailAttachment attachment = forward.Attachments[0];
+        if (change == "edited in place") attachment.Content![6] = (byte)'k';
+        else attachment.Content = Encoding.ASCII.GetBytes("From: carl@example.test\r\nSubject: Other\r\n\r\nOther text\r\n");
+        if (change == "both edited") attachment.EmbeddedDocument!.Subject = "Third";
+
+        Assert.Contains("EMAIL_ATTACHED_MESSAGE_CONTENT_CONFLICT", Assert.Throws<OfficeConversionException>(() => forward.ToBytes()).Message);
+        byte[] content = attachment.Content!;
+        EmailDocument message = attachment.EmbeddedDocument!;
+        attachment.EmbeddedDocument = null;
+        Assert.Equal(content, Assert.Single(EmailDocument.Load(forward.ToBytes()).Attachments).Content);
+        attachment.EmbeddedDocument = message;
+        attachment.Content = null;
+        Assert.Equal(message.Subject, Assert.Single(EmailDocument.Load(forward.ToBytes()).Attachments).EmbeddedDocument!.Subject);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ForwardNeverChangesTheLineEndingsOfASignedMessage(bool signed) {
+        string attached = (signed ? "DKIM-Signature: v=1; d=example.test; b=AAAA\n" : "") + "From: carl@example.test\nSubject: Inner\n\nInner text\n";
+        using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage(attached));
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        using EmailDocument sent = EmailDocument.Load(forward.ToBytes());
+        EmailAttachment message = Assert.Single(sent.Attachments);
+        if (signed) Assert.Equal(attached, Encoding.ASCII.GetString(message.Content!));
+        else Assert.Equal("Inner", message.EmbeddedDocument!.Subject);
+        Assert.Equal("inner.eml", message.FileName);
+    }
+
+    [Theory]
+    [InlineData(true, "contains a cycle")]
+    [InlineData(false, "MaxNestedMessageDepth")]
+    public void ForwardOfACyclicOrVeryDeepMessageFailsWithoutEndingTheProcess(bool cycle, string expected) {
+        var source = EmailDocument.Create().From(new EmailAddress("a@example.test"));
+        source.AddAttachment(new EmailAttachment { FileName = "inner.eml", Content = new byte[] { 1 }, EmbeddedDocument = CreateCyclicOrDeepMessage(cycle) });
+        EmailDocument forward = EmailComposer.Forward(source, new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
+        Exception exception = Assert.ThrowsAny<Exception>(() => forward.ToBytes());
+        Assert.Contains(expected, exception.Message);
+    }
+
+    internal static EmailDocument CreateCyclicOrDeepMessage(bool cycle) {
+        var message = EmailDocument.Create().Subject("Innermost");
+        if (cycle) {
+            message.AddAttachment(new EmailAttachment { FileName = "self.eml", Content = new byte[] { 1 }, EmbeddedDocument = message });
+            return message;
+        }
+        for (int depth = 0; depth < 20_000; depth++) {
+            var outer = EmailDocument.Create();
+            outer.AddAttachment(new EmailAttachment { FileName = "inner.eml", Content = new byte[] { 1 }, EmbeddedDocument = message });
+            message = outer;
+        }
+        return message;
+    }
+
     [Fact]
     public void ForwardDoesNotRevealTheBccFieldOfAnAttachedMessage() {
         using EmailDocument source = EmailDocument.Load(MessageWithAttachedMessage("From: carl@example.test\r\nBcc: secret@example.test\r\nSubject: Inner\r\n\r\nInner text\r\n"));

@@ -78,6 +78,20 @@ public sealed class EmailAttachmentExtractionTests {
         });
     }
 
+    [Theory]
+    [InlineData(true, "cycle")]
+    [InlineData(false, "MaxDepth")]
+    public void CyclicOrVeryDeepAttachedMessageIsReportedAndNotSaved(bool cycle, string expected) {
+        InDirectory(root => {
+            var document = EmailDocument.Create();
+            document.AddAttachment(new EmailAttachment { FileName = "inner.eml", Content = new byte[] { 1 }, EmbeddedDocument = EmailCompositionTests.CreateCyclicOrDeepMessage(cycle) });
+            EmailAttachmentExtractionEntry entry = Assert.Single(document.ExtractAttachments(root).Entries);
+            Assert.Null(entry.OutputPath);
+            Assert.Contains(entry.Diagnostics, diagnostic => diagnostic.Message.Contains(expected));
+            Assert.Empty(Directory.GetFiles(root));
+        });
+    }
+
     [Fact]
     public void EmbeddedExportsShareTheOperationWideAttachmentVisitBudget() {
         InDirectory(root => {

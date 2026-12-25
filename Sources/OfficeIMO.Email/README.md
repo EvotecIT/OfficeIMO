@@ -337,7 +337,13 @@ MAPI metadata, and the original Message-ID are not inherited, and a reply has no
   `EMAIL_COMPOSITION_ATTACHMENT_OMITTED` diagnostic. The signature of a signed message is left out too, because it doesn't
   apply to the forward.
 - The content is shared with the original, so save the forward before you dispose the original.
-- An attached message keeps its original bytes, so its signatures stay valid.
+- An attached message that was read from EML and not changed keeps its original bytes, so its signatures stay valid. One that
+  was edited, has a Bcc field or comes from an Outlook file is written again. A signed message cannot be written again without
+  breaking the signature, so `Save` then throws unless you set `EmailSaveOptions.SignatureMutationPolicy`.
+- A mail part cannot carry some messages unchanged, for example one with LF line endings. A signed one is then attached as a
+  plain `.eml` file with its original bytes, and any other is written again.
+- `Save` refuses an attached message whose `Content` you changed after `Forward`, because it no longer matches its
+  `EmbeddedDocument`. Set the one you don't want to `null`.
 - Appointment, contact and task fields of an Outlook item are not copied. Export them with `EmailPortableContentExport`.
 
 These builders quote the plain-text alternative, with a 256 KiB character limit and Unicode-safe truncation.
@@ -711,7 +717,7 @@ For a large mailbox, enumerate or write one entry at a time:
 using OfficeIMO.Email;
 
 // Copies the messages with attachments. Each one is read, written and released before the next.
-// Keeping the raw source copies them byte for byte, so signatures stay valid.
+// With the raw source, a signed message is copied instead of refused.
 var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
     MessageOptions = new EmailLoadOptions { PreserveRawSource = true }
 });
@@ -726,6 +732,8 @@ using Stream destination = File.Create("export.mbox");
 EmailSaveReport report = writer.WriteEntries(selected, destination);
 report.ThrowIfLoss();
 ```
+
+An mbox file has LF line endings, so the copies are not byte for byte the same as the source.
 
 `WriteEntries` doesn't throw when a message cannot be written without loss: it stops, leaves the file empty and says why in its
 report. `ThrowIfLoss` turns that into an exception.
