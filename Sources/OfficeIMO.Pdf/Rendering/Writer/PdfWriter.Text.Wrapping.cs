@@ -1513,7 +1513,8 @@ internal static partial class PdfWriter {
                             lastLine.RemoveAt(lastLine.Count - 1);
                         }
                         // The line-ending space keeps the formatting of its own run, as in Word.
-                        MarkRichLineTextSeparator(lastLine, trailingSpace ?? PendingSeparatorStyle());
+                        // A line that ends between two runs of one word has none.
+                        if (trailingSpace != null || pendingLeadingSeparator) MarkRichLineTextSeparator(lastLine, trailingSpace ?? PendingSeparatorStyle());
                     }
                     StartNewLine();
                     // The next line can enter a narrower floating frame. A pending word

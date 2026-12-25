@@ -84,12 +84,14 @@ public partial class Word {
     }
 
     // The word goes on in a wider column, where its second run still keeps the bracket off the start of a line.
-    [Fact]
-    public void SaveAsPdf_WordOfTwoRunsKeepsTheLineBreakRulesOfEachInTheNextColumn() {
+    [Theory]
+    [InlineData(1500, "aaaa- bbb-)ccc")]
+    [InlineData(2000, "aaaa-bbb-)ccc")]
+    public void SaveAsPdf_WordOfTwoRunsKeepsTheLineBreakRulesOfEachInTheNextColumn(int wide, string expected) {
         static string Run(string text, string language) => $"<w:r><w:rPr><w:lang w:val=\"en-US\" w:eastAsia=\"{language}\"/></w:rPr><w:t>{text}</w:t></w:r>";
-        using PdfPigDocument pdf = RenderTextFlow(NarrowThenWideColumn(Run("zzzzzzzz zzzzzzzz aaaa-", "en-US") + Run("bbb-)ccc", "zh-CN"), 1500), MonospacedDefaults, settings: "<w:autoHyphenation/>");
-        Assert.Equal(new[] { "zzzzzzzz", "zzzzzzzz", "aaaa-", "bbb-)ccc" }, pdf.GetPage(1).GetWords()
-            .OrderBy(word => Math.Round(word.Letters[0].StartBaseLine.X)).ThenByDescending(word => word.Letters[0].StartBaseLine.Y).Select(word => word.Text));
+        using PdfPigDocument pdf = RenderTextFlow(NarrowThenWideColumn(Run("zzzzzzzz zzzzzzzz aaaa-", "en-US") + Run("bbb-)ccc", "zh-CN"), wide), MonospacedDefaults, settings: "<w:autoHyphenation/>");
+        Assert.Equal("zzzzzzzz zzzzzzzz " + expected, string.Join(" ", pdf.GetPage(1).GetWords()
+            .OrderBy(word => Math.Round(word.Letters[0].StartBaseLine.X)).ThenByDescending(word => word.Letters[0].StartBaseLine.Y).Select(word => word.Text)));
     }
 
     // Two lines of ten characters in a first column and wider lines in the second, where the rest of the paragraph wraps again.
