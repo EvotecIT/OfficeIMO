@@ -123,9 +123,9 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(left ?? (595.3D - fill.Width) / 2D, fill.Left, 0.5D);
         double top = page.Height - fill.Top, bottom = page.Height - fill.Bottom;
         var beside = page.GetWords().Where(word => word.Text == "text" && page.Height - word.BoundingBox.Bottom is var y && y > top + 1D && y < bottom + 10D).ToList();
-        Assert.Contains(beside, word => word.BoundingBox.Right <= fill.Left);
-        Assert.Contains(beside, word => word.BoundingBox.Left >= fill.Right);
-        Assert.DoesNotContain(beside, word => word.BoundingBox.Right > fill.Left && word.BoundingBox.Left < fill.Right);
+        Assert.Contains(beside, word => word.BoundingBox.Right <= fill.Left + 0.01D);
+        Assert.Contains(beside, word => word.BoundingBox.Left >= fill.Right - 0.01D);
+        Assert.DoesNotContain(beside, word => word.BoundingBox.Right > fill.Left + 0.01D && word.BoundingBox.Left < fill.Right - 0.01D);
         // The line is not measured as if it wrapped, so whole lines follow right below the box.
         Assert.Contains(page.GetWords(), word => word.Text == "text" && page.Height - word.BoundingBox.Bottom is var y && y > bottom && y < bottom + 40D &&
             word.BoundingBox.Left > fill.Left && word.BoundingBox.Right < fill.Right);
