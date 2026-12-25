@@ -54,7 +54,7 @@ internal static class EmailLinkWrappers {
         string authority = value.Substring(start, end - start);
         string rest = value.Substring(end);
         if (safeLinks) {
-            wraps = rest.Trim('/').Length > 0;
+            wraps = rest.Split('#')[0].Trim('/').Length > 0;
         } else {
             string path = rest.Replace('\\', '/');
             wraps = path.Length > 3 && path[0] == '/' && path[1] == 'v' && char.IsDigit(path[2]) && path[3] == '/';
