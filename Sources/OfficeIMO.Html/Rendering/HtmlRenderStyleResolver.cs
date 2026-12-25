@@ -254,6 +254,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         OfficeTextDecorationStyle decorationStyle = ResolveTextDecorationStyle(computed.GetValue("text-decoration-style"));
         string direction = ResolveDirection(computed.GetValue("direction"), parent?.Direction);
         string unicodeBidi = NormalizeCssValue(computed.GetValue("unicode-bidi"), "normal");
+        // A box with lines of its own is already isolated from the text around it.
+        if (unicodeBidi == "isolate" && display is not ("inline" or "contents")) unicodeBidi = "normal";
         string language = ResolveLanguage(element, parent?.Language);
 
         string fontVariant = string.IsNullOrWhiteSpace(computed.GetValue("font-variant"))

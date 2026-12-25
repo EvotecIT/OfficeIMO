@@ -86,7 +86,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (candidate.InlineEdgeBoundary is { Opening: false } closing) {
                 if (!closing.Scope.Clone) followingClosingAdvance += closing.Scope.End;
             } else if (candidate.RunningStringElement == null && candidate.RunningElementAssignment == null
-                && !candidate.IsFlowMarker && candidate.PositionedMarkerElement == null) {
+                && !candidate.IsFlowMarker && !candidate.IsBidiBoundary && candidate.PositionedMarkerElement == null) {
                 followingClosingAdvance = 0D;
             }
         }
@@ -198,8 +198,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         internal double PreviewAdvance(HtmlInlineRun run, double contentWidth, bool completesToken = true) {
             double result = Width + contentWidth;
-            if (run.IsFlowMarker || run.RunningStringElement != null || run.RunningElementAssignment != null
-                || run.PositionedMarkerElement != null) return result;
+            if (!ContributesFlowContent(run)) return result;
             foreach (HtmlInlineEdgeScope scope in run.InlineEdgeScopes) {
                 if (_inlineEdges.ContainsKey(scope)) continue;
                 result += PreviewNewInlineScopeAdvance(scope);
@@ -275,8 +274,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         private void AddInlineEdges(InlineSegment segment) {
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null
-                || segment.Run.PositionedMarkerElement != null || segment.Run.IsFlowMarker) return;
+            if (!ContributesFlowContent(segment.Run)) return;
             foreach (HtmlInlineEdgeScope scope in segment.Run.InlineEdgeScopes) {
                 scope.FirstContent ??= segment;
                 if (!scope.Closed) scope.LastContent = segment;
@@ -335,10 +333,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private void RebuildInlineEdges(InlineSegment removed) {
             foreach (HtmlInlineEdgeScope scope in removed.Run.InlineEdgeScopes) {
                 if (ReferenceEquals(scope.FirstContent, removed)) {
-                    scope.FirstContent = Segments.FirstOrDefault(segment => segment.Run.InlineEdgeScopes.Contains(scope));
+                    scope.FirstContent = Segments.FirstOrDefault(segment => ContributesFlowContent(segment.Run) && segment.Run.InlineEdgeScopes.Contains(scope));
                 }
                 if (ReferenceEquals(scope.LastContent, removed)) {
-                    scope.LastContent = Segments.LastOrDefault(segment => segment.Run.InlineEdgeScopes.Contains(scope));
+                    scope.LastContent = Segments.LastOrDefault(segment => ContributesFlowContent(segment.Run) && segment.Run.InlineEdgeScopes.Contains(scope));
                 }
             }
             RebuildInlineEdges();

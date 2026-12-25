@@ -41,7 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 styledRuns.Add(run);
                 continue;
             }
-            if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0) {
+            if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0 || run.IsBidiBoundary) {
                 styledRuns.Add(run);
                 // A floated first letter takes its width from the first line.
                 if (run.IsFirstLetter && run.FloatingBlock != null) {
