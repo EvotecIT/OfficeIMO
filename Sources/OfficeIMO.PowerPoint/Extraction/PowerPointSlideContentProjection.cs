@@ -5,7 +5,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint;
 
 /// <summary>
-/// Describes the text boxes and tables of a loaded slide with the content records <see cref="PowerPointSlideReader"/>
+/// Describes the text boxes, tables, charts and SmartArt of a loaded slide with the content records <see cref="PowerPointSlideReader"/>
 /// returns, so extraction renders a loaded presentation and a streamed one through the same code. The records are read
 /// straight from the slide's elements and carry only what extraction reads: other shapes are skipped, and identity,
 /// visibility and image fields are left empty because the shape enumeration has already applied visibility.
@@ -14,13 +14,16 @@ internal static class PowerPointSlideContentProjection {
     private const int Drawing = OfficeXmlNamespaces.DrawingML;
 
     internal static IEnumerable<PowerPointShapeContent> ProjectShapes(PowerPointSlide slide, bool includeHidden) {
-        foreach (PowerPointShape shape in slide.EnumerateShapesDeep(slide.Shapes, includeHidden)) {
+        foreach (PowerPointShape shape in slide.EnumerateShownShapes(includeHidden)) {
             if (shape is PowerPointTextBox textBox) {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.TextBox, null, null, null, false,
                     isVisible: true, depth: 0, textBox.ShapePlaceholderType, ProjectParagraphs(textBox), null, null);
             } else if (shape is PowerPointTable table) {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.Table, null, null, null, false,
                     isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), ProjectTable(table, slide.PartRef), null);
+            } else if (shape is PowerPointChart or PowerPointSmartArt) {
+                yield return new PowerPointShapeContent(shape.ShapeContentType, null, null, null, false,
+                    isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), null, null, () => PowerPointGraphicText.Read(shape));
             }
         }
     }
@@ -29,7 +32,7 @@ internal static class PowerPointSlideContentProjection {
     internal static IReadOnlyList<PowerPointParagraphContent> ProjectParagraphs(PowerPointTextBox textBox) =>
         ProjectParagraphs(textBox.BodyElement, textBox.OwnerSlide?.PartRef ?? default);
 
-    private static PowerPointTableContent ProjectTable(PowerPointTable table, PowerPointPartRef slidePart) {
+    internal static PowerPointTableContent ProjectTable(PowerPointTable table, PowerPointPartRef slidePart) {
         OfficeXmlNode element = table.TableNode;
         OfficeXmlNode grid = element.Child(Drawing, "tblGrid");
         var rows = new List<PowerPointTableRowContent>();
@@ -56,6 +59,9 @@ internal static class PowerPointSlideContentProjection {
     private static PowerPointParagraphContent ProjectParagraph(OfficeXmlNode paragraph, PowerPointPartRef slidePart) {
         var inlines = new List<PowerPointInlineContent>();
         foreach (OfficeXmlNode child in paragraph.Children()) {
+            if (PowerPointEquationText.IsEquation(child)) {
+                inlines.Add(new PowerPointInlineContent(PowerPointParagraphInlineKind.Run, PowerPointEquationText.Read(child), null, null));
+            }
             if (child.NamespaceId != Drawing) continue;
             switch (child.LocalName) {
                 case "r":

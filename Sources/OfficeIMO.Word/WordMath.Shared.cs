@@ -2,6 +2,7 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using System.Globalization;
 using System.Xml.Linq;
+using static OfficeIMO.OpenXml.Internal.OfficeMathText;
 
 namespace OfficeIMO.Word {
     internal static partial class WordMath {
@@ -323,15 +324,6 @@ namespace OfficeIMO.Word {
 
         private static OfficeMathExpression ArrayCellExpression(IEnumerable<ArrayRowPart> parts) =>
             CollapseExpressions(parts.Select(part => part.Text == null ? ProjectExpression(part.Node) : ClassifyToken(part.Node, part.Text)));
-
-        private static bool IsAlignmentRun(OfficeXmlNode element) {
-            if (element.NamespaceUri != MathNamespace) return false;
-            if (element.LocalName == "aln") return true;
-            if (element.LocalName != "r") return false;
-            // A run that has text keeps it: Word marks no alignment point there.
-            return FindFirstChild(FindFirstChild(element, "rPr"), "aln") is { Exists: true } mark && IsOn(mark) &&
-                MathChildren(element).All(child => child.LocalName == "rPr" || child.Is(MathNamespaceId, "t") && MathTokenText(child).Length == 0);
-        }
 
         private static OfficeMathExpression ExpressionFromChild(OfficeXmlNode element, string localName) {
             OfficeXmlNode child = FindFirstChild(element, localName);
