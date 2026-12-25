@@ -62,14 +62,17 @@ public sealed partial class PdfCreateOptions {
 
     /// <summary>Reports whether text has a script that the preset hasn't looked for a font for yet.</summary>
     internal bool HasUnresolvedScriptText(string? text) =>
-        _pendingScriptRuns != null && _presetRunFonts != null && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
+        _pendingScriptRuns != null && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
         && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
 
     /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
     internal void ResolveScriptFallbacks(IEnumerable<string> text) {
-        if (_pendingScriptRuns == null || _presetRunFonts == null) return;
-        _pendingScriptBase ??= _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
+        if (_pendingScriptRuns == null) return;
         CollectScriptRuns(text, _pendingScriptRuns);
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
+            _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
+        if (HasCallerFallback(existing)) return;
+        _pendingScriptBase ??= existing;
         PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
         AddShapedScriptFallbacks(_pendingScriptRuns, _pendingScriptBase, HasEmbeddedStandardFontFamily(documentSlot)
             ? new[] { PdfStandardFont.TimesRoman, documentSlot } : new[] { PdfStandardFont.TimesRoman });
@@ -185,14 +188,17 @@ public sealed partial class PdfCreateOptions {
     /// general Unicode fonts, which have the glyphs but not always the layout tables. It serves only its script.
     /// </summary>
     private void AddShapedScriptFallbacks(IEnumerable<string?> text, IEnumerable<PdfStandardFont> reservedFontSlots) {
-        // Fallback fonts the caller chose keep their place.
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
-        if (existing.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true)) return;
+        if (HasCallerFallback(existing)) return;
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         CollectScriptRuns(text, runs);
         AddShapedScriptFallbacks(runs, existing, reservedFontSlots);
     }
+
+    // Fallback fonts the caller chose keep their place, alone or beside the preset's.
+    private bool HasCallerFallback(IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates) =>
+        candidates.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true);
 
     private static void CollectScriptRuns(IEnumerable<string?> text, Dictionary<string, HashSet<string>> runs) {
         // A few runs are enough to choose a font.

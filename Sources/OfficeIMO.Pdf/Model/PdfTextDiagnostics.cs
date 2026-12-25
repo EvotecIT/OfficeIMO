@@ -1465,7 +1465,8 @@ internal static partial class PdfTextDiagnostics {
             >= 0xAA80 and <= 0xAADF => "Tai Viet",
             _ => string.Empty
         };
-        return script.Length > 0;
+        // Digits and punctuation of these scripts break by the general rules.
+        return script.Length > 0 && OfficeUnicodeTextData.GetLineBreakClass(scalar) == OfficeLineBreakClass.SA;
     }
 
     private static HashSet<int> MapRunGlyphs(string text, PdfOpenTypeFontInfo info) {

@@ -1543,6 +1543,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 yield return Path.Combine(fonts, "georgia.ttf");
             } else if (key == "trebuchetms") {
                 yield return Path.Combine(fonts, "trebuc.ttf");
+            } else if (key == "nirmalaui") {
+                // Newer releases of Windows keep every weight in one collection.
+                yield return Path.Combine(fonts, "Nirmala.ttc");
             }
         }
 

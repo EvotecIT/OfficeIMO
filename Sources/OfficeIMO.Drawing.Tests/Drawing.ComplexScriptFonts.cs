@@ -22,6 +22,8 @@ public sealed class DrawingComplexScriptFontTests {
             keycap, "Keys", data, false, 1000, OfficeTextDirection.LeftToRight));
 
         Assert.NotNull(result);
+        Assert.NotNull(OfficeManagedTextShapingProvider.Instance.ShapeText(new OfficeTextShapingRequest(
+            "\u20E3", "Keys", data, false, 1000, OfficeTextDirection.LeftToRight, featureSettings: OfficeTextFeatureSettings.Default.With("mark", 0))));
         var program = OfficeTrueTypeFont.LoadOrNull(data)!;
         // Both glyphs of this font have the same box, so the centered outlines coincide.
         List<List<OfficePoint>> outlines = new OfficePreparedTextShaping(program, keycap, result)
