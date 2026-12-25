@@ -90,7 +90,7 @@ namespace OfficeIMO.Word.Pdf {
                 int codePoint = NativeCodePoint(text, index);
                 NativeFontSlot slot = ClassifyNativeCharacter(codePoint, hint);
                 highAnsi |= slot == NativeFontSlot.HighAnsi;
-                map.HasRightToLeftText |= slot == NativeFontSlot.RightToLeft;
+                if (slot == NativeFontSlot.RightToLeft) map.RightToLeftText.Add(codePoint);
                 if (slot == NativeFontSlot.EastAsia) eastAsian.Add(codePoint);
             }
             if (highAnsi && UsesNativeSeparateHighAnsiFont(families))

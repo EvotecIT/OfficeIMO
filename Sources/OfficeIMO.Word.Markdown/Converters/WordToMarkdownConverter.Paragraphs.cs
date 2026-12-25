@@ -48,7 +48,12 @@ namespace OfficeIMO.Word.Markdown {
                 }
                 if (hasCheckbox) sb.Append(done ? "[x] " : "[ ] ");
             } else if (listInfo != null) {
-                sb.Append(RenderLabel(GetWrittenLabel(paragraph), startsBlock: true));
+                string? label = GetWrittenLabel(paragraph);
+                if (!string.IsNullOrEmpty(label)) {
+                    // Without a separator, the label can form a Markdown marker with the text behind it.
+                    sb.Append(MarkdownEscaper.EscapeRenderedLineStarts(RenderLabel(label, startsBlock: true) + RenderRuns(paragraph, options)));
+                    return sb.ToString();
+                }
             }
 
             sb.Append(RenderRuns(paragraph, options));

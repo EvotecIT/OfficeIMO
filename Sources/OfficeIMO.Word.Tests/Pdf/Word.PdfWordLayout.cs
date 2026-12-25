@@ -64,9 +64,11 @@ public sealed partial class WordPdfWordLayoutTests {
                 using (var reader = new StreamReader(part.Open())) stylesXml = reader.ReadToEnd();
                 part.Delete();
                 using var stylesWriter = new StreamWriter(archive.CreateEntry("word/styles.xml").Open());
-                // A default paragraph style of its own takes the place of the package's.
+                // A default paragraph style of its own, or document defaults, take the place of the package's.
                 if (styles.Contains("w:type=\"paragraph\" w:default=\"1\"", StringComparison.Ordinal))
                     stylesXml = Regex.Replace(stylesXml, "(<w:style [^>]*w:type=\"paragraph\"[^>]*) w:default=\"(1|true)\"", "$1");
+                if (styles.Contains("<w:docDefaults>", StringComparison.Ordinal))
+                    stylesXml = Regex.Replace(stylesXml, "<w:docDefaults>.*?</w:docDefaults>", string.Empty, RegexOptions.Singleline);
                 stylesWriter.Write(stylesXml.Replace("</w:styles>", styles + "</w:styles>"));
             }
             entry.Delete();

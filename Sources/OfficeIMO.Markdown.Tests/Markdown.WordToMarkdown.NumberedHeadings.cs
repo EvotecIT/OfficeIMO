@@ -124,6 +124,28 @@ namespace OfficeIMO.Tests {
             Assert.Equal(whole, chunks);
         }
 
+        // Without a separator, a label and the text behind it can look like a Markdown marker.
+        [Theory]
+        [InlineData("1", ". Item", @"1\. Item")]
+        [InlineData("1", "2) Item", @"12\) Item")]
+        [InlineData("-", " Item", @"\- Item")]
+        [InlineData("1.", " Item", @"1\. Item")]
+        [InlineData("Note", ". Item", "Note. Item")]
+        public void WordToMarkdown_LabelAndTextDoNotFormAListMarker(string label, string text, string expected) {
+            using WordDocument document = WordDocument.Create();
+            WordList list = document.AddList(WordListStyle.Headings111);
+            list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+            list.Numbering.Levels[0].LevelText = label;
+            list.Numbering.Levels[0].LevelSuffix = WordListLevelSuffix.Nothing;
+            list.AddItem(text, 0).Style = WordParagraphStyle.Normal;
+
+            string[] whole = MarkdownLines(document.ToMarkdown().ToMarkdown());
+            string[] chunks = document.ExtractMarkdownChunks().SelectMany(chunk => MarkdownLines(chunk.Markdown)).ToArray();
+
+            Assert.Equal(new[] { expected }, whole);
+            Assert.Equal(whole, chunks);
+        }
+
         // Levels 0 and 2 show no number, so their paragraphs belong to the visible item above them.
         [Fact]
         public void WordToMarkdown_ParagraphsWithoutAMarkerStayUnderTheirVisibleParent() {

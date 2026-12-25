@@ -38,6 +38,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The style's own alignment. A table style comes between it and the document default.</summary>
             public string? StyleAlignment { get; init; }
             public string? DocumentAlignment { get; init; }
+            /// <summary>The style's own values. A table style comes between them and the document defaults.</summary>
+            public NativeParagraphPaginationDefaults StylePagination { get; init; }
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
             /// <summary>The left indent that still applies once numbering from the style chain has set its own.</summary>
@@ -155,6 +157,7 @@ namespace OfficeIMO.Word.Pdf {
             bool? keepTogether = documentKeepTogether;
             bool? keepWithNext = documentKeepWithNext;
             bool? widowControl = null;
+            NativeParagraphPaginationDefaults stylePagination = default;
             bool? contextualSpacing = null;
             bool? bidi = documentBidi;
             NativeParagraphSpacing paragraphSpacing = default;
@@ -231,6 +234,7 @@ namespace OfficeIMO.Word.Pdf {
                     keepTogether = ReadNativeOnOff(paragraphProperties.WChild("keepLines")) ?? keepTogether;
                     keepWithNext = ReadNativeOnOff(paragraphProperties.WChild("keepNext")) ?? keepWithNext;
                     widowControl = ReadNativeOnOff(paragraphProperties.WChild("widowControl")) ?? widowControl;
+                    stylePagination = stylePagination.Merge(paragraphProperties);
                     contextualSpacing = ReadNativeOnOff(paragraphProperties.WChild("contextualSpacing")) ?? contextualSpacing;
                     bidi = ReadNativeOnOff(paragraphProperties.WChild("bidi")) ?? bidi;
                     suppressAutoHyphens = ReadNativeOnOff(paragraphProperties.WChild("suppressAutoHyphens")) ?? suppressAutoHyphens;
@@ -270,7 +274,7 @@ namespace OfficeIMO.Word.Pdf {
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { NormalStyle = normalStyle, StyleAlignment = styleAlignment, DocumentAlignment = documentAlignment, SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent, Numbered = numbered };
+                borders) { NormalStyle = normalStyle, StyleAlignment = styleAlignment, DocumentAlignment = documentAlignment, StylePagination = stylePagination, SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent, Numbered = numbered };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }
