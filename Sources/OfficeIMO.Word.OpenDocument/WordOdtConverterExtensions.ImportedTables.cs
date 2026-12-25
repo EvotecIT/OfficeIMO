@@ -34,9 +34,8 @@ public static partial class WordOdtConverterExtensions {
                 double factor = total / widths.Sum();
                 for (int column = 0; column < columns; column++) widths[column] *= factor;
             }
-            OfficeXmlNode grid = target.Node().Child(W, "tblGrid");
-            List<OfficeXmlNode> gridColumns = grid.Children(W, "gridCol").ToList();
-            for (int column = 0; column < columns && column < gridColumns.Count; column++) gridColumns[column].SetAttribute(W, "w", Twips(widths[column]));
+            // Word would otherwise work the columns out again from the first row, whose cells may be merged.
+            target.GridColumnWidths = widths.Select(points => OfficeLength.Points(Math.Round(points * 20D) / 20D)).ToArray();
             bool percent = relative?.EndsWith("%", StringComparison.Ordinal) == true &&
                 double.TryParse(relative.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double share) && share is > 0D and <= 200D;
             OfficeXmlNode size = WordXmlEdits.ReplaceChild(properties, "tblW", WTblPrView.Order);

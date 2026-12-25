@@ -204,6 +204,59 @@ public sealed class WordOdtAppearanceConversionTests {
     }
 
     [Fact]
+    public void OdtTextCanTurnOffTheFormattingOfItsStyle() {
+        OdtDocument source = OdtDocument.Create();
+        OdfStyle loud = source.Styles.CreateNamed("Loud", OdfStyleFamily.Paragraph);
+        Write(loud, "solid", "uppercase", "small-caps", "#ffee00");
+        OdfStyle quiet = source.Styles.CreateAutomatic(OdfStyleFamily.Paragraph, "P", "Loud");
+        Write(quiet, "none", "none", "normal", "transparent");
+        source.AddParagraph("Quiet").StyleName = quiet.Name;
+
+        using WordDocument target = source.ConvertToWordWithEvidence().Value;
+
+        WordParagraph text = target.Paragraphs.Single(paragraph => paragraph.Text == "Quiet");
+        Assert.False(text.EffectiveFormatting.Underline);
+        Assert.False(text.EffectiveFormatting.Strikethrough);
+        Assert.Equal(OfficeCapitalization.None, text.EffectiveFormatting.Capitalization);
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(target.ToBytes()), false);
+        Assert.Equal("auto", package.MainDocumentPart!.Document!.Descendants<W.ParagraphProperties>().Single(properties => properties.Shading != null).Shading!.Fill?.Value);
+
+        static void Write(OdfStyle style, string line, string letters, string variant, string background) {
+            XElement text = style.GetProperties(Style + "text-properties");
+            text.SetAttributeValue(Style + "text-underline-style", line);
+            text.SetAttributeValue(Style + "text-line-through-style", line);
+            text.SetAttributeValue(Fo + "text-transform", letters);
+            text.SetAttributeValue(Fo + "font-variant", variant);
+            style.GetProperties(Style + "paragraph-properties").SetAttributeValue(Fo + "background-color", background);
+        }
+    }
+
+    [Fact]
+    public void AMergedTitleRowKeepsTheColumnWidthsOfAnOdtTable() {
+        OdtDocument source = OdtDocument.Create();
+        OdtTable table = source.AddTable(2, 2);
+        XElement[] plain = table.Element.Elements(Table + "table-column").ToArray();
+        plain[0].AddBeforeSelf(Column("72pt"), Column("144pt"));
+        foreach (XElement column in plain) column.Remove();
+        OdfStyle layout = source.Styles.CreateAutomatic(OdfStyleFamily.Table, "T");
+        layout.GetProperties(Style + "table-properties").SetAttributeValue(Table + "align", "left");
+        layout.GetProperties(Style + "table-properties").SetAttributeValue(Style + "width", "216pt");
+        table.Element.SetAttributeValue(Table + "style-name", layout.Name);
+        table.MergeCells(0, 0, 1, 2);
+
+        using WordDocument target = source.ConvertToWordWithEvidence().Value;
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(target.ToBytes()), false);
+
+        Assert.Equal(new[] { "1440", "2880" }, package.MainDocumentPart!.Document!.Descendants<W.GridColumn>().Select(column => column.Width!.Value!));
+
+        XElement Column(string width) {
+            OdfStyle style = source.Styles.CreateAutomatic(OdfStyleFamily.TableColumn, "C");
+            style.GetProperties(Style + "table-column-properties").SetAttributeValue(Style + "column-width", width);
+            return new XElement(Table + "table-column", new XAttribute(Table + "style-name", style.Name));
+        }
+    }
+
+    [Fact]
     public void StrikethroughAndCapitalsOfTwoStylesCancelEachOtherInOdt() {
         using var stream = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {

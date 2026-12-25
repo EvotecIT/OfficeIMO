@@ -46,6 +46,8 @@ public static partial class WordOdtConverterExtensions {
         }
         unsupported += ApplyOdtLineSpacing(source.LineSpacing, target);
         if (source.BackgroundColor.HasValue) target.ShadingFillValue = source.BackgroundColor.Value.ToString();
+        else if (context.PropertiesOfStyle(target.StyleId).WChild("shd").Exists)
+            WordXmlEdits.ReplaceChild(target.ParagraphNode.GetOrPrependChild(WordXml.W, "pPr"), "shd", WPPrView.Order, "clear").SetAttribute(WordXml.W, "fill", "auto");
         ApplyPagination(source, target, styles);
         ApplyParagraphBorders(source, target, context);
         ApplyTabStops(source, target, context);
