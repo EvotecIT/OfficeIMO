@@ -2232,18 +2232,6 @@
         "before": "image.Width = OfficeLength.Pixels(80);\nimage.Height = OfficeLength.Pixels(120);\nimage.Rotation = 90;",
         "after": "image.Width = OfficeLength.Pixels(120);\nimage.Height = OfficeLength.Pixels(80);\nimage.Rotation = 90;"
       }
-    },
-    {
-      "id": "excel-debug-order-check-option",
-      "title": "The debug-only worksheet order option is removed",
-      "action": "remove",
-      "old": [
-        "ExcelExecutionPolicy.UseOpenXmlValidatorInDebug"
-      ],
-      "new": [
-        "ExcelExecutionPolicy.WorksheetValidation"
-      ],
-      "replacement": "Removed in 4.0.2. It had no effect in the released packages, only in debug builds of OfficeIMO. Delete the assignment; `WorksheetValidation` controls the worksheet checks."
     }
   ]
 }

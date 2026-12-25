@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "`ArchiveReader.FindEntry(\"docs/readme.txt\")` finds a member by its path and `OpenRead` accepts that path, and `ArchiveWriter.CreateFromDirectory(\"reports\", \"reports.zip\")` writes a folder to an archive in one call."
+}

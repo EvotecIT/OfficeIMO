@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "Extracting an archive with many small files takes less processor time, about half for ZIP and 40% less for 7z, and ZIP needs far less memory: 2,000 members of 20 KB allocate 8 MB instead of 253 MB."
+}
