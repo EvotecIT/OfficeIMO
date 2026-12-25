@@ -15,6 +15,11 @@ permissions:
   contents: read
   packages: read
 
+env:
+  # A stalled download ends after a minute, and the checkout tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   changes:
     name: Select affected website contracts
