@@ -1,4 +1,5 @@
 {
+  "pr": 4867,
   "kind": "fixed",
   "packages": ["OfficeIMO.Core"],
   "description": "Variable CFF2 fonts with several masters draw the correct outlines away from their default weight. Light and medium weights could look too heavy or uneven."
