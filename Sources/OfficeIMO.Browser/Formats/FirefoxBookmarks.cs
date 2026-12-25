@@ -41,10 +41,12 @@ internal static class FirefoxBookmarkReader {
         if (places.Text("guid") != "root________" && places.Text("root") != "placesRoot")
             throw new InvalidDataException("The JSON isn't a bookmark file of a supported browser.");
         var tags = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        bool hasRoot = false;
         foreach (JsonData child in places.Children()) {
             string? guid = child.Text("guid"), name = child.Text("root");
             FirefoxFormat.Root? root = FirefoxFormat.Roots.FirstOrDefault(candidate => candidate.Guid == guid || candidate.Name == name);
             if (root != null) {
+                hasRoot = true;
                 BrowserBookmarkFolder folder = root.Folder(building.Bookmarks);
                 // Firefox writes the same names in every language.
                 if (child.Text(FirefoxFormat.TopTitle) is { } title) folder.Title = title;
@@ -53,6 +55,8 @@ internal static class FirefoxBookmarkReader {
             } else if (guid == FirefoxFormat.TagsGuid || name == FirefoxFormat.TagsRoot) ReadTags(child, tags, building);
             else building.Findings.Add("Entries outside the known top folders aren't read", OfficeConversionLossKind.Omission);
         }
+        // Firefox always writes these, also when they are empty.
+        if (!hasRoot) throw new InvalidDataException("The bookmark file doesn't have the browser's top folders.");
         if (tags.Count == 0) return;
         foreach (BrowserBookmark bookmark in building.Bookmarks.GetBookmarks()) {
             if (!tags.TryGetValue(bookmark.Url, out List<string>? named)) continue;

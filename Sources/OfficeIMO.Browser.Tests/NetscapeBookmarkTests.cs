@@ -80,6 +80,27 @@ public sealed class NetscapeBookmarkTests {
         Assert.Equal(new[] { "Folder/One https://example.com/1", "Folder/Two https://example.com/2" }, bookmarks.GetBookmarks().Select(bookmark => $"{bookmark.Parent!.Title}/{bookmark.Title} {bookmark.Url}"));
     }
 
+    [Theory]
+    [InlineData("One<!-- <DT -->Two", "OneTwo")]
+    [InlineData("One<!-- </A> --><b>Two</b>", "OneTwo")]
+    [InlineData("One<!-->Two", "OneTwo")]
+    [InlineData("One <!-- Two", "One ")]
+    public void ACommentInATitleHidesNothingElse(string title, string expected) {
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse($"<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><DT><A HREF=\"https://example.com/1\">{title}</A><DT><A HREF=\"https://example.com/2\">Next</A></DL>");
+        Assert.Equal(new[] { expected, "Next" }, bookmarks.GetBookmarks().Select(bookmark => bookmark.Title));
+    }
+
+    [Fact]
+    public void AnEncodingThatRefusesErrorsReadsAFileOfAnyLength() {
+        var strict = new UTF8Encoding(false, throwOnInvalidBytes: true);
+        const string start = "<!DOCTYPE NETSCAPE-Bookmark-file-1><DL>";
+        // The format is recognized by the first 8192 bytes, and one of these letters lies across their end.
+        for (int shift = 0; shift < 2; shift++) {
+            string html = start + new string(' ', shift) + "<DT><A HREF=\"https://example.com/\">" + new string('ż', 6000) + "</A></DL>";
+            Assert.Equal(6000, Assert.Single(BrowserTestFiles.Parse(html, new BrowserBookmarksLoadOptions { Encoding = strict }).GetBookmarks()).Title.Length);
+        }
+    }
+
     [Fact]
     public void WhatABookmarkSaysDoesNotNameTheBrowser() {
         BrowserBookmarks bookmarks = BrowserBookmarks.Create();

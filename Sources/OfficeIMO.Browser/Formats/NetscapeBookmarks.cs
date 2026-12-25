@@ -19,6 +19,7 @@ internal sealed class NetscapeBookmarkReader {
     private BrowserBookmarkFolder? _pending;
     private BrowserBookmark? _last;
     private bool _isFirefox, _isInHeader = true;
+    private int _unclosedComment = int.MaxValue;
 
     private NetscapeBookmarkReader(string html, BookmarkBuilder building) => (_html, _building) = (html, building);
 
@@ -57,8 +58,8 @@ internal sealed class NetscapeBookmarkReader {
         for (int position = _html.IndexOf('<'); position >= 0; position = position < _html.Length ? _html.IndexOf('<', position) : -1) {
             _building.CancellationToken.ThrowIfCancellationRequested();
             if (string.CompareOrdinal(_html, position, "<!--", 0, 4) == 0) {
-                int end = _html.IndexOf("-->", position, StringComparison.Ordinal);
-                position = end < 0 ? _html.Length : end + 3;
+                int end = CommentEnd(position);
+                position = end < 0 ? _html.Length : end;
                 continue;
             }
             bool closing = position + 1 < _html.Length && _html[position + 1] == '/';
@@ -208,25 +209,36 @@ internal sealed class NetscapeBookmarkReader {
     }
 
     /// <summary>
-    /// Reads text up to <paramref name="end"/>, without the tags inside it. Where the end is missing, the text stops at the next item, so the list goes on.
+    /// Reads text up to <paramref name="end"/>, without the tags and comments inside it. Where the end is missing, the text stops at the next item, so the list goes on.
     /// </summary>
     private int Text(int position, string end, out string text) {
-        int stop = position;
-        while ((stop = _html.IndexOf('<', stop)) >= 0 && !StartsWith(stop, end) && !ItemTags.Any(tag => StartsWith(stop, tag))) stop++;
-        if (stop < 0) stop = _html.Length;
-        string raw = _html.Substring(position, stop - position);
-        if (raw.IndexOf('<') >= 0) {
-            var plain = new StringBuilder(raw.Length);
-            bool tag = false;
-            foreach (char character in raw) {
-                if (character == '<') tag = true;
-                else if (character == '>' && tag) tag = false;
-                else if (!tag) plain.Append(character);
-            }
-            raw = plain.ToString();
+        var plain = new StringBuilder();
+        bool isTag = false;
+        for (; position < _html.Length; position++) {
+            char character = _html[position];
+            if (character == '<') {
+                if (!isTag && CommentEnd(position) is >= 0 and int after) {
+                    position = after - 1;
+                    continue;
+                }
+                int start = position;
+                if (StartsWith(start, end) || ItemTags.Any(tag => StartsWith(start, tag))) break;
+                isTag = true;
+            } else if (character == '>' && isTag) isTag = false;
+            else if (!isTag) plain.Append(character);
         }
-        text = WebUtility.HtmlDecode(raw);
-        return stop;
+        text = WebUtility.HtmlDecode(plain.ToString());
+        return position;
+    }
+
+    /// <summary>The place after the comment that starts here, or -1 when none does or it has no end.</summary>
+    private int CommentEnd(int position) {
+        if (position >= _unclosedComment || !StartsWith(position, "<!--")) return -1;
+        int end = _html.IndexOf("-->", position + 2, StringComparison.Ordinal);
+        if (end >= 0) return end + 3;
+        // No later one has an end either, and looking for it every time would take long.
+        _unclosedComment = position;
+        return -1;
     }
 
     private static readonly string[] ItemTags = { "<DT", "<DL", "</DL", "<DD", "<HR" };

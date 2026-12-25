@@ -7,7 +7,8 @@ internal static class SafariBookmarkReader {
     internal static void Read(byte[] bytes, BookmarkBuilder building) {
         // An item is a handful of dictionaries with a dozen values, and a folder level takes a list and a dictionary.
         var reader = new PropertyListReader(SyncKey, building.MaxValues, building.MaxDepth * 2 + 8, building.CancellationToken);
-        if (reader.Read(bytes) is not Dictionary<string, object?> root || Text(root, "WebBookmarkType") != "WebBookmarkTypeList")
+        if (reader.Read(bytes) is not Dictionary<string, object?> root || Text(root, "WebBookmarkType") != "WebBookmarkTypeList"
+            || !root.TryGetValue("Children", out object? top) || top is not List<object?>)
             throw new InvalidDataException("The property list isn't a Safari bookmarks file.");
         BrowserBookmarks bookmarks = building.Bookmarks;
         bookmarks.HasSyncData = reader.HasSkippedValues;
