@@ -14,10 +14,13 @@ public static partial class WordPdfConverterExtensions {
         double top = ((image.CropTopRatio is double cropRatio4 ? (int?)System.Math.Round(cropRatio4 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
         double right = ((image.CropRightRatio is double cropRatio6 ? (int?)System.Math.Round(cropRatio6 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
         double bottom = ((image.CropBottomRatio is double cropRatio8 ? (int?)System.Math.Round(cropRatio8 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
-        if (left >= 0D && top >= 0D && right >= 0D && bottom >= 0D && left + right < 1D && top + bottom < 1D) {
-            if (left != 0D || top != 0D || right != 0D || bottom != 0D)
-                style.Crop = new global::OfficeIMO.OfficeImageSourceCrop(left, top, right, bottom);
-        } else if (options != null) {
+        bool outset = left < 0D || top < 0D || right < 0D || bottom < 0D;
+        // A side that reaches outside the picture does not undo the crop on the other sides.
+        left = Math.Max(0D, left); top = Math.Max(0D, top); right = Math.Max(0D, right); bottom = Math.Max(0D, bottom);
+        bool collapsed = left + right >= 1D || top + bottom >= 1D;
+        if (!collapsed && (left != 0D || top != 0D || right != 0D || bottom != 0D))
+            style.Crop = new global::OfficeIMO.OfficeImageSourceCrop(left, top, right, bottom);
+        if ((outset || collapsed) && options != null) {
             AddNativeExportWarning(options, "native-image-crop-approximated", source,
                 "Image crop outsets or a collapsed source rectangle are outside the supported crop profile; the source image is fitted to its authored frame.");
         }

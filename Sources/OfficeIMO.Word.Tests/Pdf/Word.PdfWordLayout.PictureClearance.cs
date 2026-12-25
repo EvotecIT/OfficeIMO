@@ -80,4 +80,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(Below(pdf.GetPage(1), "BODY") - Below(pdf.GetPage(1), "CELL"), 40D, 43D);
     }
 
+    // The crop of the left half stands although the picture's bottom side reaches a little past the image.
+    [Fact]
+    public void SaveAsPdf_PictureKeepsItsCropWhenAnotherSideReachesOutside() {
+        double DrawnWidth(string crop) {
+            using PdfPigDocument pdf = Render(Paragraph("TEXT", 240, InlinePicture(0D).Replace("<a:stretch>", crop + "<a:stretch>")));
+            return Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Width;
+        }
+        Assert.Equal(DrawnWidth("<a:srcRect l=\"50000\"/>"), DrawnWidth("<a:srcRect l=\"50000\" b=\"-1000\"/>"), 1);
+        Assert.NotEqual(DrawnWidth(string.Empty), DrawnWidth("<a:srcRect l=\"50000\" b=\"-1000\"/>"), 1);
+    }
 }
