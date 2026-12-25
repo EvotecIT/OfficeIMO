@@ -276,6 +276,8 @@ internal static partial class PdfSyntax {
                 return default;
             }
             if (++_tokens > _limits.MaxTokensPerObject) return Unsupported();
+            // An array of numbers can be long without holding anything else that checks.
+            if ((_tokens & 1023) == 0) _cancellationToken.ThrowIfCancellationRequested();
             int start = position;
             char first = text[position++];
             CompleteTokenKind kind;
