@@ -114,7 +114,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             using FileStream stream = OpenRegularMailboxFile(path);
             if (stream.Length > MaxManifestBytes) throw new InvalidDataException("The export manifest is larger than 1 GiB.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
-            string[] header = (ReadManifestRow(reader, out _, cancellationToken) ?? string.Empty).Split('\t');
+            string firstRow = ReadManifestRow(reader, out bool oversizedHeader, cancellationToken) ?? string.Empty;
+            if (oversizedHeader) throw new InvalidDataException("The header of the export manifest is too long.");
+            string[] header = firstRow.Split('\t');
             int[] columns = required.Select(column => Array.IndexOf(header, column)).ToArray();
             if (columns.Any(column => column < 0)) {
                 throw new InvalidDataException(string.Concat("The export manifest has no ", string.Join(" or ", required), " column."));

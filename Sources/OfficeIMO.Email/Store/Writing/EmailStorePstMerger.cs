@@ -137,6 +137,7 @@ internal sealed class EmailStorePstMerger {
         bool completed = false;
         bool truncated = false;
         bool destinationWriteInProgress = false;
+        bool sourceCheckInProgress = false;
         ReportProgress(EmailStoreMergeStage.OpeningSource, sourceIndex);
         try {
             using EmailStoreSession session = OpenWithRetry(source);
@@ -159,7 +160,8 @@ internal sealed class EmailStorePstMerger {
                 Parts = EmailStoreItemReadParts.All,
                 PreferStreamingAttachmentContent = true
             };
-            using (session.BeginItemStream(_cancellationToken)) {
+            IDisposable itemStream = session.BeginItemStream(_cancellationToken);
+            try {
                 foreach (EmailStoreItemReference reference in session.EnumerateItems(
                     enumeration, _cancellationToken)) {
                     _cancellationToken.ThrowIfCancellationRequested();
@@ -217,10 +219,16 @@ internal sealed class EmailStorePstMerger {
                     }
                     ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
                 }
+            } finally {
+                // This compares the source again. By now its items and their deduplication digests are in the PST, so a source
+                // that changed stops the merge and is never one to skip.
+                sourceCheckInProgress = true;
+                itemStream.Dispose();
+                sourceCheckInProgress = false;
             }
             foreach (EmailStoreDiagnostic diagnostic in session.Diagnostics) AddDiagnostic(diagnostic);
             completed = !truncated && !session.Diagnostics.Any(diagnostic => diagnostic.IndicatesIncompleteCatalog);
-        } catch (Exception exception) when (!destinationWriteInProgress && CanSkipSource(exception)) {
+        } catch (Exception exception) when (!destinationWriteInProgress && !sourceCheckInProgress && CanSkipSource(exception)) {
             AddDiagnostic(new EmailStoreDiagnostic(
                 "EMAIL_STORE_MERGE_SOURCE_SKIPPED",
                 string.Concat("A source could not be merged: ", exception.Message),

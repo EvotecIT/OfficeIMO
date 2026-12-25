@@ -734,6 +734,14 @@ public sealed class EmailStoreMailboxConversionTests {
             using EmailStoreSession damaged = EmailStoreSession.Open(destination);
             Assert.Single(damaged.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE");
             Assert.Single(damaged.Folders, folder => folder.Name == "After: long");
+
+            // The end of a header that is too long can look like a whole one.
+            rows.RemoveAt(1);
+            rows[0] = new string('x', 64 * 1024) + rows[0];
+            File.WriteAllLines(manifest, rows);
+            using EmailStoreSession badHeader = EmailStoreSession.Open(destination);
+            Assert.Single(badHeader.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE");
+            Assert.DoesNotContain(badHeader.Folders, folder => folder.Name == "After: long");
         } finally {
             Directory.Delete(root, recursive: true);
         }

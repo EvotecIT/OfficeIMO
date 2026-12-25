@@ -57,19 +57,8 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     [InlineData("messages")]
     [InlineData("maildir")]
     public void AnMboxInAFolderTreeThatChangesDuringAnExportIsNotAccepted(string operation) {
-        string folder = Path.Combine(_root, "source", "Inbox.mbox");
-        Directory.CreateDirectory(folder);
-        string file = Path.Combine(folder, "mbox");
-        byte[] mailbox = Mailbox();
-        File.WriteAllBytes(file, mailbox);
-        DateTime written = File.GetLastWriteTimeUtc(file);
-        using EmailStoreSession session = EmailStoreSession.Open(Path.Combine(_root, "source"));
-        var progress = new FirstReport(() => {
-            // Neither the length nor the time of the file gives the change away.
-            mailbox[mailbox.Length - 3] = (byte)'y';
-            File.WriteAllBytes(file, mailbox);
-            File.SetLastWriteTimeUtc(file, written);
-        });
+        FirstReport progress = ChangeMboxOnFirstReport(out string source);
+        using EmailStoreSession session = EmailStoreSession.Open(source);
 
         string destination = Path.Combine(_root, "out");
         if (operation is "pst" or "convert") {
@@ -119,6 +108,37 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ASourceThatChangesDuringAMergeStopsTheMerge(bool continueOnSourceError) {
+        FirstReport progress = ChangeMboxOnFirstReport(out string changing);
+        string unchanged = Path.Combine(_root, "unchanged.mbox"), destination = Path.Combine(_root, "out", "merged.pst");
+        File.WriteAllBytes(unchanged, Mailbox());
+
+        // Items of the first source are in the PST and in its deduplication index when the change is found.
+        Assert.Throws<InvalidDataException>(() => EmailStoreConverter.MergeToPst(
+            new[] { new EmailStoreMergeSource(changing), new EmailStoreMergeSource(unchanged) }, destination,
+            new EmailStorePstMergeOptions { ContinueOnSourceError = continueOnSourceError, Progress = progress }));
+
+        Assert.Empty(Directory.GetFileSystemEntries(Path.GetDirectoryName(destination)!));
+    }
+
+    /// <summary>Makes a folder tree with an mbox that is changed at the first report, without a new length or file time.</summary>
+    private FirstReport ChangeMboxOnFirstReport(out string source) {
+        source = Path.Combine(_root, "source");
+        string folder = Path.Combine(source, "Inbox.mbox"), file = Path.Combine(folder, "mbox");
+        Directory.CreateDirectory(folder);
+        byte[] mailbox = Mailbox();
+        File.WriteAllBytes(file, mailbox);
+        DateTime written = File.GetLastWriteTimeUtc(file);
+        return new FirstReport(() => {
+            mailbox[mailbox.Length - 3] = (byte)'y';
+            File.WriteAllBytes(file, mailbox);
+            File.SetLastWriteTimeUtc(file, written);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void APstThatGrowsDuringAnExportToFilesIsReported(bool recovery) {
         using var source = new MemoryStream();
         byte[] pst = PstWithOrphan();
@@ -160,11 +180,17 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         "From a@example.com Mon Jan  5 09:30:00 2026\nFrom: a@example.com\nMessage-ID: <" + index +
         "@example.com>\nSubject: Message " + index + "\n\nbody " + new string('x', 400) + "\n\n")));
 
-    private sealed class FirstReport : IProgress<OfficeProgress> {
+    private sealed class FirstReport : IProgress<OfficeProgress>, IProgress<EmailStoreMergeProgress> {
         private Action? _action;
         internal FirstReport(Action action) => _action = action;
 
-        public void Report(OfficeProgress value) {
+        public void Report(OfficeProgress value) => Invoke();
+
+        public void Report(EmailStoreMergeProgress value) {
+            if (value.WrittenItems > 0) Invoke();
+        }
+
+        private void Invoke() {
             Action? action = _action;
             _action = null;
             action?.Invoke();

@@ -982,10 +982,11 @@ new session.
 
 Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around
 every message. When it changed in between, conversions, merges, splits and exports to a single file publish nothing and
-throw. `SaveAsMessages` and `SaveAsMailDirectory` write one file per message as they go, so they return their report with
-the error `EMAIL_STORE_EXPORT_SOURCE_CHANGED`: `HasErrors` is set, `Entries` lists the written files, and these can hold
-changed content. A PST, OST or NSF is not compared as a whole. These exports check its length and last write time after
-the last message, and other operations do not check it, so work on a copy of a store that is in use.
+throw, a merge also with `ContinueOnSourceError`. `SaveAsMessages` and `SaveAsMailDirectory` write one file per message
+as they go, so they return their report with the error `EMAIL_STORE_EXPORT_SOURCE_CHANGED`: `HasErrors` is set, `Entries`
+lists the written files, and these can hold changed content. A PST, OST or NSF is not compared as a whole. These exports
+check its length and last write time after the last message, and other operations do not check it, so work on a copy of a
+store that is in use.
 
 ### Zimbra TGZ exports
 
