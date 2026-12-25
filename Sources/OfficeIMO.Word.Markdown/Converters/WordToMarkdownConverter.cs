@@ -87,6 +87,17 @@ namespace OfficeIMO.Word.Markdown {
             return _writtenLabels!.TryGetValue(paragraph.Node(), out string? number) ? number : null;
         }
 
+        // A label is literal text: one with "<" or "&" would otherwise read as HTML or a character reference.
+        private static bool HoldsHtmlSyntax(string label) => label.IndexOfAny(['<', '&']) >= 0;
+
+        private static IMarkdownInline CreateLabelInline(string label) =>
+            HoldsHtmlSyntax(label) ? new DecodedHtmlEntityTextRun(label) : new MarkdownTextRun(label);
+
+        /// <summary>Writes a label as <see cref="CreateLabelInline"/>'s inline is written at the start of a heading or of a block.</summary>
+        private static string RenderLabel(string? label, bool startsBlock) =>
+            label != null && HoldsHtmlSyntax(label) ? MarkdownEscaper.EscapeLiteralText(label)
+                : startsBlock ? MarkdownEscaper.EscapeTextAndLineStarts(label) : MarkdownEscaper.EscapeText(label);
+
         private static Dictionary<string, string> BuildHeadingAnchorSlugs(WordDocument document,
             IReadOnlyDictionary<OfficeXmlNode, string> headingNumbers) {
             var map = new Dictionary<string, string>(StringComparer.Ordinal);

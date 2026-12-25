@@ -78,19 +78,21 @@ namespace OfficeIMO.Tests {
         }
 
         // The text of a label is literal in the document and in its chunks.
-        [Fact]
-        public void WordToMarkdown_LabelTextIsLiteral() {
+        [Theory]
+        [InlineData("*Rule*", @"\*Rule\*")]
+        [InlineData("<b>&copy;", "&lt;b&gt;&amp;copy;")]
+        public void WordToMarkdown_LabelTextIsLiteral(string label, string written) {
             using WordDocument document = WordDocument.Create();
             WordList list = document.AddList(WordListStyle.Headings111);
             list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
-            list.Numbering.Levels[0].LevelText = "*Rule*";
+            list.Numbering.Levels[0].LevelText = label;
             list.AddItem("Scope", 0).Style = WordParagraphStyle.Heading1;
             list.AddItem("Body", 0).Style = WordParagraphStyle.Normal;
 
             string[] whole = MarkdownLines(document.ToMarkdown().ToMarkdown());
             string[] chunks = document.ExtractMarkdownChunks().SelectMany(chunk => MarkdownLines(chunk.Markdown)).ToArray();
 
-            Assert.Equal(new[] { @"# \*Rule\* Scope", @"\*Rule\* Body" }, whole);
+            Assert.Equal(new[] { "# " + written + " Scope", written + " Body" }, whole);
             Assert.Equal(whole, chunks);
         }
 

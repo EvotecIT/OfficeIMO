@@ -30,7 +30,7 @@ namespace OfficeIMO.Word.Markdown {
             bool isHeading = headingLevel.HasValue && headingLevel.Value > 0;
             if (isHeading) {
                 sb.Append(new string('#', headingLevel!.Value)).Append(' ');
-                sb.Append(MarkdownEscaper.EscapeText(GetWrittenLabel(paragraph)));
+                sb.Append(RenderLabel(GetWrittenLabel(paragraph), startsBlock: false));
             }
 
             var listInfo = isHeading ? null : WordDocumentTraversal.GetListInfo(paragraph);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
                 if (hasCheckbox) sb.Append(done ? "[x] " : "[ ] ");
             } else if (listInfo != null) {
-                sb.Append(MarkdownEscaper.EscapeTextAndLineStarts(GetWrittenLabel(paragraph)));
+                sb.Append(RenderLabel(GetWrittenLabel(paragraph), startsBlock: true));
             }
 
             sb.Append(RenderRuns(paragraph, options));
