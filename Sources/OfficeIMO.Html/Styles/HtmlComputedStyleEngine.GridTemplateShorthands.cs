@@ -114,20 +114,19 @@ public static partial class HtmlComputedStyleEngine {
             ? new[] { rows, "none", "none", "auto", columnSizes, "column" + dense } : null;
 
         static bool TryReadAutoFlow(string part, out string sizes, out string dense) {
-            List<string> tokens = HtmlRenderCssValues.SplitWhitespace(part).ToList();
-            bool flows = Remove("auto-flow");
-            dense = Remove("dense") ? " dense" : string.Empty;
-            sizes = tokens.Count == 0 ? "auto" : string.Join(" ", tokens);
-            return flows && (tokens.Count == 0 || IsGridAutoTrackSyntax(sizes));
-
+            IReadOnlyList<string> tokens = HtmlRenderCssValues.SplitWhitespace(part);
             // The two keywords come first, in any order.
-            bool Remove(string keyword) {
-                int index = tokens.FindIndex(token => string.Equals(token, keyword, StringComparison.OrdinalIgnoreCase));
-                if (index is < 0 or > 1) return false;
-                tokens.RemoveAt(index);
-                return true;
-            }
+            string[] keywords = tokens.Take(2).Select(token => token.ToLowerInvariant()).TakeWhile(token => token is "auto-flow" or "dense").Distinct().ToArray();
+            dense = keywords.Contains("dense") ? " dense" : string.Empty;
+            sizes = tokens.Count == keywords.Length ? "auto" : string.Join(" ", tokens.Skip(keywords.Length));
+            return keywords.Contains("auto-flow") && IsGridAutoTrackSyntax(sizes);
         }
+    }
+
+    private static bool IsGridAutoFlowSyntax(string value) {
+        string normalized = string.Join(" ", HtmlRenderCssValues.SplitWhitespace(value.ToLowerInvariant()));
+        return HtmlCssCustomPropertyResolver.ContainsVarFunction(value) || IsCssWideKeyword(normalized)
+            || IsKnownKeyword(normalized, "row", "column", "dense", "row dense", "dense row", "column dense", "dense column");
     }
 
     private static bool IsInsetSyntax(string value) {

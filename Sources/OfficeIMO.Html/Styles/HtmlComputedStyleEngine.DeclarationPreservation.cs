@@ -48,7 +48,8 @@ public static partial class HtmlComputedStyleEngine {
                 // Zero blur is positional: dropping it turns the spread into a blur radius.
                 : name == "box-shadow" ? BoxShadowDeclarationSentinelPrefix
                 : name == "background" || BackgroundLonghands.Contains(name) ? BackgroundDeclarationSentinelPrefix : null;
-            if (prefix == null) continue;
+            // The provider drops an invalid flow; the layout would report it and fall back to rows.
+            if (prefix == null || name == "grid-auto-flow" && !IsGridAutoFlowSyntax(declaration.ValueText)) continue;
             (result ??= new System.Text.StringBuilder(css.Length)).Append(css, copied, index - copied).Append(prefix).Append(declarationId++).Append('-').Append(name);
             copied = endName;
         }
