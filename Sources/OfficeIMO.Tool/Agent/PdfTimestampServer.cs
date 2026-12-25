@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Security;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using OfficeIMO.Security;
 
 namespace OfficeIMO.Tool.Agent;
@@ -11,7 +13,11 @@ internal sealed class PdfTimestampServer {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
     // A redirect would lead to a server nobody named, so it counts as a failed request.
     private static readonly HttpClient Http = new(new SocketsHttpHandler {
-        AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        // Certificates can name addresses to download missing issuers from, which nobody named either.
+        SslOptions = new SslClientAuthenticationOptions {
+            CertificateChainPolicy = new X509ChainPolicy { DisableCertificateDownloads = true, RevocationMode = X509RevocationMode.NoCheck }
+        }
     }) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
 
     private readonly Uri _address;

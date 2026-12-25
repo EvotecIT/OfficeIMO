@@ -49,7 +49,7 @@ public sealed class PdfSigningCommandTests : IDisposable {
         string first = File("first.pdf"), second = File("second.pdf"), third = File("third.pdf"), picture = File("picture.png");
         await System.IO.File.WriteAllBytesAsync(picture, Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
-        Assert.Equal(0, (await Sign(_source, first, "--position", "top-left", "--reason", "Approved", "--image", picture)).Exit);
+        Assert.Equal(0, (await Sign(_source, first, "--position", "top-left", "--reason", "Approved\nafter review", "--image", picture)).Exit);
         Assert.Equal(0, (await Sign(first, second, "--page", "last", "--position", "72,120.5")).Exit);
         AgentPdfWorkflowResult stamped = await Service(authority).SignPdfAsync(second, third, new PdfSigningSettings {
             Certificate = _certificate, CertificatePasswordEnvironmentVariable = _password, Page = "1", TimestampServer = authority.Address
@@ -156,7 +156,7 @@ public sealed class PdfSigningCommandTests : IDisposable {
         internal TimestampAuthority() {
             using (var probe = new TcpListener(IPAddress.Loopback, 0)) {
                 probe.Start();
-                Address = "http://127.0.0.1:" + ((IPEndPoint)probe.LocalEndpoint).Port + "/";
+                Address = "http://localhost:" + ((IPEndPoint)probe.LocalEndpoint).Port + "/";
             }
             using RSA rsa = RSA.Create(2048);
             var request = new CertificateRequest("CN=OfficeIMO Test Timestamp Authority", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

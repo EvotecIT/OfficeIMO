@@ -62,6 +62,15 @@ internal sealed partial class OfficeImoAgentService {
                 signingOptions: new CmsSigningOptions { SignatureTimestampProvider = timestamps is null ? null : timestamps.GetTimestamp },
                 certificateChain: certificates.Where(item => !ReferenceEquals(item, certificate)));
             return await EditPdfAsync("sign", OfficeWorkflowOperation.SignPdf, path, outputPath, settings, maxOutputCharacters, request => {
+                PdfVisibleSignatureAppearanceOptions? appearance = null;
+                if (signing.Visible) {
+                    // The signature is placed on the same bytes that get signed, even when the file changes meanwhile.
+                    byte[] source = ReadPdf(request.InputPath!, settings.MaxInputBytes);
+                    request.InputStream = new(Path.GetFileName(request.InputPath)!, _ => Task.FromResult<Stream>(new MemoryStream(source, writable: false)));
+                    appearance = signing.CreateAppearance(PdfDocument.Load(source, new PdfLoadOptions {
+                        Password = request.PdfPassword, MaxInputBytes = settings.MaxInputBytes
+                    }, cancellationToken), name, time, imagePath, cancellationToken);
+                }
                 request.OutputSigner = signer;
                 request.OutputSignatureValidator = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default);
                 request.OutputSignatureOptions = new PdfExternalSignatureOptions {
@@ -71,9 +80,7 @@ internal sealed partial class OfficeImoAgentService {
                     SigningTime = time,
                     Reason = string.IsNullOrWhiteSpace(signing.Reason) ? null : signing.Reason.Trim(),
                     Location = string.IsNullOrWhiteSpace(signing.Location) ? null : signing.Location.Trim(),
-                    VisibleAppearance = signing.Visible ? signing.CreateAppearance(PdfDocument.Load(request.InputPath, new PdfLoadOptions {
-                        Password = request.PdfPassword, MaxInputBytes = settings.MaxInputBytes
-                    }, cancellationToken), name, time, imagePath, cancellationToken) : null
+                    VisibleAppearance = appearance
                 };
                 if (timestamps is null) return;
                 // A signature with a trusted timestamp is a PAdES B-T signature. The timestamp brings its authority's certificates.
@@ -83,6 +90,14 @@ internal sealed partial class OfficeImoAgentService {
         } finally {
             foreach (X509Certificate2 item in certificates) item.Dispose();
         }
+    }
+
+    private byte[] ReadPdf(string path, long maximumBytes) {
+        using FileStream file = File.OpenRead(_pathPolicy.ResolveInput(path));
+        if (file.Length > maximumBytes) throw new AgentUsageException("The PDF is larger than the input limit.");
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
     }
 
     private async Task<AgentPdfWorkflowResult> EditPdfAsync(string operation, OfficeWorkflowOperation kind, string path, string? outputPath,

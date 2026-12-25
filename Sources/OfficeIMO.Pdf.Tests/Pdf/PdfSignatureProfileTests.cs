@@ -317,7 +317,7 @@ public class PdfSignatureProfileTests {
 
     [Fact]
     public void VisibleAppearanceKeepsLongTextInsideAndBesideTheImage() {
-        OfficeRasterImage page = RenderSigned(0, "Signed by Ada Example\nReason: " + string.Join(" ", Enumerable.Repeat("approved", 24)));
+        OfficeRasterImage page = RenderSigned(0, "Signed by Ada Example\nReason: " + string.Join(" ", Enumerable.Repeat("approved", 16)) + " " + new string('x', 70));
         // The box covers x 60-260 and y 80-144 as displayed, and the image takes the left 80 points.
         bool textRight = false, textOverImage = false;
         for (int y = 82; y < 142; y++) {
@@ -332,6 +332,22 @@ public class PdfSignatureProfileTests {
         for (int x = 130; x < 256; x++) {
             Assert.True(page.GetPixel(x, 82).G > 200 && page.GetPixel(x, 141).G > 200, "Text was cut off at x " + x + ".");
         }
+    }
+
+    [Fact]
+    public void VisibleAppearanceKeepsItsSizesOnPagesWithEnlargedUnits() {
+        // On a page with /UserUnit 20000, this is a box of 200 by 64 points with text of 9 points.
+        byte[] prepared = PdfDocument.Create(d => d.Page(p => p.Size(OfficeLength.Points(400), OfficeLength.Points(400))))
+            .Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
+                VisibleAppearance = new PdfVisibleSignatureAppearanceOptions {
+                    X = 0.01, Y = 0.01, Width = 0.01, Height = 0.0032, FontSize = 0.00045, Text = "Ada", ShowBorder = false,
+                    Font = PdfSignatureTestFonts.LoadAppearanceFont()
+                }
+            }).PreparedPdf;
+
+        string content = PdfEncoding.Latin1GetString(prepared);
+        Assert.Contains("/F1 0.00045 Tf", content);
+        Assert.Contains("0 0 0.01 0.0032 re f", content);
     }
 
     private static OfficeRasterImage RenderSigned(int rotation, string text = "Signed by Ada Example\nDate: 2026-01-02") {

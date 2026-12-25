@@ -26,16 +26,17 @@ internal static partial class PdfIncrementalUpdater {
 
     private static SignatureTextLayout CreateSignatureTextLayout(PdfEmbeddedFont font, string text, double fontSize,
         double left, double availableWidth, double availableHeight,
-        Dictionary<int, PdfIndirectObject> objects, ref int nextObjectNumber, HashSet<int> changedObjects) {
+        Dictionary<int, PdfIndirectObject> objects, ref int nextObjectNumber, HashSet<int> changedObjects,
+        CancellationToken cancellationToken) {
         PdfTrueTypeFontProgram program = PdfFontProgramCache.GetTrueType(font.DataSnapshot, font.FontName);
         string[] paragraphs = text.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\t', ' ').Split('\n');
 
         // Long text wraps first and gets smaller only when the wrapped lines are too tall.
         double size = fontSize, minimum = fontSize * MinimumSignatureTextScale;
-        List<string> lines = WrapSignatureText(program, paragraphs, size, availableWidth);
+        List<string> lines = WrapSignatureText(program, paragraphs, size, availableWidth, cancellationToken);
         while (size > minimum && SignatureTextLayout.MeasureHeight(lines.Count, size) > availableHeight) {
             size = Math.Max(minimum, size * 0.95D);
-            lines = WrapSignatureText(program, paragraphs, size, availableWidth);
+            lines = WrapSignatureText(program, paragraphs, size, availableWidth, cancellationToken);
         }
 
         string[] encoded = lines.Select(line => line.Length == 0 ? string.Empty : program.EncodeTextAsGlyphHex(line)).ToArray();
@@ -51,7 +52,8 @@ internal static partial class PdfIncrementalUpdater {
         return new SignatureTextLayout(new PdfReference(type0, 0), encoded, size, left);
     }
 
-    private static List<string> WrapSignatureText(PdfTrueTypeFontProgram program, string[] paragraphs, double fontSize, double width) {
+    private static List<string> WrapSignatureText(PdfTrueTypeFontProgram program, string[] paragraphs, double fontSize, double width,
+        CancellationToken cancellationToken) {
         bool Fits(string value) => program.MeasureTextWidth(value, fontSize) <= width;
         var lines = new List<string>();
         foreach (string paragraph in paragraphs) {
@@ -62,6 +64,7 @@ internal static partial class PdfIncrementalUpdater {
 
             string line = string.Empty;
             foreach (string word in paragraph.Split(SignatureTextSpace, StringSplitOptions.RemoveEmptyEntries)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 string joined = line.Length == 0 ? word : line + " " + word;
                 if (Fits(joined)) {
                     line = joined;
@@ -71,17 +74,37 @@ internal static partial class PdfIncrementalUpdater {
                 if (line.Length > 0) lines.Add(line);
                 line = word;
                 // A word wider than the signature breaks between characters.
-                while (!Fits(line)) {
-                    int[] starts = System.Globalization.StringInfo.ParseCombiningCharacters(line);
-                    int count = starts.Length - 1;
-                    while (count > 1 && !Fits(line.Substring(0, starts[count]))) count--;
-                    if (count < 1) break;
-                    lines.Add(line.Substring(0, starts[count]));
-                    line = line.Substring(starts[count]);
+                if (Fits(line)) continue;
+                int[] starts = System.Globalization.StringInfo.ParseCombiningCharacters(word);
+                int first = 0;
+                while (first < starts.Length - 1 && !Fits(word.Substring(starts[first]))) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int count = CountFitting(word, starts, first);
+                    lines.Add(word.Substring(starts[first], starts[first + count] - starts[first]));
+                    first += count;
                 }
+                line = word.Substring(starts[first]);
             }
             if (line.Length > 0) lines.Add(line);
         }
         return lines;
+
+        // The most characters that fit on a line, and at least one. Doubling first keeps every measured piece about a line long.
+        int CountFitting(string word, int[] starts, int first) {
+            int remaining = starts.Length - 1 - first, fitting = 1, tooMany = 2;
+            while (tooMany <= remaining && FitsCount(tooMany)) {
+                fitting = tooMany;
+                tooMany *= 2;
+            }
+            tooMany = Math.Min(tooMany, remaining + 1);
+            while (tooMany - fitting > 1) {
+                int middle = (fitting + tooMany) / 2;
+                if (FitsCount(middle)) fitting = middle;
+                else tooMany = middle;
+            }
+            return fitting;
+
+            bool FitsCount(int count) => Fits(word.Substring(starts[first], starts[first + count] - starts[first]));
+        }
     }
 }

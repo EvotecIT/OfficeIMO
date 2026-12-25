@@ -168,7 +168,7 @@ internal static partial class PdfIncrementalUpdater {
             double margin = Math.Min(6D, width * 0.1D);
             double left = imageStream is not null && options.TextBesideImage ? imageWidth + (margin / 2D) : margin;
             text = CreateSignatureTextLayout(options.Font, appearanceText, options.FontSize, left, width - left - margin,
-                height * 0.92D, objects, ref nextObjectNumber, changedObjects);
+                height * 0.92D, objects, ref nextObjectNumber, changedObjects, cancellationToken);
         }
         int appearanceObjectNumber = nextObjectNumber++;
 
@@ -361,5 +361,6 @@ internal static partial class PdfIncrementalUpdater {
     private static string FormatColor(global::OfficeIMO.OfficeColor color) =>
         Format(PdfThemeColors.Rgb(color).R) + " " + Format(PdfThemeColors.Rgb(color).G) + " " + Format(PdfThemeColors.Rgb(color).B);
 
-    private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+    // Pages with enlarged units need the extra decimals: 9 points can be a thousandth of a unit.
+    private static string Format(double value) => value.ToString("0.########", CultureInfo.InvariantCulture);
 }

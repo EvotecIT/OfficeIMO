@@ -41,6 +41,7 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
     /// <summary>
     /// Appearance text, with a line break between lines. Defaults to the signature field name when omitted. Lines that are
     /// too wide wrap, and text that is still too tall gets smaller, down to 40% of <see cref="FontSize"/>.
+    /// The box cuts off text that is too long even then.
     /// </summary>
     public string? Text { get; set; }
 

@@ -45,8 +45,8 @@ internal sealed class PdfSigningSettings {
             throw new AgentUsageException("Another signature is already at that position on page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + ". Choose another position or page.");
 
         var lines = new List<string> { "Signed by " + signer };
-        if (!string.IsNullOrWhiteSpace(Reason)) lines.Add("Reason: " + Reason.Trim());
-        if (!string.IsNullOrWhiteSpace(Location)) lines.Add("Location: " + Location.Trim());
+        if (!string.IsNullOrWhiteSpace(Reason)) lines.Add("Reason: " + OneLine(Reason));
+        if (!string.IsNullOrWhiteSpace(Location)) lines.Add("Location: " + OneLine(Location));
         lines.Add("Date: " + time.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
         return new PdfVisibleSignatureAppearanceOptions {
             PageNumber = page.PageNumber, X = area.Left, Y = area.Bottom, Width = area.Width, Height = area.Height,
@@ -56,6 +56,9 @@ internal sealed class PdfSigningSettings {
             ShowBorder = page.UserUnit <= 1
         };
     }
+
+    // Line breaks could push the rest of the text out of the box.
+    private static string OneLine(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private int PageNumber(int pageCount) {
         if (Page is null) return 1;
