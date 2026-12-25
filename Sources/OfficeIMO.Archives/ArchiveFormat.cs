@@ -26,13 +26,13 @@ public enum ArchiveContainer {
     Iso9660,
     /// <summary>An RPM package, listed as the files in its payload.</summary>
     Rpm,
-    /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>, listed as the files it installs.</summary>
+    /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenPackagesAsInstalledFiles"/>, listed as the files it installs.</summary>
     Deb,
     /// <summary>A Windows Imaging file (.wim) or split set (.swm).</summary>
     Wim,
     /// <summary>A XAR archive, including the outer container of a flat macOS installer package.</summary>
     Xar,
-    /// <summary>A macOS installer package opened with <see cref="ArchiveReaderOptions.OpenPkgAsPackage"/>, listed as the files it installs.</summary>
+    /// <summary>A macOS installer package opened with <see cref="ArchiveReaderOptions.OpenPackagesAsInstalledFiles"/>, listed as the files it installs.</summary>
     Pkg
 }
 
@@ -125,13 +125,13 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Iso9660 => new(ArchiveContainer.Iso9660, ArchiveCompression.Stored);
     /// <summary>An RPM package.</summary>
     public static ArchiveFormat Rpm => new(ArchiveContainer.Rpm, ArchiveCompression.Stored);
-    /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>.</summary>
+    /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenPackagesAsInstalledFiles"/>.</summary>
     public static ArchiveFormat Deb => new(ArchiveContainer.Deb, ArchiveCompression.Stored);
     /// <summary>A Windows Imaging file.</summary>
     public static ArchiveFormat Wim => new(ArchiveContainer.Wim, ArchiveCompression.Stored);
     /// <summary>A XAR archive.</summary>
     public static ArchiveFormat Xar => new(ArchiveContainer.Xar, ArchiveCompression.Stored);
-    /// <summary>A macOS installer package opened with <see cref="ArchiveReaderOptions.OpenPkgAsPackage"/>.</summary>
+    /// <summary>A macOS installer package opened with <see cref="ArchiveReaderOptions.OpenPackagesAsInstalledFiles"/>.</summary>
     public static ArchiveFormat Pkg => new(ArchiveContainer.Pkg, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);

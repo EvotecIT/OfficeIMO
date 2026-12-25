@@ -8,7 +8,7 @@ public sealed class DebPackageTests {
     // The dpkg-deb fixture's data.tar, recompressed with xz --format=lzma, because the library does not write that format.
     private const string LzmaData = "XQAAAAT//////////wAXC7wcfQGVwB1KPnkVwswmo14ZJhmUIlnyCktgUw1CrPc5tHxGw/VhMsgYhHpOGxAcrARznoRKVOmJLwbr17ZeS/tqtGcqX1P+bdewsjJKVpAI9pIYXplXecRqUBBVIB8sdxf6OFbClkDGHEPZYB6IyCnxzThwBnYteSq++ZHO0MITvsPyqFfq9VWEuBUosngmtoS9VcxvYg6VKt+vlsWLSfmGZsCs7RUMhrSQWIugdu5htPlf+jYV3QAAwkIppC7kfgWQnAe88Bpw12Wsv0/V8kmJkCe/n/3/swg=";
     private static string Fixture => Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentPackages", "debian.deb");
-    private static ArchiveReaderOptions AsPackage => new() { OpenDebAsPackage = true };
+    private static ArchiveReaderOptions AsPackage => new() { OpenPackagesAsInstalledFiles = true };
 
     [Fact]
     public void DpkgPackageOpensAsArUnlessThePackageViewIsRequested() {
@@ -22,7 +22,7 @@ public sealed class DebPackageTests {
         using (var text = new StreamReader(package.OpenRead(4))) Assert.Equal(InstalledText, text.ReadToEnd());
 
         using var output = new ArchiveFixtures();
-        ArchiveExtractionResult extracted = ArchiveReader.Extract(Fixture, output.Destination, new() { OpenDebAsPackage = true });
+        ArchiveExtractionResult extracted = ArchiveReader.Extract(Fixture, output.Destination, new() { OpenPackagesAsInstalledFiles = true });
         Assert.Equal(ArchiveFormat.Deb, extracted.Format);
         Assert.Equal(InstalledFile, Assert.Single(extracted.Files).RelativePath);
 
@@ -90,7 +90,7 @@ public sealed class DebPackageTests {
         string path = output.Package(package);
         using var archive = ArchiveReader.Open(path, AsPackage);
         Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified }, archive.Verify().Members.Select(member => member.Status));
-        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination, new() { OpenDebAsPackage = true }));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination, new() { OpenPackagesAsInstalledFiles = true }));
         Assert.False(Directory.Exists(output.Destination));
     }
 

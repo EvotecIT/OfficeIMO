@@ -23,7 +23,7 @@ public partial class WordRtfConverterTests {
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordStylesMapped" && diagnostic.Action == RtfConversionAction.Preserved);
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordListDefinitionsMapped" && diagnostic.Count == 2);
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordObjectsOmitted" && diagnostic.Action == RtfConversionAction.Omitted);
-            Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordShapesOmitted" && diagnostic.Action == RtfConversionAction.Omitted);
+            Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordShapesFlattened" && diagnostic.Action == RtfConversionAction.Flattened);
             Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
         }
     }
@@ -42,7 +42,7 @@ public partial class WordRtfConverterTests {
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
                 diagnostic.Code == "RtfWordObjectsOmitted" && diagnostic.Count == 1);
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-                diagnostic.Code == "RtfWordShapesOmitted" && diagnostic.Count == 1);
+                diagnostic.Code == "RtfWordShapesFlattened" && diagnostic.Action == RtfConversionAction.Flattened && diagnostic.Count == 1);
             Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
         }
     }

@@ -21,7 +21,7 @@ public sealed class PdfFreeTextFallbackFontTests {
         OfficeRasterImage image = OfficeRasterImageDecoder.Decode(rendered.Bytes!);
 
         Assert.Contains(Drawable, text, StringComparison.Ordinal);
-        Assert.Contains(Undrawable, Assert.Single(flattened.TextDiagnostics).Message, StringComparison.Ordinal);
+        Assert.Contains(Undrawable, Assert.Single(flattened.TextEncodingDiagnostics).Message, StringComparison.Ordinal);
         Assert.True(CountInk(image) > 100, "The annotation text was not drawn.");
         Assert.Contains(rendered.CapabilityDiagnostics, diagnostic =>
             diagnostic.Code == PdfRenderCapabilities.AnnotationTextId && diagnostic.Subject!.Contains(Undrawable, StringComparison.Ordinal));
@@ -37,7 +37,7 @@ public sealed class PdfFreeTextFallbackFontTests {
         // Flattening moves the stored appearance onto the page, so the text can only come from it.
         byte[] flattened = PdfDocument.Load(added.Bytes).Annotations.Flatten().Bytes;
 
-        Assert.Empty(added.TextDiagnostics);
+        Assert.Empty(added.TextEncodingDiagnostics);
         Assert.Contains(Drawable, PdfReadDocument.Open(flattened).ExtractText(), StringComparison.Ordinal);
     }
 

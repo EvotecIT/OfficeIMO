@@ -181,8 +181,8 @@ public sealed class OfficeWorkflowRequest {
     /// </summary>
     public OfficeIMO.Pdf.PdfAExportOptions? PdfAConversion { get; set; }
 
-    /// <summary>Page number settings for AddPageNumbers. Copied before execution.</summary>
-    public PdfPageNumberOptions? PageNumbers { get; set; }
+    /// <summary>Page number settings and their target pages for AddPageNumbers. Copied before execution.</summary>
+    public OfficeIMO.Pdf.PdfPageNumberOptions? PageNumbers { get; set; }
 
     /// <summary>Watermark and its target pages for AddWatermark. Copied before execution. Set <see cref="OfficeIMO.Pdf.PdfWatermarkOptions.PageShare"/> to size it to the page.</summary>
     public OfficeIMO.Pdf.PdfWatermarkOptions? Watermark { get; set; }

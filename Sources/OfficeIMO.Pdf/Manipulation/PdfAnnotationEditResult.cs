@@ -18,7 +18,7 @@ public sealed class PdfAnnotationEditResult : IPdfEditOutput {
         _readOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, _bytes.LongLength);
         AffectedAnnotationCount = affectedAnnotationCount;
         MutationPlan = mutationPlan;
-        TextDiagnostics = textDiagnostics == null ? Array.Empty<PdfTextEncodingDiagnostic>() : textDiagnostics.ToArray();
+        TextEncodingDiagnostics = textDiagnostics == null ? Array.Empty<PdfTextEncodingDiagnostic>() : textDiagnostics.ToArray();
         SignatureMutationReport = signatureMutationReport;
         RewritePreservationReport = rewritePreservationReport;
         AnnotationObjectNumberMap = annotationObjectNumberMap is null ? null : new System.Collections.ObjectModel.ReadOnlyDictionary<int, int>(annotationObjectNumberMap.ToDictionary(pair => pair.Key, pair => pair.Value));
@@ -44,7 +44,7 @@ public sealed class PdfAnnotationEditResult : IPdfEditOutput {
     public IReadOnlyDictionary<int, int>? AnnotationObjectNumberMap { get; }
 
     /// <summary>Characters left out of generated free text appearances because no installed font can show them.</summary>
-    public IReadOnlyList<PdfTextEncodingDiagnostic> TextDiagnostics { get; }
+    public IReadOnlyList<PdfTextEncodingDiagnostic> TextEncodingDiagnostics { get; }
 
     /// <summary>True when the operation changed at least one annotation.</summary>
     public bool Applied => AffectedAnnotationCount > 0;

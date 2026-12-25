@@ -31,16 +31,8 @@ internal static class PdfInspector {
         PdfActiveContentPolicy.MarkerNames
     };
 
-    private static readonly HashSet<string> ParsedProbeMarkerNames = CreateParsedProbeMarkerNames();
+    private static readonly HashSet<string> ParsedProbeMarkerNames = new HashSet<string>(GetDeferredMarkerNames(), StringComparer.Ordinal);
     private static readonly HashSet<string>[] ReachableProbeMarkerGroups = CreateReachableProbeMarkerGroups();
-
-    private static HashSet<string> CreateParsedProbeMarkerNames() {
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        for (int index = 0; index <= (int)ProbeMarker.EmbeddedFiles; index++) {
-            foreach (string name in ProbeMarkerNames[index]) names.Add(name);
-        }
-        return names;
-    }
 
     /// <summary>Every probe marker name, so deferred objects can record which of them they contain.</summary>
     internal static string[] GetDeferredMarkerNames() {
@@ -593,7 +585,8 @@ internal static class PdfInspector {
         PdfDictionary? catalog = PdfSyntax.FindCatalog(objects, trailerRaw, cancellationToken);
         // A single parsed walk replaces a separate full graph scan for every feature.
         HashSet<string> presentNames = PdfSyntax.CollectParsedPdfNames(objects, ParsedProbeMarkerNames, cancellationToken);
-        int reachableMarkerGroups = catalog is null
+        // A name found nowhere in the file cannot be reachable from its catalog, which spares ordinary files the graph walk.
+        int reachableMarkerGroups = catalog is null || !Array.Exists(ReachableProbeMarkerGroups, presentNames.Overlaps)
             ? 0
             : PdfSyntax.MatchReachableParsedPdfNameGroups(
                 catalog,
