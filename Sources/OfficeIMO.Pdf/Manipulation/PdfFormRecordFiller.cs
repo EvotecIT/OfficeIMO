@@ -17,7 +17,7 @@ internal static class PdfFormRecordFiller {
             Exception? error = null;
             try {
                 if (record is null) throw new ArgumentException("The record is null.", nameof(records));
-                templateFields ??= PdfReadDocument.Open(template, readOptions, cancellationToken).UncheckedFormFields;
+                templateFields ??= PdfReadDocument.Open(template, readOptions, cancellationToken).GetFormFields(cancellationToken);
                 byte[] output = recordOptions.Flatten
                     ? PdfFormFiller.FillAndFlattenFields(template, record.ToFieldValues(), recordOptions, readOptions, out PdfLoadOptions outputReadOptions)
                     : PdfFormFiller.FillFields(template, record.ToFieldValues(), recordOptions, readOptions, out outputReadOptions, cancellationToken);
