@@ -23,8 +23,7 @@ namespace OfficeIMO.Word.Pdf {
 
             OfficeXmlNode defaults = WordConverterNodes.DocumentDefaultsNode(document).WChild("pPrDefault").WChild("pPr");
             var inherited = new NativeParagraphPaginationDefaults(false, false, documentDefaults.ParagraphWidowControl).Merge(defaults);
-            var resolved = new NativeParagraphPaginationDefaults(paragraphDefaults.KeepTogether, paragraphDefaults.KeepWithNext, paragraphDefaults.WidowControl)
-                .Inherit(tableDefaults.ParagraphPagination).Inherit(inherited);
+            var resolved = paragraphDefaults.StylePagination.Inherit(tableDefaults.ParagraphPagination).Inherit(inherited);
             OfficeXmlNode direct = paragraph.Node().WChild("pPr");
             return new(direct.WChild("keepLines").OnOff() ?? resolved.KeepTogether,
                 direct.WChild("keepNext").OnOff() ?? resolved.KeepWithNext,
