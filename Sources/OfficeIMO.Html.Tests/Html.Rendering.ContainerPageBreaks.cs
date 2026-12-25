@@ -15,8 +15,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:flex'><p>A</p><div><p>B</p><p class='b'>C</p><p class='b'>D</p></div></div>", "A B|C|D")]
     [InlineData("<div style='display:grid'><div style='display:grid'><p>A</p><p class='b'>B</p></div><p class='b'>C</p></div>", "A|B|C")]
     // An empty block with a break on both sides leaves a blank page.
-    [InlineData("<div style='display:flex'><div><p>A</p><p style='break-before:page;break-after:page'></p><p>B</p></div></div>", "A||B")]
-    [InlineData("<div style='display:grid'><div><p>A</p><p style='break-before:page;break-after:page'></p><p>B</p></div></div>", "A||B")]
+    [InlineData("<div style='display:flex'><div><p>A</p><div style='break-before:page;break-after:page'></div><p>B</p></div></div>", "A||B")]
+    [InlineData("<div style='display:grid'><div><p>A</p><div style='break-before:page;break-after:page'></div><p>B</p></div></div>", "A||B")]
     // The side that the lower row asks for wins, in any source order.
     [InlineData("<div style='display:grid'><p style='grid-row:2;break-before:left'>B</p><p style='grid-row:1;break-after:right'>A</p></div>", "A|B")]
     // The item beside the break continues past it, so both stay whole.
