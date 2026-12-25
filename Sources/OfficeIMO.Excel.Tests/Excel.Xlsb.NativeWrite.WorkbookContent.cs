@@ -71,6 +71,20 @@ public sealed class ExcelXlsbWorkbookContentTests {
     }
 
     [Fact]
+    public void A_name_with_a_character_xml_does_not_allow_is_reported_as_a_damaged_file() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Data").Cell(1, 1).Value(4);
+        document.SetNamedRange("Region", "'Data'!$A$1", save: false);
+        byte[] package = ToXlsb(document);
+        byte[] workbook = PackageEntries.ReadBytes(package, "xl/workbook.bin");
+        int name = Encoding.Unicode.GetString(workbook).IndexOf("Region", StringComparison.Ordinal) * 2;
+        if (name < 0) name = Encoding.Unicode.GetString(workbook, 1, workbook.Length - 1).IndexOf("Region", StringComparison.Ordinal) * 2 + 1;
+        workbook[name] = 1;
+
+        Assert.Throws<OfficeInvalidFileException>(() => Load(PackageEntries.Replace(package, "xl/workbook.bin", workbook)));
+    }
+
+    [Fact]
     public void A_computed_reference_inside_another_is_counted_in_its_length() {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Data").Cell(1, 5).Formula("SUM(OFFSET(A1:INDEX(A:A,3),0,0):B3)");
