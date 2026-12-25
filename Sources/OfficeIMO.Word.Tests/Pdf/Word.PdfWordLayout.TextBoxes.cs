@@ -382,6 +382,23 @@ public sealed partial class WordPdfWordLayoutTests {
     private static string InlineBox(double extent, string outline) =>
         Inline(extent, Shape(0, 100D, BoxHeight, "<a:noFill/>", outline, Paragraph("BOX", 240), "t"));
 
+    // The automatic color in a shape is the font color of the shape's style. Without one, text turns white on a dark fill.
+    [Theory]
+    [InlineData("1F3864", "00AA00", null, "00AA00")]
+    [InlineData("1F3864", "00AA00", "auto", "00AA00")]
+    [InlineData("1F3864", "00AA00", "C00000", "C00000")]
+    [InlineData("1F3864", null, null, "FFFFFF")]
+    [InlineData("FFFFCC", null, null, "000000")]
+    public void SaveAsPdf_TextInAShapeTakesTheShapesFontColor(string fill, string? font, string? color, string expected) {
+        string content = Paragraph(null, 240, (color == null ? null : $"<w:rPr><w:color w:val=\"{color}\"/></w:rPr>") + "<w:t>SHAPE</w:t>");
+        string shape = AnchoredShape(1, 0, 60D, fill, content, "t");
+        if (font != null) shape = shape.Replace("</wps:spPr>", "</wps:spPr><wps:style><a:lnRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:lnRef><a:fillRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:fillRef>" +
+            $"<a:effectRef idx=\"0\"><a:srgbClr val=\"000000\"/></a:effectRef><a:fontRef idx=\"minor\"><a:srgbClr val=\"{font}\"/></a:fontRef></wps:style>");
+        using PdfPigDocument pdf = Render(Paragraph(null, 240, shape), styles: "<w:docDefaults></w:docDefaults><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Base\"><w:name w:val=\"Base\"/></w:style>");
+        var (red, green, blue) = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "SHAPE").Letters[0].Color.ToRGBValues();
+        Assert.Equal(expected, string.Concat(new[] { red, green, blue }.Select(part => ((int)Math.Round((double)part * 255D)).ToString("X2", CultureInfo.InvariantCulture))));
+    }
+
     private static string AnchoredShape(int id, int degrees, double height, string fill, string? content, string anchor) =>
         $"<w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"{id}\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
         $"<wp:positionH relativeFrom=\"page\"><wp:posOffset>{Emus(200D)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}</wp:posOffset></wp:positionV>" +

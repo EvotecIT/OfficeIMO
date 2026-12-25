@@ -145,7 +145,7 @@ namespace OfficeIMO.Word.Pdf {
             // inherits the color but not the run background, so it resolves against the paragraph backdrop.
             global::OfficeIMO.OfficeColor? paragraphAutomaticColor = color.HasValue ? null : ResolveNativeAutomaticTextColor(paragraph);
             global::OfficeIMO.OfficeColor? markerColor = color ?? paragraphAutomaticColor;
-            color ??= background.HasValue ? ResolveNativeAutomaticTextColor(background.Value) : paragraphAutomaticColor;
+            color ??= background.HasValue ? ResolveNativeAutomaticTextColor(background.Value) ?? GetNativeShapeTextColor(paragraph.Node()) : paragraphAutomaticColor;
             // A run that declares the automatic color is drawn black, not in the paragraph's style color, which
             // the paragraph passes as its default.
             if (colorDeclared) color ??= global::OfficeIMO.OfficeColor.Black;

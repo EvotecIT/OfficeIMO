@@ -43,7 +43,20 @@ namespace OfficeIMO.Word.Pdf {
                 background = cellShading.IsNone ? null : ParseNativeColor(WordConverterNodes.ResolveShadingFillColorHex(cellShading, paragraph._document));
             }
 
-            return background is { } fill ? ResolveNativeAutomaticTextColor(fill) : null;
+            return (background is { } fill ? ResolveNativeAutomaticTextColor(fill) : null) ?? GetNativeShapeTextColor(node);
+        }
+
+        /// <summary>
+        /// The automatic text color inside a shape: the font color of the shape's style, or without one the color
+        /// that reads on the shape's fill.
+        /// </summary>
+        private static global::OfficeIMO.OfficeColor? GetNativeShapeTextColor(OfficeXmlNode paragraph) {
+            OfficeXmlNode shape = paragraph.Ancestor(WordXml.W, "txbxContent").Ancestors().FirstOrDefault(ancestor => ancestor.Is(WordXml.Wps, "wsp"));
+            if (shape.IsNone) return null;
+            IReadOnlyDictionary<string, global::OfficeIMO.OfficeColor> colors = GetNativeDrawingThemeColors(shape);
+            if (TryGetNativeDrawingColor(shape.Child(WordXml.Wps, "style").Child(WordXml.A, "fontRef"), out global::OfficeIMO.OfficeColor font, colors)) return font;
+            return TryGetNativeDrawingSolidFillColor(shape.Child(WordXml.Wps, "spPr"), out global::OfficeIMO.OfficeColor fill, colors)
+                ? ResolveNativeAutomaticTextColor(fill) : null;
         }
 
         /// <summary>Returns white for automatic text on a dark backdrop and <see langword="null"/> (black) otherwise.</summary>
