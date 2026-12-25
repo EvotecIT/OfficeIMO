@@ -144,7 +144,7 @@ public sealed partial class EmailStore {
     /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreMailDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
     /// </summary>
     /// <remarks>A message that cannot be read or written stays in the report as a failed entry, and the export goes on when
-    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set. The source is compared with the opened one before the first and after
+    /// <see cref="EmailStoreExportOptions.ContinueOnError"/> is set. The source is compared with the opened one before the first and after
     /// the last message. When it changed in between, the report has the error <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c> and
     /// <see cref="EmailStoreExportReport.HasErrors"/> is set. The files in the report are then written, but can hold changed
     /// content. Of a PST, OST or NSF only the length and the last write time are compared, after the last message.</remarks>

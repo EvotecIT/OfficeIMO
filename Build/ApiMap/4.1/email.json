@@ -418,6 +418,24 @@
       "replacement": "What you do with a message is a method on it. The HTML package adds its part as extension methods.",
       "renames": [
         {
+          "old": "EmailComposer.Reply(message, ...), ReplyAll, Forward",
+          "new": "message.Reply(...), ReplyAll, Forward"
+        },
+        {
+          "old": "EmailHtmlComposer.Reply(message, ...), ReplyAll, Forward",
+          "new": "message.ReplyAsHtml(...), ReplyAllAsHtml, ForwardAsHtml",
+          "note": "OfficeIMO.Email.Html"
+        },
+        {
+          "old": "EmailHtmlCompositionResult",
+          "new": "EmailCompositionResult"
+        },
+        {
+          "old": "EmailHtmlCompositionOptions.Composition.QuoteOriginal",
+          "new": "EmailHtmlCompositionOptions.QuoteOriginal",
+          "note": "The same for the other settings."
+        },
+        {
           "old": "EmailShareCopy.Create(message, ...)",
           "new": "message.CreateShareCopy(...)"
         },
@@ -447,7 +465,7 @@
       "title": "Messages, mailboxes and unknown files",
       "action": "merge",
       "group": "Messages",
-      "replacement": "Loading returns the model, and the diagnostics of a load are on `message.LoadDiagnostics` or go to `OnReport`. An mbox file can be read and written message by message with plain sequences.",
+      "replacement": "Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences.",
       "renames": [
         {
           "old": "new EmailMailboxReader(...).ReadEntries(path)",
@@ -658,12 +676,16 @@
           "new": "KeepCheckpoint = false"
         },
         {
-          "old": "FastTransferReaderOptions, ThunderbirdSummaryReaderOptions",
-          "new": "FastTransferLoadOptions, ThunderbirdSummaryLoadOptions"
+          "old": "new FastTransferMessageReader(options).Read(stream)",
+          "new": "FastTransferMessage.Load(stream, options)"
         },
         {
-          "old": "new FastTransferMessageReader(...).Read(...)",
-          "new": "(see `EmailDocument`)"
+          "old": "new ThunderbirdSummaryReader(options).Read(path)",
+          "new": "ThunderbirdSummary.Load(path, options)"
+        },
+        {
+          "old": "FastTransferReaderOptions, ThunderbirdSummaryReaderOptions",
+          "new": "FastTransferLoadOptions, ThunderbirdSummaryLoadOptions"
         }
       ]
     },

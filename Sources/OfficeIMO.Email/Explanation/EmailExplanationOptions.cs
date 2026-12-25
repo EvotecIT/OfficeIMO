@@ -2,7 +2,7 @@ using OfficeIMO.Security;
 
 namespace OfficeIMO.Email;
 
-/// <summary>Optional inputs and limits of <see cref="EmailExplainer"/>.</summary>
+/// <summary>Optional inputs and limits of <see cref="EmailDocument.ExplainAsync"/>.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailExplanationOptions {
     /// <summary>

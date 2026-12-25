@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>
-/// Reads links and hidden text from an HTML body for <see cref="EmailExplainer"/>, without a dependency of this package on
+/// Reads links and hidden text from an HTML body for <see cref="EmailDocument.ExplainAsync"/>, without a dependency of this package on
 /// an HTML engine. OfficeIMO.Email.Html provides an implementation.
 /// </summary>
 public interface IEmailHtmlInspector {

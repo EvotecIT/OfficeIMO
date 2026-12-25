@@ -37,7 +37,7 @@ public sealed class EmailProtectionInfo {
 
     /// <summary>
     /// Inline ASCII-armored OpenPGP at the start of the plain-text body. Inline blocks travel inside the text, so they
-    /// do not make the message <see cref="IsProtected"/>; use <see cref="EmailPgp"/> to verify or decrypt them.
+    /// do not make the message <see cref="IsProtected"/>; use <see cref="EmailDocument.Security"/> to verify or decrypt them.
     /// </summary>
     public EmailInlinePgpKind InlinePgp { get; internal set; }
 
