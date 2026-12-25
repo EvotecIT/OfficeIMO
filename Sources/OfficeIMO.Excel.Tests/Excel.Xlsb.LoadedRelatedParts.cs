@@ -71,6 +71,8 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
         AddContent(data, "Codes");
         AddContent(created.AddSheet("Other"), "Users");
         created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        // A name of a sheet may share the name of the table.
+        created.SetNamedRange("Codes", "'Data'!$A$1", data, save: false);
         if (user == "cell") created["Other"].Cell(1, 1).Formula("ROWS(Codes)+Rate");
         if (user == "table column") created["Other"].Table("Users").CalculatedColumn("Count", "SUM(Codes[Count])*Rate");
         byte[] source = Save(created);
@@ -90,12 +92,27 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
 
         using ExcelDocument name = Load(source);
         Assert.True(name.RemoveNamedRange("Rate"));
+        Assert.True(name.RemoveNamedRange("Codes", name["Data"]));
         if (user == "pivot table") {
             Assert.Null(Load(Save(name)).GetNamedRange("Rate"));
         } else {
             refusal = Assert.Throws<OfficeConversionException>(() => Save(name));
             Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Rate"));
         }
+    }
+
+    [Fact]
+    public void A_table_goes_together_with_the_name_that_used_it() {
+        using ExcelDocument created = Load(CreateSource());
+        AddContent(created["Data"], "Codes");
+        created.SetNamedFormula("Size", "ROWS(Codes[Count])", save: false);
+        using ExcelDocument document = Load(Save(created));
+        document["Data"].Charts.Single().Remove();
+        Assert.True(document["Data"].RemoveTable("Codes"));
+        Assert.Throws<OfficeConversionException>(() => Save(document));
+        Assert.True(document.RemoveNamedRange("Size"));
+        using ExcelDocument saved = Load(Save(document));
+        Assert.Empty(saved["Data"].GetTables());
     }
 
     [Fact]

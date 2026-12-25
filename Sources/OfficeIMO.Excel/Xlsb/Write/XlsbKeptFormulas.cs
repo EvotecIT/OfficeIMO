@@ -28,13 +28,16 @@ internal static class XlsbKeptFormulas {
         return result;
     }
 
-    /// <summary>The ids of the tables that kept formulas use.</summary>
-    internal static ISet<uint> FindTables(ExcelDocument document, XlsbWorkbook source) {
+    /// <summary>The ids of the tables that kept formulas use, those of the names that <paramref name="names"/> keeps included.</summary>
+    internal static ISet<uint> FindTables(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names) {
         var result = new HashSet<uint>();
-        Visit(document, source, _ => (data, offset, length) => XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => {
-            // PtgList: its second byte, a sheet reference and flags precede the id (MS-XLSB 2.5.97.52).
-            if (token == 0x18 && data[operand] == 0x19) result.Add(XlsbFormulaTokenScanner.ReadUInt32(data, operand + 5));
-        }));
+        Visit(document, source, user => (data, offset, length) => {
+            if (user != 0U && names.Replaces((int)user - 1)) return;
+            XlsbFormulaTokenScanner.Visit(data, offset, length, (_, token, operand) => {
+                // PtgList: its second byte, a sheet reference and flags precede the id (MS-XLSB 2.5.97.52).
+                if (token == 0x18 && data[operand] == 0x19) result.Add(XlsbFormulaTokenScanner.ReadUInt32(data, operand + 5));
+            });
+        });
         return result;
     }
 
@@ -48,8 +51,10 @@ internal static class XlsbKeptFormulas {
             if (binding.Original == null || source.Sheets[binding.Original.NativeIndex] is not { IsChartSheet: false, PartName: { } partName } sheet) continue;
             ExcelSheet current = document.Sheets.First(item => item.Name == binding.Name);
             Dictionary<(int Row, int Column), XlsbCell> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
+            // The text as stored, which the cell extractor compares too: GetFormulaText puts file names in place of link numbers.
+            IReadOnlyDictionary<string, string> texts = current.BuildResolvedFormulaTextMap();
             bool Stays(XlsbCell cell) => cell.FormulaText == null
-                || current.GetFormulaText(cell.Row, cell.Column) is { } text && (renamed || text == cell.FormulaText);
+                || texts.TryGetValue(ExcelA1.CellReference(cell.Row, cell.Column), out string? text) && (renamed || text == cell.FormulaText);
             int row = 0, column = 0;
             XlsbFormulaRecordRebinder.Visit(Read(partName), record => {
                 switch (record.Type) {

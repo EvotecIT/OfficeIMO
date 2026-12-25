@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -21,10 +22,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>The bytes of the encoded parts.</summary>
         internal long Size => _caches.Sum(static cache => cache.Parts.Sum(static part => part.Content.LongLength));
 
-        /// <summary>Whether a pivot cache of <paramref name="document"/> takes its data from the table or the defined name <paramref name="name"/>.</summary>
-        internal static bool IsSource(ExcelDocument document, string name) => ExcelPartRef.Workbook(document).Parts.Any(item => item.Part.Kind == ExcelPartKind.PivotCacheDefinition
-            && string.Equals(XlsbWorksheetMarkup.Parse(ReadMarkup(item.Part)).Child(OfficeXmlNamespaces.SpreadsheetML, "cacheSource")
-                .Child(OfficeXmlNamespaces.SpreadsheetML, "worksheetSource").Attribute("name"), name, StringComparison.OrdinalIgnoreCase));
+        /// <summary>
+        /// Whether a pivot cache of <paramref name="document"/> takes its data from the table or the defined name <paramref name="name"/>.
+        /// A name that belongs to a sheet counts only where the cache names that sheet too.
+        /// </summary>
+        internal static bool IsSource(ExcelDocument document, string name, params string[] sheets) => ExcelPartRef.Workbook(document).Parts.Any(item => {
+            if (item.Part.Kind != ExcelPartKind.PivotCacheDefinition) return false;
+            OfficeXmlNode source = XlsbWorksheetMarkup.Parse(ReadMarkup(item.Part)).Child(OfficeXmlNamespaces.SpreadsheetML, "cacheSource")
+                .Child(OfficeXmlNamespaces.SpreadsheetML, "worksheetSource");
+            bool Has(string attribute, string value) => source.Attribute(attribute) is string text && string.Equals(ExcelSanitizer.DecodeXString(text), value, StringComparison.OrdinalIgnoreCase);
+            return Has("name", name) && (sheets.Length == 0 || sheets.Any(sheet => Has("sheet", sheet)));
+        });
 
         private sealed class Cache {
             internal Cache(ExcelPartRef part, string partName, uint id, IReadOnlyList<XlsbGeneratedPart> parts, bool isNew) {

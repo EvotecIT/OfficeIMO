@@ -16,8 +16,16 @@ internal sealed class XlsbDefinedNameRewrite {
     private readonly Dictionary<int, Name> _changed = new();
     private readonly List<Name> _added = new();
     private readonly List<Name> _leftOut = new();
+    private readonly List<int> _missing = new();
+    private readonly ExcelDocument _document;
+    private readonly XlsbWorkbook _source;
+    private readonly IReadOnlyList<ExcelLegacySheetBindings.Binding> _bindings;
+    private IReadOnlyDictionary<uint, HashSet<uint>> _uses = new Dictionary<uint, HashSet<uint>>();
 
     internal XlsbDefinedNameRewrite(ExcelDocument document, XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, Func<int, int> map) {
+        _document = document;
+        _source = source;
+        _bindings = bindings;
         _sheets = document.Sheets.ToArray();
         IReadOnlyDictionary<string, string> renames = document.NativeXlsbPreservation.ReverseRenames(document);
         OfficeXmlNode collection = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbDefinedNameProjector.CollectionName);
@@ -35,7 +43,6 @@ internal sealed class XlsbDefinedNameRewrite {
             names.Add(key, new Name(new XlsbDefinedNameSource(node, key.Item1, sheet < 0 ? uint.MaxValue : (uint)sheet), scope));
             order.Add(key);
         }
-        var missing = new List<int>();
         var paired = new HashSet<(string Name, uint Scope)>(new KeyComparer());
         for (int index = 0; index < source.DefinedNames.Count; index++) {
             XlsbDefinedName original = source.DefinedNames[index];
@@ -50,7 +57,7 @@ internal sealed class XlsbDefinedNameRewrite {
             bool projected = !string.IsNullOrWhiteSpace(original.FormulaText);
             if (!names.TryGetValue(key, out Name? current)) {
                 if (!projected || XlsbFutureFunctions.IsFutureFunctionName(original.Flags, original.FormulaTokens)) continue;
-                missing.Add(index);
+                _missing.Add(index);
                 continue;
             }
             paired.Add(key);
@@ -61,7 +68,11 @@ internal sealed class XlsbDefinedNameRewrite {
             }
             _changed.Add(index, current);
         }
-        Remove(document, source, missing);
+        // Formulas kept from the source would turn into #REF! instead of keeping the text of a missing name.
+        if (_missing.Count != 0 && XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => _uses = XlsbKeptFormulas.FindNames(document, source))) {
+            _removed.UnionWith(_missing);
+            KeepUsed();
+        }
         _added.AddRange(order.Where(key => !paired.Contains(key)).Select(key => names[key]));
     }
 
@@ -73,6 +84,9 @@ internal sealed class XlsbDefinedNameRewrite {
 
     internal bool Removes(int sourceIndex) => _removed.Contains(sourceIndex);
 
+    /// <summary>Whether the record of a source name goes or gets a new formula.</summary>
+    internal bool Replaces(int sourceIndex) => _removed.Contains(sourceIndex) || _changed.ContainsKey(sourceIndex);
+
     internal bool HasRemoved => _removed.Count != 0;
 
     internal bool HasRecords => _changed.Count + _added.Count != 0;
@@ -81,7 +95,9 @@ internal sealed class XlsbDefinedNameRewrite {
     internal byte[]? Changed(int sourceIndex) => _changed.TryGetValue(sourceIndex, out Name? name) ? name.Record : null;
 
     /// <summary>Encodes the changed and added names; one that can't be written is reported and left out of every other formula.</summary>
-    internal void Encode(XlsbFormulaWriteContext formulas) {
+    /// <param name="formulas">Encodes the formulas.</param>
+    /// <param name="bind">Assigns the positions of the source names again after one of them came back.</param>
+    internal void Encode(XlsbFormulaWriteContext formulas, Action bind) {
         bool Write(Name name) => XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => {
             if (name.Scope != uint.MaxValue && name.Source.Scope == uint.MaxValue) {
                 throw new NotSupportedException($"Defined name '{name.Source.Name}' belongs to a sheet that native XLSB rewriting can't bind names to.");
@@ -92,34 +108,40 @@ internal sealed class XlsbDefinedNameRewrite {
             formulas.ResetNames();
             int[] keptSource = _changed.Where(item => !Write(item.Value)).Select(static item => item.Key).ToArray();
             foreach (int index in keptSource) _changed.Remove(index);
+            // A name that falls back to its source formula needs the names in it.
+            bool restored = keptSource.Length != 0 && KeepUsed();
+            if (restored) bind();
             Name[] failed = _added.Where(name => !Write(name)).ToArray();
-            if (failed.Length == 0) return;
+            if (failed.Length == 0 && !restored) return;
             // Later names move up, so what was encoded against the old positions is encoded again.
             _added.RemoveAll(failed.Contains);
             _leftOut.AddRange(failed);
         }
     }
 
-    /// <summary>
-    /// Takes out the names that the model no longer has. Formulas kept from the source would turn into #REF! instead of
-    /// keeping the text of a missing name, so a name they use stays and is reported.
-    /// </summary>
-    private void Remove(ExcelDocument document, XlsbWorkbook source, IReadOnlyCollection<int> missing) {
-        if (missing.Count == 0) return;
-        IReadOnlyDictionary<uint, HashSet<uint>> uses = null!;
-        if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DefinedName, null, () => uses = XlsbKeptFormulas.FindNames(document, source))) return;
-        _removed.UnionWith(missing);
-        bool Stays(int index) => uses.TryGetValue((uint)index + 1U, out HashSet<uint>? users)
-                && users.Any(user => user == 0U || !_removed.Contains((int)user - 1) && !_changed.ContainsKey((int)user - 1))
-            || XlsbPivotCacheTable.IsSource(document, source.DefinedNames[index].Name);
+    /// <summary>Puts back and reports the removed names that something in the saved file still uses.</summary>
+    private bool KeepUsed() {
+        bool Used(int index) => _uses.TryGetValue((uint)index + 1U, out HashSet<uint>? users) && users.Any(user => user == 0U || !Replaces((int)user - 1))
+            || IsPivotSource(_source.DefinedNames[index]);
+        bool restored = false;
         // A name that stays keeps the names in its own formula.
-        while (missing.Where(index => _removed.Contains(index) && Stays(index)).ToArray() is { Length: > 0 } used) {
+        while (_missing.Where(index => _removed.Contains(index) && Used(index)).ToArray() is { Length: > 0 } used) {
+            restored = true;
             foreach (int index in used) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null,
-                    $"Native XLSB rewriting cannot remove defined name '{source.DefinedNames[index].Name}' because formulas or pivot tables in the source refer to it. Save that change as .xlsx.");
+                    $"Native XLSB rewriting cannot remove defined name '{_source.DefinedNames[index].Name}' because formulas or pivot tables in the source refer to it. Save that change as .xlsx.");
                 _removed.Remove(index);
             }
         }
+        return restored;
+    }
+
+    private bool IsPivotSource(XlsbDefinedName name) {
+        if (name.LocalSheetIndex == uint.MaxValue) return XlsbPivotCacheTable.IsSource(_document, name.Name);
+        // A kept cache may name the sheet as it was called when the workbook was loaded.
+        string? current = _bindings.FirstOrDefault(binding => binding.Original?.NativeIndex == name.LocalSheetIndex)?.Name;
+        string original = _source.Sheets[(int)name.LocalSheetIndex].Name;
+        return XlsbPivotCacheTable.IsSource(_document, name.Name, original, current ?? original);
     }
 
     internal sealed class Name {

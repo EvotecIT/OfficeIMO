@@ -175,7 +175,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 if (XlsbBinaryValueReader.ReadNullableWideString(_input!, MaximumText, _options!) is string text) SetText(name, text);
             } else {
                 Align();
-                XlsbPayloadWriter.WriteNullableWideString(_output, Attribute(name) is string value ? ExcelSanitizer.DecodeXString(value) : null);
+                if (Attribute(name) is string value) WriteText(ExcelSanitizer.DecodeXString(value));
+                else XlsbPayloadWriter.WriteNullableWideString(_output, null);
             }
         }
 

@@ -101,8 +101,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 default:
                     if (differentialFormat == W.NoDifferentialFormat) break;
                     if (differentialFormat >= (_owner.Workbook.Stylesheet?.ExtensionFormats.Count ?? 0)) throw new InvalidDataException("a rule refers to a missing format.");
+                    // The rule shows less than its format holds, so writing it again would lose the rest.
+                    if (_owner.Workbook.Stylesheet!.PartialExtensionFormats.Contains((int)differentialFormat)) _owner.Sheet.HasUnprojectedConditionalFormatting = true;
                     OfficeXmlNode format = XlsbFutureRecord.Append2010(rule, "dxf");
-                    foreach (OfficeXmlNode child in _owner.Workbook.Stylesheet!.ExtensionFormats[(int)differentialFormat].Children()) format.Append(child);
+                    foreach (OfficeXmlNode child in _owner.Workbook.Stylesheet.ExtensionFormats[(int)differentialFormat].Children()) format.Append(child);
                     break;
             }
             Take(W.BrtEndCFRule14);

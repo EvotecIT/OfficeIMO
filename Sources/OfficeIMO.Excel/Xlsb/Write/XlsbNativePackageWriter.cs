@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ThrowIfUnsupportedWorkbookMutation(document, sourceWorkbook, sourcePackageBytes, structure);
             ExcelSheet[] sheets = document.Sheets.ToArray();
             var formulas = new XlsbFormulaWriteContext(document, sourceWorkbook, structure);
-            structure.Names.Encode(formulas);
+            structure.Names.Encode(formulas, structure.BindNames);
             var replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var deletions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var generatedTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

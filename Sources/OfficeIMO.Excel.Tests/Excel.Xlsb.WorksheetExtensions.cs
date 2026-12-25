@@ -97,11 +97,16 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         }
 
         using ExcelDocument document = Load(PackageEntries.Replace(workbook, "xl/styles.bin", changed.ToArray()));
-        document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        document["Limits"].AddConditionalFormattingRule(Rule("F1:F5", 9));
         byte[] saved = PackageEntries.ReadBytes(document.ToBytes(ExcelFileFormat.Xlsb), "xl/styles.bin");
         byte[][] formats = XlsbRecordReader.ReadAll(new MemoryStream(saved)).Where(static record => record.Type == brtDxf14).Select(static record => record.Data).ToArray();
         Assert.Equal(2, formats.Length);
         Assert.Equal(formats[0].Length - 4, formats[1].Length);
+
+        // Writing the rules of the first sheet again would lose the unread property.
+        document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-conditional-formatting");
 
         static ExcelConditionalFormat Rule(string range, int priority) => new() {
             Source = ExcelConditionalFormattingSource.Office2010Extension, Range = range, Type = ExcelConditionalFormatType.Expression, Priority = priority,

@@ -63,6 +63,29 @@ public sealed class ExcelXlsbNativeNameReferencesTests {
     }
 
     [Fact]
+    public void A_name_that_falls_back_to_its_source_formula_keeps_the_names_in_it() {
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        seed.SetNamedRange("BaseRate", "'Data'!$A$1", save: false);
+        seed.SetNamedFormula("Alias", "BaseRate*2", save: false);
+        seed.SetNamedRange("Last", "'Data'!$A$2", save: false);
+        data.Cell(1, 2).Formula("Alias+Last");
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        Assert.True(loaded.RemoveNamedRange("BaseRate"));
+        loaded.SetNamedFormula("Alias", "LET(x,1,x+4)", save: false);
+        loaded.SetNamedRange("Bonus", "'Data'!$A$3", save: false);
+        loaded["Data"].Cell(2, 2).Formula("Last+Bonus");
+
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
+        Assert.NotNull(saved.GetNamedRange("BaseRate"));
+        Assert.Equal("Alias+Last", saved["Data"].GetFormulaText(1, 2));
+        Assert.Equal("Last+Bonus", saved["Data"].GetFormulaText(2, 2));
+        // Alias still refers to it.
+        Assert.True(saved.RemoveNamedRange("BaseRate"));
+        Assert.Throws<OfficeConversionException>(() => saved.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+    }
+
+    [Fact]
     public void Deleting_local_names_does_not_retarget_validation_condition_or_unknown_future_formulas() {
         using var seed = ExcelDocument.Create();
         var first = seed.AddSheet("First"); first.Cell(1, 1).Value(10);

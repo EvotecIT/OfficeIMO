@@ -32,6 +32,21 @@ public sealed class ExcelXlsbExternalLinkTests {
     }
 
     [Fact]
+    public void A_name_used_beside_a_link_to_another_workbook_cannot_be_removed() {
+        using ExcelDocument source = ExcelDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "external-link-formulas-excel-mac.xlsx"));
+        ExcelSheet sheet = source.Sheets.First();
+        source.SetNamedRange("Factor", "'" + sheet.Name + "'!$A$1", save: false);
+        sheet.Cell(40, 1).Formula("[1]Sheet1!A1*Factor");
+        using ExcelDocument loaded = Load(Save(source));
+        Assert.True(loaded.RemoveNamedRange("Factor"));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(loaded));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Factor"));
+        using ExcelDocument reported = Load(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
+        Assert.NotNull(reported.GetNamedRange("Factor"));
+        Assert.Contains("[1]Sheet1!A1*Factor", Stored(reported));
+    }
+
+    [Fact]
     public void Names_of_other_workbooks_and_DDE_items_survive_xlsb() {
         const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "external-link-formulas-excel-mac.xlsx");

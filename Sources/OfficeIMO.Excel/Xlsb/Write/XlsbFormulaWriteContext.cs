@@ -26,6 +26,8 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
 
     internal XlsbExternalLinkTable ExternalLinks { get; }
 
+    internal XlsbDefinedNameRewrite Names => _structure.Names;
+
     /// <summary>The workbook relationships of the links that the loaded workbook didn't have, once their parts are written.</summary>
     internal IReadOnlyDictionary<XlsbExternalLinkTable.Link, string> AddedLinkIds { get; set; } = new Dictionary<XlsbExternalLinkTable.Link, string>();
 

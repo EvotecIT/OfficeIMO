@@ -36,12 +36,17 @@ internal sealed class XlsbSheetStructure {
         Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map);
         Changed = Names.HasRemoved || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
-        uint keptNames = 0;
-        for (int index = 0; index < source.DefinedNames.Count; index++) {
-            NameIndexes[checked((uint)index + 1)] = Names.Removes(index) ? null : ++keptNames;
-        }
+        BindNames();
         foreach (var binding in Bindings.Where(binding => binding.Original != null))
             PartNames.Add(binding.Part.Name, source.Sheets[binding.Original!.NativeIndex].PartName!);
+    }
+
+    /// <summary>Assigns each source name its position among the names that stay.</summary>
+    internal void BindNames() {
+        uint kept = 0;
+        for (int index = 0; index < _source.DefinedNames.Count; index++) {
+            NameIndexes[checked((uint)index + 1)] = Names.Removes(index) ? null : ++kept;
+        }
     }
 
     internal int Map(int oldIndex) => Bindings.FirstOrDefault(binding => binding.Original?.NativeIndex == oldIndex)?.Index ?? -1;
