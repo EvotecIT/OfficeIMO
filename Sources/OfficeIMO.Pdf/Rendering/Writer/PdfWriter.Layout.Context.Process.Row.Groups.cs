@@ -14,6 +14,7 @@ internal static partial class PdfWriter {
             public int ItemCount;
             public ContainerRenderScope? Decoration;
             public double FragmentTop;
+            public List<RepeatedFlow>? Repeated;
         }
 
         private sealed class ColGroupStart : ColItem {
@@ -129,7 +130,7 @@ internal static partial class PdfWriter {
                 FinalizeContainerFragment(group.Decoration!, cursor, continues);
             }
             if (group.Capture != null && group.FragmentTop - cursor > 0.001D) {
-                group.Capture.Add(new PdfLayoutRegion(pages.Count + 1, columnX + group.XOffset, cursor, group.OuterWidth, group.FragmentTop - cursor));
+                group.Capture.Add(ToPageRegion(new PdfLayoutRegion(pages.Count + 1, columnX + group.XOffset, cursor, group.OuterWidth, group.FragmentTop - cursor)));
             }
             if (group.Semantic != null) flowSemanticScopes.RemoveAt(flowSemanticScopes.Count - 1);
         }
@@ -147,11 +148,19 @@ internal static partial class PdfWriter {
         }
 
         private void ResumeColumnGroups(List<ColumnGroup> groups, double columnX, ref double cursor, ref double remaining, ref double consumed) {
+            foreach (ColumnGroup group in groups)
+                if (group.Repeated != null) PrepareColumnGroupRepeats(group, columnX);
+            EnsureRepeatedContentFits(groups.Sum(group => group.Style?.RepeatedContentHeight ?? 0D), remaining);
             double padding = MeasureColumnGroupContinuationPadding(groups).Total;
             if (padding > remaining + 0.001D) {
                 throw new ArgumentException("Nested element padding exceeds the available column height.");
             }
-            foreach (ColumnGroup group in groups) BeginColumnGroupFragment(group, columnX, ref cursor, ref remaining, ref consumed);
+            foreach (ColumnGroup group in groups) {
+                BeginColumnGroupFragment(group, columnX, ref cursor, ref remaining, ref consumed);
+                if (group.Repeated == null) continue;
+                PaintRepeatedCopies(group.Repeated, columnX + group.XOffset + group.Style!.LeftPadding,
+                    cursor + group.Style.RepeatedContentHeight, group.OuterWidth - group.Style.HorizontalPadding);
+            }
         }
 
         private void FinishColumnGroupsFragment(List<ColumnGroup> groups, double columnX, ref double cursor, ref double remaining, ref double consumed) {

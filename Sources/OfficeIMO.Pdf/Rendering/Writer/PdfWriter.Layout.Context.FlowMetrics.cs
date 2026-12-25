@@ -332,6 +332,9 @@ internal static partial class PdfWriter {
                 return MeasureDrawingBlockHeight(drawing, frameWidth);
             }
 
+            if (block is TransformBlock transform) {
+                return MeasureTransformHeight(transform, frameWidth);
+            }
 
             if (block is RowBlock row) {
                 return MeasureRowBlockHeight(row, frameX, frameWidth, fontSize, firstVisualOnly: false);
@@ -419,6 +422,9 @@ internal static partial class PdfWriter {
                 return ResolveDrawingStyle(drawing, currentOpts).KeepWithNext;
             }
 
+            if (block is TransformBlock transform) {
+                return transform.KeepWithNext;
+            }
 
             if (block is RowBlock row) {
                 return (row.StyleSnapshot ?? currentOpts.DefaultRowStyleSnapshot)?.KeepWithNext == true;
@@ -500,8 +506,9 @@ internal static partial class PdfWriter {
             }
 
             if (block is FlowBlock flow && IsStaticFlow(flow)) {
+                if (IsHiddenOccurrence(flow)) return (0D, reject);
                 // A kept flow arrives whole, like a kept panel, so a preceding keep reserves all of it.
-                if (flow.Options.KeepTogether && MeasureWholeBlockHeight(flow, frameX, frameWidth, fontSize) is double whole &&
+                if ((flow.Options.KeepTogether || flow.Options.Occurrence == PdfFlowOccurrence.Repeat) && MeasureWholeBlockHeight(flow, frameX, frameWidth, fontSize) is double whole &&
                     whole <= GetMaximumBlockContinuationHeight() + .001D) {
                     return (whole, reject);
                 }
@@ -601,6 +608,10 @@ internal static partial class PdfWriter {
 
             if (block is DrawingBlock drawing) {
                 return MeasureDrawingBlockHeight(drawing, frameWidth);
+            }
+
+            if (block is TransformBlock transform) {
+                return MeasureTransformHeight(transform, frameWidth);
             }
 
             if (block is RowBlock row) {

@@ -567,6 +567,10 @@ internal static partial class PdfAnnotationDictionaryBuilder {
     private static string BuildMkEntry(PdfFormFieldStyle? style) {
         PdfFormFieldStyle effectiveStyle = style ?? new PdfFormFieldStyle();
         var sb = new StringBuilder();
+        if (effectiveStyle.WidgetRotation != 0) {
+            sb.Append(" /R ").Append(effectiveStyle.WidgetRotation.ToString(CultureInfo.InvariantCulture));
+        }
+
         if (effectiveStyle.BorderColor.HasValue && effectiveStyle.BorderWidth.ToPoints() > 0) {
             sb.Append(" /BC [").Append(PdfAcroFormDictionaryBuilder.FormatColor(effectiveStyle.BorderColor.Value)).Append(']');
         }

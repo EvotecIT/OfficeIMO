@@ -93,6 +93,8 @@ internal static partial class PdfWriter {
             story.y = virtualHeight;
             story.currentVisiblePageNumber = currentVisiblePageNumber;
             story.currentPageGroupId = currentPageGroupId;
+            story.firstOccurrences = firstOccurrences;
+            story.flowOccurrence = flowOccurrence;
             story.SetPictureStory(frameStory, framePage, virtualHeight);
             LayoutResult.Page page = currentPage!;
             int firstImage = page.Images.Count;

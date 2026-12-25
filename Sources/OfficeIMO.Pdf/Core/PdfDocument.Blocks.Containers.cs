@@ -21,11 +21,17 @@ public sealed partial class PdfDocument {
         Action<PdfContentBuilder> compose,
         PdfPanelStyle? style,
         PdfSemanticRole? semanticRole,
-        string? alternativeText) {
+        string? alternativeText,
+        double rotation = 0D,
+        double scale = 1D,
+        double? minimumFitScale = null) {
         Guard.NotNull(compose, nameof(compose));
         System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks = BuildFlowBlocks(compose);
+        bool transformed = rotation != 0D || scale != 1D || minimumFitScale.HasValue;
+        // Repeated content needs a fragment that knows where the element continues, even without decoration.
+        if (style == null && !transformed && blocks.Any(ContainsOwnRepeat)) style = PdfElementBuilder.CreatePlainStyle();
 
-        if (style == null && !semanticRole.HasValue) {
+        if (style == null && !semanticRole.HasValue && !transformed) {
             foreach (IPdfBlock block in blocks) {
                 AddBlock(block);
             }
@@ -33,8 +39,8 @@ public sealed partial class PdfDocument {
             return;
         }
 
-        IPdfBlock element = style == null
-            ? new FlowBlock(blocks, options: null, capture: null)
+        IPdfBlock element = transformed ? CreateTransform(blocks, style, rotation, scale, minimumFitScale)
+            : style == null ? new FlowBlock(blocks, options: null, capture: null)
             : new ContainerBlock(blocks, style);
         if (semanticRole.HasValue) {
             element = new SemanticBlock(semanticRole.Value, new[] { element }, alternativeText);
@@ -42,4 +48,25 @@ public sealed partial class PdfDocument {
 
         AddBlock(element);
     }
+
+    /// <summary>Decoration and padding turn with the content; outer spacing, alignment and keeps apply to the transformed box.</summary>
+    private TransformBlock CreateTransform(System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks, PdfPanelStyle? style,
+        double rotation, double scale, double? minimumFitScale) {
+        PdfPanelStyle outer = style ?? PdfElementBuilder.CreatePlainStyle();
+        PdfPanelStyle inner = outer.Clone();
+        inner.MaxWidth = null;
+        inner.Alignment = OfficeAlignment.Left;
+        inner.SpacingBefore = inner.SpacingAfter = OfficeLength.Zero;
+        inner.KeepTogether = inner.KeepWithNext = false;
+        return new TransformBlock(new[] { new ContainerBlock(CollapseTrailingPanelSpacing(blocks), inner) },
+            rotation, scale, minimumFitScale, outer);
+    }
+
+    private static bool ContainsOwnRepeat(IPdfBlock block) => block switch {
+        FlowBlock { Options.Occurrence: PdfFlowOccurrence.Repeat } => true,
+        FlowBlock { StaticBlocks: { } blocks } => blocks.Any(ContainsOwnRepeat),
+        SemanticBlock semantic => semantic.Blocks.Any(ContainsOwnRepeat),
+        LayerBlock layer => layer.Blocks.Any(ContainsOwnRepeat),
+        _ => false
+    };
 }

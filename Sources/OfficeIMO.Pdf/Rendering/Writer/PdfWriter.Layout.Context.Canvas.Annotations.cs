@@ -69,14 +69,45 @@ internal static partial class PdfWriter {
         }
 
         private static void TransformCanvasRectangle(FormFieldAnnotation annotation, OfficeTransform transform) {
-            if (transform.M11 > 0D && transform.M11 == transform.M22 && transform.M12 == 0D && transform.M21 == 0D) {
-                annotation.AppearanceScale *= transform.M11;
+            if (transform.Equals(OfficeTransform.Identity)) return;
+            PlaceRadioButtonsSeparately(annotation);
+            if (TryGetQuarterTurn(transform, out double scale, out int rotation)) {
+                annotation.AppearanceScale *= scale;
+                annotation.WidgetRotation = (annotation.WidgetRotation + rotation) % 360;
             }
             (annotation.X1, annotation.Y1, annotation.X2, annotation.Y2) = TransformRectangle(annotation.X1, annotation.Y1, annotation.X2, annotation.Y2, transform);
             for (int index = 0; index < annotation.RadioWidgets.Count; index++) {
                 RadioButtonWidgetAnnotation widget = annotation.RadioWidgets[index];
                 (widget.X1, widget.Y1, widget.X2, widget.Y2) = TransformRectangle(widget.X1, widget.Y1, widget.X2, widget.Y2, transform);
             }
+        }
+
+        /// <summary>Widgets are upright rectangles, so only an even scale combined with a quarter turn keeps their appearance.</summary>
+        private static bool TryGetQuarterTurn(OfficeTransform transform, out double scale, out int rotation) {
+            scale = Math.Sqrt(transform.M11 * transform.M11 + transform.M12 * transform.M12);
+            rotation = 0;
+            double tolerance = scale * 1E-9D;
+            if (scale <= 0D || Math.Abs(transform.M11 - transform.M22) > tolerance || Math.Abs(transform.M12 + transform.M21) > tolerance) return false;
+            if (Math.Abs(transform.M12) <= tolerance) rotation = transform.M11 > 0D ? 0 : 180;
+            else if (Math.Abs(transform.M11) <= tolerance) rotation = transform.M12 > 0D ? 90 : 270;
+            else return false;
+            return true;
+        }
+
+        /// <summary>A flow radio group stacks its buttons downwards when it is written. Give each button its own rectangle before the group is transformed.</summary>
+        private static void PlaceRadioButtonsSeparately(FormFieldAnnotation field) {
+            if (field.Kind != FormFieldAnnotationKind.RadioButtonGroup || field.RadioWidgets.Count > 0) return;
+            for (int index = 0; index < field.Options.Count; index++) {
+                double top = field.Y2 - index * (field.ButtonSize + field.ButtonGap);
+                field.RadioWidgets.Add(new RadioButtonWidgetAnnotation {
+                    X1 = field.X1, Y1 = top - field.ButtonSize, X2 = field.X1 + field.ButtonSize, Y2 = top,
+                    Option = field.Options[index], Style = field.Style,
+                    NavigationTarget = index == 0 ? field.NavigationTarget : null,
+                    StructureParentElementIndex = field.StructureParentElementIndex,
+                    StructureParentElement = field.StructureParentElement
+                });
+            }
+            if (field.ExportValues.Length == 0) field.ExportValues = field.Options.ToArray();
         }
 
         private static (double X1, double Y1, double X2, double Y2) TransformRectangle(double x1, double y1, double x2, double y2, OfficeTransform transform) {

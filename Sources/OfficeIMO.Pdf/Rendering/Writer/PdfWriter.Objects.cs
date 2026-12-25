@@ -309,6 +309,11 @@ internal static partial class PdfWriter {
         public double FontSize { get; set; }
         // Keep appearance streams in authored coordinates; the widget rectangle scales them.
         public double AppearanceScale { get; set; } = 1D;
+        /// <summary>Counterclockwise quarter turn of the widget on the page.</summary>
+        public int WidgetRotation { get; set; }
+        public bool IsSideways => WidgetRotation is 90 or 270;
+        public double AppearanceWidth => (IsSideways ? Y2 - Y1 : X2 - X1) / AppearanceScale;
+        public double AppearanceHeight => (IsSideways ? X2 - X1 : Y2 - Y1) / AppearanceScale;
         public bool IsChecked { get; set; }
         public string CheckedValueName { get; set; } = "Yes";
         public string ExportValue { get; set; } = string.Empty;

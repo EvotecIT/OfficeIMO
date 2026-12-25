@@ -142,8 +142,11 @@ public sealed class PdfPanelStyle {
         }
     }
 
+    /// <summary>Height of the content repeated at the top of each continued fragment.</summary>
+    internal double RepeatedContentHeight { get; set; }
+
     internal double GetFragmentTopPadding(bool isContinuation) => !isContinuation ? TopPadding :
-        RepeatFragmentDecoration ? ContinuationPaddingTopOverride ?? TopPadding : 0D;
+        (RepeatFragmentDecoration ? ContinuationPaddingTopOverride ?? TopPadding : 0D) + RepeatedContentHeight;
 
     internal double GetFragmentBottomPadding(bool continues) =>
         !continues ? BottomPadding : RepeatFragmentDecoration ? ContinuationPaddingBottomOverride ?? BottomPadding : 0D;
@@ -235,6 +238,7 @@ public sealed class PdfPanelStyle {
             KeepWithNext = KeepWithNext,
             AnchoredCanvas = AnchoredCanvas,
             MinimumContentHeight = MinimumContentHeight,
+            RepeatedContentHeight = RepeatedContentHeight,
             ContentAlignment = ContentAlignment
         };
     }

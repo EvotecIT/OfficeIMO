@@ -62,7 +62,8 @@ public sealed partial class PdfDocument {
                     break;
                 case FlowBlock { IsReplayable: false, StaticBlocks: { } children }:
                     var flow = (FlowBlock)block;
-                    if (flow.Options.KeepTogether || flow.Options.ShowIf != null || flow.Options.MinimumRemainingHeight.ToPoints() > 0D || flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue)
+                    if (flow.Options.KeepTogether || flow.Options.ShowIf != null || flow.Options.MinimumRemainingHeight.ToPoints() > 0D || flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue ||
+                        flow.Options.Occurrence != PdfFlowOccurrence.Default)
                         throw new NotSupportedException("Footnote flow groups cannot introduce conditional or whole-group pagination constraints.");
                     ValidateFootnoteBlocks(children, options, allowTables);
                     break;
@@ -106,6 +107,8 @@ public sealed partial class PdfDocument {
     internal static void ValidateFootnoteBodyProfile(IPdfBlock block, PdfCreateOptions options) {
         if (block is MultiColumnBlock or RowBlock)
             throw new NotSupportedException("Page-associated footnotes require single-column body flow.");
+        if (block is TransformBlock or FlowBlock { Options.Occurrence: not PdfFlowOccurrence.Default } && PdfFootnoteTraversal.References(block).Any())
+            throw new NotSupportedException("Page-associated footnote references are not supported in rotated, scaled, shown-once, skipped or repeated content.");
         // Floating tables and anchored drawings take no part in the note area, but cannot hold references of their own.
         if (block is TableBlock or DeferredTableBlock) {
             PdfTableStyle? style = (block is TableBlock table ? table.Style : ((DeferredTableBlock)block).Style)

@@ -3190,3 +3190,14 @@ static OfficeIMO.Pdf.PdfTextSearchOptionsFluent.Sources(this OfficeIMO.Pdf.PdfTe
 OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.get -> bool
 OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.TextBesideImage.set -> void
 static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.TextBesideImage(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, bool value = true) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!
+OfficeIMO.Pdf.PdfElementBuilder.Rotate(double degrees) -> OfficeIMO.Pdf.PdfElementBuilder!
+OfficeIMO.Pdf.PdfElementBuilder.Scale(double factor) -> OfficeIMO.Pdf.PdfElementBuilder!
+OfficeIMO.Pdf.PdfElementBuilder.ShrinkToFit(double minimumScale = 0.5) -> OfficeIMO.Pdf.PdfElementBuilder!
+OfficeIMO.Pdf.PdfFlowOccurrence
+OfficeIMO.Pdf.PdfFlowOccurrence.Default = 0 -> OfficeIMO.Pdf.PdfFlowOccurrence
+OfficeIMO.Pdf.PdfFlowOccurrence.Repeat = 3 -> OfficeIMO.Pdf.PdfFlowOccurrence
+OfficeIMO.Pdf.PdfFlowOccurrence.ShowOnce = 1 -> OfficeIMO.Pdf.PdfFlowOccurrence
+OfficeIMO.Pdf.PdfFlowOccurrence.SkipOnce = 2 -> OfficeIMO.Pdf.PdfFlowOccurrence
+OfficeIMO.Pdf.PdfFlowOptions.Occurrence.get -> OfficeIMO.Pdf.PdfFlowOccurrence
+OfficeIMO.Pdf.PdfFlowOptions.Occurrence.set -> void
+static OfficeIMO.Pdf.PdfFlowOptionsFluent.Occurrence(this OfficeIMO.Pdf.PdfFlowOptions! pdfFlowOptions, OfficeIMO.Pdf.PdfFlowOccurrence value) -> OfficeIMO.Pdf.PdfFlowOptions!

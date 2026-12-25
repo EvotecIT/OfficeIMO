@@ -146,6 +146,7 @@ internal static partial class PdfWriter {
             }
 
             if (block is FlowBlock flow) {
+                if (IsHiddenOccurrence(flow)) return 0D;
                 IReadOnlyList<IPdfBlock>? flowBlocks = flow.StaticBlocks;
                 if (flow.IsReplayable || flow.Options.ShowIf != null ||
                     flow.Options.MinimumRemainingHeight.ToPoints() > 0D ||

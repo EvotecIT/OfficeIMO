@@ -300,6 +300,8 @@ internal static partial class PdfWriter {
             measure.yStart = start;
             measure.y = start;
             measure.SetPictureStory(isHeader ? "Header" : "Footer", PicturePage, start);
+            measure.firstOccurrences = firstOccurrences;
+            measure.flowOccurrence = PicturePage;
             double? height = measure.MeasureBlockSequence(blocks, frame.MarginLeft.ToPoints(), measure.width, frame.DefaultFontSize.ToPoints());
             hasNonFlowTablePaint = measure.measuredNonFlowTablePaint;
             paintBottom = measure.measuredRunningPaintBottom;
@@ -325,6 +327,8 @@ internal static partial class PdfWriter {
             story.SetPictureStory(isHeader ? "Header" : "Footer", PicturePage, start);
             story.currentVisiblePageNumber = currentVisiblePageNumber;
             story.currentPageGroupId = currentPageGroupId;
+            story.firstOccurrences = firstOccurrences;
+            story.flowOccurrence = PicturePage;
             int firstImage = currentPage!.Images.Count;
             story.ProcessBlocks(blocks);
             for (int index = firstImage; index < currentPage.Images.Count; index++)

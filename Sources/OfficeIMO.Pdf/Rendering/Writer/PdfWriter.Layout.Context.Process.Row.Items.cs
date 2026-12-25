@@ -17,6 +17,9 @@ internal static partial class PdfWriter {
             var items = new System.Collections.Generic.List<ColItem>();
             int nextListGroupId = 1;
             foreach (var cb in blocks) {
+                if (cb is FlowBlock { Options.Occurrence: not PdfFlowOccurrence.Default } occurrence) {
+                    if (TryAddColumnOccurrence(items, occurrence, columnWidth, columnXOffset)) continue;
+                }
                 if (TryAddColumnGroup(items, cb, columnWidth, columnXOffset, reservedImageHeight)) continue;
                 int firstItemIndex = items.Count;
                 if (cb is HeadingBlock hb2) {
@@ -200,6 +203,8 @@ internal static partial class PdfWriter {
                     items.Add(new ColShape { Block = sb2 });
                 } else if (cb is DrawingBlock db2) {
                     items.Add(new ColDrawing { Block = db2 });
+                } else if (cb is TransformBlock transform2) {
+                    items.Add(new ColTransform { Block = transform2 });
                 } else if (cb is TextFieldBlock || cb is CheckBoxBlock || cb is ChoiceFieldBlock || cb is RadioButtonGroupBlock) {
                     items.Add(new ColForm { Block = cb });
                 } else if (cb is TextAnnotationBlock || cb is FreeTextAnnotationBlock || cb is HighlightAnnotationBlock) {
@@ -314,6 +319,10 @@ internal static partial class PdfWriter {
                 return ResolveDrawingStyle(drawing.Block, currentOpts).KeepWithNext;
             }
 
+            if (item is ColTransform transform) {
+                return transform.Block.KeepWithNext;
+            }
+
             return false;
         }
 
@@ -364,6 +373,14 @@ internal static partial class PdfWriter {
                 PdfDrawingStyle drawingStyle = ResolveDrawingStyle(drawing.Block, currentOpts);
                 var box = ResolveDrawingFlowBox(drawing.Block, drawingStyle, drawing.ColumnWidth);
                 return ResolveColumnSpacingBefore(drawingStyle.SpacingBefore.ToPoints(), consumedBefore) + box.Height + drawingStyle.SpacingAfter.ToPoints();
+            }
+
+            if (item is ColTransform transform) {
+                return ResolveColumnSpacingBefore(transform.Block.SpacingBefore, consumedBefore) + MeasureColumnTransformHeight(transform, smallest: false);
+            }
+
+            if (item is ColRepeat repeat) {
+                return repeat.Height;
             }
 
             if (item is ColForm form) {
@@ -427,6 +444,14 @@ internal static partial class PdfWriter {
                 PdfDrawingStyle drawingStyle = ResolveDrawingStyle(drawing.Block, currentOpts);
                 var box = ResolveDrawingFlowBox(drawing.Block, drawingStyle, drawing.ColumnWidth);
                 return drawingStyle.SpacingBefore.ToPoints() + box.Height + drawingStyle.SpacingAfter.ToPoints();
+            }
+
+            if (item is ColTransform transform) {
+                return transform.Block.SpacingBefore + MeasureColumnTransformHeight(transform, smallest: true);
+            }
+
+            if (item is ColRepeat repeat) {
+                return repeat.Height;
             }
 
             if (item is ColForm form) {

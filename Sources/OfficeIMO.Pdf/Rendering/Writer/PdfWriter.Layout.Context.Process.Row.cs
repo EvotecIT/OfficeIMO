@@ -50,7 +50,11 @@ internal static partial class PdfWriter {
             }
 
             var colStates = CreateRowColumnStates(ncols);
+            bool paintedRowItems = paintsRowItems;
+            paintsRowItems = true;
             var colItems = BuildRowColumnItems(rb, colWs);
+            paintsRowItems = paintedRowItems;
+            var columnRepeats = Enumerable.Range(0, ncols).Select(_ => new List<RepeatedFlow>()).ToArray();
             var closingColumnSpaces = colItems.Select(items => BuildClosingColumnGroupSpaces(items, rowSpacingAfter)).ToArray();
             var columnGroups = Enumerable.Range(0, ncols).Select(_ => new List<ColumnGroup>()).ToArray();
             var columnListStructureElementIndexes = new int?[ncols];
@@ -155,6 +159,12 @@ internal static partial class PdfWriter {
                     double consumed = 0;
                     double remain = avail;
                     List<ColumnGroup> activeGroups = columnGroups[ci];
+                    if (columnRepeats[ci].Count > 0) {
+                        double repeatedHeight = PrepareRepeatedCopies(columnRepeats[ci], xCol, wCol);
+                        EnsureRepeatedContentFits(repeatedHeight, remain);
+                        PaintRepeatedCopies(columnRepeats[ci], xCol, yCol, wCol);
+                        ConsumeColumnSpace(repeatedHeight, ref yCol, ref remain, ref consumed);
+                    }
                     ResumeColumnGroups(activeGroups, colXs[ci], ref yCol, ref remain, ref consumed);
                     while (idx < items.Count && (remain > 0.1 || items[idx] is ColGroupEnd)) {
                         if ((idx & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -621,6 +631,12 @@ internal static partial class PdfWriter {
                             yCol -= drawingBox.Height + drawingStyle.SpacingAfter.ToPoints();
                             remain -= needed;
                             consumed += needed;
+                            idx++;
+                        } else if (it is ColTransform transform) {
+                            if (!TryRenderColumnTransform(transform, items, idx, activeGroups, xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
+                            idx++;
+                        } else if (it is ColRepeat repeat) {
+                            if (!TryRenderColumnRepeat(repeat, activeGroups, columnRepeats[ci], xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
                             idx++;
                         } else if (it is ColForm form) {
                             double spacingBefore = ResolveColumnSpacingBefore(GetFormFieldSpacingBefore(form.Block), consumed);

@@ -59,7 +59,8 @@ internal static partial class PdfWriter {
             if (!transform.TryInvert(out _)) return; // Singular paint has no filled area.
             List<OfficeTextInkClip> sourceClips = _diagnosticSourceClipStack;
             List<OfficeTextInkClip> targetClips = _diagnosticTargetClipStack;
-            double pageWidth = currentOpts.PageWidth.ToPoints(), pageHeight = currentOpts.PageHeight.ToPoints();
+            PdfCreateOptions page = physicalPageOptions ?? currentOpts;
+            double pageWidth = page.PageWidth.ToPoints(), pageHeight = page.PageHeight.ToPoints();
             if (_diagnosticPageClip is not { } cachedPage || !cachedPage.Width.Equals(pageWidth) || !cachedPage.Height.Equals(pageHeight)) {
                 cachedPage = (pageWidth, pageHeight, DiagnosticRectangleClip(new TableCellContentFrame(0D, pageHeight,
                     pageWidth, pageHeight), OfficeTransform.Identity));

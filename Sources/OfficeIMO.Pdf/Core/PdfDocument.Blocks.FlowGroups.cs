@@ -41,7 +41,7 @@ public sealed partial class PdfDocument {
         PdfFlowOptions? options = null,
         PdfLayoutPositionCapture? capture = null) {
         Guard.NotNull(compose, nameof(compose));
-        AddBlock(new FlowBlock(BuildFlowBlocks(compose), options, capture));
+        AddBlock(new FlowBlock(BuildFlowBlocks(compose), options, capture, TakeOccurrenceKey(options)));
         return this;
     }
 
@@ -62,14 +62,38 @@ public sealed partial class PdfDocument {
                     using GeneratedSectionMaterializationScope generatedSections = BeginGeneratedSectionMaterialization(generatedSectionOwner);
                     Action<PdfContentBuilder> compose = composeFactory(context)
                         ?? throw new InvalidOperationException("Deferred PDF flow factory returned null.");
-                    return BuildFlowBlocks(compose);
+                    return BuildReplayedBlocks(generatedSectionOwner, compose);
                 } finally {
                     _compositionOptions = previousOptions;
                 }
             },
             options,
-            capture));
+            capture,
+            TakeOccurrenceKey(options)));
         return this;
+    }
+
+    private object? _occurrenceOwner;
+    private int _occurrenceOrdinal;
+
+    // A factory that runs for every page creates new blocks each time. Number its shown-once,
+    // skipped and repeated groups in call order, so each keeps its identity between pages.
+    private object? TakeOccurrenceKey(PdfFlowOptions? options) =>
+        _occurrenceOwner == null || options == null || options.Occurrence == PdfFlowOccurrence.Default
+            ? null : (_occurrenceOwner, _occurrenceOrdinal++);
+
+    /// <summary>Builds the blocks of a factory that can run again for another page.</summary>
+    internal IReadOnlyList<IPdfBlock> BuildReplayedBlocks(object owner, Action<PdfContentBuilder> compose) {
+        object? previousOwner = _occurrenceOwner;
+        int previousOrdinal = _occurrenceOrdinal;
+        _occurrenceOwner = owner;
+        _occurrenceOrdinal = 0;
+        try {
+            return BuildFlowBlocks(compose);
+        } finally {
+            _occurrenceOwner = previousOwner;
+            _occurrenceOrdinal = previousOrdinal;
+        }
     }
 
     internal System.Collections.ObjectModel.ReadOnlyCollection<IPdfBlock> BuildFlowBlocks(Action<PdfContentBuilder> compose) {
