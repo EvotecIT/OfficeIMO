@@ -156,9 +156,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     break;
                 }
             }
-            if (bodyProperties.IsNone || listStyle.IsNone
+            if (bodyProperties.IsNone
                 || HasAnyAttribute(body)
-                || HasAnyAttribute(listStyle) || HasChildElements(listStyle)
+                || !listStyle.IsNone && (HasAnyAttribute(listStyle) || HasChildElements(listStyle))
                 || unsupportedChild) {
                 reason = "The text body contains content outside the base binary text contract.";
                 return false;
@@ -362,8 +362,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 || unsupportedChild
                 || field.Children(A, "rPr").Count > 1
                 || field.Children(A, "pPr").Count > 1
-                || field.Children(A, "t").Count != 1) {
-                reason = "A DrawingML field must contain a valid id, one supported type, one text value, and at most one run or paragraph property element.";
+                || field.Children(A, "t").Count > 1) {
+                reason = "A DrawingML field must contain a valid id, one supported type, and at most one text value and run or paragraph property element.";
                 return false;
             }
             OfficeXmlNode fieldParagraph = field.Child(A, "pPr");

@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using System.Collections.ObjectModel;
 using System.Text;
 using OfficeIMO.OpenXml.Internal;
@@ -75,6 +76,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode titleStyle = styles.Child(Pml, "titleStyle");
             OfficeXmlNode bodyStyle = styles.Child(Pml, "bodyStyle");
             OfficeXmlNode otherStyle = styles.Child(Pml, "otherStyle");
+            if (OmitsLoss) {
+                titleStyle = Writable(titleStyle, (ushort)LegacyPptTextType.Title);
+                bodyStyle = Writable(bodyStyle, (ushort)LegacyPptTextType.Body);
+                otherStyle = Writable(otherStyle, (ushort)LegacyPptTextType.Other);
+            }
             if (!TryBuildMasterTextStyleRecord(source, titleStyle,
                     instance: (ushort)LegacyPptTextType.Title, fonts,
                     out byte[] title, out reason)
@@ -105,6 +111,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (body9 != null) style9Result.Add(body9);
             if (other9 != null) style9Result.Add(other9);
             return true;
+
+            OfficeXmlNode Writable(OfficeXmlNode style, ushort instance) {
+                if (style.IsNone || TryBuildMasterTextStyleRecord(source, style, instance, fonts, out _, out string? refusal)) {
+                    return style;
+                }
+                OmitOrRefuse(PptFeature.ParagraphFormatting, "ppt-write-master-text-style", refusal);
+                return CopySimplifiedMasterTextStyle(source, style, fonts, ref pictureBullets);
+            }
         }
 
         /// <summary>
@@ -382,6 +396,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             foreach (OfficeXmlNode child in style.Children()) {
                 int level = GetMasterTextStyleLevel(child);
+                if (IsUnusedMasterTextStyleChild(child)) continue;
                 if (level < 0 || levels.ContainsKey(level)) {
                     reason = $"The {style.LocalName} master text style contains unsupported or duplicate level content.";
                     return false;
@@ -474,7 +489,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal sealed class LegacyPptWriterFontCatalog {
             private readonly Dictionary<string, ushort> _indices =
                 new(StringComparer.OrdinalIgnoreCase);
-            private readonly List<KeyValuePair<ushort, string>> _added = new();
+            private readonly List<byte[]> _added = new();
             private readonly int? _prototypeOffset;
             private int _nextIndex;
 
@@ -500,7 +515,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal bool TryGetOrAdd(string? typeface, out ushort index,
-                out string? reason) {
+                out string? reason, int? charset = null, int? pitchFamily = null) {
                 index = 0;
                 reason = null;
                 string value = typeface ?? string.Empty;
@@ -524,7 +539,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 index = checked((ushort)_nextIndex++);
                 _indices.Add(value, index);
-                _added.Add(new KeyValuePair<ushort, string>(index, value));
+                _added.Add(BuildFontEntityRecord(index, value, charset, pitchFamily));
                 return true;
             }
 
@@ -562,29 +577,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal byte[] BuildCollection() => BuildContainer(
-                RecordFontCollectionForWrite, instance: 0,
-                _added.Select(font => BuildFontEntityRecord(font.Key,
-                    font.Value)));
+                RecordFontCollectionForWrite, instance: 0, _added);
 
             internal byte[] BuildCollection(LegacyPptRecord prototype) {
                 var children = prototype.Children.Select(child =>
                     child.CopyRecordBytes()).ToList();
-                children.AddRange(_added.Select(font =>
-                    BuildFontEntityRecord(font.Key, font.Value)));
+                children.AddRange(_added);
                 return BuildContainer(RecordFontCollectionForWrite,
                     prototype.Instance, children);
             }
 
             private static byte[] BuildFontEntityRecord(ushort index,
-                string typeface) {
+                string typeface, int? charset, int? pitchFamily) {
                 var payload = new byte[68];
                 byte[] name = Encoding.Unicode.GetBytes(typeface + "\0");
                 Buffer.BlockCopy(name, 0, payload, 0,
                     Math.Min(name.Length, 64));
-                payload[64] = 0;
+                payload[64] = unchecked((byte)(charset ?? 0));
                 payload[65] = 0;
                 payload[66] = 0x04;
-                payload[67] = 0x20;
+                payload[67] = unchecked((byte)(pitchFamily ?? 0x20));
                 return BuildRecord(version: 0, index,
                     RecordFontEntityAtomForWrite, payload);
             }

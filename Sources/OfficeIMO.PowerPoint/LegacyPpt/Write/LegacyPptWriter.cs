@@ -647,11 +647,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(shapes);
             var result = new byte[8];
             foreach (PowerPointShape shape in shapes) {
-                if (!TryReadPlaceholderForWrite(shape, shapeContext,
-                        out LegacyPptWriterPlaceholder? placeholder,
-                        out string? reason)) {
-                    throw new NotSupportedException(reason);
-                }
+                LegacyPptWriterPlaceholder? placeholder = ReadPlaceholderOmittingLoss(shape, shapeContext);
                 if (placeholder == null) continue;
                 int index = placeholder.Position >= 0
                     && placeholder.Position < result.Length
