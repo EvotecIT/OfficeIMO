@@ -1,5 +1,5 @@
 {
-  "pr": 0,
+  "pr": 4863,
   "kind": "changed",
   "packages": ["OfficeIMO.Core", "OfficeIMO.Html.Pdf", "OfficeIMO.Pdf"],
   "description": "Emoji and other color glyphs in PDF text and images show COLR v1 gradients, clips and blend modes, and glyphs drawn as SVG. HTML to PDF writes color glyphs and CFF2 variable fonts as embedded text that can be selected instead of glyph outlines, and CFF2 variable fonts are no longer distorted at weights and widths other than the default."
