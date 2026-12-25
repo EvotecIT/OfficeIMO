@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>
@@ -14,6 +16,7 @@ public sealed class PdfElementBuilder {
     private double _rotation;
     private double _scale = 1D;
     private double? _minimumFitScale;
+    private OfficeTextDirection? _contentDirection;
 
     internal PdfElementBuilder(PdfDocument document) {
         _document = document;
@@ -136,6 +139,15 @@ public sealed class PdfElementBuilder {
         return this;
     }
 
+    /// <summary>
+    /// Sets the direction the content inside this element is laid out in, instead of <see cref="PdfCreateOptions.ContentDirection"/>.
+    /// The element itself keeps its place in the surrounding content.
+    /// </summary>
+    public PdfElementBuilder ContentDirection(OfficeTextDirection direction) {
+        _contentDirection = PdfCreateOptions.ValidateContentDirection(direction, nameof(direction));
+        return this;
+    }
+
     /// <summary>Assigns an explicit tagged-PDF semantic role to the element.</summary>
     public PdfElementBuilder Semantic(PdfSemanticRole role, string? altText = null) {
         _semanticRole = role;
@@ -149,6 +161,6 @@ public sealed class PdfElementBuilder {
         }
 
         _document.AddElement(_content, _hasLayoutDecoration ? _style : null, _semanticRole, _altText,
-            _rotation, _scale, _minimumFitScale);
+            _rotation, _scale, _minimumFitScale, _contentDirection);
     }
 }

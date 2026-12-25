@@ -545,6 +545,7 @@ internal static partial class PdfWriter {
     private static System.Collections.Generic.List<TableCellLayout>[] GetTableCellLayoutsByRow(TableBlock table, int columnCount) {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
+        bool rightToLeft = table.Style?.IsRightToLeft == true;
         for (int currentRow = 0; currentRow < table.Cells.Count; currentRow++) {
             var row = table.Cells[currentRow];
             var rowLayouts = new System.Collections.Generic.List<TableCellLayout>(System.Math.Min(row.Count, columnCount));
@@ -564,7 +565,7 @@ internal static partial class PdfWriter {
                 int rowSpan = System.Math.Min(cell.RowSpan, table.Cells.Count - currentRow);
                 var runs = ProjectTableCellInlineImages(cell.Runs, cell.TextRotation);
                 var paragraphs = ProjectTableCellInlineImageParagraphs(cell.Paragraphs, cell.TextRotation);
-                rowLayouts.Add(new TableCellLayout(column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
+                rowLayouts.Add(new TableCellLayout(rightToLeft ? columnCount - column - columnSpan : column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
                     OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
                     Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller
                 });
@@ -574,6 +575,9 @@ internal static partial class PdfWriter {
 
                 column += columnSpan;
             }
+
+            // Layout and painting read cells from left to right.
+            if (rightToLeft) rowLayouts.Reverse();
 
             for (int c = 0; c < activeRowSpans.Length; c++) {
                 if (activeRowSpans[c] > 0) {

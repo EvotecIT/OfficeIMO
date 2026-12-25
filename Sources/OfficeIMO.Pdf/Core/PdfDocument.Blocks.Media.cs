@@ -15,12 +15,20 @@ public sealed partial class PdfDocument {
 
     /// <summary>Adds a shared OfficeIMO.Drawing shape at the current flow position.</summary>
     internal PdfDocument Shape(OfficeShape shape, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+        if (FlowsRightToLeft) {
+            style ??= CompositionOptions.DefaultDrawingStyleSnapshot;
+            alignment = MirrorLogical(alignment ?? style?.LogicalAlignment ?? OfficeAlignment.Start);
+        }
         AddBlock(CreateShapeBlock(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));
         return this;
     }
 
     /// <summary>Adds a shared OfficeIMO.Drawing scene at the current flow position.</summary>
     internal PdfDocument Drawing(OfficeDrawing drawing, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
+        if (FlowsRightToLeft) {
+            style ??= CompositionOptions.DefaultDrawingStyleSnapshot;
+            alignment = MirrorLogical(alignment ?? style?.LogicalAlignment ?? OfficeAlignment.Start);
+        }
         AddBlock(CreateDrawingBlock(drawing, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));
         return this;
     }
@@ -127,6 +135,10 @@ public sealed partial class PdfDocument {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.OptionalUriAction(linkUri, nameof(linkUri));
+        if (FlowsRightToLeft) {
+            style ??= CompositionOptions.DefaultImageStyleSnapshot;
+            alignment = MirrorLogical(alignment ?? style?.LogicalAlignment ?? OfficeAlignment.Start);
+        }
         PdfImageStyle? imageStyle = CreateImageStyle(alignment, clipPath, fit, spacingBefore, spacingAfter, style, altText);
         if (imageStyle != null) {
             ValidateImageStyleForBox(imageStyle, width, height, nameof(clipPath));

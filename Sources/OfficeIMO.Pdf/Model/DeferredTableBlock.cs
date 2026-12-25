@@ -23,6 +23,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         Style = style?.Clone();
     }
 
+    internal bool IsRightToLeft { get; set; }
     internal int BatchSize { get; }
     internal OfficeAlignment Alignment { get; }
     internal PdfTableStyle? Style { get; }
@@ -151,6 +152,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
 
         PdfTableStyle batchStyle = CreateBatchStyle(effectiveStyle, sourceIndexes, isFirst, isLast, footers.Length);
         var table = new TableBlock(rows, Alignment, batchStyle);
+        if (IsRightToLeft) table = table.ToRightToLeft(batchStyle);
         int bodyRowOffset = bodyRows.Count == 0 ? 0 : bodyRows[0].SourceIndex - headers.Count;
         return new DeferredTableBatch(table, isFirst, isLast, bodyRowOffset, sourceIndexes.ToArray(), previousBodyRow, nextBodyRow);
     }

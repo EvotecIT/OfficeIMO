@@ -13,13 +13,30 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     internal PdfParagraph? Source { get; }
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
-    private readonly int? _explicitBidiLevel;
+    private int? _explicitBidiLevel;
+    /// <summary>Whether the paragraph belongs to right-to-left content, where tab stops also count from the right edge.</summary>
+    internal bool InheritsRightToLeft { get; private set; }
 
-    internal int? ExplicitBidiLevel => Source == null ? _explicitBidiLevel : Source.BaseDirection switch {
+    internal int? ExplicitBidiLevel => Source == null ? _explicitBidiLevel ?? InheritedBidiLevel : Source.BaseDirection switch {
         OfficeTextDirection.LeftToRight => 0,
         OfficeTextDirection.RightToLeft => 1,
-        _ => null
+        _ => InheritedBidiLevel
     };
+
+    // Text without right-to-left letters, such as numbers and Latin names, keeps its own order in right-to-left content.
+    private int? InheritedBidiLevel => InheritsRightToLeft && Runs.Any(run => OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) ? 1 : null;
+
+    /// <summary>Lays the paragraph out as part of right-to-left content unless it has a direction of its own.</summary>
+    internal RichParagraphBlock InheritRightToLeft(bool value = true) {
+        InheritsRightToLeft = value;
+        return this;
+    }
+
+    /// <summary>Orders all text from right to left, also when it holds digits and punctuation only.</summary>
+    internal RichParagraphBlock ForceRightToLeft() {
+        _explicitBidiLevel = 1;
+        return this;
+    }
 
     // Direction of the whole paragraph from its first strong character, cached for the run count it was resolved
     // from: a live paragraph can still gain runs after it was rendered or assessed.
@@ -28,6 +45,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
 
     internal bool ResolveRightToLeft(System.Func<System.Collections.Generic.IReadOnlyList<PdfTextRun>, bool> resolve) {
         if (ExplicitBidiLevel is int level) return level == 1;
+        if (InheritsRightToLeft) return true;
         int runCount = Runs.Count;
         if (_rightToLeftRunCount != runCount) {
             _rightToLeft = resolve(Runs);
@@ -45,6 +63,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
         PdfParagraphStyle? style, global::OfficeIMO.OfficeColor? inheritedColor = null)
         : this(runs, source.Alignment, source.DefaultColor ?? inheritedColor, style, source.LogicalAlign) {
         _explicitBidiLevel = source.ExplicitBidiLevel;
+        InheritsRightToLeft = source.InheritsRightToLeft;
     }
 
     private RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment alignment, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style, OfficeAlignment? logicalAlign) {
@@ -82,6 +101,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     private RichParagraphBlock(RichParagraphBlock source, PdfParagraphStyle? style) {
         Source = source.Source;
         _explicitBidiLevel = source._explicitBidiLevel;
+        InheritsRightToLeft = source.InheritsRightToLeft;
         Alignment = source.Alignment; LogicalAlign = source.LogicalAlign; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
         StructureType = source.StructureType;
     }

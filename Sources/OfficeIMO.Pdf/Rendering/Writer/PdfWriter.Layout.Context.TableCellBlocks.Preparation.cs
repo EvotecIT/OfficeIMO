@@ -95,7 +95,7 @@ internal static partial class PdfWriter {
             IReadOnlyList<IPdfBlock> captured = cell.Blocks.Count > 0 ? cell.Blocks : cell.Paragraphs.Count > 0
                 ? cell.Paragraphs.Select(paragraph => (IPdfBlock)paragraph.ToBlock()).ToArray()
                 : new IPdfBlock[] { new RichParagraphBlock(cell.Runs,
-                    MapTableCellAlignment(GetTableCellAlignment(tableStyle, row, cell.Column, cell.Text)), null) };
+                    MapTableCellAlignment(GetTableCellAlignment(tableStyle, row, cell.Column, cell.Text)), null).InheritRightToLeft(tableStyle.IsRightToLeft) };
             return captured.Select(block => {
                 if (block is not RichParagraphBlock paragraph) return block;
                 var style = paragraph.Style?.Clone() ?? new PdfParagraphStyle();

@@ -61,6 +61,23 @@ internal sealed class TableBlock : IPdfBlock {
         ColumnCount = GetColumnCount(Cells);
     }
 
+    /// <summary>The same rows with the first column drawn on the right. Rows and cells keep their logical order.</summary>
+    internal TableBlock ToRightToLeft(PdfTableStyle style) {
+        var spans = new System.Collections.Generic.Dictionary<(int Row, int Column), int>();
+        var occupied = new int[ColumnCount];
+        for (int row = 0; row < Cells.Count; row++) {
+            int column = 0;
+            foreach (PdfTableCell cell in Cells[row]) {
+                while (column < ColumnCount && occupied[column] > 0) column++;
+                if (cell.ColumnSpan > 1) spans[(row, column)] = cell.ColumnSpan;
+                for (int covered = 0; covered < cell.ColumnSpan; covered++, column++)
+                    occupied[column] = System.Math.Max(occupied[column], cell.RowSpan);
+            }
+            for (int index = 0; index < occupied.Length; index++) if (occupied[index] > 0) occupied[index]--;
+        }
+        return new TableBlock(Cells.Select(row => row.ToArray()), Alignment, style.ToRightToLeft(ColumnCount, spans));
+    }
+
     internal TableBlock Clone() {
         return new TableBlock(Cells.Select(row => row.ToArray()), Alignment, Style);
     }

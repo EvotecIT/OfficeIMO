@@ -414,6 +414,54 @@ PdfDocument.Create(document => document
 
 Decorated elements use a scoped flow frame rather than a second layout engine. Rows, sections, multi-column flow, layers, deferred content, nested elements, and explicit page breaks therefore retain their normal pagination behavior inside an element, while its background and borders continue across page fragments. `KeepTogether` and `KeepWithNext` are strict promises: content that depends on a dynamic page callback, automatic multi-column pagination, a deferred table, a generated table of contents, a canvas, or an explicit page boundary cannot be preflighted and is rejected when such a promise requires its complete height. Move that content outside the constrained element or flow instead of relying on best-effort pagination.
 
+#### Rotate, scale or shrink an element
+
+`Rotate` turns an element clockwise by any angle, `Scale` resizes it with its text, borders and links, and `ShrinkToFit` makes it smaller until it fits the space left on the page or in the column:
+
+```csharp
+document.Content
+    .Row(row => row
+        .FixedColumn(OfficeLength.Points(24), side => side
+            .Element(element => element.Rotate(270).Content(label => label.Paragraph("Quarter 1"))))
+        .RelativeColumn(body => body.Table(quarterRows)))
+    .Element(element => element.ShrinkToFit(minimumScale: 0.7).Content(content => content.Table(wideRows)));
+```
+
+A transformed element takes the space of its bounding box, stays whole and moves to the next page when it doesn't fit. When `ShrinkToFit` would have to go below `minimumScale` (0.5 by default), the element moves to the next page at the size that fits there. Content that is too large for a whole page throws an exception naming its size and the available space. Links and tags follow the element. Form fields can be scaled and turned by 90, 180 or 270 degrees; other angles are rejected because PDF fields can't show them.
+
+#### Show content once, skip it once or repeat it
+
+`Flow` takes a `PdfFlowOptions`. `Occurrence` decides where its content appears when layout reaches it more than once:
+
+```csharp
+page.Header(header => header.Content(content => content
+    .Flow(flow => flow.Paragraph("Letterhead"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.ShowOnce })
+    .Flow(flow => flow.Paragraph("Annual report"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.SkipOnce })));
+
+content.Panel(panel => panel
+    .Flow(flow => flow.Paragraph("Order lines"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.Repeat })
+    .Table(orderLines));
+```
+
+`Repeat` works inside a panel, element, row column or multi-column flow: the content is painted again at the top of each page or column its container continues on. Tagged output reads it once and marks the copies as artifacts. Repeated content that leaves no room for the content after it throws an exception.
+
+`MinimumRemainingHeight` starts a new page when less than that height is left. The check happens once, so a value larger than the page starts at most one new page.
+
+#### Right-to-left layout
+
+`PdfCreateOptions.ContentDirection` lays the whole document out from right to left. The first row or table column is on the right, multi-column text starts in the right column, list markers and indents are on the right, and `OfficeAlignment.Start` means right:
+
+```csharp
+var document = PdfDocument.Create(new PdfCreateOptions { ContentDirection = OfficeTextDirection.RightToLeft });
+document.Content
+    .Table(rows)
+    .Element(element => element
+        .ContentDirection(OfficeTextDirection.LeftToRight)
+        .Content(content => content.Table(partNumbers)));
+```
+
+`Element(...).ContentDirection(...)` changes the direction of one part. Table styles, spans, widths and borders keep their logical column numbers and are mirrored with the columns, and tagged output keeps the authored order. `Left` and `Right` alignments stay physical. `PdfParagraph.BaseDirection` still sets the direction of a single paragraph's text.
+
 Add `using OfficeIMO.Drawing;` when applying an `OfficeRenderingProfile`. `Managed` selects the shared dependency-light provider for its [horizontal static-font Arabic/Hebrew/Latin profile](officeimo.core-guide.md#managed-multilingual-shaping), including supported mark attachment and required Arabic ligatures. A declined run reports approximation loss, so `ThrowIfLoss()` rejects its fallback. Supply a profile containing your embedded font family, fallbacks, language and shaping provider when the document requires broader scripts or reproducible font selection.
 
 For a complete generated sample, see [`Pdf.AuthoringModel.cs`](../Sources/OfficeIMO.Examples/Pdf/Pdf.AuthoringModel.cs). The existing report, invoice, label-sheet, ticket, table-style, drawing, dashboard, and statement examples build on the same public content model.

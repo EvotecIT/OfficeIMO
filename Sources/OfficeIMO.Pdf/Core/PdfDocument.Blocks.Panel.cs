@@ -10,6 +10,7 @@ public sealed partial class PdfDocument {
     /// <summary>Adds a block-preserving decorated flow element.</summary>
     internal PdfDocument Panel(System.Action<PdfContentBuilder> compose, PdfPanelStyle? style = null) {
         Guard.NotNull(compose, nameof(compose));
+        if (FlowsRightToLeft) style = Directed(style ?? CompositionOptions.DefaultPanelStyleSnapshot);
         AddBlock(new ContainerBlock(CollapseTrailingPanelSpacing(BuildFlowBlocks(compose)), style, useDefaultPanelStyle: true));
         return this;
     }

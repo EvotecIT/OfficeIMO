@@ -47,6 +47,11 @@ internal static partial class PdfWriter {
             internal double MarkerGap { get; }
             internal double ListLeftIndent { get; }
             internal double AlignmentWidth { get; }
+            internal double FrameWidth { get; init; }
+            /// <summary>Left edge of the item text in the list frame.</summary>
+            internal double TextX => Block.IsRightToLeft
+                ? FrameWidth - ListLeftIndent - MarkerWidth - MarkerGap - AlignmentWidth
+                : ListLeftIndent + MarkerWidth + MarkerGap;
             internal double Size { get; }
             internal double Leading { get; }
             internal double ItemSpacing { get; }
@@ -99,7 +104,7 @@ internal static partial class PdfWriter {
             for (int itemIndex = 0; itemIndex < markers.Length; itemIndex++) {
                 string marker = block.GetMarker(itemIndex);
                 markers[itemIndex] = marker;
-                markerFallbacks[itemIndex] = PrepareListMarkerFallback(marker, markerFont, markerSize, leading, style);
+                markerFallbacks[itemIndex] = PrepareListMarkerFallback(marker, markerFont, markerSize, leading, style, block.IsRightToLeft);
                 estimatedMarkerWidth = System.Math.Max(
                     estimatedMarkerWidth,
                     markerFallbacks[itemIndex]?.Width ??
@@ -137,9 +142,10 @@ internal static partial class PdfWriter {
                 double firstLineWidth = textLayout.Lines.Count > 0
                     ? MeasureRichLineWidth(textLayout.Lines[0], currentOpts)
                     : 0D;
-                double firstLineOffset = block.Alignment switch {
+                // The marker stays beside the first line, wherever its alignment places it.
+                OfficeAlignment farEdge = block.IsRightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right;
+                double firstLineOffset = block.Alignment == farEdge ? System.Math.Max(0D, alignmentWidth - firstLineWidth) : block.Alignment switch {
                     OfficeAlignment.Center => System.Math.Max(0D, (alignmentWidth - firstLineWidth) / 2D),
-                    OfficeAlignment.Right => System.Math.Max(0D, alignmentWidth - firstLineWidth),
                     _ => 0D
                 };
                 items.Add(new PreparedListItem(item, markers[itemIndex], textLayout, firstLineOffset, markerFallbacks[itemIndex]));
@@ -166,10 +172,17 @@ internal static partial class PdfWriter {
                 spacingBefore,
                 style?.GetSpacingAfter(itemSpacing) ?? itemSpacing,
                 items,
-                CreateListTextStyle(style, currentOpts));
+                CreateListTextStyle(style, currentOpts)) { FrameWidth = frameWidth };
         }
 
         private (double X, double Width, OfficeAlignment Align) GetListMarkerPlacement(
+            PreparedListLayout prepared, PreparedListItem item) {
+            var placement = GetLeftToRightMarkerPlacement(prepared, item);
+            if (prepared.Block.IsRightToLeft) placement.X = prepared.FrameWidth - placement.X - placement.Width;
+            return placement;
+        }
+
+        private (double X, double Width, OfficeAlignment Align) GetLeftToRightMarkerPlacement(
             PreparedListLayout prepared, PreparedListItem item) {
             double x = prepared.ListLeftIndent + item.FirstLineOffset;
             OfficeAlignment alignment = prepared.Block.GetMarkerAlign(prepared.Style);

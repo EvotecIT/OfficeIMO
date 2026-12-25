@@ -55,12 +55,12 @@ public sealed partial class PdfDocument {
             var alignments = new List<OfficeAlignment>();
             for (int column = 0; column < paths.Count; column++) {
                 OfficeAlignment? selected = column < options.Alignments.Count ? options.Alignments[column] : null;
-                alignments.Add(selected.HasValue ? Guard.TableColumnAlign(selected.Value, nameof(options)) : effectiveStyle.Alignments != null && column < effectiveStyle.Alignments.Count
-                    ? effectiveStyle.Alignments[column] : OfficeAlignment.Left);
+                if (selected.HasValue) Guard.TableColumnAlign(selected.Value, nameof(options));
+                alignments.Add(selected ?? effectiveStyle.GetLogicalAlignment(column));
             }
             effectiveStyle.Alignments = alignments;
         }
-        return AddTableBlock(new TableBlock(output, alignment, effectiveStyle));
+        return AddTableBlock(new TableBlock(output, Directed(alignment), effectiveStyle));
 
         void AddRow(Dictionary<string, object?> row, string? expandedPath, object? expandedValue) {
             if (dataRows >= projectionOptions.MaxRows)

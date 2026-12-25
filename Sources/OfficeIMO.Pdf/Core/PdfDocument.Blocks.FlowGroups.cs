@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
@@ -54,6 +56,7 @@ public sealed partial class PdfDocument {
         var generatedSectionOwner = new object();
         // Retain the owning page's options, including defaults configured after registration.
         PdfCreateOptions owningOptions = CompositionOptions;
+        OfficeTextDirection? direction = _contentDirection;
         AddBlock(new FlowBlock(
             context => {
                 PdfCreateOptions? previousOptions = _compositionOptions;
@@ -62,7 +65,7 @@ public sealed partial class PdfDocument {
                     using GeneratedSectionMaterializationScope generatedSections = BeginGeneratedSectionMaterialization(generatedSectionOwner);
                     Action<PdfContentBuilder> compose = composeFactory(context)
                         ?? throw new InvalidOperationException("Deferred PDF flow factory returned null.");
-                    return BuildReplayedBlocks(generatedSectionOwner, compose);
+                    return BuildReplayedBlocks(generatedSectionOwner, compose, direction);
                 } finally {
                     _compositionOptions = previousOptions;
                 }
@@ -83,13 +86,13 @@ public sealed partial class PdfDocument {
             ? null : (_occurrenceOwner, _occurrenceOrdinal++);
 
     /// <summary>Builds the blocks of a factory that can run again for another page.</summary>
-    internal IReadOnlyList<IPdfBlock> BuildReplayedBlocks(object owner, Action<PdfContentBuilder> compose) {
+    internal IReadOnlyList<IPdfBlock> BuildReplayedBlocks(object owner, Action<PdfContentBuilder> compose, OfficeTextDirection? direction) {
         object? previousOwner = _occurrenceOwner;
         int previousOrdinal = _occurrenceOrdinal;
         _occurrenceOwner = owner;
         _occurrenceOrdinal = 0;
         try {
-            return BuildFlowBlocks(compose);
+            return WithContentDirection(direction, () => BuildFlowBlocks(compose));
         } finally {
             _occurrenceOwner = previousOwner;
             _occurrenceOrdinal = previousOrdinal;

@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
@@ -13,7 +15,7 @@ public sealed partial class PdfDocument {
     /// <summary>Groups common flow blocks inside a padded, styled, one-page container.</summary>
     internal PdfDocument Container(Action<PdfContentBuilder> compose, PdfPanelStyle? style = null) {
         Guard.NotNull(compose, nameof(compose));
-        AddBlock(new ContainerBlock(BuildFlowBlocks(compose), style));
+        AddBlock(new ContainerBlock(BuildFlowBlocks(compose), Directed(style)));
         return this;
     }
 
@@ -24,16 +26,19 @@ public sealed partial class PdfDocument {
         string? alternativeText,
         double rotation = 0D,
         double scale = 1D,
-        double? minimumFitScale = null) {
+        double? minimumFitScale = null,
+        OfficeTextDirection? contentDirection = null) {
         Guard.NotNull(compose, nameof(compose));
-        System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks = BuildFlowBlocks(compose);
+        System.Collections.Generic.IReadOnlyList<IPdfBlock> blocks = WithContentDirection(contentDirection, () => BuildFlowBlocks(compose));
+        style = Directed(style);
         bool transformed = rotation != 0D || scale != 1D || minimumFitScale.HasValue;
         // Repeated content needs a fragment that knows where the element continues, even without decoration.
         if (style == null && !transformed && blocks.Any(ContainsOwnRepeat)) style = PdfElementBuilder.CreatePlainStyle();
 
         if (style == null && !semanticRole.HasValue && !transformed) {
             foreach (IPdfBlock block in blocks) {
-                AddBlock(block);
+                // Already added once, inside this element and in its own direction.
+                CurrentBlockSink(block);
             }
 
             return;

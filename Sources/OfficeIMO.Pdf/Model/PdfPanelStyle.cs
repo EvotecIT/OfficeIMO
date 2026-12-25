@@ -20,7 +20,7 @@ public sealed class PdfPanelStyle {
     /// the content at the top, 0.5 centers it and 1 places it at the bottom.
     /// </summary>
     internal double ContentAlignment { get; set; }
-    private OfficeAlignment _align = OfficeAlignment.Left;
+    private OfficeAlignment _align = OfficeAlignment.Start;
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _cornerRadius;
     private global::OfficeIMO.OfficeInsets _padding = global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6));
@@ -175,12 +175,14 @@ public sealed class PdfPanelStyle {
     }
     /// <summary>Horizontal alignment of the panel box within the content area.</summary>
     public OfficeAlignment Alignment {
-        get => _align;
+        get => Guard.LeftCenterRightAlign(_align, nameof(Alignment), "Panel box");
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Panel box");
+            Guard.LeftCenterRightAlign(value, nameof(Alignment), "Panel box");
             _align = value;
         }
     }
+    /// <summary>The alignment as authored: Start and End follow the content direction.</summary>
+    internal OfficeAlignment LogicalAlignment => _align;
     /// <summary>Vertical space before the panel in the surrounding document flow, in points.</summary>
     public global::OfficeIMO.OfficeLength SpacingBefore {
         get => _spacingBefore;
@@ -231,7 +233,7 @@ public sealed class PdfPanelStyle {
             LeftInset = LeftInset,
             RightInset = RightInset,
             MaxWidth = MaxWidth,
-            Alignment = Alignment,
+            Alignment = _align,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepTogether = KeepTogether,

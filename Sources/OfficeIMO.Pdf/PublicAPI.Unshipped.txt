@@ -3201,3 +3201,7 @@ OfficeIMO.Pdf.PdfFlowOccurrence.SkipOnce = 2 -> OfficeIMO.Pdf.PdfFlowOccurrence
 OfficeIMO.Pdf.PdfFlowOptions.Occurrence.get -> OfficeIMO.Pdf.PdfFlowOccurrence
 OfficeIMO.Pdf.PdfFlowOptions.Occurrence.set -> void
 static OfficeIMO.Pdf.PdfFlowOptionsFluent.Occurrence(this OfficeIMO.Pdf.PdfFlowOptions! pdfFlowOptions, OfficeIMO.Pdf.PdfFlowOccurrence value) -> OfficeIMO.Pdf.PdfFlowOptions!
+OfficeIMO.Pdf.PdfCreateOptions.ContentDirection.get -> OfficeIMO.Drawing.OfficeTextDirection
+OfficeIMO.Pdf.PdfCreateOptions.ContentDirection.set -> void
+OfficeIMO.Pdf.PdfElementBuilder.ContentDirection(OfficeIMO.Drawing.OfficeTextDirection direction) -> OfficeIMO.Pdf.PdfElementBuilder!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.ContentDirection(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Drawing.OfficeTextDirection value) -> OfficeIMO.Pdf.PdfCreateOptions!

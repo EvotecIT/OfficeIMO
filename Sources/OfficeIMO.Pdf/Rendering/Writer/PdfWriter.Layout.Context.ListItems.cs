@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             double markerX = currentOpts.MarginLeft.ToPoints() + markerPlacement.X;
             double markerWidth = markerPlacement.Width;
             OfficeAlignment markerAlign = markerPlacement.Align;
-            double textX = currentOpts.MarginLeft.ToPoints() + prepared.ListLeftIndent + prepared.MarkerWidth + prepared.MarkerGap;
+            double textX = currentOpts.MarginLeft.ToPoints() + prepared.TextX;
             double textWidth = prepared.AlignmentWidth;
             OfficeAlignment textAlign = prepared.Block.Alignment;
             double size = prepared.Size;
@@ -66,6 +66,7 @@ internal static partial class PdfWriter {
                 NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: splitKeptItemAcrossPages);
                 if (activeColumnFlow != null && Math.Abs(wrappedWidth - width) > 0.001D) {
                     textWidth = width - textOffset - rightInset;
+                    if (prepared.Block.IsRightToLeft) markerOffset += width - wrappedWidth;
                     var remainingRuns = firstSegment ? runs : BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);
                     (lines, lineHeights) = WrapRichRunsWithSpacing(remainingRuns, textWidth, size, listFont, leading, null,
                         DefaultParagraphTabStopWidth, currentOpts, lineSpacing, GetListWordJustificationMode(prepared.Style, textAlign),
@@ -210,7 +211,7 @@ internal static partial class PdfWriter {
                 int? bodyMarkedContentId = firstSegment || listItemElement == null
                     ? RegisterTextStructureElement("LBody", listItemElementIndex)
                     : RegisterTextStructureElement("LBody", listItemElement);
-                WriteRichParagraph(sb, new RichParagraphBlock(runs, textAlign, color, prepared.TextStyle), segmentLines, segmentHeights, currentOpts, baselineY, size, leading, currentPage!.Annotations, currentOpts.MarginLeft.ToPoints() + textOffset, textWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
+                WriteRichParagraph(sb, new RichParagraphBlock(runs, textAlign, color, prepared.TextStyle).InheritRightToLeft(prepared.Block.IsRightToLeft), segmentLines, segmentHeights, currentOpts, baselineY, size, leading, currentPage!.Annotations, currentOpts.MarginLeft.ToPoints() + textOffset, textWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                     hasFollowingParagraphLines: lineIndex + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 MarkRichFonts(runs);
                 NumberLines(segmentLines, segmentHeights, baselineY, size, prepared.Style?.SuppressLineNumbers == true);

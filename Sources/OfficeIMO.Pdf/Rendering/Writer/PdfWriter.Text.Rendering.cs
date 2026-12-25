@@ -233,7 +233,7 @@ internal static partial class PdfWriter {
         BidiLineLayout?[]? bidiLayouts = null;
         string?[]? reorderedLineActualText = null;
         for (int index = 0; index < lines.Count; index++) {
-            List<RichSeg> paintLine = SplitInterleavedBidiSegments(lines[index], bidiParagraphLevels[index], block.ExplicitBidiLevel.HasValue, opts);
+            List<RichSeg> paintLine = SplitInterleavedBidiSegments(lines[index], bidiParagraphLevels[index], block.ExplicitBidiLevel.HasValue, opts, block.InheritsRightToLeft);
             if (!ReferenceEquals(paintLine, lines[index])) {
                 reorderedLineActualText ??= new string[lines.Count];
                 reorderedLineActualText[index] = GetReorderedLineActualText(lines[index]);
@@ -245,7 +245,7 @@ internal static partial class PdfWriter {
             if (bidiParagraphLevels[index] is { } level) {
                 bidiLayouts ??= new BidiLineLayout?[lines.Count];
                 RichLineJustification plan = justification[index];
-                bidiLayouts[index] = CreateBidiLineLayout(plan.Segments, level, plan.WordSpacing, block.ExplicitBidiLevel.HasValue, opts);
+                bidiLayouts[index] = CreateBidiLineLayout(plan.Segments, level, plan.WordSpacing, block.ExplicitBidiLevel.HasValue, opts, block.InheritsRightToLeft);
             }
         }
         for (int li = 0; li < lines.Count; li++) {

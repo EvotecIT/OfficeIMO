@@ -23,7 +23,7 @@ public sealed partial class PdfDocument {
     /// <summary>Appends a heading at an authored level from 1 through 9 and adds it to the outline.</summary>
     /// <remarks>Levels 7 through 9 retain their outline depth and use custom tagged roles mapped to H6.</remarks>
     public PdfHeading AddHeading(string text, int level = 1, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
-        AddBlock(new HeadingBlock(level, text, alignment, color, linkUri, style, linkContents, linkDestinationName));
+        AddBlock(new HeadingBlock(level, text, Directed(alignment), color, linkUri, style, linkContents, linkDestinationName));
         return new PdfHeading(text, level);
     }
 
@@ -37,7 +37,7 @@ public sealed partial class PdfDocument {
         Guard.NotNull(build, nameof(build));
         var paragraph = new PdfParagraph(alignment, color, this);
         build(paragraph);
-        AddBlock(new HeadingBlock(level, title, alignment, color, style: style, runs: paragraph.Runs));
+        AddBlock(new HeadingBlock(level, title, Directed(alignment), color, style: style, runs: paragraph.Runs));
         return this;
     }
 
@@ -53,7 +53,7 @@ public sealed partial class PdfDocument {
             KeepWithNext = true
         };
         if (style == null) PdfTheme.ApplyThemeHeadingFont(theme, resolved);
-        AddBlock(new HeadingBlock(1, text, alignment, color, style: resolved) { IsTitle = true });
+        AddBlock(new HeadingBlock(1, text, Directed(alignment), color, style: resolved) { IsTitle = true });
         return this;
     }
 

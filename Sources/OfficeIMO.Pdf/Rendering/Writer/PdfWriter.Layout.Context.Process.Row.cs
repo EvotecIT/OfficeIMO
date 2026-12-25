@@ -33,8 +33,14 @@ internal static partial class PdfWriter {
             double columnAreaWidth = contentWidth - totalGap;
             double[] colXs = new double[ncols];
             double[] colWs = ResolveRowColumnWidths(rb, columnAreaWidth);
-            double xAcc = currentOpts.MarginLeft.ToPoints();
-            for (int i = 0; i < ncols; i++) { colXs[i] = xAcc; xAcc += colWs[i] + rowGap; }
+            void PlaceColumns() {
+                double offset = 0D;
+                for (int i = 0; i < ncols; i++) {
+                    colXs[i] = currentOpts.MarginLeft.ToPoints() + (rb.IsRightToLeft ? contentWidth - offset - colWs[i] : offset);
+                    offset += colWs[i] + rowGap;
+                }
+            }
+            PlaceColumns();
 
             void DrawRowColumnSeparators(double topY, double bottomY) {
                 if (ncols <= 1 || rowStyle?.ColumnSeparatorColor == null || rowStyle.ColumnSeparatorWidth.ToPoints() <= 0D || topY - bottomY <= 0.001D) {
@@ -42,7 +48,7 @@ internal static partial class PdfWriter {
                 }
 
                 for (int boundary = 0; boundary < ncols - 1; boundary++) {
-                    double separatorX = colXs[boundary] + colWs[boundary] + (rowGap / 2D);
+                    double separatorX = rb.IsRightToLeft ? colXs[boundary] - (rowGap / 2D) : colXs[boundary] + colWs[boundary] + (rowGap / 2D);
                     DrawVLine(sb, rowStyle.ColumnSeparatorColor.Value, rowStyle.ColumnSeparatorWidth.ToPoints(), separatorX, topY, bottomY, emitGeneratedStructure);
                 }
 
@@ -143,8 +149,7 @@ internal static partial class PdfWriter {
 
                 double avail = y - currentOpts.MarginBottom.ToPoints();
                 if (avail <= 0.5) { NewPage(); avail = y - currentOpts.MarginBottom.ToPoints(); }
-                xAcc = currentOpts.MarginLeft.ToPoints();
-                for (int i = 0; i < ncols; i++) { colXs[i] = xAcc; xAcc += colWs[i] + rowGap; }
+                PlaceColumns();
 
                 int fragmentInsertionIndex = sb.Length;
                 double maxConsumed = 0;
@@ -350,7 +355,7 @@ internal static partial class PdfWriter {
                             AddHeadingLinkAnnotations(hb2, lines, headingFont, size, leading, xCol, wCol, firstBaseline, linkStructElementIndex, heights);
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
-                            WriteRichParagraph(sb, new RichParagraphBlock(ch.Runs, hb2.Alignment, ch.Color), lines, heights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, xCol, wCol, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont, paragraphSpacingAfter: ch.SpacingAfter,
+                            WriteRichParagraph(sb, new RichParagraphBlock(ch.Runs, hb2.Alignment, ch.Color).InheritRightToLeft(hb2.IsRightToLeft), lines, heights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, xCol, wCol, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont, paragraphSpacingAfter: ch.SpacingAfter,
                                 paragraphSpacingBefore: spacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(ch.Runs);
                             if (ch.Bold) {
@@ -474,7 +479,7 @@ internal static partial class PdfWriter {
                             int? bodyMarkedContentId = line == 0 || listItem.StructureElement == null
                                 ? RegisterTextStructureElement("LBody", listItemElementIndex)
                                 : RegisterTextStructureElement("LBody", listItem.StructureElement);
-                            WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlignment, listItem.Color, listItem.TextStyle), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
+                            WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlignment, listItem.Color, listItem.TextStyle).InheritRightToLeft(listItem.IsRightToLeft), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                                 hasFollowingParagraphLines: line + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(listItem.Runs);
                             yCol -= hsum;
