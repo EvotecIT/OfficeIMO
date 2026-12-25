@@ -25,10 +25,34 @@ internal static partial class OfficeJpeg2000Decoder {
             Pool = new SamplePool(budget);
         }
 
+        private const int MaximumWorkers = 8;
+        private readonly List<CodeBlockDecoder> _helpers = new();
+
+        /// <summary>
+        /// Prepares decoders for up to <paramref name="count"/> workers, <see cref="Blocks"/> among them, whose buffers hold
+        /// <paramref name="longestSegment"/> bytes. Fewer are returned when the memory budget has no room for the others.
+        /// </summary>
+        internal CodeBlockDecoder[] PrepareWorkers(int count, int longestSegment) {
+            count = Math.Min(count, Math.Min(MaximumWorkers, Environment.ProcessorCount));
+            Blocks.EnsureSegmentBuffer(longestSegment);
+            var workers = new List<CodeBlockDecoder>(Math.Max(1, count)) { Blocks };
+            for (int index = 0; workers.Count < count; index++) {
+                bool create = index == _helpers.Count;
+                // Growing a buffer holds the old one until the new one is reserved.
+                if (!Budget.Fits((create ? CodeBlockDecoder.InitialBytes : 0L) + 2L * longestSegment)) break;
+                if (create) _helpers.Add(new CodeBlockDecoder(Budget));
+                _helpers[index].EnsureSegmentBuffer(longestSegment);
+                workers.Add(_helpers[index]);
+            }
+            return workers.ToArray();
+        }
+
         internal Budget Budget { get; }
         internal CodeBlockDecoder Blocks { get; }
         internal SamplePool Pool { get; }
         internal byte[] Source = Array.Empty<byte>();
+        internal int BlockRows; // tallest code-block of the current tile
+        internal List<(BandSource Band, CodeBlock Block)> PlannedBlocks { get; } = new();
     }
 
     /// <summary>Row buffers reused across subbands, levels and tiles; each new array is charged to the budget once.</summary>
@@ -122,6 +146,15 @@ internal static partial class OfficeJpeg2000Decoder {
                 End = end;
             }
         }
+
+        /// <summary>
+        /// Lists the code-blocks behind the rows up to <paramref name="last"/> and makes room for their coefficients, which
+        /// the caller decodes before it asks for the rows.
+        /// </summary>
+        internal abstract void Plan(int last, Workspace workspace, List<(BandSource Band, CodeBlock Block)> blocks);
+
+        /// <summary>Marks rows up to <paramref name="end"/> as held.</summary>
+        protected void Extend(int end) => End = end;
 
         /// <summary>Appends rows from <see cref="End"/> onwards, covering at least <paramref name="last"/>; returns the new end.</summary>
         protected abstract int Produce(int last, Workspace workspace);
@@ -229,21 +262,37 @@ internal static partial class OfficeJpeg2000Decoder {
 
         protected override int Produce(int last, Workspace workspace) {
             if (_nextBlockRow >= _rowStarts.Length - 1) return End;
+            int row = _nextBlockRow, end = ReserveBlockRow(workspace);
+            for (int index = _rowStarts[row]; index < _rowStarts[row + 1]; index++) DecodeBlock(_blocks[index], workspace.Blocks, workspace.Source);
+            return end;
+        }
+
+        internal override void Plan(int last, Workspace workspace, List<(BandSource Band, CodeBlock Block)> blocks) {
+            if (Width == 0) return;
+            while (End <= last && _nextBlockRow < _rowStarts.Length - 1) {
+                int row = _nextBlockRow;
+                Extend(ReserveBlockRow(workspace));
+                for (int index = _rowStarts[row]; index < _rowStarts[row + 1]; index++) blocks.Add((this, _blocks[index]));
+            }
+        }
+
+        // Makes room for the zeroed coefficients of the next row of code-blocks; returns the row that follows them.
+        private int ReserveBlockRow(Workspace workspace) {
             int row = _nextBlockRow++;
             int end = (int)Math.Min(Height, ((_firstBlockRow + row + 1) << _blockRowShift) - _band.Y0);
             Reserve(end, workspace.Pool);
             int start = Offset(End), length = (end - End) * Width;
             if (Ints != null) Array.Clear(Ints, start, length);
             else Array.Clear(Floats!, start, length);
-            CodeBlockDecoder decoder = workspace.Blocks;
-            for (int index = _rowStarts[row]; index < _rowStarts[row + 1]; index++) {
-                CodeBlock block = _blocks[index];
-                if (!decoder.Decode(block, _band, _style, workspace.Source)) continue;
-                int left = block.X0 - _band.X0, top = RowIndex(block.Y0 - _band.Y0);
-                if (Ints != null) decoder.WriteIntegers(Ints, Width, left, top, _regionShift);
-                else decoder.WriteFloats(Floats!, Width, left, top, _regionShift, _band.StepSize);
-            }
             return end;
+        }
+
+        /// <summary>Decodes one code-block into its reserved rows. Blocks cover separate samples, so threads can share a band.</summary>
+        internal void DecodeBlock(CodeBlock block, CodeBlockDecoder decoder, byte[] source) {
+            if (!decoder.Decode(block, _band, _style, source)) return;
+            int left = block.X0 - _band.X0, top = RowIndex(block.Y0 - _band.Y0);
+            if (Ints != null) decoder.WriteIntegers(Ints, Width, left, top, _regionShift);
+            else decoder.WriteFloats(Floats!, Width, left, top, _regionShift, _band.StepSize);
         }
     }
 
@@ -280,6 +329,18 @@ internal static partial class OfficeJpeg2000Decoder {
         private int LowIndex(int index) => (_y0 & 1) == 0 ? (index + 1) >> 1 : index >> 1;
 
         private bool IsLow(int index) => ((_y0 + index) & 1) == 0;
+
+        internal override void Plan(int last, Workspace workspace, List<(BandSource Band, CodeBlock Block)> blocks) {
+            if (Width == 0 || End > last) return;
+            // The rows a request for these would read, including the filter margin; reflected rows lie before them.
+            int highest = Math.Min(Height, Math.Max(last + 1, End + MinimumLevelRows) + _margin) - 1;
+            int lowRow = Math.Min(_lower.Height, LowIndex(highest) + 1) - 1;
+            int highRow = Math.Min(_lh.Height, highest - LowIndex(highest) + 1) - 1;
+            _lower.Plan(lowRow, workspace, blocks);
+            _hl.Plan(lowRow, workspace, blocks);
+            _lh.Plan(highRow, workspace, blocks);
+            _hh.Plan(highRow, workspace, blocks);
+        }
 
         protected override int Produce(int last, Workspace workspace) {
             int first = End;
