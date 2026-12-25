@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreReminderQueryOptions {
 
     /// <summary>Folders to read. Reminders are on normal items, so associated and orphaned items must stay off.</summary>
-    public EmailStoreScope Scope { get; set; } = new EmailStoreScope;
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope();
 
     /// <summary>Whether disabled reminders with reminder-property evidence are returned.</summary>
     public bool IncludeInactive { get; set; }

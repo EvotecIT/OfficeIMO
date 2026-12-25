@@ -41,7 +41,7 @@ dotnet add package OfficeIMO.Email.Html
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("message.eml");
-EmailBodyProjectionResult projection = EmailBodyProjection.Create(message);
+EmailBodyProjectionResult projection = message.ProjectBody();
 string safeHtml = projection.Html;
 EmailBodyResource? logo = projection.ResolveResource("cid:logo@example.com");
 
@@ -95,14 +95,14 @@ The plain-text body goes first. An empty one, which some programs send next to t
 their address. A message without a body gives an empty string, and a body above the limits throws `OfficeLimitExceededException`,
 so text is never cut off without notice.
 
-For indexing, `EmailIndexText` returns the same text with recognized quote and signature regions, and cuts it off at a limit
+For indexing, `CreateIndexText` returns the same text with recognized quote and signature regions, and cuts it off at a limit
 instead:
 
 ```csharp
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("message.eml");
-EmailIndexTextResult index = EmailIndexText.Create(message, new EmailIndexTextOptions {
+EmailIndexTextResult index = message.CreateIndexText(new EmailIndexTextOptions {
     ExcludeQuotes = true,
     ExcludeSignatures = true
 });
@@ -131,8 +131,7 @@ For a plain-text share artifact, `EmailHtmlShareCopy` applies indexing before th
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("message.eml");
-EmailHtmlShareCopyResult share = EmailHtmlShareCopy.Create(message,
-    new EmailShareCopyOptions { ReplacementSubject = "Shared discussion" },
+EmailHtmlShareCopyResult share = message.CreateHtmlShareCopy(new EmailShareCopyOptions { ReplacementSubject = "Shared discussion" },
     new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
 share.Copy.Document.Save("share.eml");
 ```
@@ -148,15 +147,13 @@ For an AI or indexing view, choose `EmailConcealedTextPolicy.ExcludeRemovable` e
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("message.eml");
-EmailBodyProjectionResult view = EmailBodyProjection.Create(message,
-    new EmailBodyProjectionOptions {
+EmailBodyProjectionResult view = message.ProjectBody(new EmailBodyProjectionOptions {
         IncludeResources = false,
         ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable
     });
 EmailBodyContentSafetyReport? evidence = view.ContentSafety;
 
-EmailIndexTextResult index = EmailIndexText.Create(message,
-    new EmailIndexTextOptions {
+EmailIndexTextResult index = message.CreateIndexText(new EmailIndexTextOptions {
         ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable
     });
 ```
@@ -178,7 +175,7 @@ For semantic store search, pass `new EmailStoreHtmlBodyTextProjector(EmailConcea
 as `bodyTextProjector` to `EmailStoreContentQuery`. The projector uses this same indexing owner. Its policy identity
 is bound into continuation checkpoints, so a checkpoint cannot resume under a different projection policy.
 Bodies above 2,097,152 source characters produce incomplete inspection evidence and an item error.
-Search diagnoses and skips those items when `ContinueOnItemError` is enabled; other items remain searchable.
+Search diagnoses and skips those items when `ContinueOnError` is enabled; other items remain searchable.
 
 Inspect the original HTML with `OfficeIMO.Html.HtmlContentSafety.Inspect`, review its findings, and pass
 an `OfficeIMO.ContentSafety.OfficeContentCleanupSelection` containing the chosen finding IDs as
@@ -200,15 +197,14 @@ all MIME alternatives or unselected store items. Cancellation is observed before
 
 ## Check links and hidden text
 
-`EmailHtmlInspector` reads links and hidden text from an HTML body for `EmailExplainer` in `OfficeIMO.Email`. It parses
+`EmailHtmlInspector` reads links and hidden text from an HTML body for `message.ExplainAsync` in `OfficeIMO.Email`. It parses
 the body with the OfficeIMO HTML engine, loads nothing and has fixed limits.
 
 ```csharp
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("received.eml");
-EmailExplanation explanation = await EmailExplainer.ExplainAsync(message,
-    new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
+EmailExplanation explanation = await message.ExplainAsync(new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
 ```
 
 The finding codes are listed in the `OfficeIMO.Email` README.

@@ -23,7 +23,7 @@ public sealed class EmailStorePstExportOptions : OfficeOutputOptions {
     public bool ContinueOnError { get; set; } = true;
 
     /// <summary>Items written to the PST. Associated and orphaned items are left out unless requested. Every folder and its normal items are always included.</summary>
-    public EmailStoreScope Scope { get; set; } = new EmailStoreScope;
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope();
 
     /// <summary>Whether search-folder results are copied as static folders and items. They repeat items of other folders. Defaults to false.</summary>
     public bool IncludeSearchFolders { get; set; }
