@@ -147,8 +147,8 @@ public sealed partial class EmailStoreSession {
     /// <see cref="EmailStoreOutput.ContinueOnError"/> is set. The source is compared with the opened one before the first and after
     /// the last message. When it changed in between, the report has the error <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c> and
     /// <see cref="EmailStoreExportReport.HasErrors"/> is set. The files in the report are then written, but can hold changed
-    /// content.</remarks>
-    /// <exception cref="InvalidDataException">A source file changed after the session was opened and before the
+    /// content. Of a PST, OST or NSF only the length and the last write time are compared, after the last message.</remarks>
+    /// <exception cref="InvalidDataException">An mbox, OLM or DBX file changed after the session was opened and before the
     /// export started. No message is written.</exception>
     /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
     /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
@@ -232,9 +232,10 @@ public sealed partial class EmailStoreSession {
     /// Compares the source again after the last message. The files are already in place then, so a change is an error of the
     /// report, which lists them, and not an exception that would hide them.
     /// </summary>
-    private static void EndDirectoryExport(IDisposable? bulkRead, string root, List<EmailStoreDiagnostic> diagnostics) {
+    private void EndDirectoryExport(IDisposable? bulkRead, string root, List<EmailStoreDiagnostic> diagnostics) {
         try {
             bulkRead?.Dispose();
+            ValidateSourceReadInPlace();
         } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
                                              exception is UnauthorizedAccessException) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_SOURCE_CHANGED",
@@ -512,12 +513,20 @@ public sealed partial class EmailStoreSession {
                 writer.WriteLine("FolderId\tParentId\tName\tRole\tRoleSource\tRelativePath");
                 foreach (EmailStoreFolderInfo folder in Folders) {
                     if (folder.IsSearchFolder && !includeSearchFolders) continue;
-                    writer.WriteLine(string.Join("\t",
+                    string folderPath = paths.GetFolderPath(folder.Id.Value);
+                    string row = string.Join("\t",
                         MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.Id.Value),
                         MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.ParentId?.Value ?? string.Empty),
                         MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.Name),
                         folder.SpecialFolderKind.ToString(), folder.ClassificationSource.ToString(),
-                        GetRelativePath(root, paths.GetFolderPath(folder.Id.Value))));
+                        GetRelativePath(root, folderPath));
+                    // The line break can take one character of the limit.
+                    if (row.Length < MailboxDirectoryStoreSessionBackend.MaxManifestRowLength) writer.WriteLine(row);
+                    else diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST",
+                        "The name of this folder is too long for the folder manifest, so its original name and role are not kept.",
+                        OfficeDiagnosticSeverity.Warning, folderPath, "export-manifest", byteOffset: null, limitName: null,
+                        actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
+                        suggestedAction: "Give the folder a shorter name."));
                 }
             }
             OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, conflict == OfficeFileConflictPolicy.Replace

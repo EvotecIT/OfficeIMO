@@ -8,7 +8,7 @@ public sealed partial class EmailStoreSession {
     /// Discovers source-index orphans, exports each readable item independently, and records original item/folder
     /// evidence in a manifest. An isolated corrupt item does not invalidate successful artifacts when continuation
     /// is enabled. The source store is never modified. A source that changes during the export is reported as the error
-    /// <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c>.
+    /// <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c>. For a PST, OST or NSF, only another length or last write time tells of a change.
     /// </summary>
     /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
     /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>

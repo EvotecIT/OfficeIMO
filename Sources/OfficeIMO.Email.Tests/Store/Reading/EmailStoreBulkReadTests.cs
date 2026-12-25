@@ -116,6 +116,46 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APstThatGrowsDuringAnExportToFilesIsReported(bool recovery) {
+        using var source = new MemoryStream();
+        byte[] pst = PstWithOrphan();
+        source.Write(pst, 0, pst.Length);
+        source.Position = 0;
+        using EmailStoreSession session = EmailStoreSession.Open(source, "source.pst");
+        string destination = Path.Combine(_root, "out");
+        var progress = new FirstReport(() => source.SetLength(source.Length + 512));
+
+        IReadOnlyList<EmailStoreDiagnostic> diagnostics = recovery
+            ? session.SaveRecoverableItemsAsDirectory(destination,
+                new EmailStoreRecoveryExportOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress }).NativeDiagnostics
+            : session.SaveAsMessages(destination,
+                new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress }).NativeDiagnostics;
+
+        Assert.Single(diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_SOURCE_CHANGED");
+    }
+
+    /// <summary>A PST with one listed message, and one that is only in the node index.</summary>
+    private byte[] PstWithOrphan() {
+        string path = Path.Combine(_root, "source.pst");
+        uint orphan, otherFolder;
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+            EmailStoreFolderId folder = writer.AddFolder("Folder");
+            otherFolder = Node(writer.AddFolder("Other").Value);
+            writer.AddItem(folder, EmailDocument.Create().Subject("Listed"));
+            orphan = Node(writer.AddItem(folder, EmailDocument.Create().Subject("Orphan")).Value);
+            writer.Complete();
+        }
+        byte[] pst = File.ReadAllBytes(path);
+        Assert.True(PstMigrationCompletionTests.EditNbtLeafEntry(pst, checked((int)PstBinary.UInt64(pst, 224)), orphan, otherFolder));
+        return pst;
+
+        static uint Node(string id) => uint.Parse(id.Substring(4), System.Globalization.NumberStyles.HexNumber,
+            System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private static byte[] Mailbox() => Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, MessageCount).Select(index =>
         "From a@example.com Mon Jan  5 09:30:00 2026\nFrom: a@example.com\nMessage-ID: <" + index +
         "@example.com>\nSubject: Message " + index + "\n\nbody " + new string('x', 400) + "\n\n")));

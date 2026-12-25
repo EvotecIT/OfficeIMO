@@ -398,7 +398,7 @@ public sealed class PstMigrationCompletionTests {
     private static uint ParsePstId(string id) =>
         uint.Parse(id.Substring(4), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
-    private static bool EditNbtLeafEntry(byte[] source, int pageOffset, uint nid, uint? parentNid = null) {
+    internal static bool EditNbtLeafEntry(byte[] source, int pageOffset, uint nid, uint? parentNid = null) {
         const int pageDataLength = 496;
         int count = source[pageOffset + 488];
         int entrySize = source[pageOffset + 490];

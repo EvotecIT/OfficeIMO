@@ -11,8 +11,9 @@ public sealed partial class EmailStoreSession {
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <remarks>The source is compared with the opened one before the first and after the last message. When it changed in
     /// between, the report has the error <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c> and <see cref="EmailStoreExportReport.HasErrors"/>
-    /// is set. The files in the report are then written, but can hold changed content.</remarks>
-    /// <exception cref="InvalidDataException">A source file changed after the session was opened and before the
+    /// is set. The files in the report are then written, but can hold changed content. Of a PST, OST or NSF only the length
+    /// and the last write time are compared, after the last message.</remarks>
+    /// <exception cref="InvalidDataException">An mbox, OLM or DBX file changed after the session was opened and before the
     /// export started. No message is written.</exception>
     /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
     /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
@@ -152,10 +153,15 @@ public sealed partial class EmailStoreSession {
                 stream.Flush();
             }
             // Maildir programs take the received time from the file time. A message without one gets its own date,
-            // because the time of the export would look like a received time.
-            if (!TrySetFileTime(temporaryPath, receivedAt ?? item.Document.Date) && receivedAt.HasValue) {
-                AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
+            // because the time of the export would look like a received time. Without any date it gets the start of a time
+            // scale, which reads as no time.
+            bool keepsTime = TrySetFileTime(temporaryPath, receivedAt ?? item.Document.Date);
+            bool showsNoTime = !keepsTime && TryClearFileTime(temporaryPath);
+            if (receivedAt.HasValue) {
+                if (!keepsTime) AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
                     reference.Id.Value, diagnostics);
+            } else if (!writesManifest && !showsNoTime) {
+                diagnostics.Add(MaildirReceivedTimeUnknown("item/" + reference.Id.Value, usesMessageDate: keepsTime));
             }
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
@@ -182,7 +188,7 @@ public sealed partial class EmailStoreSession {
 
     /// <summary>Sets the time of a finished message file, and tells whether the file system kept it.</summary>
     private static bool TrySetFileTime(string path, DateTimeOffset? time) {
-        if (!time.HasValue) return true;
+        if (!time.HasValue) return false;
         try {
             File.SetLastWriteTimeUtc(path, time.Value.UtcDateTime);
             // FAT keeps two-second steps. A time that also means "unknown" is not read back.
@@ -193,6 +199,31 @@ public sealed partial class EmailStoreSession {
             return false;
         }
     }
+
+    /// <summary>Gives a message file a time that reads as none, and tells whether the file system kept it.</summary>
+    private static bool TryClearFileTime(string path) {
+        // FAT starts in 1980, in local time.
+        foreach (DateTime time in new[] {
+            new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Local).ToUniversalTime()
+        }) {
+            try {
+                File.SetLastWriteTimeUtc(path, time);
+                if (MailboxDirectoryStoreSessionBackend.IsPlaceholderFileTime(File.GetLastWriteTimeUtc(path))) return true;
+            } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
+                                                 exception is ArgumentOutOfRangeException) { }
+        }
+        return false;
+    }
+
+    private static EmailStoreDiagnostic MaildirReceivedTimeUnknown(string location, bool usesMessageDate) => usesMessageDate
+        ? new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE",
+            "The message has no received time, so its file has the date of the message, and mail programs show that as the received time.",
+            OfficeDiagnosticSeverity.Information, location)
+        : new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FILE_TIME_NOT_WRITTEN",
+            "The message has no received time and the file system did not accept a file time, so the time of the export reads as the received time.",
+            OfficeDiagnosticSeverity.Warning, location, "export-maildir", byteOffset: null, limitName: null,
+            actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Possible,
+            suggestedAction: "Write the manifest, or export to a file system that keeps file times.");
 
     private static EmailStoreDiagnostic MaildirFlagsNotWritten(string location, string? messages = null) =>
         new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_NOT_WRITTEN",

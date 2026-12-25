@@ -62,7 +62,7 @@ internal sealed class EmailStoreSourceGuard {
             StringComparison.Ordinal)) throw ChangedSource();
     }
 
-    private static DateTime? GetWriteTime(Stream source) =>
+    internal static DateTime? GetWriteTime(Stream source) =>
         source is FileStream file ? File.GetLastWriteTimeUtc(file.Name) : null;
 
     private sealed class BulkReadScope : IDisposable {

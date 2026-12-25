@@ -681,6 +681,67 @@ public sealed class EmailStoreMailboxConversionTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public void MaildirDoesNotGiveAMessageWithoutDatesAReceivedTime(bool manifest) {
+        string root = CreateRoot();
+        try {
+            string source = Path.Combine(root, "source"), destination = Path.Combine(root, "out");
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "undated.eml"), "Subject: Undated\r\n\r\nBody");
+            File.WriteAllText(Path.Combine(source, "dated.eml"), "Subject: Dated\r\nDate: Mon, 5 Jan 2026 09:30:00 +0000\r\n\r\nBody");
+            using EmailStoreSession session = EmailStoreSession.Open(source);
+
+            EmailStoreExportReport report = session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+                Format = EmailStoreNativeDirectoryFormat.Maildir, LossPolicy = OfficeLossPolicy.Fail,
+                Output = { WriteManifest = manifest }
+            });
+
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            Dictionary<string, EmailDocument> messages = ReadAll(reopened);
+            Assert.Null(messages["Undated"].ReceivedDate);
+            // Other programs sort by the file time, so without a manifest the message date is read back, and the report says so.
+            Assert.Equal(manifest ? null : FirstDate, messages["Dated"].ReceivedDate);
+            Assert.Equal(manifest ? 0 : 1, report.Entries.SelectMany(entry => entry.Diagnostics).Count(diagnostic =>
+                diagnostic.Code == "EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE"));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AFolderNameTooLongForTheManifestIsReportedAndDoesNotHideOtherFolders() {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst"), destination = Path.Combine(root, "out");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                writer.AddFolder(new string('\\', 33_000) + "X");
+                writer.AddFolder("After: long");
+                writer.Complete();
+            }
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination, EmailStoreMailboxFormat.Maildir,
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+
+            Assert.Single(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_FOLDER_NOT_IN_MANIFEST");
+            using (EmailStoreSession reopened = EmailStoreSession.Open(destination)) {
+                Assert.Empty(reopened.Diagnostics);
+                Assert.Single(reopened.Folders, folder => folder.Name == "After: long");
+            }
+
+            string manifest = Path.Combine(destination, "officeimo-email-store-folders.tsv");
+            List<string> rows = File.ReadAllLines(manifest).ToList();
+            rows.Insert(1, new string('x', 200_000));
+            File.WriteAllLines(manifest, rows);
+            using EmailStoreSession damaged = EmailStoreSession.Open(destination);
+            Assert.Single(damaged.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE");
+            Assert.Single(damaged.Folders, folder => folder.Name == "After: long");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public void MaildirKeepsReceivedTimes(bool manifest) {
         string root = CreateRoot();
         try {

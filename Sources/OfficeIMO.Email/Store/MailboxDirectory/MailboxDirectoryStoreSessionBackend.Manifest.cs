@@ -9,7 +9,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     internal const string ExportedMaildirExtension = ".officeimo";
     // The manifest also lists messages that failed or were deleted since, so its limits do not follow the message count.
     private const long MaxManifestBytes = 1024L * 1024 * 1024;
-    private const int MaxManifestRowLength = 64 * 1024;
+    internal const int MaxManifestRowLength = 64 * 1024;
     private readonly Dictionary<string, FolderManifestEntry> _folderManifest =
         new Dictionary<string, FolderManifestEntry>(StringComparer.Ordinal);
 
@@ -114,17 +114,23 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             using FileStream stream = OpenRegularMailboxFile(path);
             if (stream.Length > MaxManifestBytes) throw new InvalidDataException("The export manifest is larger than 1 GiB.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
-            string[] header = (ReadManifestRow(reader) ?? string.Empty).Split('\t');
+            string[] header = (ReadManifestRow(reader, out _, cancellationToken) ?? string.Empty).Split('\t');
             int[] columns = required.Select(column => Array.IndexOf(header, column)).ToArray();
             if (columns.Any(column => column < 0)) {
                 throw new InvalidDataException(string.Concat("The export manifest has no ", string.Join(" or ", required), " column."));
             }
             int optionalColumn = optional == null ? -1 : Array.IndexOf(header, optional);
             if (optionalColumn >= 0) columns = columns.Concat(new[] { optionalColumn }).ToArray();
-            while (ReadManifestRow(reader) is string line) {
+            long oversizedRows = 0;
+            while (ReadManifestRow(reader, out bool oversized, cancellationToken) is string line) {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (oversized) { oversizedRows++; continue; }
                 string[] values = line.Split('\t');
                 if (values.Length == header.Length) addRow(columns.Select(column => values[column]).ToArray());
+            }
+            if (oversizedRows > 0) {
+                AddDiagnostic(describeFailure(new InvalidDataException(string.Concat("Rows that are too long and were skipped: ",
+                    oversizedRows.ToString(CultureInfo.InvariantCulture), "."))));
             }
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
                                              exception is InvalidDataException) {
@@ -184,11 +190,17 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         internal EmailStoreFolderClassificationSource RoleSource { get; }
     }
 
-    private static string? ReadManifestRow(StreamReader reader) {
+    /// <summary>Reads one row, or null at the end. A row over the limit is passed over, so the rows after it can still be read.</summary>
+    private static string? ReadManifestRow(StreamReader reader, out bool oversized, CancellationToken cancellationToken) {
+        oversized = false;
         var row = new StringBuilder();
         for (int value = reader.Read(); value != '\n'; value = reader.Read()) {
-            if (value < 0) return row.Length == 0 ? null : row.ToString();
-            if (row.Length == MaxManifestRowLength) throw new InvalidDataException("The export manifest contains an oversized row.");
+            if (value < 0) return row.Length == 0 && !oversized ? null : row.ToString();
+            if (row.Length == MaxManifestRowLength) {
+                cancellationToken.ThrowIfCancellationRequested();
+                oversized = true;
+                row.Clear();
+            }
             row.Append((char)value);
         }
         if (row.Length > 0 && row[row.Length - 1] == '\r') row.Length--;
@@ -201,7 +213,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             AppendFingerprint(fingerprint, "maildir-flags:" + file.MaildirFlags);
         }
         if (file.ReceivedTime.IsExact || file.ReceivedTime.Value.HasValue) {
-            AppendFingerprint(fingerprint, "received:" + (file.ReceivedTime.Value?.UtcTicks ?? 0).ToString(CultureInfo.InvariantCulture));
+            // An exact time replaces the Received header of the message, and a file time does not.
+            AppendFingerprint(fingerprint, (file.ReceivedTime.IsExact ? "received-exact:" : "received:") +
+                (file.ReceivedTime.Value?.UtcTicks ?? 0).ToString(CultureInfo.InvariantCulture));
         }
     }
 }
