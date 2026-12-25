@@ -13,23 +13,13 @@ namespace OfficeIMO.Word.Html {
             double? width, double? height) {
             if (original.Width <= 0D || original.Height <= 0D) return;
 
-            if (width.HasValue && height.HasValue) {
-                image.Width = ImageLength(width.Value);
-                image.Height = ImageLength(height.Value);
-            } else if (width.HasValue) {
-                image.Width = ImageLength(width.Value);
-                image.Height = ImageLength(original.Height * width.Value / original.Width);
-            } else if (height.HasValue) {
-                image.Width = ImageLength(original.Width * height.Value / original.Height);
-                image.Height = ImageLength(height.Value);
-            } else {
-                image.Width = ImageLength(original.Width);
-                image.Height = ImageLength(original.Height);
-            }
+            double newWidth = width ?? (height.HasValue ? original.Width * height.Value / original.Height : original.Width);
+            double newHeight = height ?? (width.HasValue ? original.Height * width.Value / original.Width : original.Height);
+            // Far beyond any page, and still within the range Word stores.
+            double scale = Math.Min(1D, 100_000D / Math.Max(newWidth, newHeight));
+            image.Width = OfficeLength.Pixels(newWidth * scale);
+            image.Height = OfficeLength.Pixels(newHeight * scale);
         }
-
-        // Far beyond any page, and still within the range Word stores.
-        private static OfficeLength ImageLength(double pixels) => OfficeLength.Pixels(Math.Min(100_000D, pixels));
 
         /// <summary>
         /// Bounds an image to its supported CSS maximum width, or a dimensionless
@@ -49,7 +39,7 @@ namespace OfficeIMO.Word.Html {
 
             double scale = limit.Value / width;
             image.Width = OfficeIMO.OfficeLength.Pixels(limit.Value);
-            image.Height = ImageLength(height * scale);
+            image.Height = OfficeIMO.OfficeLength.Pixels(height * scale);
             string diagnosticSource = source.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
                 ? string.IsNullOrWhiteSpace(alternativeText) ? "data:image" : alternativeText
                 : source;

@@ -16,7 +16,7 @@ internal static partial class RtfSemanticReader {
             for (; index < text.Length; index++) if (!IsRemoved(text[index])) kept.Append(text[index]);
             return kept.ToString();
 
-            static bool IsRemoved(char value) => char.IsControl(value) && value is not ('\t' or '\n' or '\r') || value is '\uFFFE' or '\uFFFF';
+            static bool IsRemoved(char value) => value < ' ' && value is not ('\t' or '\n' or '\r') || value is '\u007F' or '\uFFFE' or '\uFFFF';
         }
 
         /// <summary>The text of a list level, where control characters stand for level numbers.</summary>

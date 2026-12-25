@@ -54,7 +54,7 @@ internal static class JupyterJson {
     }
 
     private static string RepairSurrogates(string json) {
-        var repaired = new StringBuilder(json);
+        char[] repaired = json.ToCharArray();
         for (int index = 0; index < json.Length; index++) {
             if (json[index] != '\\') continue;
             if (Escaped(index) is not { } first) {
@@ -62,10 +62,10 @@ internal static class JupyterJson {
                 continue;
             }
             bool pair = char.IsHighSurrogate(first) && Escaped(index + 6) is { } second && char.IsLowSurrogate(second);
-            if (!pair && char.IsSurrogate(first)) repaired.Remove(index + 2, 4).Insert(index + 2, "FFFD");
+            if (!pair && char.IsSurrogate(first)) "FFFD".CopyTo(0, repaired, index + 2, 4);
             index += pair ? 11 : 5;
         }
-        return repaired.ToString();
+        return new string(repaired);
 
         char? Escaped(int start) => start + 6 <= json.Length && json[start] == '\\' && json[start + 1] == 'u'
             && ushort.TryParse(json.Substring(start + 2, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ushort unit) ? (char)unit : null;

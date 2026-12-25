@@ -31,7 +31,14 @@ public static class MarkdownPowerPointConverterExtensions {
         // A presentation cannot store control characters; the text around them is kept.
         string text = document.ToMarkdown(cancellationToken: cancellationToken);
         string storable = OfficeXmlCharacters.Replace(text);
-        if (!ReferenceEquals(storable, text)) document = MarkdownDocument.Parse(storable, settings.ReaderOptions.Clone(), cancellationToken);
+        if (!ReferenceEquals(storable, text)) {
+            MarkdownLoadOptions reading = settings.ReaderOptions.Clone();
+            reading.FrontMatter = document.Blocks.Any(block => block is FrontMatterBlock);
+            document = MarkdownDocument.Parse(storable, reading, cancellationToken);
+            findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.SimplifiedBlock, OfficeDiagnosticSeverity.Warning,
+                "Control characters that a presentation cannot store are shown as replacement characters.",
+                "control-characters", "Markdown", OfficeConversionLossKind.Approximation));
+        }
         OfficeMarkupDocument markup = MarkdownPowerPointProjection.Build(document, settings, findings, cancellationToken);
         if (findings.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error))
             throw new OfficeConversionException("The Markdown outline contains invalid presentation markup.",

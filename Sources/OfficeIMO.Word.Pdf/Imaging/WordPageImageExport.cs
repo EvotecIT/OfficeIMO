@@ -122,7 +122,7 @@ internal static class WordPageImageExport {
         cancellationToken.ThrowIfCancellationRequested();
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(layout, cancellationToken);
         PdfCore.PdfReadDocument pages = PdfCore.PdfReadDocument.Open(
-            PdfCore.PdfConversionEvidence.RunOutput(conversion, "Word", () => conversion.ToBytes(cancellationToken)),
+            PdfCore.PdfConversionEvidence.RunPages(conversion, "Word", () => conversion.ToBytes(cancellationToken)),
             options: null, cancellationToken: cancellationToken);
         return (pages, conversion);
     }

@@ -240,4 +240,13 @@ public class RtfFrameLossDiagnosticTests {
                 return note.AddParagraph();
         }
     }
+
+    [Theory]
+    [InlineData(@"{\rtf1\deftab-7 Text}")]
+    [InlineData(@"{\rtf1\paperw-5\margl-100 Text}")]
+    public void RtfSettingsWordCannotStoreAreReportedAsOmitted(string source) {
+        RtfConversionResult<WordDocument> result = RtfDocument.Parse(source).ConvertToWordWithEvidence();
+        using WordDocument word = result.Value;
+        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == "RtfWordSettingsOutOfRangeOmitted" && item.Action == RtfConversionAction.Omitted);
+    }
 }

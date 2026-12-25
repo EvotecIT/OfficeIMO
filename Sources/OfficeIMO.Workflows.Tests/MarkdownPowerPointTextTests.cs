@@ -52,4 +52,18 @@ public sealed class MarkdownPowerPointTextTests {
 
         await Assert.ThrowsAsync<OfficeConversionException>(() => source.ToPowerPointAsync(new MarkdownPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
+
+    [Fact]
+    public async Task ReplacedControlCharactersAreReportedAsLossAndKeepTheTitle() {
+        using MarkdownDocument source = MarkdownDocument.Parse("---\ntitle: Shown\n---\n\nBody\u0001text", new MarkdownLoadOptions { FrontMatter = true });
+        var options = new MarkdownPowerPointExportOptions { IncludeFrontMatter = true, ReaderOptions = new MarkdownLoadOptions { FrontMatter = false } };
+
+        var converted = await source.ToPowerPointAsync(options);
+        using PowerPointDocument deck = converted.Value;
+        Assert.True(converted.Report.HasLoss);
+        Assert.Contains(deck.Slides.SelectMany(slide => slide.TextBoxes), box => box.Text == "Shown");
+
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        await Assert.ThrowsAsync<OfficeConversionException>(() => source.ToPowerPointAsync(options));
+    }
 }

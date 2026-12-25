@@ -57,8 +57,10 @@ internal static class HtmlDocumentParser {
     }
 
     /// <summary>
-    /// Removes control characters from the text and attribute values. HTML keeps them, but no document format can store them
-    /// and browsers draw nothing for them. Only a source that holds one, or a numeric character reference, is searched.
+    /// Removes control characters from the text. HTML keeps them, but no document format can store them and browsers draw
+    /// nothing for them. In content written without escapes, such as comments and scripts, and in attribute values they become
+    /// U+FFFD instead, because removing one can join its neighbors to an end tag, a comment end or a script address.
+    /// Only a source that holds one, or a numeric character reference, is searched.
     /// </summary>
     private static void RemoveControlCharacters(string html, INode root, CancellationToken cancellationToken) {
         if (html.IndexOf("&#", StringComparison.Ordinal) < 0 && !HasControlCharacter(html)) return;
@@ -68,10 +70,14 @@ internal static class HtmlDocumentParser {
             cancellationToken.ThrowIfCancellationRequested();
             INode node = pending.Pop();
             if (node is ICharacterData text) {
-                if (HasControlCharacter(text.Data)) text.Data = WithoutControlCharacters(text.Data);
+                if (HasControlCharacter(text.Data)) {
+                    bool escaped = node.NodeType == NodeType.Text && node.ParentElement?.LocalName is not ("script" or "style"
+                        or "xmp" or "iframe" or "noembed" or "noframes" or "noscript" or "plaintext");
+                    text.Data = WithoutControlCharacters(text.Data, escaped ? null : '\uFFFD');
+                }
             } else if (node is IElement element) {
                 foreach (IAttr attribute in element.Attributes) {
-                    if (HasControlCharacter(attribute.Value)) attribute.Value = WithoutControlCharacters(attribute.Value);
+                    if (HasControlCharacter(attribute.Value)) attribute.Value = WithoutControlCharacters(attribute.Value, '\uFFFD');
                 }
                 if (element is IHtmlTemplateElement template) pending.Push(template.Content);
             }
@@ -84,9 +90,12 @@ internal static class HtmlDocumentParser {
         return false;
     }
 
-    private static string WithoutControlCharacters(string value) {
+    private static string WithoutControlCharacters(string value, char? replacement) {
         var kept = new StringBuilder(value.Length);
-        foreach (char character in value) if (!IsRemovedCharacter(character)) kept.Append(character);
+        foreach (char character in value) {
+            if (!IsRemovedCharacter(character)) kept.Append(character);
+            else if (replacement.HasValue) kept.Append(replacement.Value);
+        }
         return kept.ToString();
     }
 

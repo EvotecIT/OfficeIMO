@@ -71,7 +71,7 @@ public static class RtfImageConversionExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentConversionResult converted = document.ConvertEffective(conversion.Clone(), cancellationToken);
         using (converted.Value) {
-            PdfReadDocument pages = PdfConversionEvidence.RunOutput(converted, "RTF",
+            PdfReadDocument pages = PdfConversionEvidence.RunPages(converted, "RTF",
                 () => converted.Value.GetReadSnapshot(cancellationToken: cancellationToken).Document);
             pages.CreateImageExportOperation(image).ExportEach(result => {
                 var diagnostics = PdfImageExportEngine.MapConversionDiagnostics(converted).Concat(result.Diagnostics).ToArray();

@@ -1,5 +1,7 @@
 using OfficeIMO.Excel.Html;
 using OfficeIMO.Html;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -76,5 +78,27 @@ public partial class Html {
             diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.SemanticSchemaUnsupported
                 && diagnostic.LossKind == OfficeConversionLossKind.Failure);
         result.Value.Dispose();
+    }
+
+    [Theory]
+    [InlineData("<!-- --\u0001><script>alert(1)</script> -->")]
+    [InlineData("<style>a::before { content: '</sty\u0001le><script>alert(1)</script>' }</style>")]
+    [InlineData("<a href=\"java\u0001script:alert(1)\">Link</a>")]
+    public void RemovingControlCharactersDoesNotTurnTextIntoMarkup(string source) {
+        string written = HtmlDocumentParser.ParseDocument(source).DocumentElement.OuterHtml;
+
+        var document = HtmlDocumentParser.ParseDocument(written);
+        Assert.Empty(document.QuerySelectorAll("script, a[href^='javascript']"));
+        Assert.DoesNotContain("\u0001", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ImageLargerThanWordStoresKeepsItsProportions() {
+        const string pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=";
+        using WordDocument word = HtmlConversionDocument.Parse(
+            "<img width='300000' height='150000' style='max-width:400px' src='data:image/png;base64," + pixel + "'>").ToWordDocument();
+        WordImage image = Assert.Single(word.Images);
+        Assert.Equal(400D, image.Width!.Value.ToPixels(), 1);
+        Assert.Equal(200D, image.Height!.Value.ToPixels(), 1);
     }
 }
