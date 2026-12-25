@@ -104,6 +104,9 @@ namespace OfficeIMO.Word.Pdf {
             return markupRun;
         }
 
+        private static bool IsNativeContentRevision(OfficeXmlNode node) =>
+            node.IsW("ins") || node.IsW("del") || node.IsW("moveFrom") || node.IsW("moveTo");
+
         /// <summary>How the markup view marks a list label: struck when removed, otherwise underlined.</summary>
         private readonly struct NativeListMarkerRevision {
             internal NativeListMarkerRevision(bool deleted, OfficeXmlNode revision, bool coversSuffix) {

@@ -123,17 +123,45 @@ public partial class Word {
         Assert.Equal(changed, string.Join(" ", Enumerable.Range(0, lines).Where(line => before - pitch * (line + 1) is var y && bars.Any(bar => y > bar.Bottom && y < bar.Top))));
     }
 
+    // One bar covers changed lines less than a tenth of an inch apart, whether their text or their rows were inserted.
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 2)]
-    public void SaveAsPdf_ChangeBarsJoinOverInsertedTableRows(bool rowsInserted, int bars) {
+    [InlineData(true, 70, 1)]
+    [InlineData(false, 70, 1)]
+    [InlineData(true, 80, 2)]
+    [InlineData(false, 80, 2)]
+    public void SaveAsPdf_ChangeBarsJoinOverSmallGapsBetweenTableRows(bool rowsInserted, int margin, int bars) {
         string inserted = "<w:ins w:id=\"5\" " + ReviewMarkupRevision;
-        string Row(string text) => "<w:tr><w:trPr>" + (rowsInserted ? inserted + "/>" : "") + "</w:trPr><w:tc><w:tcPr><w:tcMar><w:top w:w=\"200\" w:type=\"dxa\"/><w:bottom w:w=\"200\" w:type=\"dxa\"/></w:tcMar></w:tcPr>" +
+        string Row(string text) => "<w:tr><w:trPr>" + (rowsInserted ? inserted + "/>" : "") + "</w:trPr><w:tc><w:tcPr><w:tcMar><w:top w:w=\"" + margin + "\" w:type=\"dxa\"/><w:bottom w:w=\"" + margin + "\" w:type=\"dxa\"/></w:tcMar></w:tcPr>" +
             BalloonParagraph(rowsInserted ? BalloonRun(text) : inserted + ">" + BalloonRun(text) + "</w:ins>") + "</w:tc></w:tr>";
         using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" + Row("One") + Row("Two") + "</w:tbl>" + BalloonParagraph());
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
 
         Assert.Equal(bars, ChangeBars(pdf.GetPage(1)).Count);
+    }
+
+    // The tenth of an inch is measured on the paper, where a page beside the markup pane is smaller.
+    [Fact]
+    public void SaveAsPdf_ChangeBarsJoinOverALargerGapBesideTheMarkupPane() {
+        string Row(string text) => "<w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w=\"80\" w:type=\"dxa\"/><w:bottom w:w=\"80\" w:type=\"dxa\"/></w:tcMar></w:tcPr>" +
+            BalloonParagraph("<w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun(text) + "</w:ins>") + "</w:tc></w:tr>";
+        using PdfPigDocument pdf = RenderBalloons("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" + Row("One") + Row("Two") + "</w:tbl>" +
+            BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark), BalloonComment(1, "Check"));
+
+        Assert.Single(ChangeBars(pdf.GetPage(1)));
+    }
+
+    [Fact]
+    public void SaveAsPdf_ChangeBarReachesBelowChangedLinesThatStandSideBySide() {
+        PdfRectangle Bar(bool both) {
+            string Cell(string text, bool changed) => "<w:tc>" + BalloonParagraph(changed ? "<w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun(text) + "</w:ins>" : BalloonRun(text)) + "</w:tc>";
+            using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr>" + Cell("One", true) + Cell("Two", both) + "</w:tr></w:tbl>" + BalloonParagraph());
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+            return Assert.Single(ChangeBars(pdf.GetPage(1)));
+        }
+        PdfRectangle alone = Bar(false), beside = Bar(true);
+
+        Assert.Equal(alone.Top, beside.Top, 0.05D);
+        Assert.Equal(alone.Bottom - 7.2D, beside.Bottom, 0.05D);
     }
 
     [Fact]
