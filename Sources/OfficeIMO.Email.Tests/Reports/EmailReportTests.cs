@@ -179,6 +179,10 @@ public sealed class EmailReportTests {
 
         Assert.True(EmailReport.TryRead(second, out EmailReport? more));
         Assert.Contains(more!.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_REPORT_MORE_PARTS");
+        EmailDocument original = Report("delivery-status", "message/delivery-status", fields,
+            "--frontier\nContent-Type: message/rfc822\nContent-Transfer-Encoding: x-unknown\n\nFrom: a@example.com\n\nText\n");
+        Assert.True(EmailReport.TryRead(original, out EmailReport? undecodedOriginal));
+        Assert.Contains(undecodedOriginal!.Diagnostics, diagnostic => diagnostic.Location == "report/original");
         Assert.True(EmailReport.TryRead(undecoded, out EmailReport? unread));
         Assert.Contains(unread!.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_REPORT_CONTENT_NOT_LOADED");
     }

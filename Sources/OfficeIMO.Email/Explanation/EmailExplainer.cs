@@ -91,6 +91,7 @@ public static class EmailExplainer {
             int failed = delivery.Recipients.Count(recipient => recipient.Action == EmailDeliveryAction.Failed);
             int delayed = delivery.Recipients.Count(recipient => recipient.Action == EmailDeliveryAction.Delayed);
             EmailDeliveryStatusRecipient? example = delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Failed)
+                ?? delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Delayed)
                 ?? delivery.Recipients.FirstOrDefault();
             findings.Information("EMAIL_REPORT_DELIVERY_STATUS", area, EmailFindingBasis.MessageContent,
                 failed > 0 ? "This is a delivery report. It states that delivery failed for at least one recipient."

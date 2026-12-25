@@ -103,10 +103,10 @@ internal sealed class EmailLinkTarget {
     }
 
     private static string RedactWord(string word) {
-        int query = word.IndexOfAny(new[] { '?', '#' });
-        if (query >= 0 && query < word.Length - 1 && word.IndexOfAny(new[] { '.', '/', '\\' }, 0, query) >= 0) {
-            word = word.Substring(0, query + 1) + "...";
-        }
+        // A query follows a host or a slash. In "Invoice#12.pdf" or "Q?https://..." the first of these characters is ordinary text.
+        int host = word.IndexOfAny(new[] { '.', '/', '\\', '[' });
+        int query = host < 0 ? -1 : word.IndexOfAny(new[] { '?', '#' }, host);
+        if (query >= 0 && query < word.Length - 1) word = word.Substring(0, query + 1) + "...";
         // A user name and password stand between a slash, or the start of the word, and the last "@" before the next slash.
         var result = new StringBuilder(word.Length);
         int start = 0;

@@ -126,9 +126,11 @@ internal static class EmailAttachmentAnalyzer {
                 "An attachment contains macros, which can run code when the file is opened and macros are allowed.",
                 location, With(identity, ("macroParts", macroParts.Value.ToString(CultureInfo.InvariantCulture))));
         } else if (MacroExtensions.Contains(extension) || IsMacroType(declared)) {
+            bool excel = extension.StartsWith("xl", StringComparison.Ordinal) || declared.IndexOf("excel", StringComparison.Ordinal) >= 0;
+            if (macroParts == 0 && excel) findings.Gap(Area, "Excel attachments were searched for VBA macros, not for Excel 4.0 macro sheets.");
             findings.Information("EMAIL_ATTACHMENT_MACRO_CAPABLE", Area, EmailFindingBasis.MessageContent,
                 macroParts == 0
-                    ? "An attachment has a type that can contain macros. None were found."
+                    ? "An attachment has a type that can contain macros. No VBA macros were found."
                     : "An attachment has a type that can contain macros. It was not searched for them.",
                 location, identity);
         }

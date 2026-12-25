@@ -136,7 +136,7 @@ internal static class EmailAuthenticationAnalyzer {
                 if (domain == null) continue;
                 string host = EmailHost.Normalize(domain);
                 EmailDkimSignatureResult[] same = dkim.Signatures
-                    .Where(signature => signature.Domain != null && EmailHost.AreRelated(EmailHost.Normalize(signature.Domain), host)).ToArray();
+                    .Where(signature => signature.Domain != null && IsSigner(EmailHost.Normalize(signature.Domain), host, result)).ToArray();
                 // Forwarders remove signatures that earlier ARC sets still describe.
                 if (same.Length == 0 && claim.ArcInstance != null) continue;
                 bool contradicted = same.Length == 0
@@ -151,6 +151,11 @@ internal static class EmailAuthenticationAnalyzer {
             }
         }
     }
+
+    // header.d names the signing domain itself. header.i can name a subdomain of it.
+    private static bool IsSigner(string signer, string claimed, EmailAuthenticationClaimResult result) =>
+        signer.Equals(claimed, StringComparison.OrdinalIgnoreCase) || result.Properties.All(property => property.Name != "header.d") &&
+        claimed.EndsWith("." + signer, StringComparison.OrdinalIgnoreCase);
 
     private static string? FindDomain(EmailAuthenticationClaimResult result) {
         string[] names = result.Method == "dkim"

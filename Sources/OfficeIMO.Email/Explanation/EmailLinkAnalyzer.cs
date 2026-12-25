@@ -162,12 +162,12 @@ internal static class EmailLinkAnalyzer {
     }
 
     private static string? GetVisibleHost(string word) {
-        if (word.IndexOf('.') < 0) return null;
         int scheme = word.IndexOf("://", StringComparison.Ordinal);
         if (scheme > 0) {
             int start = FindSchemeStart(word, scheme);
             return EmailLinkTarget.Parse(word.Substring(start))?.Host;
         }
+        if (word.IndexOf('.') < 0) return null;
         if (word.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) return EmailLinkTarget.Parse("http://" + word)?.Host;
         int at = word.LastIndexOf('@');
         if (at > 0 && word.IndexOf('/') < 0) return EmailSmtpAddress.NormalizeValue(word) == null ? null : EmailHost.Normalize(word.Substring(at + 1));

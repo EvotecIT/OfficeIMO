@@ -74,8 +74,8 @@ public sealed class EmailHtmlInspector : IEmailHtmlInspector {
             cancellationToken.ThrowIfCancellationRequested();
             string? target = element.GetAttribute("href") ?? element.GetAttribute("xlink:href");
             if (target != null) target = EmailLinkTarget.RemoveIgnored(target);
-            // A link to a place in the same document opens the base address when the document declares one.
-            if (string.IsNullOrEmpty(target) || target![0] == '#' && baseUri == null) continue;
+            // An empty link or one to a place in the same document opens the base address when the document declares one.
+            if (target == null || baseUri == null && (target.Length == 0 || target[0] == '#')) continue;
             if (links.Count >= maxLinks) break;
             if (baseUri != null && IsRelative(target) && Uri.TryCreate(baseUri, target, out Uri? resolved)) target = resolved.AbsoluteUri;
             string text = IsHidden(element, hiddenNodes) ? string.Empty

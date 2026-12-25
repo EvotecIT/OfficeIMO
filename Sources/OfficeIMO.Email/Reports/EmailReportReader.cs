@@ -89,7 +89,14 @@ internal static class EmailReportReader {
 
     private static IReadOnlyList<EmailReportField> ReadOriginalHeaders(EmailAttachment attachment, List<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
-        if (attachment.EmbeddedDocument != null) return ToFields(attachment.EmbeddedDocument.Headers);
+        if (attachment.EmbeddedDocument != null) {
+            // The headers can still be readable, so they are kept.
+            if (attachment.HasUndecodedContent) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_REPORT_CONTENT_NOT_LOADED", "The original message in the report could not be decoded.",
+                    OfficeDiagnosticSeverity.Warning, "report/original"));
+            }
+            return ToFields(attachment.EmbeddedDocument.Headers);
+        }
         List<List<EmailHeader>> groups = ReadGroups(attachment, diagnostics, 1, "report/original", cancellationToken);
         return groups.Count == 0 ? Array.Empty<EmailReportField>() : ToFields(groups[0]);
     }

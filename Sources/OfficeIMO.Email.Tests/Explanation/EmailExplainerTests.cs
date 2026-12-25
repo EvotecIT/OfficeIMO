@@ -107,6 +107,26 @@ public sealed class EmailExplainerTests {
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(edited, EmailExplanationArea.Authentication).Status);
     }
 
+    [Theory]
+    [InlineData("ARC-Authentication-Results: i=1; mx.example.org; dkim=pass header.d=example.com", false)]
+    [InlineData("ARC-Authentication-Results: i=1; mx.example.org; dkim=pass header.d=news.example.com", true)]
+    [InlineData("Authentication-Results: mx.example.org; dkim=pass header.i=@mail.news.example.com", true)]
+    public async Task ClaimIsComparedWithTheSignatureItNames(string field, bool conflict) {
+        var signer = TestDkimSigner.Ed25519();
+        byte[] signed = signer.Sign(Ascii("From: Alice <alice@example.com>\nSubject: Status\n\nBody\n"), "v=1; a=ed25519-sha256; d=news.example.com; s=mail; h=from:subject");
+        signed[signed.Length - 4] ^= 1;
+        EmailExplanation explanation = await EmailExplainer.ExplainAsync(
+            EmailDocument.Load(Ascii(field + "\n").Concat(signed).ToArray(), new EmailLoadOptions { PreserveRawSource = true }),
+            new EmailExplanationOptions {
+                KeyResolver = new EmailDkimStaticKeyResolver().Add("mail", "news.example.com", signer.KeyRecord),
+                SignatureVerifier = Verifier
+            });
+
+        string[] codes = Codes(explanation, EmailExplanationArea.Authentication);
+        Assert.Contains("EMAIL_AUTH_DKIM_FAILED", codes);
+        Assert.Equal(conflict, codes.Contains("EMAIL_AUTH_CLAIM_CONFLICT"));
+    }
+
     [Fact]
     public async Task WithoutKeysNothingIsPresentedAsVerified() {
         EmailExplanation explanation = await Explain(
@@ -157,6 +177,9 @@ public sealed class EmailExplainerTests {
     [InlineData("<a href='https://evil.example/'>www.bank.example https://a.example/https://user:secret@x.example/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<div style='position:absolute;left:-2000pt'><a style='position:absolute;left:2000pt' href='https://evil.example/'>www.bank.example</a></div>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a style='color:transparent;text-shadow:0 0 0 #000' href='https://evil.example/'>www.bank.example</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<base href='http://192.0.2.1/'><a href=''>Open</a>", "EMAIL_LINK_IP_HOST")]
+    [InlineData("<a href='https://evil.example/'>http://[2001:db8::1]/</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
+    [InlineData("<a href='https://evil.example/'>Q?https://www.bank.example/?token=secret</a>", "EMAIL_LINK_TEXT_HOST_DIFFERS")]
     [InlineData("<a href='/\\192.0.2.1/'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<a href='\\/192.0.2.1/'>Open</a>", "EMAIL_LINK_IP_HOST")]
     [InlineData("<base href='https://example.com/'><a href='&#1;/&#9;/192.0.2.1/'>Open</a>", "EMAIL_LINK_IP_HOST")]
@@ -338,7 +361,7 @@ public sealed class EmailExplainerTests {
             { "invoice.pdf.exe. ", "application/octet-stream", program, new[] { "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_DOUBLE_EXTENSION" } },
             { "open.js", "text/plain", Encoding.ASCII.GetBytes("var a = 1;"), new[] { "EMAIL_ATTACHMENT_EXECUTABLE" } },
             { "budget.xlsm", "application/octet-stream", Package(macros: true), new[] { "EMAIL_ATTACHMENT_HAS_MACROS" } },
-            { "budget.xlsm", "application/octet-stream", Package(macros: false), new[] { "EMAIL_ATTACHMENT_MACRO_CAPABLE" } },
+            { "letter.docm", "application/octet-stream", Package(macros: false), new[] { "EMAIL_ATTACHMENT_MACRO_CAPABLE" } },
             { "budget.xlsx", "application/octet-stream", Package(macros: true), new[] { "EMAIL_ATTACHMENT_HAS_MACROS" } }
         };
     }
@@ -361,7 +384,15 @@ public sealed class EmailExplainerTests {
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Attachments).Status);
         EmailFinding finding = explanation.Findings.Single(item => item.Area == EmailExplanationArea.Attachments);
         Assert.Equal("EMAIL_ATTACHMENT_MACRO_CAPABLE", finding.Code);
-        Assert.DoesNotContain("None were found", finding.Message);
+        Assert.DoesNotContain("No VBA macros", finding.Message);
+    }
+
+    [Fact]
+    public async Task WorkbookWithoutVbaIsNotReportedAsFreeOfMacroSheets() {
+        EmailExplanation explanation = await ExplainAttachment("budget.xlsm", "application/octet-stream", Package(macros: false));
+
+        Assert.Equal("EMAIL_ATTACHMENT_MACRO_CAPABLE", Assert.Single(Codes(explanation, EmailExplanationArea.Attachments)));
+        Assert.Contains("Excel 4.0", Coverage(explanation, EmailExplanationArea.Attachments).Message);
     }
 
     [Theory]
@@ -462,7 +493,7 @@ public sealed class EmailExplainerTests {
     public async Task ReportIsDescribedAsAFinding() {
         EmailExplanation explanation = await Explain(
             "From: mailer-daemon@example.net\nMIME-Version: 1.0\nContent-Type: multipart/report; report-type=delivery-status; boundary=b\n",
-            "--b\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; mx.example.net\n\nFinal-Recipient: rfc822; bob@example.org\nAction: failed\nStatus: 5.1.1\n\n--b--\n");
+            "--b\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; mx.example.net\n\nFinal-Recipient: rfc822; ann@example.org\nAction: delivered\n\nFinal-Recipient: rfc822; bob@example.org\nAction: delayed\nStatus: 4.4.1\n\n--b--\n");
 
         EmailFinding finding = explanation.Findings.Single(item => item.Area == EmailExplanationArea.Report);
         Assert.Equal("EMAIL_REPORT_DELIVERY_STATUS", finding.Code);

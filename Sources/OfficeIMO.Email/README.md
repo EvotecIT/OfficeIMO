@@ -676,7 +676,7 @@ The result serializes with `System.Text.Json`.
 
 Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target
 differ, and mail services send with their own return path. Content is recognized by its signature for common document,
-archive, picture and program formats. Files inside archives are not examined, and attached messages are explained only
+archive, picture and program formats. Excel files are searched for VBA macros, not for Excel 4.0 macro sheets. Files inside archives are not examined, and attached messages are explained only
 when you pass their `EmbeddedDocument`.
 
 ## Read delivery reports, read receipts and abuse reports
