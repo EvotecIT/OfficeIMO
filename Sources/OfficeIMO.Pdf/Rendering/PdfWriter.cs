@@ -863,6 +863,7 @@ internal static partial class PdfWriter {
 
             Dictionary<string, int>? effectIndexes = IndexInlineEffectGroupTokens(page.EffectGroups);
             if (page.EffectGroups.Count > 0) {
+                ShareIdenticalEffectGroups(page.EffectGroups, layout);
                 for (int effectIndex = 0; effectIndex < page.EffectGroups.Count; effectIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     PageEffectGroup effect = page.EffectGroups[effectIndex];
@@ -874,6 +875,11 @@ internal static partial class PdfWriter {
                             (luminosityMask ? " /BC [0 0 0]" : string.Empty) + " >> >>");
                         effect.MaskGraphicsStateName = "GM" + (effectIndex + 1).ToString(CultureInfo.InvariantCulture);
                         graphicsStates.Add(("/" + effect.MaskGraphicsStateName, maskStateId));
+                    }
+                    if (effect.SharedForm != null) {
+                        effect.Name = effect.SharedForm.Name;
+                        effect.ObjectId = effect.SharedForm.ObjectId;
+                        continue;
                     }
                     string effectContent = ReplaceInlineImageDrawTokens(layout.ReadContent(effect.Content), page.Images);
                     effectContent = ReplaceInlineEffectGroupTokens(effectContent, page.EffectGroups, effectIndex, effectIndexes);
@@ -1768,6 +1774,38 @@ internal static partial class PdfWriter {
             at = end;
         }
         return result == null ? content : result.Append(content, copied, content.Length - copied).ToString();
+    }
+
+    /// <summary>
+    /// Lets groups that paint the same content, such as the tiles of a repeated SVG pattern, draw one Form.
+    /// </summary>
+    /// <remarks>
+    /// Such groups differ only in their bounds, which are the page seen through each group's transform. They never
+    /// cut off anything visible, so the shared Form takes the bounds of all its groups. Tiling patterns set their
+    /// own bounds as a clip, and marked content belongs to one structure element, so neither is shared.
+    /// </remarks>
+    private static void ShareIdenticalEffectGroups(List<PageEffectGroup> effects, LayoutResult layout) {
+        if (effects.Count < 2) return;
+        const int maximumSharedContentLength = 16 * 1024;
+        var firstByContent = new Dictionary<(string Content, bool IsOpacityData), PageEffectGroup>();
+        foreach (PageEffectGroup effect in effects) {
+            if (effect.TilingPattern != null || effect.StructParentIndex.HasValue
+                || layout.GetContentLength(effect.Content) > maximumSharedContentLength) continue;
+            string content = layout.ReadContent(effect.Content);
+            // Nested groups are placed by tokens of their own, so these contents never repeat.
+            if (content.Contains(InlineEffectGroupTokenPrefix)
+                || content.Contains("/MCID")) continue;
+            var key = (content, effect.IsOpacityData);
+            if (!firstByContent.TryGetValue(key, out PageEffectGroup? first)) {
+                firstByContent.Add(key, effect);
+                continue;
+            }
+            effect.SharedForm = first;
+            first.BoundsLeft = Math.Min(first.BoundsLeft, effect.BoundsLeft);
+            first.BoundsBottom = Math.Min(first.BoundsBottom, effect.BoundsBottom);
+            first.BoundsRight = Math.Max(first.BoundsRight, effect.BoundsRight);
+            first.BoundsTop = Math.Max(first.BoundsTop, effect.BoundsTop);
+        }
     }
 
     private static Dictionary<string, int>? IndexInlineEffectGroupTokens(IReadOnlyList<PageEffectGroup> effects) {

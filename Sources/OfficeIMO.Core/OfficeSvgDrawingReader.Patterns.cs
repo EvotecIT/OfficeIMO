@@ -55,13 +55,18 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         var repeated = new OfficeDrawing(drawing.Width, drawing.Height);
+        if (!TryCreateShapeClipPath(shape.Shape, out OfficeClipPath? clipPath)) {
+            unsupported++;
+            ClearShapeFill(shape.Shape);
+            return false;
+        }
         double localOriginX = originX - viewX;
         double localOriginY = originY - viewY;
         OfficeTransform repeatTransform = patternTransform;
         try {
             repeated.AddTilingPattern(
                 tile,
-                new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height),
+                ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
                 tileWidth,
                 tileHeight,
                 repeatX: true,
@@ -80,11 +85,6 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
 
-        if (!TryCreateShapeClipPath(shape.Shape, out OfficeClipPath? clipPath)) {
-            unsupported++;
-            ClearShapeFill(shape.Shape);
-            return false;
-        }
         var clipped = new OfficeDrawing(drawing.Width, drawing.Height);
         try {
             clipped.AddClippedDrawingForRendering(repeated, shape.X, shape.Y, clipPath!, -shape.X, -shape.Y);
@@ -105,6 +105,19 @@ public static partial class OfficeSvgDrawingReader {
             Math.Max(0D, Math.Min(1D, style.FillOpacity * style.Opacity)));
         ClearShapeFill(shape.Shape);
         return true;
+    }
+
+    /// <summary>
+    /// The part of the drawing a pattern has to cover to fill the clip, so a small shape does not repeat its tile
+    /// over the whole drawing. The margin keeps the edge of this area away from the edge of the shape.
+    /// </summary>
+    private static OfficeImagePlacement ResolvePatternArea(OfficeDrawing drawing, OfficeClipPath clip, double clipX, double clipY) {
+        double marginX = drawing.Width / 100D, marginY = drawing.Height / 100D;
+        double left = Math.Max(0D, clipX - marginX), top = Math.Max(0D, clipY - marginY);
+        double right = Math.Min(drawing.Width, clipX + clip.Width + marginX), bottom = Math.Min(drawing.Height, clipY + clip.Height + marginY);
+        return right > left && bottom > top
+            ? new OfficeImagePlacement(left, top, right - left, bottom - top)
+            : new OfficeImagePlacement(0D, 0D, drawing.Width, drawing.Height);
     }
 
     internal static bool TryCreateShapeClipPath(OfficeShape shape, out OfficeClipPath? clipPath) {
