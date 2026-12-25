@@ -1,4 +1,5 @@
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Writes the workbook-level BIFF12 records for a newly generated XLSB package.</summary>
@@ -13,17 +14,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static byte[] Create(
             IReadOnlyList<ExcelSheet> sheets,
             bool uses1904DateSystem,
+            OfficeXmlNode workbookProperties,
             OfficeXmlNode workbookViews,
             OfficeXmlNode workbookProtection,
-            OfficeXmlNode definedNames,
             OfficeXmlNode calculationProperties,
-            XlsbNewWorkbookFormulaContext? formulas = null) {
+            (uint WarnBelow, uint Set)? compatibilityVersion,
+            XlsbNewWorkbookFormulaContext formulas) {
             ArgumentNullException.ThrowIfNull(sheets);
             if (sheets.Count == 0) throw new NotSupportedException("Native XLSB generation requires at least one worksheet.");
 
             using var output = new MemoryStream(Math.Max(256, sheets.Count * 64));
             XlsbRecordWriter.Write(output, BrtBeginBook);
-            XlsbRecordWriter.Write(output, BrtWbProp, CreateWorkbookPropertiesPayload(uses1904DateSystem));
+            XlsbRecordWriter.Write(output, BrtWbProp, XlsbWorkbookProperties.CreatePayload(workbookProperties, uses1904DateSystem));
             XlsbWorkbookProtectionWriter.Write(output, workbookProtection);
             XlsbWorkbookViewWriter.Write(output, workbookViews, sheets.Count);
             XlsbRecordWriter.Write(output, BrtBeginBundleShs);
@@ -31,8 +33,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRecordWriter.Write(output, BrtBundleSh, CreateBundleSheetPayload(sheets[index], index));
             }
             XlsbRecordWriter.Write(output, BrtEndBundleShs);
-            XlsbDefinedNameWriter.Write(output, definedNames, sheets, formulas);
+            XlsbDefinedNameWriter.Write(output, sheets, formulas);
             XlsbCalculationPropertiesWriter.Write(output, calculationProperties);
+            XlsbCompatibilityVersionCodec.Write(output, compatibilityVersion);
             XlsbRecordWriter.Write(output, BrtEndBook);
             return output.ToArray();
         }
@@ -45,7 +48,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (names.Count == 0) throw new ArgumentException("A workbook needs a worksheet.", nameof(names));
             using var output = new MemoryStream(Math.Max(256, names.Count * 64));
             XlsbRecordWriter.Write(output, BrtBeginBook);
-            XlsbRecordWriter.Write(output, BrtWbProp, CreateWorkbookPropertiesPayload(uses1904DateSystem));
+            XlsbRecordWriter.Write(output, BrtWbProp, XlsbWorkbookProperties.CreatePayload(OfficeXmlNode.None, uses1904DateSystem));
             XlsbRecordWriter.Write(output, BrtBeginBundleShs);
             for (int index = 0; index < names.Count; index++) {
                 if (string.IsNullOrEmpty(names[index])) throw new ArgumentException("Worksheet names are required.", nameof(names));
@@ -54,12 +57,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, BrtEndBundleShs);
             XlsbRecordWriter.Write(output, BrtEndBook);
             return output.ToArray();
-        }
-
-        private static byte[] CreateWorkbookPropertiesPayload(bool uses1904DateSystem) {
-            var payload = new byte[12];
-            if (uses1904DateSystem) payload[0] = 0x01;
-            return payload;
         }
 
         private static byte[] CreateBundleSheetPayload(ExcelSheet sheet, int index) {

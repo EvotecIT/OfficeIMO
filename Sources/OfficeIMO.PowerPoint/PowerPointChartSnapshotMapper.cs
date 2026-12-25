@@ -40,7 +40,8 @@ namespace OfficeIMO.PowerPoint {
                     PointExplosions = snapshot.Data.Series[index].SharedAppearance?.PointExplosions,
                     Trendline = snapshot.Data.Series[index].SharedAppearance?.Trendline
                 })
-                    .WithErrorBars(snapshot.Data.Series[index].SharedAppearance?.ErrorBars)).ToList();
+                    .WithErrorBars(snapshot.Data.Series[index].SharedAppearance?.ErrorBars)
+                    .WithLineDetails(snapshot.Data.Series[index].SharedAppearance?.LineDetails)).ToList();
             return new OfficeChartSnapshot(MapKind(snapshot.ChartKind), new OfficeChartData(snapshot.Data.Categories, series)) {
                 Name = snapshot.Name,
                 Title = snapshot.Title,

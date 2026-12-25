@@ -328,7 +328,7 @@ internal static partial class MarkdownReader {
         consumed = 0;
         html = string.Empty;
 
-        if (start + 2 >= text.Length || text[start] != '<' || text[start + 1] != '!' || !IsAsciiUppercaseLetter(text[start + 2])) {
+        if (start + 2 >= text.Length || text[start] != '<' || text[start + 1] != '!' || !IsAsciiLetter(text[start + 2])) {
             return false;
         }
 
@@ -377,9 +377,6 @@ internal static partial class MarkdownReader {
 
     private static bool IsAsciiLetter(char value) =>
         (value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z');
-
-    private static bool IsAsciiUppercaseLetter(char value) =>
-        value >= 'A' && value <= 'Z';
 
     private static bool IsHtmlAttributeWhitespace(char value) =>
         value == ' ' || value == '\t' || value == '\n' || value == '\r' || value == '\f';

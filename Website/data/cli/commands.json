@@ -5495,9 +5495,9 @@
           "names": [
             "sign"
           ],
-          "summary": "Write a copy signed with a certificate from a .pfx or .p12 file.",
+          "summary": "Write a copy signed with a certificate from a .pfx or .p12 file, optionally shown on a page and timestamped.",
           "usage": [
-            "officeimo pdf sign <input.pdf> --output <copy.pdf> --certificate <file.pfx> [--certificate-password-env <name>] [--reason <text>] [--location <text>] [--password-env <name>] [--force]"
+            "officeimo pdf sign <input.pdf> --output <copy.pdf> --certificate <file.pfx> [--certificate-password-env <name>] [--reason <text>] [--location <text>] [--page <number>|last] [--position top-left|top-center|top-right|bottom-left|bottom-center|bottom-right|<left>,<top>] [--image <picture>] [--timestamp-server <url>] [--password-env <name>] [--force]"
           ],
           "options": [
             {
@@ -5519,6 +5519,22 @@
             {
               "name": "--location",
               "value": "<text>"
+            },
+            {
+              "name": "--page",
+              "value": "<number>"
+            },
+            {
+              "name": "--position",
+              "value": "top-left|top-center|top-right|bottom-left|bottom-center|bottom-right|<left>,<top>"
+            },
+            {
+              "name": "--image",
+              "value": "<picture>"
+            },
+            {
+              "name": "--timestamp-server",
+              "value": "<url>"
             },
             {
               "name": "--password-env",
@@ -5785,6 +5801,26 @@
           "name": "--certificate-password-env",
           "value": "<name>",
           "description": "Name of the environment variable that holds the certificate password."
+        },
+        {
+          "name": "--page",
+          "value": "<number>",
+          "description": "Page that shows the signature: a number or last. Without --page, --position or --image, a signature is invisible."
+        },
+        {
+          "name": "--position",
+          "value": "top-left|top-center|top-right|bottom-left|bottom-center|bottom-right",
+          "description": "Place of page numbers or a visible signature, such as bottom-right. A signature also takes points from the left and top page edges, such as 72,600."
+        },
+        {
+          "name": "--image",
+          "value": "<picture>",
+          "description": "Picture shown beside the text of a visible signature."
+        },
+        {
+          "name": "--timestamp-server",
+          "value": "<url>",
+          "description": "RFC 3161 server that timestamps the signature. No server is contacted without it."
         },
         {
           "name": "--deny",
@@ -7311,7 +7347,7 @@
           ],
           "summary": "Start the MCP server on standard input and output.",
           "usage": [
-            "officeimo mcp serve --stdio [--ocr-provider-assembly <trusted-provider.dll>] [--ocr-option <key=value>] [--pdf-password-env <admitted-variable>]"
+            "officeimo mcp serve --stdio [--ocr-provider-assembly <trusted-provider.dll>] [--ocr-option <key=value>] [--pdf-password-env <admitted-variable>] [--pdf-timestamp-server <admitted-url>]"
           ],
           "options": [
             {
@@ -7329,6 +7365,10 @@
             {
               "name": "--pdf-password-env",
               "value": "<admitted-variable>"
+            },
+            {
+              "name": "--pdf-timestamp-server",
+              "value": "<admitted-url>"
             }
           ]
         }
@@ -7343,6 +7383,11 @@
           "name": "--pdf-password-env",
           "value": "<admitted-variable>",
           "description": "Admit an environment variable that PDF tools may read a password from."
+        },
+        {
+          "name": "--pdf-timestamp-server",
+          "value": "<url>",
+          "description": "Admit an RFC 3161 server that PDF signing may contact for a timestamp."
         },
         {
           "name": "--ocr-provider-assembly",

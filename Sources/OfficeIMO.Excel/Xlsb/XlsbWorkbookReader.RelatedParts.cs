@@ -72,6 +72,38 @@ internal static partial class XlsbWorkbookReader {
         ReadRelatedGraph(parts, partName, options, workbook, 0);
     }
 
+    // Custom XML data (document properties, content types, add-in state) is plain XML in both formats.
+    private static void ReadCustomXmlGraphs(XlsbPackagePartReader parts, string workbookPartName,
+        IReadOnlyDictionary<string, XlsbPackageRelationship> relationships, XlsbImportOptions options, XlsbWorkbook workbook) {
+        foreach (var relationship in relationships.Values) {
+            if (relationship.Type != Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType || relationship.IsExternal) continue;
+            string partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
+            ReadRelatedGraph(parts, partName, options, workbook, 0);
+            workbook.CustomXmlParts.Add(partName);
+        }
+    }
+
+    private static void ReadPrinterSettings(XlsbPackagePartReader parts, string sheetPartName, XlsbSheet sheet, XlsbImportOptions options, XlsbWorkbook workbook) {
+        if (sheet.PageSetup?.PrinterSettingsRelationshipId is not string id) return;
+        sheet.PrinterSettingsPartName = XlsbPackagePartReader.ResolveTarget(sheetPartName, sheet.Relationships[id].Target);
+        ReadRelatedGraph(parts, sheet.PrinterSettingsPartName, options, workbook, 0);
+    }
+
+    private static void ReadHeaderPictures(XlsbPackagePartReader parts, string sheetPartName, XlsbSheet sheet, XlsbImportOptions options, XlsbWorkbook workbook) {
+        if (sheet.HeaderPicturesRelationshipId is not string id) return;
+        sheet.HeaderPicturesPartName = XlsbPackagePartReader.ResolveTarget(sheetPartName, sheet.Relationships[id].Target);
+        ReadRelatedGraph(parts, sheet.HeaderPicturesPartName, options, workbook, 0);
+    }
+
+    private static void ReadDynamicArrayMetadata(XlsbPackagePartReader parts, string workbookPartName,
+        IReadOnlyDictionary<string, XlsbPackageRelationship> relationships, XlsbImportOptions options, XlsbWorkbook workbook, XlsbRecordReadBudget recordBudget) {
+        XlsbPackageRelationship? relationship = relationships.Values.FirstOrDefault(item => item.Type == XlsbDynamicArrayMetadata.RelationshipType && !item.IsExternal);
+        if (relationship == null) return;
+        string partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
+        if (parts.GetContentType(partName) != XlsbDynamicArrayMetadata.ContentType) return;
+        workbook.DynamicArrayBlocks = XlsbDynamicArrayMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
+    }
+
     /// <summary>
     /// Decodes the worksheet's Comments part and loads the VML drawing its BrtLegacyDrawing record names, with that
     /// drawing's own related parts, for projection.

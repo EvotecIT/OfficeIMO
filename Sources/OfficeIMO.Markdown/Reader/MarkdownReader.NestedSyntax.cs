@@ -209,6 +209,8 @@ internal static partial class MarkdownReader {
 
         MarkdownReaderState nested = CloneState(state);
         nested.NestedBlockDepth = state.NestedBlockDepth + 1;
+        // The lines of a nested parse start at their container's content.
+        nested.ListMarkerIndentOffset = 0;
         return nested;
     }
 

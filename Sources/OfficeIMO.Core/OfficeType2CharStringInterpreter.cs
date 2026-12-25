@@ -475,7 +475,7 @@ internal sealed class OfficeType2CharStringInterpreter {
         _stack.RemoveRange(start + valueCount, required - valueCount);
     }
 
-    internal static void ApplyBlendDeltas(
+    private static void ApplyBlendDeltas(
         IList<double> stack,
         int start,
         int valueCount,
@@ -483,7 +483,8 @@ internal sealed class OfficeType2CharStringInterpreter {
         for (int valueIndex = 0; valueIndex < valueCount; valueIndex++) {
             double blended = stack[start + valueIndex];
             for (int region = 0; region < scalars.Count; region++) {
-                int deltaIndex = start + valueCount + region * valueCount + valueIndex;
+                // The default values come first, then every region's delta for one value before the next value.
+                int deltaIndex = start + valueCount + valueIndex * scalars.Count + region;
                 blended += stack[deltaIndex] * scalars[region];
             }
             stack[start + valueIndex] = blended;

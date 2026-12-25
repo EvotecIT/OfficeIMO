@@ -17,6 +17,8 @@
       "url": "https://raw.githubusercontent.com/github/cmark-gfm/587a12bb54d95ac37241377e6ddc93ea0e45439b/test/spec.txt",
       "sha256": "7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c",
       "bytes": 216680,
+      "license": "CC-BY-SA-4.0",
+      "fixture": "gfm-0.29-spec.json",
       "use": "Full GFM specification examples"
     },
     {
@@ -27,5 +29,5 @@
       "use": "Adversarial performance-case inventory"
     }
   ],
-  "fixturePolicy": "Checked-in examples stay bounded and auditable; upstream files are identified by immutable commit and hash rather than copied wholesale."
+  "fixturePolicy": "All 672 examples of `test/spec.txt` are checked in as `gfm-0.29-spec.json`, converted to JSON with the visible tab arrows turned back into tabs, under the CC BY-SA 4.0 license of that file. They are test data only. The other upstream files are identified by commit and hash."
 }

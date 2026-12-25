@@ -8,7 +8,7 @@ using OfficeIMO.Excel.Xlsb.Write;
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>
     /// Decodes Table parts (MS-XLSB 2.1.7.51) into canonical SpreadsheetML table definitions. Records outside the projected
-    /// subset (sort state, XML maps, differential formats, cell styles, future records) are kept in the native part and
+    /// subset (XML maps, future records) are kept in the native part and
     /// mark the table as partially projected.
     /// </summary>
     internal static class XlsbTablePartReader {
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             XlsbCellRange? range = null;
             uint id = 0, headerRows = 0, totalsRows = 0;
             string? displayName = null;
-            bool partial = false, sawColumns = false, sawStyle = false, ended = false;
+            bool partial = false, sawColumns = false, sawStyle = false, sawAltText = false, ended = false;
             int depthAc = 0, depthFrt = 0;
             List<XlsbRecord>? pendingRevision = null;
             IReadOnlyList<XlsbRecord>? tableRevision = null;
@@ -74,6 +74,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             XlsbAutoFilter? autoFilter = null;
             XlsbAutoFilterColumn? filterColumn = null;
             bool inFilters = false;
+            OfficeXmlNode sortState = default;
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (ended) throw Invalid("contains records after BrtEndList");
@@ -100,9 +101,19 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     partial = true;
                     pendingRevision = null;
                 }
-                if (record.Type == BrtFRTBegin) { depthFrt++; partial = true; continue; }
+                if (record.Type == BrtFRTBegin) { depthFrt++; continue; }
                 if (record.Type == BrtFRTEnd) { if (--depthFrt < 0) throw Invalid("contains an unmatched BrtFRTEnd"); continue; }
-                if (depthFrt > 0) continue;
+                if (depthFrt > 0) {
+                    // The alternative text; any other later record stays in the native part.
+                    if (record.Type == XlsbTableAltTextCodec.BrtList14 && depthFrt == 1 && sawStyle && !sawAltText) {
+                        sawAltText = true;
+                        var cursor = new XlsbBinaryCursor(record.Data);
+                        cursor.Skip(4);
+                        string? altText = ReadNullable(cursor, options, XlsbTableAltTextCodec.MaximumSummaryLength);
+                        XlsbTableAltTextCodec.Append(table, altText, ReadNullable(cursor, options, XlsbTableAltTextCodec.MaximumSummaryLength));
+                    } else partial = true;
+                    continue;
+                }
 
                 if (autoFilter != null && record.Type != BrtEndAFilter) {
                     switch (record.Type) {
@@ -117,6 +128,9 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         case BrtFilter when inFilters:
                             filterColumn!.AddValue(XlsbWorksheetAutoFilterReader.ReadValue(record));
                             break;
+                        case XlsbAutoFilterCriteria.BrtAFilterDateGroupItem when inFilters:
+                            XlsbWorksheetAutoFilterReader.ReadDateGroup(record, filterColumn!);
+                            break;
                         case BrtEndFilters when inFilters:
                             inFilters = false;
                             break;
@@ -128,17 +142,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                             }
                             filterColumn = null;
                             break;
+                        case XlsbAutoFilterCriteria.BrtColorFilter when filterColumn != null && !inFilters:
                         case XlsbAutoFilterCriteria.BrtIconFilter when filterColumn != null && !inFilters:
                         case XlsbAutoFilterCriteria.BrtTop10Filter when filterColumn != null && !inFilters:
                         case XlsbAutoFilterCriteria.BrtDynamicFilter when filterColumn != null && !inFilters:
                         case XlsbAutoFilterCriteria.BrtBeginCustomFilters when filterColumn != null && !inFilters:
                         case XlsbAutoFilterCriteria.BrtEndCustomFilters when filterColumn != null && !inFilters:
                         case XlsbAutoFilterCriteria.BrtCustomFilter when filterColumn != null && !inFilters:
-                            // The criteria the worksheet AutoFilter projects; colour filters stay native below.
                             XlsbWorksheetAutoFilterReader.ReadCriterion(record, filterColumn);
                             break;
                         default:
-                            // Colour criteria and unknown records are kept natively.
+                            // Unknown records are kept natively.
                             if (filterColumn != null) filterColumn.HasUnsupportedContent = true;
                             autoFilter.HasUnsupportedContent = true;
                             partial = true;
@@ -159,19 +173,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         headerRows = cursor.ReadUInt32();
                         totalsRows = cursor.ReadUInt32();
                         uint flags = cursor.ReadUInt32();
-                        bool hasDxf = false;
-                        for (int index = 0; index < 6; index++) hasDxf |= cursor.ReadUInt32() != 0xFFFFFFFFU;
+                        uint[] formats = ReadFormats(cursor, 6);
                         uint connection = cursor.ReadUInt32();
                         string? name = ReadNullable(cursor, options);
                         displayName = ReadNullable(cursor, options);
                         string? comment = ReadNullable(cursor, options);
-                        bool hasCellStyles = false;
-                        for (int index = 0; index < 3; index++) hasCellStyles |= ReadNullable(cursor, options) != null;
+                        string?[] cellStyles = { ReadNullable(cursor, options), ReadNullable(cursor, options), ReadNullable(cursor, options) };
                         if (id < 1U || id > 0xFFFFFFFEU || headerRows > 1U || totalsRows > 1U || string.IsNullOrEmpty(displayName)
                             || range.LastRow - range.FirstRow + 1 <= headerRows + totalsRows) {
                             throw Invalid("declares an invalid table id, name, range or row counts");
                         }
-                        partial |= listType != 0U || (flags & 0x02U) != 0 || hasDxf || connection != 0U || hasCellStyles;
+                        partial |= listType != 0U || (flags & 0x02U) != 0 || connection != 0U;
                         var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "table");
                         table = new OfficeXmlNode(tree, tree.Root);
                         tableRevision = pendingRevision;
@@ -187,6 +199,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         if ((flags & 0x08U) != 0) table.SetBooleanAttribute("insertRowShift", true);
                         if ((flags & 0x10U) != 0) table.SetBooleanAttribute("published", true);
                         if (comment != null) table.SetAttribute("comment", comment);
+                        WriteFormats(table, XlsbWorksheetTableWriter.TableFormats, formats, cellStyles);
                         break;
                     }
                     case BrtBeginAFilter when table.Exists && columns.IsNone && autoFilter == null:
@@ -203,6 +216,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         XlsbWorksheetAutoFilterProjector.Append(table, autoFilter);
                         autoFilter = null;
                         break;
+                    case >= XlsbSortStateCodec.BrtBeginSortState and <= XlsbSortStateCodec.BrtEndSortCond when table.Exists && !sawColumns:
+                        if (!XlsbSortStateCodec.TryRead(record, ref sortState, partName, options)) partial = true;
+                        if (record.Type == XlsbSortStateCodec.BrtEndSortState) table.Append(sortState);
+                        break;
                     case XlsbWorksheetTableWriter.BrtBeginListCols when table.Exists && !sawColumns:
                         sawColumns = true;
                         columns = table.CreateElement(Spreadsheet, "tableColumns");
@@ -211,16 +228,14 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         var cursor = new XlsbBinaryCursor(record.Data);
                         uint columnId = cursor.ReadUInt32();
                         uint ilta = cursor.ReadUInt32();
-                        bool hasDxf = false;
-                        for (int index = 0; index < 3; index++) hasDxf |= cursor.ReadUInt32() != 0xFFFFFFFFU;
+                        uint[] formats = ReadFormats(cursor, 3);
                         uint queryField = cursor.ReadUInt32();
                         string? uniqueName = ReadNullable(cursor, options);
                         string? caption = ReadNullable(cursor, options);
                         string? total = ReadNullable(cursor, options);
-                        bool hasCellStyles = false;
-                        for (int index = 0; index < 3; index++) hasCellStyles |= ReadNullable(cursor, options) != null;
+                        string?[] cellStyles = { ReadNullable(cursor, options), ReadNullable(cursor, options), ReadNullable(cursor, options) };
                         if (columnId < 1U || string.IsNullOrEmpty(caption) || ilta > 9U) throw Invalid("declares an invalid table column");
-                        partial |= hasDxf || queryField != 0U || uniqueName != null || hasCellStyles;
+                        partial |= queryField != 0U || uniqueName != null;
                         column = columns.CreateElement(Spreadsheet, "tableColumn");
                         if (pendingRevision != null) {
                             columnRevisions ??= new Dictionary<uint, IReadOnlyList<XlsbRecord>>();
@@ -232,6 +247,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         column.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(caption!));
                         if (ilta != 0U) column.SetAttribute("totalsRowFunction", XlsbWorksheetTableWriter.TotalsFunctionTokens[(int)ilta]);
                         if (total != null) column.SetAttribute("totalsRowLabel", total);
+                        WriteFormats(column, XlsbWorksheetTableWriter.ColumnFormats, formats, cellStyles);
                         captions.Add(caption!);
                         break;
                     }
@@ -276,7 +292,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         ended = true;
                         break;
                     default:
-                        // Sort state, XML column properties and other optional records stay in the native part.
+                        // XML column properties and other optional records stay in the native part.
                         if (table.IsNone) throw Invalid("does not start with BrtBeginList");
                         partial = true;
                         break;
@@ -320,11 +336,26 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
         }
 
-        private static string? ReadNullable(XlsbBinaryCursor cursor, XlsbImportOptions options) {
+        private static uint[] ReadFormats(XlsbBinaryCursor cursor, int count) {
+            var formats = new uint[count];
+            for (int index = 0; index < count; index++) formats[index] = cursor.ReadUInt32();
+            return formats;
+        }
+
+        private static void WriteFormats(OfficeXmlNode element, string[] names, uint[] formats, string?[] cellStyles) {
+            for (int index = 0; index < formats.Length; index++) {
+                if (formats[index] != 0xFFFFFFFFU) element.SetUInt32Attribute(names[index], formats[index]);
+            }
+            for (int index = 0; index < cellStyles.Length; index++) {
+                if (cellStyles[index] != null) element.SetAttribute(XlsbWorksheetTableWriter.CellStyles[index], cellStyles[index]);
+            }
+        }
+
+        private static string? ReadNullable(XlsbBinaryCursor cursor, XlsbImportOptions options, uint maximum = 32_767) {
             uint count = cursor.ReadUInt32();
             if (count == 0xFFFFFFFFU) return null;
-            if (count <= 32_767 && count > (uint)options.MaxStringCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxStringCharacters), options.MaxStringCharacters, message: "A table string is too long.");
-            if (count > 32_767) throw new InvalidDataException("A table string is too long.");
+            if (count <= maximum && count > (uint)options.MaxStringCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxStringCharacters), options.MaxStringCharacters, message: "A table string is too long.");
+            if (count > maximum) throw new InvalidDataException("A table string is too long.");
             return Encoding.Unicode.GetString(cursor.ReadBytes(checked((int)count * 2)));
         }
     }

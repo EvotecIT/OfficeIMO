@@ -9,12 +9,23 @@ internal static class XlsbAutoFilterCriteria {
     internal const int BrtBeginCustomFilters = 172;
     internal const int BrtEndCustomFilters = 173;
     internal const int BrtCustomFilter = 174;
+    internal const int BrtAFilterDateGroupItem = 175;
 
     /// <summary>BrtCustomFilter vts (2.4.348) for a real number.</summary>
     internal const byte NumberValue = 0x04;
 
     /// <summary>BrtCustomFilter vts for a string.</summary>
     internal const byte StringValue = 0x06;
+
+    /// <summary>BrtCustomFilter vts for blank cells and for cells that hold anything.</summary>
+    internal const byte BlankValue = 0x0C;
+    internal const byte NonBlankValue = 0x0E;
+
+    /// <summary>
+    /// The dateGroupItem parts, which are also its ST_DateTimeGrouping values in dntChecked order (2.4.5). A group states the
+    /// parts up to its grouping.
+    /// </summary>
+    internal static readonly string[] DateParts = { "year", "month", "day", "hour", "minute", "second" };
 
     // BrtCustomFilter grbitSgn 1..6 (2.4.348).
     private static readonly string[] Operators = {

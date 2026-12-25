@@ -27,6 +27,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Named cell styles; empty when the part has none or they stay preserved as native records.</summary>
         internal IReadOnlyList<XlsbCellStyle> CellStyles { get; set; } = Array.Empty<XlsbCellStyle>();
 
+        /// <summary>The tableStyles element with its custom styles, or None when the part has no readable collection.</summary>
+        internal OfficeXmlNode TableStyles { get; set; }
+
+        /// <summary>The colors element with a changed palette or recent colors, or None.</summary>
+        internal OfficeXmlNode Colors { get; set; }
+
         internal void AddNumberFormat(ushort id, string code) => _numberFormats.Add(id, code);
 
         internal void AddFont(XlsbFont font) => _fonts.Add(font);
@@ -80,7 +86,21 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal XlsbColor? Foreground { get; set; }
         internal XlsbColor? Background { get; set; }
         internal int GradientType { get; set; }
-        internal uint GradientStopCount { get; set; }
+
+        /// <summary>The degree and the left, right, top and bottom fill-to edges.</summary>
+        internal double[] GradientNumbers { get; } = new double[5];
+
+        internal List<XlsbGradientStop> GradientStops { get; } = new List<XlsbGradientStop>();
+    }
+
+    internal sealed class XlsbGradientStop {
+        internal XlsbGradientStop(double position, XlsbColor color) {
+            Position = position;
+            Color = color;
+        }
+
+        internal double Position { get; }
+        internal XlsbColor Color { get; }
     }
 
     internal sealed class XlsbBorder {

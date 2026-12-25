@@ -77,8 +77,8 @@ public class RtfWordParagraphSpacingTests {
         AssertSpacing(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()), Math.Abs(line), rule);
 
         RtfDocument returned = RtfDocument.Parse(reopened.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
-        RtfStyle returnedParent = Assert.Single(returned.Styles, style => style.Name == "RtfP7");
-        RtfStyle returnedChild = Assert.Single(returned.Styles, style => style.Name == "RtfP8");
+        RtfStyle returnedParent = Assert.Single(returned.Styles, style => style.Name == "Spacing parent");
+        RtfStyle returnedChild = Assert.Single(returned.Styles, style => style.Name == "Inherited spacing");
         Assert.Equal(line, returnedParent.LineSpacingTwips);
         Assert.Equal(multiple, returnedParent.LineSpacingMultiple);
         Assert.Null(returnedChild.LineSpacingTwips);
@@ -115,7 +115,7 @@ public class RtfWordParagraphSpacingTests {
         RtfDocument returned = reopened.ToRtf();
         Assert.Null(Assert.Single(returned.Paragraphs).LineSpacingTwips);
         Assert.Null(Assert.Single(returned.Paragraphs).LineSpacingMultiple);
-        RtfStyle returnedStyle = Assert.Single(returned.Styles, item => item.Name == "RtfP7");
+        RtfStyle returnedStyle = Assert.Single(returned.Styles, item => item.Name == "Spacing omitted");
         Assert.Null(returnedStyle.LineSpacingTwips);
         Assert.Null(returnedStyle.LineSpacingMultiple);
     }

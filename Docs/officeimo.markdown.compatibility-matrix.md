@@ -17,7 +17,8 @@ Open Markdown work is tracked in the repository [roadmap](ROADMAP.md).
 | Evidence | Current result |
 | --- | --- |
 | CommonMark smoke fixtures | 317 of 652 official CommonMark `0.31.2` examples pinned as smoke fixtures |
-| CommonMark full inventory | 652 of 652 official CommonMark `0.31.2` examples match; 0 failures |
+| CommonMark full inventory | 652 of 652 official CommonMark `0.31.2` examples match; 0 failures. Every example is a test, with and without a syntax tree and with CRLF line endings |
+| GFM full specification | 654 of 672 official GFM `0.29` examples match. Nine are written without the tag filter or bare autolinks, which the profile turns on; nine expect nested strong tags to be merged, which the profile keeps as CommonMark does |
 | GFM smoke fixtures | 52 cmark-gfm extension smoke fixtures plus focused OfficeIMO supplements for upstream ignored-autolink crash and query/fragment autolink regressions |
 | GFM generated inventory | 52 tracked GFM fixtures; 52 passing, 0 failing |
 | Engine ownership | `OfficeIMO.Markdown` owns parsing, semantic AST, syntax tree, writing, source edits, and HTML projection |
@@ -132,7 +133,7 @@ These entries explain what works today and what remains outside each `Partial` c
 | Raw HTML | Optional | Optional with GFM tag-filter policy | Optional | Grammar and output security are separate options; the CommonMark 0.31.2 inventory is complete |
 | Pipe tables | No | Yes | Yes | Covered for the tracked GFM table corpus, source spans, edits, and writer round trips |
 | Task lists | No | Yes | Yes | Covered with marker/source metadata and GitHub HTML output |
-| Strikethrough | No | Yes | Yes | Covered for the tracked profile grammar |
+| Strikethrough | No | Yes | Yes | Covered for the tracked profile grammar; `MarkdownLoadOptions.Strikethrough` turns it on or off |
 | Footnotes | Extension | Yes in the OfficeIMO GFM profile | Yes | Covered for structured bodies, ordering, backreferences, source metadata, and writer round trips |
 | Front matter | No | No | Optional | Intentional OfficeIMO extension with source-backed metadata |
 | Alerts and callouts | No | Optional | Optional | Intentional extension; standards profiles do not enable it implicitly |

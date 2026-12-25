@@ -329,7 +329,7 @@ public sealed class HtmlWordChartTests {
         document.AddChart(OfficeChartType.Line,Data());
         document.Paragraphs.Single().AddHyperlink("Link", new Uri("https://example.test/" + new string('a', 12000)));
         using var edited = EditPackage(document, package => {
-            ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.Smooth { Val = true }, true);
+            UseGradientSeriesLine(package);
             MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
         });
         var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, MaxOutputCharacters = 5000 });
@@ -615,25 +615,23 @@ public sealed class HtmlWordChartTests {
         Assert.Equal(native, ChartSpaceXml(document));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Export_ReportsUnsupportedChartOmission(bool gradientSeriesLine) {
+    [Fact]
+    public void Export_ReportsUnsupportedChartOmission() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.Line,Data());
-        using var edited = EditPackage(document, package => {
-            C.LineChartSeries series = ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single();
-            if (gradientSeriesLine) {
-                series.GetFirstChild<C.ChartShapeProperties>()?.Remove();
-                series.InsertAfter(new C.ChartShapeProperties(new A.Outline(new A.GradientFill(new A.GradientStopList(
-                    new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
-                    new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 })))),
-                    series.GetFirstChild<C.SeriesText>());
-            } else series.AddChild(new C.Smooth { Val = true }, true);
-        });
+        using var edited = EditPackage(document, UseGradientSeriesLine);
         var result = edited.ConvertToHtmlWithEvidence();
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
+    }
+
+    private static void UseGradientSeriesLine(WordprocessingDocument package) {
+        C.LineChartSeries series = ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single();
+        series.GetFirstChild<C.ChartShapeProperties>()?.Remove();
+        series.InsertAfter(new C.ChartShapeProperties(new A.Outline(new A.GradientFill(new A.GradientStopList(
+            new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
+            new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 })))),
+            series.GetFirstChild<C.SeriesText>());
     }
 
     [Theory]

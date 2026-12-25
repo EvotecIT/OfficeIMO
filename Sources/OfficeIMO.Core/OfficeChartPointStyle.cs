@@ -85,17 +85,61 @@ public sealed class OfficeChartPointStyle {
         copy.OutlineCap = cap;
         return copy;
     }
+
+    /// <summary>Linear gradient read from a native fill, whose first colour is <see cref="FillColor"/>.</summary>
+    internal OfficeLinearGradient? FillGradient { get; private set; }
+
+    /// <summary>The native angle of <see cref="FillGradient"/> in degrees.</summary>
+    internal double FillGradientAngle { get; private set; }
+
+    /// <summary>Whether the native angle follows the shape's proportions.</summary>
+    internal bool FillGradientScaled { get; private set; }
+
+    internal static OfficeChartPointStyle CreateGradient(IReadOnlyList<OfficeGradientStop> stops, double degrees,
+        OfficeColor? outlineColor, OfficeLength? outlineWidth, bool? showOutline, OfficeStrokeLineJoin? outlineJoin, bool scaled = false) =>
+        new(stops[0].Color, outlineColor: outlineColor, outlineWidth: outlineWidth, showOutline: showOutline, outlineJoin: outlineJoin) {
+            FillGradient = OfficeLinearGradient.FromAngle(stops, degrees),
+            FillGradientAngle = degrees,
+            FillGradientScaled = scaled
+        };
+
+    /// <summary>The gradient for a shape of the given size. As in Office, it runs from corner to corner, and an angle
+    /// that is not scaled stays the same whatever the shape's proportions.</summary>
+    internal OfficeLinearGradient? GetFillGradient(double width, double height) {
+        if (FillGradient == null || !(width > 0D) || !(height > 0D)) return FillGradient;
+        double radians = FillGradientAngle * Math.PI / 180D;
+        double x = Math.Cos(radians) * (FillGradientScaled ? 1D : width), y = Math.Sin(radians) * (FillGradientScaled ? 1D : height);
+        double length = Math.Sqrt(x * x + y * y);
+        x /= length;
+        y /= length;
+        double half = (Math.Abs(x) + Math.Abs(y)) / 2D;
+        return OfficeLinearGradient.CreateImported(Round(0.5D - x * half), Round(0.5D - y * half), Round(0.5D + x * half), Round(0.5D + y * half),
+            FillGradient.Stops);
+
+        static double Round(double value) => Math.Round(value, 12);
+    }
+
+    /// <summary>Returns the fill of this style without its outline.</summary>
+    internal OfficeChartPointStyle FillOnly() =>
+        new(FillColor, NoFill, Hatch, HatchColor, showOutline: false) {
+            FillGradient = FillGradient, FillGradientAngle = FillGradientAngle, FillGradientScaled = FillGradientScaled
+        };
+
     /// <summary>Combines point overrides with series paint without turning an inherited fill into no-fill.</summary>
     internal static OfficeChartPointStyle? Inherit(OfficeChartPointStyle? point, OfficeChartPointStyle? series) {
         if (point == null) return series;
         if (series == null) return point;
         bool hasFill = point.NoFill || point.FillColor.HasValue || point.Hatch.HasValue;
+        OfficeChartPointStyle fill = hasFill ? point : series;
         return new OfficeChartPointStyle(hasFill ? point.FillColor : series.FillColor,
             hasFill ? point.NoFill : series.NoFill,
             hasFill ? point.Hatch : series.Hatch, hasFill ? point.HatchColor : series.HatchColor,
             point.OutlineColor ?? series.OutlineColor, point.OutlineWidth ?? series.OutlineWidth,
-            point.ShowOutline ?? series.ShowOutline, point.OutlineJoin ?? series.OutlineJoin)
-            .WithOutlineCap(point.OutlineCap ?? series.OutlineCap);
+            point.ShowOutline ?? series.ShowOutline, point.OutlineJoin ?? series.OutlineJoin) {
+            FillGradient = fill.FillGradient,
+            FillGradientAngle = fill.FillGradientAngle,
+            FillGradientScaled = fill.FillGradientScaled
+        }.WithOutlineCap(point.OutlineCap ?? series.OutlineCap);
     }
 
 }

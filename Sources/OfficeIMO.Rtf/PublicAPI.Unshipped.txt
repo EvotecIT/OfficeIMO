@@ -766,6 +766,7 @@ OfficeIMO.Rtf.RtfListLevel.Kind.set -> void
 OfficeIMO.Rtf.RtfListLevel.LegalNumbering.get -> bool?
 OfficeIMO.Rtf.RtfListLevel.LegalNumbering.set -> void
 OfficeIMO.Rtf.RtfListLevel.LevelIndex.get -> int
+OfficeIMO.Rtf.RtfListLevel.MarkerFormat.get -> OfficeIMO.Rtf.RtfRun!
 OfficeIMO.Rtf.RtfListLevel.NoRestart.get -> bool?
 OfficeIMO.Rtf.RtfListLevel.NoRestart.set -> void
 OfficeIMO.Rtf.RtfListLevel.NumberFormat.get -> int?
@@ -1186,6 +1187,8 @@ OfficeIMO.Rtf.RtfParagraphBorder.DirectStyle.get -> OfficeIMO.Rtf.RtfBorderStyle
 OfficeIMO.Rtf.RtfParagraphBorder.DirectStyle.set -> void
 OfficeIMO.Rtf.RtfParagraphBorder.HasAnyValue.get -> bool
 OfficeIMO.Rtf.RtfParagraphBorder.RtfParagraphBorder() -> void
+OfficeIMO.Rtf.RtfParagraphBorder.Space.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfParagraphBorder.Space.set -> void
 OfficeIMO.Rtf.RtfParagraphBorder.Style.get -> OfficeIMO.Rtf.RtfBorderStyle
 OfficeIMO.Rtf.RtfParagraphBorder.Style.set -> void
 OfficeIMO.Rtf.RtfParagraphBorder.Width.get -> OfficeIMO.OfficeLength?
@@ -2056,6 +2059,7 @@ static OfficeIMO.Rtf.RtfListLevelFluent.FollowCharacter(this OfficeIMO.Rtf.RtfLi
 static OfficeIMO.Rtf.RtfListLevelFluent.Indent(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.Kind(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.Rtf.RtfListKind value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.LegalNumbering(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, bool? value = true) -> OfficeIMO.Rtf.RtfListLevel!
+static OfficeIMO.Rtf.RtfListLevelFluent.MarkerFormat(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, System.Action<OfficeIMO.Rtf.RtfRun!>! configure) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.NoRestart(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, bool? value = true) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.NumberFormat(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, int? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.NumberFormatN(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, int? value) -> OfficeIMO.Rtf.RtfListLevel!
@@ -2180,6 +2184,7 @@ static OfficeIMO.Rtf.RtfPageSetupFluent.PrinterPaperSize(this OfficeIMO.Rtf.RtfP
 static OfficeIMO.Rtf.RtfPageSetupFluent.RtlGutter(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, bool value = true) -> OfficeIMO.Rtf.RtfPageSetup!
 static OfficeIMO.Rtf.RtfParagraphBorderFluent.Color(this OfficeIMO.Rtf.RtfParagraphBorder! rtfParagraphBorder, OfficeIMO.OfficeColor? value) -> OfficeIMO.Rtf.RtfParagraphBorder!
 static OfficeIMO.Rtf.RtfParagraphBorderFluent.DirectStyle(this OfficeIMO.Rtf.RtfParagraphBorder! rtfParagraphBorder, OfficeIMO.Rtf.RtfBorderStyle? value) -> OfficeIMO.Rtf.RtfParagraphBorder!
+static OfficeIMO.Rtf.RtfParagraphBorderFluent.Space(this OfficeIMO.Rtf.RtfParagraphBorder! rtfParagraphBorder, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraphBorder!
 static OfficeIMO.Rtf.RtfParagraphBorderFluent.Style(this OfficeIMO.Rtf.RtfParagraphBorder! rtfParagraphBorder, OfficeIMO.Rtf.RtfBorderStyle value) -> OfficeIMO.Rtf.RtfParagraphBorder!
 static OfficeIMO.Rtf.RtfParagraphBorderFluent.Width(this OfficeIMO.Rtf.RtfParagraphBorder! rtfParagraphBorder, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraphBorder!
 static OfficeIMO.Rtf.RtfParagraphFluent.AdjustRightIndent(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, bool? enabled = true) -> OfficeIMO.Rtf.RtfParagraph!

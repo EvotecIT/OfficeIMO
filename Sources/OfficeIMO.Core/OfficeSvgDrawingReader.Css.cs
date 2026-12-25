@@ -774,6 +774,8 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static string RemoveSvgCssComments(string css) {
+        // Every attribute and style of a drawing passes here, and hardly any holds a comment.
+        if (css.IndexOf("/*", StringComparison.Ordinal) < 0) return css;
         var result = new StringBuilder(css.Length);
         char quote = '\0';
         for (int index = 0; index < css.Length; index++) {
@@ -795,6 +797,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static bool HasSvgCssCommentInsideUnquotedUrl(string css) {
+        if (css.IndexOf("/*", StringComparison.Ordinal) < 0) return false;
         char quote = '\0';
         for (int index = 0; index + 3 < css.Length; index++) {
             char current = css[index];

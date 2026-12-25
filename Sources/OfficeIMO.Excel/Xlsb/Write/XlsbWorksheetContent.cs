@@ -9,9 +9,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static readonly HashSet<string> Supported = new(StringComparer.Ordinal) {
             "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
-            "sheetProtection", "autoFilter", "mergeCells", "conditionalFormatting", "dataValidations",
-            "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
-            "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "tableParts", "drawing",
+            "sheetProtection", "autoFilter", "sortState", "mergeCells", "conditionalFormatting", "dataValidations",
+            "phoneticPr", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
+            "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "legacyDrawingHF", "tableParts", "drawing",
         };
 
         // An extension list holding only Office 2010 validation rules is written with the ordinary validation records.
@@ -53,14 +53,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
             string? legacyId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
                 .Attribute(OfficeXmlNamespaces.Relationships, "id");
+            string? headerId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, XlsbWorksheetHeaderPictures.ElementName)
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
             bool hasNotes = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists;
             foreach (var (relationshipId, part) in worksheet.Parts) {
                 switch (part.Kind) {
                     case ExcelPartKind.WorksheetComments:
                     case ExcelPartKind.Table:
                     case ExcelPartKind.Drawings:
+                    case ExcelPartKind.PrinterSettings:
                         continue;
                     case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
+                        continue;
+                    case ExcelPartKind.VmlDrawing when headerId != null && relationshipId == headerId:
                         continue;
                     case ExcelPartKind.ThreadedComments:
                         return "threaded comments; legacy notes (SetComment) are supported";

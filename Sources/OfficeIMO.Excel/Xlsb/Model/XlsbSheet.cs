@@ -29,6 +29,15 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The worksheet's legacy comments, or null when it has no Comments part.</summary>
         internal XlsbComments? Comments { get; set; }
 
+        /// <summary>The printer-settings part BrtPageSetup refers to.</summary>
+        internal string? PrinterSettingsPartName { get; set; }
+
+        /// <summary>The relationship id BrtLegacyDrawingHF stores for the header and footer pictures.</summary>
+        internal string? HeaderPicturesRelationshipId { get; set; }
+
+        /// <summary>The VML drawing part that holds the header and footer pictures.</summary>
+        internal string? HeaderPicturesPartName { get; set; }
+
         /// <summary>The package path of the drawing part a worksheet's BrtDrawing links, once its relationship is resolved.</summary>
         internal string? DrawingPartName { get; set; }
 
@@ -99,6 +108,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// Worksheet children decoded from BIFF12 record blocks that project directly to SpreadsheetML, such as page
         /// breaks or ignored-error ranges. The rewrite compares the document model against these to keep unchanged records.
         /// </summary>
+        /// <summary>True when the native sort order holds conditions the projection leaves out.</summary>
+        internal bool HasUnprojectedSortState { get; set; }
+
         internal IReadOnlyList<OfficeXmlNode> FeatureElements => _featureElements;
 
         internal void AddFeatureElement(OfficeXmlNode element) => _featureElements.Add(element);

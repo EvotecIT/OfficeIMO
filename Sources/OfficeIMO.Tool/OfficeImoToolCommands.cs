@@ -379,7 +379,7 @@ internal static class OfficeImoToolCommands {
                 ["watermark"] = "Write words across the pages of a copy.",
                 ["crop"] = "Crop the pages of a copy. Cropped content is hidden, not removed.",
                 ["protect"] = "Write a copy with a password or restrictions, read from environment variables.",
-                ["sign"] = "Write a copy signed with a certificate from a .pfx or .p12 file.",
+                ["sign"] = "Write a copy signed with a certificate from a .pfx or .p12 file, optionally shown on a page and timestamped.",
                 ["repair"] = "Write a repaired copy of a damaged PDF, or report with --plan what a repair would do.",
                 ["convert-to-pdfa"] = "Write a PDF/A copy, or refuse and report every violation.",
                 ["redline"] = "Mark the text changes between two PDFs on a copy of the newer one.",
@@ -400,6 +400,10 @@ internal static class OfficeImoToolCommands {
                 new("--permissions-password-env", "Name of the environment variable that holds the password guarding the restrictions."),
                 new("--certificate", "Certificate file to sign with (.pfx or .p12)."),
                 new("--certificate-password-env", "Name of the environment variable that holds the certificate password."),
+                new("--page", "Page that shows the signature: a number or last. Without --page, --position or --image, a signature is invisible."),
+                new("--position", "Place of page numbers or a visible signature, such as bottom-right. A signature also takes points from the left and top page edges, such as 72,600."),
+                new("--image", "Picture shown beside the text of a visible signature."),
+                new("--timestamp-server", "RFC 3161 server that timestamps the signature. No server is contacted without it.", "<url>"),
                 new("--deny", "What a protected copy doesn't allow: printing, copying, changes. Screen readers keep access."),
                 new("--preserve-image-format", "Use standard image export without composing soft masks."),
                 new("--recipe", "Redaction recipe JSON."),
@@ -594,6 +598,7 @@ internal static class OfficeImoToolCommands {
             KeyOptions = [
                 new("--stdio", "Use standard input and output as the transport."),
                 new("--pdf-password-env", "Admit an environment variable that PDF tools may read a password from."),
+                new("--pdf-timestamp-server", "Admit an RFC 3161 server that PDF signing may contact for a timestamp.", "<url>"),
                 new("--ocr-provider-assembly", "Trusted OCR provider assembly loaded at startup.")
             ],
             ResultFormats = ["json"]

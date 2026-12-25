@@ -34,7 +34,7 @@ public sealed partial class HtmlRenderingTests {
             new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png, BackgroundColor = OfficeColor.White }).Bytes);
     }
     [Fact]
-    public void HtmlDefaultFont_ResolvedBidiBudgetExhaustionKeepsDiagnosedStaticText() {
+    public void HtmlDefaultFont_ResolvedBidiTextDoesNotNeedTheOutlineBudget() {
         const string text = "Left שלום 42";
         var options = new HtmlPdfExportOptions {
             SystemFontFallback = false, MaxOutlinedTextPathCommands = 1
@@ -46,10 +46,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(options);
 
         Assert.Equal(text, PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText().Trim());
-        Assert.Contains(result.Report.Warnings, warning =>
-            warning.Code == HtmlPdfDiagnosticCodes.FontOutlineBudgetApproximated
-                && warning.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
+        result.ThrowIfLoss();
     }
 
 }

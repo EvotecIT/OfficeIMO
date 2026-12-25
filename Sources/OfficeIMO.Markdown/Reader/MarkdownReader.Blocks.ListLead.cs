@@ -399,14 +399,25 @@ internal static partial class MarkdownReader {
 
         if (sourceLines != null && sourceLines.Count == lines.Count) {
             var (blocksFromSource, syntaxFromSource) = ParseNestedMarkdownBlocks(sourceLines, options, state ?? new MarkdownReaderState());
+            if (TryCreateListItemAfterLeadDefinitions(lines, isTask, done, options, blocksFromSource, syntaxFromSource, out item)) {
+                return true;
+            }
+
             if (blocksFromSource.Count == 0 || blocksFromSource.All(block => block is ParagraphBlock)) {
                 return false;
             }
 
             leadBlocks = blocksFromSource;
             leadSyntax = syntaxFromSource;
-        } else if (!TryParseListItemLeadBlocks(lines, options, state, sourceLines, out leadBlocks)) {
-            return false;
+        } else {
+            leadBlocks = ParseBlocksFromLines(lines.ToArray(), options, state ?? new MarkdownReaderState());
+            if (TryCreateListItemAfterLeadDefinitions(lines, isTask, done, options, leadBlocks, leadSyntax, out item)) {
+                return true;
+            }
+
+            if (leadBlocks.Count == 0 || leadBlocks.All(block => block is ParagraphBlock)) {
+                return false;
+            }
         }
 
         var blockLeadItem = isTask ? ListItem.TaskInlines(new InlineSequence(), done) : new ListItem(new InlineSequence());
@@ -424,36 +435,35 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool TryParseListItemLeadBlocks(
+    // Link definitions at the start of an item leave no block, so its first paragraph is the item's content.
+    private static bool TryCreateListItemAfterLeadDefinitions(
         List<string> lines,
+        bool isTask,
+        bool done,
         MarkdownLoadOptions options,
-        MarkdownReaderState? state,
-        List<MarkdownSourceLineSlice>? sourceLines,
-        out IReadOnlyList<IMarkdownBlock> blocks) {
-        blocks = Array.Empty<IMarkdownBlock>();
-        if (lines == null || lines.Count == 0) {
+        IReadOnlyList<IMarkdownBlock> blocks,
+        IReadOnlyList<MarkdownSyntaxNode> syntax,
+        out ListItem item) {
+        item = null!;
+        if (!StartsWithReferenceLinkDefinition(lines, options) || !blocks.All(block => block is ParagraphBlock)) {
             return false;
         }
 
-        if (!StartsListItemLeadWithStandaloneBlock(lines, options)) {
-            return false;
+        var content = blocks.Count > 0 ? ((ParagraphBlock)blocks[0]).Inlines : new InlineSequence();
+        item = isTask ? ListItem.TaskInlines(content, done) : new ListItem(content);
+        for (int i = 1; i < blocks.Count; i++) {
+            item.AdditionalParagraphList.Add(((ParagraphBlock)blocks[i]).Inlines);
+        }
+        for (int i = 0; i < syntax.Count; i++) {
+            item.SyntaxChildren.Add(syntax[i]);
         }
 
-        IReadOnlyList<IMarkdownBlock> parsedBlocks;
-        if (sourceLines != null && sourceLines.Count == lines.Count) {
-            var (blocksFromSource, _) = ParseNestedMarkdownBlocks(sourceLines, options, state ?? new MarkdownReaderState());
-            parsedBlocks = blocksFromSource;
-        } else {
-            parsedBlocks = ParseBlocksFromLines(lines.ToArray(), options, state ?? new MarkdownReaderState());
-        }
-
-        if (parsedBlocks.Count == 0 || parsedBlocks.All(block => block is ParagraphBlock)) {
-            return false;
-        }
-
-        blocks = parsedBlocks;
         return true;
     }
+
+    private static bool StartsWithReferenceLinkDefinition(IReadOnlyList<string> lines, MarkdownLoadOptions options) =>
+        lines[0].StartsWith("[", StringComparison.Ordinal)
+        && TryParseReferenceLinkDefinition(lines.ToArray(), 0, options, out _, out _, out _, out _);
 
     private static bool TryParseListItemLeadBlockSyntaxNodes(
         List<string> lines,
@@ -543,7 +553,15 @@ internal static partial class MarkdownReader {
             }
         }
 
-        if (trimmed[0] == '>') {
+        if (trimmed[0] == '>' || LooksLikeHr(trimmed)) {
+            return true;
+        }
+
+        if (trimmed[0] == '[' && StartsWithReferenceLinkDefinition(new[] { trimmed }, options)) {
+            return true;
+        }
+
+        if (trimmed[0] == '<' && HtmlBlockParser.IsHtmlBlockStart(trimmed, options)) {
             return true;
         }
 

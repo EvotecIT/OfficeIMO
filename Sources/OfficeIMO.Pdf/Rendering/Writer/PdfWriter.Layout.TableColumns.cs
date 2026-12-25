@@ -20,6 +20,8 @@ internal static partial class PdfWriter {
         }
 
         double frameWidth = containerWidth - style.IndentStart.ToPoints();
+        // A table with widths of its own can stand entirely in the margin.
+        if (style.AllowWidthBeyondFrame) frameWidth = Math.Max(frameWidth, 0.01D);
         if (frameWidth <= 0.001 || double.IsNaN(frameWidth) || double.IsInfinity(frameWidth)) {
             throw new ArgumentException("Table left indent must leave a positive table width.");
         }

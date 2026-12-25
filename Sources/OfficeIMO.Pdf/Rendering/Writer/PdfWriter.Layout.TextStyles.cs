@@ -57,6 +57,10 @@ internal static partial class PdfWriter {
         return spacingBefore;
     }
 
+    /// <summary>The space after a paragraph that states none, for converters that move it onto the frame around the paragraph.</summary>
+    internal static double GetAutomaticParagraphSpacingAfter(PdfParagraphStyle style, PdfCreateOptions options) =>
+        GetParagraphSpacingAfter(null, GetParagraphLeading(style, (style.FontSize ?? options.DefaultFontSize).ToPoints()));
+
     private static double GetParagraphSpacingAfter(PdfParagraphStyle? style, double leading) {
         double spacingAfter = style?.SpacingAfter?.ToPoints() ?? leading * 0.3;
         if (spacingAfter < 0 || double.IsNaN(spacingAfter) || double.IsInfinity(spacingAfter)) {

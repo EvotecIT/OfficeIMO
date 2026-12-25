@@ -18,19 +18,31 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbWorksheetMarkup.Append(worksheet, "sheetData");
             if (source.Protection != null) XlsbWorksheetProtectionProjector.Apply(worksheet, source.Protection);
             if (source.AutoFilter != null) XlsbWorksheetAutoFilterProjector.Append(worksheet, source.AutoFilter);
+            WriteFeatures(worksheet, source, "sortState");
             XlsbWorksheetGeometryMarkup.WriteMerges(worksheet, source.MergedRanges);
 
-            WriteFeatures(worksheet, source, "conditionalFormatting", "dataValidations");
+            WriteFeatures(worksheet, source, "phoneticPr", "conditionalFormatting", "dataValidations");
             XlsbWorksheetHyperlinkProjector.Append(worksheet, source.Hyperlinks,
                 (target, id) => package.AddRelationship(partName, HyperlinkRelationship,
                     target.OriginalString, external: true, id: id));
             XlsbWorksheetPrintSettingsProjector.Apply(worksheet, source.PrintOptions, source.PageMargins, source.PageSetup, source.HeaderFooter);
+            if (source.PrinterSettingsPartName != null) {
+                related.Link(partName, source.PrinterSettingsPartName, Write.XlsbWorksheetPrinterSettings.RelationshipType,
+                    source.PageSetup!.PrinterSettingsRelationshipId);
+            }
             WriteFeatures(worksheet, source, "rowBreaks", "colBreaks", "ignoredErrors");
             if (source.DrawingRelationshipId is string id && source.DrawingPartName is string drawing) {
                 related.Link(partName, drawing, source.Relationships[id].Type, id);
                 XlsbWorksheetMarkup.Append(worksheet, "drawing").SetAttribute(Relationships, "id", id);
             }
             return worksheet;
+        }
+
+        /// <summary>Adds the header and footer pictures, which follow the comment drawing in a worksheet.</summary>
+        internal static void WriteHeaderPictures(OfficeXmlNode worksheet, XlsbSheet source, string partName, XlsbOwnedRelatedParts related) {
+            if (source.HeaderPicturesPartName == null) return;
+            related.Link(partName, source.HeaderPicturesPartName, Read.XlsbCommentRelationships.VmlDrawing, source.HeaderPicturesRelationshipId!);
+            WriteFeatures(worksheet, source, Write.XlsbWorksheetHeaderPictures.ElementName);
         }
 
         internal static void WriteChartSheet(OfficeXmlNode chartsheet, XlsbSheet source, bool tabSelected,

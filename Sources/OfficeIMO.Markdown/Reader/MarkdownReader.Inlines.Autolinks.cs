@@ -53,7 +53,7 @@ internal static partial class MarkdownReader {
         }
 
         // Email form
-        if (LooksLikeEmail(inner)) {
+        if (IsEmailAutolinkAddress(inner)) {
             label = inner;
             href = "mailto:" + inner;
             consumed = gt - start + 1;
@@ -69,11 +69,34 @@ internal static partial class MarkdownReader {
         // Match CommonMark-style absolute URI autolinks instead of limiting support to scheme://...
         // This keeps tel:, urn:, xmpp:, etc. on the same policy-controlled path as http(s)/mailto.
         if (scheme.Length < 2 || scheme.Length > 32) return false;
-        if (inner.Length <= scheme.Length + 1) return false;
+        if (inner.Length <= scheme.Length || inner[scheme.Length] != ':') return false;
 
         for (int i = scheme.Length + 1; i < inner.Length; i++) {
             char c = inner[i];
             if (char.IsWhiteSpace(c) || char.IsControl(c) || c == '<' || c == '>') return false;
+        }
+
+        return true;
+    }
+
+    // The address inside "<...>" as the CommonMark specification defines it. A bare address in text has to pass
+    // the narrower LooksLikeEmail.
+    private static bool IsEmailAutolinkAddress(string address) {
+        int at = address.IndexOf('@');
+        if (at <= 0 || at == address.Length - 1) return false;
+        for (int i = 0; i < at; i++) {
+            if (!(IsAsciiLetter(address[i]) || address[i] is >= '0' and <= '9') && ".!#$%&'*+/=?^_`{|}~-".IndexOf(address[i]) < 0) return false;
+        }
+
+        int labelStart = at + 1;
+        for (int i = labelStart; i <= address.Length; i++) {
+            if (i < address.Length && address[i] != '.') {
+                if (!(IsAsciiLetter(address[i]) || address[i] is >= '0' and <= '9') && address[i] != '-') return false;
+                continue;
+            }
+
+            if (i == labelStart || i - labelStart > 63 || address[labelStart] == '-' || address[i - 1] == '-') return false;
+            labelStart = i + 1;
         }
 
         return true;

@@ -110,6 +110,8 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
             string.Concat(Enumerable.Range(0, 40000).Select(index => "> quote [ref" + index + "]\n> - item\n\n")),
             "<blockquote><p>quote <a href=\"/u39999\">ref39999</a></p><ul><li>item</li></ul></blockquote>$"));
         // The default profile checks each bare autolink candidate against its line.
+        Add("blank lines after code in a list item", () => Case("-     a\n" + Repeat("  \n", 65000) + "  b\n", "<p>b</p>"));
+        Add("tag lines in a nested quote", () => Case("> > a\n" + Repeat("> > <span>\n> <span>\n", 30000) + "b\n", "^<blockquote><blockquote><p>a\\s*(<span>\\s*){60000}b</p>"));
         Add("bare autolink candidates on one line", () => Case(Repeat("www.a ", 65000), "^<p>", profile: MarkdownProfile.OfficeIMO));
         return cases;
     }

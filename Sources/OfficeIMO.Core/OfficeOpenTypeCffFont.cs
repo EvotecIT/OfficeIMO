@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 /// <summary>First-party managed CFF1/CFF2 measurement and outline program.</summary>
-internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
+internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeGlyphRunFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
     private readonly byte[] _data;
     private readonly OfficeOpenTypeReader _reader;
     private readonly OfficeCffFontData _cff;
@@ -259,6 +259,51 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         return advance;
     }
 
+    // A CFF2 or variable program has no static file that a PDF can embed.
+    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data) {
+        data = _data;
+        return !IsVariable;
+    }
+
+    bool IOfficeGlyphRunFontProgram.TryPlaceGlyphs(string text, OfficeTextShapingResult? result, double fontSize,
+        CancellationToken cancellationToken, out OfficePlacedGlyph[] glyphs) {
+        glyphs = Array.Empty<OfficePlacedGlyph>();
+        if (string.IsNullOrEmpty(text)) return false;
+        double scale = Scale(fontSize);
+        if (result != null) {
+            if (result.Direction == OfficeTextDirection.TopToBottom || GetShapedTextAdvance(text, result) < 0L) return false;
+            PositionedGlyph[] shaped = ValidateShapedGlyphs(text, result);
+            glyphs = new OfficePlacedGlyph[shaped.Length];
+            for (int index = 0; index < shaped.Length; index++) {
+                PositionedGlyph glyph = shaped[index];
+                OfficeShapedGlyph source = result.Glyphs[index];
+                glyphs[index] = new OfficePlacedGlyph(glyph.GlyphId, glyph.AdvanceWidth * scale, glyph.OffsetX * scale,
+                    glyph.OffsetY * scale, source.UnicodeText, source.TextIndex, result.GetLogicalClusterStart(index));
+            }
+            return true;
+        }
+
+        var glyphIds = new List<int>(text.Length);
+        var scalars = new List<int>(text.Length);
+        var textIndexes = new List<int>(text.Length);
+        for (int index = 0; index < text.Length;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int textIndex = index;
+            int glyph = _reader.ReadMappedGlyph(text, ref index, out int scalar);
+            if (glyph < 0) continue;
+            if (glyph == 0) return false;
+            glyphIds.Add(glyph);
+            scalars.Add(scalar);
+            textIndexes.Add(textIndex);
+        }
+        if (glyphIds.Count == 0) return false;
+        OfficeOpenTypeGlyphPositioning[] positioning = _kerning.PositionRun(glyphIds, scalars);
+        glyphs = OfficePlacedGlyph.FromScalars(text, glyphIds, textIndexes,
+            index => checked(AdvanceWidth(glyphIds[index]) + positioning[index].XAdvance) * scale,
+            index => positioning[index].XPlacement * scale);
+        return true;
+    }
+
     public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(
         string text,
         OfficeTextShapingResult result,
@@ -473,7 +518,9 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         using HashAlgorithm hash = SHA256.Create();
         byte[] identity = Encoding.UTF8.GetBytes("OfficeIMO.CFF.FontProgram.v1\n" + variationIdentity);
         hash.TransformBlock(identity, 0, identity.Length, identity, 0);
-        hash.TransformFinalBlock(data, 0, data.Length);
+        // The final call returns a copy of its input, which here would be the whole font.
+        hash.TransformBlock(data, 0, data.Length, data, 0);
+        hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
         return "sha256:" + ToLowerHex(hash.Hash!);
     }
 

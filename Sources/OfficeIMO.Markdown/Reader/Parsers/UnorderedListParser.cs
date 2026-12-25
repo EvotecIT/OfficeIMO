@@ -88,9 +88,8 @@ internal static partial class MarkdownReader {
 
                 var line = lines.GetSpan(itemStart);
                 if (!IsUnorderedListLine(line, options.TaskLists, out var lvlAbs, out var isTask2, out var done2, out var content2)
-                    || lvlAbs < level0Abs
                     || !TryGetUnorderedListMarkerInfo(line, out int markerIndent, out _, out char marker)
-                    || (options.StrictListIndentation && markerIndent - firstMarkerIndent > 3)
+                    || !IsSiblingListItemIndent(markerIndent, lvlAbs, level0Abs, options, state)
                     || marker != firstMarker) {
                     break;
                 }

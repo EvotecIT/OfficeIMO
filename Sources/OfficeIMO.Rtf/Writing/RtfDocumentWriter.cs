@@ -174,6 +174,7 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\viewzk", settings.ZoomKind);
         AppendOptionalTwips(builder, @"\viewbksp", settings.ViewBackspaceBehavior);
         AppendOptionalToggle(builder, @"\widowctrl", settings.WidowOrphanControl);
+        AppendOptionalToggle(builder, @"\htmautsp", settings.CollapsesParagraphSpacing);
         AppendOptionalToggle(builder, @"\hyphauto", settings.AutoHyphenation);
         AppendOptionalToggle(builder, @"\hyphcaps", settings.HyphenateCaps);
         AppendOptionalTwips(builder, @"\hyphconsec", settings.ConsecutiveHyphenLimit);
@@ -476,6 +477,7 @@ internal static partial class RtfDocumentWriter {
             _ => @"\brdrs"
         });
         AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
+        AppendOptionalTwips(builder, @"\brsp", border.SpaceTwips);
         AppendOptionalTwips(builder, @"\brdrcf", border.ColorIndex);
     }
 

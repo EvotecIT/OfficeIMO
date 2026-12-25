@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel {
             return new ExcelFormulaSyntaxTree(formula, new ReadOnlyCollection<ExcelFormulaSyntaxNode>(nodes));
         }
 
-        private static bool TryReadErrorLiteral(string formula, int start, out int length) {
+        internal static bool TryReadErrorLiteral(string formula, int start, out int length) {
             if (formula[start] != '#') {
                 length = 0;
                 return false;
@@ -329,7 +329,7 @@ namespace OfficeIMO.Excel {
                 && (cursor == whitespaceStart || ExcelFormulaCapabilities.IsBuiltInFunction(match.Text));
         }
 
-        private static bool TryReadStructuredReference(
+        internal static bool TryReadStructuredReference(
             string formula,
             int start,
             out int length,
@@ -495,7 +495,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryReadFunctionName(string formula, int start, out int length) {
+        internal static bool TryReadFunctionName(string formula, int start, out int length) {
             length = 0;
             if (!IsNameStart(formula[start])
                 || (start > 0 && IsNamePart(formula[start - 1]))) return false;
@@ -508,7 +508,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryReadQualifiedName(string formula, int start, out int length) {
+        internal static bool TryReadQualifiedName(string formula, int start, out int length) {
             length = 0;
             if (start > 0 && IsNamePart(formula[start - 1])) return false;
             int separator;
@@ -543,7 +543,7 @@ namespace OfficeIMO.Excel {
         private static bool IsNameStart(char value) =>
             value == '_' || value == '\\' || char.IsLetter(value);
 
-        private static bool IsNamePart(char value) =>
+        internal static bool IsNamePart(char value) =>
             IsNameStart(value) || char.IsDigit(value) || value == '.' ||
             CharUnicodeInfo.GetUnicodeCategory(value) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark;
 

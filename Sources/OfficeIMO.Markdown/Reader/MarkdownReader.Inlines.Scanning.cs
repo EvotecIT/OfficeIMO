@@ -169,12 +169,26 @@ internal static partial class MarkdownReader {
         return allowLinks && ContainsPotentialBareAutolinkSyntax(text, options);
     }
 
+    // Whether the text of a bracketed label without a definition can hold inlines of its own. A "!" that opens no
+    // image and an "@" on its own, as in "[!NOTE]" and "[@]", cannot, so such a label stays one piece of text.
+    private static bool LabelMayContainInlines(string label, MarkdownLoadOptions options) {
+        if (!ContainsPotentialInlineSyntax(label, options, allowLinks: true, allowImages: true)) {
+            return false;
+        }
+
+        bool isLoneMarker = label.Length > 0 && label[0] is '!' or '@' && (label.Length == 1 || label[1] != '[');
+        return !isLoneMarker || ContainsPotentialInlineSyntax(label.Substring(1), options, allowLinks: true, allowImages: true);
+    }
+
     private static readonly char[] BareAutolinkMarkerCharacters = { ':', '.', '@' };
 
     // One pass over the text: every bare autolink form contains ':' (schemes), '.' (www.) or '@' (email),
     // so only those positions are compared against the enabled prefixes.
-    private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) {
-        if (string.IsNullOrEmpty(text)) {
+    private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) =>
+        !string.IsNullOrEmpty(text) && ContainsPotentialBareAutolinkSyntax(text, 0, text.Length, options);
+
+    private static bool ContainsPotentialBareAutolinkSyntax(string text, int start, int end, MarkdownLoadOptions options) {
+        if (start >= end) {
             return false;
         }
 
@@ -192,7 +206,7 @@ internal static partial class MarkdownReader {
         var schemeComparison = options.AutolinkRequireLowercaseBareSchemePrefix
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
-        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1)) {
+        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters, start, end - start); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1, end - index - 1)) {
             char value = text[index];
             if (value == '@') {
                 if (emails) {

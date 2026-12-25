@@ -54,6 +54,10 @@ internal static partial class PdfWriter {
                         ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - text.Y);
                         RenderCanvasText(text);
                         break;
+                    case PdfCanvasGlyphRunsItem glyphRuns:
+                        ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - glyphRuns.Y);
+                        RenderCanvasGlyphRuns(glyphRuns);
+                        break;
                     case PdfCanvasSearchableTextItem searchableText:
                         ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - searchableText.Y);
                         if (!TryRenderSearchableRun(items, ref itemIndex)) RenderCanvasSearchableText(searchableText);
