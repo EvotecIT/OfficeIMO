@@ -66,13 +66,15 @@ internal static class EmailAttachmentAnalyzer {
         (string, string?)[] identity = { ("fileName", attachment.FileName), ("declaredType", attachment.ContentType) };
 
         Kind kind = Kind.Unknown;
-        bool isText = false;
+        bool readsAsText = false;
         bool encryptedOpenXml = false;
         bool hasContent = false;
         int? macroParts = null;
         bool isWorkbook = false;
         if (attachment.EmbeddedDocument != null) {
             findings.Gap(Area, "Attached messages were not examined.");
+            (Kind program, readsAsText) = await CheckMessageBytesAsync(attachment, cancellationToken).ConfigureAwait(false);
+            kind = program;
         } else {
             if (attachment.Content == null && attachment.ContentSource == null) {
                 findings.Gap(Area, "The content of some attachments was not loaded, so only their names and types were checked.");
@@ -87,7 +89,7 @@ internal static class EmailAttachmentAnalyzer {
                     summary.ContentInspected = true;
                     hasContent = prefix.Length > 0;
                     kind = Detect(prefix);
-                    isText = kind == Kind.Unknown && IsReadableText(prefix);
+                    readsAsText = kind == Kind.Unknown && IsReadableText(prefix);
                     summary.DetectedContentType = GetContentType(kind);
                     if (kind is Kind.Gzip or Kind.Rar or Kind.SevenZip or Kind.Cabinet) findings.Gap(Area, NotOpened);
                     // Word also keeps macros in its single-file XML and web page formats, and RTF can hold embedded files.
@@ -106,14 +108,11 @@ internal static class EmailAttachmentAnalyzer {
         // A script kept as a text file, such as deploy.txt, opens in an editor.
         bool executableContent = kind is Kind.Executable or Kind.Shortcut ||
             kind == Kind.Script && !(extension is "txt" or "md" or "log" && !ExecutableTypes.Contains(declared));
-        // An attached message is often named after its subject, such as "Your order at Example.com", and opens as a message.
-        bool isMessage = attachment.EmbeddedDocument != null;
-        if (isMessage) {
-            extensions = Array.Empty<string>();
-            extension = string.Empty;
-        }
-        // ".com" ends many names that are not programs. A DOS program of that kind is machine code, which is not readable text.
-        bool executableName = ExecutableExtensions.Contains(extension) && !(extension == "com" && isText);
+        // ".com" also ends domain names, which end many subjects and file names. A DOS program of that name is machine code,
+        // not readable text. After a document extension, as in invoice.pdf.com, it is no domain name.
+        bool domainName = extension == "com" && readsAsText &&
+            !(extensions.Length >= 2 && DocumentExtensions.Contains(extensions[extensions.Length - 2]));
+        bool executableName = ExecutableExtensions.Contains(extension) && !domainName;
         if (executableContent || executableName || ExecutableTypes.Contains(declared)) {
             findings.Warning("EMAIL_ATTACHMENT_EXECUTABLE", Area, EmailFindingBasis.MessageContent,
                 executableContent
@@ -284,6 +283,22 @@ internal static class EmailAttachmentAnalyzer {
         if (start.StartsWith("{\\rt", StringComparison.Ordinal)) return Kind.Rtf;
         return start.StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase) || start.StartsWith("<html", StringComparison.OrdinalIgnoreCase)
             ? Kind.Html : Kind.Unknown;
+    }
+
+    // The sender chooses the declared type, so a program can be declared as an attached message. An Outlook message
+    // attached to another has no bytes of its own to check.
+    private static async Task<(Kind Program, bool ReadsAsText)> CheckMessageBytesAsync(EmailAttachment attachment,
+        CancellationToken cancellationToken) {
+        if (attachment.Content == null && attachment.ContentSource == null) return (Kind.Unknown, true);
+        if (attachment.HasUndecodedContent) return (Kind.Unknown, false);
+        try {
+            using Stream stream = await attachment.OpenContentStreamAsync(cancellationToken).ConfigureAwait(false);
+            byte[] prefix = EmailBoundedContent.ReadPrefix(stream, PrefixBytes, out _, cancellationToken);
+            Kind kind = Detect(prefix);
+            return (kind is Kind.Executable or Kind.Shortcut ? kind : Kind.Unknown, IsReadableText(prefix));
+        } catch (Exception exception) when (EmailBoundedContent.IsReadFailure(exception)) {
+            return (Kind.Unknown, false);
+        }
     }
 
     private static bool IsReadableText(byte[] data) =>
