@@ -210,16 +210,17 @@ internal static partial class HtmlPdfRenderedConverter {
                         out colorLayers))) {
                 foreach (OfficeColorGlyphContours layer in colorLayers) {
                     if (layer.Bitmap is { } bitmap) {
-                        // Synthetic italic shears outlines; an upright PNG keeps its box at the sheared baseline position.
-                        OfficePoint topLeft = TransformOutlinedPoint(new OfficePoint(layer.BitmapLeft, layer.BitmapTop),
-                            textX, scaleX, italicBottomFor(runTop), false, 0D, preservePositionedFrame);
-                        OfficePoint bottomRight = TransformOutlinedPoint(
-                            new OfficePoint(layer.BitmapLeft + layer.BitmapWidth, layer.BitmapTop + layer.BitmapHeight),
-                            textX, scaleX, italicBottomFor(runTop), false, 0D, preservePositionedFrame);
+                        // Synthetic italic shears outlines and vector artwork; a PNG keeps its upright box.
+                        bool slants = run.SimulateItalic && bitmap.Drawing != null;
+                        OfficePoint Place(double x, double y) => TransformOutlinedPoint(new OfficePoint(x, y),
+                            textX, scaleX, italicBottomFor(runTop), slants, 0D, preservePositionedFrame);
+                        double right = layer.BitmapLeft + layer.BitmapWidth, bottom = layer.BitmapTop + layer.BitmapHeight;
+                        var box = new List<OfficePoint> {
+                            Place(layer.BitmapLeft, layer.BitmapTop), Place(right, layer.BitmapTop), Place(right, bottom), Place(layer.BitmapLeft, bottom)
+                        };
                         // In paint order with the vector layers, so a later mark is not covered by an earlier image.
-                        sourcePaintGroups.Add(new OutlinedPaintContours(bitmap, topLeft, bottomRight));
-                        allContours.Add(new List<OfficePoint> { topLeft, new OfficePoint(bottomRight.X, topLeft.Y), bottomRight,
-                            new OfficePoint(topLeft.X, bottomRight.Y) });
+                        sourcePaintGroups.Add(new OutlinedPaintContours(bitmap, box));
+                        allContours.Add(box);
                         continue;
                     }
                     sourcePaintGroups.Add(new OutlinedPaintContours(layer.Color, layer.Contours));
@@ -349,14 +350,15 @@ internal static partial class HtmlPdfRenderedConverter {
         var drawing = new OfficeDrawing(drawingWidth, drawingHeight);
         foreach (OutlinedPaintContours group in paintGroups) {
             if (group.Bitmap != null) {
-                double width = group.BottomRight.X - group.TopLeft.X, height = group.BottomRight.Y - group.TopLeft.Y;
+                OfficePoint origin = group.Contours[0][0], across = group.Contours[0][1], down = group.Contours[0][3];
+                double width = across.X - origin.X, height = down.Y - origin.Y;
                 if (width > 0D && height > 0D && group.Bitmap.Drawing is OfficeDrawing picture) {
                     webFonts.OutlineBudget.ConsumePathCommands(CountPathCommands(picture));
-                    drawing.AddEffectDrawing(picture, OfficeTransform.Scale(width / picture.Width, height / picture.Height)
-                        .Then(OfficeTransform.Translate(group.TopLeft.X + outlineOffsetX, group.TopLeft.Y + outlineOffsetY)));
+                    drawing.AddEffectDrawing(picture, new OfficeTransform(width / picture.Width, 0D,
+                        (down.X - origin.X) / picture.Height, height / picture.Height, origin.X + outlineOffsetX, origin.Y + outlineOffsetY));
                 } else if (width > 0D && height > 0D) {
                     drawing.AddImage(group.Bitmap.Png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(
-                        group.TopLeft.X + outlineOffsetX, group.TopLeft.Y + outlineOffsetY, width, height)));
+                        origin.X + outlineOffsetX, origin.Y + outlineOffsetY, width, height)));
                 }
                 continue;
             }
@@ -480,7 +482,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 webFonts.Diagnostics.Add(
                     "OfficeIMO.Html.Pdf",
                     HtmlPdfDiagnosticCodes.ColorGlyphApproximated,
-                    "A COLR v1 glyph combined layers in a way that drawings do not support; they were painted over each other.",
+                    "A COLR v1 glyph blends layers or repeats a gradient in a way that drawings do not support; it was painted approximately.",
                     OfficeDiagnosticSeverity.Warning,
                     visual.Source ?? "html-text",
                     family,
@@ -759,18 +761,15 @@ internal static partial class HtmlPdfRenderedConverter {
             Contours = contours;
         }
 
-        internal OutlinedPaintContours(OfficeBitmapGlyphImage bitmap, OfficePoint topLeft, OfficePoint bottomRight) {
-            Contours = new List<List<OfficePoint>>();
+        /// <summary>A glyph picture; the only contour is its placed box from the top left corner clockwise.</summary>
+        internal OutlinedPaintContours(OfficeBitmapGlyphImage bitmap, List<OfficePoint> box) {
+            Contours = new List<List<OfficePoint>> { box };
             Bitmap = bitmap;
-            TopLeft = topLeft;
-            BottomRight = bottomRight;
         }
 
         internal OfficeColor Color { get; }
         internal List<List<OfficePoint>> Contours { get; }
         internal OfficeBitmapGlyphImage? Bitmap { get; }
-        internal OfficePoint TopLeft { get; }
-        internal OfficePoint BottomRight { get; }
     }
 
     internal readonly struct OutlinedTextFrame {

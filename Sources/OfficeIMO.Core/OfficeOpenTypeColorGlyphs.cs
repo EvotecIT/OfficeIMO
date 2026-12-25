@@ -188,7 +188,10 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
     /// <summary>Whether a glyph needs gradients, nested clips or compositing, so it has a drawing instead of layers.</summary>
     internal bool HasPaintGraph(int glyphId) => _graphs.ContainsKey(glyphId);
 
-    internal bool IsApproximated(int glyphId) => _approximatedGlyphs.Contains(glyphId) || MixesTranslucentOperands(glyphId);
+    internal bool IsApproximated(int glyphId) {
+        lock (_approximatedGlyphs) if (_approximatedGlyphs.Contains(glyphId)) return true;
+        return MixesTranslucentOperands(glyphId);
+    }
 
     internal bool TryGetLayers(
         int glyphId,

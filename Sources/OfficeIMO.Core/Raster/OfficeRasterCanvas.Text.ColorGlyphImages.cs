@@ -65,7 +65,9 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeRasterImage? image;
         try {
             image = glyph.Drawing is OfficeDrawing drawing
-                ? OfficeDrawingRasterRenderer.Render(drawing, size / Math.Max(drawing.Width, drawing.Height), OfficeColor.Transparent)
+                ? OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+                    Scale = size / Math.Max(drawing.Width, drawing.Height), Background = OfficeColor.Transparent, CancellationToken = _cancellationToken
+                })
                 : OfficeRasterImageDecoder.Decode(glyph.Png);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or NotSupportedException or ArgumentException) {
             image = null;

@@ -79,6 +79,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         var painter = new GraphPainter(outlines, _palettes[ResolvePaletteIndex(palette)], foreground, left, bottom, side);
         var drawing = new OfficeDrawing(DrawingSize, DrawingSize);
         painter.Paint(nodes, drawing);
+        if (painter.IsApproximated) lock (_approximatedGlyphs) _approximatedGlyphs.Add(glyphId);
         if (clips && (boxLeft > left || boxBottom > bottom || boxRight < (floods ? left + side : right) || boxTop < (floods ? bottom + side : top))) {
             double scale = DrawingSize / side;
             double x0 = Math.Max(0D, (boxLeft - left) * scale), x1 = Math.Min(DrawingSize, (boxRight - left) * scale);
@@ -136,6 +137,9 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             _foreground = foreground;
             _toUnit = new OfficeTransform(1D / side, 0D, 0D, -1D / side, -left / side, (bottom + side) / side);
         }
+
+        /// <summary>Whether a gradient has more stops than a drawing can hold and became one color.</summary>
+        internal bool IsApproximated { get; private set; }
 
         // While set, colors turn black and keep their alpha, which makes an inverted mask of the shapes.
         private bool _silhouette;
@@ -366,8 +370,10 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             List<OfficeGradientStop> stops = UnitStops(gradient, out double start, out double end);
             if (end <= start || dx * dx + dy * dy <= 1E-12D) return null;
             // Browsers interpolate alpha apart from the color, and fonts are designed in them.
-            return OfficeLinearGradient.CreateSpread(p0.X + dx * start, p0.Y + dy * start, p0.X + dx * end, p0.Y + dy * end, stops, gradient.Extend,
-                OfficeGradientColorInterpolation.Srgb, interpolateAlphaSeparately: true, MaximumGradientStops)?.WithSeparateAlphaInterpolation(true);
+            OfficeLinearGradient? linear = OfficeLinearGradient.CreateSpread(p0.X + dx * start, p0.Y + dy * start, p0.X + dx * end, p0.Y + dy * end, stops, gradient.Extend,
+                OfficeGradientColorInterpolation.Srgb, interpolateAlphaSeparately: true, MaximumGradientStops);
+            IsApproximated |= linear == null;
+            return linear?.WithSeparateAlphaInterpolation(true);
         }
 
         private OfficeRadialGradient? ResolveRadial(PaintGradient gradient) {
@@ -377,12 +383,25 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             double dx = v[3] - v[0], dy = v[4] - v[1], dr = v[5] - v[2];
             // Moving the ends outward can reach negative radii, which paint nothing.
             double startRadius = v[2] + dr * start, endRadius = v[2] + dr * end;
-            if (startRadius < 0D || endRadius < 0D) {
+            if ((startRadius < 0D || endRadius < 0D) && gradient.Extend != OfficeGradientSpreadMode.Pad) {
+                // A repeating gradient keeps its period, so its ends move by whole periods instead of being cut at radius zero.
+                double period = end - start;
+                double cycles = startRadius < 0D ? Math.Ceiling(-startRadius / (dr * period)) : -Math.Ceiling(endRadius / (dr * period));
+                start += cycles * period;
+                end += cycles * period;
+                startRadius = Math.Max(0D, v[2] + dr * start);
+                endRadius = Math.Max(0D, v[2] + dr * end);
+                if (gradient.Extend == OfficeGradientSpreadMode.Reflect && cycles % 2D != 0D)
+                    stops = stops.AsEnumerable().Reverse().Select(stop => new OfficeGradientStop(1D - stop.Offset, stop.Color)).ToList();
+            } else if (startRadius < 0D || endRadius < 0D) {
                 double zero = -v[2] / dr;
                 List<OfficeExpandedGradientStop>? cut = OfficeGradientSpread.Expand(stops, OfficeGradientSpreadMode.Pad,
                     startRadius < 0D ? (zero - start) / (end - start) : 0D, endRadius < 0D ? (zero - start) / (end - start) : 1D,
                     OfficeGradientColorInterpolation.Srgb, interpolateAlphaSeparately: true, MaximumGradientStops);
-                if (cut == null) return null;
+                if (cut == null) {
+                    IsApproximated = true;
+                    return null;
+                }
                 double from = cut[0].Position, length = cut[cut.Count - 1].Position - from;
                 if (length <= 0D) return null;
                 stops = cut.ConvertAll(stop => new OfficeGradientStop((stop.Position - from) / length, stop.Color));
@@ -418,6 +437,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
                 OfficeGradientColorInterpolation.Srgb, interpolateAlphaSeparately: true, MaximumGradientStops);
             OfficeTransform toUnit = ToUnit(gradient.Transform);
             double determinant = toUnit.M11 * toUnit.M22 - toUnit.M12 * toUnit.M21;
+            IsApproximated |= turn == null;
             if (turn == null || Math.Abs(determinant) <= 1E-18D) return null;
 
             // Clockwise turns from straight up, as the drawing counts them, for a counter-clockwise turn from the x axis of the font.

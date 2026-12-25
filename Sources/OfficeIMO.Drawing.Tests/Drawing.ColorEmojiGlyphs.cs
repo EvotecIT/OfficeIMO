@@ -199,6 +199,29 @@ public sealed class DrawingColorEmojiGlyphTests {
         Assert.True(((IOfficeColorFontProgram)font).IsColorGlyphApproximated(1));
     }
 
+    // The period is the 400 units between the outer stops, also when the first period starts at a negative radius.
+    [Fact]
+    public void RepeatingRadialGradientKeepsItsPeriodPastRadiusZero() {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1Font('A', repeatsRadially: true))!;
+        Assert.True(font.TryGetGlyphMetrics('A', out int glyph, out _));
+        Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
+        OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
+        OfficeColor At(double x, double y) => picture.GetPixel((int)((x - image.Left) / image.Width * picture.Width),
+            (int)((image.Bottom + image.Height - y) / image.Height * picture.Height));
+
+        // Radius 150 is 7/8 of the way from red to blue, radius 250 is 1/8 of the way.
+        Assert.InRange((int)At(149D, 20D).B, 210, 235);
+        Assert.InRange((int)At(249D, 20D).B, 20, 45);
+    }
+
+    [Fact]
+    public void RepeatedGradientEndsAtTheLastRepresentablePeriod() {
+        var stops = new[] { new OfficeGradientStop(0D, OfficeColor.Black), new OfficeGradientStop(1D, OfficeColor.White) };
+
+        Assert.NotNull(OfficeGradientSpread.Expand(stops, OfficeGradientSpreadMode.Repeat, int.MaxValue - 3D, int.MaxValue - 1D,
+            OfficeGradientColorInterpolation.Srgb, interpolateAlphaSeparately: false, maximumStops: 64));
+    }
+
     // Every level paints the next one twice, so 40 small paints would need 2^40 fills.
     [Fact]
     public void NestedCompositesBeyondTheDrawingLimitHaveNoPicture() {
@@ -212,6 +235,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg' transform='translate(0 -800)'><rect id='glyph1' width='800' height='800' fill='currentColor'/></svg>", "0000FF80")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='context-fill'/></svg>", "0000FF80")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-800' width='800' height='800' fill='none'/></svg>", null)]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect id='glyph1' y='-80%' width='80%' height='80%' fill='context-fill'/></svg>", "0000FF80")]
     public void SvgGlyphKeepsItsTransformAndTheTextColorOrStaysBlank(string document, string? expected) {
         OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600, document))!;
 

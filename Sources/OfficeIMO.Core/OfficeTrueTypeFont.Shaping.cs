@@ -72,7 +72,12 @@ public sealed partial class OfficeTrueTypeFont {
 
     bool IOfficeColorFontProgram.HasColorGlyph(int glyphId) => _colorGlyphs?.HasColorGlyph(glyphId) == true;
 
-    bool IOfficeColorFontProgram.IsColorGlyphApproximated(int glyphId) => _colorGlyphs?.IsApproximated(glyphId) == true;
+    bool IOfficeColorFontProgram.IsColorGlyphApproximated(int glyphId) {
+        if (_colorGlyphs == null) return false;
+        // A gradient beyond the drawing limits shows only when the glyph is drawn.
+        if (_colorGlyphs.HasPaintGraph(glyphId)) TryGetBitmapGlyph(glyphId, out _);
+        return _colorGlyphs.IsApproximated(glyphId);
+    }
 
     bool IOfficeColorFontProgram.TryGetColorLayers(
         int glyphId,

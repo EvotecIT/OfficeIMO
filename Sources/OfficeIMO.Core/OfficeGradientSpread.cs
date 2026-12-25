@@ -29,10 +29,11 @@ internal static class OfficeGradientSpread {
             double firstCycleValue = Math.Floor(minimum / cycleDivisor) - 1D;
             double lastCycleValue = Math.Ceiling(maximum / cycleDivisor) + 1D;
             if (firstCycleValue < int.MinValue || lastCycleValue > int.MaxValue) return null;
-            int firstCycle = (int)firstCycleValue;
-            int lastCycle = (int)lastCycleValue;
-            if ((long)lastCycle - firstCycle > maximumStops) return null;
-            for (int cycle = firstCycle; cycle <= lastCycle; cycle++) {
+            // Wider than the limits above, so the loop ends when the last cycle is int.MaxValue.
+            long firstCycle = (long)firstCycleValue;
+            long lastCycle = (long)lastCycleValue;
+            if (lastCycle - firstCycle > maximumStops) return null;
+            for (long cycle = firstCycle; cycle <= lastCycle; cycle++) {
                 if (mode == OfficeGradientSpreadMode.Repeat) {
                     AddCycle(stops, cycle, reverse: false, minimum, maximum, expanded);
                 } else {

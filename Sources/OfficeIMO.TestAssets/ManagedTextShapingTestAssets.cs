@@ -207,7 +207,7 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a gradient from red at its left edge to blue at x = 500.</summary>
-    internal static byte[] CreateColrV1Font(int scalar, bool withOs2 = false) {
+    internal static byte[] CreateColrV1Font(int scalar, bool withOs2 = false, bool repeatsRadially = false) {
         byte[]? os2 = null;
         if (withOs2) {
             os2 = new byte[78];
@@ -243,6 +243,15 @@ internal static partial class ManagedTextShapingTestAssets {
         WriteUInt16(table, 111, 0x4000);
         WriteUInt16(table, 113, 1);
         WriteUInt16(table, 115, 0x4000);
+        if (repeatsRadially) {
+            // PaintRadialGradient from radius 0 to 400 around the origin, with stops from -0.5 to 0.5, so it starts at radius -200.
+            table[86] = 6;
+            WriteUInt16(table, 94, 0);
+            WriteUInt16(table, 100, 400);
+            table[102] = 1;
+            WriteUInt16(table, 105, 0xE000);
+            WriteUInt16(table, 111, 0x2000);
+        }
         return CreateFontFromCmap(
             CreateFormat12Cmap(new[] { scalar }),
             glyphCount: 4,

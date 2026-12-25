@@ -55,20 +55,21 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
 
     internal bool UsesForeground(int glyphId) => GetDocument(glyphId)?.UsesForeground == true;
 
-    internal OfficeBitmapGlyphImage? CreateDrawing(int glyphId, OfficeColor foreground) {
+    internal OfficeBitmapGlyphImage? CreateDrawing(int glyphId, OfficeColor foreground, CancellationToken cancellationToken) {
         if (GetDocument(glyphId) is not GlyphDocument document || document.Isolate(glyphId) is not XElement content) return null;
         double unitsPerEm = _reader.UnitsPerEm;
         string color = "#" + ((uint)foreground.R << 24 | (uint)foreground.G << 16 | (uint)foreground.B << 8 | foreground.A).ToString("x8", CultureInfo.InvariantCulture);
         // The content keeps a transform of its own.
         content = new XElement(Svg + "g", new XAttribute("transform", document.PlaceContent(unitsPerEm)), content);
         bool blank = false;
+        OfficeSvgDrawingReaderOptions? options = OfficeSvgDrawingReaderOptions.WithCancellation(null, cancellationToken);
         OfficeDrawing? Read(double left, double top, double width, double height) {
             double scale = OfficeOpenTypeColorGlyphs.DrawingSize / Em;
             var root = new XElement(Svg + "svg", new XAttribute("viewBox", string.Join(" ", new[] { left, top, width, height }.Select(Number))),
                 new XAttribute("width", Number(width * scale)), new XAttribute("height", Number(height * scale)), new XAttribute("color", color), content);
             string source = root.ToString(SaveOptions.DisableFormatting);
             if (document.UsesForeground) source = source.Replace("context-fill", color).Replace("context-stroke", color);
-            if (!OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), null, out OfficeDrawing? drawing, out int unsupported)) return null;
+            if (!OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), options, out OfficeDrawing? drawing, out int unsupported)) return null;
             blank = unsupported == 0;
             return drawing!.Elements.Count > 0 ? drawing : null;
         }
@@ -76,7 +77,9 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
         double x = -Margin, y = -Em - Margin, extentX = Extent, extentY = Extent;
         if (Read(x, y, extentX, extentY) is not OfficeDrawing whole) return blank ? OfficeBitmapGlyphImage.CreateBlank() : null;
         double probe = InkProbePixels / whole.Width;
-        OfficeRasterImage ink = OfficeDrawingRasterRenderer.Render(whole, probe, OfficeColor.Transparent);
+        OfficeRasterImage ink = OfficeDrawingRasterRenderer.Render(whole, new OfficeDrawingRasterRenderOptions {
+            Scale = probe, Background = OfficeColor.Transparent, CancellationToken = cancellationToken
+        });
         int firstX = ink.Width, firstY = ink.Height, lastX = -1, lastY = -1;
         for (int row = 0; row < ink.Height; row++) {
             for (int column = 0; column < ink.Width; column++) {
@@ -151,7 +154,7 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
             source.Position = 0;
             using XmlReader reader = XmlReader.Create(source, settings);
             XElement? root = XDocument.Load(reader).Root;
-            return root == null || root.Name.LocalName != "svg" ? null : new GlyphDocument(root, size);
+            return root == null || root.Name.LocalName != "svg" ? null : new GlyphDocument(root, size, _reader.UnitsPerEm);
         }
     }
 
@@ -169,11 +172,15 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
 
     private sealed class GlyphDocument {
         private readonly XElement _root;
+        // Null when the document has no usable view box.
+        private readonly double[]? _viewBox;
         private readonly Dictionary<string, XElement> _elements = new(StringComparer.Ordinal);
 
-        internal GlyphDocument(XElement root, int size) {
+        internal GlyphDocument(XElement root, int size, double unitsPerEm) {
             _root = root;
             Size = size;
+            _viewBox = ReadViewBox(root);
+            ResolvePercentages(root, _viewBox?[2] ?? unitsPerEm, _viewBox?[3] ?? unitsPerEm);
             foreach (XElement element in root.DescendantsAndSelf()) {
                 if (element.Attribute("id")?.Value is string id && !_elements.ContainsKey(id)) _elements.Add(id, element);
                 foreach (XAttribute attribute in element.Attributes()) UsesForeground |= NamesForeground(attribute.Value);
@@ -192,14 +199,56 @@ internal sealed class OfficeOpenTypeSvgGlyphs {
 
         // A glyph is drawn in font units from its origin, y down. A view box is fitted into the em square instead.
         internal string PlaceContent(double unitsPerEm) {
-            double[] box = (_root.Attribute("viewBox")?.Value ?? string.Empty)
+            if (_viewBox is not double[] box) return "scale(" + Number(Em / unitsPerEm) + ")";
+            double scale = Math.Min(Em / box[2], Em / box[3]);
+            return "translate(" + Number((Em - box[2] * scale) / 2D - box[0] * scale) + " " + Number((Em - box[3] * scale) / 2D - box[1] * scale) + ") scale(" + Number(scale) + ")";
+        }
+
+        private static double[]? ReadViewBox(XElement root) {
+            double[] box = (root.Attribute("viewBox")?.Value ?? string.Empty)
                 .Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(part => double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : double.NaN).ToArray();
             if (box.Length != 4 || !(box[2] > 0D) || !(box[3] > 0D) || double.IsNaN(box[0]) || double.IsNaN(box[1])
                 || double.IsInfinity(box[0]) || double.IsInfinity(box[1]) || double.IsInfinity(box[2]) || double.IsInfinity(box[3]))
-                return "scale(" + Number(Em / unitsPerEm) + ")";
-            double scale = Math.Min(Em / box[2], Em / box[3]);
-            return "translate(" + Number((Em - box[2] * scale) / 2D - box[0] * scale) + " " + Number((Em - box[3] * scale) / 2D - box[1] * scale) + ") scale(" + Number(scale) + ")";
+                return null;
+            return box;
+        }
+
+        // Percentages count from the viewport of the document. The drawing is read through a larger or cropped one,
+        // so they become plain lengths first.
+        private static void ResolvePercentages(XElement parent, double width, double height) {
+            foreach (XElement element in parent.Elements()) {
+                string name = element.Name.LocalName;
+                if (!CountsFromItsBox(element, name)) {
+                    foreach (XAttribute attribute in element.Attributes()) {
+                        double reference = attribute.Name.LocalName switch {
+                            "x" or "cx" or "dx" or "fx" or "x1" or "x2" or "width" or "rx" => width,
+                            "y" or "cy" or "dy" or "fy" or "y1" or "y2" or "height" or "ry" => height,
+                            "r" or "fr" or "stroke-width" or "stroke-dashoffset" => Math.Sqrt((width * width + height * height) / 2D),
+                            _ => 0D
+                        };
+                        string value = attribute.Value.Trim();
+                        if (reference > 0D && value.EndsWith("%", StringComparison.Ordinal)
+                            && double.TryParse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage))
+                            attribute.Value = Number(percentage * reference / 100D);
+                    }
+                }
+                // These have a viewport of their own, or units that are fractions of the painted shape.
+                if (name is "svg" or "symbol" or "marker" or "pattern"
+                    || element.Attributes().Any(attribute => attribute.Name.LocalName is "clipPathUnits" or "maskContentUnits" && attribute.Value == "objectBoundingBox")) continue;
+                ResolvePercentages(element, width, height);
+            }
+        }
+
+        private static bool CountsFromItsBox(XElement element, string name) {
+            string? units = name switch {
+                "linearGradient" or "radialGradient" => "gradientUnits",
+                "pattern" => "patternUnits",
+                "mask" => "maskUnits",
+                "filter" => "filterUnits",
+                _ => null
+            };
+            return units != null && element.Attribute(units)?.Value != "userSpaceOnUse";
         }
 
         /// <summary>Copies the element of a glyph with its ancestors, the style sheets and whatever they refer to.</summary>

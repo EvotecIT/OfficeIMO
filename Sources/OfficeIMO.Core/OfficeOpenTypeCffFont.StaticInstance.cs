@@ -21,6 +21,8 @@ internal sealed partial class OfficeOpenTypeCffFont {
     private static readonly ConditionalWeakTable<byte[], OfficeOpenTypeCffFont> StaticFontSources = new();
     private readonly object _staticDataSync = new();
     private readonly Dictionary<int, InstanceOutline?> _instanceOutlines = new();
+    private const int MaximumInstanceOutlineBytes = 32 * 1024 * 1024;
+    private int _instanceOutlineBytes;
     private byte[]? _staticData;
     private bool _staticDataUnavailable;
 
@@ -67,7 +69,13 @@ internal sealed partial class OfficeOpenTypeCffFont {
             } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
                 // The caller paints this glyph as an outline instead.
             }
+            int size = outline?.Size ?? 0;
+            if (_instanceOutlineBytes + size > MaximumInstanceOutlineBytes) {
+                _instanceOutlines.Clear();
+                _instanceOutlineBytes = 0;
+            }
             _instanceOutlines.Add(glyph, outline);
+            _instanceOutlineBytes += size;
             return outline;
         }
     }
@@ -227,9 +235,11 @@ internal sealed partial class OfficeOpenTypeCffFont {
     /// <summary>Encodes a path as Type 2 operators with whole font units.</summary>
     private sealed class InstanceOutline : IOfficeCffPathSink {
         private readonly MemoryStream _program = new();
-        private int _x, _y, _left = int.MaxValue;
+        private int _x, _y;
+        private double _left = double.PositiveInfinity;
 
-        internal int Left => _left == int.MaxValue ? 0 : _left;
+        internal int Left => double.IsPositiveInfinity(_left) ? 0 : (int)Math.Floor(_left);
+        internal int Size => (int)_program.Length;
         internal void CopyTo(Stream output) => _program.WriteTo(output);
 
         public void MoveTo(double x, double y) => Write(21, x, y);
@@ -240,16 +250,41 @@ internal sealed partial class OfficeOpenTypeCffFont {
         public void CloseContour() { }
 
         private void Write(byte pathOperator, params double[] coordinates) {
+            int startX = _x;
             for (int index = 0; index < coordinates.Length; index += 2) {
                 int x = checked((int)Math.Round(coordinates[index])), y = checked((int)Math.Round(coordinates[index + 1]));
                 WriteCharStringInteger(_program, checked(x - _x));
                 WriteCharStringInteger(_program, checked(y - _y));
                 _x = x;
                 _y = y;
-                _left = Math.Min(_left, x);
             }
+            _left = Math.Min(_left, _x);
+            // The control points of a curve can lie left of its ink.
+            if (coordinates.Length == 6) _left = Math.Min(_left, CurveLeft(startX, Math.Round(coordinates[0]), Math.Round(coordinates[2]), _x));
             _program.WriteByte(pathOperator);
             if (_program.Length > MaximumInstanceCharStringBytes - 8) throw new InvalidDataException("A CFF2 outline exceeds the size of a CFF charstring.");
+        }
+
+        // The smallest coordinate of a cubic curve is at an end or where its derivative is zero.
+        private static double CurveLeft(double p0, double p1, double p2, double p3) {
+            double left = Math.Min(p0, p3);
+            if (p1 >= left && p2 >= left) return left;
+            double a = p3 - 3D * p2 + 3D * p1 - p0, b = 2D * (p2 - 2D * p1 + p0), c = p1 - p0;
+            void Include(double t) {
+                if (!(t > 0D && t < 1D)) return;
+                double u = 1D - t;
+                left = Math.Min(left, u * u * u * p0 + 3D * u * u * t * p1 + 3D * u * t * t * p2 + t * t * t * p3);
+            }
+            if (a == 0D) {
+                if (b != 0D) Include(-c / b);
+                return left;
+            }
+            double discriminant = b * b - 4D * a * c;
+            if (discriminant < 0D) return left;
+            double root = Math.Sqrt(discriminant);
+            Include((-b + root) / (2D * a));
+            Include((-b - root) / (2D * a));
+            return left;
         }
     }
 }
