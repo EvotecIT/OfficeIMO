@@ -40,7 +40,7 @@ message.Save("message.msg");
 | PST and OST | Yes | New PST export | Folder-aware extraction, store conversion, and migration verification |
 | Outlook for Mac OLM | Yes | New PST export | Archive discovery and cross-platform migration workflows |
 | Zimbra TGZ exports | Yes | Import archive or PST export | Moving mail, contacts, and calendars out of or into Zimbra |
-| HCL Notes and Domino NSF | Yes, file versions 43 and 52 | Message or PST export | Moving mail out of Notes without a Notes client |
+| HCL Notes and Domino NSF | Yes, file versions 43 and 52; 53 and 55 are not checked on mail | Message or PST export | Moving mail out of Notes without a Notes client |
 | EMLX, Apple Mail, Maildir, and mailbox directories | Yes | Message or PST export | File-based archive ingestion and normalization |
 | ICS, vCalendar, and vCard | Yes | Yes | Calendars, recurrence, reminders, contacts, and standards-based interchange |
 | Outlook Offline Address Book | Yes | Search and validation results | Offline identity discovery and resolution |
