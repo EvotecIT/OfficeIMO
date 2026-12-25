@@ -71,6 +71,7 @@ public static partial class WordRtfConverterExtensions {
             RtfParagraph effective = _source.GetParagraphFormatting(paragraph);
             if (effective.ListId.HasValue || !effective.LegacyNumbering.HasAnyValue) {
                 sequence.Signature = null;
+                if (marker != null && paragraph.ListText == null) _markers[paragraph] = marker.Text + marker.Separator;
             } else if (marker == null || !TryCreateLevel(effective, marker, out OfficeXmlNode level) ||
                 (paragraph.ListText != null && paragraph.ListText.ToPlainText() != marker.Text + marker.Separator)) {
                 _fallback[paragraph] = paragraph.ListText?.ToPlainText() ?? (marker == null ? string.Empty : marker.Text + marker.Separator);

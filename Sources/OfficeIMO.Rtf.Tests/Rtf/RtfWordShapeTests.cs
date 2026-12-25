@@ -69,6 +69,16 @@ public sealed class RtfWordShapeTests {
     }
 
     [Fact]
+    public void AListWithoutCachedMarkersKeepsItsNumbersInANote() {
+        const string lists = @"{\*\listtable{\list\listtemplateid1{\listlevel\levelnfc0\levelstartat1{\leveltext\'02\'00.;}{\levelnumbers\'01;}}\listid7}}{\*\listoverridetable{\listoverride\listid7\listoverridecount0\ls1}}";
+        using WordDocument word = RtfDocument.Parse(@"{\rtf1\ansi" + lists + @" B\chftn{\footnote\pard Note {\shp{\*\shpinst{\shptxt\pard\ls1\ilvl0 Step\par\pard\ls1\ilvl0 Next\par}}}\par}\par}").ToWord();
+
+        string note = WordPartXml.Endnotes(word)!.InnerText;
+        Assert.Matches(@"1\.\s*Step", note);
+        Assert.Matches(@"2\.\s*Next", note);
+    }
+
+    [Fact]
     public void ADrawingWithoutTextAddsNoParagraph() {
         RtfDocument source = RtfDocument.Create();
         source.AddParagraph("Only");
