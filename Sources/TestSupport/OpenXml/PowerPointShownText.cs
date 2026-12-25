@@ -16,12 +16,13 @@ internal static class PowerPointShownText {
     /// <summary>A word of the branch PowerPoint does not show.</summary>
     internal const string FallbackWord = "InFallback";
 
-    private const string Equation = """
+    internal const string Equation = """
         <a14:m xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main"><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
         <m:f><m:num><m:r><m:t>InNumerator</m:t></m:r></m:num><m:den><m:r><m:t>InDenominator</m:t></m:r></m:den></m:f></m:oMath></a14:m>
         """;
 
-    internal static byte[] Create() {
+    /// <param name="inlines">What the wrapped shape holds instead of its two lines.</param>
+    internal static byte[] Create(string? inlines = null) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("InGroup", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(40));
@@ -38,7 +39,7 @@ internal static class PowerPointShownText {
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
             string wrapped = "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">"
                 + "<mc:Choice xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\" Requires=\"a14\">"
-                + Shape(90, "<a:r><a:t>InWrappedShape</a:t></a:r><a:br/><a:r><a:t>InSharedPart</a:t></a:r>" + Equation) + "</mc:Choice>"
+                + Shape(90, inlines ?? "<a:r><a:t>InWrappedShape</a:t></a:r><a:br/><a:r><a:t>InSharedPart</a:t></a:r>" + Equation) + "</mc:Choice>"
                 + "<mc:Fallback>" + Shape(90, "<a:r><a:t>" + FallbackWord + "</a:t></a:r>") + "</mc:Fallback></mc:AlternateContent>";
             Edit(archive, "ppt/slides/slide", xml => xml.Replace("</p:spTree>", wrapped + "</p:spTree>"));
             // One node says that it is a node, and the other is an assistant in an organization chart.

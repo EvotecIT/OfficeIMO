@@ -45,7 +45,8 @@ internal static partial class PowerPointSlideImageRenderer {
                 PowerPointShapeBoundsMapping.Identity, colorScheme, options, imageBudget, 0, token);
             AddSlideContent(slide.ShapesForExport, drawing, diagnostics,
                 PowerPointShapeBoundsMapping.Identity, colorScheme, options, imageBudget, 0, token);
-            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps()) {
+            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps(shape =>
+                         (!shape.Hidden || options.Includes(PowerPointSlideImageContent.HiddenShapes)) && ShouldIncludeShape(shape, options))) {
                 diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     PowerPointImageExportDiagnosticCodes.UnsupportedShape, message, "PowerPoint slide", lossKind));
             }

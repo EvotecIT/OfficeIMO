@@ -136,7 +136,7 @@ namespace OfficeIMO.PowerPoint {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointParagraphInline inline = inlineNodes[i];
                 if (!string.IsNullOrEmpty(inline.Text)) {
-                    richRuns.AddRange(CreateEffectiveTextRuns(inline.Text, inline.Run, textBox, paragraph, colorScheme, mapping, defaultFontFamily, cancellationToken));
+                    richRuns.AddRange(CreateEffectiveTextRuns(inline.Text, inline.Run, textBox, paragraph, colorScheme, mapping, defaultFontFamily, cancellationToken, inline.IsEquation));
                 }
             }
 
@@ -168,7 +168,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeColor ResolveParagraphTextColor(PowerPointTextBox textBox, PowerPointParagraph paragraph, OfficeXmlNode colorScheme) {
             PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
                 ?? paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
-            return ResolveTextRunColor(firstRun, textBox, colorScheme);
+            return ResolveTextRunColor(firstRun, textBox, colorScheme, paragraph);
         }
 
         private static double EstimateParagraphTextHeight(string text, OfficeFontInfo font, double lineHeight, double textWidth, OfficeTextParagraphIndent indent, out double paintedHeight, Func<string?, double, string?, OfficeFontStyle, double>? styledMeasure = null) =>

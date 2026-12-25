@@ -113,7 +113,7 @@ internal static partial class PowerPointSlideImageRenderer {
                     continue;
                 }
 
-                richRuns.AddRange(CreateEffectiveTextRuns(runText, inline.Run, textBox, paragraph, colorScheme, mapping, defaultFontFamily));
+                richRuns.AddRange(CreateEffectiveTextRuns(runText, inline.Run, textBox, paragraph, colorScheme, mapping, defaultFontFamily, equation: inline.IsEquation));
             }
         }
 

@@ -40,7 +40,10 @@ public static partial class PowerPointHtmlConverterExtensions {
                         AppendSemanticTextRun(body, node.Run, segment.Style, segment.Text);
                     }
                 } else if (node.IsEquation) {
-                    body.Append(OfficeHtmlText.Escape(node.Text));
+                    body.Append("<span data-officeimo-powerpoint-run=\"true\"");
+                    AppendSemanticTextStyleAttributes(body, null, PptCore.PowerPointEffectiveRunStyleResolver.ResolveEquation(
+                        paragraph, listStyle, masterTextStyle, tableTextStyles));
+                    body.Append('>').Append(OfficeHtmlText.Escape(node.Text)).Append("</span>");
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.LineBreak) {
                     body.Append("<br data-officeimo-powerpoint-inline-break=\"true\">");
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.Field) {
@@ -109,7 +112,7 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendSemanticTextStyleAttributes(
         StringBuilder body,
-        PptCore.PowerPointTextRun run,
+        PptCore.PowerPointTextRun? run,
         PptCore.PowerPointEffectiveRunStyle effective) {
         var css = new StringBuilder();
         AppendCss(css, "font-weight", effective.Bold == true ? "700" : null);
@@ -162,7 +165,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append(OfficeHtmlText.EscapeAttribute(effective.Language!))
                 .Append('"');
         }
-        if (run.Hyperlink != null) {
+        if (run?.Hyperlink != null) {
             body.Append(" data-officeimo-powerpoint-hyperlink=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(run.Hyperlink.ToString()))
                 .Append('"');

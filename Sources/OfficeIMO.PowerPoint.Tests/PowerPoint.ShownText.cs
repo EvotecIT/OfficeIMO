@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.RegularExpressions;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -27,19 +28,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExtractMarkdownChunks_ShortensALargeChartBeforeTheRestOfTheSlide() {
+        public void ExtractMarkdownChunks_ShortensLargeChartsBeforeTheRestOfTheSlide() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             string[] categories = Enumerable.Range(1, 3000).Select(index => "Category" + index).ToArray();
-            slide.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] { new OfficeSeries("Sales", categories.Select(_ => 1d).ToArray()) }));
-            slide.AddTextBox("After the chart");
+            for (int chart = 0; chart < 4; chart++) {
+                slide.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] { new OfficeSeries("Sales", categories.Select(_ => 1d).ToArray()) }),
+                    new PowerPointChartOptions { Left = OfficeLength.Points(20), Top = OfficeLength.Points(20), Width = OfficeLength.Points(200), Height = OfficeLength.Points(100) });
+            }
+            slide.AddTextBox(new string('x', 1400) + " After the chart");
 
             PowerPointExtractChunk chunk = Assert.Single(presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 2000 }));
 
             Assert.True(chunk.Text.Length <= 2000);
             Assert.Contains("After the chart", chunk.Text);
             Assert.Contains("Category1;", chunk.Text);
-            Assert.Contains("names were left out", Assert.Single(chunk.Warnings!));
+            Assert.Equal(4, chunk.Warnings!.Count(warning => warning.Contains("names were left out")));
+            Assert.Equal(4, chunk.Warnings!.Count);
             string plain = string.Concat(presentation.ExtractMarkdownChunks(new PowerPointExtractionExtensions.PowerPointExtractOptions { IncludeMarkdown = false }).Select(item => item.Text));
             Assert.Contains("Category3000", plain);
         }
@@ -64,6 +69,76 @@ namespace OfficeIMO.Tests {
             GoogleSlidesTextBox text = Assert.Single(Assert.Single(batch.Slides).Elements.OfType<GoogleSlidesTextBox>());
             Assert.Equal("InWrappedShape\nInSharedPart(InNumerator)/(InDenominator)", text.Text);
             Assert.Contains(batch.Plan.Report.Notices, notice => notice.Code == "SLIDES.COMMENTS.SKIPPED");
+        }
+
+        /// <summary>An equation takes the style of its paragraph but not its capitals, and leaves the field beside it a field.</summary>
+        [Fact]
+        public void ToHtml_KeepsAnEquationBesideAField() {
+            string inlines = "<a:pPr><a:defRPr cap=\"all\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>"
+                + "<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}\" type=\"slidenum\"><a:rPr/><a:t>1</a:t></a:fld>" + PowerPointShownText.Equation;
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create(inlines)));
+            // The slide can sit inside a list of its own.
+            string html = Regex.Replace(presentation.ToHtml(), "(<body[^>]*>)(.*)(</body>)", "$1<ul><li>$2</li></ul>$3", RegexOptions.Singleline);
+
+            using PowerPointDocument imported = HtmlConversionDocument.Parse(html).ToPowerPoint();
+
+            PowerPointParagraphInline[] nodes = imported.Slides[0].Shapes.OfType<PowerPointTextBox>()
+                .SelectMany(box => box.Paragraphs).SelectMany(paragraph => paragraph.InlineNodes).Where(node => node.Text != "InGroup").ToArray();
+            Assert.Equal(new[] { PowerPointParagraphInlineKind.Field, PowerPointParagraphInlineKind.Run }, nodes.Select(node => node.Kind));
+            Assert.Equal("(InNumerator)/(InDenominator)", nodes[1].Text);
+            Assert.Equal(OfficeColor.Parse("0000FF"), nodes[1].Run!.Color);
+            Assert.Null(nodes[1].Run!.Capitalization);
+            Assert.Single(imported.Slides[0].Charts);
+        }
+
+        /// <summary>Google Slides returns an equation as plain text, joined with the text beside it, which is no change.</summary>
+        [Fact]
+        public void GoogleSlidesCheckpoint_TreatsAnEquationAsTheTextItExports() {
+            static string[] Hashes(string inlines) {
+                using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create(inlines)));
+                return GoogleSlidesDiffPlanner.CreateCheckpoint(presentation).ContentHashes.OrderBy(item => item.Key).Select(item => item.Value).ToArray();
+            }
+
+            Assert.Equal(Hashes("<a:r><a:t>Area (InNumerator)/(InDenominator)</a:t></a:r>"),
+                Hashes("<a:r><a:t>Area </a:t></a:r>" + PowerPointShownText.Equation));
+        }
+
+        [Fact]
+        public void DescribeExportGaps_CountsOnlyDrawnEquations() {
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(PowerPointShownText.Create()));
+            PowerPointSlide slide = presentation.Slides[0];
+
+            Assert.Contains("1 equation(s)", Assert.Single(slide.DescribeExportGaps(shape => !shape.Hidden)).Message);
+            slide.EnumerateShownShapes().OfType<PowerPointTextBox>().Single(box => box.Name == "Equation").Hidden = true;
+            Assert.Empty(slide.DescribeExportGaps(shape => !shape.Hidden));
+        }
+
+        /// <summary>A chart whose part is damaged is reported, and the rest of the slide is still read.</summary>
+        [Fact]
+        public void ExtractMarkdownChunks_ReportsADamagedChart() {
+            using var file = new MemoryStream();
+            using (PowerPointDocument authored = PowerPointDocument.Create()) {
+                PowerPointSlide slide = authored.AddSlide();
+                slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }));
+                slide.AddTextBox("After the chart");
+                authored.Save(file);
+            }
+            using (var archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry chart = archive.Entries.Single(entry => Regex.IsMatch(entry.FullName, "^ppt/charts/chart[0-9]*\\.xml$"));
+                string name = chart.FullName;
+                chart.Delete();
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+                writer.Write("<c:chartSpace");
+            }
+
+            using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(file.ToArray()));
+            var options = new PowerPointExtractionExtensions.PowerPointExtractOptions();
+            foreach (PowerPointExtractChunk chunk in new[] {
+                         Assert.Single(presentation.ExtractMarkdownChunks(options)),
+                         Assert.Single(PowerPointExtractionExtensions.ExtractModelChunks(presentation, options, 8000, null, default)) }) {
+                Assert.Contains("After the chart", chunk.Text);
+                Assert.Contains("could not be read", Assert.Single(chunk.Warnings!));
+            }
         }
 
         /// <summary>HTML places the shapes of a group on the slide, so importing it shows them the way the group did.</summary>

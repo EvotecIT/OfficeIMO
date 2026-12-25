@@ -751,7 +751,7 @@ namespace OfficeIMO.PowerPoint {
                     OfficeOpcRelationship? relationship = string.IsNullOrEmpty(relationshipId) ? null
                         : FindRelationship(reader._package, slidePart, relationshipId!);
                     if (relationship == null || relationshipType != "chart" && !IsRelationshipType(relationship, relationshipType)
-                        || GetTargetPart(reader._package, relationship) is not { } part) return null;
+                        || GetTargetPart(reader._package, relationship) is not { } part) throw new InvalidDataException("The part of the graphic was not found.");
                     OpenPart(reader._package, part, reader._maximumCharacters, out OfficePooledBytes content);
                     using (content) return read(reader, content);
                 };

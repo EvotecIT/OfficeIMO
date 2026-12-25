@@ -32,7 +32,7 @@ public static partial class HtmlPowerPointConverterExtensions {
 
         if (options.ImportChartInventory) {
             // A list inside an item holds the words of its chart.
-            foreach (IElement item in section.QuerySelectorAll("section.officeimo-charts li").Where(item => item.ParentElement?.Closest("li") == null)) {
+            foreach (IElement item in section.QuerySelectorAll("section.officeimo-charts li").Where(item => item.ParentElement?.Closest("li, section.officeimo-charts") is not { LocalName: "li" })) {
                 items.Add(CreateSemanticImportItem(item, PowerPointSemanticImportKind.Chart, fallbackOrder++));
             }
         }

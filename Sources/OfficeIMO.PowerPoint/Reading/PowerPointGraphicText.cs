@@ -18,25 +18,30 @@ internal sealed class PowerPointGraphicText {
     /// <summary>The texts of a SmartArt diagram's nodes, in reading order.</summary>
     internal IReadOnlyList<string> Nodes { get; private set; } = Array.Empty<string>();
 
+    /// <summary>Whether the graphic's part is missing or damaged, so its words are not known.</summary>
+    internal bool IsUnreadable { get; private set; }
+
     /// <summary>Everything above on one line each; empty when the graphic shows no words.</summary>
     internal IEnumerable<string> Lines => (Title == null ? Array.Empty<string>() : new[] { Title })
         .Concat(AxisTitles).Concat(Series).Concat(Categories).Concat(Nodes);
 
-    /// <summary>The words of a loaded chart or SmartArt shape, or null when its part is missing or damaged.</summary>
+    /// <summary>The words of a loaded chart or SmartArt shape, or null for another shape.</summary>
     internal static PowerPointGraphicText? Read(PowerPointShape shape) => Read(() => shape switch {
         PowerPointChart chart => FromChart(chart.ChartSpaceNode),
         PowerPointSmartArt smartArt => FromNodes(smartArt.GetNodeTexts()),
         _ => null
     });
 
-    /// <summary>A missing or damaged graphic has no words, as its frame alone never failed an extraction; one over a limit
-    /// still fails, like the other parts.</summary>
+    /// <summary>A missing or damaged part gives an unreadable graphic, so one bad chart does not fail the whole
+    /// presentation; going over a limit does, like in the other parts.</summary>
     internal static PowerPointGraphicText? Read(Func<PowerPointGraphicText?> source) {
         try {
             return source();
-        } catch (Exception exception) when (exception is not OutOfMemoryException and not OperationCanceledException
-                                              and not OfficeLimitExceededException && !PowerPointSlideReader.IsPartSizeLimit(exception)) {
-            return null;
+        } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException or EndOfStreamException
+                                                or FormatException or InvalidOperationException
+                                            && exception is not OfficeLimitExceededException and not ObjectDisposedException
+                                            && !PowerPointSlideReader.IsPartSizeLimit(exception)) {
+            return new PowerPointGraphicText { IsUnreadable = true };
         }
     }
 
@@ -47,6 +52,7 @@ internal sealed class PowerPointGraphicText {
     internal static PowerPointGraphicText FromChart(OfficeXmlNode chartSpace) {
         if (chartSpace.Is(Cx, "chartSpace")) return FromExtendedChart(chartSpace);
         OfficeXmlNode chart = chartSpace.Child(C, "chart");
+        if (chart.IsNone) throw new InvalidDataException("The chart part has no chart.");
         OfficeXmlNode[] plots = chart.Child(C, "plotArea").Children().ToList().Where(child => child.NamespaceId == C).ToArray();
         OfficeXmlNode[] series = plots.Where(plot => plot.LocalName.EndsWith("Chart", StringComparison.Ordinal))
             .SelectMany(plot => plot.Children(C, "ser").ToList()).ToArray();

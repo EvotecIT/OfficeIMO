@@ -7,7 +7,9 @@
     "OfficeIMO.PowerPoint.Html",
     "OfficeIMO.PowerPoint.GoogleSlides",
     "OfficeIMO.PowerPoint.OpenDocument",
-    "OfficeIMO.Reader.PowerPoint"
+    "OfficeIMO.Reader.PowerPoint",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Html"
   ],
-  "description": "PowerPoint exports keep words they used to drop. Markdown and Reader text now include the titles, axis titles, series and categories of charts and the text of SmartArt, so this text gets longer; when a slide does not fit `MaxChars`, long lists of chart names are shortened first, with a warning. Equations, and the shapes PowerPoint stores in more than one version for older apps, reach Markdown, Reader, HTML, PDF, images, ODP and Google Slides; an equation becomes text on one line, such as `(a)/(b)`. HTML also writes the text, tables, charts and SmartArt inside groups and the axis titles of charts. HTML and Google Slides exports report the review comments they leave out, and Google Slides also reports text shown from a layout or master."
+  "description": "PowerPoint exports keep words they used to drop. Markdown and Reader text now include the titles, axis titles, series and categories of charts and the text of SmartArt, so this text gets longer; when a slide does not fit `MaxChars`, long lists of chart and SmartArt text are shortened first, with a warning, and a chart whose part is missing or damaged is reported. Equations, and the shapes PowerPoint stores in more than one version for older apps, reach Markdown, Reader, HTML, PDF, images, ODP and Google Slides; an equation becomes text on one line, such as `(a)/(b)`. HTML also writes the text, tables, charts and SmartArt inside groups and the axis titles of charts. HTML and Google Slides exports report the review comments they leave out, and Google Slides also reports text shown from a layout or master. Word equations written as text leave out the parts Word hides, such as a hidden root degree."
 }

@@ -25,10 +25,14 @@ namespace OfficeIMO.PowerPoint {
         internal IReadOnlyList<PowerPointShape> ShapesForExport =>
             CountAlternateContentShapes().Shapes == 0 ? Shapes : ShownTopLevelShapes;
 
-        /// <summary>What a PDF or image of the slide leaves out or simplifies among the shapes PowerPoint shows.</summary>
-        internal IEnumerable<(string Message, OfficeConversionLossKind LossKind)> DescribeExportGaps() {
+        /// <summary>
+        /// What a PDF or image of the slide leaves out or simplifies among the shapes PowerPoint shows, those of the layout and
+        /// master included. <paramref name="isDrawn"/> says which shapes the output draws.
+        /// </summary>
+        internal IEnumerable<(string Message, OfficeConversionLossKind LossKind)> DescribeExportGaps(Func<PowerPointShape, bool> isDrawn) {
             int omitted = 0, equations = 0;
-            CountExportGaps(ShapeTreeNode, ref omitted, ref equations);
+            CountExportGaps(ShapeTreeNode, isDrawn, ref omitted, ref equations);
+            foreach (PowerPointShape shape in GetInheritedShapesForExport()) CountExportGaps(shape, isDrawn, ref omitted, ref equations);
             if (omitted > 0) {
                 yield return (omitted.ToString(CultureInfo.InvariantCulture)
                     + " shape(s) of a kind such as ink are not drawn.", OfficeConversionLossKind.Omission);
@@ -39,20 +43,24 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private void CountExportGaps(OfficeXmlNode container, ref int omitted, ref int equations) {
+        private void CountExportGaps(OfficeXmlNode container, Func<PowerPointShape, bool> isDrawn, ref int omitted, ref int equations) {
             foreach (OfficeXmlNode child in container.Children()) {
-                if (child.Is(OfficeXmlNamespaces.PresentationML, "grpSp")) {
-                    CountExportGaps(child, ref omitted, ref equations);
-                    continue;
+                bool alternate = child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
+                OfficeXmlNode[] shown = alternate
+                    ? ShownElements(PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365)).ToArray()
+                    : new[] { child };
+                if (shown.Length == 0) omitted++;
+                foreach (OfficeXmlNode element in shown) {
+                    if (WrapSlideShape(element, PartRef) is { } shape) CountExportGaps(shape, isDrawn, ref omitted, ref equations);
+                    else if (alternate || element.LocalName == "contentPart") omitted++;
                 }
-                if (!child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
-                    equations += child.Descendants(OfficeXmlNamespaces.Math, "oMath").Count;
-                    continue;
-                }
-                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365);
-                if (!ShownElements(branch).Any(element => WrapSlideShape(element, PartRef) != null)) omitted++;
-                CountExportGaps(branch, ref omitted, ref equations);
             }
+        }
+
+        private void CountExportGaps(PowerPointShape shape, Func<PowerPointShape, bool> isDrawn, ref int omitted, ref int equations) {
+            if (!isDrawn(shape)) return;
+            if (shape is PowerPointGroupShape) CountExportGaps(shape.XmlElement, isDrawn, ref omitted, ref equations);
+            else equations += shape.XmlElement.Descendants(OfficeXmlNamespaces.Math, "oMath").Count;
         }
 
         /// <summary>How many modern and classic comments the slide has, for exports that leave them out.</summary>

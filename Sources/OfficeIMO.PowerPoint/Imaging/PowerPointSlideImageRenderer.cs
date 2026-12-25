@@ -283,6 +283,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string ResolvePowerPointDisplayText(string text, PowerPointTextRun? run, PowerPointParagraph? paragraph, bool markerRun = false) {
+            // An equation has no run, and capitals would rename its variables.
+            if (run == null) return text;
             OfficeCapitalization? capitalization = ResolvePowerPointCapitalization(run, paragraph);
             if (markerRun || capitalization is not (OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps)) {
                 return text;
@@ -421,8 +423,8 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeColor ResolveTextRunColor(PowerPointTextRun? run, PowerPointTextBox textBox, OfficeXmlNode colorScheme,
             PowerPointParagraph? paragraph = null) {
-            if (run == null) return ResolveTextBoxColor(textBox, colorScheme);
-            paragraph ??= FindRunParagraph(textBox.Paragraphs, run);
+            if (run == null && paragraph == null) return ResolveTextBoxColor(textBox, colorScheme);
+            paragraph ??= FindRunParagraph(textBox.Paragraphs, run!);
             return PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
                 ?? OfficeColor.Black;
         }

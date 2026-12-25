@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
         public string Text {
             get {
                 OfficeXmlNode equation = InlineEquationNode;
-                if (!equation.IsNone) return WordMath.GetText(equation);
+                if (!equation.IsNone) return OfficeMathText.GetText(equation);
                 OfficeXmlNode run = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
                 if (!run.IsNone) {
                     if (run.Tree is { } tree && WordOwnedText.TryRead(tree, run.Node, out string text)) return text;
@@ -280,7 +280,7 @@ namespace OfficeIMO.Word {
                 }
             }
             if (element.NamespaceId == OfficeXmlNamespaces.Math) {
-                builder.Append(element.LocalName == "t" ? element.InnerText : WordMath.GetText(element));
+                builder.Append(element.LocalName == "t" ? element.InnerText : OfficeMathText.GetText(element));
                 return;
             }
             // Grouped drawings own their labels.

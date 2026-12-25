@@ -128,7 +128,7 @@ public static partial class PowerPointPdfConverterExtensions {
         foreach (OfficeXmlNode child in paragraph.Children()) {
             if (PptCore.PowerPointEquationText.IsEquation(child)) {
                 runs.Add(CreatePdfTableCellTextRun(cell, paragraph, default, PptCore.PowerPointEquationText.Read(child),
-                    fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
+                    fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize, displayCase: false));
             }
             if (child.NamespaceId != DrawingNamespace) continue;
             OfficeXmlNode properties = child.Child(DrawingNamespace, "rPr");

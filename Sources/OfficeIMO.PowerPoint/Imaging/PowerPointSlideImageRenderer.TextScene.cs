@@ -37,21 +37,25 @@ namespace OfficeIMO.PowerPoint {
 
         private static IEnumerable<OfficeRichTextRun> CreateEffectiveTextRuns(string text, PowerPointTextRun? run,
             PowerPointTextBox textBox, PowerPointParagraph paragraph, OfficeXmlNode colors,
-            PowerPointShapeBoundsMapping mapping, string? defaultFontFamily = null, CancellationToken cancellationToken = default) {
+            PowerPointShapeBoundsMapping mapping, string? defaultFontFamily = null, CancellationToken cancellationToken = default,
+            bool equation = false) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (run == null) {
+            if (run == null && !equation) {
                 yield return CreateRichTextRun(text, run, textBox, paragraph, colors, mapping, defaultFontFamily: defaultFontFamily);
                 yield break;
             }
-            foreach (PowerPointEffectiveTextSegment part in ResolveTextSegments(run, paragraph, textBox)) {
+            IReadOnlyList<PowerPointEffectiveTextSegment> parts = run != null ? ResolveTextSegments(run, paragraph, textBox)
+                : new[] { new PowerPointEffectiveTextSegment(text, PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
+                    PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox), PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox))) };
+            foreach (PowerPointEffectiveTextSegment part in parts) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointEffectiveRunStyle style = part.Style;
                 string value = style.Capitalization is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps
                     ? OfficeTextCaseTransformer.Apply(part.Text, OfficeTextCase.Uppercase, ResolvePowerPointRunCulture(style.Language)) : part.Text;
                 OfficeColor color = PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
                     ?? OfficeColor.Black;
-                string? link = run.Hyperlink is { IsAbsoluteUri: true } uri ? uri.AbsoluteUri : null;
-                string? destination = PowerPointHyperlinkResolver.TryParseSlideFragment(run.Hyperlink, out int targetSlide)
+                string? link = run?.Hyperlink is { IsAbsoluteUri: true } uri ? uri.AbsoluteUri : null;
+                string? destination = PowerPointHyperlinkResolver.TryParseSlideFragment(run?.Hyperlink, out int targetSlide)
                     ? PowerPointHyperlinkResolver.GetSlideDestinationName(targetSlide) : null;
                 var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
                 if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;

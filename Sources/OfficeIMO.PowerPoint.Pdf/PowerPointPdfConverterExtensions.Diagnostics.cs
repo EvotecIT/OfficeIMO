@@ -47,7 +47,7 @@ public static partial class PowerPointPdfConverterExtensions {
                     lossKind: OfficeConversionLossKind.Omission);
             }
 
-            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps()) {
+            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps(shape => !shape.Hidden)) {
                 AddWarning(options, slideNumber, lossKind == OfficeConversionLossKind.Omission ? "unsupported-shape" : "equation-approximation",
                     message, lossKind: lossKind);
             }

@@ -203,13 +203,11 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         continue;
                     }
                     PowerPointTextRun? run = node.Run;
-                    if (run == null) {
-                        // An equation has no run formatting of its own, but its text takes its place.
-                        offset += node.Text.Length;
-                        continue;
-                    }
-                    foreach (PowerPointEffectiveTextSegment segment in PowerPointEffectiveRunStyleResolver.ResolveSegments(
-                                 run, paragraph, listStyle, masterTextStyle, tableTextStyles)) {
+                    IReadOnlyList<PowerPointEffectiveTextSegment> segments = run == null
+                        ? new[] { new PowerPointEffectiveTextSegment(node.Text, PowerPointEffectiveRunStyleResolver.ResolveEquation(
+                            paragraph, listStyle, masterTextStyle, tableTextStyles)) }
+                        : PowerPointEffectiveRunStyleResolver.ResolveSegments(run, paragraph, listStyle, masterTextStyle, tableTextStyles);
+                    foreach (PowerPointEffectiveTextSegment segment in segments) {
                         EffectiveGoogleRunStyle effective = ToGoogleRunStyle(segment.Style);
                         string text = GetGoogleText(segment.Text, effective);
                         int endIndex = offset + text.Length;
@@ -228,7 +226,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 : null,
                             FontFamily = effective.FontName,
                             ForegroundColorHex = NormalizeColorHex(effective.Color),
-                            Hyperlink = ToGoogleHyperlink(run.Hyperlink),
+                            Hyperlink = ToGoogleHyperlink(run?.Hyperlink),
                         });
                         offset = endIndex;
                     }
@@ -310,7 +308,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             return ToGoogleRunStyle(effective);
         }
 
-        private static EffectiveGoogleRunStyle ToGoogleRunStyle(PowerPointEffectiveRunStyle effective) {
+        internal static EffectiveGoogleRunStyle ToGoogleRunStyle(PowerPointEffectiveRunStyle effective) {
             return new EffectiveGoogleRunStyle(
                 effective.Capitalization,
                 effective.BaselinePercent,

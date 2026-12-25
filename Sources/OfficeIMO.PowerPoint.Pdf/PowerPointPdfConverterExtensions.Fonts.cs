@@ -348,7 +348,14 @@ public static partial class PowerPointPdfConverterExtensions {
                 paragraph, PptCore.PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox),
                 PptCore.PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox));
             RegisterPresentationFontCandidate(paragraphStyle.FontName, pdfOptions, registeredFamilies, registeredFontSlots, options, slideNumber);
-            foreach (PptCore.PowerPointParagraphInline inline in paragraph.InlineNodes) {
+            foreach (PptCore.PowerPointParagraphInline inline in paragraph.ShownInlineNodes) {
+                if (inline.IsEquation) {
+                    RegisterPresentationFontCandidate(PptCore.PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
+                        PptCore.PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox),
+                        PptCore.PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox)).FontName,
+                        pdfOptions, registeredFamilies, registeredFontSlots, options, slideNumber);
+                    continue;
+                }
                 if (inline.Run is not { } run || string.IsNullOrEmpty(inline.Text)) continue;
                 // Measurement and painting resolve inherited and script-specific faces,
                 // including fields. Register those same families before creating the PDF measurer.
@@ -384,7 +391,8 @@ public static partial class PowerPointPdfConverterExtensions {
 
         foreach (OfficeXmlNode paragraph in textBody.Children(DrawingNamespace, "p")) {
             foreach (OfficeXmlNode child in paragraph.Children()) {
-                if (child.NamespaceId != DrawingNamespace || child.LocalName is not ("r" or "fld")) continue;
+                if (!PptCore.PowerPointEquationText.IsEquation(child)
+                    && (child.NamespaceId != DrawingNamespace || child.LocalName is not ("r" or "fld"))) continue;
                 IReadOnlyList<OfficeXmlNode> sources =
                     ResolveTableTextPropertySources(cell, paragraph, child.Child(DrawingNamespace, "rPr"), tableDefaults);
                 RegisterPresentationFontCandidate(
