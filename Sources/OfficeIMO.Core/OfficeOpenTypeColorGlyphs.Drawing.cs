@@ -386,7 +386,7 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             if ((startRadius < 0D || endRadius < 0D) && gradient.Extend != OfficeGradientSpreadMode.Pad) {
                 // A repeating gradient keeps its period, so its ends move by whole periods instead of being cut at radius zero.
                 double period = end - start;
-                double cycles = startRadius < 0D ? Math.Ceiling(-startRadius / (dr * period)) : -Math.Ceiling(endRadius / (dr * period));
+                double cycles = Math.Ceiling(-Math.Min(startRadius, endRadius) / (Math.Abs(dr) * period)) * Math.Sign(dr);
                 start += cycles * period;
                 end += cycles * period;
                 startRadius = Math.Max(0D, v[2] + dr * start);

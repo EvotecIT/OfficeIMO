@@ -200,18 +200,20 @@ public sealed class DrawingColorEmojiGlyphTests {
     }
 
     // The period is the 400 units between the outer stops, also when the first period starts at a negative radius.
-    [Fact]
-    public void RepeatingRadialGradientKeepsItsPeriodPastRadiusZero() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1Font('A', repeatsRadially: true))!;
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatingRadialGradientKeepsItsPeriodPastRadiusZero(bool shrinks) {
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColrV1Font('A', repeatsRadially: true, shrinks: shrinks))!;
         Assert.True(font.TryGetGlyphMetrics('A', out int glyph, out _));
         Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
         OfficeRasterImage picture = OfficeRasterImageDecoder.Decode(image!.Png)!;
         OfficeColor At(double x, double y) => picture.GetPixel((int)((x - image.Left) / image.Width * picture.Width),
             (int)((image.Bottom + image.Height - y) / image.Height * picture.Height));
 
-        // Radius 150 is 7/8 of the way from red to blue, radius 250 is 1/8 of the way.
-        Assert.InRange((int)At(149D, 20D).B, 210, 235);
-        Assert.InRange((int)At(249D, 20D).B, 20, 45);
+        // Radius 150 is 7/8 of the way from red to blue and radius 250 is 1/8 of the way, or the other way around when the radii shrink.
+        Assert.InRange((int)At(shrinks ? 249D : 149D, 20D).B, 210, 235);
+        Assert.InRange((int)At(shrinks ? 149D : 249D, 20D).B, 20, 45);
     }
 
     [Fact]
