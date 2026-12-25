@@ -54,7 +54,7 @@ internal static partial class IcsCalendarCodec {
         new MapiPropertyKey<int>("PidLidStartRecurrenceTime", MapiPropertySets.Meeting, 0x000E, MapiPropertyType.Integer32);
 
     internal static string GetMethod(EmailDocument document) {
-        string messageClass = document.MessageClass ?? string.Empty;
+        string messageClass = GetMessageClass(document);
         if (messageClass.IndexOf("Canceled", StringComparison.OrdinalIgnoreCase) >= 0) return "CANCEL";
         if (messageClass.IndexOf("Request", StringComparison.OrdinalIgnoreCase) >= 0) return "REQUEST";
         if (messageClass.IndexOf("Resp", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -66,10 +66,14 @@ internal static partial class IcsCalendarCodec {
         return isCalendarCopy || IsUnassignedTask(document) || !HasCalendarRecipients(document) ? "PUBLISH" : "REQUEST";
     }
 
+    /// <summary>A meeting message made in code can say what it is by its kind alone, like the MSG writer reads it.</summary>
+    private static string GetMessageClass(EmailDocument document) => document.MessageClass ??
+        (document.MeetingCommunication is { Kind: not OutlookMeetingCommunicationKind.None } ? MsgWriter.ResolveMessageClass(document) : string.Empty);
+
     private static bool IsResponse(string method) => method == "REPLY" || method == "COUNTER";
 
-    private static bool IsMeetingMessage(EmailDocument document) =>
-        document.MessageClass?.StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase) == true;
+    internal static bool IsMeetingMessage(EmailDocument document) =>
+        GetMessageClass(document).StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsForwardNotification(EmailDocument document) =>
         document.MeetingCommunication?.Kind == OutlookMeetingCommunicationKind.ForwardNotification ||
@@ -92,8 +96,10 @@ internal static partial class IcsCalendarCodec {
     /// <summary>Tells whether a valid meeting needs an organizer address that the item doesn't have.</summary>
     internal static bool HasUnportableOrganizer(EmailDocument document) {
         string method = GetMethod(document);
-        if (!HasAttendees(document) && method == "PUBLISH" && document.Appointment?.MeetingStatus.HasValue == true) return false;
-        EmailAddress? organizer = GetOrganizer(document, method);
+        // The author of an appointment without attendees is not its organizer. One that it names is.
+        EmailAddress? organizer = !HasAttendees(document) && method == "PUBLISH" && document.Appointment?.MeetingStatus.HasValue == true
+            ? document.Appointment.Organizer
+            : GetOrganizer(document, method);
         return !string.IsNullOrWhiteSpace(organizer?.Address) && !IsPlaceholder(organizer!) && EmailSmtpAddress.Normalize(organizer) == null ||
             IsResponse(method) && !string.IsNullOrWhiteSpace(document.From?.Address) && EmailSmtpAddress.Normalize(document.From) == null;
     }
@@ -194,8 +200,9 @@ internal static partial class IcsCalendarCodec {
         WriteOrganizer(output, organizer);
         string? responder = EmailSmtpAddress.Normalize(document.From);
         if (responder == null) return;
-        string participation = document.MessageClass?.IndexOf(".Tent", StringComparison.OrdinalIgnoreCase) >= 0 ? "TENTATIVE" :
-            document.MessageClass?.IndexOf(".Neg", StringComparison.OrdinalIgnoreCase) >= 0 ? "DECLINED" : "ACCEPTED";
+        string messageClass = GetMessageClass(document);
+        string participation = messageClass.IndexOf(".Tent", StringComparison.OrdinalIgnoreCase) >= 0 ? "TENTATIVE" :
+            messageClass.IndexOf(".Neg", StringComparison.OrdinalIgnoreCase) >= 0 ? "DECLINED" : "ACCEPTED";
         AppendLine(output, string.Concat("ATTENDEE;PARTSTAT=", participation, FormatCommonName(document.From!),
             ":mailto:", EscapeUriValue(responder)));
     }
@@ -240,7 +247,7 @@ internal static partial class IcsCalendarCodec {
     /// Gets the UID that every message about this meeting has. Outlook keeps it in the global object identifier, and an item
     /// made in code gets one of its own.
     /// </summary>
-    private static string GetUid(EmailDocument document) {
+    internal static string GetUid(EmailDocument document) {
         string? uid = OutlookMeetingIdentity.GetUid(document.Appointment);
         if (uid != null) return uid;
         if (!string.IsNullOrWhiteSpace(document.MessageId)) return document.MessageId!.Trim().Trim('<', '>');

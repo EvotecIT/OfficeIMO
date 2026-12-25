@@ -28,7 +28,7 @@ internal static partial class IcsCalendarCodec {
             IcsRecurrenceRule rule = IcsRecurrenceRule.Parse(rules[0].Value);
             var series = new SeriesTime(start.Value, zones);
             NormalizeUntil(rule, series);
-            IcsSpan span = GetSpan(master, series, item.IsEvent);
+            IcsSpan span = GetSpan(item, series);
             var options = new OutlookRecurrenceIcsImportOptions {
                 Start = start.Value.Kind == IcsTemporalValueKind.UtcDateTime
                     ? IcsTemporalValue.Zoned(DateTime.SpecifyKind(start.Value.Value, DateTimeKind.Unspecified), OutlookTimeZoneRules.UtcKeyName)
@@ -148,10 +148,12 @@ internal static partial class IcsCalendarCodec {
     }
 
     /// <summary>Gets how long every occurrence lasts. An end gives the exact length of the first one (RFC 5545 section 3.8.5.3).</summary>
-    private static IcsSpan GetSpan(ContentLineComponent component, SeriesTime series, bool isEvent) {
-        IcsTemporalValue? end = component.GetTemporalValue(isEvent ? "DTEND" : "DUE");
+    private static IcsSpan GetSpan(CalendarItem item, SeriesTime series) {
+        ContentLineComponent component = item.Component;
+        IcsTemporalValue? end = component.GetTemporalValue(item.IsEvent ? "DTEND" : "DUE");
         if (end.HasValue && series.ToLocal(end.Value) is DateTime local) {
-            return series.IsDate || end.Value.Kind == IcsTemporalValueKind.Date
+            // Whole days stay whole when the clocks change during them, also when they are written with times.
+            return series.IsDate || item.IsEvent && IsAllDay(item) || end.Value.Kind == IcsTemporalValueKind.Date
                 ? new IcsSpan((local.Date - series.Start.Date).Days, 0)
                 : new IcsSpan(0, series.ToUtcTicks(end.Value) - series.ToUtcTicks(series.Start));
         }

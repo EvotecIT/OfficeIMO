@@ -10,6 +10,7 @@ internal static partial class IcsCalendarCodec {
         private static readonly Regex MarkupLink = new Regex("\\b(?:href|src)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
         private static readonly Regex TextLink = new Regex("\\b[a-z][a-z0-9+.-]{0,30}://[^\\s\"'<>\\\\]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
+        private static readonly Regex Escape = new Regex("\\\\(?:u([0-9a-f]{4})|.)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline, MatchTimeout);
         /// <summary>The elements calendar services write into a description. Other text between angle brackets is text.</summary>
         private static readonly Regex Markup = new Regex("<!--.*?-->|<!doctype[^>]*>|</?(?:a|abbr|address|article|b|big|blockquote|body|br|center|code|col|colgroup|dd|del|div|dl|dt|em|font|" +
             "footer|h[1-6]|head|header|hr|html|html-blob|i|img|ins|kbd|li|link|main|mark|meta|o:p|ol|p|pre|q|s|samp|section|small|span|strike|strong|style|sub|sup|table|tbody|td|tfoot|th|" +
@@ -27,14 +28,19 @@ internal static partial class IcsCalendarCodec {
             foreach (string scheme in new[] { "mailto:", "tel:" }) {
                 if (link.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)) link = link.Substring(scheme.Length);
             }
-            link = link.TrimEnd('/');
             if (link.Length == 0) return true;
+            // Only the address of a whole site is the same with and without the slash at its end.
+            int host = link.IndexOf("://", StringComparison.Ordinal) + 3;
+            int path = host > 2 && host < link.Length ? link.IndexOfAny(new[] { '/', '?', '#' }, host) : 0;
+            bool isSite = path < 0 || path > host && path == link.Length - 1 && link[path] == '/';
+            if (isSite) link = link.TrimEnd('/');
             string text = HeldText;
             for (int found = text.IndexOf(link, StringComparison.Ordinal); found >= 0; found = text.IndexOf(link, found + 1, StringComparison.Ordinal)) {
                 int next = found + link.Length;
+                if (isSite && next < text.Length && text[next] == '/') next++;
                 // Punctuation belongs to a link when more of it follows, and to the sentence otherwise.
-                while (next < text.Length && "/.,:;!?*&=#+$@~-_%|".IndexOf(text[next]) >= 0) next++;
-                if (next == text.Length || !char.IsLetterOrDigit(text[next])) return true;
+                while (next < text.Length && ".,:;!?*~_|".IndexOf(text[next]) >= 0) next++;
+                if (next == text.Length || !char.IsLetterOrDigit(text[next]) && "/&=#+$@-%".IndexOf(text[next]) < 0) return true;
             }
             return false;
         }
@@ -61,7 +67,7 @@ internal static partial class IcsCalendarCodec {
                     return value.Length == 0 || new[] { "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK" }
                         .Any(name => GetValue(properties, name)?.Trim() is { Length: > 0 } link && IsWholeLinkHeld(link));
                 case "X-MICROSOFT-ONLINEMEETINGINFORMATION":
-                    return AreTextLinksHeld(value);
+                    return AreMeetingLinksHeld(value);
                 case "URL":
                 case "CONFERENCE":
                     return value.Length == 0 || IsWholeLinkHeld(value);
@@ -70,6 +76,20 @@ internal static partial class IcsCalendarCodec {
             }
 
             bool IsWholeLinkHeld(string link) => link.IndexOf("://", StringComparison.Ordinal) > 0 && (IsLinkHeld(link) || IsLinkHeld(Unescape(link)));
+        }
+
+        /// <summary>
+        /// The property holds JSON inside of iCalendar text, and services escape it for one of them or for both. Anything else is
+        /// not understood, so it counts as lost.
+        /// </summary>
+        private bool AreMeetingLinksHeld(string value) {
+            for (int pass = 0; pass < 3 && value.IndexOf('\\') >= 0; pass++) value = Escape.Replace(value, Decode);
+            value = value.Trim();
+            return value.Length == 0 || value[0] == '{' && value[value.Length - 1] == '}' && AreTextLinksHeld(value);
+
+            static string Decode(Match match) => match.Groups[1].Success
+                ? ((char)int.Parse(match.Groups[1].Value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)).ToString()
+                : match.Value[1] is 'n' or 'N' or 'r' or 't' ? " " : match.Value.Substring(1);
         }
 
         private bool AreTextLinksHeld(string text) => TextLink.Matches(text).Cast<Match>().All(match => IsLinkHeld(match.Value));

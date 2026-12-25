@@ -164,16 +164,18 @@ internal static partial class IcsCalendarCodec {
         }
 
         private OccurrenceTime[] ReadTimes(IReadOnlyList<IcsOccurrence> occurrences, CalendarItem item, bool isSource) {
-            var wholeDays = new Dictionary<ContentLineComponent, bool>();
+            var wholeDays = new Dictionary<ContentLineComponent, TimeSpan?>();
             return TakePlace(occurrences, item).Select(occurrence => {
                 if (occurrence.Start.Kind == IcsTemporalValueKind.Date)
                     return new OccurrenceTime(true, occurrence.Start.Value.Ticks, occurrence.End.Value.Ticks);
-                if (!wholeDays.TryGetValue(occurrence.Component, out bool isWholeDays)) {
-                    isWholeDays = isSource && item.IsEvent && IsAllDay(occurrence.Component, ToProperties(occurrence.Component));
-                    wholeDays.Add(occurrence.Component, isWholeDays);
+                // Whole days written with times are as many days each time, also when the clocks change during some of them.
+                if (!wholeDays.TryGetValue(occurrence.Component, out TimeSpan? days)) {
+                    if (isSource && item.IsEvent && IsAllDay(occurrence.Component, ToProperties(occurrence.Component)))
+                        days = occurrence.Component.GetTemporalValue("DTEND")!.Value.Value - occurrence.Component.GetTemporalValue("DTSTART")!.Value.Value;
+                    wholeDays.Add(occurrence.Component, days);
                 }
-                return isWholeDays && occurrence.Start.Value.TimeOfDay == TimeSpan.Zero && occurrence.End.Value.TimeOfDay == TimeSpan.Zero
-                    ? new OccurrenceTime(true, occurrence.Start.Value.Ticks, occurrence.End.Value.Ticks)
+                return days.HasValue && occurrence.Start.Value.TimeOfDay == TimeSpan.Zero
+                    ? new OccurrenceTime(true, occurrence.Start.Value.Ticks, occurrence.Start.Value.Ticks + days.Value.Ticks)
                     : new OccurrenceTime(false, occurrence.StartInstant.UtcTicks, occurrence.EndInstant.UtcTicks);
             }).OrderBy(time => time.Start).ThenBy(time => time.End).ToArray();
         }
