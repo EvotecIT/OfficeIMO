@@ -112,6 +112,12 @@ public sealed class PdfRewritePreservationOptions {
     /// <summary>True when header, catalog, and effective PDF version markers must not be changed.</summary>
     public bool PreserveDocumentVersionState { get; set; } = true;
 
+    /// <summary>
+    /// The file version our own writer gave the rewritten PDF. A source that declares an older version may be raised to
+    /// exactly this one, because the writer produces no file below PDF 1.4. Null accepts no change.
+    /// </summary>
+    internal PdfFileVersion? WriterFileVersion { get; set; }
+
     /// <summary>True when xref-stream, object-stream, previous-revision, and incremental-update markers must not be lost.</summary>
     public bool PreserveRevisionStructure { get; set; } = true;
 

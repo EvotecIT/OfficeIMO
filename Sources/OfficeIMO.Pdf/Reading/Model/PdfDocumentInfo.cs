@@ -943,6 +943,10 @@ public sealed partial class PdfDocumentInfo {
         return AcroFormSignatureFlags.HasValue && (AcroFormSignatureFlags.Value & flag) != 0;
     }
 
+    /// <summary>True when both versions are well formed and the first one is older.</summary>
+    internal static bool IsOlderVersion(string? version, string other) =>
+        TryParsePdfVersion(version, out _, out _) && ComparePdfVersion(version, other) < 0;
+
     private static int ComparePdfVersion(string? left, string? right) {
         if (!TryParsePdfVersion(left, out int leftMajor, out int leftMinor)) {
             return TryParsePdfVersion(right, out _, out _) ? -1 : 0;
