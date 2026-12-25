@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         // SpreadsheetML spells these without the prefix that their BIFF8 name has.
         private static readonly HashSet<string> UnprefixedFutureFunctions = new(StringComparer.OrdinalIgnoreCase) {
             "AVERAGEIF", "AVERAGEIFS", "COUNTIFS", "CUBEKPIMEMBER", "CUBEMEMBER", "CUBEMEMBERPROPERTY", "CUBERANKEDMEMBER",
-            "CUBESET", "CUBESETCOUNT", "CUBEVALUE", "IFERROR", "NETWORKDAYS.INTL", "SUMIFS", "WORKDAY.INTL"
+            "CUBESET", "CUBESETCOUNT", "CUBEVALUE", "IFERROR", "ISO.CEILING", "NETWORKDAYS.INTL", "SUMIFS", "WORKDAY.INTL"
         };
 
         private static readonly HashSet<string> AddInFunctions = new(StringComparer.OrdinalIgnoreCase) {
@@ -35,6 +35,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static bool TryGetFutureFunctionName(string function, out string storedName) {
             if (UnprefixedFutureFunctions.Contains(function)) {
                 storedName = FutureFunctionPrefix + function.ToUpperInvariant();
+                return true;
+            }
+            // Some applications write the prefix here as well.
+            if (function.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase)
+                && UnprefixedFutureFunctions.Contains(function.Substring(FutureFunctionPrefix.Length))) {
+                storedName = FutureFunctionPrefix + function.Substring(FutureFunctionPrefix.Length).ToUpperInvariant();
                 return true;
             }
             return XlsbFutureFunctions.TryGetName(function, out storedName) && XlsbFutureFunctions.IsEncodable(storedName);

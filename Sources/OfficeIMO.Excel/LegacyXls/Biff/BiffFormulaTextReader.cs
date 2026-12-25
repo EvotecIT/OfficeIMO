@@ -190,7 +190,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     case 0x59:
                     case 0x79:
                         if (offset + 6 > endOffset) return false;
-                        if (!BiffFormulaReferenceFormatter.TryReadExternalName(formulaPayload, offset, externSheets, externalReferences, out string? externalName)) return false;
+                        if (!BiffFormulaReferenceFormatter.TryReadExternalName(formulaPayload, offset, externSheets, externalReferences, sheetNames, definedNames, out string? externalName)) return false;
                         stack.Push(new FormulaExpression(externalName!, 4));
                         offset += 6;
                         break;
@@ -530,7 +530,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             return BiffFormulaReadFailure.InvalidPayload("Formula external defined-name token ended early.", token, tokenOffset);
                         }
 
-                        if (!BiffFormulaReferenceFormatter.TryReadExternalName(formulaPayload, offset, externSheets, externalReferences, out _)) {
+                        if (!BiffFormulaReferenceFormatter.TryReadExternalName(formulaPayload, offset, externSheets, externalReferences, sheetNames, definedNames, out _)) {
                             ushort externSheetIndex = BiffRecordReader.ReadUInt16(formulaPayload, offset);
                             uint oneBasedExternalNameIndex = BiffRecordReader.ReadUInt32(formulaPayload, offset + 2);
                             return BiffFormulaReadFailure.ExternalName(externSheetIndex, oneBasedExternalNameIndex, token, tokenOffset);

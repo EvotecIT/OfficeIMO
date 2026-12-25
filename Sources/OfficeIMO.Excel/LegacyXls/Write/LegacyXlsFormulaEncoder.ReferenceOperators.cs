@@ -1,9 +1,18 @@
+using OfficeIMO.Excel.LegacyXls.Biff;
+
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsFormulaEncoder {
         private static bool TryEncodeReferenceOperator(
             string formulaText,
             LegacyXlsFormulaNameIndex nameIndex,
             int formulaSheetIndex,
+            out byte[] tokens) => TryEncodeReferenceOperator(formulaText, nameIndex, formulaSheetIndex, isWhole: true, out tokens);
+
+        private static bool TryEncodeReferenceOperator(
+            string formulaText,
+            LegacyXlsFormulaNameIndex nameIndex,
+            int formulaSheetIndex,
+            bool isWhole,
             out byte[] tokens) {
             tokens = Array.Empty<byte>();
             // A qualified area owns its entire sheet scope. Recognize simple
@@ -16,12 +25,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             if (TryEncodeDefinedName(formulaText, nameIndex, formulaSheetIndex, out tokens)) return true;
             if (TryGetParenthesizedInnerText(formulaText, out string? innerText)
-                && TryEncodeReferenceOperator(innerText!, nameIndex, formulaSheetIndex, out byte[] innerTokens)) {
+                && TryEncodeReferenceOperator(innerText!, nameIndex, formulaSheetIndex, isWhole, out byte[] innerTokens)) {
                 tokens = ShouldPreserveReferenceParentheses(innerTokens)
                     ? AppendToken(innerTokens, 0x15)
                     : innerTokens;
                 return true;
             }
+
+            if (TryEncodeSheetSpanRange(formulaText, nameIndex, out tokens)) return true;
 
             if (!TryFindReferenceOperatorSplit(formulaText, out int operatorIndex, out int operatorLength, out byte operatorToken)) {
                 return false;
@@ -35,6 +46,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             using var stream = new MemoryStream();
+            // PtgMemFunc goes in front of a reference that has to be worked out each time, because a function gives a part of it.
+            if (isWhole && BiffNamedFunctions.EnumerateCalls(formulaText).Any()) {
+                stream.WriteByte(0x29);
+                WriteUInt16(stream, checked((ushort)(leftTokens.Length + rightTokens.Length + 1)));
+            }
             stream.Write(leftTokens, 0, leftTokens.Length);
             stream.Write(rightTokens, 0, rightTokens.Length);
             stream.WriteByte(operatorToken);
@@ -48,10 +64,38 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int formulaSheetIndex,
             out byte[] tokens) {
             text = text.Trim();
-            if (TryEncodeReferenceOperator(text, nameIndex, formulaSheetIndex, out tokens)) return true;
+            if (TryEncodeReferenceOperator(text, nameIndex, formulaSheetIndex, isWhole: false, out tokens)) return true;
+            if (TryEncodeReferenceFunction(text, nameIndex, formulaSheetIndex, out tokens)) return true;
             // Whole-row and whole-column areas are terminal operands when a
             // surrounding union or intersection owns the operator split.
             return TryEncodeReferenceOperand(text, nameIndex, formulaSheetIndex, out tokens);
+        }
+
+        /// <summary>Encodes a call that gives cells rather than a value, such as the INDEX in A1:INDEX(A:A,5).</summary>
+        private static bool TryEncodeReferenceFunction(string text, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) {
+            tokens = Array.Empty<byte>();
+            int parenthesis = text.IndexOf('(');
+            if (parenthesis <= 0) return false;
+            return text.Substring(0, parenthesis).ToUpperInvariant() switch {
+                "INDEX" or "OFFSET" or "INDIRECT" => TryEncodeBuiltInFunction(text, nameIndex, formulaSheetIndex, out tokens),
+                "IF" => TryEncodeIfFunction(text, nameIndex, formulaSheetIndex, out tokens),
+                "CHOOSE" => TryEncodeChooseFunction(text, nameIndex, formulaSheetIndex, out tokens),
+                _ => false
+            };
+        }
+
+        /// <summary>
+        /// Encodes two cells over several sheets that a range operator joins, such as Sheet1:Sheet3!A1:'Sheet1:Sheet3'!C3. Excel
+        /// gives #VALUE! for it, unlike for the area Sheet1:Sheet3!A1:C3, so it stays an operator.
+        /// </summary>
+        private static bool TryEncodeSheetSpanRange(string text, LegacyXlsFormulaNameIndex nameIndex, out byte[] tokens) {
+            tokens = Array.Empty<byte>();
+            int separator = text.IndexOf(':', text.IndexOf('!') + 1);
+            if (separator <= 0
+                || !TryEncodeSheetQualifiedReference(text.Substring(0, separator), allowArea: false, nameIndex, out byte[] first)
+                || !TryEncodeSheetQualifiedReference(text.Substring(separator + 1), allowArea: false, nameIndex, out byte[] last)) return false;
+            tokens = AppendToken([.. first, .. last], 0x11);
+            return true;
         }
 
         private static bool TryEncodeReferenceOperand(
@@ -168,7 +212,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                     int previous = PreviousNonWhiteSpaceIndex(formulaText, start);
                     int next = NextNonWhiteSpaceIndex(formulaText, i);
-                    if (previous >= 0 && next >= 0 && !IsReferenceOperatorBoundary(formulaText[previous]) && !IsReferenceOperatorBoundary(formulaText[next])) {
+                    if (previous >= 0 && next >= 0 && (formulaText[previous] == ')' || !IsReferenceOperatorBoundary(formulaText[previous]))
+                        && (formulaText[next] == '(' || !IsReferenceOperatorBoundary(formulaText[next]))) {
                         if (intersectionOperatorIndex < 0) {
                             intersectionOperatorIndex = start;
                             intersectionOperatorLength = i - start + 1;

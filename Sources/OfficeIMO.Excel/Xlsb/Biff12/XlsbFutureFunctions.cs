@@ -49,7 +49,9 @@ internal static class XlsbFutureFunctions {
         "_xlfn.TOCOL", "_xlfn.TOROW", "_xlfn.UNICHAR", "_xlfn.UNICODE", "_xlfn.UNIQUE", "_xlfn.VAR.P", "_xlfn.VAR.S",
         "_xlfn.VSTACK", "_xlfn.WEBSERVICE", "_xlfn.WEIBULL.DIST", "_xlfn.WORKDAY.INTL", "_xlfn.WRAPCOLS",
         "_xlfn.WRAPROWS", "_xlfn.XLOOKUP", "_xlfn.XOR", "_xlfn.Z.TEST", "_xlfn._xlws.FILTER", "_xlfn._xlws.PY",
-        "_xlfn._xlws.SORT"
+        "_xlfn._xlws.SORT",
+        // The published table leaves these out, although Excel stores them in the same way.
+        "_xlfn.ARRAYTOTEXT", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.VALUETOTEXT", "_xlfn.XMATCH"
     }.ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Returns the table spelling of a future-function name, or false when the name is not one.</summary>

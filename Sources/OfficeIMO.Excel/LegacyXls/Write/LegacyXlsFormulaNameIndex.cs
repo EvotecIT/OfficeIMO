@@ -62,6 +62,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return _globalNames.TryGetValue(name, out oneBasedNameIndex);
         }
 
+        /// <summary>Gets a name that belongs to a sheet of this workbook, for a formula that states the sheet.</summary>
+        internal bool TryGetSheetNameIndex(string sheetName, string name, out ushort externSheetIndex, out uint oneBasedNameIndex) {
+            externSheetIndex = 0;
+            oneBasedNameIndex = 0;
+            int sheetIndex = SheetNameLookup.IndexOf(_externSheetTable.SheetNames, sheetName);
+            // Conditional formatting and data validation can't hold such a reference either.
+            return sheetIndex >= 0 && _allowsAddInFunctions
+                && _localNames.TryGetValue(CreateLocalKey(sheetIndex, name), out oneBasedNameIndex)
+                && _externSheetTable.TryGetSheetIndex(sheetName, out externSheetIndex);
+        }
+
+        /// <summary>Gets a name of the workbook for a formula that states a sheet, unless a name of either sheet hides it.</summary>
+        internal bool TryGetWorkbookNameIndex(string sheetName, string name, int formulaSheetIndex, out uint oneBasedNameIndex) {
+            oneBasedNameIndex = 0;
+            int sheetIndex = SheetNameLookup.IndexOf(_externSheetTable.SheetNames, sheetName);
+            return sheetIndex >= 0
+                && !_localNames.ContainsKey(CreateLocalKey(sheetIndex, name))
+                && !_localNames.ContainsKey(CreateLocalKey(formulaSheetIndex, name))
+                && _globalNames.TryGetValue(name, out oneBasedNameIndex);
+        }
+
         internal bool TryGetExternSheetIndex(string sheetName, out ushort externSheetIndex) {
             return _externSheetTable.TryGetSheetIndex(sheetName, out externSheetIndex);
         }

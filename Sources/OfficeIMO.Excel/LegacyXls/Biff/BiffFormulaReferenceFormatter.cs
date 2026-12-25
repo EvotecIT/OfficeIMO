@@ -101,6 +101,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
+            IReadOnlyList<string> sheetNames,
+            IReadOnlyList<string?> definedNames,
             out string? reference) {
             reference = null;
             if (offset + 6 > formulaBytes.Length) {
@@ -120,6 +122,18 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             LegacyXlsExternalReference externalReference = externalReferences[supBookIndex];
             int nameIndex = checked((int)oneBasedNameIndex) - 1;
+            if (externalReference.Kind == LegacyXlsExternalReferenceKind.Self) {
+                // A name of this workbook, with the sheet it belongs to unless it is one of the whole workbook.
+                const short wholeWorkbook = -2;
+                if (nameIndex >= definedNames.Count || string.IsNullOrWhiteSpace(definedNames[nameIndex])) return false;
+                if (externSheets[externSheetIndex].FirstSheetIndex == wholeWorkbook) {
+                    reference = definedNames[nameIndex];
+                    return true;
+                }
+                if (!TryResolveSheetQualifier(externSheets, externalReferences, sheetNames, externSheetIndex, out string? sheetQualifier)) return false;
+                reference = sheetQualifier == MissingProjectedSheetReference ? "#REF!" : sheetQualifier + "!" + definedNames[nameIndex];
+                return true;
+            }
             if (nameIndex >= externalReference.ExternalNames.Count) {
                 return false;
             }
