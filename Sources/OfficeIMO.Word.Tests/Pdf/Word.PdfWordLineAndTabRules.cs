@@ -106,7 +106,8 @@ public partial class Word {
         const string link = "<w:hyperlink w:anchor=\"target\"><w:r><w:rPr><w:rStyle w:val=\"Hyperlink\"/>{1}</w:rPr><w:t>{0}</w:t></w:r></w:hyperlink>";
         using PdfPigDocument pdf = RenderTextFlow(
             "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> TOC \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
-            string.Format(link, "Entry", string.Empty) + "</w:p><w:p>" + string.Format(link, "Direct", "<w:sz w:val=\"30\"/>") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>" +
+            string.Format(link, "Entry", string.Empty) + "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"box\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:250pt;margin-top:0;width:150pt;height:30pt;z-index:1\"><v:textbox><w:txbxContent><w:p>" +
+            string.Format(link, "Boxed", string.Empty) + "</w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p><w:p>" + string.Format(link, "Direct", "<w:sz w:val=\"30\"/>") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>" +
             "<w:p>" + string.Format(link, "Outside", string.Empty) + "</w:p><w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:r><w:t>Plain</w:t></w:r><w:bookmarkEnd w:id=\"1\"/></w:p>",
             string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"character\" w:styleId=\"Hyperlink\"><w:name w:val=\"Hyperlink\"/><w:rPr><w:b/><w:color w:val=\"FF0000\"/><w:sz w:val=\"28\"/></w:rPr></w:style>");
         (string, double, string) Look(string text) {
@@ -115,6 +116,8 @@ public partial class Word {
         }
         Assert.Equal(Look("Plain"), Look("Entry"));
         Assert.NotEqual(Look("Plain"), Look("Outside"));
+        // A text box anchored in the table of contents is not part of it.
+        Assert.Equal(Look("Outside"), Look("Boxed"));
         // Formatting set on the run itself stays.
         Assert.Equal(15D, Look("Direct").Item2);
     }
