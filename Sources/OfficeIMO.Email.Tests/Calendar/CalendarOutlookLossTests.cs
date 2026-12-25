@@ -174,6 +174,8 @@ public sealed class CalendarOutlookLossTests {
         "lost RECURRENCE-ID", "", "")]
     [InlineData(null, "", "DTSTART;VALUE=DATE:20261006\nDUE;VALUE=DATE:20261007\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VTODO\nBEGIN:VTODO\nUID:event@example.com\nDTSTAMP:20260715T080000Z\nRECURRENCE-ID;VALUE=DATE:20261013\nDTSTART;VALUE=DATE:20261013\n",
         "lost DUE of a changed occurrence", "", "")]
+    [InlineData(null, "", "DTSTART;VALUE=DATE:20261006\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VTODO\nBEGIN:VTODO\nUID:event@example.com\nDTSTAMP:20260715T080000Z\nRECURRENCE-ID;VALUE=DATE:20261013\nDTSTART;VALUE=DATE:20261013\nDUE;VALUE=DATE:20261014\n",
+        "lost DUE of a changed occurrence", "", "")]
     [InlineData(null, "", "DTSTART;TZID=Zone:20261006T090000\nRRULE:FREQ=WEEKLY;COUNT=9\n", "lost the time zone of a recurring task", Zone, "")]
     // Tasks keep dates.
     [InlineData(null, "", "DUE;VALUE=DATE:20260801\n", "=DUE;VALUE=DATE:20260801", "", "")]

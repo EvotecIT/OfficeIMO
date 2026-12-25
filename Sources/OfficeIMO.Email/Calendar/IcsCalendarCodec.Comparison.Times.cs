@@ -46,8 +46,8 @@ internal static partial class IcsCalendarCodec {
                 if (HasRange(component)) Lose("RECURRENCE-ID;RANGE=THISANDFUTURE");
             }
             // Expansion gives a task without DUE the length of a date or a moment, which can be that of the series.
-            if (!Item.IsEvent && HasTaskEnd(Item.Component) && Item.Overrides.Any(component => !IsCancelled(component) &&
-                component.GetFirstProperty("DTSTART") != null && !HasTaskEnd(component))) Lose("DUE" + OfChangedOccurrence);
+            if (!Item.IsEvent && Item.Overrides.Any(component => !IsCancelled(component) && HasTaskEnd(component) != HasTaskEnd(Item.Component) &&
+                (HasTaskEnd(component) || component.GetFirstProperty("DTSTART") != null))) Lose("DUE" + OfChangedOccurrence);
             if (Item.IsEvent && Item.Component.GetFirstProperty("DTSTART") == null) {
                 Lose("an event without DTSTART");
                 return;
