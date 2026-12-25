@@ -222,6 +222,10 @@ public sealed partial class EmailDocument : IOfficeDocument {
             document.RawSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
             diagnostics.RemoveAll(static diagnostic => diagnostic.Code == "EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED");
         }
+        // The envelope added its flags and dates after the message was parsed. That is not an edit of the calendar or contact.
+        if (document.MimeSemanticSourceModelFingerprint is { Length: > 0 }) {
+            document.MimeSemanticSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
+        }
         return Complete(new EmailReadResult(document, diagnostics.AsReadOnly(), result.BytesRead, resources), options, filePath);
     }
 
@@ -270,6 +274,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
 
     /// <summary>
     /// Saves the message to a stream, which stays open, as EML unless <see cref="EmailSaveOptions.Format"/> names another format.
+    /// This also applies to a message loaded from another format: pass <see cref="Format"/> to keep the format it was loaded from.
     /// The associated file does not change.
     /// </summary>
     /// <param name="stream">Writable destination stream.</param>
@@ -282,8 +287,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
-        using FileStream staging = OfficeTemporaryFile.Create(
-            "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
+        using var staging = new EmailSaveBuffer();
         EmailSaveReport result = Write(effective, staging, format);
         result.ThrowIfFailed("The email artifact could not be saved");
         staging.Position = 0;
@@ -336,6 +340,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
 
     /// <summary>
     /// Asynchronously saves the message to a stream, which stays open, as EML unless <see cref="EmailSaveOptions.Format"/> names another format.
+    /// This also applies to a message loaded from another format: pass <see cref="Format"/> to keep the format it was loaded from.
     /// The associated file does not change.
     /// </summary>
     /// <param name="stream">Writable destination stream.</param>
@@ -348,9 +353,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
-        using FileStream staging = OfficeTemporaryFile.Create(
-            "officeimo-email-write-", ".tmp",
-            FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
+        using var staging = new EmailSaveBuffer(isAsync: true);
         EmailSaveReport result = await WriteAsync(effective, staging, format, cancellationToken).ConfigureAwait(false);
         result.ThrowIfFailed("The email artifact could not be saved");
         staging.Position = 0;
@@ -358,7 +361,10 @@ public sealed partial class EmailDocument : IOfficeDocument {
         return Completed(result, progress);
     }
 
-    /// <summary>Returns the message as bytes, as EML unless <see cref="EmailSaveOptions.Format"/> names another format.</summary>
+    /// <summary>
+    /// Returns the message as bytes, as EML unless <see cref="EmailSaveOptions.Format"/> names another format. This also applies to a
+    /// message loaded from another format: pass <see cref="Format"/> to keep the format it was loaded from.
+    /// </summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {

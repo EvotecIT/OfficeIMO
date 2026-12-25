@@ -136,13 +136,12 @@ internal sealed class EmailDocumentWriter {
         }
 
         List<EmailDiagnostic> diagnostics = new List<EmailDiagnostic>();
-        bool protectedPassThrough = EmailConversionAnalyzer.CanPassThroughProtectedSource(document, format);
-        if ((_options.PreserveRawSource || protectedPassThrough) && document.Format == format && document.RawSource != null) {
-            byte[]? baseline = document.RawSourceModelFingerprint;
-            if (baseline != null && EmailDocumentStateFingerprint.Matches(document, baseline)) {
-                EnsureOutputLimit(document.RawSource.LongLength);
-                return new WritePreparation(document, format, diagnostics, document.RawSource);
-            }
+        byte[]? reusableSource = EmailConversionAnalyzer.FindReusableSource(document, format, _options);
+        if (reusableSource != null) {
+            EnsureOutputLimit(reusableSource.LongLength);
+            return new WritePreparation(document, format, diagnostics, reusableSource);
+        }
+        if (_options.PreserveRawSource && document.Format == format && document.RawSource != null) {
             MimeSubjectEditSource? subjectSource = MimeSubjectEditSource.FindEligible(document, format, _options);
             if (subjectSource != null) {
                 MimeSubjectEdit subjectEdit = subjectSource.CreateEdit(document);

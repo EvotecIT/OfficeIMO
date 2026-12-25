@@ -45,7 +45,7 @@ public sealed class OutlookMessageToEmlTests {
     [InlineData(0x0E02, "Hidden recipient", "PidTagDisplayBcc")]
     [InlineData(0x1090, 2, "PidTagFlagStatus")]
     [InlineData(0x1081, 102, "0x1081")]
-    [InlineData(0x66AA, 0, "0x66AA")]
+    [InlineData(0x56AA, 0, "0x56AA")]
     public void Values_eml_drops_block_the_default_conversion_and_are_named(int id, object value, string name) {
         EmailDocument source = EmailDocument.Load(NativePath("rtf.msg"));
         source.MapiPropertyList.RemoveAll(property => property.Name == null && property.PropertyId == id);
@@ -68,7 +68,7 @@ public sealed class OutlookMessageToEmlTests {
             document.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = [1], RenderingPosition = 3 });
         }), "PidTagRenderingPosition");
         AssertBlocked(Load(document => document.AddMapiProperty(
-            new MapiProperty(0x66AB, MapiPropertyType.Time, null) { RawData = [1, 2, 3, 4, 5, 6, 7, 0x7F] })), "0x66AB");
+            new MapiProperty(0x56AB, MapiPropertyType.Time, null) { RawData = [1, 2, 3, 4, 5, 6, 7, 0x7F] })), "0x56AB");
         AssertBlocked(Load(document => document.AddRecipient(
             new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")))), "PidTagDisplayBcc");
         AssertBlocked(Load(document => document.AddAttachment(
@@ -88,7 +88,7 @@ public sealed class OutlookMessageToEmlTests {
         }), "PidTagAttachMimeTag");
 
         Assert.NotEmpty(ToEml(Load(document => document.AddMapiProperty(
-            new MapiProperty(0x66AB, MapiPropertyType.Null, null) { RawData = new byte[8] }))));
+            new MapiProperty(0x56AB, MapiPropertyType.Null, null) { RawData = new byte[8] }))));
     }
 
     [Theory]

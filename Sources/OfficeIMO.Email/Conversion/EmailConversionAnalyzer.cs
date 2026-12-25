@@ -7,12 +7,8 @@ internal static class EmailConversionAnalyzer {
         ArgumentNullException.ThrowIfNull(options);
 
         var diagnostics = new List<EmailDiagnostic>();
-        bool reusesSource = (options.PreserveRawSource || document.Protection.IsProtected) &&
-            document.Format == targetFormat && document.RawSource != null &&
-            document.RawSourceModelFingerprint != null &&
-            EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint);
         // Both source-byte paths keep the MIME content, including any embedded messages.
-        if (!reusesSource && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
+        if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
             AnalyzeDocumentTree(document, targetFormat, options, preservesAppleMailMetadata, diagnostics);
         }
@@ -37,7 +33,7 @@ internal static class EmailConversionAnalyzer {
                 Add(CreateLossDiagnostic(options.LossPolicy,
                     EmailArtifactDiagnosticCodes.ProtectedContentRewrite,
                     "The protected MIME or Outlook wrapper cannot be regenerated without invalidating its signature or encrypted payload. " +
-                    "Write the unchanged artifact in its source format, or explicitly choose a non-blocking conversion loss policy.",
+                    "Only the unchanged message in its source format keeps it.",
                     "protection"));
             }
             if (item.Document.MimeRegenerationLosses != null) {
@@ -47,8 +43,9 @@ internal static class EmailConversionAnalyzer {
                     }
                 }
             }
+            // Outlook formats keep the text, the HTML and its images side by side, so only MIME output has a structure to lose.
             if (item.Document.MimeRelatedHtmlAlternativeLocation is string relatedAlternativeLocation &&
-                (targetFormat != EmailFileFormat.Eml || !MimeWriter.CanPreserveRelatedHtmlAlternative(item.Document))) {
+                targetFormat == EmailFileFormat.Eml && !MimeWriter.CanPreserveRelatedHtmlAlternative(item.Document)) {
                 Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.MimeStructureNotPreserved,
                     "The original plain-text alternative and related HTML resource scope cannot be retained in the requested output.",
                     relatedAlternativeLocation));
@@ -68,17 +65,15 @@ internal static class EmailConversionAnalyzer {
                     "semantic-content"));
             }
             if ((targetFormat == EmailFileFormat.OutlookMsg || targetFormat == EmailFileFormat.OutlookTemplate) &&
-                TnefWriter.HasUnmanagedRawAttributes(item.Document)) {
+                TnefSourceAttributes.FindUnrepresented(item.Document).Any()) {
                 Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_TNEF_ATTRIBUTES_NOT_REPRESENTED_IN_MSG",
                     "Raw TNEF message or attachment attributes cannot be represented in an Outlook MSG artifact.",
                     "source-metadata/tnef"));
             }
-            if (targetFormat == EmailFileFormat.Eml &&
-                EmlSourceMetadata.DescribeLoss(item.Document, options) is string lostMetadata) {
-                Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
-                    string.Concat("The message content is kept, but EML has no place for this Outlook metadata: ", lostMetadata, "."),
-                    "source-metadata"));
+            if (targetFormat == EmailFileFormat.Eml) {
+                bool hasAppleMailFlags = preservesAppleMailMetadata && item.Depth == 0;
+                foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags)) Add(diagnostic);
             }
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document,
@@ -350,6 +345,17 @@ internal static class EmailConversionAnalyzer {
                     " does not yet have a standards-based EML representation."),
                 "outlook-item"));
         }
+        if (document.Appointment is { Recurrence: null, IsAllDay: not true } single && document.OutlookItemKind == OutlookItemKind.Appointment &&
+            (single.StartTimeZone != null || single.StartTimeZoneDefinition != null || single.TimeZoneStructure != null) && !HasUnchangedMimeSemanticSource(document)) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIME_WRITTEN_IN_UTC",
+                "The start and end are written in UTC. The time zone they were entered in is left out.",
+                OfficeDiagnosticSeverity.Information, "appointment/time-zone"));
+        }
+        if (document.Contact?.HasPicture == true && VCardCodec.FindPhoto(document) == null && !HasUnchangedMimeSemanticSource(document)) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PICTURE_NOT_AVAILABLE",
+                "The contact says that it has a picture, but it holds no picture attachment, so the vCard has none.",
+                OfficeDiagnosticSeverity.Information, "contact/photo"));
+        }
         AddSemanticMutationDiagnostic(document, options, diagnostics);
         return diagnostics.AsReadOnly();
     }
@@ -373,11 +379,11 @@ internal static class EmailConversionAnalyzer {
 
     }
 
-    internal static bool CanPassThroughProtectedSource(EmailDocument document, EmailFileFormat targetFormat) {
-        return document.Protection.IsProtected && document.Format == targetFormat && document.RawSource != null &&
-            document.RawSourceModelFingerprint != null &&
-            EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint);
-    }
+    /// <summary>Returns the original bytes that can be written as they are, or null when the message has to be written again.</summary>
+    internal static byte[]? FindReusableSource(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options) =>
+        (options.PreserveRawSource || document.Protection.IsProtected) && document.Format == targetFormat &&
+        document.RawSource != null && document.RawSourceModelFingerprint != null &&
+        EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint) ? document.RawSource : null;
 
     internal static EmailDiagnostic CreateLossDiagnostic(OfficeLossPolicy policy, string code,
         string message, string? location = null) {
@@ -391,7 +397,7 @@ internal static class EmailConversionAnalyzer {
                 : EmailDiagnosticDisposition.Observed,
             EmailDataLossRisk.Confirmed,
             policy == OfficeLossPolicy.Fail
-                ? "Choose a target that preserves the source semantics or explicitly select Report after reviewing the loss."
+                ? "To save it anyway and get the loss in the report, set LossPolicy to OfficeLossPolicy.Report."
                 : "Review the regenerated artifact and its diagnostics before transport or archival use.",
             isRetryable: false,
             lossKind: OfficeConversionLossKind.Omission);
@@ -471,7 +477,10 @@ internal static class EmailConversionAnalyzer {
     private static bool HasNonPortableCalendarOrganizer(EmailDocument document, string? taskOwner = null) {
         EmailAddress? from = document.From;
         string? fromAddress = from?.Address;
+        // Outlook writes this placeholder when it does not know the sender. A task owner without an address is written as a name.
+        if (string.Equals(from?.AddressType, "UNKNOWN", StringComparison.OrdinalIgnoreCase) && fromAddress?.IndexOf('@') < 0) return false;
         if (string.IsNullOrWhiteSpace(fromAddress) ||
+            document.OutlookItemKind == OutlookItemKind.Task && fromAddress!.IndexOf('@') < 0 ||
             document.OutlookItemKind == OutlookItemKind.Task &&
             !string.Equals(fromAddress, taskOwner, StringComparison.OrdinalIgnoreCase)) return false;
         return EmailSmtpAddress.Normalize(from) == null;

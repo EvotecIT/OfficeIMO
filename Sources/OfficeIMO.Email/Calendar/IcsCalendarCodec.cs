@@ -62,6 +62,12 @@ internal static partial class IcsCalendarCodec {
     internal static bool HasOpaqueAppointmentState(OutlookAppointment appointment) {
         if (appointment.Recurrence != null && !HasUsableTypedRecurrence(appointment.Recurrence)) return true;
         if (appointment.RecurrenceState != null && appointment.Recurrence == null) return true;
+        // The start and end of a single timed appointment are written in UTC, which is exact without its time zone.
+        // Outlook writes the recurrence type 0 to such appointments.
+        if (appointment.Recurrence == null && appointment.IsAllDay != true) {
+            return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
+                !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
+        }
         if (appointment.TimeZoneStructure != null && appointment.LegacyTimeZone?.StateDecoded != true) return true;
         if (appointment.StartTimeZoneDefinition != null && appointment.StartTimeZone?.StateDecoded != true) return true;
         if (appointment.EndTimeZoneDefinition != null && appointment.EndTimeZone?.StateDecoded != true) return true;
@@ -75,8 +81,8 @@ internal static partial class IcsCalendarCodec {
                 });
             return !result.Report.IsLossless;
         }
-        return appointment.IsRecurring == true || appointment.RecurrenceType.HasValue ||
-            !string.IsNullOrWhiteSpace(appointment.RecurrencePattern) || appointment.TimeZoneStructure != null;
+        return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
+            !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
     }
 
     internal static bool HasOpaqueTaskState(OutlookTask task) {

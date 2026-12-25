@@ -77,7 +77,15 @@ public sealed class EmailSaveReport : OfficeConversionReport {
     private string Describe(string message) {
         EmailDiagnostic? diagnostic = NativeDiagnostics.FirstOrDefault(static item => item.Severity == OfficeDiagnosticSeverity.Error)
             ?? NativeDiagnostics.FirstOrDefault(static item => item.DataLossRisk != EmailDataLossRisk.None);
-        return diagnostic == null ? message + "." : string.Concat(message, ": ", diagnostic.Code, ": ", diagnostic.Message);
+        if (diagnostic == null) return message + ".";
+        string description = string.Concat(message, ": ", diagnostic.Code, ": ", diagnostic.Message);
+        if (LossDisposition != EmailConversionLossDisposition.Blocked) return description;
+        // Each blocked finding names the setting that lets the save through.
+        foreach (string action in NativeDiagnostics.Where(static item => item.Severity == OfficeDiagnosticSeverity.Error)
+                     .Select(static item => item.SuggestedAction).OfType<string>().Distinct(StringComparer.Ordinal)) {
+            description = string.Concat(description, " ", action);
+        }
+        return description;
     }
 
     internal static string FormatName(EmailFileFormat format) => format switch {

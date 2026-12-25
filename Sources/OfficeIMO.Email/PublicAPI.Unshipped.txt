@@ -4587,6 +4587,7 @@ OfficeIMO.Email.VCardVersion.V2_1 = 21 -> OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V3_0 = 30 -> OfficeIMO.Email.VCardVersion
 OfficeIMO.Email.VCardVersion.V4_0 = 40 -> OfficeIMO.Email.VCardVersion
 abstract OfficeIMO.Email.Store.EmailStoreFilter.Kind.get -> OfficeIMO.Email.Store.EmailStoreFilterKind
+const OfficeIMO.Email.EmailArtifactDiagnosticCodes.BccRecipientsOmitted = "EMAIL_BCC_RECIPIENTS_OMITTED" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.MimeAddressStructureNotPreserved = "EMAIL_MIME_ADDRESS_STRUCTURE_NOT_PRESERVED" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.MimeStructureNotPreserved = "EMAIL_MIME_STRUCTURE_NOT_PRESERVED" -> string!
 const OfficeIMO.Email.EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml = "EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML" -> string!

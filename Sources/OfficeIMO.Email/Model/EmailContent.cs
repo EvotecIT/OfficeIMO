@@ -89,6 +89,7 @@ public sealed class EmailAttachment {
     internal string? MimeTransferEncoding { get; set; }
     internal bool MimeDecodingWasAmbiguous { get; set; }
     internal bool PreserveMimeHeadersOnWrite { get; set; }
+    private byte[]? _content;
     private byte[]? _undecodedContent;
     private byte[]? _undecodedHash;
     private IEmailContentSource? _undecodedSource;
@@ -116,8 +117,8 @@ public sealed class EmailAttachment {
             CreatedDate = CreatedDate,
             ModifiedDate = ModifiedDate,
             LinkedPath = LinkedPath,
-            Length = Length,
             Content = Content,
+            Length = Length,
             ContentSource = ContentSource,
             EmbeddedDocument = EmbeddedDocument,
             MapiAttachMethod = MapiAttachMethod,
@@ -206,11 +207,19 @@ public sealed class EmailAttachment {
     /// <summary>Linked attachment path for by-reference attachment methods.</summary>
     public string? LinkedPath { get; set; }
 
-    /// <summary>Decoded payload length.</summary>
+    /// <summary>
+    /// Decoded payload length. Setting <see cref="Content"/> updates it. A reader that leaves the content out still sets the length.
+    /// </summary>
     public long Length { get; set; }
 
-    /// <summary>Decoded content when requested by reader options.</summary>
-    public byte[]? Content { get; set; }
+    /// <summary>Decoded content when requested by reader options. Setting it also sets <see cref="Length"/>.</summary>
+    public byte[]? Content {
+        get => _content;
+        set {
+            _content = value;
+            if (value != null) Length = value.LongLength;
+        }
+    }
 
     /// <summary>
     /// Reopenable decoded content used when retaining a byte array is undesirable. Writers prefer
