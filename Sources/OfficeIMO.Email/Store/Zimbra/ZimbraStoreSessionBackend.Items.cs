@@ -107,7 +107,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
                 Report("EMAIL_STORE_ZIMBRA_CALENDAR_CONTENT_UNREADABLE",
                     "The calendar message could not be read; the item was rebuilt from its description, without attachments.", item.Id);
             }
-            if (calendar != null) AddSource(document, calendar, "text/calendar");
+            if (calendar != null) IcsCalendarItems.AddSource(document, calendar, "text/calendar");
             if (incomplete) {
                 Report("EMAIL_STORE_ZIMBRA_CALENDAR_INCOMPLETE",
                     "The description of a calendar item holds a comment, contact, link, place, added period or longer text that was not read.", item.Id);
@@ -197,7 +197,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         var document = new EmailDocument();
         if (text != null && !isContact) {
             if (Project(text, document, item.Id)) {
-                AddSource(document, text, "text/calendar");
+                IcsCalendarItems.AddSource(document, text, "text/calendar");
                 return document;
             }
         } else if (text != null) {
@@ -205,23 +205,13 @@ internal sealed partial class ZimbraStoreSessionBackend {
             bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard");
             AddDiagnostics(diagnostics, item.Id);
             if (projected) {
-                AddSource(document, text, "text/vcard");
+                IcsCalendarItems.AddSource(document, text, "text/vcard");
                 return document;
             }
         }
         Report("EMAIL_STORE_ZIMBRA_CONTENT_INVALID", "A contact or calendar item could not be read.", item.Id);
         document.OutlookItemKind = item.Kind;
         return document;
-    }
-
-    /// <summary>Keeps the text an item was read from, as the message reader does for calendar and contact parts.</summary>
-    private static void AddSource(EmailDocument document, string text, string contentType) {
-        byte[] content = new UTF8Encoding(false).GetBytes(text);
-        var source = new EmailAttachment {
-            ContentType = contentType, Content = content, Length = content.LongLength, IsProjectedSemanticContent = true, IsMimeBodyPart = true
-        };
-        source.ContentTypeParameters["charset"] = "utf-8";
-        document.AttachmentList.Add(source);
     }
 
     /// <summary>Splits a contact or calendar file. The last file stays split, since its items are read one after another.</summary>
@@ -244,7 +234,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
                         return single.ToVCard();
                     })).ToArray();
             } else {
-                parts = ZimbraCalendarProjection.Split(IcsDocument.Load(bytes, load, cancellationToken));
+                parts = IcsCalendarItems.Split(IcsDocument.Load(bytes, load, cancellationToken));
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw EmailStoreMessageReader.ConvertLimit(exception);

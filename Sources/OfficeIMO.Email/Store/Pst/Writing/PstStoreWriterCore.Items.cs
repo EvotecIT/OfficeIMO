@@ -19,6 +19,7 @@ internal sealed partial class PstStoreWriterCore {
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeUndecodedContent(document, writesMime: false,
             OfficeLossPolicy.Report));
+        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeOutlookProjection(document, OfficeLossPolicy.Report));
         PstMailboxMetadata.ReportLostFlags(document, emailDiagnostics);
         PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(

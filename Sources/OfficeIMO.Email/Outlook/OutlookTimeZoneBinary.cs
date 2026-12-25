@@ -117,9 +117,7 @@ public static class OutlookTimeZoneBinary {
             Flags = cursor.ReadUInt16(),
             EffectiveYear = cursor.ReadUInt16()
         };
-        byte[] unused = cursor.ReadBytes(14);
-        if (unused.Any(value => value != 0))
-            throw new InvalidDataException("Outlook TZRule reserved bytes are not zero.");
+        cursor.ReadBytes(14); // MS-OXOCAL 2.2.1.41.1: unused and ignored. Outlook leaves data here.
         rule.BiasMinutes = cursor.ReadInt32();
         rule.StandardBiasMinutes = cursor.ReadInt32();
         rule.DaylightBiasMinutes = cursor.ReadInt32();

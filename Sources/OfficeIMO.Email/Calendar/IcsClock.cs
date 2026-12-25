@@ -153,10 +153,8 @@ internal abstract class IcsClock {
                 if (!start.HasValue || start.Value.Kind != IcsTemporalValueKind.FloatingDateTime)
                     throw new InvalidDataException("A VTIMEZONE observance requires a floating DTSTART.");
                 Start = start.Value.Value;
-                OffsetFrom = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETFROM")?.Value,
-                    allowSeconds: true);
-                OffsetTo = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETTO")?.Value,
-                    allowSeconds: true);
+                OffsetFrom = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETFROM")?.Value);
+                OffsetTo = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETTO")?.Value);
                 foreach (ContentLineProperty property in component.GetProperties("RRULE")) {
                     if (!budget.TrySpend()) return;
                     var found = new List<ContentLineValidationIssue>();

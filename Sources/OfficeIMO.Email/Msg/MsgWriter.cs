@@ -226,10 +226,11 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidName.OwnerReactionType, metadata.OwnerReactionType);
         properties.Set(MapiKnownProperties.PidName.OwnerReactionTime, metadata.OwnerReactionTime);
         properties.Set(MapiKnownProperties.PidName.ReactionsCount, metadata.ReactionsCount);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingName, document.From?.DisplayName);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingEmailAddress, document.From?.Address);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingAddressType, document.From?.AddressType ?? "SMTP");
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingSmtpAddress, document.From?.Address);
+        EmailAddress? represented = IcsCalendarCodec.GetRepresentedSender(document);
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingName, represented?.DisplayName);
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingEmailAddress, represented?.Address);
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingAddressType, represented?.AddressType ?? "SMTP");
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingSmtpAddress, represented?.Address);
         EmailAddress? sender = document.Sender ?? document.From;
         properties.Set(MapiKnownProperties.PidTag.SenderName, sender?.DisplayName);
         properties.Set(MapiKnownProperties.PidTag.SenderEmailAddress, sender?.Address);

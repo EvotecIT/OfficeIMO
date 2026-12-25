@@ -50,11 +50,14 @@ public static class OutlookRecurrenceBinary {
 
         recurrence.Frequency = DecodeFrequency(frequency);
         recurrence.PatternKind = DecodePatternKind(patternType);
+        // Outlook stores "every weekday" as a daily series with a weekly pattern. Its period is not a number of days.
+        bool isEveryWeekday = frequency == 0x200A && patternType == 0x0001;
+        if (isEveryWeekday) recurrence.Frequency = OutlookRecurrenceFrequency.Weekly;
         if (!IsValidFrequencyPattern(recurrence.Frequency, recurrence.PatternKind))
             throw new InvalidDataException("The recurrence frequency and pattern type are incompatible.");
         recurrence.CalendarType = calendarType;
         recurrence.Sliding = sliding != 0;
-        recurrence.Interval = DecodeInterval(recurrence.Frequency, period);
+        recurrence.Interval = isEveryWeekday ? 1 : DecodeInterval(recurrence.Frequency, period);
         switch (patternType) {
             case 0x0000: break;
             case 0x0001:
@@ -315,46 +318,93 @@ public static class OutlookRecurrenceBinary {
     }
 
     private static void ValidateAppointmentExceptions(OutlookRecurrence recurrence) {
-        if (recurrence.Exceptions.GroupBy(exception => exception.OriginalStart.Date)
-                .Any(group => group.Skip(1).Any()))
-            throw new InvalidOperationException(
-                "Only one Outlook recurrence exception can target each original occurrence date.");
-        if (recurrence.Exceptions.GroupBy(exception => exception.Start.Date)
-                .Any(group => group.Skip(1).Any()))
-            throw new InvalidOperationException(
-                "Outlook recurrence exceptions cannot start on the same calendar date.");
-        if (recurrence.Exceptions.Any(exception =>
-                exception.OriginalStart.TimeOfDay != recurrence.Start.TimeOfDay))
-            throw new InvalidOperationException(
-                "An Outlook recurrence exception OriginalStart must use the base occurrence time.");
+        string? problem = FindExceptionProblem(recurrence, new List<OutlookRecurrenceException>());
+        if (problem != null) throw new InvalidOperationException(problem);
+    }
 
-        var originalDates = new HashSet<DateTime>(recurrence.Exceptions.Select(exception =>
-            exception.OriginalStart.Date));
-        var movedDates = new HashSet<DateTime>(recurrence.Exceptions.Select(exception => exception.Start.Date));
+    /// <summary>
+    /// Finds the changed occurrences a recurrence BLOB cannot hold, for example one that was moved past its neighbour.
+    /// </summary>
+    internal static IReadOnlyList<OutlookRecurrenceException> FindUnrepresentableExceptions(OutlookRecurrence recurrence) {
+        if (recurrence.CanPreserveRawState || recurrence.Exceptions.Count == 0) return Array.Empty<OutlookRecurrenceException>();
+        try {
+            RemoveUnrepresentableExceptions(recurrence, out IReadOnlyList<OutlookRecurrenceException> removed);
+            return removed;
+        } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException) {
+            return Array.Empty<OutlookRecurrenceException>(); // The series itself is incomplete, which encoding reports.
+        }
+    }
+
+    /// <summary>Encodes a series without the changed occurrences the BLOB cannot hold. They are left out as deleted.</summary>
+    internal static byte[] EncodeRepresentableAppointment(OutlookRecurrence recurrence, int string8CodePage) {
+        if (recurrence.CanPreserveRawState || recurrence.Exceptions.Count == 0) return EncodeAppointment(recurrence, string8CodePage);
+        OutlookRecurrence representable = RemoveUnrepresentableExceptions(recurrence, out IReadOnlyList<OutlookRecurrenceException> removed);
+        return EncodeAppointment(removed.Count == 0 ? recurrence : representable, string8CodePage);
+    }
+
+    private static OutlookRecurrence RemoveUnrepresentableExceptions(OutlookRecurrence source,
+        out IReadOnlyList<OutlookRecurrenceException> removed) {
+        var result = new List<OutlookRecurrenceException>();
+        removed = result;
+        OutlookRecurrence candidate = CloneWithoutExceptions(source);
+        foreach (DateTime date in source.DeletedOccurrenceDates) candidate.DeletedOccurrenceDates.Add(date);
+        // The copy owns its exceptions, so the source keeps noticing changes to its own.
+        var sources = new Dictionary<OutlookRecurrenceException, OutlookRecurrenceException>();
+        foreach (OutlookRecurrenceException exception in source.Exceptions) {
+            OutlookRecurrenceException copy = exception.Clone();
+            sources.Add(copy, exception);
+            candidate.Exceptions.Add(copy);
+        }
+        var offenders = new List<OutlookRecurrenceException>();
+        for (int pass = 0; FindExceptionProblem(candidate, offenders) != null; pass++) {
+            // A moved occurrence also makes its neighbours collide, so the one moved furthest goes first.
+            IEnumerable<OutlookRecurrenceException> leaving = pass < 100
+                ? offenders.OrderByDescending(exception => (exception.Start - exception.OriginalStart).Duration()).Take(1)
+                : offenders;
+            foreach (OutlookRecurrenceException exception in leaving.ToArray()) {
+                candidate.Exceptions.Remove(exception);
+                DateTime original = exception.OriginalStart.Date;
+                if (candidate.Exceptions.All(other => other.OriginalStart.Date != original) &&
+                    OutlookRecurrenceExpander.FindBaseOccurrenceDates(candidate, new[] { original }).Contains(original))
+                    candidate.DeletedOccurrenceDates.Add(original);
+                result.Add(sources[exception]);
+            }
+            offenders.Clear();
+        }
+        return candidate;
+    }
+
+    private static string? FindExceptionProblem(OutlookRecurrence recurrence, List<OutlookRecurrenceException> offenders) {
+        IList<OutlookRecurrenceException> exceptions = recurrence.Exceptions;
+        offenders.AddRange(exceptions.GroupBy(exception => exception.OriginalStart.Date).SelectMany(group => group.Skip(1)));
+        if (offenders.Count != 0) return "Only one Outlook recurrence exception can target each original occurrence date.";
+        offenders.AddRange(exceptions.GroupBy(exception => exception.Start.Date).Where(group => group.Skip(1).Any())
+            .SelectMany(group => group));
+        if (offenders.Count != 0) return "Outlook recurrence exceptions cannot start on the same calendar date.";
+        offenders.AddRange(exceptions.Where(exception => exception.OriginalStart.TimeOfDay != recurrence.Start.TimeOfDay));
+        if (offenders.Count != 0) return "An Outlook recurrence exception OriginalStart must use the base occurrence time.";
+
+        var originalDates = new HashSet<DateTime>(exceptions.Select(exception => exception.OriginalStart.Date));
         HashSet<DateTime> baseDates = OutlookRecurrenceExpander.FindBaseOccurrenceDates(recurrence,
-            originalDates.Concat(movedDates));
-        if (originalDates.Any(date => !baseDates.Contains(date)))
-            throw new InvalidOperationException(
-                "An Outlook recurrence exception must identify an occurrence in the base series.");
+            originalDates.Concat(exceptions.Select(exception => exception.Start.Date)));
+        offenders.AddRange(exceptions.Where(exception => !baseDates.Contains(exception.OriginalStart.Date)));
+        if (offenders.Count != 0) return "An Outlook recurrence exception must identify an occurrence in the base series.";
 
         var deletedDates = new HashSet<DateTime>(recurrence.DeletedOccurrenceDates.Select(value => value.Date));
-        if (movedDates.Any(date => baseDates.Contains(date) &&
-                !originalDates.Contains(date) && !deletedDates.Contains(date)))
-            throw new InvalidOperationException(
-                "An Outlook recurrence exception cannot move onto an unmodified base occurrence.");
+        offenders.AddRange(exceptions.Where(exception => baseDates.Contains(exception.Start.Date) &&
+            !originalDates.Contains(exception.Start.Date) && !deletedDates.Contains(exception.Start.Date)));
+        if (offenders.Count != 0) return "An Outlook recurrence exception cannot move onto an unmodified base occurrence.";
+        offenders.AddRange(exceptions.Where(exception => exception.End < exception.Start));
+        if (offenders.Count != 0) return "An Outlook recurrence exception cannot end before it starts.";
 
         Dictionary<DateTime, OutlookRecurrenceNeighborBounds> neighbors =
             OutlookRecurrenceExpander.FindExceptionNeighborBounds(recurrence, originalDates);
-        foreach (OutlookRecurrenceException exception in recurrence.Exceptions) {
-            if (exception.End < exception.Start)
-                throw new InvalidOperationException(
-                    "An Outlook recurrence exception cannot end before it starts.");
+        offenders.AddRange(exceptions.Where(exception => {
             OutlookRecurrenceNeighborBounds bounds = neighbors[exception.OriginalStart.Date];
-            if ((bounds.PreviousEnd.HasValue && exception.Start < bounds.PreviousEnd.Value) ||
-                (bounds.NextStart.HasValue && exception.End > bounds.NextStart.Value))
-                throw new InvalidOperationException(
-                    "An Outlook recurrence exception must remain between its adjacent effective occurrences without overlap.");
-        }
+            return exception.Start < bounds.PreviousEnd || exception.End > bounds.NextStart;
+        }));
+        return offenders.Count == 0 ? null :
+            "An Outlook recurrence exception must remain between its adjacent effective occurrences without overlap.";
     }
 
     internal static bool IsValidFrequencyPattern(

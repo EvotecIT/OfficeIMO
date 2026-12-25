@@ -731,7 +731,7 @@ public sealed class EmailCalendarConversionTests {
             "Content-Type: text/calendar; charset=utf-8\r\n\r\n" +
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:r@example.com\r\n" +
             "DTSTART:20260801T100000Z\r\nDTEND:20260801T110000Z\r\n" +
-            "RRULE:FREQ=WEEKLY;COUNT=4\r\nSUMMARY:Recurring\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+            "RRULE:FREQ=HOURLY;COUNT=4\r\nSUMMARY:Recurring\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
         var writer = new EmailDocumentWriter();
 

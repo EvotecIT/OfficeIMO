@@ -38,16 +38,6 @@ public sealed class EmailSemanticProjectionLossTests {
     }
 
     [Fact]
-    public void BlocksNonCanonicalCalendarProducerBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Content-Type: text/calendar; charset=utf-8\r\n\r\nBEGIN:VCALENDAR\r\n" +
-            "PRODID:-//Example Corp//Calendar 1.0//EN\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n" +
-            "UID:producer@example.com\r\nDTSTART:20260801T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
-
-        AssertStoreProjectionBlocked(eml);
-    }
-
-    [Fact]
     public void BlocksVCardProducerBeforeStoreConversion() {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
@@ -84,17 +74,6 @@ public sealed class EmailSemanticProjectionLossTests {
             "Content-Type: text/calendar; charset=utf-8\r\n\r\nBEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
             "METHOD:REPLY\r\nBEGIN:VEVENT\r\nUID:request-status@example.com\r\n" +
             "DTSTART:20260801T100000Z\r\nREQUEST-STATUS:2.0;Success\r\n" +
-            "END:VEVENT\r\nEND:VCALENDAR\r\n");
-
-        AssertStoreProjectionBlocked(eml);
-    }
-
-    [Fact]
-    public void BlocksRequestCalendarWithOnlyTransportRecipientsBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "To: Reader <reader@example.com>\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n" +
-            "UID:transport-only-recipient@example.com\r\nDTSTART:20260801T100000Z\r\n" +
             "END:VEVENT\r\nEND:VCALENDAR\r\n");
 
         AssertStoreProjectionBlocked(eml);
@@ -167,7 +146,7 @@ public sealed class EmailSemanticProjectionLossTests {
     }
 
     [Theory]
-    [InlineData("SUMMARY;LANGUAGE=fr:Reunion")]
+    [InlineData("SUMMARY;ALTREP=\"cid:summary\":Reunion")]
     [InlineData("DESCRIPTION;ALTREP=\"cid:description\":Notes")]
     public void BlocksParameterizedCalendarTextBeforeStoreConversion(string property) {
         byte[] eml = Encoding.ASCII.GetBytes(
@@ -235,25 +214,12 @@ public sealed class EmailSemanticProjectionLossTests {
         AssertStoreProjectionBlocked(eml);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("SUMMARY:Calendar subject\r\n")]
-    public void BlocksTransportSubjectPromotionOrReplacementBeforeStoreConversion(string summary) {
+    [Fact]
+    public void BlocksTransportSubjectReplacementBeforeStoreConversion() {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Subject: Transport subject\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n" +
-            "UID:subject-provenance@example.com\r\nDTSTART:20260801T100000Z\r\n" + summary +
-            "END:VEVENT\r\nEND:VCALENDAR\r\n");
-
-        AssertStoreProjectionBlocked(eml);
-    }
-
-    [Fact]
-    public void BlocksTransportFromPromotionIntoCalendarOrganizer() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "From: Owner <owner@example.com>\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n" +
-            "UID:organizer-provenance@example.com\r\nDTSTART:20260801T100000Z\r\n" +
+            "UID:subject-provenance@example.com\r\nDTSTART:20260801T100000Z\r\nSUMMARY:Calendar subject\r\n" +
             "END:VEVENT\r\nEND:VCALENDAR\r\n");
 
         AssertStoreProjectionBlocked(eml);
@@ -335,6 +301,7 @@ public sealed class EmailSemanticProjectionLossTests {
             .Appointment(task ? null : new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
             });
+        document.AddRecipient(EmailRecipientKind.To, new EmailAddress("reader@example.com"));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.Eml);
@@ -348,23 +315,6 @@ public sealed class EmailSemanticProjectionLossTests {
         Assert.Contains(report.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_ORGANIZER_ADDRESS_REQUIRED");
         Assert.DoesNotContain("\r\nORGANIZER", calendarText, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void BlocksMimeBodyPromotionIntoCalendarDescription() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=x\r\n\r\n" +
-            "--x\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nWrapper text\r\n" +
-            "--x\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:no-description@example.com\r\n" +
-            "DTSTART:20260801T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n--x--\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.Equal("Wrapper text", document.Body.Text!.Trim());
-        AssertProjectionBlocked(report);
     }
 
     [Fact]

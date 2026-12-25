@@ -84,7 +84,7 @@ public sealed class NativeOutlookOlmTests {
                 case "interval": recurrence.Element("OPFRecurrencePattern")!.Element("OPFRecurrencePatternInterval")!.Value = "1.5E0"; break;
                 case "exception": recurrence.Add(new XElement("OPFRecurrenceExceptions", new XElement("exception", "modified occurrence"))); break;
                 case "timezone": item.Element("OPFCalendarEventGetStartTimeZoneICSData")!.Value =
-                    item.Element("OPFCalendarEventGetStartTimeZoneICSData")!.Value.Replace("BYHOUR=3", "BYHOUR=4"); break;
+                    item.Element("OPFCalendarEventGetStartTimeZoneICSData")!.Value.Replace("+0200", "+9900"); break;
             }
         });
         EmailStoreReadResult result = Read(archive);

@@ -676,7 +676,7 @@ public sealed partial class IcsDocument {
                     _expander._budget.ThrowIfCancelled();
                     ContentLineComponent component = _calendar.Components[index];
                     if (!string.Equals(component.Name, "VTIMEZONE", StringComparison.OrdinalIgnoreCase)) continue;
-                    string? id = component.GetFirstProperty("TZID")?.Value;
+                    string? id = IcsCalendarZones.GetId(component);
                     if (id != null && !result.ContainsKey(id)) result.Add(id, index);
                 }
                 return result;

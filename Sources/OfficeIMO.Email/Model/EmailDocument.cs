@@ -143,6 +143,12 @@ public sealed partial class EmailDocument {
 
     internal bool MimeSemanticProjectionIsIncomplete { get; set; }
 
+    /// <summary>Names what the calendar holds and the Outlook model does not.</summary>
+    internal List<string>? MimeSemanticProjectionLosses { get; set; }
+
+    private CalendarItemIdentity? _calendarIdentity;
+    internal CalendarItemIdentity CalendarIdentity => LazyInitializer.EnsureInitialized(ref _calendarIdentity, static () => new CalendarItemIdentity())!;
+
     internal bool MimeHasMessageBody { get; set; }
 
     internal bool MimeSemanticSourceHasTextBody { get; set; }

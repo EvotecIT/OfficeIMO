@@ -167,6 +167,16 @@ public static class OutlookRecurrenceExpander {
             truncated, reason);
     }
 
+    /// <summary>Finds the first occurrence the pattern gives, which is later than the start when the pattern skips that date.</summary>
+    internal static DateTime? FindFirstOccurrence(OutlookRecurrence recurrence) {
+        Validate(recurrence, new OutlookRecurrenceExpansionOptions());
+        foreach (RecurrenceDateCandidate candidate in EnumerateDates(recurrence)) {
+            if (recurrence.RangeKind == OutlookRecurrenceRangeKind.EndDate && candidate.Date.Date > recurrence.EndDate?.Date) break;
+            if (candidate.IsOccurrence) return candidate.Date.Date.Add(recurrence.Start.TimeOfDay);
+        }
+        return null;
+    }
+
     internal static HashSet<DateTime> FindBaseOccurrenceDates(OutlookRecurrence recurrence,
         IEnumerable<DateTime> requestedDates) {
         ArgumentNullException.ThrowIfNull(recurrence);
