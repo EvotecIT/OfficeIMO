@@ -56,6 +56,35 @@ public sealed class ExcelOdsChartAuthoringTests {
     }
 
     [Fact]
+    public void ReplacedCharacterInAutomaticChartTitleIsReported() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Summary");
+        var data = new OfficeChartData(new[] { "Jan", "Feb" }, new[] { new OfficeSeries("PLACEHOLDER", new[] { 10d, 20d }) });
+        sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+        var package = new MemoryStream();
+        source.Save(package);
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            foreach (System.IO.Compression.ZipArchiveEntry entry in archive.Entries.Where(part => part.FullName.EndsWith(".xml", StringComparison.Ordinal)).ToList()) {
+                string path = entry.FullName, xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                if (!xml.Contains("PLACEHOLDER")) continue;
+                entry.Delete();
+                using var writer = new StreamWriter(archive.CreateEntry(path).Open());
+                writer.Write(System.Text.RegularExpressions.Regex.Replace(xml.Replace("PLACEHOLDER", "a_x0001_b"),
+                    "(autoTitleDeleted [^>]*val=)\"(1|true)\"", "$1\"0\""));
+            }
+        }
+        package.Position = 0;
+        using ExcelDocument loaded = ExcelDocument.Load(package);
+
+        OdfConversionResult<OdsDocument> result = loaded.ConvertToOdsWithEvidence();
+
+        Assert.Equal("a\uFFFDb", Assert.Single(result.Value.GetSheet("Summary")!.Charts).Title);
+        // The series name cell and the title taken from it.
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "text-characters" && mapping.Count == 2);
+    }
+
+    [Fact]
     public void AbsoluteAnchoredChartRemainsExplicitLoss() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-chart-absolute-" +
             Guid.NewGuid().ToString("N") + ".xlsx");

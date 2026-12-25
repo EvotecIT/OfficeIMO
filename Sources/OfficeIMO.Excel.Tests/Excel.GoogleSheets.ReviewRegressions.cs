@@ -373,6 +373,28 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void GoogleSheetsGridIncludesCellsThatRulesAndFiltersTarget() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet rules = document.AddSheet("Rules");
+            rules.Cell(1, 1).Value("Value");
+            rules.Range("AB1500").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
+            ExcelSheet filtered = document.AddSheet("Filtered");
+            filtered.Cell(1, 1).Value("Header");
+            filtered.Cell(2, 1).Value("Keep");
+            filtered.Cell(3, 1).Value("Hide");
+            filtered.Range("A1:XFD1048576").AutoFilter().Column(0).Equals("Keep");
+            filtered.Range("A1:XFD1048576").AutoFilter().Column(29).GreaterThanOrEqual(1);
+
+            GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
+
+            Assert.Equal(new[] { ("Rules", 1500, 28), ("Filtered", 1000, 30) },
+                batch.Requests.OfType<GoogleSheetsAddSheetRequest>().Select(grid => (grid.SheetName, grid.RowCount, grid.ColumnCount)));
+            GoogleSheetsSetBasicFilterRequest filter = Assert.Single(batch.Requests.OfType<GoogleSheetsSetBasicFilterRequest>());
+            Assert.Equal(new[] { "", "Hide" }, filter.Criteria.Single(column => column.ColumnId == 0).HiddenValues);
+            Assert.Contains(filter.Criteria, column => column.ColumnId == 29);
+        }
+
+        [Fact]
         public void GoogleSheetsGridKeepsLimitForUsedCells() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");

@@ -10,7 +10,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelOdsExportOptions options,
         Dictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet,
         ref long materializedCells, ref bool truncated, out int sourceChartFrames,
-        out int unsupportedRadialGeometry) {
+        out int unsupportedRadialGeometry, ref int replacedTexts) {
         int converted = 0;
         sourceChartFrames = 0;
         unsupportedRadialGeometry = 0;
@@ -87,11 +87,14 @@ public static partial class ExcelOdsConverterExtensions {
                     }
                     if (targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L).IsCovered)
                         continue;
+                    string? title = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Title);
+                    string? name = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Name);
                     targetSheet.AddChart(type, categories, series,
                         snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L,
                         new OfficeRect(snapshot.OffsetX, snapshot.OffsetY, snapshot.Width, snapshot.Height),
-                        OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Title),
-                        OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Name));
+                        title, name);
+                    if (!string.Equals(title, snapshot.Title, StringComparison.Ordinal)) replacedTexts++;
+                    if (!string.Equals(name, snapshot.Name, StringComparison.Ordinal)) replacedTexts++;
                     if (anchorCells.Add(coordinate)) materializedCells++;
                     converted++;
                 } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or

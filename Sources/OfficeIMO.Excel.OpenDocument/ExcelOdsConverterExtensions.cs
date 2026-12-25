@@ -313,7 +313,7 @@ public static partial class ExcelOdsConverterExtensions {
         int replacedTexts = target.ReplaceInvalidXmlCharacters();
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry);
+            out int unsupportedRadialGeometry, ref replacedTexts);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet);
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
             target.AddNamedRange(named.OutputName, named.Address, SpreadsheetAddressConverter.WholeRangeBaseCellAddress(named.Address));

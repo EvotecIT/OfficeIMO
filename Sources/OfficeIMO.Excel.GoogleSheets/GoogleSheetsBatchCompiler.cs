@@ -293,6 +293,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             if (worksheet.AutoFilter != null) {
                 ExpandGridToInclude(worksheet.AutoFilter.Range, ref rowCount, ref columnCount);
+                foreach (ExcelAutoFilterColumnInfo column in worksheet.AutoFilter.Columns) {
+                    if (column.Values.Count > 0 || column.Conditions.Count > 0) {
+                        columnCount = Math.Max(columnCount, worksheet.AutoFilter.StartColumn + (int)column.ColumnOffset);
+                    }
+                }
             }
 
             if (sourceSheet != null) {
@@ -363,7 +368,12 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static void ExpandGridToInclude(string a1Range, ref int rowCount, ref int columnCount) {
             string normalizedRange = a1Range.Replace("$", string.Empty);
             if (!ExcelA1.TryParseRange(normalizedRange, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                return;
+                (firstRow, firstColumn) = ExcelA1.ParseCellRef(normalizedRange);
+                if (firstRow <= 0 || firstColumn <= 0) {
+                    return;
+                }
+                lastRow = firstRow;
+                lastColumn = firstColumn;
             }
 
             rowCount = Math.Max(rowCount, lastRow == ExcelA1.MaxRows ? firstRow : lastRow);

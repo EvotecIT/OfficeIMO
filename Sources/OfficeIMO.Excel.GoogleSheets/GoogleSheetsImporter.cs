@@ -576,36 +576,21 @@ namespace OfficeIMO.Excel.GoogleSheets {
             };
         }
 
+        // A bound that is missing from a grid range is open on that side.
         private static bool TryBuildA1Range(GoogleSheetsNativeGridRange range, out string? a1Range) {
             a1Range = null;
-            bool hasRows = range.StartRowIndex.HasValue && range.EndRowIndex.HasValue;
-            bool hasColumns = range.StartColumnIndex.HasValue && range.EndColumnIndex.HasValue;
-            if ((!hasRows && (range.StartRowIndex.HasValue || range.EndRowIndex.HasValue))
-                || (!hasColumns && (range.StartColumnIndex.HasValue || range.EndColumnIndex.HasValue))
-                || (!hasRows && !hasColumns)
-                || (hasRows && range.EndRowIndex <= range.StartRowIndex)
-                || (hasColumns && range.EndColumnIndex <= range.StartColumnIndex)) {
+            bool hasRows = range.StartRowIndex.HasValue || range.EndRowIndex.HasValue;
+            bool hasColumns = range.StartColumnIndex.HasValue || range.EndColumnIndex.HasValue;
+            int firstRow = (range.StartRowIndex ?? 0) + 1;
+            int lastRow = range.EndRowIndex ?? ExcelA1.MaxRows;
+            int firstColumn = (range.StartColumnIndex ?? 0) + 1;
+            int lastColumn = range.EndColumnIndex ?? ExcelA1.MaxColumns;
+            if ((!hasRows && !hasColumns) || lastRow < firstRow || lastColumn < firstColumn) {
                 return false;
             }
 
-            if (!hasRows) {
-                a1Range = ToColumnName(range.StartColumnIndex!.Value + 1)
-                    + "1:"
-                    + ToColumnName(range.EndColumnIndex!.Value)
-                    + "1048576";
-            } else if (!hasColumns) {
-                a1Range = "A"
-                    + (range.StartRowIndex!.Value + 1).ToString(CultureInfo.InvariantCulture)
-                    + ":"
-                    + "XFD"
-                    + range.EndRowIndex!.Value.ToString(CultureInfo.InvariantCulture);
-            } else {
-                a1Range = ToColumnName(range.StartColumnIndex!.Value + 1)
-                    + (range.StartRowIndex!.Value + 1).ToString(CultureInfo.InvariantCulture)
-                    + ":"
-                    + ToColumnName(range.EndColumnIndex!.Value)
-                    + range.EndRowIndex!.Value.ToString(CultureInfo.InvariantCulture);
-            }
+            a1Range = ToColumnName(firstColumn) + firstRow.ToString(CultureInfo.InvariantCulture)
+                + ":" + ToColumnName(lastColumn) + lastRow.ToString(CultureInfo.InvariantCulture);
             return true;
         }
 
