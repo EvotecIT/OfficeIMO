@@ -19,17 +19,20 @@ internal static class BookmarkWriter {
     };
 
     internal static byte[] Write(BrowserBookmarks bookmarks, BrowserBookmarkFormat format, BookmarkFindings findings, CancellationToken cancellationToken, OfficeOutputOptions? options = null) {
+        cancellationToken.ThrowIfCancellationRequested();
         if (format != BrowserBookmarkFormat.ChromiumJson) AddExtraRootLoss(bookmarks, findings);
-        return format switch {
+        byte[] bytes = format switch {
             BrowserBookmarkFormat.NetscapeHtml => NetscapeBookmarkWriter.Write(bookmarks, findings, cancellationToken),
             BrowserBookmarkFormat.ChromiumJson => ChromiumBookmarkWriter.Write(bookmarks, findings, cancellationToken),
             BrowserBookmarkFormat.FirefoxJson => FirefoxBookmarkWriter.Write(bookmarks, findings, cancellationToken),
             BrowserBookmarkFormat.FirefoxJsonLz4 => MozillaLz4.Encode(FirefoxBookmarkWriter.Write(bookmarks, findings, cancellationToken), cancellationToken),
             BrowserBookmarkFormat.Csv => Csv(bookmarks, findings, cancellationToken, options),
-            BrowserBookmarkFormat.Markdown => Markdown(bookmarks, findings, cancellationToken),
+            BrowserBookmarkFormat.Markdown => Markdown(bookmarks, cancellationToken),
             BrowserBookmarkFormat.Opml => Opml(bookmarks, findings, cancellationToken),
             _ => throw new NotSupportedException($"{format} bookmarks can't be written.")
         };
+        FormatLosses.Report(bookmarks, format, findings);
+        return bytes;
     }
 
     private static byte[] Csv(BrowserBookmarks bookmarks, BookmarkFindings findings, CancellationToken cancellationToken, OfficeOutputOptions? options) {
@@ -39,22 +42,19 @@ internal static class BookmarkWriter {
         using (CsvRowWriter rows = CsvDocument.CreateWriter(text, new CsvWriterOptions(settings))) {
             foreach (BrowserBookmarkNode node in bookmarks.Nodes()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (node is not BrowserBookmark bookmark) {
-                    if (node is BrowserBookmarkSeparator) findings.Add("A CSV table has no separators", OfficeConversionLossKind.Omission, node);
-                    else if (((BrowserBookmarkFolder)node).Children.Count == 0) findings.Add("A CSV table has no empty folders", OfficeConversionLossKind.Omission, node);
-                    continue;
-                }
+                if (node is not BrowserBookmark bookmark) continue;
                 var row = new[] {
                     bookmark.FolderPath, bookmark.Title, bookmark.Url, Date(bookmark.Added), Date(bookmark.Modified),
                     string.Join(", ", bookmark.Tags), bookmark.Keyword, bookmark.Description
                 };
+                if (bookmark.Tags.Any(static tag => tag.IndexOf(',') >= 0))
+                    findings.Add("CSV files separate tags with commas, so a tag with a comma reads as several", OfficeConversionLossKind.Approximation, node);
                 // A spreadsheet would run a title or address that looks like a formula.
                 if (row.Any(IsFormula))
                     findings.Add("Text that starts like a formula gets a leading apostrophe", OfficeConversionLossKind.Approximation, node);
                 rows.WriteTextRow(columns, row);
                 // Every row repeats the names of its folders, so a small file can make a very large table.
                 if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(text.GetStringBuilder().Length, options);
-                findings.AddNativeLoss(node, "CSV files");
             }
             // The writer starts a table with its first row.
             if (!rows.HasRows) text.Write(string.Join(",", columns) + settings.NewLine);
@@ -74,57 +74,48 @@ internal static class BookmarkWriter {
 
     private static string? Date(DateTimeOffset? value) => value is { } date ? BookmarkText.Iso(date) : null;
 
-    private static byte[] Markdown(BrowserBookmarks bookmarks, BookmarkFindings findings, CancellationToken cancellationToken) {
+    private static byte[] Markdown(BrowserBookmarks bookmarks, CancellationToken cancellationToken) {
         var text = new StringBuilder("# Bookmarks\n");
         foreach (BrowserBookmarkFolder root in bookmarks.Roots.Where(static root => root.Children.Count > 0)) {
             text.Append("\n## ").Append(BookmarkMarkdown.Text(root.Title)).Append("\n\n");
-            MarkdownItems(root, 0, text, findings, cancellationToken);
+            MarkdownItems(root, 0, text, cancellationToken);
         }
         return new UTF8Encoding(false).GetBytes(BookmarkText.Valid(text.ToString()));
     }
 
-    private static void MarkdownItems(BrowserBookmarkFolder folder, int depth, StringBuilder text, BookmarkFindings findings, CancellationToken cancellationToken) {
+    private static void MarkdownItems(BrowserBookmarkFolder folder, int depth, StringBuilder text, CancellationToken cancellationToken) {
         foreach (BrowserBookmarkNode node in folder.Children) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (node is BrowserBookmarkSeparator) {
-                findings.Add("The Markdown list has no separators", OfficeConversionLossKind.Omission, node);
-                continue;
-            }
+            if (node is BrowserBookmarkSeparator) continue;
             text.Append(' ', depth * 2).Append("- ");
             if (node is BrowserBookmark bookmark) {
                 text.Append(BookmarkMarkdown.Link(bookmark.Title, bookmark.Url));
                 if (!string.IsNullOrEmpty(bookmark.Description)) text.Append(": ").Append(BookmarkMarkdown.Text(bookmark.Description!));
                 text.Append('\n');
-                if (bookmark.Tags.Count > 0) findings.Add("The Markdown list has no tags", OfficeConversionLossKind.Omission, node);
-                if (!string.IsNullOrEmpty(bookmark.Keyword)) findings.Add("The Markdown list has no bookmark keywords", OfficeConversionLossKind.Omission, node);
             } else {
                 text.Append("**").Append(BookmarkMarkdown.Text(node.Title.Trim().Length == 0 ? "(no name)" : node.Title.Trim())).Append("**\n");
-                MarkdownItems((BrowserBookmarkFolder)node, depth + 1, text, findings, cancellationToken);
+                MarkdownItems((BrowserBookmarkFolder)node, depth + 1, text, cancellationToken);
             }
-            if (node.Added != null || node.Modified != null) findings.Add("The Markdown list has no dates", OfficeConversionLossKind.Omission, node);
-            findings.AddNativeLoss(node, "Markdown lists");
         }
     }
 
     private static byte[] Opml(BrowserBookmarks bookmarks, BookmarkFindings findings, CancellationToken cancellationToken) {
         OpmlDocument document = OpmlDocument.Create();
         document.Head.Title = "Bookmarks";
-        foreach (BrowserBookmarkFolder root in bookmarks.Roots.Where(static root => root.Children.Count > 0))
-            OpmlItems(root, document.AddOutline(OpmlText(root.Title, root, findings)), findings, cancellationToken);
+        foreach (BrowserBookmarkFolder root in bookmarks.Roots.Where(static root => root.Children.Count > 0)) {
+            OpmlOutline outline = document.AddOutline(OpmlText(root.Title, root, findings));
+            outline.Created = OpmlDate(root.Added);
+            OpmlItems(root, outline, findings, cancellationToken);
+        }
         return document.ToBytes(null, cancellationToken);
     }
 
     private static void OpmlItems(BrowserBookmarkFolder folder, OpmlOutline parent, BookmarkFindings findings, CancellationToken cancellationToken) {
         foreach (BrowserBookmarkNode node in folder.Children) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (node is BrowserBookmarkSeparator) {
-                findings.Add("OPML has no separators", OfficeConversionLossKind.Omission, node);
-                continue;
-            }
+            if (node is BrowserBookmarkSeparator) continue;
             OpmlOutline outline = parent.AddChild(OpmlText(node.Title, node, findings));
-            if (node.Added is { } added) outline.Created = added.UtcDateTime.ToString("r", CultureInfo.InvariantCulture);
-            if (node.Modified != null) findings.Add("OPML has no change dates", OfficeConversionLossKind.Omission, node);
-            findings.AddNativeLoss(node, "OPML files");
+            outline.Created = OpmlDate(node.Added);
             if (node is BrowserBookmarkFolder nested) {
                 OpmlItems(nested, outline, findings, cancellationToken);
                 continue;
@@ -139,9 +130,10 @@ internal static class BookmarkWriter {
                     findings.Add("OPML categories use commas and slashes themselves, so those in tags become spaces", OfficeConversionLossKind.Approximation, node);
                 outline.Category = OpmlText(string.Join(",", bookmark.Tags.Select(static tag => tag.Replace(',', ' ').Replace('/', ' '))), node, findings);
             }
-            if (!string.IsNullOrEmpty(bookmark.Keyword)) findings.Add("OPML has no bookmark keywords", OfficeConversionLossKind.Omission, node);
         }
     }
+
+    private static string? OpmlDate(DateTimeOffset? value) => value?.UtcDateTime.ToString("r", CultureInfo.InvariantCulture);
 
     private static string OpmlText(string text, BrowserBookmarkNode node, BookmarkFindings findings) {
         string printable = BookmarkText.Printable(BookmarkText.Valid(text));
@@ -178,6 +170,8 @@ internal static class BookmarkMarkdown {
         foreach (char character in url) {
             if (char.IsControl(character) || character == ' ') target.Append('%').Append(((int)character).ToString("X2", CultureInfo.InvariantCulture));
             else if (character is '<' or '>' or '\\') target.Append('\\').Append(character);
+            // A reader would turn "&copy;" in an address into the character.
+            else if (character == '&') target.Append("&amp;");
             else target.Append(character);
         }
         return "[" + Text(title) + "](<" + target + ">)";

@@ -29,15 +29,21 @@ internal sealed class NativeFields {
         return null;
     }
 
-    /// <summary>Names of the fields another format would lose, without ids, icons and empty values.</summary>
-    internal IEnumerable<string> Meaningful =>
-        _values.Where(value => !Housekeeping.Contains(value.Key) && !IsEmpty(value.Value)).Select(value => value.Key);
+    // Counters every bookmark of the browser has, where zero means "never".
+    private static readonly HashSet<string> Counters = new(StringComparer.Ordinal) { "date_last_used", "visit_count" };
 
+    /// <summary>Names of the fields another format would lose, without ids, icons and fields that say nothing.</summary>
+    internal IEnumerable<string> Meaningful =>
+        _values.Where(value => !Housekeeping.Contains(value.Key) && !IsEmpty(value.Value) && !(Counters.Contains(value.Key) && IsZero(value.Value))).Select(value => value.Key);
+
+    private static bool IsZero(JsonData value) =>
+        value.Kind == JsonDataKind.String ? value.GetString() == "0" : value.Kind == JsonDataKind.Number && value.TryGetDecimal(out decimal number) && number == 0;
+
+    // A zero or false in a field this library doesn't know can mean something.
     private static bool IsEmpty(JsonData value) => value.Kind switch {
         JsonDataKind.Null => true,
-        JsonDataKind.Boolean => !value.GetBoolean(),
-        JsonDataKind.Number => value.TryGetDecimal(out decimal number) && number == 0,
-        JsonDataKind.String => value.GetString() is "" or "0",
+        JsonDataKind.Boolean or JsonDataKind.Number => false,
+        JsonDataKind.String => value.GetString().Length == 0,
         JsonDataKind.Array => value.Items.All(IsEmpty),
         _ => value.Properties.All(property => IsEmpty(property.Value))
     };

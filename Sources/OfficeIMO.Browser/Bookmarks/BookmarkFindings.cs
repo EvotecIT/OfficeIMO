@@ -11,6 +11,10 @@ internal sealed class BookmarkFindings {
     }
 
     private readonly Dictionary<string, Finding> _findings = new(StringComparer.Ordinal);
+    private readonly bool _isForBackup;
+
+    /// <param name="isForBackup">Whether the output is only for this library, so that what a browser would ignore in it isn't lost.</param>
+    internal BookmarkFindings(bool isForBackup = false) => _isForBackup = isForBackup;
 
     /// <param name="message">The finding, such as "Chromium browsers have no tags".</param>
     /// <param name="kind">How the output differs from the source.</param>
@@ -25,10 +29,9 @@ internal sealed class BookmarkFindings {
         finding.Count += count;
     }
 
-    /// <summary>Reports fields only the source browser has, by name.</summary>
-    internal void AddNativeLoss(BrowserBookmarkNode node, string target) {
-        foreach (string name in node.Native?.Meaningful ?? Array.Empty<string>())
-            Add($"{target} have no place for the source's \"{name}\" field", OfficeConversionLossKind.Omission, node);
+    /// <summary>Adds a finding about something the file keeps but the browser ignores.</summary>
+    internal void AddForBrowser(string message, OfficeConversionLossKind kind, BrowserBookmarkNode node) {
+        if (!_isForBackup) Add(message, kind, node);
     }
 
     internal IEnumerable<OfficeDiagnostic> Diagnostics => _findings.Select(entry => {

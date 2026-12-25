@@ -6,7 +6,7 @@ namespace OfficeIMO.Browser;
 /// <summary>Mozilla's wrapper around one LZ4 block: an eight byte signature, the unpacked size and the block.</summary>
 internal static class MozillaLz4 {
     private static readonly byte[] Signature = { (byte)'m', (byte)'o', (byte)'z', (byte)'L', (byte)'z', (byte)'4', (byte)'0', 0 };
-    private const int HeaderLength = 12;
+    private const int HeaderLength = 12, LargestArray = 0x7FFFFFC7;
 
     internal static bool HasHeader(byte[] bytes) => BookmarkReader.StartsWith(bytes, Signature);
 
@@ -20,7 +20,7 @@ internal static class MozillaLz4 {
         var packed = new byte[bytes.Length - HeaderLength];
         Buffer.BlockCopy(bytes, HeaderLength, packed, 0, packed.Length);
         // One LZ4 byte stands for at most 255 bytes, so a larger claim is damage and not worth the memory.
-        if (size > packed.Length * 255L) throw new InvalidDataException("The compressed bookmark backup states a size its content can't have.");
+        if (size > packed.Length * 255L || size > LargestArray) throw new InvalidDataException("The compressed bookmark backup states a size its content can't have.");
         return Lz4FrameDecoder.DecodeRaw(packed, (int)size, cancellationToken);
     }
 

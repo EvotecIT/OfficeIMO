@@ -40,13 +40,13 @@ internal sealed class PropertyListReader {
         long objects = Number(trailer + 8, 8), top = Number(trailer + 16, 8);
         _offsetTable = Number(trailer + 24, 8);
         if (_offsetSize is < 1 or > 8 || _referenceSize is < 1 or > 8 || objects < 1 || objects > bytes.Length || top < 0 || top >= objects
-            || _offsetTable < 8 || _offsetTable + objects * _offsetSize > trailer) throw Damaged();
+            || _offsetTable < 8 || _offsetTable > trailer - objects * _offsetSize) throw Damaged();
         _objects = (int)objects;
         return Value((int)top, 0);
     }
 
     private long Number(long position, int size) {
-        if (position < 0 || position + size > _bytes.Length) throw Damaged();
+        if (position < 0 || position > _bytes.Length - size) throw Damaged();
         long value = 0;
         for (int index = 0; index < size; index++) value = value << 8 | _bytes[position + index];
         return value;
@@ -103,7 +103,7 @@ internal sealed class PropertyListReader {
     private string Text(long position, long length, Encoding encoding) {
         // Many values may share one text. It is decoded once, and the total stays in proportion to the file.
         if (!_texts.TryGetValue(position, out string? text)) {
-            if (position + length > _offsetTable) throw Damaged();
+            if (length > _offsetTable - position) throw Damaged();
             _texts[position] = text = encoding.GetString(_bytes, (int)position, (int)length);
         }
         _characters += text.Length;

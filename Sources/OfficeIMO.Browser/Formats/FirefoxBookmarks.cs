@@ -7,8 +7,8 @@ internal static class FirefoxFormat {
     internal const string Bookmark = "text/x-moz-place", Folder = "text/x-moz-place-container", Separator = "text/x-moz-place-separator";
     internal const string DescriptionNote = "bookmarkProperties/description";
 
-    // Firefox ignores both. They let a file written here come back complete.
-    internal const string Role = "officeimoRole", ReadingListRole = "readingList", Description = "officeimoDescription";
+    // Firefox ignores these. They let a file written here come back complete.
+    internal const string Role = "officeimoRole", ReadingListRole = "readingList", Description = "officeimoDescription", TopTitle = "officeimoTitle";
 
     internal const string TagsRoot = "tagsFolder", TagsGuid = "tags________";
 
@@ -32,7 +32,8 @@ internal static class FirefoxFormat {
 
 internal static class FirefoxBookmarkReader {
     private static readonly HashSet<string> Modelled = new(StringComparer.Ordinal) {
-        "children", "dateAdded", "lastModified", "title", "type", "typeCode", "uri", "tags", "keyword", FirefoxFormat.Role, FirefoxFormat.Description
+        "children", "dateAdded", "lastModified", "title", "type", "typeCode", "uri", "tags", "keyword", FirefoxFormat.Role, FirefoxFormat.Description,
+        FirefoxFormat.TopTitle
     };
 
     internal static void Read(string json, BookmarkBuilder building) {
@@ -45,6 +46,8 @@ internal static class FirefoxBookmarkReader {
             FirefoxFormat.Root? root = FirefoxFormat.Roots.FirstOrDefault(candidate => candidate.Guid == guid || candidate.Name == name);
             if (root != null) {
                 BrowserBookmarkFolder folder = root.Folder(building.Bookmarks);
+                // Firefox writes the same names in every language.
+                if (child.Text(FirefoxFormat.TopTitle) is { } title) folder.Title = title;
                 ReadFields(child, folder, building);
                 ReadChildren(child, folder, building, 1);
             } else if (guid == FirefoxFormat.TagsGuid || name == FirefoxFormat.TagsRoot) ReadTags(child, tags, building);
@@ -135,26 +138,26 @@ internal static class FirefoxBookmarkReader {
 }
 
 internal sealed class FirefoxBookmarkWriter {
-    private const string Name = "Firefox backups";
     private readonly BookmarkFindings _findings;
     private readonly CancellationToken _cancellationToken;
     private readonly HashSet<string> _guids = new(FirefoxFormat.Roots.Select(root => root.Guid), StringComparer.Ordinal) { "root________", FirefoxFormat.TagsGuid };
+    private readonly BrowserBookmarks _bookmarks;
     private long _id = 1;
 
-    private FirefoxBookmarkWriter(BookmarkFindings findings, CancellationToken cancellationToken) =>
-        (_findings, _cancellationToken) = (findings, cancellationToken);
+    private FirefoxBookmarkWriter(BrowserBookmarks bookmarks, BookmarkFindings findings, CancellationToken cancellationToken) =>
+        (_bookmarks, _findings, _cancellationToken) = (bookmarks, findings, cancellationToken);
 
     internal static byte[] Write(BrowserBookmarks bookmarks, BookmarkFindings findings, CancellationToken cancellationToken) =>
-        new FirefoxBookmarkWriter(findings, cancellationToken).Write(bookmarks);
+        new FirefoxBookmarkWriter(bookmarks, findings, cancellationToken).Write();
 
-    private byte[] Write(BrowserBookmarks bookmarks) {
+    private byte[] Write() {
         var children = new List<JsonData>();
         foreach (FirefoxFormat.Root root in FirefoxFormat.Roots) {
-            BrowserBookmarkFolder folder = root.Folder(bookmarks);
+            BrowserBookmarkFolder folder = root.Folder(_bookmarks);
             JsonData? readingList = null;
-            if (folder == bookmarks.Other && bookmarks.ReadingList.Children.Count > 0) {
-                _findings.Add("Firefox has no reading list, so it shows one as a folder in Other Bookmarks", OfficeConversionLossKind.Approximation, bookmarks.ReadingList);
-                readingList = Node(bookmarks.ReadingList, folder.Children.Count, null, FirefoxFormat.ReadingListRole);
+            if (folder == _bookmarks.Other && _bookmarks.ReadingList.Children.Count > 0) {
+                _findings.AddForBrowser("Firefox has no reading list, so it shows one as a folder in Other Bookmarks", OfficeConversionLossKind.Approximation, _bookmarks.ReadingList);
+                readingList = Node(_bookmarks.ReadingList, folder.Children.Count, null, FirefoxFormat.ReadingListRole);
             }
             children.Add(Node(folder, children.Count, root, null, readingList));
         }
@@ -173,6 +176,10 @@ internal sealed class FirefoxBookmarkWriter {
         // Firefox makes up a missing guid itself.
         if (guid != null) fields.Add(Field("guid", guid));
         fields.Add(Field("title", root?.Title ?? node.Title));
+        if (root != null && node.Title != BrowserBookmarks.NameOf(_bookmarks, (BrowserBookmarkFolder)node)) {
+            fields.Add(Field(FirefoxFormat.TopTitle, node.Title));
+            _findings.AddForBrowser("Firefox uses its own names for the top folders, and the file keeps these", OfficeConversionLossKind.None, node);
+        }
         fields.Add(Field("index", index));
         if (node.Added is { } added) fields.Add(Field("dateAdded", Math.Max(0, BookmarkText.ToUnixMicroseconds(added))));
         if (node.Modified is { } modified) fields.Add(Field("lastModified", Math.Max(0, BookmarkText.ToUnixMicroseconds(modified))));
@@ -197,14 +204,17 @@ internal sealed class FirefoxBookmarkWriter {
                 if (children.Count > 0) fields.Add(Field("children", JsonData.CreateArray(children)));
                 break;
         }
-        if (native != null) fields.AddRange(native.Values.Where(value => value.Key is not ("guid" or "index" or "id" or "root")));
-        else _findings.AddNativeLoss(node, Name);
+        foreach (KeyValuePair<string, JsonData> value in native?.Values ?? Array.Empty<KeyValuePair<string, JsonData>>()) {
+            if (value.Key is "guid" or "index" or "id" or "root") continue;
+            if (value.Key != "annos" || node is not BrowserBookmark item || HasOwnNote(item, native)) fields.Add(value);
+            else if (WithoutNote(value.Value) is { } notes) fields.Add(Field("annos", notes));
+        }
         return JsonData.CreateObject(fields);
     }
 
     private void AddBookmark(BrowserBookmark bookmark, NativeFields? native, List<KeyValuePair<string, JsonData>> fields) {
         fields.Add(Field("uri", bookmark.Url));
-        if (BookmarkText.Scheme(bookmark.Url) == null) _findings.Add("Firefox skips a bookmark whose address has no scheme", OfficeConversionLossKind.Omission, bookmark);
+        if (BookmarkText.Scheme(bookmark.Url) == null) _findings.AddForBrowser("Firefox skips a bookmark whose address has no scheme", OfficeConversionLossKind.Omission, bookmark);
         if (bookmark.Tags.Count > 0) {
             if (bookmark.Tags.Any(static tag => tag.IndexOf(',') >= 0))
                 _findings.Add("Firefox separates tags with commas, so a tag with a comma becomes several", OfficeConversionLossKind.Approximation, bookmark);
@@ -212,10 +222,20 @@ internal sealed class FirefoxBookmarkWriter {
         }
         if (!string.IsNullOrEmpty(bookmark.Keyword)) fields.Add(Field("keyword", BookmarkText.Valid(bookmark.Keyword!)));
         if (string.IsNullOrEmpty(bookmark.Description)) return;
-        // Descriptions Firefox stored itself travel in its own field.
-        if (native?.Find("annos") is { } notes && FirefoxBookmarkReader.Note(JsonData.CreateObject(new[] { Field("annos", notes) })) == bookmark.Description) return;
+        if (HasOwnNote(bookmark, native)) return;
         fields.Add(Field(FirefoxFormat.Description, BookmarkText.Valid(bookmark.Description!)));
-        _findings.Add("Firefox shows no bookmark descriptions; the file keeps them", OfficeConversionLossKind.Omission, bookmark);
+        _findings.AddForBrowser("Firefox shows no bookmark descriptions; the file keeps them", OfficeConversionLossKind.Omission, bookmark);
+    }
+
+    /// <summary>Whether the description is still the one Firefox stored itself, which travels in its own field.</summary>
+    private static bool HasOwnNote(BrowserBookmark bookmark, NativeFields? native) => native?.Find("annos") is { } notes
+        && FirefoxBookmarkReader.Note(JsonData.CreateObject(new[] { Field("annos", notes) })) == bookmark.Description;
+
+    // A changed or removed description must not come back from the old annotation.
+    private static JsonData? WithoutNote(JsonData notes) {
+        if (notes.Kind != JsonDataKind.Array) return notes;
+        JsonData[] others = notes.Items.Where(static note => note.Text("name") != FirefoxFormat.DescriptionNote).ToArray();
+        return others.Length == 0 ? null : JsonData.CreateArray(others);
     }
 
     private static bool IsGuid(string text) => text.Length == 12 && text.All(static character =>

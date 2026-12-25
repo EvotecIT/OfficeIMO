@@ -34,6 +34,9 @@ internal abstract class BookmarkStore {
 
     internal abstract BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken);
 
+    /// <summary>The files a restore plan depends on.</summary>
+    private protected abstract IEnumerable<ProfileFile> PlannedFiles();
+
     private protected static StoredFile ReadFile(string path, BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
         // The browser may be running, so the file is shared with it.
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -56,21 +59,31 @@ internal abstract class BookmarkStore {
         }
     }
 
-    /// <summary>A plan for an HTML file with everything the profile doesn't have yet. Importing HTML only ever adds.</summary>
-    private protected BrowserRestorePlan PlanHtmlImport(BrowserBookmarks source, BrowserRestoreOptions options, List<OfficeDiagnostic> diagnostics,
-        string nextStep, CancellationToken cancellationToken) {
-        BrowserBookmarks? current = Current(diagnostics, cancellationToken);
+    /// <summary>
+    /// A plan for an HTML file with what the profile doesn't have yet. Importing HTML only ever adds. Unless the bookmarks that can
+    /// be read are the current ones, they may still hold what the user deleted since. The file then has everything, and the plan
+    /// says what can end up twice.
+    /// </summary>
+    private protected BrowserRestorePlan PlanHtmlImport(ProfileState state, BrowserBookmarks source, BrowserRestoreOptions options, bool isCurrent,
+        List<OfficeDiagnostic> diagnostics, string nextStep, CancellationToken cancellationToken) {
+        BrowserBookmarks? known = options.Mode == BrowserRestoreMode.Merge ? Current(diagnostics, cancellationToken) : null;
         BrowserBookmarks additions = BrowserBookmarks.Create();
         additions.Chromium = source.Chromium;
-        BrowserBookmarkChanges changes = additions.Merge(source, options.Mode == BrowserRestoreMode.Merge ? current?.GetBookmarks() : null);
+        BrowserBookmarkChanges changes = isCurrent && known != null ? additions.Merge(source, known.GetBookmarks()) : additions.ReplaceWith(source);
+        if (!isCurrent && options.Mode == BrowserRestoreMode.Merge) {
+            var older = new HashSet<string>((known?.GetBookmarks() ?? Array.Empty<BrowserBookmark>()).Select(static bookmark => BookmarkText.ComparisonKey(bookmark.Url)), StringComparer.Ordinal);
+            int both = source.GetBookmarks().Count(bookmark => older.Contains(BookmarkText.ComparisonKey(bookmark.Url)));
+            diagnostics.Add(BookmarkFindings.Diagnostic("What the browser has now can't be read, so the file holds all bookmarks and those it already has can end up twice."
+                + (both == 0 ? string.Empty : $" An older copy in the profile has {both.ToString(CultureInfo.InvariantCulture)} of them."), OfficeConversionLossKind.None));
+        }
         if (options.Mode == BrowserRestoreMode.Replace) {
             diagnostics.Add(BookmarkFindings.Diagnostic(
                 "Importing adds to the bookmarks the browser has. To replace them, delete them in the browser first.", OfficeConversionLossKind.None));
         }
-        return PlanImport(additions, BrowserBookmarkFormat.NetscapeHtml, changes, options, diagnostics, nextStep, cancellationToken);
+        return PlanImport(state, additions, BrowserBookmarkFormat.NetscapeHtml, changes, options, diagnostics, nextStep, cancellationToken);
     }
 
-    private protected BrowserRestorePlan PlanImport(BrowserBookmarks content, BrowserBookmarkFormat format, BrowserBookmarkChanges changes,
+    private protected BrowserRestorePlan PlanImport(ProfileState state, BrowserBookmarks content, BrowserBookmarkFormat format, BrowserBookmarkChanges changes,
         BrowserRestoreOptions options, List<OfficeDiagnostic> diagnostics, string nextStep, CancellationToken cancellationToken) {
         string? path = options.ImportFilePath == null ? null : Path.GetFullPath(options.ImportFilePath);
         if (path != null) {
@@ -85,18 +98,26 @@ internal abstract class BookmarkStore {
         var findings = new BookmarkFindings();
         byte[] bytes = BookmarkWriter.Write(content, format, findings, cancellationToken);
         diagnostics.AddRange(findings.Diagnostics);
+        // The caller may change the bookmarks before the plan is applied, but not the file made from them.
+        long items = content.Nodes().LongCount();
+        bool isNeeded = changes.Added.Count > 0 || changes.Removed.Count > 0 || format != BrowserBookmarkFormat.NetscapeHtml;
+        string nothing = NothingToDo(changes);
         return new BrowserRestorePlan(Profile, BrowserRestoreMethod.ImportFile, changes, diagnostics, token => {
             if (path == null) {
                 throw new InvalidOperationException(
                     "This browser's profile isn't written directly. Set BrowserRestoreOptions.ImportFilePath to get a file the browser can import.");
             }
             ThrowIfRefused(options, diagnostics);
-            bool isNeeded = changes.Added.Count > 0 || changes.Removed.Count > 0 || format != BrowserBookmarkFormat.NetscapeHtml;
-            if (!isNeeded) return new BrowserRestoreReport(BrowserRestoreMethod.ImportFile, null, 0, diagnostics, Array.Empty<string>(), "The browser already has these bookmarks.");
-            WritePrivate(path, OfficeOutputBytes.Check(bytes, options), options.FileConflict, token);
-            return new BrowserRestoreReport(BrowserRestoreMethod.ImportFile, path, content.Nodes().LongCount(), diagnostics, Array.Empty<string>(), nextStep);
+            OfficeOutputBytes.Check(bytes, options);
+            state.ThrowIfChanged(token);
+            if (!isNeeded) return new BrowserRestoreReport(BrowserRestoreMethod.ImportFile, null, 0, diagnostics, Array.Empty<string>(), nothing);
+            WritePrivate(path, bytes, options.FileConflict, token);
+            return new BrowserRestoreReport(BrowserRestoreMethod.ImportFile, path, items, diagnostics, Array.Empty<string>(), nextStep);
         });
     }
+
+    private protected static string NothingToDo(BrowserBookmarkChanges changes) =>
+        changes.AlreadyPresent.Count > 0 ? "The browser already has these bookmarks." : "There are no bookmarks to restore.";
 
     private protected static void ThrowIfRefused(BrowserRestoreOptions options, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         if (options.LossPolicy == OfficeLossPolicy.Fail)
@@ -105,9 +126,13 @@ internal abstract class BookmarkStore {
 
     /// <summary>Writes a file only its owner can read, where the system has such permissions.</summary>
     internal static void WritePrivate(string path, byte[] bytes, OfficeFileConflictPolicy conflict, CancellationToken cancellationToken) {
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeFileCommit.WriteAllBytes(path, bytes, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly,
-            OfficeFileCommit.ForSave(conflict, nameof(OfficeOutputOptions.FileConflict), path));
+        OfficeFileCommit.ConflictPolicy policy = OfficeFileCommit.ForSave(conflict, nameof(OfficeOutputOptions.FileConflict), path);
+        string staged = OfficeFileCommit.StageAllBytesWithCancellation(path, bytes, cancellationToken);
+        try {
+            OfficeFileCommit.CommitTemporaryFileAtomically(staged, path, policy, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
+        } finally {
+            OfficeFileCommit.DeleteIfExists(staged);
+        }
     }
 
     private protected static void AddSyncNotice(List<OfficeDiagnostic> diagnostics, bool isKnown) => diagnostics.Add(BookmarkFindings.Diagnostic(

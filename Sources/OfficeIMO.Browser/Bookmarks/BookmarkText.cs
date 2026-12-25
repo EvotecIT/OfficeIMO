@@ -70,7 +70,6 @@ internal static class BookmarkText {
     /// query and fragment included, stays exact, because sites are free to treat it as different. Other schemes compare exactly.
     /// </summary>
     internal static string ComparisonKey(string url) {
-        url = url.Trim();
         string? scheme = Scheme(url);
         if (scheme is not ("http" or "https" or "ftp") || string.CompareOrdinal(url, scheme.Length, "://", 0, 3) != 0) return url;
         int start = scheme.Length + 3;

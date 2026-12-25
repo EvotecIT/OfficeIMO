@@ -9,16 +9,20 @@ internal sealed class FirefoxStore : BookmarkStore {
 
     internal FirefoxStore(BrowserProfile profile) : base(profile) { }
 
-    internal override StoredBookmarks Read(BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
+    private protected override IEnumerable<ProfileFile> PlannedFiles() => FindBackups().Take(1).Select(static path => new ProfileFile(path, isReadable: true));
+
+    /// <summary>The automatic backups, the newest first. Names start with the date: bookmarks-2026-03-02_57_hash.jsonlz4.</summary>
+    private IEnumerable<string> FindBackups() {
         string folder = Profile.FileIn(Backups);
-        // Names start with the date: bookmarks-2026-03-02_57_hash.jsonlz4.
-        string? newest = !Directory.Exists(folder) ? null : Directory.GetFiles(folder, "bookmarks-*")
+        return !Directory.Exists(folder) ? Array.Empty<string>() : Directory.GetFiles(folder, "bookmarks-*")
             .Where(static path => Path.GetExtension(path) is ".jsonlz4" or ".json")
-            .OrderByDescending(static path => Day(path), StringComparer.Ordinal).ThenByDescending(static path => File.GetLastWriteTimeUtc(path)).FirstOrDefault();
-        if (newest == null) {
-            throw new FileNotFoundException(
-                "Firefox hasn't made a bookmark backup in this profile yet. Make one in its library under Import and Backup, and load that file.", folder);
-        }
+            .OrderByDescending(static path => Day(path), StringComparer.Ordinal).ThenByDescending(static path => File.GetLastWriteTimeUtc(path))
+            .ThenBy(static path => path, StringComparer.Ordinal);
+    }
+
+    internal override StoredBookmarks Read(BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
+        string newest = FindBackups().FirstOrDefault() ?? throw new FileNotFoundException(
+            "Firefox hasn't made a bookmark backup in this profile yet. Make one in its library under Import and Backup, and load that file.", Profile.FileIn(Backups));
         StoredFile file = ReadFile(newest, options, cancellationToken);
         options.Format = MozillaLz4.HasHeader(file.Content) ? BrowserBookmarkFormat.FirefoxJsonLz4 : BrowserBookmarkFormat.FirefoxJson;
         var stored = new StoredBookmarks(BookmarkReader.Read(file.Content, options, cancellationToken));
@@ -34,17 +38,18 @@ internal sealed class FirefoxStore : BookmarkStore {
     }
 
     internal override BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken) {
+        var state = new ProfileState(PlannedFiles, cancellationToken);
         var diagnostics = new List<OfficeDiagnostic>();
         AddSyncNotice(diagnostics, isKnown: false);
         if (options.Mode == BrowserRestoreMode.Merge) {
-            return PlanHtmlImport(source, options, diagnostics,
+            return PlanHtmlImport(state, source, options, isCurrent: false, diagnostics,
                 "In Firefox press Ctrl+Shift+O (Command+Shift+O on a Mac), choose Import and Backup, Import Bookmarks from HTML, and pick this file.", cancellationToken);
         }
         diagnostics.Add(BookmarkFindings.Diagnostic("Restoring this file in Firefox deletes all bookmarks it has now.", OfficeConversionLossKind.None));
         BrowserBookmarkChanges changes = (Current(diagnostics, cancellationToken) ?? BrowserBookmarks.Create()).ReplaceWith(source);
         BrowserBookmarkFormat format = ".json".Equals(Path.GetExtension(options.ImportFilePath), StringComparison.OrdinalIgnoreCase)
             ? BrowserBookmarkFormat.FirefoxJson : BrowserBookmarkFormat.FirefoxJsonLz4;
-        return PlanImport(source, format, changes, options, diagnostics,
+        return PlanImport(state, source, format, changes, options, diagnostics,
             "In Firefox press Ctrl+Shift+O (Command+Shift+O on a Mac), choose Import and Backup, Restore, Choose File, and pick this file.", cancellationToken);
     }
 }
@@ -52,6 +57,8 @@ internal sealed class FirefoxStore : BookmarkStore {
 /// <summary>Bookmarks of Safari, which macOS protects and Safari syncs on its own.</summary>
 internal sealed class SafariStore : BookmarkStore {
     internal SafariStore(BrowserProfile profile) : base(profile) { }
+
+    private protected override IEnumerable<ProfileFile> PlannedFiles() => new[] { new ProfileFile(Profile.FileIn(BrowserProfileFolders.SafariBookmarks), isReadable: true) };
 
     internal override StoredBookmarks Read(BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
         options.Format = BrowserBookmarkFormat.SafariPropertyList;
@@ -62,8 +69,9 @@ internal sealed class SafariStore : BookmarkStore {
     }
 
     internal override BrowserRestorePlan PlanRestore(BrowserBookmarks source, BrowserRestoreOptions options, CancellationToken cancellationToken) {
+        var state = new ProfileState(PlannedFiles, cancellationToken);
         var diagnostics = new List<OfficeDiagnostic>();
         AddSyncNotice(diagnostics, isKnown: false);
-        return PlanHtmlImport(source, options, diagnostics, "In Safari choose File, Import From, Bookmarks HTML File, and pick this file.", cancellationToken);
+        return PlanHtmlImport(state, source, options, isCurrent: true, diagnostics, "In Safari choose File, Import From, Bookmarks HTML File, and pick this file.", cancellationToken);
     }
 }

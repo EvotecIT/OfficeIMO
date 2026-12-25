@@ -24,13 +24,13 @@ OfficeConversionReport report = bookmarks.Save("bookmarks.csv");
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);
 ```
 
-The report names what the target can't hold, with the number of items and an example. `LossPolicy = OfficeLossPolicy.Fail` refuses such a save instead.
+The report names what the target can't hold, with the number of items and an example. That includes dates and fields of folders, so a conversion from a browser's own file often reports some. `LossPolicy = OfficeLossPolicy.Fail` refuses such a save instead.
 
 | Format | Read | Write | Notes |
 | --- | --- | --- | --- |
-| Netscape bookmark HTML | Yes | Yes | What every browser exports and imports. Exports of Chrome, Edge, Firefox and Safari are recognized. |
+| Netscape bookmark HTML | Yes | Yes | What every browser exports and imports. Exports of Chrome, Edge, Firefox and Safari are recognized. Dates are stored in whole seconds. |
 | Chromium `Bookmarks` JSON | Yes | Yes | Ids and fields this library doesn't know stay. The browser's checksum is recalculated. |
-| Firefox backup, `.json` and `.jsonlz4` | Yes | Yes | Holds everything the model has, tags and keywords included. |
+| Firefox backup, `.json` and `.jsonlz4` | Yes | Yes | Holds everything the model has, tags and keywords included. Firefox itself shows neither descriptions nor other names for its top folders. |
 | Safari `Bookmarks.plist`, binary and XML | Yes | No | Write HTML and import it in Safari. |
 | CSV | No | Yes | One row per bookmark. Text that starts like a formula gets a leading apostrophe. |
 | Markdown | No | Yes | Nested list. Only web addresses become links; `javascript:` and `data:` are shown as code. |
@@ -84,7 +84,7 @@ profiles/1/original/Bookmarks  the browser's own file, without its sync data
 | `files` | `path`, `length`, `sha256` and `modified` of every other file. |
 | `findings` | What the backup is missing, with `code`, `message`, `location` and `loss`. |
 
-`Create` opens the finished archive and checks every file before it reports success. `Load` does the same, and refuses a backup with changed, missing or additional files or with paths that lead out of it. A profile that can't be read is left out and named in `Diagnostics`; `LossPolicy = OfficeLossPolicy.Fail` stops the backup instead. `IncludeOriginalFiles = false` leaves the browsers' own files out. They are also left out when they can't be separated from sync data, as in Safari.
+`Create` opens the finished archive and checks every file before it reports success. `Load` does the same, and refuses a backup with changed, missing or additional files or with paths that lead out of it. A profile that can't be read is left out and named in `Diagnostics`; `LossPolicy = OfficeLossPolicy.Fail` stops the backup instead. `IncludeOriginalFiles = false` leaves the browsers' own files out. They are also left out when they can't be separated from sync data, as in Safari. A backup without them reports the fields only the browser's own file holds, and `OfficeLossPolicy.Fail` refuses it.
 
 ## Restore
 
@@ -104,17 +104,19 @@ BrowserRestoreReport result = plan.Apply();
 Console.WriteLine(result.NextStep);
 ```
 
-`Merge` adds what the profile doesn't have. `Replace` leaves only the given bookmarks. The source can come from any browser or file.
+`Merge` adds what the profile doesn't have. `Replace` leaves only the given bookmarks, except for those a Chromium browser keeps in `AccountBookmarks` for the signed-in account, which always stay. The source can come from any browser or file.
+
+`Apply` refuses a plan when any file it was made from has changed since, also when there was nothing to do. Plan the restore again then.
 
 **Chrome, Edge, Brave and Chromium** profiles are written directly:
 
-- The browser must be closed. A profile in use, or one that changed since the plan, is refused.
+- The browser must be closed. A profile in use is refused.
 - The previous file stays in the profile as `Bookmarks.officeimo-<time>`, without its sync data. The new one is written beside it and swapped in, and a failure puts the previous state back.
 - Newer versions keep an encrypted copy in `EncryptedBookmarks2` and prefer it over a changed `Bookmarks` file. The restore renames that copy to `EncryptedBookmarks2.officeimo-<time>` and never opens it. The browser makes a new one when it starts.
-- When only the encrypted file exists, or it is clearly newer than `Bookmarks`, the profile isn't changed and you get an import file instead.
+- When only the encrypted file exists, or it is clearly newer than `Bookmarks`, the profile isn't changed and you get an import file with all given bookmarks instead.
 - The bookmarks menu and reading list become folders in Other bookmarks. Separators, tags, keywords and descriptions are dropped and reported.
 
-**Firefox and Safari** profiles are never changed, because Firefox keeps live bookmarks in a database and macOS protects Safari's. The restore writes `ImportFilePath` and `NextStep` says how to import it. For Firefox, `Merge` makes an HTML file with the missing bookmarks, and `Replace` makes a Firefox backup (`.jsonlz4` or `.json`) whose restore deletes the bookmarks Firefox has. HTML import only ever adds.
+**Firefox and Safari** profiles are never changed, because Firefox keeps live bookmarks in a database and macOS protects Safari's. The restore writes `ImportFilePath` and `NextStep` says how to import it. For Safari the file has the bookmarks that are missing. For Firefox, `Merge` makes an HTML file with all given bookmarks, because an automatic backup can still list one that was deleted since. Those Firefox already has can end up twice, and the plan says so. `Replace` makes a Firefox backup (`.jsonlz4` or `.json`) whose restore deletes the bookmarks Firefox has. HTML import only ever adds.
 
 **Sync** can bring removed bookmarks back, remove restored ones, or copy the result to all other devices of the account. Pause it in the browser before a `Replace`. The plan always mentions this, and says so when the profile shows signs of sync.
 

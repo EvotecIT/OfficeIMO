@@ -11,12 +11,17 @@ public sealed partial class BrowserBookmarks : IDisposable {
 
     private const int RootCount = 5;
 
+    private static readonly string[] RootNames = { ToolbarName, MenuName, OtherName, MobileName, ReadingListName };
+
     private readonly BrowserBookmarkFolder[] _roots;
 
     private BrowserBookmarks(string toolbarTitle = ToolbarName) {
-        _roots = new[] { toolbarTitle, MenuName, OtherName, MobileName, ReadingListName }
-            .Select(title => new BrowserBookmarkFolder(0) { Title = title }).ToArray();
+        _roots = RootNames.Select(static title => new BrowserBookmarkFolder(0) { Title = title }).ToArray();
+        Toolbar.Title = toolbarTitle;
     }
+
+    /// <summary>The name this library gives a top folder when the source has none.</summary>
+    internal static string NameOf(BrowserBookmarks bookmarks, BrowserBookmarkFolder root) => RootNames[Array.IndexOf(bookmarks._roots, root)];
 
     /// <summary>Creates an empty set of bookmarks.</summary>
     /// <param name="options">Starting content, or null for the defaults.</param>
@@ -153,7 +158,7 @@ public sealed partial class BrowserBookmarks : IDisposable {
         foreach (BrowserBookmarkFolder root in roots.Where(root => root.Children.Count > 0)) {
             copy._roots[Array.IndexOf(_roots, root)].Clear();
             BrowserBookmarkFolder folder = copy.Other.AddFolder(root.Title);
-            (folder.Added, folder.Modified) = (root.Added, root.Modified);
+            (folder.Added, folder.Modified, folder.Native) = (root.Added, root.Modified, root.Native);
             foreach (BrowserBookmarkNode child in root.Children) folder.AddCopy(child);
         }
         foreach (BrowserBookmarkFolder root in copy._roots) root.RemoveAll(isDropped);

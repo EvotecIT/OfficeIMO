@@ -72,6 +72,16 @@ public sealed class NetscapeBookmarkTests {
     }
 
     [Fact]
+    public void WhatABookmarkSaysDoesNotNameTheBrowser() {
+        BrowserBookmarks bookmarks = BrowserBookmarks.Create();
+        bookmarks.Other.AddBookmark("Content-Security-Policy and UNFILED_BOOKMARKS_FOLDER", "https://example.com/?<H1>Bookmarks Menu</H1>");
+        Assert.Equal(BrowserTestFiles.Describe(bookmarks), BrowserTestFiles.Describe(BrowserTestFiles.Reopen(bookmarks, BrowserBookmarkFormat.NetscapeHtml)));
+        // Unescaped, as some tools write it.
+        BrowserBookmarks loose = BrowserTestFiles.Parse("<!DOCTYPE NETSCAPE-Bookmark-file-1><H1>Bookmarks</H1><DL><p><DT><A HREF=\"https://example.com/\">A</A><DD><META HTTP-EQUIV=\"Content-Security-Policy\"><H1>Bookmarks Menu</H1></DL>");
+        Assert.Single(loose.Other.Children);
+    }
+
+    [Fact]
     public void HtmlHoldsTheWholeModel() {
         BrowserBookmarks sample = BrowserTestFiles.Sample();
         Assert.Equal(BrowserTestFiles.Describe(sample), BrowserTestFiles.Describe(BrowserTestFiles.Reopen(sample, BrowserBookmarkFormat.NetscapeHtml)));

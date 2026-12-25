@@ -175,10 +175,8 @@ internal sealed class ChromiumBookmarkWriter {
     internal static BrowserBookmarks Adapt(BrowserBookmarks bookmarks, BookmarkFindings findings) {
         foreach (BrowserBookmarkFolder root in new[] { bookmarks.Menu, bookmarks.ReadingList }.Where(static root => root.Children.Count > 0))
             findings.Add($"{Name} have no \"{root.Title}\" of their own, so it becomes a folder in Other bookmarks", OfficeConversionLossKind.Approximation, root);
-        foreach (BrowserBookmarkNode node in bookmarks.Nodes().Where(IsDropped)) {
-            findings.Add(node is BrowserBookmarkSeparator ? $"{Name} have no separators" : $"{Name} reject the address, so the bookmark is left out",
-                OfficeConversionLossKind.Omission, node);
-        }
+        foreach (BrowserBookmarkNode node in bookmarks.Nodes().Where(static node => node is BrowserBookmark && IsDropped(node)))
+            findings.Add($"{Name} reject the address, so the bookmark is left out", OfficeConversionLossKind.Omission, node);
         return bookmarks.Adapted(IsDropped, bookmarks.Menu, bookmarks.ReadingList);
     }
 
@@ -228,12 +226,6 @@ internal sealed class ChromiumBookmarkWriter {
 
     private JsonData Child(BrowserBookmarkNode node, int depth) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (node is BrowserBookmark bookmark) {
-            if (bookmark.Tags.Count > 0) _findings.Add($"{Name} have no tags", OfficeConversionLossKind.Omission, node);
-            if (!string.IsNullOrEmpty(bookmark.Keyword)) _findings.Add($"{Name} have no bookmark keywords", OfficeConversionLossKind.Omission, node);
-            if (!string.IsNullOrEmpty(bookmark.Description)) _findings.Add($"{Name} have no bookmark descriptions", OfficeConversionLossKind.Omission, node);
-            if (bookmark.Modified != null) _findings.Add($"{Name} keep no change date for bookmarks", OfficeConversionLossKind.Omission, node);
-        }
         long id = StoredId(node) is { } stored && _ids.Add(stored) ? stored : _nextId++;
         string? guid = node.Native is { Format: NativeFormat.Chromium } native && native.Find("guid") is { Kind: JsonDataKind.String } value ? value.GetString() : null;
         if (guid == null || !Guid.TryParseExact(guid, "D", out _) || guid != guid.ToLowerInvariant() || !_guids.Add(guid)) _guids.Add(guid = Guid.NewGuid().ToString("D"));
@@ -255,7 +247,6 @@ internal sealed class ChromiumBookmarkWriter {
         fields.Add(Field("type", node is BrowserBookmark ? "url" : "folder"));
         if (node is BrowserBookmark bookmark) fields.Add(Field("url", bookmark.Url));
         if (node.Native is { Format: NativeFormat.Chromium } native) fields.AddRange(native.Values.Where(value => value.Key is not ("id" or "guid")));
-        else _findings.AddNativeLoss(node, Name);
         fields.Sort(static (left, right) => string.CompareOrdinal(left.Key, right.Key));
         return JsonData.CreateObject(fields);
     }

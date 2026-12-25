@@ -4,9 +4,9 @@ namespace OfficeIMO.Browser;
 internal static class BookmarkReader {
     private static readonly byte[] BinaryPropertyList = Encoding.ASCII.GetBytes("bplist");
 
-    internal static BrowserBookmarks Read(byte[] bytes, BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) {
+    internal static BrowserBookmarks Read(byte[] bytes, BrowserBookmarksLoadOptions options, CancellationToken cancellationToken, BookmarkCount? count = null) {
         cancellationToken.ThrowIfCancellationRequested();
-        var building = new BookmarkBuilder(options, cancellationToken);
+        var building = new BookmarkBuilder(options, count ?? new BookmarkCount(), cancellationToken);
         BrowserBookmarkFormat format = options.Format ?? Detect(bytes);
         switch (format) {
             case BrowserBookmarkFormat.NetscapeHtml:
@@ -54,13 +54,18 @@ internal static class BookmarkReader {
     internal static string Json(byte[] bytes) => new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes).TrimStart('\uFEFF');
 }
 
+/// <summary>The items read so far in one load, which can take several files.</summary>
+internal sealed class BookmarkCount {
+    internal int Items { get; set; }
+}
+
 /// <summary>The bookmarks being read, with the caller's limits applied to every item.</summary>
 internal sealed class BookmarkBuilder {
     private readonly BrowserBookmarksLoadOptions _options;
-    private int _nodes;
+    private readonly BookmarkCount _count;
 
-    internal BookmarkBuilder(BrowserBookmarksLoadOptions options, CancellationToken cancellationToken) =>
-        (_options, CancellationToken) = (options, cancellationToken);
+    internal BookmarkBuilder(BrowserBookmarksLoadOptions options, BookmarkCount count, CancellationToken cancellationToken) =>
+        (_options, _count, CancellationToken) = (options, count, cancellationToken);
 
     internal CancellationToken CancellationToken { get; }
 
@@ -76,7 +81,7 @@ internal sealed class BookmarkBuilder {
     /// <summary>Counts one item. Folders at <paramref name="depth"/> are the root folders' children at 1.</summary>
     internal void Count(int depth = 0) {
         CancellationToken.ThrowIfCancellationRequested();
-        if (++_nodes > _options.MaxNodes)
+        if (++_count.Items > _options.MaxNodes)
             throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxNodes), _options.MaxNodes);
         if (depth > _options.MaxDepth)
             throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxDepth), _options.MaxDepth, depth);

@@ -17,7 +17,7 @@ internal sealed class NetscapeBookmarkReader {
     private readonly BrowserBookmarkFolder _loose = new(0);
     private BrowserBookmarkFolder? _pending;
     private BrowserBookmark? _last;
-    private bool _isFirefox;
+    private bool _isFirefox, _isInHeader = true;
 
     private NetscapeBookmarkReader(string html, BookmarkBuilder building) => (_html, _building) = (html, building);
 
@@ -44,7 +44,6 @@ internal sealed class NetscapeBookmarkReader {
     }
 
     private void Read() {
-        _isFirefox = Contains("UNFILED_BOOKMARKS_FOLDER") || Contains("Content-Security-Policy") || Contains("<H1>" + BrowserBookmarks.MenuName + "</H1>");
         for (int position = _html.IndexOf('<'); position >= 0; position = position < _html.Length ? _html.IndexOf('<', position) : -1) {
             _building.CancellationToken.ThrowIfCancellationRequested();
             if (string.CompareOrdinal(_html, position, "<!--", 0, 4) == 0) {
@@ -64,8 +63,6 @@ internal sealed class NetscapeBookmarkReader {
             target.Add(node);
         }
     }
-
-    private bool Contains(string text) => _html.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0;
 
     private BrowserBookmarkFolder Current => _open.Count > 0 ? _open.Peek() : _loose;
 
@@ -88,6 +85,19 @@ internal sealed class NetscapeBookmarkReader {
             }
             return position;
         }
+        // Firefox is known by the tags above its list or by the attribute of a top folder, never by what a bookmark says.
+        if (_isInHeader && name == "META") {
+            var attributes = new List<KeyValuePair<string, string>>();
+            position = AfterTag(position, attributes);
+            _isFirefox |= "Content-Security-Policy".Equals(Find(attributes, "HTTP-EQUIV"), StringComparison.OrdinalIgnoreCase);
+            return position;
+        }
+        if (_isInHeader && name == "H1") {
+            position = Text(AfterTag(position, null), "</H1", out string heading);
+            _isFirefox |= heading.Trim() == BrowserBookmarks.MenuName;
+            return position;
+        }
+        _isInHeader &= name is not ("DL" or "DT" or "H3" or "A" or "HR" or "DD");
         switch (name) {
             case "DL":
                 _open.Push(_pending ?? Current);
@@ -141,7 +151,10 @@ internal sealed class NetscapeBookmarkReader {
         if (Find(attributes, "ID") == ReadingListId) return Root(bookmarks.ReadingList, title);
         if (_open.Count > 1) return null;
         if (IsTrue("PERSONAL_TOOLBAR_FOLDER")) return Root(bookmarks.Toolbar, title);
-        if (IsTrue("UNFILED_BOOKMARKS_FOLDER")) return Root(bookmarks.Other, title);
+        if (IsTrue("UNFILED_BOOKMARKS_FOLDER")) {
+            _isFirefox = true;
+            return Root(bookmarks.Other, title);
+        }
         if (Find(attributes, RoleAttribute) == MobileRole) return Root(bookmarks.Mobile, title);
         // Safari marks its folders only with their names.
         if (Find(attributes, "FOLDED") == null) return null;
@@ -254,9 +267,12 @@ internal sealed class NetscapeBookmarkWriter {
     internal static byte[] Write(BrowserBookmarks bookmarks, BookmarkFindings findings, CancellationToken cancellationToken) =>
         new UTF8Encoding(false).GetBytes(new NetscapeBookmarkWriter(findings, cancellationToken).Write(bookmarks));
 
+    /// <summary>The top folder whose content stands in the file without a folder around it.</summary>
+    internal static BrowserBookmarkFolder Unmarked(BrowserBookmarks bookmarks) => bookmarks.Menu.Children.Count > 0 ? bookmarks.Menu : bookmarks.Other;
+
     private string Write(BrowserBookmarks bookmarks) {
         // Browsers put what is outside a marked folder in their default place: Chromium in Other bookmarks, Firefox in its menu.
-        bool hasMenu = bookmarks.Menu.Children.Count > 0;
+        bool hasMenu = Unmarked(bookmarks) == bookmarks.Menu;
         _html.Append("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>")
             .Append(hasMenu ? BrowserBookmarks.MenuName : "Bookmarks").Append("</H1>\n<DL><p>\n");
         if (bookmarks.Toolbar.Children.Count > 0) Folder(bookmarks.Toolbar, 1, " PERSONAL_TOOLBAR_FOLDER=\"true\"");
@@ -322,7 +338,7 @@ internal sealed class NetscapeBookmarkWriter {
         if (node.Modified is { } modified) Attribute("LAST_MODIFIED", Seconds(modified), node);
         if (node.Native is { Format: NativeFormat.Html } native) {
             foreach (KeyValuePair<string, JsonData> value in native.Values) Attribute(value.Key, value.Value.GetString(), node);
-        } else _findings.AddNativeLoss(node, "Bookmark HTML files");
+        }
     }
 
     private static string Seconds(DateTimeOffset value) => Math.Max(0, BookmarkText.ToUnixSeconds(value)).ToString(CultureInfo.InvariantCulture);

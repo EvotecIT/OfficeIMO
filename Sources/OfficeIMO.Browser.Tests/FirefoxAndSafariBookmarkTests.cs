@@ -48,6 +48,25 @@ public sealed class FirefoxAndSafariBookmarkTests {
             Assert.Throws<OfficeLimitExceededException>(() => BrowserBookmarks.Load(new MemoryStream(file), new BrowserBookmarksLoadOptions { MaxInputBytes = size - 1 })).LimitName);
         file[11] = 0x7F;
         Assert.Throws<OfficeInvalidFileException>(() => BrowserBookmarks.Load(new MemoryStream(file), new BrowserBookmarksLoadOptions { MaxInputBytes = long.MaxValue }));
+        // Enough content for a size no array can have.
+        Array.Resize(ref file, 9_000_000);
+        file[11] = 0x80;
+        Assert.Throws<OfficeInvalidFileException>(() => BrowserBookmarks.Load(new MemoryStream(file), new BrowserBookmarksLoadOptions { MaxInputBytes = long.MaxValue }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("A new description")]
+    public void AChangedDescriptionReplacesTheOldAnnotation(string? description) {
+        string json = File.ReadAllText(BrowserTestFiles.Fixture("firefox-backup.json"));
+        int note = json.IndexOf("bookmarkProperties/description", StringComparison.Ordinal), start = json.LastIndexOf('{', note);
+        BrowserBookmarks bookmarks = BrowserTestFiles.Parse(json.Insert(start, "{\"name\":\"other/note\",\"value\":\"kept\"},"));
+        bookmarks.GetBookmarks()[2].Description = description;
+
+        Assert.Equal(description, BrowserTestFiles.Reopen(bookmarks, BrowserBookmarkFormat.FirefoxJson).GetBookmarks()[2].Description);
+        string saved = BrowserTestFiles.Text(bookmarks, BrowserBookmarkFormat.FirefoxJson);
+        Assert.DoesNotContain("An old description", saved);
+        Assert.Contains("other/note", saved);
     }
 
     [Fact]
@@ -98,6 +117,9 @@ public sealed class FirefoxAndSafariBookmarkTests {
             }
             file[index] = old;
         }
+        // An offset table this far away overflows a sum.
+        for (int index = 0; index < 8; index++) file[file.Length - 8 + index] = (byte)(index == 0 ? 0x7F : 0xFF);
+        Assert.Throws<OfficeInvalidFileException>(() => BrowserBookmarks.Load(new MemoryStream(file)));
     }
 
     [Fact]

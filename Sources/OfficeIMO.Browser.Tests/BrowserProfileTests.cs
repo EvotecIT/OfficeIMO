@@ -79,6 +79,9 @@ public sealed class BrowserProfileTests {
         folder.Write("Google/Chrome/User Data/Default/AccountBookmarks", Chrome.Replace("example.org", "account.example"));
         BrowserProfile profile = BrowserProfile.Find(data)[0];
         Assert.Equal(8, profile.LoadBookmarks().GetBookmarks().Count);
+        // Six items in each file, and one limit for the load.
+        Assert.Equal(8, profile.LoadBookmarks(new BrowserBookmarksLoadOptions { MaxNodes = 12 }).GetBookmarks().Count);
+        Assert.Throws<OfficeLimitExceededException>(() => profile.LoadBookmarks(new BrowserBookmarksLoadOptions { MaxNodes = 11 }));
 
         folder.Write("Google/Chrome/User Data/Default/EncryptedBookmarks2", "v10");
         File.Delete(folder.At("Google/Chrome/User Data/Default/Bookmarks"));
@@ -175,6 +178,52 @@ public sealed class BrowserProfileTests {
         Assert.NotNull(profile.PlanRestore(Incoming()).Apply().OutputPath);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyCurrentAccountBookmarksKeepAnotherOneOut(bool isOutdated) {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = BrowserProfile.Find(DataFolder(folder))[0];
+        string account = folder.Write("Google/Chrome/User Data/Default/AccountBookmarks", Chrome.Replace("example.org", "account.example"));
+        folder.Write("Google/Chrome/User Data/Default/EncryptedAccountBookmarks2", "v10");
+        if (isOutdated) File.SetLastWriteTimeUtc(account, DateTime.UtcNow.AddHours(-1));
+        BrowserBookmarks source = BrowserBookmarks.Create();
+        source.Toolbar.AddBookmark("In the account", "http://account.example/x#y");
+
+        Assert.Equal(isOutdated ? 1 : 0, profile.PlanRestore(source).Changes.Added.Count);
+    }
+
+    [Theory]
+    [InlineData("Chrome/Default/EncryptedBookmarks2", "newer")]
+    [InlineData("Chrome/Default/EncryptedBookmarks2", null)]
+    [InlineData("Chrome/Default/AccountBookmarks", null)]
+    [InlineData("Chrome/Default/EncryptedAccountBookmarks2", "new")]
+    [InlineData("Firefox/x.default/bookmarkbackups/bookmarks-2026-03-02.json", "new")]
+    [InlineData("Safari/Bookmarks.plist", "new")]
+    public void APlanNeedsEveryFileItDependedOn(string file, string? content) {
+        using var folder = new TemporaryFolder();
+        folder.Write("Chrome/Default/Bookmarks", Chrome);
+        folder.Write("Chrome/Default/AccountBookmarks", Chrome.Replace("example.org", "account.example"));
+        folder.Write("Chrome/Default/EncryptedBookmarks2", "older");
+        folder.Write("Firefox/x.default/prefs.js", "");
+        folder.Write("Firefox/x.default/bookmarkbackups/bookmarks-2026-03-01.json", File.ReadAllBytes(BrowserTestFiles.Fixture("firefox-backup.json")));
+        folder.Write("Safari/Bookmarks.plist", File.ReadAllBytes(BrowserTestFiles.Fixture("safari-binary.plist")));
+        string root = folder.At(string.Join("/", file.Split('/').Take(file.StartsWith("Safari", StringComparison.Ordinal) ? 1 : 2)));
+        BrowserProfile profile = Assert.Single(BrowserProfile.Find(root));
+        var options = new BrowserRestoreOptions { ImportFilePath = folder.At("import.html") };
+        BrowserBookmarks known = BrowserBookmarks.Create();
+        known.Toolbar.AddBookmark("Known", "https://example.com/a?b=1&c=2");
+        BrowserRestorePlan plan = profile.PlanRestore(Incoming(), options), nothing = profile.PlanRestore(known, options);
+
+        if (content == null) File.Delete(folder.At(file));
+        else folder.Write(file, content);
+        string[] before = Directory.GetFiles(folder.Root, "*", SearchOption.AllDirectories);
+
+        Assert.Contains("Plan it again", Assert.Throws<InvalidOperationException>(() => plan.Apply()).Message);
+        Assert.Contains("Plan it again", Assert.Throws<InvalidOperationException>(() => nothing.Apply()).Message);
+        Assert.Equal(before, Directory.GetFiles(folder.Root, "*", SearchOption.AllDirectories));
+    }
+
     [Fact]
     public void AFailedRestorePutsEverythingBack() {
         if (!OperatingSystemIsWindows) return;
@@ -211,15 +260,23 @@ public sealed class BrowserProfileTests {
         Assert.Throws<NotSupportedException>(() => firefox.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("a.json") }));
         Assert.Throws<ArgumentException>(() => firefox.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("Firefox/x.default/a.html") }));
 
-        BrowserRestoreReport merged = firefox.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("merge.html") }).Apply();
-        Assert.Equal(new[] { "Known", "New" }, BrowserBookmarks.Load(merged.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title));
+        // Firefox may have lost a bookmark its last backup still has, so nothing is left out.
+        BrowserRestorePlan merge = firefox.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("merge.html") });
+        Assert.Contains(merge.Diagnostics, diagnostic => diagnostic.Message.Contains("can end up twice. An older copy in the profile has 1 of them"));
+        BrowserRestoreReport merged = merge.Apply();
+        Assert.Equal(new[] { "Known", "New", "Has it" }.OrderBy(title => title), BrowserBookmarks.Load(merged.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title).OrderBy(title => title));
         Assert.Contains("Import Bookmarks from HTML", merged.NextStep);
 
         BrowserRestorePlan replace = firefox.PlanRestore(source, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace, ImportFilePath = folder.At("replace.jsonlz4") });
         Assert.Equal(BrowserRestoreMethod.ImportFile, replace.Method);
         Assert.Contains(replace.Changes.Removed, node => node.Title == "Tagged");
         Assert.Contains(replace.Diagnostics, diagnostic => diagnostic.Message.Contains("deletes all bookmarks"));
-        Assert.Equal(BrowserTestFiles.Describe(source), BrowserTestFiles.Describe(BrowserBookmarks.Load(replace.Apply().OutputPath!)));
+        string[] planned = BrowserTestFiles.Describe(source);
+        BrowserBookmark late = source.Toolbar.AddBookmark("Added after planning", "https://late.example/");
+        BrowserRestoreReport replaced = replace.Apply();
+        source.Toolbar.Remove(late);
+        Assert.Equal(planned, BrowserTestFiles.Describe(BrowserBookmarks.Load(replaced.OutputPath!)));
+        Assert.Equal(planned.Length, replaced.ItemsWritten);
 
         BrowserRestoreReport toSafari = safari.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("safari.html") }).Apply();
         Assert.Equal(new[] { "New", "Has it" }.OrderBy(title => title), BrowserBookmarks.Load(toSafari.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title).OrderBy(title => title));
@@ -240,7 +297,8 @@ public sealed class BrowserProfileTests {
         Assert.Equal(BrowserRestoreMethod.ImportFile, plan.Method);
         plan.Apply();
         Assert.Equal(hasOutdatedPlainFile ? new[] { "Bookmarks", "EncryptedBookmarks2" } : new[] { "EncryptedBookmarks2" }, Files(plan.Profile));
-        Assert.Equal(hasOutdatedPlainFile ? 2 : 3, BrowserBookmarks.Load(folder.At("import.html")).GetBookmarks().Count);
+        // The browser may have deleted what the outdated file still has, so nothing is left out.
+        Assert.Equal(3, BrowserBookmarks.Load(folder.At("import.html")).GetBookmarks().Count);
     }
 
     [Fact]

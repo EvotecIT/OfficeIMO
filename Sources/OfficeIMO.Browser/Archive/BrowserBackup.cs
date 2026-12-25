@@ -108,7 +108,8 @@ public sealed class BrowserBackup {
         if (version < 1 || Date(manifest, "created") is not { } created) throw new InvalidDataException("The backup's manifest is damaged.");
 
         Verify(manifest, files);
-        BrowserBackupProfile[] profiles = Items(manifest, "profiles").Select(profile => BrowserBackupProfile.Read(profile, files)).ToArray();
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        BrowserBackupProfile[] profiles = Items(manifest, "profiles").Select(profile => BrowserBackupProfile.Read(profile, files, used)).ToArray();
         OfficeDiagnostic[] diagnostics = Items(manifest, "findings").Select(static finding => new OfficeDiagnostic(
             finding.Text("code") is { Length: > 0 } code ? code : "browser-notice", OfficeDiagnosticSeverity.Warning, finding.Text("message") ?? string.Empty,
             finding.Text("location"), BookmarkFindings.Format,
@@ -165,10 +166,10 @@ public sealed class BrowserBackup {
             BrowserBookmarks bookmarks = stored.Bookmarks;
             saved.Add(bookmarks.LoadDiagnostics.Select(diagnostic => BookmarkFindings.Diagnostic(label + ": " + diagnostic.Message, diagnostic.LossKind, diagnostic.Location)));
             string folder = "profiles/" + (ProfileCount + 1).ToString(CultureInfo.InvariantCulture) + "/";
-            // The Firefox format holds everything the model does. The HTML opens in any browser, without this library.
-            var findings = new BookmarkFindings();
+            // The Firefox format holds everything the model does. The HTML opens in any browser, without this library, and restores don't use it.
+            var findings = new BookmarkFindings(isForBackup: true);
             string portable = AddFile(folder + "bookmarks.json", BookmarkWriter.Write(bookmarks, BrowserBookmarkFormat.FirefoxJson, findings, cancellationToken), _created);
-            string html = AddFile(folder + "bookmarks.html", BookmarkWriter.Write(bookmarks, BrowserBookmarkFormat.NetscapeHtml, findings, cancellationToken), _created);
+            string html = AddFile(folder + "bookmarks.html", BookmarkWriter.Write(bookmarks, BrowserBookmarkFormat.NetscapeHtml, new BookmarkFindings(), cancellationToken), _created);
             var originals = new List<JsonData>();
             if (options.IncludeOriginalFiles) {
                 foreach (StoredFile file in stored.Originals) originals.Add(JsonData.CreateString(AddFile(folder + "original/" + file.Name, file.Content, file.Modified)));
@@ -177,6 +178,8 @@ public sealed class BrowserBackup {
                         OfficeConversionLossKind.None, profile.Name));
                 }
             }
+            // Without the browser's own file the portable one is all a restore has.
+            if (originals.Count == 0) saved.Add(findings.Diagnostics.Select(finding => BookmarkFindings.Diagnostic(label + ": " + finding.Message, finding.LossKind, finding.Location)));
             var fields = new List<KeyValuePair<string, JsonData>> {
                 Field("browser", profile.Browser.ToString()), Field("name", profile.Name), Field("folder", Path.GetFileName(profile.Path)),
                 Field("bookmarkCount", bookmarks.GetBookmarks().Count), Field("bookmarks", portable), Field("html", html), Field("originals", JsonData.CreateArray(originals))
@@ -244,11 +247,12 @@ public sealed class BrowserBackupProfile {
             BrowserBookmarksLoadOptions settings = (options ?? new BrowserBookmarksLoadOptions()).Snapshot();
             settings.Format = null;
             BrowserBookmarks? bookmarks = null;
+            var count = new BookmarkCount();
             foreach (byte[] content in _originals.Count > 0 ? _originals.Select(static original => original.Value) : new[] { _portable }) {
                 if (content.LongLength > settings.MaxInputBytes) {
                     throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxInputBytes), settings.MaxInputBytes, content.LongLength);
                 }
-                BrowserBookmarks read = BookmarkReader.Read(content, settings, cancellationToken);
+                BrowserBookmarks read = BookmarkReader.Read(content, settings, cancellationToken, count);
                 if (bookmarks == null) bookmarks = read;
                 else {
                     bookmarks.Append(read);
@@ -258,8 +262,11 @@ public sealed class BrowserBackupProfile {
             return bookmarks!;
         }, static bookmarks => bookmarks.LoadDiagnostics);
 
-    internal static BrowserBackupProfile Read(JsonData data, Dictionary<string, byte[]> files) {
-        byte[] File(string? path) => path != null && files.TryGetValue(path, out byte[]? content) ? content : throw new InvalidDataException("The backup's manifest names a file it doesn't list.");
+    internal static BrowserBackupProfile Read(JsonData data, Dictionary<string, byte[]> files, HashSet<string> used) {
+        byte[] File(string? path) {
+            if (path == null || !files.TryGetValue(path, out byte[]? content)) throw new InvalidDataException("The backup's manifest names a file it doesn't list.");
+            return used.Add(path) ? content : throw new InvalidDataException($"The backup's manifest uses '{path}' twice.");
+        }
         // A browser this version doesn't know still has readable bookmarks.
         BrowserKind browser = Enum.TryParse(data.Text("browser"), out BrowserKind known) && OfficeRuntimeCompatibility.IsDefined(known) ? known : BrowserKind.Chromium;
         KeyValuePair<string, byte[]>[] originals = BrowserBackup.Items(data, "originals").Select(static path => path.Kind == JsonDataKind.String ? path.GetString() : null)

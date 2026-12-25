@@ -54,6 +54,22 @@ public sealed class BrowserBackupTests {
         Assert.Equal(BrowserTestFiles.Describe(BrowserBookmarks.Load(BrowserTestFiles.Fixture("safari.plist"))), BrowserTestFiles.Describe(backup.Profiles[2].LoadBookmarks()));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFieldOnlyTheBrowsersOwnFileHoldsIsMissedWithoutIt(bool hasOriginal) {
+        using var folder = new TemporaryFolder();
+        string chrome = File.ReadAllText(BrowserTestFiles.Fixture("chrome-159.json"));
+        folder.Write("Chrome/Default/Bookmarks", chrome.Replace("\"power_bookmark_meta\": \"\"", "\"power_bookmark_meta\": \"mine\""));
+        IReadOnlyList<BrowserProfile> profiles = BrowserProfile.Find(folder.At("Chrome/Default"));
+
+        BrowserBackup backup = BrowserBackup.Create(profiles, folder.At("backup.zip"), new BrowserBackupOptions { IncludeOriginalFiles = hasOriginal });
+
+        Assert.Equal(!hasOriginal, backup.Diagnostics.Any(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission && diagnostic.Message.Contains("meta_info")));
+        Exception? refused = Record.Exception(() => BrowserBackup.Create(profiles, folder.At("strict.zip"), new BrowserBackupOptions { IncludeOriginalFiles = hasOriginal, LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Equal(!hasOriginal, refused is OfficeConversionException);
+    }
+
     [Fact]
     public void ABackupRestoresIntoAnotherBrowser() {
         using var folder = new TemporaryFolder();
@@ -73,6 +89,7 @@ public sealed class BrowserBackupTests {
     [InlineData("extra")]
     [InlineData("outside")]
     [InlineData("newer")]
+    [InlineData("repeated")]
     public void AChangedBackupIsRefused(string change) {
         using var folder = new TemporaryFolder();
         Create(folder);
@@ -83,12 +100,13 @@ public sealed class BrowserBackupTests {
                 using var writer = new StreamWriter(archive.CreateEntry(change == "changed" ? file : change == "extra" ? "profiles/1/more.txt" : "../outside.txt").Open());
                 writer.Write("{}");
             }
-            if (change == "newer") {
+            if (change is "newer" or "repeated") {
                 string manifest;
                 using (var reader = new StreamReader(archive.GetEntry("manifest.json")!.Open())) manifest = reader.ReadToEnd();
                 archive.GetEntry("manifest.json")!.Delete();
                 using var writer = new StreamWriter(archive.CreateEntry("manifest.json").Open());
-                writer.Write(manifest.Replace("\"version\":1", "\"version\":2"));
+                const string original = "\"profiles/1/original/Bookmarks\"";
+                writer.Write(change == "newer" ? manifest.Replace("\"version\":1", "\"version\":2") : manifest.Replace($"[{original}]", $"[{original},{original}]"));
             }
         }
         Exception failure = Assert.ThrowsAny<Exception>(() => BrowserBackup.Load(folder.At("backup.zip")));
