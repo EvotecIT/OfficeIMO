@@ -170,6 +170,9 @@ internal static partial class PdfWriter {
                 }
                 if (partial) break;
             }
+            // Where no smaller part can stand alone, all that fits is the least.
+            if (best == null && minimumOnly)
+                return FitNoteFlowUnits(units, start, tableCursor, available, clipTrailingSpacing, false, relaxOversizedParagraphKeeps);
             return best;
         }
 

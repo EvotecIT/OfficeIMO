@@ -23,6 +23,21 @@ public partial class Word {
         Assert.Equal(new[] { 1, 2, 2, 3 }, new[] { Page("BEFORE"), Page("REFERENCE"), Page("AFTER"), Page(name) });
     }
 
+    // A note that begins with a table stays below its reference when the table fits there whole.
+    [Fact]
+    public void SaveAsPdf_FootnoteThatBeginsWithANestedTableStaysWithItsReference() {
+        string Line(string word, string more = "") => $"<w:p><w:r><w:t>{word}</w:t></w:r>{more}</w:p>";
+        string Table(string content) => "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" +
+            $"<w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc></w:tr></w:tbl>";
+        using PdfPigDocument pdf = RenderTextFlow(Line("REFERENCE", "<w:r><w:footnoteReference w:id=\"1\"/></w:r>") + Line("AFTER"),
+            string.Format(TextFlowDefaults, string.Empty),
+            footnotes: $"<w:footnote w:id=\"1\">{Table(Line("OUTER") + Table(Line("INNER")) + "<w:p/>")}{Line("END")}</w:footnote>");
+
+        Assert.Equal(new[] { "REFERENCE", "AFTER", "OUTER", "INNER", "END" },
+            Assert.Single(pdf.GetPages()).GetWords().Where(word => word.Text.Length > 1 && char.IsLetter(word.Text[1]))
+                .OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text.TrimEnd('1')));
+    }
+
     // The page holds a note and has room for one more line, but not for that line's note. Up to Word 2010 the line stays,
     // ends the page and its note opens the next one, unless the paragraph can break before it. Word 2013 always moves the
     // line along with its note.
