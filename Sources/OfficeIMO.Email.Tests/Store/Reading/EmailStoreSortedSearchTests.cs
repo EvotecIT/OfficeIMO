@@ -215,7 +215,7 @@ public sealed class EmailStoreQueryTests {
                     do {
                         changed = false;
                         foreach (EmailStoreFolderInfo folder in _folders) {
-                            if (folder.ParentId != null && ids.Contains(folder.ParentId?.Value) && ids.Add(folder.Id.Value)) changed = true;
+                            if (folder.ParentId is { } parent && ids.Contains(parent.Value) && ids.Add(folder.Id.Value)) changed = true;
                         }
                     } while (changed);
                 }
