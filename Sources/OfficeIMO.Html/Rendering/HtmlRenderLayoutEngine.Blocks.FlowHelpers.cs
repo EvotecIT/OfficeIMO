@@ -80,6 +80,50 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
     }
 
+    // The margins of empty blocks at the start of a box join the margin of the first block with content.
+    // On return the index names that block, or the first child that keeps its place when there is none.
+    private HtmlCollapsedMargin CollapseLeadingChildMargins(IList<HtmlRenderFlowBlock> children, ref int index) {
+        int start = index;
+        var group = new HtmlCollapsedMargin(0D);
+        double emptyAdvance = 0D;
+        for (; index < children.Count && children[index].HasCollapsibleMargins
+            && (index == start || !StartsPageMarginGroup(children[index - 1], children[index])); index++) {
+            HtmlRenderFlowBlock child = children[index];
+            group = group.Combine(child.CollapsibleMarginTopGroup);
+            if (child.OwnerElement != null) RemoveNormalFlowTopMargin(child.OwnerElement, atStart: index > start);
+            if (!child.CollapsesThrough) {
+                children[index] = child.AdjustLeadingFlowSpace(group.Value - emptyAdvance)
+                    .WithCollapsibleMargins(0D, child.CollapsibleMarginBottom, child.OwnerElement!, bottomGroup: child.CollapsibleMarginBottomGroup);
+                break;
+            }
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
+            emptyAdvance += child.NormalFlowAdvance;
+            children[index] = WithoutMargins(child);
+        }
+        return group;
+    }
+
+    private HtmlCollapsedMargin CollapseTrailingChildMargins(IList<HtmlRenderFlowBlock> children, int start) {
+        var group = new HtmlCollapsedMargin(0D);
+        for (int index = children.Count - 1; index >= start && children[index].HasCollapsibleMargins; index--) {
+            HtmlRenderFlowBlock child = children[index];
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
+            if (!child.CollapsesThrough) {
+                children[index] = child.AdjustTrailingFlowSpace(child.CollapsibleMarginBottom)
+                    .WithCollapsibleMargins(child.CollapsibleMarginTop, 0D, child.OwnerElement!, topGroup: child.CollapsibleMarginTopGroup);
+                break;
+            }
+            bool startsPage = index > start && StartsPageMarginGroup(children[index - 1], child);
+            group = group.Combine(child.CollapsibleMarginTopGroup);
+            children[index] = WithoutMargins(child);
+            if (startsPage) break;
+        }
+        return group;
+    }
+
+    private static HtmlRenderFlowBlock WithoutMargins(HtmlRenderFlowBlock empty) =>
+        empty.AdjustLeadingFlowSpace(empty.NormalFlowAdvance).WithCollapsibleMargins(0D, 0D, empty.OwnerElement!, collapsesThrough: true);
+
     private static bool CanCollapseThroughEmptyBlock(
         HtmlRenderBoxStyle style,
         bool usesBlockFormatting,
@@ -87,16 +131,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> contentVisuals,
         double contentHeight,
         bool hasInFlowLineBoxes) {
-        if (style.Display != "block" || style.OverflowX != "visible" || style.OverflowY != "visible") return false;
+        if (style.Display != "block" && style.Display != "list-item" || style.OverflowX != "visible" || style.OverflowY != "visible") return false;
         if (style.BorderTopWidth > 0D || style.BorderBottomWidth > 0D || style.PaddingTop > 0D || style.PaddingBottom > 0D) return false;
         if (style.ExplicitHeight.HasValue || style.AspectRatio.HasValue || style.MinHeight.HasValue && style.MinHeight.Value > 0D) return false;
         if (usesBlockFormatting) return children.Count == 0 || children.All(child => child.CollapsesThrough);
-        return !hasInFlowLineBoxes && contentVisuals.Count == 0 && contentHeight <= 0.0001D;
+        return !hasInFlowLineBoxes && !contentVisuals.Any(ContainsInFlowPaint) && contentHeight <= 0.0001D;
     }
 
     private static bool CanUseZeroHeightForMarginCollapse(HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, double contentHeight) =>
         contentHeight <= 0.0001D
-        && style.Display == "block"
+        && (style.Display == "block" || style.Display == "list-item")
         && parentStyle.Display != "flex"
         && parentStyle.Display != "inline-flex"
         && parentStyle.Display != "grid"
