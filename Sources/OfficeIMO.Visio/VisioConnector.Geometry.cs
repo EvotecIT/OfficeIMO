@@ -13,10 +13,12 @@ internal sealed class VisioConnectorNativeGeometry {
     private readonly OfficePoint _start, _end;
     private readonly ConnectorKind _kind;
     private readonly bool _flipX, _flipY;
+    private readonly IReadOnlyList<XElement>? _completeSections;
     private List<(double X, double Y)> _waypoints = new();
 
-    internal VisioConnectorNativeGeometry(VisioShape source, OfficePoint start, OfficePoint end, ConnectorKind kind, bool flipX, bool flipY) {
-        _source = source; _start = start; _end = end; _kind = kind; _flipX = flipX; _flipY = flipY;
+    internal VisioConnectorNativeGeometry(VisioShape source, OfficePoint start, OfficePoint end, ConnectorKind kind, bool flipX, bool flipY,
+        IReadOnlyList<XElement>? completeSections = null) {
+        _completeSections = completeSections; _source = source; _start = start; _end = end; _kind = kind; _flipX = flipX; _flipY = flipY;
     }
 
     internal bool FlipX => _flipX;
@@ -24,7 +26,7 @@ internal sealed class VisioConnectorNativeGeometry {
 
     internal void CaptureRoute(VisioConnector connector) => _waypoints = connector.Waypoints.Select(p => (p.XInches, p.YInches)).ToList();
     internal VisioConnectorNativeGeometry CopyFor(VisioConnector connector) {
-        var copy = new VisioConnectorNativeGeometry(_source, _start, _end, _kind, _flipX, _flipY);
+        var copy = new VisioConnectorNativeGeometry(_source, _start, _end, _kind, _flipX, _flipY, _completeSections);
         copy.CaptureRoute(connector);
         return copy;
     }
@@ -56,7 +58,11 @@ internal sealed class VisioConnectorNativeGeometry {
         return new OfficePoint(start.X + x * Math.Cos(angle) - y * Math.Sin(angle), start.Y + x * Math.Sin(angle) + y * Math.Cos(angle));
     }
 
-    internal VisioShape CreateShape(VisioConnector connector, bool requireCompleteRows = false) {
+    /// <summary>
+    /// Places the native geometry on the page. Saving keeps to the cells the connector has of its own; drawing
+    /// also needs the ones it leaves to its master.
+    /// </summary>
+    internal VisioShape CreateShape(VisioConnector connector, bool requireCompleteRows = false, bool withInherited = false) {
         OfficePoint start = connector.StartPoint, end = connector.EndPoint;
         (double scale, double angle) = GetTransform(connector);
         double cosine = Math.Cos(angle), sine = Math.Sin(angle);
@@ -66,7 +72,8 @@ internal sealed class VisioConnectorNativeGeometry {
             WidthInches = _source.WidthInches * scale, HeightInches = _source.HeightInches * scale,
             LocPinXInches = _source.LocPinXInches * scale, LocPinYInches = _source.LocPinYInches * scale, Angle = _source.Angle + angle
         };
-        foreach (XElement section in connector.PreservedGeometrySections) shape.PreservedGeometrySections.Add(new XElement(section));
+        IEnumerable<XElement> sections = withInherited && _completeSections != null ? _completeSections : connector.PreservedGeometrySections;
+        foreach (XElement section in sections) shape.PreservedGeometrySections.Add(new XElement(section));
         VisioGeometryScaling.Scale(shape, scale, scale, requireCompleteRows: requireCompleteRows);
         return shape;
     }
@@ -85,7 +92,7 @@ internal sealed class VisioConnectorNativeGeometry {
     internal bool TryGetRoute(VisioConnector connector, out VisioShape? shape, out VisioShapeGeometryPath? route) {
         shape = null; route = null;
         if (!AppliesTo(connector)) return false;
-        shape = CreateShape(connector);
+        shape = CreateShape(connector, withInherited: true);
         if (!VisioShapeGeometry.TryGetPreservedClosedPaths(shape, out var paths, includeHidden: true) || paths.Count != 1) {
             // With multiple structural paths, only a unique visible outline identifies the route.
             if (!VisioShapeGeometry.TryGetPreservedClosedPaths(shape, out paths)) return false;
@@ -96,10 +103,53 @@ internal sealed class VisioConnectorNativeGeometry {
         return true;
     }
 
+    /// <summary>
+    /// Completes the connector's geometry with the rows and cells it leaves to its master, or returns null when it
+    /// needs none. Visio stores only what differs, such as the X of a bend but not its row type or start.
+    /// </summary>
+    internal static IReadOnlyList<XElement>? Complete(IList<XElement> own, VisioShape? master) {
+        if (own.Count == 0 || master == null || master.PreservedGeometrySections.Count == 0) return null;
+        XNamespace ns = own[0].Name.Namespace;
+        var sections = new List<XElement>();
+        foreach (XElement inherited in master.PreservedGeometrySections) {
+            XElement? local = own.FirstOrDefault(section => Key(section, "0") == Key(inherited, "0"));
+            var complete = new XElement(ns + "Section", (local ?? inherited).Attributes());
+            AddCells(complete, local, inherited);
+            foreach (XElement row in inherited.Elements(ns + "Row")) {
+                XElement? change = local?.Elements(ns + "Row").FirstOrDefault(candidate => Key(candidate, "") == Key(row, ""));
+                var copy = new XElement(ns + "Row", row.Attributes());
+                foreach (XAttribute attribute in change?.Attributes() ?? Enumerable.Empty<XAttribute>()) copy.SetAttributeValue(attribute.Name, attribute.Value);
+                // A row of another type shares no cells with the master's.
+                bool sameType = change?.Attribute("T") == null || (string?)change.Attribute("T") == (string?)row.Attribute("T");
+                AddCells(copy, change, sameType ? row : null);
+                complete.Add(copy);
+            }
+            foreach (XElement row in local?.Elements(ns + "Row") ?? Enumerable.Empty<XElement>())
+                if (!inherited.Elements(ns + "Row").Any(candidate => Key(candidate, "") == Key(row, ""))) complete.Add(new XElement(row));
+            sections.Add(complete);
+        }
+        sections.AddRange(own.Where(section => !master.PreservedGeometrySections.Any(candidate => Key(candidate, "0") == Key(section, "0")))
+            .Select(section => new XElement(section)));
+        return sections;
+
+        static string Key(XElement element, string fallback) => (string?)element.Attribute("IX") ?? fallback;
+
+        // The master's cached values belong to its own size, and Visio stores every value that differs on the connector.
+        void AddCells(XElement target, XElement? local, XElement? inherited) {
+            foreach (XElement cell in local?.Elements(ns + "Cell") ?? Enumerable.Empty<XElement>()) target.Add(new XElement(cell));
+            foreach (XElement cell in inherited?.Elements(ns + "Cell") ?? Enumerable.Empty<XElement>()) {
+                if (target.Elements(ns + "Cell").Any(own => (string?)own.Attribute("N") == (string?)cell.Attribute("N"))) continue;
+                var copy = new XElement(cell);
+                copy.Attribute("F")?.Remove();
+                target.Add(copy);
+            }
+        }
+    }
+
     internal bool TryHasVisibleLine(VisioConnector connector, out bool visible) {
         visible = true;
         if (!AppliesTo(connector)) return false;
-        VisioShape shape = CreateShape(connector);
+        VisioShape shape = CreateShape(connector, withInherited: true);
         visible = VisioShapeGeometry.TryGetPreservedClosedPaths(shape, out var paths)
             ? paths.Any(path => !path.NoLine)
             : VisioShapeGeometry.HasVisibleSectionLine(shape);

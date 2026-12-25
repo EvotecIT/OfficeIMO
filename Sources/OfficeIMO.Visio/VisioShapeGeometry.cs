@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Visio {
     internal sealed class VisioShapeGeometryPath {
-        internal VisioShapeGeometryPath(List<(double X, double Y)> points, bool noFill, bool noLine, bool isClosed, int fillGroup,
+        internal VisioShapeGeometryPath(List<(double X, double Y)> points, bool noFill, bool noLine, bool isClosed,
             IReadOnlyList<VisioGeometrySegment>? segments = null, bool hasFlattenedCurves = false) {
             Points = points;
             Segments = segments;
@@ -12,7 +12,6 @@ namespace OfficeIMO.Visio {
             NoFill = noFill;
             NoLine = noLine;
             IsClosed = isClosed;
-            FillGroup = fillGroup;
         }
 
         internal List<(double X, double Y)> Points { get; }
@@ -30,10 +29,9 @@ namespace OfficeIMO.Visio {
         /// <summary>Whether the native outline joins its endpoints, independently of implicit fill closure.</summary>
         internal bool IsClosed { get; }
 
-        /// <summary>Whether the contour participates in its Geometry section's fill, including open outlines.</summary>
+        /// <summary>Whether the contour participates in the shape's fill, including open outlines. The outlines of all
+        /// Geometry sections share one even-odd fill, so where two overlap there is a hole, as in Visio's Donut.</summary>
         internal bool CanFill => !NoFill && Points.Count >= 3;
-
-        internal int FillGroup { get; }
     }
 
 
@@ -94,16 +92,14 @@ namespace OfficeIMO.Visio {
         internal static bool TryGetPreservedClosedPaths(VisioShape shape, out List<VisioShapeGeometryPath> paths, bool includeHidden = false) {
             paths = new List<VisioShapeGeometryPath>();
             bool handledGeometry = false;
-            int fillGroup = 0;
             foreach (XElement section in shape.PreservedGeometrySections) {
-                if (!TryParseGeometrySection(shape, section, fillGroup, includeHidden, out List<VisioShapeGeometryPath> sectionPaths)) {
+                if (!TryParseGeometrySection(shape, section, includeHidden, out List<VisioShapeGeometryPath> sectionPaths)) {
                     paths.Clear();
                     return false;
                 }
 
                 handledGeometry = true;
                 paths.AddRange(sectionPaths);
-                fillGroup++;
             }
 
             return handledGeometry;
@@ -126,7 +122,7 @@ namespace OfficeIMO.Visio {
                 int minimumPoints = sourcePath.IsClosed ? 3 : 2;
                 if (scaledPath.Count >= minimumPoints) {
                     List<VisioGeometrySegment>? scaledSegments = sourcePath.Segments?.Select(segment => segment.Map(point => (point.X * scaleX, point.Y * scaleY))).ToList();
-                    scaledPaths.Add(new VisioShapeGeometryPath(scaledPath, sourcePath.NoFill, sourcePath.NoLine, sourcePath.IsClosed, sourcePath.FillGroup,
+                    scaledPaths.Add(new VisioShapeGeometryPath(scaledPath, sourcePath.NoFill, sourcePath.NoLine, sourcePath.IsClosed,
                         scaledSegments, sourcePath.HasFlattenedCurves));
                 }
             }
@@ -145,7 +141,7 @@ namespace OfficeIMO.Visio {
             // The half-circle ends meet the top and bottom edges only when the shape is at least as wide as it is tall;
             // a taller outline keeps its flattened points so vector output traces the same outline.
             if ((!terminator && kind != "delay") || !(width > 0D) || !(height > 0D) || height > width) {
-                return new VisioShapeGeometryPath(points, false, false, true, 0);
+                return new VisioShapeGeometryPath(points, false, false, true);
             }
 
             double radius = Math.Min(width, height) / 2D;
@@ -161,7 +157,7 @@ namespace OfficeIMO.Visio {
                 segments.Add(VisioGeometrySegment.Line((0D, 0D)));
             }
 
-            return new VisioShapeGeometryPath(points, false, false, true, 0, segments);
+            return new VisioShapeGeometryPath(points, false, false, true, segments);
         }
 
         private static void AppendHalfCircle(List<VisioGeometrySegment> segments, double centerX, double centerY, double radius, double startAngle) =>

@@ -92,9 +92,9 @@ namespace OfficeIMO.Visio {
             var cubics = new List<VisioGeometrySegment>();
             double rx = shape.WidthInches / 2D, ry = shape.HeightInches / 2D;
             AppendEllipse(points, (rx, ry), (rx * 2D, ry), (rx, ry * 2D), cubics);
-            if (points.Count < 3) return new VisioShapeGeometryPath(GetBuiltinClosedPath(shape, "rectangle"), false, false, true, 0);
+            if (points.Count < 3) return new VisioShapeGeometryPath(GetBuiltinClosedPath(shape, "rectangle"), false, false, true);
             cubics.Insert(0, VisioGeometrySegment.Line(points[0]));
-            return new VisioShapeGeometryPath(points, false, false, true, 0, cubics);
+            return new VisioShapeGeometryPath(points, false, false, true, cubics);
         }
 
         private static List<VisioGeometrySegment> CubicFromQuadratic((double X, double Y) start, (double X, double Y) control, (double X, double Y) end) =>

@@ -18,8 +18,8 @@ internal sealed partial class VisioDrawingProjection {
                 AddPath(drawing, commands, default, connector.LineColor, weight,
                     OfficeStrokeDashStyleMapper.FromVisioLinePattern(connector.LinePattern), rounded: true);
             }
-            ProjectArrow(drawing, points, connector.BeginArrowCode, ArrowSize(connector, "BeginArrowSize"), true, connector.LineColor, weight, location);
-            ProjectArrow(drawing, points, connector.EndArrowCode, ArrowSize(connector, "EndArrowSize"), false, connector.LineColor, weight, location);
+            ProjectArrow(drawing, points, connector.BeginArrowCode ?? connector.InheritedBeginArrowCode, ArrowSize(connector, "BeginArrowSize", connector.InheritedBeginArrowSize), true, connector.LineColor, weight, location);
+            ProjectArrow(drawing, points, connector.EndArrowCode ?? connector.InheritedEndArrowCode, ArrowSize(connector, "EndArrowSize", connector.InheritedEndArrowSize), false, connector.LineColor, weight, location);
         }
         if (!string.IsNullOrEmpty(connector.Label)) {
             VisioRenderConnectorLabelPlacement label = VisioRenderLabelLayout.ResolveUnadjusted(connector, cached, projection);
@@ -47,7 +47,7 @@ internal sealed partial class VisioDrawingProjection {
         double weight, string location) {
         VisioConnectorNativeGeometry? native = connector.NativeGeometry;
         if (native?.AppliesTo(connector) != true) return false;
-        VisioShape shape = native.CreateShape(connector);
+        VisioShape shape = native.CreateShape(connector, withInherited: true);
         if (!VisioShapeGeometry.TryGetPreservedClosedPaths(shape, out List<VisioShapeGeometryPath> paths)) {
             _report.Add("VISIO_DRAWING_CONNECTOR_GEOMETRY", "Cached endpoints replace native connector geometry that the shared geometry owner cannot project.", OfficeConversionLossKind.Approximation, location);
             return false;
@@ -70,10 +70,11 @@ internal sealed partial class VisioDrawingProjection {
         return true;
     }
 
-    private static double ArrowSize(VisioConnector connector, string cell) {
+    private static double ArrowSize(VisioConnector connector, string cell, int? inherited) {
         string? raw = connector.PreservedCellElements.FirstOrDefault(element => (string?)element.Attribute("N") == cell)?.Attribute("V")?.Value;
         // BeginArrowSize/EndArrowSize: 0 very small ... 2 medium (default) ... 6 colossal.
-        return VisioShapeGeometry.TryParseLiteralWithoutShape(raw, out double size) && size >= 0 && size <= 6
+        double size = VisioShapeGeometry.TryParseLiteralWithoutShape(raw, out double own) ? own : inherited ?? 2;
+        return size >= 0 && size <= 6
             ? new[] { 0.6D, 0.8D, 1D, 1.3D, 1.7D, 2.3D, 3D }[(int)size] : 1D;
     }
 

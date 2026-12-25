@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4847,
+  "packages": [
+    "OfficeIMO.Visio",
+    "OfficeIMO.Visio.Pdf"
+  ],
+  "description": "Drawings made in Visio now export to images, SVG and PDF much closer to how Visio shows them. Shapes, text and connectors that take their colors, lines and arrowheads from the document theme no longer turn black or white, connectors keep their bends and arrowheads, a donut keeps its hole, and icons in resized Azure groups are no longer stretched."
+}

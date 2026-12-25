@@ -71,16 +71,14 @@ internal sealed partial class VisioDrawingProjection {
         bool fill = shape.FillPattern != 0 && shape.FillColor.A > 0;
         bool stroke = shape.LinePattern != 0 && shape.LineWeight > 0 && shape.LineColor.A > 0;
         FillPaint paint = fill ? ResolveFill(shape, Map, location) : default;
-        foreach (var group in rendered.GroupBy(item => item.Path.FillGroup)) {
-            if (fill) {
-                var commands = new List<OfficePathCommand>();
-                foreach (var item in group.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
-                if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, OfficeStrokeDashStyle.Solid);
-            }
-            if (stroke) foreach (var item in group.Where(item => !item.Path.NoLine && item.Path.Points.Count >= 2)) {
-                AddPath(drawing, item.Commands, default, shape.LineColor, shape.LineWeight * projection.PhysicalDensity,
-                    OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
-            }
+        if (fill) {
+            var commands = new List<OfficePathCommand>();
+            foreach (var item in rendered.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
+            if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, OfficeStrokeDashStyle.Solid);
+        }
+        if (stroke) foreach (var item in rendered.Where(item => !item.Path.NoLine && item.Path.Points.Count >= 2)) {
+            AddPath(drawing, item.Commands, default, shape.LineColor, shape.LineWeight * projection.PhysicalDensity,
+                OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
         }
     }
 

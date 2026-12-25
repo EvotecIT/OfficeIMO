@@ -31,8 +31,19 @@ internal sealed class VisioNativeTextStyleResolver {
         }
     }
 
-    internal XElement? Resolve(VisioShape shape, bool character, bool replacement = false) => ResolveShape(shape, character, replacement,
-        new HashSet<VisioShape>(), 0);
+    internal XElement? Resolve(VisioShape shape, bool character, bool replacement = false) =>
+        Themed(ResolveShape(shape, character, replacement, new HashSet<VisioShape>(), 0), shape.ThemeLook);
+
+    private XElement? Themed(XElement? section, VisioThemeLook? look) {
+        if (section == null) return null;
+        // Without a theme, a themed font is the one of the base style.
+        if (look != null) VisioThemeResolver.ApplyText(section, look, look.Font ?? BaseFont());
+        foreach (XElement cell in section.Descendants())
+            if (cell.Name.LocalName == "Cell" && (string?)cell.Attribute("N") is "Font" or "Color" or "Style" or "Size" &&
+                string.Equals((string?)cell.Attribute("V"), VisioThemeResolver.Themed, StringComparison.OrdinalIgnoreCase))
+                Warn("themed-cell:" + (string?)cell.Attribute("N"), "A themed text property uses render defaults because the document has no matching theme.");
+        return section;
+    }
 
     // Editing needs the same cached inheritance while retaining native font identities.
     internal XElement? ResolveNative(VisioShape shape, bool character, bool replacement = false) => ResolveShape(shape, character, replacement,
@@ -45,9 +56,17 @@ internal sealed class VisioNativeTextStyleResolver {
     internal XElement? Resolve(VisioConnector connector, bool character, bool replacement = false) {
         XElement? local = VisioDocument.GetRenderTextSection(connector.PreservedNonGeometrySections,
             character ? connector.CharacterSectionSource : connector.ParagraphSectionSource, connector.TextStyle, character);
-        XElement? inherited = Style(connector.NativeStyleReferences?.TextStyle, character);
-        return Merge(local, inherited, character, replacement ? PlainText(connector.Label) : connector.PreservedTextElement);
+        XElement? inherited = Style(connector.NativeStyleReferences?.TextStyle, character) ??
+            (InheritsMasterText(connector) ? ResolveShape(connector.LoadedPaintMaster!.Shape, character, false, new HashSet<VisioShape>(), 1) : null);
+        return Themed(Merge(local, inherited, character, replacement ? PlainText(connector.Label) : connector.PreservedTextElement), connector.ThemeLook);
     }
+
+    private string? BaseFont() => _styles.TryGetValue("0", out XElement? style)
+        ? (string?)style.Descendants().FirstOrDefault(cell => cell.Name.LocalName == "Cell" && (string?)cell.Attribute("N") == "Font")?.Attribute("V") : null;
+
+    /// <summary>A connector without its own text style takes the text formatting of the master it was loaded with.</summary>
+    internal static bool InheritsMasterText(VisioConnector connector) => string.IsNullOrEmpty(connector.NativeStyleReferences?.TextStyle) &&
+        !string.IsNullOrEmpty(connector.LoadedPaintMaster?.Shape.NativeStyleReferences?.TextStyle);
 
     private XElement? ResolveShape(VisioShape shape, bool character, bool replacement, HashSet<VisioShape> seen, int depth, bool nativeFonts = false) {
         _cancellation.ThrowIfCancellationRequested();
@@ -191,10 +210,8 @@ internal sealed class VisioNativeTextStyleResolver {
                 Warn("uncached-cell:" + name, "An uncached text formula uses inherited properties or render defaults; formulas are preserved without evaluation.");
                 continue;
             }
-            // Concrete V, including F=Inh, is authoritative. Themed is a blocked
-            // cached value rather than permission to substitute an ancestor.
-            if (string.Equals(value, "themed", StringComparison.OrdinalIgnoreCase))
-                Warn("themed-cell:" + name, "A themed text property uses render defaults; dynamic theme evaluation is not implemented.");
+            // Concrete V, including F=Inh, is authoritative. Themed stays in place for
+            // the shape's theme rather than being substituted by an ancestor.
             cells[name] = cell;
         }
     }
