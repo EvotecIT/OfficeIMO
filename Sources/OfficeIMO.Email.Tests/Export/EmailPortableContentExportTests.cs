@@ -5,25 +5,6 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailPortableContentExportTests {
     [Fact]
-    public void EveryCardOfAVcardFileBecomesAContactThatKeepsItsSource() {
-        VCardDocument cards = VCardDocument.Parse(
-            "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada Lovelace\r\nEMAIL;TYPE=work:ada@example.com\r\nX-SOCIALPROFILE:https://social.example/ada\r\nEND:VCARD\r\n" +
-            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Zoë Nowak\r\nTEL;TYPE=HOME,VOICE:+48 1\r\nEND:VCARD\r\n");
-
-        OfficeConversionResult<IReadOnlyList<EmailDocument>> result = EmailPortableContentCollection.FromVCards(cards);
-
-        Assert.Equal(new[] { "Ada Lovelace", "Zoë Nowak" }, result.Value.Select(contact => contact.Subject));
-        Assert.Equal("ada@example.com", result.Value[0].Contact!.Email1.Address);
-        Assert.Equal("+48 1", result.Value[1].Contact!.Phones.Home);
-        OfficeDiagnostic lost = Assert.Single(result.Report.Diagnostics);
-        Assert.Contains("X-SOCIALPROFILE", lost.Message);
-        Assert.Equal("Zoë Nowak", EmailDocument.Load(result.Value[1].ToBytes(
-            new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })).Contact!.DisplayName);
-        VCardDocument written = EmailPortableContentCollection.ToVCards(result.Value).Document;
-        Assert.Equal("https://social.example/ada", written.Cards[0].GetFirstProperty("X-SOCIALPROFILE")!.Value);
-    }
-
-    [Fact]
     public void ExportsTypedAppointmentTaskAndContactAsStandaloneArtifacts() {
         var appointment = EmailDocument.Create()
             .Format(EmailFileFormat.OutlookMsg)

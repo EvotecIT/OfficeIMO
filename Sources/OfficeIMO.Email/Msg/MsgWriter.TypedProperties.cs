@@ -94,8 +94,8 @@ internal static partial class MsgWriter {
             properties.Set(MapiKnownProperties.PidLid.BirthdayLocal, item.Birthday);
             properties.Set(MapiKnownProperties.PidLid.WeddingAnniversaryLocal, item.WeddingAnniversary);
             properties.Set(MapiKnownProperties.PidLid.Private, item.IsPrivate);
-            properties.Set(MapiKnownProperties.PidLid.HasPicture,
-                item.HasPicture ?? document.Attachments.Any(attachment => attachment.IsContactPhoto));
+            // Outlook looks for the picture attachment when the flag is set.
+            properties.Set(MapiKnownProperties.PidLid.HasPicture, document.Attachments.Any(attachment => attachment.IsContactPhoto));
             properties.Set(MapiKnownProperties.PidLid.ContactHtml, item.Html);
             AddContactAddressProperties(properties, item);
             AddContactPhoneProperties(properties, item.Phones);
@@ -214,7 +214,9 @@ internal static partial class MsgWriter {
             contact.WorkAddress.Country ?? work.Country);
         properties.Set(MapiKnownProperties.PidLid.WorkAddressPostOfficeBox,
             contact.WorkAddress.PostOfficeBox ?? work.PostOfficeBox);
-        properties.Set(MapiKnownProperties.PidLid.WorkAddressCountryCode, contact.WorkAddress.CountryCode);
+        bool isOtherCountry = contact.WorkAddress.Country is { Length: > 0 } country && country != work.Country;
+        properties.Set(MapiKnownProperties.PidLid.WorkAddressCountryCode,
+            string.IsNullOrEmpty(contact.WorkAddress.CountryCode) && !isOtherCountry ? work.CountryCode : contact.WorkAddress.CountryCode);
     }
 
     private static void AddFixedAddress(MsgPropertyBuilder properties, OutlookPostalAddress address,

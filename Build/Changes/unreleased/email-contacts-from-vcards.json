@@ -1,6 +1,6 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Email"],
-  "description": "`EmailPortableContentCollection.FromVCards` turns the cards of a VCF file into contact items, and `EmailAddress.Parse` and `TryParse` read one address in mail header form.",
+  "description": "`EmailPortableContentImport.FromVCards` turns the cards of a VCF file into contact items, and `EmailAddress.Parse` and `TryParse` read one address in mail header form.",
   "pr": 4827
 }

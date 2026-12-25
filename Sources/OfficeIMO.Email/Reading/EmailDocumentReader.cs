@@ -492,7 +492,7 @@ internal sealed partial class EmailDocumentReader {
             case "VCALENDAR":
                 return "This is an iCalendar file, not an email message. Read it with IcsDocument.Load.";
             case "VCARD":
-                return "This is a vCard file, not an email message. Read it with VCardDocument.Load and turn its cards into contacts with EmailPortableContentCollection.FromVCards.";
+                return "This is a vCard file, not an email message. Read it with VCardDocument.Load and turn its cards into contacts with EmailPortableContentImport.FromVCards.";
         }
         using var stream = new MemoryStream(data, writable: false);
         Store.EmailStoreFormat store = Store.EmailStoreReader.DetectFormat(stream, null, out bool isDbxCatalog);

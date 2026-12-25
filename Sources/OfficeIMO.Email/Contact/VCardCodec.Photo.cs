@@ -71,10 +71,6 @@ internal static partial class VCardCodec {
         return content.Length > 0;
     }
 
-    /// <summary>Whether PHOTO has parameters other than the ones that are written again.</summary>
-    private static bool HasUnsupportedPhotoParameters(VCardProperty property) =>
-        HasUnsupportedParameters(property, "ENCODING", "TYPE", "MEDIATYPE");
-
     // The picture bytes decide. The declared type covers formats without a known signature.
     private static string GetPhotoType(byte[] content, string? contentType) {
         if (StartsWith(0xFF, 0xD8, 0xFF)) return "jpeg";

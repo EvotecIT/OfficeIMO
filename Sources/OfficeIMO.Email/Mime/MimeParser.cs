@@ -35,6 +35,7 @@ internal static partial class MimeParser {
         if (hasSemanticContent && document.MimeHasMessageBody && !document.MimeSemanticSourceHasTextBody &&
             !string.IsNullOrWhiteSpace(document.Body.Text)) {
             document.MimeSemanticProjectionIsIncomplete = true;
+            document.VCardProjection?.AddLost("the message text next to the card");
         }
         if (hasSemanticContent) {
             document.MimeSemanticSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
@@ -396,17 +397,18 @@ internal static partial class MimeParser {
         }
         if (attachment.IsProjectedSemanticContent && semanticCharsetFallback) {
             document.MimeSemanticProjectionIsIncomplete = true;
+            document.VCardProjection?.AddLost("text that could not be decoded");
         }
-        if (attachment.IsProjectedSemanticContent && vcardContent &&
-            HasUnpreservedVCardContentType(contentType)) {
-            document.MimeSemanticProjectionIsIncomplete = true;
-        }
-        if (attachment.IsProjectedSemanticContent && mimeDepth > 0 &&
-            HasUnpreservedSemanticPartHeaders(headers)) {
-            document.MimeSemanticProjectionIsIncomplete = true;
+        if (attachment.IsProjectedSemanticContent && mimeDepth > 0) {
+            if (calendarContent) document.MimeSemanticProjectionIsIncomplete |= FindUnpreservedSemanticPartHeaders(headers).Any();
+            // The headers of a contact part describe the file, not the contact.
+            else foreach (EmailHeader header in FindUnpreservedSemanticPartHeaders(headers)) document.VCardProjection?.AddAdjusted(header.Name + " (part header)");
         }
         if (attachment.IsProjectedSemanticContent && document.Attachments.Any(existing =>
-            existing.IsProjectedSemanticContent)) document.MimeSemanticProjectionIsIncomplete = true;
+            existing.IsProjectedSemanticContent)) {
+            document.MimeSemanticProjectionIsIncomplete = true;
+            document.VCardProjection?.AddLost("another contact or calendar part");
+        }
         document.AttachmentList.Add(attachment);
     }
 
@@ -456,15 +458,10 @@ internal static partial class MimeParser {
         return result;
     }
 
-    private static bool HasUnpreservedSemanticPartHeaders(IEnumerable<EmailHeader> headers) =>
-        headers.Any(header =>
+    private static IEnumerable<EmailHeader> FindUnpreservedSemanticPartHeaders(IEnumerable<EmailHeader> headers) =>
+        headers.Where(header =>
             !header.Name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) &&
             !header.Name.Equals("Content-Transfer-Encoding", StringComparison.OrdinalIgnoreCase));
-
-    private static bool HasUnpreservedVCardContentType(MimeValue contentType) =>
-        !contentType.Value.Equals("text/vcard", StringComparison.OrdinalIgnoreCase) ||
-        contentType.Parameters.Keys.Any(parameter =>
-            !parameter.Equals("charset", StringComparison.OrdinalIgnoreCase));
 
     private static string? GetContainerLocation(string? location) {
         int part = location?.LastIndexOf("/part[", StringComparison.Ordinal) ?? -1;

@@ -54,14 +54,19 @@ internal static class EmailConversionAnalyzer {
             if (targetFormat == EmailFileFormat.Eml) {
                 semanticDiagnostics.AddRange(AnalyzePortableContent(item.Document, options));
                 AnalyzePortableEnvelope(item.Document, options, semanticDiagnostics);
-            } else {
+            } else if (item.Document.OutlookItemKind != OutlookItemKind.Contact || item.Document.VCardProjection == null) {
                 AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
+            } else if (VCardCodec.CreateAdjustedDiagnostic(item.Document, "semantic-content") is { } adjusted) {
+                // Outlook formats are written from the contact, so an edit does not add to what the card already lost.
+                semanticDiagnostics.Add(adjusted);
             }
             foreach (EmailDiagnostic diagnostic in semanticDiagnostics) Add(diagnostic);
             if (targetFormat != EmailFileFormat.Eml && item.Document.MimeSemanticProjectionIsIncomplete) {
                 Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE",
-                    "The calendar or vCard contains semantics that cannot be projected completely into MSG/TNEF properties.",
+                    item.Document.VCardProjection is { Lost.Count: > 0 } card
+                        ? "An Outlook contact has no field for this vCard data: " + string.Join(", ", card.Lost) + "."
+                        : "The calendar or vCard contains semantics that cannot be projected completely into MSG/TNEF properties.",
                     "semantic-content"));
             }
             if ((targetFormat == EmailFileFormat.OutlookMsg || targetFormat == EmailFileFormat.OutlookTemplate) &&

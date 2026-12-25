@@ -213,6 +213,8 @@ internal static class ContentLineCodec {
         try {
             foreach (string segment in SplitDelimited(header, ';').Skip(1)) {
                 int equals = FindDelimiter(segment, '=');
+                // vCard 2.1 can write the encoding without its parameter name.
+                if (equals < 0 && segment.Trim().Equals("QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase)) return true;
                 if (equals <= 0 || !string.Equals(segment.Substring(0, equals), "ENCODING",
                     StringComparison.OrdinalIgnoreCase)) continue;
                 foreach (string value in SplitDelimited(segment.Substring(equals + 1), ',')) {
@@ -363,6 +365,8 @@ internal static class ContentLineCodec {
     }
 
     private static bool IsQuotedPrintableProperty(ContentLineProperty property) =>
+        property.Parameters.Any(parameter => parameter.Values.Count == 0 &&
+            string.Equals(parameter.Name, "QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase)) ||
         property.Parameters.Where(parameter => string.Equals(
                 parameter.Name, "ENCODING", StringComparison.OrdinalIgnoreCase))
             .SelectMany(parameter => parameter.Values)

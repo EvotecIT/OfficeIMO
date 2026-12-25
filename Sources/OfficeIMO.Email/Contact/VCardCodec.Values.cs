@@ -31,14 +31,6 @@ internal static partial class VCardCodec {
         property.Parameters.TryGetValue(OmitYearParameter, out string? year) &&
         year.Trim().Equals(date.Year.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
-    /// <summary>Whether every parameter of a date says something the date itself keeps.</summary>
-    private static bool HasOnlyDateParameters(VCardProperty property) =>
-        property.Name is "BDAY" or "ANNIVERSARY" && !property.Parameters.Any(parameter =>
-            parameter.Key.Equals("VALUE", StringComparison.OrdinalIgnoreCase)
-                ? !parameter.Value.Equals("date", StringComparison.OrdinalIgnoreCase)
-                : !parameter.Key.Equals(OmitYearParameter, StringComparison.OrdinalIgnoreCase) ||
-                    ParseDate(property.Value.Trim()) is not { } date || !OmitsYear(property, date));
-
     /// <summary>Returns the number of a TEL value. RFC 3966 URIs carry an extension as a parameter.</summary>
     private static string ReadPhone(string value) {
         string text = Unescape(value).Trim();
@@ -48,6 +40,10 @@ internal static partial class VCardCodec {
         string number = Uri.UnescapeDataString(parts[0]);
         return extension is { Length: > 4 } ? string.Concat(number, " ext. ", Uri.UnescapeDataString(extension.Substring(4))) : number;
     }
+
+    private static bool HasUnreadPhoneParameters(string value) =>
+        value.TrimStart().StartsWith("tel:", StringComparison.OrdinalIgnoreCase) && Unescape(value).Split(';').Skip(1)
+            .Any(part => part.Trim().Length > 0 && !part.TrimStart().StartsWith("ext=", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Writes each address once. Outlook stores the mailing address, which is the business address of the model, as a copy of
