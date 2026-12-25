@@ -293,21 +293,7 @@ internal static partial class HtmlPdfRenderedConverter {
         int loadedFamilyCount = 0;
         var attemptedFaces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Registrations are capped, so drawing text only takes what HTML text leaves.
-        foreach ((string text, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor, _) in
-                 EnumerateUsedFaces(rendered.Pages.SelectMany(page => page.Visuals)).OrderBy(static usage => usage.InDrawing)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!NeedsNumericSystemFace(descriptor)) continue;
-            foreach (string familyName in EnumerateBoundedSystemFamilies(font.FamilyName)) {
-                if (activeWebFontFamilies.Contains(familyName)) continue;
-                if (!TryRegisterSystemFace(pdf.Options, familyName, text, descriptor,
-                        ref loadedFamilyCount, attemptedFaces, out string? selectedFamily)) continue;
-                reservedFontSlots.Add(PdfCore.PdfStandardFontMapper.GetFontFamily(MapStandardFont(familyName)));
-                if (NamedFontCoversText(pdf.Options, selectedFamily!, text,
-                        font.IsBold, font.IsItalic)) break;
-            }
-            if (loadedFamilyCount >= MaximumLoadedSystemFontFamilies) break;
-        }
+        RegisterNumericFaces(inDrawing: false);
 
         var attemptedFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string familyNames in familyOrder) {
@@ -326,6 +312,25 @@ internal static partial class HtmlPdfRenderedConverter {
                 // Stop after a face covers this stack's runs rather than loading every installed substitute.
                 if (familyTexts[familyNames].All(run => NamedFontCoversTextWithStyleFallback(pdf.Options, familyName,
                         run.Text, run.Bold, run.Italic))) break;
+            }
+        }
+
+        // Registrations are capped, so numeric faces in drawings only take what the other text leaves.
+        RegisterNumericFaces(inDrawing: true);
+
+        void RegisterNumericFaces(bool inDrawing) {
+            foreach (var usage in EnumerateUsedFaces(rendered.Pages.SelectMany(page => page.Visuals))) {
+                if (loadedFamilyCount >= MaximumLoadedSystemFontFamilies) break;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (usage.InDrawing != inDrawing || !NeedsNumericSystemFace(usage.Descriptor)) continue;
+                foreach (string familyName in EnumerateBoundedSystemFamilies(usage.Font.FamilyName)) {
+                    if (activeWebFontFamilies.Contains(familyName)) continue;
+                    if (!TryRegisterSystemFace(pdf.Options, familyName, usage.Text, usage.Descriptor,
+                            ref loadedFamilyCount, attemptedFaces, out string? selectedFamily)) continue;
+                    reservedFontSlots.Add(PdfCore.PdfStandardFontMapper.GetFontFamily(MapStandardFont(familyName)));
+                    if (NamedFontCoversText(pdf.Options, selectedFamily!, usage.Text,
+                            usage.Font.IsBold, usage.Font.IsItalic)) break;
+                }
             }
         }
     }
@@ -457,8 +462,6 @@ internal static partial class HtmlPdfRenderedConverter {
                 foreach (OfficeDrawingText child in EnumerateDrawingText(group.Drawing.Elements)) yield return child;
             } else if (element is OfficeDrawingEffectGroup effectGroup) {
                 foreach (OfficeDrawingText child in EnumerateDrawingText(effectGroup.Drawing.Elements)) yield return child;
-                if (effectGroup.SoftMask == null) continue;
-                foreach (OfficeDrawingText child in EnumerateDrawingText(effectGroup.SoftMask.Drawing.Elements)) yield return child;
             } else if (element is OfficeDrawingTilingPattern tilingPattern) {
                 foreach (OfficeDrawingText child in EnumerateDrawingText(tilingPattern.Tile.Elements)) yield return child;
             }
