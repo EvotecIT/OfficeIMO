@@ -75,7 +75,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string text = ExcelReference.NormalizeQualifierForComparison(qualifier);
             int close = text.IndexOf(']');
             sheets = text.Substring(close + 1);
-            if (int.TryParse(text.Substring(1, close - 1), NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number >= 1 && number <= _links.Count) link = _links[number - 1];
+            // Without a closing bracket nothing names a link, and the reason below says so.
+            if (close > 1 && int.TryParse(text.Substring(1, close - 1), NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number >= 1 && number <= _links.Count) link = _links[number - 1];
             if (link is { Position: >= 0 }) return true;
             reason = link == null ? $"The formula refers to '{qualifier}', which is not a link of this workbook." : "The formula refers to another workbook whose link the save leaves out.";
             return false;

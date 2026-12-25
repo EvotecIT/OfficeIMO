@@ -194,15 +194,17 @@ public class ExcelBinaryWriteLossTests {
         Assert.Null(reopened["Data"].GetFormulaText(1, 3));
     }
 
-    [Fact]
-    public void Formulas_the_format_cannot_hold_keep_their_cached_value_and_local_formulas_still_encode() {
+    [Theory]
+    [InlineData("LET(x,A1,x+4)")]
+    [InlineData("'[Book'!A1")]
+    public void Formulas_the_format_cannot_hold_keep_their_cached_value_and_local_formulas_still_encode(string formula) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value(5d);
         sheet.Cell(1, 2).Value(10d);
         sheet.Cell(1, 2).Formula("A1*2");
         sheet.Cell(1, 3).Value(9d);
-        sheet.Cell(1, 3).Formula("LET(x,A1,x+4)");
+        sheet.Cell(1, 3).Formula(formula);
         var reports = new List<OfficeConversionReport>();
 
         byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
