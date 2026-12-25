@@ -17,12 +17,10 @@ internal static class EmailToolkitSmoke {
             Require(index.SelectedText.Contains("Searchable toolkit body", StringComparison.Ordinal), "HTML index text");
             Require(!index.SelectedText.Contains("blocked()", StringComparison.Ordinal), "active-content exclusion");
 
-            EmailCompositionResult reply = EmailComposer.ReplyAll(message,
-                new EmailAddress("me@example.test"), "Thank you.");
+            EmailCompositionResult reply = message.ReplyAll(new EmailAddress("me@example.test"), "Thank you.");
             EmailRecipient[] recipients = reply.Document.Recipients.Where(value => value.Kind == EmailRecipientKind.To).ToArray();
             Require(recipients.Length == 1 && recipients[0].Address.Address == "sender@example.test", "reply-all recipients");
-            EmailHtmlCompositionResult htmlReply = EmailHtmlComposer.Reply(message,
-                new EmailAddress("me@example.test"), "<authored text>");
+            EmailCompositionResult htmlReply = message.ReplyAsHtml(new EmailAddress("me@example.test"), "<authored text>");
             Require(htmlReply.Document.Body.Html?.Contains("&lt;authored text&gt;", StringComparison.Ordinal) == true,
                 "encoded HTML draft text");
             Require(htmlReply.Document.Body.Html?.Contains("<script", StringComparison.OrdinalIgnoreCase) != true,

@@ -198,17 +198,17 @@ using OfficeIMO.Email;
 using EmailDocument message = EmailDocument.Load("message.eml");
 var me = new EmailAddress("ben@example.com", "Ben Example");
 
-EmailDocument reply = EmailComposer.ReplyAll(message, me, "Thanks, I will read it today.").Document;
+EmailDocument reply = message.ReplyAll(me, "Thanks, I will read it today.").Document;
 reply.Save("reply.eml");
 
-EmailDocument forward = EmailComposer.Forward(message, me, "For your records.",
+EmailDocument forward = message.Forward(me, "For your records.",
     new EmailCompositionOptions { IncludeAttachments = true }).Document;
 forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.com"));
 forward.Save("forward.eml");
 ```
 
-`EmailComposer` quotes the plain text only. For HTML messages use `EmailHtmlComposer` from `OfficeIMO.Email.Html`, which has the
-same methods and quotes the HTML.
+These quote the plain text only. For HTML messages use `ReplyAsHtml`, `ReplyAllAsHtml` and `ForwardAsHtml` from
+`OfficeIMO.Email.Html`.
 
 ### Read contacts and calendars
 
@@ -317,8 +317,7 @@ using OfficeIMO.Email;
 using EmailDocument message = EmailDocument.Load("message.eml");
 var composition = new EmailCompositionOptions();
 composition.OwnAddresses.Add("alias@example.com");
-EmailCompositionResult reply = EmailComposer.ReplyAll(message,
-    new EmailAddress("me@example.com", "Example User"), "Thanks for the update.", composition);
+EmailCompositionResult reply = message.ReplyAll(new EmailAddress("me@example.com", "Example User"), "Thanks for the update.", composition);
 reply.Document.Save("reply.eml");
 ```
 

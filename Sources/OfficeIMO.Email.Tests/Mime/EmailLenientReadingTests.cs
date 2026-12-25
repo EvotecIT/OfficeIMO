@@ -333,11 +333,11 @@ public sealed class EmailLenientReadingTests {
         string? Location(IEnumerable<EmailDiagnostic> diagnostics) =>
             diagnostics.SingleOrDefault(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED")?.Location;
 
-        var draft = EmailHtmlComposer.Reply(document, from, "Hi");
+        var draft = document.ReplyAsHtml(from, "Hi");
         Assert.Contains(payload, draft.Document.Body.Text, StringComparison.Ordinal);
         Assert.Equal(location, Location(draft.Diagnostics));
-        Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi", new EmailHtmlCompositionOptions {
-            Composition = new EmailCompositionOptions { QuoteOriginal = false } }).Diagnostics));
+        Assert.Null(Location(document.ReplyAsHtml(from, "Hi", new EmailHtmlCompositionOptions {
+            QuoteOriginal = false }).Diagnostics));
         Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy().BodyDiagnosticCodes);
         if (kind == "html") {
             Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy(
@@ -350,12 +350,12 @@ public sealed class EmailLenientReadingTests {
         Assert.Equal("attachments/0", Assert.Single(copy.Diagnostics, item => item.Code == "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED").Location);
         // The core composer and share copy use only the plain-text body.
         Assert.Equal(kind == "plain" ? location : null, Location(copy.Diagnostics));
-        Assert.Equal(kind == "plain" ? location : null, Location(EmailComposer.Forward(document, from, "Hi").Diagnostics));
+        Assert.Equal(kind == "plain" ? location : null, Location(document.Forward(from, "Hi").Diagnostics));
 
         if (kind == "plain") document.Body.Text = "Readable";
         else if (kind == "html") document.Body.Html = "Readable";
         else document.Body.Rtf = "{\\rtf1 Readable}";
-        Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi").Diagnostics));
+        Assert.Null(Location(document.ReplyAsHtml(from, "Hi").Diagnostics));
         Assert.Null(Location(document.CreateShareCopy().Diagnostics));
     }
 

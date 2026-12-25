@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Creates new reply and forward drafts over the format-neutral email model.</summary>
-public static class EmailComposer {
+internal static class EmailComposer {
     /// <summary>Replies to Reply-To recipients, or From when Reply-To is absent. Own addresses are excluded.</summary>
     public static EmailCompositionResult Reply(EmailDocument original, EmailAddress from, string text,
         EmailCompositionOptions? options = null) => Compose(original, from, text, false, false, options);

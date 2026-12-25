@@ -3,6 +3,30 @@ namespace OfficeIMO.Email;
 /// <summary>What the HTML package adds to a message: its body as text or safe HTML, and copies made from either.</summary>
 public static class EmailHtmlExtensions {
     /// <summary>
+    /// Creates a reply to the Reply-To recipients or the sender, with an HTML body that quotes the original and a plain-text
+    /// form next to it. The text is encoded, and the quotation has no pictures, forms or styles.
+    /// </summary>
+    /// <param name="document">The message to answer. It is not changed.</param>
+    /// <param name="from">Who replies. This address is left out of the recipients.</param>
+    /// <param name="text">The plain text of the reply.</param>
+    /// <param name="options">Quotation, own addresses, date and limits, or null for the defaults.</param>
+    public static EmailCompositionResult ReplyAsHtml(this EmailDocument document, EmailAddress from, string text,
+        EmailHtmlCompositionOptions? options = null) => EmailHtmlComposer.Reply(document, from, text, options);
+
+    /// <summary>Creates a reply like <see cref="ReplyAsHtml"/> to the sender and all To and Cc recipients.</summary>
+    /// <inheritdoc cref="ReplyAsHtml" path="/param"/>
+    public static EmailCompositionResult ReplyAllAsHtml(this EmailDocument document, EmailAddress from, string text,
+        EmailHtmlCompositionOptions? options = null) => EmailHtmlComposer.ReplyAll(document, from, text, options);
+
+    /// <summary>
+    /// Creates a forward with an HTML body and without recipients. Set <see cref="EmailCompositionOptions.IncludeAttachments"/>
+    /// to take the attachments along.
+    /// </summary>
+    /// <inheritdoc cref="ReplyAsHtml" path="/param"/>
+    public static EmailCompositionResult ForwardAsHtml(this EmailDocument document, EmailAddress from, string text,
+        EmailHtmlCompositionOptions? options = null) => EmailHtmlComposer.Forward(document, from, text, options);
+
+    /// <summary>
     /// Turns the HTML, RTF or plain-text body into one safe HTML document and lists the resources it uses. Nothing is downloaded.
     /// </summary>
     /// <param name="document">The message to read. It is not changed.</param>

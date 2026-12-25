@@ -1,0 +1,28 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html"
+  ],
+  "description": "The mail API is smaller and starts from the object you have: `EmailStore.Open`, `store.Search`, `message.Security`, `message.ToCalendar()`. Searches, diagnostics, export reports and option names that repeated each other are one of each, and a search skips and reports an item it cannot read.",
+  "breaking": [
+    "email/store-session",
+    "email/store-search",
+    "email/store-search-unreadable-items",
+    "email/saved-checkpoints",
+    "email/store-exports",
+    "email/store-reports",
+    "email/store-scope",
+    "email/store-folder-details",
+    "email/address-book",
+    "email/message-security",
+    "email/message-actions",
+    "email/message-loading",
+    "email/mapi-values",
+    "email/calendar-contact-conversion",
+    "email/recurrence",
+    "email/diagnostics",
+    "email/option-names",
+    "email/progress"
+  ]
+}

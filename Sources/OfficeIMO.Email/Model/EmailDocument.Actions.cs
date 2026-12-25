@@ -10,6 +10,32 @@ public sealed partial class EmailDocument {
         LazyInitializer.EnsureInitialized(ref _security, () => new EmailDocumentSecurity(this))!;
 
     /// <summary>
+    /// Creates a reply to the Reply-To recipients, or to the sender when there are none. It quotes the plain-text body; the
+    /// OfficeIMO.Email.Html package has <c>ReplyAsHtml</c>. The diagnostics name what could not be used, such as an address
+    /// without an SMTP form.
+    /// </summary>
+    /// <param name="from">Who replies. This address is left out of the recipients.</param>
+    /// <param name="text">The text of the reply.</param>
+    /// <param name="options">Quotation, own addresses and date, or null for the defaults.</param>
+    public EmailCompositionResult Reply(EmailAddress from, string text, EmailCompositionOptions? options = null) =>
+        EmailComposer.Reply(this, from, text, options);
+
+    /// <summary>Creates a reply to the sender and all To and Cc recipients, without your own addresses and without duplicates.</summary>
+    /// <inheritdoc cref="Reply" path="/param"/>
+    public EmailCompositionResult ReplyAll(EmailAddress from, string text, EmailCompositionOptions? options = null) =>
+        EmailComposer.ReplyAll(this, from, text, options);
+
+    /// <summary>
+    /// Creates a forward without recipients. Add them before saving, and set
+    /// <see cref="EmailCompositionOptions.IncludeAttachments"/> to take the attachments along.
+    /// </summary>
+    /// <param name="from">Who forwards.</param>
+    /// <param name="text">The text above the quoted message.</param>
+    /// <param name="options">Quotation, attachments and date, or null for the defaults.</param>
+    public EmailCompositionResult Forward(EmailAddress from, string text, EmailCompositionOptions? options = null) =>
+        EmailComposer.Forward(this, from, text, options);
+
+    /// <summary>
     /// Explains this message or store item offline: how it travelled, what authenticates it, and what stands out about its
     /// sender, links, hidden text and attachments. The message is not changed and nothing is opened, run or downloaded.
     /// Attached messages are not explained; call this on their <see cref="EmailAttachment.EmbeddedDocument"/> instead.
