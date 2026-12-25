@@ -45,10 +45,10 @@ internal sealed class VisioThemeResolver {
     internal static bool IsStyledBy(string binding, string name) =>
         binding == "LineStyle" ? IsLineCell(name) : binding == "TextStyle" ? IsTextCell(name) : IsFillCell(name);
 
-    private static bool IsLineCell(string name) => name is "LineColor" or "LineWeight" or "LinePattern" or "BeginArrow" or "EndArrow"
+    private static bool IsLineCell(string name) => name is "LineColor" or "LineColorTrans" or "LineWeight" or "LinePattern" or "BeginArrow" or "EndArrow"
         or "BeginArrowSize" or "EndArrowSize" or "QuickStyleLineColor" or "QuickStyleLineMatrix";
 
-    private static bool IsFillCell(string name) => name is "FillForegnd" or "FillPattern" or "QuickStyleFillColor" or "QuickStyleFillMatrix"
+    private static bool IsFillCell(string name) => name is "FillForegnd" or "FillForegndTrans" or "FillPattern" or "QuickStyleFillColor" or "QuickStyleFillMatrix"
         or "QuickStyleType" or "QuickStyleVariation" or "ColorSchemeIndex" or "EffectSchemeIndex" or "ConnectorSchemeIndex"
         or "FontSchemeIndex" or "VariationColorIndex" or "VariationStyleIndex";
 
@@ -258,6 +258,11 @@ internal sealed class VisioThemeResolver {
         return luminance;
     }
 
+    /// <summary>A themed color with the theme's transparency, unless a cell of the shape, its styles or its master has a value of its own.</summary>
+    internal static OfficeColor WithTransparency(IReadOnlyDictionary<string, string> cells, string name, OfficeColor themed, OfficeColor loaded) =>
+        cells.TryGetValue(name, out string? value) && !string.Equals(value, Themed, StringComparison.OrdinalIgnoreCase)
+            ? VisioNativePaintStyleResolver.InheritTransparency(themed, loaded) : themed;
+
     /// <summary>Puts the shape's own cells over the ones it inherits, sharing the inherited set when it has none.</summary>
     internal static IReadOnlyDictionary<string, string>? Inherit(IReadOnlyDictionary<string, string>? inherited, IReadOnlyDictionary<string, string>? own) {
         if (own == null || inherited == null) return own ?? inherited;
@@ -291,10 +296,10 @@ public partial class VisioShape {
     /// <summary>Shows themed values. The cells stay inherited, so saving doesn't turn them into the shape's own.</summary>
     internal void ApplyTheme(IReadOnlyDictionary<string, string> cells, VisioThemeLook look) {
         ThemeLook = look;
-        if (Themed("LineColor")) _lineColor = VisioNativePaintStyleResolver.InheritTransparency(look.LineColor, _lineColor);
+        if (Themed("LineColor")) _lineColor = VisioThemeResolver.WithTransparency(cells, "LineColorTrans", look.LineColor, _lineColor);
         if (Themed("LineWeight")) _lineWeight = look.LineWeight;
         if (Themed("LinePattern")) _linePattern = look.LinePattern;
-        if (Themed("FillForegnd")) _fillColor = VisioNativePaintStyleResolver.InheritTransparency(look.FillColor, _fillColor);
+        if (Themed("FillForegnd")) _fillColor = VisioThemeResolver.WithTransparency(cells, "FillForegndTrans", look.FillColor, _fillColor);
         if (Themed("FillPattern")) _fillPattern = look.FillPattern;
         bool Themed(string name) => cells.TryGetValue(name, out string? value) && value == VisioThemeResolver.Themed;
     }
@@ -311,7 +316,7 @@ public partial class VisioConnector {
 
     internal void ApplyTheme(IReadOnlyDictionary<string, string> cells, VisioThemeLook look) {
         ThemeLook = look;
-        if (Themed("LineColor")) _lineColor = VisioNativePaintStyleResolver.InheritTransparency(look.LineColor, _lineColor);
+        if (Themed("LineColor")) _lineColor = VisioThemeResolver.WithTransparency(cells, "LineColorTrans", look.LineColor, _lineColor);
         if (Themed("LineWeight")) _lineWeight = look.LineWeight;
         if (Themed("LinePattern")) _linePattern = look.LinePattern;
         if (Themed("BeginArrow")) InheritedBeginArrowCode = look.BeginArrow;

@@ -49,6 +49,37 @@ public sealed class VisioThemedDrawingsTests {
         }
     }
 
+    [Theory]
+    [InlineData(null, 128)]
+    [InlineData("0.25", 191)]
+    public void TransparencyComesFromTheThemeUnlessTheShapeHasItsOwn(string? own, int expectedAlpha) {
+        using var file = new MemoryStream();
+        file.Write(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithShapes.vsdx")));
+        using (var package = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            Edit(package, "visio/theme/theme1.xml", theme => {
+                foreach (XElement color in theme.Descendants().Where(item => item.Name.LocalName == "schemeClr" && item.Parent!.Name.LocalName == "solidFill" && (string?)item.Attribute("val") == "phClr"))
+                    color.Add(new XElement(color.Name.Namespace + "alpha", new XAttribute("val", 50000)));
+            });
+            if (own != null) Edit(package, "visio/pages/page1.xml", page => {
+                foreach (XElement shape in page.Descendants().Where(item => item.Name.LocalName == "Shape"))
+                    shape.AddFirst(new XElement(shape.Name.Namespace + "Cell", new XAttribute("N", "FillForegndTrans"), new XAttribute("V", own)));
+            });
+        }
+        file.Position = 0;
+
+        VisioShape rectangle = VisioDocument.Load(file).Pages[0].Shapes.Single(shape => shape.NameU == "Rectangle");
+
+        Assert.Equal(expectedAlpha, rectangle.FillColor.A);
+
+        static void Edit(System.IO.Compression.ZipArchive package, string name, Action<XDocument> change) {
+            using Stream part = package.GetEntry(name)!.Open();
+            XDocument document = XDocument.Load(part);
+            change(document);
+            part.SetLength(0);
+            document.Save(part);
+        }
+    }
+
     [Fact]
     public void ShapesOfAPageWithoutAThemeAreWhiteWithBlackLines() {
         VisioShape drop = Load("DrawingWithInfoAndShapes.vsdx").Pages[0].Shapes.Single(shape => shape.NameU == "Drop");
