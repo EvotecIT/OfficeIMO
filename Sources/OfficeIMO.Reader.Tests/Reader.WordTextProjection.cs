@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Word;
 using OfficeIMO.Word;
@@ -41,6 +42,23 @@ public sealed class ReaderWordTextProjectionTests {
         Assert.Contains(StreamedCapability, text.CapabilitiesUsed);
         Assert.Equal(withTextBox, text.GetText().Contains("Boxed note"));
         Assert.DoesNotContain(StreamedCapability, lean.CapabilitiesUsed);
+    }
+
+    [Fact]
+    public void ThePictureOfAnInlinePictureControlIsInTheMarkdown() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-reader-picture-control-" + Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(path, OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.FromRgb(12, 34, 56))));
+        try {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Logo: ").AddPictureControl(path, tag: "Logo");
+
+            OfficeDocumentReadResult result = document.ReadDocument();
+
+            Assert.Matches(@"^Logo: +!\[", Assert.Single(result.Chunks).Markdown);
+            Assert.Single(result.Assets);
+        } finally {
+            File.Delete(path);
+        }
     }
 
     [Fact]

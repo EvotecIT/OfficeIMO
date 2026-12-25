@@ -34,7 +34,7 @@ namespace OfficeIMO.Word {
         /// It has no statistics; text-only structure also skips formatting, tab stops and images.
         /// </summary>
         internal WordDocumentInfo InspectForReader(bool textStructureOnly, CancellationToken cancellationToken) =>
-            Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
+            Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken, WordContentControlExpansion.Pictures);
 
         private WordDocumentInfo Inspect(bool includeImageBytes, bool textStructureOnly, bool forReader, CancellationToken cancellationToken,
             WordContentControlExpansion contentControls = WordContentControlExpansion.None, bool equations = false) {
