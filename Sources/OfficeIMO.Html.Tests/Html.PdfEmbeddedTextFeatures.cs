@@ -107,6 +107,16 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
     }
 
     [Fact]
+    public void DrawingOfARightToLeftRunKeepsItsSourceText() {
+        const string text = "\u05E9\u05DC\u05D5\u05DD";
+        var options = new HtmlPdfExportOptions { SystemFontFallback = false };
+        options.Fonts.Add("Hebrew", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, text.Select(character => (int)character).ToArray()));
+        byte[] pdf = HtmlConversionDocument.Parse("<p dir='rtl' style='margin:0;font:32px Hebrew'>" + text + "</p>").ConvertToPdfWithEvidence(options).ToBytes();
+
+        Assert.Contains(PdfCore.PdfDocument.Load(pdf).Render.Drawing(1).Elements, element => element is OfficeDrawingGroup { ActualText: text });
+    }
+
+    [Fact]
     public void CollectionFaceIsAValidStandaloneFont() {
         Assert.True(OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFontCollection('A', 'B'), out OfficeTrueTypeFont? face, 1));
         Assert.True(((IOfficeGlyphRunFontProgram)face!).TryGetStaticFontData(out byte[] data));

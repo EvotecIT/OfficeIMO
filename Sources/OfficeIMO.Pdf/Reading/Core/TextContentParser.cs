@@ -250,7 +250,6 @@ internal static partial class TextContentParser {
             internal bool HasVisibleDrawingText;
             internal bool _hasRightToLeftDrawingText;
             internal System.Text.StringBuilder? _drawingText;
-            internal bool HasReorderedDrawingText;
             internal double DrawingAnchorX;
             internal double DrawingAnchorY;
         }

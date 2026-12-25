@@ -45,8 +45,6 @@ internal static partial class TextContentParser {
     internal sealed partial class MarkedContentState {
 
         internal bool HasVisibleDrawingText => _layout?.HasVisibleDrawingText ?? false;
-        /// <summary>Whether the visible text has the characters of the replacement text in another order.</summary>
-        internal bool HasReorderedDrawingText => _layout?.HasReorderedDrawingText ?? false;
         internal double DrawingAnchorX => _layout?.DrawingAnchorX ?? 0D;
         internal double DrawingAnchorY => _layout?.DrawingAnchorY ?? 0D;
 
@@ -74,10 +72,11 @@ internal static partial class TextContentParser {
 
         internal void ObserveDrawingText(bool visible, string paintedText, bool semanticAnchor, double x, double y) {
             bool rightToLeft = visible && PdfExternalTextShaper.ContainsRightToLeftCharacter(paintedText);
+            // Only the innermost scope keeps the text, so nesting does not multiply it.
+            if (visible && HasActualText) (L._drawingText ??= new System.Text.StringBuilder()).Append(paintedText);
             for (MarkedContentState? owner = this; owner != null; owner = owner.L._drawingParent) {
                 owner.L.HasVisibleDrawingText |= visible;
                 owner.L._hasRightToLeftDrawingText |= rightToLeft;
-                if (visible && owner.HasActualText) (owner.L._drawingText ??= new System.Text.StringBuilder()).Append(paintedText);
                 if (semanticAnchor && !owner.L._hasDrawingAnchor) {
                     owner.L._hasDrawingAnchor = true;
                     owner.L.DrawingAnchorX = x; owner.L.DrawingAnchorY = y;
@@ -92,24 +91,32 @@ internal static partial class TextContentParser {
                 L._drawingStart == null || end == null) return;
             // Painted text describes itself unless its glyphs are not in reading order.
             if (HasVisibleDrawingText && !L._hasRightToLeftDrawingText) {
-                string painted = L._drawingText!.ToString();
+                string painted = L._drawingText?.ToString() ?? string.Empty;
                 // The painted text is already charged and bounds this comparison; a longer replacement is not a reordering.
-                L.HasReorderedDrawingText = _actualText!.Value.DecodeUpTo(painted.Length * 2) is string source && IsReordered(painted, source);
-                if (!L.HasReorderedDrawingText) return;
+                if (_actualText!.Value.DecodeUpTo(painted.Length * 2) is not string source || !IsReordered(painted, source)) return;
             }
             string text = ReadAndChargeActualText(budget);
             // Every retained scope consumes at least one character of the operation's existing budget.
             if (text.Length > 0) completed(new DrawingActualTextScope(this, text, L._drawingStart, end));
         }
 
-        // White space may be painted as a gap, and a replacement with other characters is not a reordering.
+        // The same characters in another order. White space may be painted as a gap, and a replacement with other characters is not a reordering.
         private static bool IsReordered(string painted, string source) {
-            char[] left = painted.Where(static character => !char.IsWhiteSpace(character)).ToArray();
-            char[] right = source.Where(static character => !char.IsWhiteSpace(character)).ToArray();
+            int[] left = ReadScalars(painted), right = ReadScalars(source);
             if (left.Length != right.Length || left.SequenceEqual(right)) return false;
             Array.Sort(left);
             Array.Sort(right);
             return left.SequenceEqual(right);
+        }
+
+        private static int[] ReadScalars(string text) {
+            var scalars = new List<int>(text.Length);
+            for (int index = 0; index < text.Length; index++) {
+                if (char.IsWhiteSpace(text[index])) continue;
+                bool pair = index + 1 < text.Length && char.IsSurrogatePair(text[index], text[index + 1]);
+                scalars.Add(pair ? char.ConvertToUtf32(text[index], text[++index]) : text[index]);
+            }
+            return scalars.ToArray();
         }
     }
 
