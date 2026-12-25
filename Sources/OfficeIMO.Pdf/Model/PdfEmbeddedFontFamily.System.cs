@@ -65,14 +65,16 @@ public sealed partial class PdfEmbeddedFontFamily {
     }
 
     private static SystemFontFamilyCacheEntry ResolveSystemFontFamily(string requestedFamily, string exposedFamily) {
-        foreach (string candidate in OfficeIMO.Drawing.OfficeSystemFontFamilyAliases.Expand(requestedFamily)) {
+        string installedFamily = OfficeIMO.Drawing.OfficeFontFaceCollection.GetInstalledFamilyName(requestedFamily);
+        bool generatedName = !ReferenceEquals(installedFamily, requestedFamily);
+        foreach (string candidate in OfficeIMO.Drawing.OfficeSystemFontFamilyAliases.Expand(installedFamily)) {
             // The PostScript name of a family's regular face, such as ArialMT, names the family with its bold and italic faces.
             string family = SystemFontIndex.Value.GetFamilyOfRegularFace(NormalizeFamilyKey(candidate)) ?? candidate;
             string normalizedCandidate = NormalizeFamilyKey(family);
             if (normalizedCandidate.Length == 0) continue;
             System.Collections.Generic.IReadOnlyList<string> files = SystemFontIndex.Value.Find(normalizedCandidate);
             if (TryFromSystemFontFiles(family, files, out PdfEmbeddedFontFamily? embedded, exposedFamily))
-                return new SystemFontFamilyCacheEntry(embedded);
+                return new SystemFontFamilyCacheEntry(generatedName ? embedded!.WithProgramFontNames() : embedded);
         }
         return new SystemFontFamilyCacheEntry(null);
     }

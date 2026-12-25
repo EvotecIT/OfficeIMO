@@ -660,7 +660,7 @@ internal static partial class HtmlPdfRenderedConverter {
             if (seen.Add(family)) families.Add(family);
         }
         foreach (string family in requested) {
-            foreach (string substitute in OfficeDocumentFontSubstitutions.Enumerate(family)) {
+            foreach (string substitute in OfficeDocumentFontSubstitutions.Enumerate(OfficeFontFaceCollection.GetInstalledFamilyName(family))) {
                 if (seen.Count >= MaximumSystemFontFamilyCandidates) return families.ToArray();
                 if (seen.Add(substitute)) families.Add(substitute);
             }

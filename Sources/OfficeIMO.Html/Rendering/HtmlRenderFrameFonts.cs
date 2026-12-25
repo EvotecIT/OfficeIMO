@@ -67,7 +67,7 @@ internal sealed class HtmlRenderFrameFonts {
 
     /// <summary>
     /// Renames a requested family list. A name that only the containing document declares means nothing in the frame,
-    /// so it becomes one that no document declares and resolves as it did when the frame was laid out.
+    /// so it becomes one that no document declares and finds the same installed or standard font as in the frame's own layout.
     /// </summary>
     internal string RenameRequest(string families) {
         if (!_requests.TryGetValue(families, out string? request)) _requests[families] = request = CreateRequest(families, own: null);
@@ -83,7 +83,7 @@ internal sealed class HtmlRenderFrameFonts {
                 result.Add(OfficeFontFamilyParser.SerializeLiteral(renamed!));
                 changed = true;
             } else if (_parentUsage?.Declares(name.Name) == true && !_frameNames.Contains(name.Name)) {
-                result.Add(OfficeFontFamilyParser.SerializeLiteral(OfficeFontFaceCollection.CreateGeneratedName(name.Name, "__officeimo_undeclared")));
+                result.Add(OfficeFontFamilyParser.SerializeLiteral(OfficeFontFaceCollection.CreateUndeclaredName(name.Name)));
                 changed = true;
             } else {
                 result.Add(name.IsQuoted ? OfficeFontFamilyParser.Quote(name.Name) : name.Name);

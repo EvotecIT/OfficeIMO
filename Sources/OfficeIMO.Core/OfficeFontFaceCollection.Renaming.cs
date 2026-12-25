@@ -5,6 +5,15 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeFontFaceCollection {
+    private const string UndeclaredSuffix = "__officeimo_undeclared";
+
+    /// <summary>Names a family so that no declared face matches it, while installed and standard fonts of that name still do.</summary>
+    internal static string CreateUndeclaredName(string family) => CreateGeneratedName(family, UndeclaredSuffix);
+
+    /// <summary>Returns the family to look up outside a document's own faces.</summary>
+    internal static string GetInstalledFamilyName(string family) => family.EndsWith(UndeclaredSuffix, StringComparison.Ordinal)
+        ? family.Substring(0, family.Length - UndeclaredSuffix.Length) : family;
+
     /// <summary>Replaces family and resource names with generated ones in place, keeping programs, order and fallback families.</summary>
     internal void RenameFamilies(Func<string, string> rename) {
         for (int index = 0; index < _faces.Count; index++) {

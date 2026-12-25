@@ -1431,6 +1431,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     }
 
     private static IEnumerable<string> ExpandGenericFontFamily(string family) {
+        family = OfficeFontFaceCollection.GetInstalledFamilyName(family);
         if (OfficeSystemFontFamilyAliases.IsSystemUi(family) || OfficeSystemFontFamilyAliases.IsMath(family)) {
             foreach (string candidate in OfficeSystemFontFamilyAliases.Expand(family)) yield return candidate;
             yield break;

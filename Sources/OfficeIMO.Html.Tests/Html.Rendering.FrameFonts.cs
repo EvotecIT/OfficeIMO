@@ -19,7 +19,7 @@ public sealed class HtmlFrameFontTests {
         AssertSameOutput(
             Page(parentFont, "Shared", Frame(Page(frameFont, "Shared"))),
             Page(parentFont, "Parent", Frame(Page(frameFont, "Inner"))),
-            withoutFrameFont: Page(parentFont, "Parent", Frame(Content("Inner") + Content("Inner"))));
+            different: Page(parentFont, "Parent", Frame(Content("Inner") + Content("Inner"))));
 
     /// <summary>Declaring the font on the top page as well makes it available there without changing any text.</summary>
     [Fact]
@@ -38,12 +38,22 @@ public sealed class HtmlFrameFontTests {
         AssertSameOutput(Html("Shared"), Html("Unique"));
     }
 
+    /// <summary>Without installed fonts, a standard or installed family that only the page redefines still finds that font in the frame.</summary>
+    [Theory]
+    [InlineData("Courier")]
+    [InlineData("Georgia")]
+    [InlineData("Georgia", 600)]
+    public void StandardFamilyDeclaredByPageKeepsItsFallbackInFrame(string family, int weight = 400) {
+        string Html(string declared) => Page("OpenSans-Bold.ttf", declared, Frame("<p style='margin:0;font:" + weight + " 24px " + family + "'>" + Text + "</p>"));
+        AssertSameOutput(Html(family), Html("Unique"), systemFonts: false);
+    }
+
     [Fact]
     public void LongFamilyNameInFrameStillSelectsItsFont() =>
         AssertSameOutput(
             Page("OpenSans-Bold.ttf", new string('L', 240), Frame(Page("SourceSerif4-Regular.otf", new string('L', 240)))),
             Page("OpenSans-Bold.ttf", "Parent", Frame(Page("SourceSerif4-Regular.otf", "Inner"))),
-            withoutFrameFont: Page("OpenSans-Bold.ttf", "Parent", Frame(Content("Inner") + Content("Inner"))));
+            different: Page("OpenSans-Bold.ttf", "Parent", Frame(Content("Inner") + Content("Inner"))));
 
     /// <summary>
     /// A family that only the page declares is unknown in the frame, so its text uses the installed default font even
@@ -54,10 +64,12 @@ public sealed class HtmlFrameFontTests {
     [InlineData(true)]
     public void UnknownFamilyInFrameDoesNotUseAFaceNamedLikeTheDefault(bool parentDeclaresDefault) {
         string defaultFamily = new HtmlRenderOptions().DefaultFontFamily;
-        string Html(string family) => (parentDeclaresDefault ? FontFace("OpenSans-Bold.ttf", defaultFamily) : "")
-            + Page("OpenSans-Bold.ttf", "Shared", Frame(FontFace("SourceSerif4-Regular.otf", defaultFamily)
+        string Html(string family, string declared = "") => (parentDeclaresDefault ? FontFace("OpenSans-Bold.ttf", defaultFamily) : "")
+            + Page("OpenSans-Bold.ttf", "Shared", Frame(FontFace("SourceSerif4-Regular.otf", defaultFamily) + declared
                 + "<p style='margin:0;font:24px " + family + "'>" + Text + "</p>"));
-        AssertSameOutput(Html("Shared"), Html("Undeclared"));
+        // Neither the page's face nor the frame's may stand in for the installed default.
+        foreach (string font in new[] { "OpenSans-Bold.ttf", "SourceSerif4-Regular.otf" })
+            AssertSameOutput(Html("Shared"), Html("Undeclared"), different: Html("Borrowed", FontFace(font, "Borrowed")));
     }
 
     /// <summary>
@@ -72,7 +84,7 @@ public sealed class HtmlFrameFontTests {
             FontFace("OpenSans-Bold.ttf", frameFamily) + "<img src='data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
                 "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='30'>" + (declares ? FontFace("SourceSerif4-Regular.otf", svgFamily) : "")
                 + "<text y='22' font-size='20' font-family='" + svgFamily + "'>" + Text + "</text></svg>")) + "'>"));
-        AssertSameOutput(Html("Shared"), Html("Picture"), withoutFrameFont: Html("Picture", declares: false), checkPdfFont: false);
+        AssertSameOutput(Html("Shared"), Html("Picture"), different: Html("Picture", declares: false), checkPdfFont: false);
     }
 
     private static string FontFace(string font, string family) =>
@@ -91,31 +103,31 @@ public sealed class HtmlFrameFontTests {
     private static string Frame(string html) =>
         "<iframe style='display:block;border:0;width:400px;height:300px' srcdoc=\"" + System.Net.WebUtility.HtmlEncode(html) + "\"></iframe>";
 
-    /// <param name="withoutFrameFont">The expected page without its inner font, which proves that the font shows in every output.</param>
-    private static void AssertSameOutput(string html, string expectedHtml, string? withoutFrameFont = null, bool checkPdfFont = true) {
-        OfficeDrawing actual = Render(html), expected = Render(expectedHtml);
+    /// <param name="different">A page whose text uses another font, which proves that the choice shows in every output.</param>
+    private static void AssertSameOutput(string html, string expectedHtml, string? different = null, bool checkPdfFont = true, bool systemFonts = true) {
+        OfficeDrawing actual = Render(html, systemFonts), expected = Render(expectedHtml, systemFonts);
         Assert.Multiple(
             () => Assert.True(OfficeDrawingRasterRenderer.ToPng(expected).SequenceEqual(OfficeDrawingRasterRenderer.ToPng(actual)), "The image differs."),
             () => Assert.True(ReadSvg(expected).SequenceEqual(ReadSvg(actual)), "The SVG differs."),
-            () => Assert.Equal(ReadPdf(expectedHtml), ReadPdf(html)));
-        if (withoutFrameFont == null) return;
-        OfficeDrawing without = Render(withoutFrameFont);
+            () => Assert.Equal(ReadPdf(expectedHtml, systemFonts), ReadPdf(html, systemFonts)));
+        if (different == null) return;
+        OfficeDrawing other = Render(different, systemFonts);
         Assert.Multiple(
-            () => Assert.False(OfficeDrawingRasterRenderer.ToPng(expected).SequenceEqual(OfficeDrawingRasterRenderer.ToPng(without)), "The image ignores the font."),
-            () => Assert.False(ReadSvg(expected).SequenceEqual(ReadSvg(without)), "The SVG ignores the font."),
-            () => { if (checkPdfFont) Assert.NotEqual(ReadPdf(expectedHtml), ReadPdf(withoutFrameFont)); });
+            () => Assert.False(OfficeDrawingRasterRenderer.ToPng(expected).SequenceEqual(OfficeDrawingRasterRenderer.ToPng(other)), "The image ignores the font."),
+            () => Assert.False(ReadSvg(expected).SequenceEqual(ReadSvg(other)), "The SVG ignores the font."),
+            () => { if (checkPdfFont) Assert.NotEqual(ReadPdf(expectedHtml, systemFonts), ReadPdf(different, systemFonts)); });
     }
 
-    private static OfficeDrawing Render(string html) =>
-        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions { ViewportWidth = 500 }).Pages[0].CreateDrawing();
+    private static OfficeDrawing Render(string html, bool systemFonts) =>
+        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions { ViewportWidth = 500, SystemFontFallback = systemFonts }).Pages[0].CreateDrawing();
 
     private static byte[] ReadSvg(OfficeDrawing drawing) {
         Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(OfficeDrawingSvgExporter.ToSvg(drawing)), out OfficeDrawing? read));
         return OfficeDrawingRasterRenderer.ToPng(read!);
     }
 
-    private static string[] ReadPdf(string html) {
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions()).ToBytes());
+    private static string[] ReadPdf(string html, bool systemFonts) {
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions { SystemFontFallback = systemFonts }).ToBytes());
         return pdf.GetPage(1).Letters.Select(letter => letter.Value + " " + letter.Width.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
             + " " + letter.StartBaseLine.X.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     }

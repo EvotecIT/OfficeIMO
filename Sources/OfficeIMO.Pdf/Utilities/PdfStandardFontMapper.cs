@@ -119,7 +119,7 @@ internal static class PdfStandardFontMapper {
 
     private static IEnumerable<string> EnumerateNormalizedFamilies(string fontFamily) {
         foreach (string family in OfficeFontFamilyParser.Parse(fontFamily, allowSemicolonSeparators: true)) {
-            string normalized = NormalizeSingleFontFamily(family);
+            string normalized = NormalizeSingleFontFamily(OfficeFontFaceCollection.GetInstalledFamilyName(family));
             if (normalized.Length > 0) {
                 yield return normalized;
             }

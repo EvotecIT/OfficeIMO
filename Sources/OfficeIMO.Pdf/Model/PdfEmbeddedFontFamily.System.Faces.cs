@@ -88,7 +88,7 @@ public sealed partial class PdfEmbeddedFontFamily {
     }
 
     private static OfficeFontFaceCollection? LoadSystemFaceCollection(string familyName) {
-        foreach (string candidate in OfficeSystemFontFamilyAliases.Expand(familyName)) {
+        foreach (string candidate in OfficeSystemFontFamilyAliases.Expand(OfficeFontFaceCollection.GetInstalledFamilyName(familyName))) {
             string normalizedCandidate = NormalizeFamilyKey(candidate);
             if (normalizedCandidate.Length == 0) continue;
             OfficeFontFaceCollection? faces = LoadSystemFaceCollection(candidate,
