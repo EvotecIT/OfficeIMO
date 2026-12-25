@@ -66,16 +66,23 @@ public sealed partial class PdfCreateOptions {
         && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
 
     /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
-    internal void ResolveScriptFallbacks(IEnumerable<string> text) {
+    internal void ResolveScriptFallbacks(IEnumerable<string> text, CancellationToken cancellationToken) {
         if (_pendingScriptRuns == null || !ResourcePolicy.AllowSystemFontEmbedding) return;
-        CollectScriptRuns(text, _pendingScriptRuns);
+        // A cancelled search leaves the scripts unresolved, so that the next analysis looks for their fonts again.
+        var runs = _pendingScriptRuns.ToDictionary(script => script.Key,
+            script => new HashSet<string>(script.Value, StringComparer.Ordinal), StringComparer.Ordinal);
+        CollectScriptRuns(text, runs);
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
-        if (HasCallerFallback(existing)) return;
+        if (HasCallerFallback(existing)) {
+            _pendingScriptRuns = runs;
+            return;
+        }
         _pendingScriptBase ??= existing;
         PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
-        AddShapedScriptFallbacks(_pendingScriptRuns, _pendingScriptBase, HasEmbeddedStandardFontFamily(documentSlot)
-            ? new[] { PdfStandardFont.TimesRoman, documentSlot } : new[] { PdfStandardFont.TimesRoman });
+        AddShapedScriptFallbacks(runs, _pendingScriptBase, HasEmbeddedStandardFontFamily(documentSlot)
+            ? new[] { PdfStandardFont.TimesRoman, documentSlot } : new[] { PdfStandardFont.TimesRoman }, cancellationToken);
+        _pendingScriptRuns = runs;
     }
 
     private void ClearPresetFonts() {
@@ -193,7 +200,7 @@ public sealed partial class PdfCreateOptions {
         if (HasCallerFallback(existing)) return;
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         CollectScriptRuns(text, runs);
-        AddShapedScriptFallbacks(runs, existing, reservedFontSlots);
+        AddShapedScriptFallbacks(runs, existing, reservedFontSlots, CancellationToken.None);
     }
 
     // Fallback fonts the caller chose keep their place, alone or beside the preset's.
@@ -213,14 +220,16 @@ public sealed partial class PdfCreateOptions {
     }
 
     private void AddShapedScriptFallbacks(Dictionary<string, HashSet<string>> runs,
-        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing, IEnumerable<PdfStandardFont> reservedFontSlots) {
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing, IEnumerable<PdfStandardFont> reservedFontSlots,
+        CancellationToken cancellationToken) {
         // One family can serve several scripts.
         const int maximumFontBytes = 64 * 1024 * 1024;
         var families = new List<(PdfEmbeddedFontFamily Family, List<OfficeFontUnicodeRange> Ranges)>();
         foreach (KeyValuePair<string, HashSet<string>> script in runs) {
             foreach (string name in OfficeShapedScriptFonts.InstalledFamiliesFor(script.Key)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!script.Value.Any(run => OfficeShapedScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
-                        maximumFontBytes, maximumFontBytes, CancellationToken.None))
+                        maximumFontBytes, maximumFontBytes, cancellationToken))
                     || !PdfEmbeddedFontFamily.TryFromSystem(name, out PdfEmbeddedFontFamily? family) || family == null) continue;
                 int index = families.FindIndex(item => ReferenceEquals(item.Family, family));
                 if (index < 0) families.Add((family, OfficeShapedScriptFonts.RangesFor(script.Key).ToList()));

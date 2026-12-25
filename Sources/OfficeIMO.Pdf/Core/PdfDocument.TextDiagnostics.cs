@@ -53,7 +53,7 @@ public sealed partial class PdfDocument {
             if (unresolved.Count == 0) return diagnostics;
 
             // The analysis skipped text whose fallback fonts can only be chosen now that it is known.
-            foreach (KeyValuePair<PdfCreateOptions, List<string>> text in unresolved) text.Key.ResolveScriptFallbacks(text.Value);
+            foreach (KeyValuePair<PdfCreateOptions, List<string>> text in unresolved) text.Key.ResolveScriptFallbacks(text.Value, cancellationToken);
             return AnalyzeGeneratedContent(cancellationToken);
         }
     }
