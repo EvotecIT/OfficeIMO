@@ -122,11 +122,20 @@ internal sealed class ChromiumStore : BookmarkStore {
         ThrowIfInUse();
         cancellationToken.ThrowIfCancellationRequested();
 
-        string stamp = ".officeimo-" + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff", CultureInfo.InvariantCulture);
+        // Two restores can fall into one millisecond.
+        DateTime time = DateTime.UtcNow;
+        string stamp;
+        do {
+            stamp = ".officeimo-" + time.ToString("yyyyMMdd'T'HHmmssfff", CultureInfo.InvariantCulture);
+            time = time.AddMilliseconds(1);
+        } while (File.Exists(path + stamp) || File.Exists(encrypted + stamp));
         string? copy = planned == null ? null : path + stamp, moved = File.Exists(encrypted) ? encrypted + stamp : null;
-        bool isMoved = false, isStarted = false;
+        bool isCopied = false, isMoved = false, isStarted = false;
         try {
-            if (copy != null) WritePrivate(copy, Sanitized(planned!).Content, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+            if (copy != null) {
+                WritePrivate(copy, Sanitized(planned!).Content, OfficeFileConflictPolicy.Fail, CancellationToken.None);
+                isCopied = true;
+            }
             ThrowIfInUse();
             state.ThrowIfChanged(CancellationToken.None);
             // A browser that finds its encrypted copy prefers it and would ignore the restored file. Without it, the plain file counts.
@@ -146,10 +155,10 @@ internal sealed class ChromiumStore : BookmarkStore {
                 // The swap is one step, so a failed write usually leaves the old file, which may also be the reason it failed.
                 if (isStarted && planned == null) DeleteOwn(path, bytes);
                 else if (isStarted && !IsUnchanged(planned, path)) WritePrivate(path, planned!.Content, OfficeFileConflictPolicy.Replace, CancellationToken.None);
-                if (copy != null) File.Delete(copy);
+                if (isCopied) File.Delete(copy!);
             } catch (Exception undo) when (undo is IOException or UnauthorizedAccessException) {
                 throw new IOException("The restore failed and the previous bookmarks couldn't be put back. "
-                    + (copy != null ? $"They are kept in '{copy}'" : "The profile had none before") + (isMoved ? $"; rename '{moved}' back to '{EncryptedBookmarks}'." : "."),
+                    + (isCopied ? $"They are kept in '{copy}'" : planned == null ? "The profile had none before" : "No copy of them was made") + (isMoved ? $"; rename '{moved}' back to '{EncryptedBookmarks}'." : "."),
                     new AggregateException(exception, undo));
             }
             throw;

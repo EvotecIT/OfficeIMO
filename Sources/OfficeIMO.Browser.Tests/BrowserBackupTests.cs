@@ -83,6 +83,21 @@ public sealed class BrowserBackupTests {
         Assert.Equal(4 + 2 + 2, target.LoadBookmarks().GetBookmarks().Count);
     }
 
+    [Fact]
+    public void RestoresInQuickSuccessionKeepEveryEarlierFile() {
+        using var folder = new TemporaryFolder();
+        folder.Write("Target/Local State", "{}");
+        folder.Write("Target/Default/Bookmarks", File.ReadAllBytes(BrowserTestFiles.Fixture("chrome-159.json")));
+        BrowserProfile target = Assert.Single(BrowserProfile.Find(folder.At("Target")));
+        var kept = new HashSet<string>();
+        for (int round = 0; round < 60; round++) {
+            BrowserBookmarks source = BrowserBookmarks.Create();
+            source.Other.AddBookmark("Round", "https://example.com/" + round);
+            kept.Add(Assert.Single(target.PlanRestore(source).Apply().KeptFiles));
+        }
+        Assert.Equal(60, kept.Count(File.Exists));
+    }
+
     [Theory]
     [InlineData("changed")]
     [InlineData("missing")]
