@@ -7,16 +7,23 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private void Index(CancellationToken cancellationToken) {
         List<MailboxCandidate> candidates = ScanCatalog(cancellationToken, true, out HashSet<string> folders);
         _catalogFolderPaths.UnionWith(folders);
-        Dictionary<string, string> manifestFlags = ReadMaildirManifestFlags(candidates, cancellationToken);
+        ReadFolderManifest(folders, candidates, cancellationToken);
+        Dictionary<string, MaildirManifestState> manifest = ReadMaildirManifest(candidates, cancellationToken);
+        var maildirs = new Dictionary<string, bool>(StringComparer.Ordinal);
         var folderCounts = folders.ToDictionary(path => path, _ => 0, StringComparer.Ordinal);
         foreach (MailboxCandidate candidate in candidates.OrderBy(item => item.RelativePath, StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();
             _sourceLength = AddBounded(_sourceLength, new FileInfo(candidate.Path).Length);
             string folderId = GetFolderId(candidate.FolderPath);
             string id = string.Concat("directory:item:", candidate.RelativePath);
+            bool listed = manifest.TryGetValue(candidate.RelativePath, out MaildirManifestState state);
             var file = new MailboxFile(id, folderId, candidate.Path, candidate.RelativePath,
-                candidate.IsEmlx, candidate.MaildirFlags ??
-                    (manifestFlags.TryGetValue(candidate.RelativePath, out string? flags) ? flags : null));
+                candidate.IsEmlx, candidate.MaildirFlags ?? (listed ? state.Flags : null));
+            if (!candidate.IsEmlx && !candidate.IsAggregate && !candidate.IsAttachmentStorage) {
+                file.ReceivedTime = listed && state.HasReceivedTime
+                    ? new MaildirReceivedTime(state.ReceivedAt, isExact: true)
+                    : ReadMaildirFileTime(candidate.Path, maildirs);
+            }
             _files.Add(file);
             if (candidate.IsAttachmentStorage) {
                 string directory = Path.GetDirectoryName(candidate.Path)!;
@@ -165,7 +172,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         string? parentId = parentPath == null ? null : GetFolderId(parentPath);
         string name = path == "." ? (DisplayName ?? "Mailbox") : GetLastPart(path);
         int count = counts.TryGetValue(path, out int directCount) ? directCount : 0;
-        var folder = new EmailStoreFolderInfo(id, parentId, name, count, 0);
+        EmailStoreFolderInfo folder = _folderManifest.TryGetValue(path, out FolderManifestEntry original)
+            ? new EmailStoreFolderInfo(id, parentId, original.Name, count, 0, original.Role)
+            : new EmailStoreFolderInfo(id, parentId, name, count, 0);
         _folders.Add(folder);
         _foldersById.Add(id, folder);
     }

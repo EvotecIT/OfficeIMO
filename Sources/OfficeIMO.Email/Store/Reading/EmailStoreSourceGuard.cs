@@ -6,6 +6,8 @@ internal sealed class EmailStoreSourceGuard {
     private readonly long _maximumBytes;
     private readonly string? _fingerprint;
     private readonly Action _invalidate;
+    private int _bulkReads;
+    private DateTime? _verifiedWriteTime;
     private bool _changed;
 
     internal EmailStoreSourceGuard(Stream source, long length, long maximumBytes, Action invalidate,
@@ -18,14 +20,73 @@ internal sealed class EmailStoreSourceGuard {
         } catch (InvalidDataException) { Invalidate(); throw; }
     }
 
-    internal void Validate(Stream source, CancellationToken cancellationToken, bool verifyFingerprint = true) {
+    /// <summary>
+    /// Compares the source with its indexed bytes. During a bulk read, which compares them when it starts and ends, one read
+    /// checks only the length and the file time, so reading every item does not read the whole source again for each one.
+    /// </summary>
+    internal void Validate(Stream source, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_changed) throw ChangedSource();
         try {
-            if (source.Length != _length || verifyFingerprint && _fingerprint != null &&
-                !string.Equals(_fingerprint, EmailStoreSourceFingerprint.Compute(source, _length,
-                    _maximumBytes, cancellationToken), StringComparison.Ordinal)) throw ChangedSource();
+            if (source.Length != _length) throw ChangedSource();
+            if (_fingerprint == null) return;
+            DateTime? writeTime = _bulkReads > 0 ? GetWriteTime(source) : null;
+            if (_bulkReads > 0 && writeTime == _verifiedWriteTime) return;
+            VerifyFingerprint(source, cancellationToken);
+            _verifiedWriteTime = writeTime;
         } catch (InvalidDataException) { Invalidate(); throw; }
+    }
+
+    /// <summary>
+    /// Starts a scope that reads many items and compares the complete source once at each end. Scopes can nest; only the
+    /// outer one compares.
+    /// </summary>
+    /// <param name="open">Opens the source, or returns the stream the session keeps open.</param>
+    /// <param name="ownsStream">Whether each opened stream is disposed after its use.</param>
+    /// <param name="cancellationToken">Cancels the comparisons.</param>
+    internal IDisposable BeginBulkRead(Func<Stream> open, bool ownsStream, CancellationToken cancellationToken) {
+        if (_bulkReads == 0) {
+            Stream source = open();
+            try {
+                DateTime? writeTime = GetWriteTime(source);
+                Validate(source, cancellationToken);
+                _verifiedWriteTime = writeTime;
+            } finally { if (ownsStream) source.Dispose(); }
+        }
+        _bulkReads++;
+        return new BulkReadScope(this, open, ownsStream, cancellationToken);
+    }
+
+    private void VerifyFingerprint(Stream source, CancellationToken cancellationToken) {
+        if (!string.Equals(_fingerprint, EmailStoreSourceFingerprint.Compute(source, _length, _maximumBytes, cancellationToken),
+            StringComparison.Ordinal)) throw ChangedSource();
+    }
+
+    private static DateTime? GetWriteTime(Stream source) =>
+        source is FileStream file ? File.GetLastWriteTimeUtc(file.Name) : null;
+
+    private sealed class BulkReadScope : IDisposable {
+        private readonly EmailStoreSourceGuard _guard;
+        private readonly Func<Stream> _open;
+        private readonly bool _ownsStream;
+        private readonly CancellationToken _cancellationToken;
+        private bool _disposed;
+
+        internal BulkReadScope(EmailStoreSourceGuard guard, Func<Stream> open, bool ownsStream, CancellationToken cancellationToken) {
+            _guard = guard;
+            _open = open;
+            _ownsStream = ownsStream;
+            _cancellationToken = cancellationToken;
+        }
+
+        public void Dispose() {
+            if (_disposed) return;
+            _disposed = true;
+            if (--_guard._bulkReads > 0) return;
+            Stream source = _open();
+            try { _guard.Validate(source, _cancellationToken); }
+            finally { if (_ownsStream) source.Dispose(); }
+        }
     }
 
     private void Invalidate() { _changed = true; _invalidate(); }

@@ -146,6 +146,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
         options.Validated();
+        (_backend as IEmailStoreBulkReadBackend)?.Resources.ReleasePreviousItem();
         try {
             return _backend.ReadItem(reference, options, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (
@@ -223,12 +224,36 @@ public sealed partial class EmailStoreSession : IDisposable {
     // Eager consumers validate the complete source before their result can escape.
     internal IDisposable? BeginBulkRead(CancellationToken cancellationToken) {
         ThrowIfDisposed();
-        return _backend switch {
-            MboxStoreSessionBackend mbox => mbox.BeginBulkRead(cancellationToken),
-            DbxStoreSessionBackend dbx => dbx.BeginBulkRead(cancellationToken),
-            MailboxDirectoryStoreSessionBackend directory => directory.BeginDbxBulkRead(cancellationToken),
-            _ => null
-        };
+        return (_backend as IEmailStoreBulkReadBackend)?.BeginBulkRead(cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts a bulk read for an operation that reads summaries only. DBX reads each of them from the source; the other
+    /// formats keep them, so a scope would only add its own checks.
+    /// </summary>
+    private IDisposable? BeginBulkSummaryRead(CancellationToken cancellationToken) =>
+        Format == EmailStoreFormat.Dbx ? BeginBulkRead(cancellationToken) : null;
+
+    /// <summary>
+    /// Starts a bulk read for an operation that finishes with each item before it reads the next one. Temporary attachment
+    /// files of an item are deleted then, so an export needs room for one item and not for the whole store.
+    /// </summary>
+    internal IDisposable BeginItemStream(CancellationToken cancellationToken) =>
+        new ItemStreamScope(BeginBulkRead(cancellationToken), (_backend as IEmailStoreBulkReadBackend)?.Resources.BeginItemRelease());
+
+    private sealed class ItemStreamScope : IDisposable {
+        private readonly IDisposable? _bulkRead;
+        private readonly IDisposable? _release;
+
+        internal ItemStreamScope(IDisposable? bulkRead, IDisposable? release) {
+            _bulkRead = bulkRead;
+            _release = release;
+        }
+
+        public void Dispose() {
+            try { _release?.Dispose(); }
+            finally { _bulkRead?.Dispose(); }
+        }
     }
 
     /// <summary>Closes owned sources or restores the position of a caller-owned stream.</summary>

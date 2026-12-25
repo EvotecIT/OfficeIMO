@@ -217,10 +217,11 @@ public sealed class EmailStoreContentSearchTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.mbox");
         source.Arm();
 
-        InvalidOperationException exception = tableSearch
+        // The content search checks the messages it reads as well as its checkpoint.
+        Exception exception = tableSearch
             ? Assert.Throws<InvalidOperationException>(() => session.SearchPage(
                 new EmailStoreTableQuery(pageSize: 1, maxItemsScanned: 10)))
-            : Assert.Throws<InvalidOperationException>(() => session.SearchContent(
+            : Assert.Throws<InvalidDataException>(() => session.SearchContent(
                 new EmailStoreContentQuery(new[] { "needle" },
                     fields: EmailStoreContentSearchFields.Subject,
                     maxItemsScanned: 10, maxResults: 1)));

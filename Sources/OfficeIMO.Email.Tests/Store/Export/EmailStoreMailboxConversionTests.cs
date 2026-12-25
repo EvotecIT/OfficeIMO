@@ -555,6 +555,130 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     [Theory]
+    [InlineData(EmailStoreMailboxFormat.Mbox)]
+    [InlineData(EmailStoreMailboxFormat.Maildir)]
+    public void FolderNamesKeepWhatFileSystemsAllowAndOthersAreReported(EmailStoreMailboxFormat format) {
+        const string kept = "Faktury & R\u00F3\u017Cne (2024) \u0939\u093F\u0928\u094D\u0926\u0940 \u0E17\u0E35\u0E48 \U0001F4C1";
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                writer.AddItem(writer.AddFolder(kept), Message("Kept name", FirstDate, read: true, flagged: false));
+                writer.AddItem(writer.AddFolder("../Q1:Q2\u202E."), Message("Changed name", FirstDate, read: true, flagged: false));
+                writer.AddFolder("KEPT");
+                writer.AddFolder("kept");
+                writer.Complete();
+            }
+            string destination = Path.Combine(root, "out");
+
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination, format,
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+
+            AssertCommitted(report);
+            string[] directories = report.Folders.Select(folder => format == EmailStoreMailboxFormat.Mbox
+                ? Path.GetDirectoryName(folder.DestinationPath)! : folder.DestinationPath).ToArray();
+            Assert.Contains(directories, directory => Path.GetFileName(directory).StartsWith(kept, StringComparison.Ordinal));
+            Assert.All(directories, directory => {
+                Assert.True(Directory.Exists(directory));
+                Assert.StartsWith(destination, Path.GetFullPath(directory), StringComparison.Ordinal);
+            });
+            Assert.Equal(directories.Length, directories.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            EmailStoreDiagnostic[] renamed = report.Folders.SelectMany(folder => folder.Diagnostics).Concat(report.NativeDiagnostics)
+                .Where(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_FOLDER_RENAMED").ToArray();
+            Assert.Single(renamed, diagnostic => diagnostic.Message.Contains("../Q1:Q2"));
+            Assert.DoesNotContain(renamed, diagnostic => diagnostic.Message.Contains("Faktury"));
+
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            Assert.Single(reopened.Folders, folder => folder.Name.StartsWith(kept, StringComparison.Ordinal));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MaildirKeepsOriginalFolderNamesAndRoles() {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                writer.AddItem(writer.AddFolder("Gesendet: 2024/25", EmailStoreSpecialFolderKind.SentItems, containerClass: "IPF.Note"),
+                    Message("Sent", FirstDate, read: true, flagged: false));
+                writer.Complete();
+            }
+            string destination = Path.Combine(root, "out");
+            EmailStoreConverter.ConvertMailbox(pst, destination, EmailStoreMailboxFormat.Maildir,
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            EmailStoreFolderInfo sent = Assert.Single(reopened.Folders, folder => folder.Name == "Gesendet: 2024/25");
+            Assert.Equal(EmailStoreSpecialFolderKind.SentItems, sent.SpecialFolderKind);
+            Assert.Equal(1, sent.ItemCount);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MaildirKeepsReceivedTimes(bool manifest) {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst");
+            DateTimeOffset received = FirstDate.AddMinutes(5);
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox");
+                EmailDocument delivered = Message("Delivered", FirstDate, read: true, flagged: false);
+                delivered.ReceivedDate = received;
+                writer.AddItem(inbox, delivered);
+                writer.Complete();
+            }
+            string destination = Path.Combine(root, "out");
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination,
+                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions {
+                    LossPolicy = OfficeLossPolicy.Report, WriteMaildirManifest = manifest
+                });
+
+            Assert.DoesNotContain(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
+                diagnostic.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));
+            string message = Assert.Single(Directory.GetFiles(destination, "*.officeimo*", SearchOption.AllDirectories));
+            Assert.InRange(File.GetLastWriteTimeUtc(message), received.UtcDateTime.AddSeconds(-2), received.UtcDateTime.AddSeconds(2));
+            // Tools that copy files often give them a new time. The manifest still knows the original one.
+            if (manifest) File.SetLastWriteTimeUtc(message, FirstDate.UtcDateTime.AddYears(1));
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            Assert.Equal(received, ReadAll(reopened)["Delivered"].ReceivedDate);
+            Assert.Equal(received, Assert.Single(reopened.Search(new EmailStoreQuery()).Results).Summary.ReceivedAt);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    // An IMAP server keeps the received time as the file time, also for a message that was added later.
+    [InlineData("1767700000.M1P1.host", "", -3600, -3600)]
+    // A copy without file times is newer than the delivery time in the name.
+    [InlineData("1767700000.M1P1.host", "", 86400, 0)]
+    // The last server's own record in the message wins.
+    [InlineData("1767700000.M1P1.host", "Received: from a by b; Tue, 06 Jan 2026 10:00:00 +0000\r\n", 86400, -6400)]
+    [InlineData("message", "", 60, 60)]
+    public void MaildirOfAnotherProgramHasReceivedTimes(string name, string header, int fileTimeOffset, int expectedOffset) {
+        DateTimeOffset delivered = DateTimeOffset.FromUnixTimeSeconds(1767700000);
+        string root = CreateRoot();
+        try {
+            foreach (string directory in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(root, "Inbox", directory));
+            string path = Path.Combine(root, "Inbox", "new", name);
+            File.WriteAllText(path, header + "Subject: Other\r\n\r\nBody");
+            File.SetLastWriteTimeUtc(path, delivered.UtcDateTime.AddSeconds(fileTimeOffset));
+
+            using EmailStoreSession session = EmailStoreSession.Open(root);
+
+            Assert.Equal(delivered.AddSeconds(expectedOffset), ReadAll(session)["Other"].ReceivedDate);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData("new", true)]
     [InlineData("cur", false)]
     public void MaildirWithoutNameSuffixesReadsItsStateFromTheExportManifest(string directory, bool restored) {

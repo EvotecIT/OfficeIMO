@@ -10,7 +10,6 @@ internal sealed partial class PstNdbReader {
     private readonly Dictionary<ulong, PstBlockReference> _blocks = new Dictionary<ulong, PstBlockReference>();
     private readonly Dictionary<uint, PstNodeReference> _nodes = new Dictionary<uint, PstNodeReference>();
     private readonly PstPageCache _pageCache;
-    private readonly PstTraversalCounter _traversalCounter;
     private readonly List<long> _descent = new List<long>();
     private bool _indexesLoaded;
     private byte[]? _heapBuffer;
@@ -23,7 +22,6 @@ internal sealed partial class PstNdbReader {
         _options = options;
         _cancellationToken = cancellationToken;
         _pageCache = new PstPageCache(options.MaxCachedBTreePages);
-        _traversalCounter = new PstTraversalCounter(options.MaxNodeCount);
     }
 
     internal IReadOnlyDictionary<uint, PstNodeReference> Nodes => _indexesLoaded
@@ -485,10 +483,11 @@ internal sealed partial class PstNdbReader {
         return block;
     }
 
+    // One budget covers one lookup or one pass over a tree, so reading many items never uses up the budget of the next one.
     private PstTraversalBudget CreateBudget(CancellationToken cancellationToken = default) =>
         new PstTraversalBudget(_options,
             cancellationToken.CanBeCanceled ? cancellationToken : _cancellationToken,
-            _traversalCounter);
+            new PstTraversalCounter(_options.MaxNodeCount, _streamLength));
 
     private readonly struct PstBTreePage {
         internal PstBTreePage(byte[] bytes, int count, int entrySize, int level) {
@@ -533,18 +532,25 @@ internal sealed partial class PstNdbReader {
 
     private sealed class PstTraversalCounter {
         private readonly int _maximumStructures;
+        private readonly long _maximumDistinctStructures;
         private int _visitedStructures;
 
-        internal PstTraversalCounter(int maximumStructures) {
+        // A tree whose branches share children is not a cycle but can grow with every level. One pass over a real tree
+        // visits fewer structures than the file has bytes; the constant leaves room for the lookups in a tiny file.
+        internal PstTraversalCounter(int maximumStructures, long streamLength) {
             _maximumStructures = maximumStructures;
+            _maximumDistinctStructures = streamLength + 65536L;
         }
 
         internal void Count() {
-            int observed = Interlocked.Increment(ref _visitedStructures);
+            int observed = checked(++_visitedStructures);
             if (observed > _maximumStructures) {
                 throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxNodeCount),
                     observed, _maximumStructures);
+            }
+            if (observed > _maximumDistinctStructures) {
+                throw new InvalidDataException("A PST tree refers to more structures than the file can hold.");
             }
         }
     }

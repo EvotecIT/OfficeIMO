@@ -54,6 +54,7 @@ public sealed partial class EmailStoreSession {
             ? new HashSet<string>(Folders.Where(static folder => folder.IsSearchFolder)
                 .Select(static folder => folder.Id.Value), StringComparer.Ordinal)
             : null;
+        using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (searchFolders != null && searchFolders.Contains(reference.FolderId.Value)) continue;
@@ -81,6 +82,7 @@ public sealed partial class EmailStoreSession {
                 } else {
                     WriteExportManifest(candidate, root, entries, conflict == OfficeFileCommit.ConflictPolicy.Replace);
                     manifestPath = candidate;
+                    WriteFolderManifest(root, paths, !effective.SkipSearchFolders, effective.FileConflict, exportDiagnostics);
                 }
             } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
                 exportDiagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_MANIFEST_FAILED",
@@ -96,6 +98,7 @@ public sealed partial class EmailStoreSession {
                 : MaildirFlagsNotWritten(root, "Messages affected: " + string.Join(", ", maildirItemsWithoutFlags.Take(20)) +
                     (maildirItemsWithoutFlags.Count > 20 ? " and " + (maildirItemsWithoutFlags.Count - 20).ToString(CultureInfo.InvariantCulture) + " more." : ".")));
         }
+        AddRenamedFolderDiagnostics(paths, exportDiagnostics, createsEmptyFolders: effective.SkipSearchFolders);
         return new EmailStoreExportReport(root, truncated, manifestPath, entries,
             Diagnostics.Concat(exportDiagnostics).ToArray());
     }
@@ -115,8 +118,6 @@ public sealed partial class EmailStoreSession {
             EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
             AddContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
             receivedAt = item.Document.ReceivedDate;
-            AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
-                reference.Id.Value, diagnostics);
             string folder = paths.GetItemDirectory(reference);
             string currentDirectory = Path.Combine(folder, "cur");
             string newDirectory = Path.Combine(folder, "new");
@@ -144,6 +145,12 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream, EmailFileFormat.Eml);
                 stream.Flush();
             }
+            // Maildir programs take the received time from the file time. A message without one gets its own date,
+            // because the time of the export would look like a received time.
+            if (!TrySetFileTime(temporaryPath, receivedAt ?? item.Document.Date) && receivedAt.HasValue) {
+                AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
+                    reference.Id.Value, diagnostics);
+            }
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id.Value, diagnostics)) {
@@ -165,6 +172,19 @@ public sealed partial class EmailStoreSession {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);
         }
         return new EmailStoreExportEntry(reference, destinationPath, bytesWritten, diagnostics, maildirFlags, receivedAt);
+    }
+
+    /// <summary>Sets the time of a finished message file, and tells whether the file system kept it.</summary>
+    private static bool TrySetFileTime(string path, DateTimeOffset? time) {
+        if (!time.HasValue) return true;
+        try {
+            File.SetLastWriteTimeUtc(path, time.Value.UtcDateTime);
+            // FAT keeps two-second steps.
+            return (File.GetLastWriteTimeUtc(path) - time.Value.UtcDateTime).Duration() <= TimeSpan.FromSeconds(2);
+        } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
+                                             exception is ArgumentOutOfRangeException) {
+            return false;
+        }
     }
 
     private static EmailStoreDiagnostic MaildirFlagsNotWritten(string location, string? messages = null) =>

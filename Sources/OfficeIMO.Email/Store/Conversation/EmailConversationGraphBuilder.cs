@@ -27,9 +27,11 @@ internal sealed class EmailConversationGraphBuilder {
     internal EmailConversationGraph Build() {
         List<EmailStoreItemReference> references = EnumerateReferences(out bool itemLimitReached);
         var states = new List<NodeState>(references.Count);
-        foreach (EmailStoreItemReference reference in references) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            states.Add(ReadNode(reference));
+        using (_session.BeginBulkRead(_cancellationToken)) {
+            foreach (EmailStoreItemReference reference in references) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                states.Add(ReadNode(reference));
+            }
         }
 
         Dictionary<string, List<NodeState>> byMessageId = Group(states, state => state.Node.MessageId);

@@ -8,7 +8,6 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     private const uint ArchiveNid = 0x622;
     private const uint InboxMessageNid = 0x604;
     private const uint ArchiveMessageNid = 0x624;
-    private const string ReadFailed = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
     private const string Duplicate = "EMAIL_STORE_MAILBOX_MIGRATION_DUPLICATE_ITEM";
 
     [Fact]
@@ -31,12 +30,8 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
 
         AssertPublished(result);
         Assert.True(result.HasLoss);
-        Assert.Equal(3, result.InspectedItems);
-        Assert.Equal(1, result.SkippedItems);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == ReadFailed);
-        string manifest = Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv");
-        Assert.Contains(File.ReadLines(manifest),
-            row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(ReadFailed, StringComparison.Ordinal));
+        Assert.Equal(2, result.InspectedItems);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT");
     }
 
     [Theory]

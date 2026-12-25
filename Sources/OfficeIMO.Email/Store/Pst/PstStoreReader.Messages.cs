@@ -27,9 +27,7 @@ internal sealed partial class PstStoreReader {
         EmailStoreItemSummary? summary = null) {
         string id = FormatId(node.Nid);
         string location = string.Concat("item/", id);
-        PstAttachmentAggregateBudget attachmentBudget = options.UsePerItemAttachmentBudget
-            ? new PstAttachmentAggregateBudget(_options.MaxTotalAttachmentBytes)
-            : _attachmentBudget;
+        var attachmentBudget = new PstAttachmentAggregateBudget(_options.MaxTotalAttachmentBytes);
         EmailDocument document = ReadItemDocument(
             node.DataBid, node.SubnodeBid, id, folderId, format, location, nestedDepth: 0, options,
             attachmentBudget);
@@ -266,10 +264,6 @@ internal sealed partial class PstStoreReader {
         attachment.ContentSource = new PstAttachmentContentSource(
             heap, contentHnid, declaredLength > 0 ? (long?)declaredLength : null, reservedBytes: 0,
             _options.MaxAttachmentBytes, attachmentBudget, _lifetime);
-    }
-
-    private void ResetAttachmentBudget() {
-        _attachmentBudget = new PstAttachmentAggregateBudget(_options.MaxTotalAttachmentBytes);
     }
 
     private void ReserveEmbeddedAttachment(long declaredLength, PstAttachmentAggregateBudget attachmentBudget) {

@@ -205,7 +205,7 @@ internal sealed class NsfMessageReader {
         if (count > _options.MaxAttachmentsPerItem) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), count, _options.MaxAttachmentsPerItem);
         }
-        long total = EmailStoreAttachmentBudget.AddDocument(document, 0, _options.MaxTotalAttachmentBytes);
+        long total = EmailStoreAttachmentBudget.Measure(document, _options.MaxTotalAttachmentBytes);
         foreach (long length in pictures.Select(picture => (long)picture.Content.Length).Concat(attachments.Select(file => file.Length))) {
             if (length > _options.MaxAttachmentBytes) {
                 throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, _options.MaxAttachmentBytes);

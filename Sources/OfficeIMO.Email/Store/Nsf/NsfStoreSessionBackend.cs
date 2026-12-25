@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Exposes the messages of one unencrypted Notes or Domino mail database through the common store session.</summary>
-internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
     private const string FolderId = "nsf:folder:all";
     private const string ItemIdPrefix = "nsf:item:";
     private const int MaximumUnreadableNotes = 1000;
@@ -23,6 +23,7 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
             ? "Mailbox" : Path.GetFileNameWithoutExtension(sourceName) ?? "Mailbox";
         var source = new NsfSource(stream);
         SourceLength = source.Length;
+        _resources.SourceBytes = SourceLength;
         using (source.BeginIndexing()) {
             _database = new NsfDatabase(source, _diagnostics.Add, cancellationToken);
             IndexMessages(cancellationToken);
@@ -36,6 +37,9 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreSessionBackend {
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public EmailStoreReadResources Resources => _resources;
+
+    public IDisposable? BeginBulkRead(CancellationToken cancellationToken) => null;
 
     private void IndexMessages(CancellationToken cancellationToken) {
         long damagedBuckets = 0;

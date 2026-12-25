@@ -335,10 +335,10 @@ public sealed class PstMigrationCompletionTests {
         using EmailStoreSession input = EmailStoreSession.Open(path);
         EmailStoreItemReference found = Assert.Single(input.EnumerateItems(
             new EmailStoreEnumerationOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true }));
-        // A tolerant session still offers navigation or recovery from the unchanged item node.
-        Assert.Equal(folder, found.FolderId.Value);
+        // A tolerant session still offers the item, in the folder its node names.
+        Assert.Equal(crossedFolder ? otherFolder : folder, found.FolderId.Value);
         Assert.Equal(itemId, found.Id.Value);
-        Assert.False(found.IsOrphaned);
+        Assert.Equal(crossedFolder, found.IsOrphaned);
         var directReference = new EmailStoreItemReference(itemId, crossedFolder ? otherFolder : folder, associated, false);
         EmailDocument readable = input.ReadItem(directReference).Document;
         EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Defaults;
@@ -348,7 +348,7 @@ public sealed class PstMigrationCompletionTests {
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
             EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
                 new List<EmailStoreDiagnostic>(), CancellationToken.None));
-        Assert.Contains(crossedFolder ? "folder membership" : "contents table", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("contents table", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]

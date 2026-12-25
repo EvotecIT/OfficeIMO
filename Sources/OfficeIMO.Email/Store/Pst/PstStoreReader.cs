@@ -62,8 +62,6 @@ internal sealed partial class PstStoreReader {
     private EmailStoreFormat _format;
     private string? _displayName;
     private long _sourceLength;
-    private PstAttachmentAggregateBudget _attachmentBudget;
-    private bool _completeIndexesLoaded;
     private bool _isPasswordProtected;
     private bool _isOfficeImoWriterStore;
 
@@ -71,7 +69,6 @@ internal sealed partial class PstStoreReader {
         EmailStoreSessionLifetime? lifetime = null) {
         _options = options;
         _lifetime = lifetime ?? new EmailStoreSessionLifetime();
-        _attachmentBudget = new PstAttachmentAggregateBudget(options.MaxTotalAttachmentBytes);
     }
 
     internal EmailStoreFormat Format => _format;
@@ -86,51 +83,11 @@ internal sealed partial class PstStoreReader {
         EmailStoreValidationOptions options, CancellationToken cancellationToken) =>
         Ndb.ValidateStructure(options, cancellationToken);
 
-    internal EmailStoreReadResult Read(Stream stream, EmailStoreFormat format,
-        CancellationToken cancellationToken) {
-        Open(stream, format, loadCompleteIndexes: true, cancellationToken);
-        var store = new EmailStore { Format = format, DisplayName = _displayName };
-        var folders = new Dictionary<uint, EmailStoreFolder>();
-        foreach (EmailStoreFolderInfo info in _folderInfos) {
-            uint nid = ParseId(info.Id.Value);
-            var folder = new EmailStoreFolder(info.Id.Value, info.ParentId?.Value, info.Name,
-                info.SpecialFolderKind, info.ClassificationSource,
-                info.ContainerClass, info.IsSearchFolder, info.MapiProperties);
-            folders.Add(nid, folder);
-            store.MutableFolders.Add(folder);
-        }
-
-        List<ItemSelection> selections = EnumerateSelections(
-                folders.Keys, includeRegularItems: true,
-                _options.IncludeAssociatedItems, _options.IncludeOrphanedItems)
-            .Take(_options.MaxItemCount == int.MaxValue ? int.MaxValue : _options.MaxItemCount + 1)
-            .ToList();
-        if (selections.Count > _options.MaxItemCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                selections.Count, _options.MaxItemCount);
-        }
-
-        ResetAttachmentBudget();
-        foreach (ItemSelection selection in selections) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            EmailStoreFolder folder = folders[selection.FolderNid];
-            EmailStoreItem item = ReadItem(selection.Node, folder.Id.Value, format,
-                selection.IsAssociated, selection.IsOrphaned, EmailStoreItemReadOptions.Defaults,
-                selection.Summary);
-            if (selection.IsAssociated) folder.MutableAssociatedItems.Add(item);
-            else folder.MutableItems.Add(item);
-        }
-        return new EmailStoreReadResult(store, _diagnostics.ToArray(), stream.Length);
-    }
-
-    internal void Open(Stream stream, EmailStoreFormat format, bool loadCompleteIndexes,
-        CancellationToken cancellationToken) {
+    internal void Open(Stream stream, EmailStoreFormat format, CancellationToken cancellationToken) {
         _cancellationToken = cancellationToken;
         _format = format;
         _sourceLength = stream.Length;
         _displayName = null;
-        ResetAttachmentBudget();
-        _completeIndexesLoaded = loadCompleteIndexes;
         _diagnostics.Clear();
         _folderNodes.Clear();
         _folderInfos.Clear();
@@ -146,7 +103,6 @@ internal sealed partial class PstStoreReader {
 
         PstHeader header = PstHeader.Read(stream, format);
         _ndb = new PstNdbReader(stream, header, _options, cancellationToken);
-        if (loadCompleteIndexes) Ndb.LoadIndexes();
 
         if (TryGetNode(0x61, out PstNodeReference? nameToIdNode) && nameToIdNode != null) {
             const string location = "named-properties";
@@ -406,8 +362,8 @@ internal sealed partial class PstStoreReader {
     private static void ObserveTableSelection(ItemSelection selection, HashSet<uint>? referenced,
         bool requireIndexedContents) {
         bool duplicate = referenced != null && !referenced.Add(selection.Node.Nid);
-        if (requireIndexedContents && (selection.Node.ParentNid != selection.FolderNid || duplicate)) {
-            throw new InvalidDataException("A staged PST contents row has inconsistent or duplicate folder membership.");
+        if (requireIndexedContents && duplicate) {
+            throw new InvalidDataException("A staged PST contents row has duplicate folder membership.");
         }
     }
 
@@ -452,6 +408,19 @@ internal sealed partial class PstStoreReader {
                     "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING",
                     string.Concat("The ", kind, " table references unavailable item NID 0x",
                         nid.ToString("X", CultureInfo.InvariantCulture), "."),
+                    location));
+                continue;
+            }
+            if (itemNode.ParentNid != folderNid) {
+                // A search folder lists messages that other folders hold, so its rows are not a loss.
+                if (_folderNodes[folderNid].Type == 0x03) continue;
+                _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                    "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT",
+                    string.Concat("The ", kind, " table lists item NID 0x", nid.ToString("X", CultureInfo.InvariantCulture),
+                        ", which belongs to folder NID 0x", itemNode.ParentNid.ToString("X", CultureInfo.InvariantCulture),
+                        _folderNodes.ContainsKey(itemNode.ParentNid)
+                            ? ". Include orphaned items to read it when that folder does not list it."
+                            : ". The store has no such folder."),
                     location));
                 continue;
             }
@@ -532,9 +501,7 @@ internal sealed partial class PstStoreReader {
             string.Concat("item/0x", node.Nid.ToString("X", CultureInfo.InvariantCulture))));
     }
 
-    private IEnumerable<PstNodeReference> EnumerateNodes() => _completeIndexesLoaded
-        ? Ndb.Nodes.Values
-        : Ndb.EnumerateNodes(_cancellationToken);
+    private IEnumerable<PstNodeReference> EnumerateNodes() => Ndb.EnumerateNodes(_cancellationToken);
 
     private bool TryGetNode(uint nid, out PstNodeReference? node) =>
         Ndb.TryGetNode(nid, out node, _cancellationToken);

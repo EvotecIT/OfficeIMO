@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Projects one EMLX item on demand and owns explicitly requested streaming attachment content.</summary>
-internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed class EmlxStoreSessionBackend : IEmailStoreBulkReadBackend {
     private readonly Stream _stream;
     private readonly string? _sourceName;
     private readonly EmailStoreReaderOptions _options;
@@ -18,6 +18,7 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
         _options = options;
         _resources = new EmailStoreReadResources(options);
         SourceLength = stream.Length;
+        _resources.SourceBytes = SourceLength;
         _sourceGuard = new EmailStoreSourceGuard(stream, SourceLength, options.MaxInputBytes, _resources.Dispose, cancellationToken, isSnapshot);
         EmailStoreReadResult index = new EmlxStoreReader(options, includeAttachmentContent: false,
             includeEmbeddedMessages: false).Read(stream, sourceName, cancellationToken);
@@ -36,6 +37,10 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public EmailStoreReadResources Resources => _resources;
+
+    public IDisposable? BeginBulkRead(CancellationToken cancellationToken) =>
+        _sourceGuard.BeginBulkRead(() => _stream, ownsStream: false, cancellationToken);
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {

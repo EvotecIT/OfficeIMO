@@ -5,50 +5,149 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed partial class MailboxDirectoryStoreSessionBackend {
     internal const string ExportManifestName = "officeimo-email-store-export.tsv";
+    internal const string FolderManifestName = "officeimo-email-store-folders.tsv";
     internal const string ExportedMaildirExtension = ".officeimo";
     // The manifest also lists messages that failed or were deleted since, so its limits do not follow the message count.
     private const long MaxManifestBytes = 1024L * 1024 * 1024;
     private const int MaxManifestRowLength = 64 * 1024;
+    private readonly Dictionary<string, FolderManifestEntry> _folderManifest =
+        new Dictionary<string, FolderManifestEntry>(StringComparer.Ordinal);
 
     /// <summary>
-    /// Reads message state from the manifest of a Maildir export made where file names cannot hold the ':2,' suffix.
-    /// Only messages still under the exported name in 'new' are looked up, so state another program wrote later wins.
-    /// The manifest is untrusted: it is streamed, and nothing but the state of messages found by the scan is kept.
+    /// Reads message state and received times from the manifest of a Maildir export. Only messages still under the exported
+    /// name are looked up, so state another program wrote later wins. The manifest is untrusted: it is streamed, and
+    /// nothing but the state of messages found by the scan is kept.
     /// </summary>
-    private Dictionary<string, string> ReadMaildirManifestFlags(List<MailboxCandidate> candidates,
+    private Dictionary<string, MaildirManifestState> ReadMaildirManifest(List<MailboxCandidate> candidates,
         CancellationToken cancellationToken) {
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        var waiting = new HashSet<string>(candidates
-            .Where(item => item.MaildirFlags == null &&
-                item.RelativePath.EndsWith(ExportedMaildirExtension, StringComparison.Ordinal) &&
-                string.Equals(Path.GetFileName(Path.GetDirectoryName(item.Path)), "new", StringComparison.OrdinalIgnoreCase))
-            .Select(item => item.RelativePath), StringComparer.Ordinal);
-        string path = Path.Combine(_root, ExportManifestName);
-        if (waiting.Count == 0 || !File.Exists(path)) return result;
+        var result = new Dictionary<string, MaildirManifestState>(StringComparer.Ordinal);
+        // The value tells whether the file name cannot say which flags the message has.
+        var waiting = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (MailboxCandidate item in candidates) {
+            string directory = Path.GetFileName(Path.GetDirectoryName(item.Path)) ?? string.Empty;
+            bool isNew = string.Equals(directory, "new", StringComparison.OrdinalIgnoreCase);
+            if (!isNew && !string.Equals(directory, "cur", StringComparison.OrdinalIgnoreCase)) continue;
+            int info = item.RelativePath.LastIndexOf(":2,", StringComparison.Ordinal);
+            string name = info < 0 ? item.RelativePath : item.RelativePath.Substring(0, info);
+            if (name.EndsWith(ExportedMaildirExtension, StringComparison.Ordinal)) {
+                waiting[item.RelativePath] = isNew && item.MaildirFlags == null;
+            }
+        }
+        if (waiting.Count == 0) return result;
+        ReadManifest(ExportManifestName, new[] { "RelativePath", "MaildirFlags" }, "ReceivedAtUtc", values => {
+            string item = values[0].Replace('\\', '/');
+            if (!waiting.TryGetValue(item, out bool needsFlags) || values[1].Length > 26 ||
+                !values[1].All(value => value is >= 'A' and <= 'Z')) return;
+            bool hasTime = values.Length > 2;
+            DateTimeOffset? received = null;
+            if (hasTime && values[2].Length > 0) {
+                hasTime = DateTimeOffset.TryParseExact(values[2], "O", CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out DateTimeOffset parsed);
+                if (hasTime) received = parsed;
+            }
+            result[item] = new MaildirManifestState(needsFlags ? values[1] : null, hasTime, received);
+        }, exception => new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_MANIFEST_UNREADABLE",
+            "Message state or exact received times could not be fully restored from the export manifest: " + exception.Message,
+            waiting.ContainsValue(true) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, ExportManifestName),
+            cancellationToken);
+        return result;
+    }
+
+    /// <summary>Reads the original folder names and roles that an export wrote beside its directories.</summary>
+    private void ReadFolderManifest(HashSet<string> folders, List<MailboxCandidate> candidates, CancellationToken cancellationToken) {
+        var waiting = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string path in folders.Concat(candidates.Select(item => item.FolderPath))) {
+            for (string? current = path; current != null && waiting.Add(current); current = GetParentPath(current)) { }
+        }
+        if (waiting.Count == 0) return;
+        ReadManifest(FolderManifestName, new[] { "RelativePath", "Name", "Role" }, optional: null, values => {
+            string path = GetLogicalFolderPath(values[0]);
+            if (!waiting.Contains(path)) return;
+            // Numbers also parse, and a value from a newer version is not known here.
+            if (!Enum.TryParse(values[2], out EmailStoreSpecialFolderKind role) ||
+                !string.Equals(role.ToString(), values[2], StringComparison.Ordinal) ||
+                !Enum.IsDefined(typeof(EmailStoreSpecialFolderKind), role)) role = EmailStoreSpecialFolderKind.Unknown;
+            _folderManifest[path] = new FolderManifestEntry(values[1], role);
+        }, exception => new EmailStoreDiagnostic("EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE",
+            "Original folder names and roles could not be fully restored from the folder manifest: " + exception.Message,
+            OfficeDiagnosticSeverity.Warning, FolderManifestName), cancellationToken);
+    }
+
+    /// <summary>Streams the named columns of a manifest in the root of the tree. Rows of another width are skipped.</summary>
+    private void ReadManifest(string name, string[] required, string? optional, Action<string[]> addRow,
+        Func<Exception, EmailStoreDiagnostic> describeFailure, CancellationToken cancellationToken) {
+        string path = Path.Combine(_root, name);
+        if (!File.Exists(path)) return;
         try {
             using FileStream stream = OpenRegularMailboxFile(path);
             if (stream.Length > MaxManifestBytes) throw new InvalidDataException("The export manifest is larger than 1 GiB.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
             string[] header = (ReadManifestRow(reader) ?? string.Empty).Split('\t');
-            int pathColumn = Array.IndexOf(header, "RelativePath"), flagsColumn = Array.IndexOf(header, "MaildirFlags");
-            if (pathColumn < 0 || flagsColumn < 0) {
-                throw new InvalidDataException("The export manifest has no RelativePath or MaildirFlags column.");
+            int[] columns = required.Select(column => Array.IndexOf(header, column)).ToArray();
+            if (columns.Any(column => column < 0)) {
+                throw new InvalidDataException(string.Concat("The export manifest has no ", string.Join(" or ", required), " column."));
             }
+            int optionalColumn = optional == null ? -1 : Array.IndexOf(header, optional);
+            if (optionalColumn >= 0) columns = columns.Concat(new[] { optionalColumn }).ToArray();
             while (ReadManifestRow(reader) is string line) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string[] values = line.Split('\t');
-                if (values.Length != header.Length || values[flagsColumn].Length > 26 ||
-                    !values[flagsColumn].All(value => value is >= 'A' and <= 'Z')) continue;
-                string item = values[pathColumn].Replace('\\', '/');
-                if (waiting.Contains(item)) result[item] = values[flagsColumn];
+                if (values.Length == header.Length) addRow(columns.Select(column => values[column]).ToArray());
             }
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
                                              exception is InvalidDataException) {
-            AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_MANIFEST_UNREADABLE",
-                "Read, flagged, answered and other message state could not be fully restored from the export manifest: " + exception.Message,
-                OfficeDiagnosticSeverity.Warning, ExportManifestName));
+            AddDiagnostic(describeFailure(exception));
         }
-        return result;
+    }
+
+    /// <summary>
+    /// The received time that a Maildir program keeps as the time of the file. A copy that did not keep file times has a
+    /// later one, so the delivery time at the start of the usual file name is the upper bound.
+    /// </summary>
+    private static MaildirReceivedTime ReadMaildirFileTime(string path, Dictionary<string, bool> maildirs) {
+        string directory = Path.GetDirectoryName(path)!;
+        if (!maildirs.TryGetValue(directory, out bool isMaildir)) {
+            string? parent = Path.GetDirectoryName(directory);
+            string name = Path.GetFileName(directory);
+            isMaildir = parent != null && (name == "cur" || name == "new") &&
+                Directory.Exists(Path.Combine(parent, "cur")) && Directory.Exists(Path.Combine(parent, "new"));
+            maildirs.Add(directory, isMaildir);
+        }
+        if (!isMaildir) return default;
+        DateTime written = File.GetLastWriteTimeUtc(path);
+        // Archives without times and missing files report the start of an epoch.
+        DateTimeOffset? received = written.Year > 1980 ? new DateTimeOffset(written, TimeSpan.Zero) : null;
+        string file = Path.GetFileName(path);
+        int dot = file.IndexOf('.');
+        if (dot is 9 or 10 && !file.Contains(ExportedMaildirExtension) &&
+            long.TryParse(file.Substring(0, dot), NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)) {
+            DateTimeOffset delivered = DateTimeOffset.FromUnixTimeSeconds(seconds);
+            // The name has whole seconds.
+            if (received == null || received.Value >= delivered.AddSeconds(1)) received = delivered;
+        }
+        return new MaildirReceivedTime(received, isExact: false);
+    }
+
+    private readonly struct MaildirManifestState {
+        internal MaildirManifestState(string? flags, bool hasReceivedTime, DateTimeOffset? receivedAt) {
+            Flags = flags; HasReceivedTime = hasReceivedTime; ReceivedAt = receivedAt;
+        }
+        internal string? Flags { get; }
+        internal bool HasReceivedTime { get; }
+        internal DateTimeOffset? ReceivedAt { get; }
+    }
+
+    private readonly struct MaildirReceivedTime {
+        internal MaildirReceivedTime(DateTimeOffset? value, bool isExact) { Value = value; IsExact = isExact; }
+        internal DateTimeOffset? Value { get; }
+        /// <summary>Whether the value, or its absence, was written by the export that made the file.</summary>
+        internal bool IsExact { get; }
+    }
+
+    private readonly struct FolderManifestEntry {
+        internal FolderManifestEntry(string name, EmailStoreSpecialFolderKind role) { Name = name; Role = role; }
+        internal string Name { get; }
+        internal EmailStoreSpecialFolderKind Role { get; }
     }
 
     private static string? ReadManifestRow(StreamReader reader) {
@@ -66,6 +165,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private static void AppendManifestState(IncrementalHash fingerprint, MailboxFile file) {
         if (file.MaildirFlags != null && file.RelativePath.EndsWith(ExportedMaildirExtension, StringComparison.Ordinal)) {
             AppendFingerprint(fingerprint, "maildir-flags:" + file.MaildirFlags);
+        }
+        if (file.ReceivedTime.IsExact || file.ReceivedTime.Value.HasValue) {
+            AppendFingerprint(fingerprint, "received:" + (file.ReceivedTime.Value?.UtcTicks ?? 0).ToString(CultureInfo.InvariantCulture));
         }
     }
 }

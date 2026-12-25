@@ -32,6 +32,7 @@ public sealed partial class EmailStoreSession {
         var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         var entries = new List<EmailStoreExportEntry>(discovery.RecoveredItems.Count);
         bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root, "officeimo-email-store-recovery.tsv", effective.FileConflict);
+        using IDisposable? bulkRead = BeginBulkRead(cancellationToken);
         foreach (EmailStoreItemReference reference in discovery.RecoveredItems) {
             cancellationToken.ThrowIfCancellationRequested();
             EmailStoreExportEntry entry = ExportItem(

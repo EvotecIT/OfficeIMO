@@ -4,8 +4,7 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed partial class ThunderbirdMailboxMigration {
     private static readonly EmailStoreItemReadOptions _itemReadOptions = new EmailStoreItemReadOptions {
-        PreferStreamingAttachmentContent = true,
-        UsePerItemAttachmentBudget = true
+        PreferStreamingAttachmentContent = true
     };
     private int _nextCatalogDiagnostic;
     private bool _sourceCatalogLossRecorded;

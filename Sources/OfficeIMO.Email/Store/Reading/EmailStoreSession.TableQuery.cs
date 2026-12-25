@@ -24,6 +24,7 @@ public sealed partial class EmailStoreSession {
         var matches = new List<EmailStoreQueryRow>();
         int scanned = 0;
         bool scanLimitReached = false;
+        using IDisposable? bulkRead = BeginBulkSummaryRead(cancellationToken);
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (scanned >= query.MaxItemsScanned) {
