@@ -215,8 +215,7 @@ public sealed partial class PdfReadPage {
         IReadOnlyList<int> characterLengths = span.GlyphCharacterLengths!;
         IReadOnlyList<double> paintedAdvances = span.GlyphPaintedAdvances!;
         IReadOnlyList<double> characterAdvances = span.CharacterAdvances!;
-        var measuredGlyphs = new System.Collections.Generic.Dictionary<(string Text, double Advance),
-            (string Text, (double Left, double Top, double Right, double Bottom) Paint)>();
+        var measuredGlyphs = pageContentBudget.GetGlyphPaintBounds(drawing, span, out int run);
         var metrics = OfficeDrawingTextLayout.CreateMetrics(drawing, cancellationToken, shareFonts: true);
         // A path can contain thousands of commands. Retain it once for the run,
         // rather than cloning and rasterizing it separately for every glyph.
@@ -242,13 +241,17 @@ public sealed partial class PdfReadPage {
             string text = length == 1 && first >= ' ' && first <= '~' ? BasicLatinGlyphStrings[first - ' ']
                 : span.Text.Substring(characterOffset, length);
             var key = (text, paintedAdvances[index]);
-            if (!measuredGlyphs.TryGetValue(key, out var measurement)) {
-                // Single-character keys are already shared strings. Charge their first
-                // outline request even when the resulting glyph is invisible.
-                if (length == 1) pageContentBudget.ChargePositionedTextWorkCharacters(length);
+            bool measured = measuredGlyphs.TryGetValue(key, out var measurement);
+            // Single-character keys are already shared strings. Charge their first
+            // outline request of the run even when the resulting glyph is invisible.
+            if (length == 1 && (!measured || measurement.Run != run)) pageContentBudget.ChargePositionedTextWorkCharacters(length);
+            if (!measured) {
                 var localFrame = GetTextFrame(span.FontSize, 0, 0, span.FontSize, length, paintedAdvances[index]);
-                measurement = (text, MeasureTextPaintBounds(metrics, text, span, localFrame, span.FontSize, paintedAdvances[index], includeEmptyFrame: false));
-                if (measuredGlyphs.Count < 256) measuredGlyphs[key] = measurement;
+                measurement = (run, MeasureTextPaintBounds(metrics, text, span, localFrame, span.FontSize, paintedAdvances[index], includeEmptyFrame: false));
+                if (PageContentBudget.HasRoomForGlyphPaintBounds(measuredGlyphs, run)) measuredGlyphs[key] = measurement;
+            } else if (measurement.Run != run) {
+                measurement.Run = run;
+                measuredGlyphs[key] = measurement;
             }
             var localPaint = measurement.Paint;
             var paint = (Left: localPaint.Left + x, Top: localPaint.Top + frame.Y,
@@ -387,4 +390,45 @@ public sealed partial class PdfReadPage {
         return PdfTextAdvanceProjection.TryGetResolvedDirection(span, cancellationToken, out direction);
     }
 
+    internal sealed partial class PageContentBudget {
+        private const int MaximumGlyphPaintBounds = 256;
+        private const int MaximumGlyphPaintBoundStyles = 64;
+        private Dictionary<GlyphPaintStyle, Dictionary<(string Text, double Advance), (int Run, (double Left, double Top, double Right, double Bottom) Paint)>>? _glyphPaintBounds;
+        private int _glyphPaintRuns;
+
+        /// <summary>
+        /// Returns the paint bounds measured so far, relative to the glyph origin, for glyphs painted like those of
+        /// <paramref name="span"/>. Pages repeat the same letters in many runs, so later runs reuse them.
+        /// </summary>
+        internal Dictionary<(string Text, double Advance), (int Run, (double Left, double Top, double Right, double Bottom) Paint)>
+            GetGlyphPaintBounds(OfficeDrawing drawing, PdfTextSpan span, out int run) {
+            run = ++_glyphPaintRuns;
+            _glyphPaintBounds ??= new();
+            // Only the axes shape a glyph's bounds; the translation differs for every run.
+            Matrix2D? axes = span.TextToPageTransform is Matrix2D matrix ? new Matrix2D(matrix.A, matrix.B, matrix.C, matrix.D, 0D, 0D) : null;
+            var style = new GlyphPaintStyle(drawing, drawing.Fonts.SelectionGeneration, span.BaseFont, span.DrawingFontFamily, span.FontSize, span.Bold, span.Italic,
+                PreservesPaintedGlyphs(span), axes, span.RotationDegrees, span.CharacterAdvanceDirection);
+            if (!_glyphPaintBounds.TryGetValue(style, out var bounds)) {
+                if (_glyphPaintBounds.Count >= MaximumGlyphPaintBoundStyles) _glyphPaintBounds.Clear();
+                _glyphPaintBounds.Add(style, bounds = new());
+            }
+            return bounds;
+        }
+
+        /// <summary>
+        /// Makes room by dropping what only earlier runs used. Entries of the current <paramref name="run"/> stay, so
+        /// the work a run is charged for never depends on the runs before it.
+        /// </summary>
+        internal static bool HasRoomForGlyphPaintBounds(
+            Dictionary<(string Text, double Advance), (int Run, (double Left, double Top, double Right, double Bottom) Paint)> bounds, int run) {
+            if (bounds.Count < MaximumGlyphPaintBounds) return true;
+            foreach (var key in bounds.Where(entry => entry.Value.Run != run).Select(static entry => entry.Key).ToList()) bounds.Remove(key);
+            return bounds.Count < MaximumGlyphPaintBounds;
+        }
+
+        // Everything besides text and advance that MeasureTextPaintBounds reads. Annotations can add fonts to a
+        // drawing after its page content was measured.
+        private readonly record struct GlyphPaintStyle(OfficeDrawing Drawing, object FontGeneration, string? BaseFont, string? DrawingFontFamily, double FontSize,
+            bool Bold, bool Italic, bool PreservesGlyphs, Matrix2D? Axes, double RotationDegrees, double AdvanceDirection);
+    }
 }

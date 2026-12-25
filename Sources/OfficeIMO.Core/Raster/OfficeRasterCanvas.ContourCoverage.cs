@@ -65,9 +65,15 @@ internal sealed partial class OfficeRasterCanvas {
         if (intersectionClips != null) for (int clip = 1; clip < intersectionClips.Count; clip++) {
             if (!CollectContourEdges(intersectionClips[clip].Contours, clip, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
         }
-        if (workspace.BoundaryCount == 0 || maxX <= 0D || minX >= Width) return;
-        double[] boundaries = workspace.Boundaries;
-        int boundaryCount = SortDistinctContourBoundaries(boundaries, workspace.BoundaryCount);
+        if (workspace.BoundaryCount + workspace.EdgeCount == 0 || maxX <= 0D || minX >= Width) return;
+        int edgeCount = workspace.EdgeCount;
+        ContourEdge[] edges = workspace.Edges;
+        double[] edgeLows = workspace.EdgeLows;
+        // Sort indices rather than the edges themselves; the permutation is the same, without moving each edge.
+        int[] edgeOrder = workspace.EdgeOrder(edgeCount);
+        Array.Sort(edgeLows, edgeOrder, 0, edgeCount);
+        double[] boundaries = workspace.ReserveBoundaries(edgeCount);
+        int boundaryCount = MergeDistinctContourBoundaries(boundaries, workspace.BoundaryCount, edgeLows, edgeCount);
         double minY = boundaries[0], maxY = boundaries[boundaryCount - 1];
         if (maxY <= 0D || minY >= Height) return;
         int left = (int)Math.Max(0D, Math.Floor(minX));
@@ -90,12 +96,6 @@ internal sealed partial class OfficeRasterCanvas {
         double[] coverage = new double[tileLength];
 #endif
         try {
-            int edgeCount = workspace.EdgeCount;
-            ContourEdge[] edges = workspace.Edges;
-            double[] edgeLows = workspace.EdgeLows;
-            // Sort indices rather than the edges themselves; the permutation is the same, without moving each edge.
-            int[] edgeOrder = workspace.EdgeOrder(edgeCount);
-            Array.Sort(edgeLows, edgeOrder, 0, edgeCount);
             int[]? clipWindings = intersectionClips != null ? workspace.RentClipWindings(intersectionClips.Count) : null;
             int nextEdge = 0, activeCount = 0, boundaryIndex = 0;
             int scanlineCount = 0, rowCrossingCount = 0;
@@ -393,8 +393,15 @@ internal sealed partial class OfficeRasterCanvas {
 #endif
     }
 
-    private static int SortDistinctContourBoundaries(double[] boundaries, int length) {
+    // Returns every distinct vertex height in order. The lower ends of the edges are sorted already and cover
+    // most vertices, so only the collected rest needs sorting before both are merged from the back.
+    private static int MergeDistinctContourBoundaries(double[] boundaries, int length, double[] edgeLows, int edgeCount) {
         Array.Sort(boundaries, 0, length);
+        int rest = length - 1, low = edgeCount - 1;
+        length += edgeCount;
+        for (int target = length - 1; low >= 0; target--) {
+            boundaries[target] = rest >= 0 && boundaries[rest] > edgeLows[low] ? boundaries[rest--] : edgeLows[low--];
+        }
         int count = 0;
         for (int index = 0; index < length; index++) {
             double value = boundaries[index];
@@ -435,19 +442,28 @@ internal sealed partial class OfficeRasterCanvas {
             double[] boundaries = workspace.ReserveBoundaries(pointCount);
             int boundaryCount = workspace.BoundaryCount;
             OfficePoint first = default, start = default;
+            // A vertex that is the lower end of an edge is covered by that edge's sort key.
+            bool firstIsLow = false, startIsLow = false;
             for (int pointIndex = 0; pointIndex < pointCount; pointIndex++) {
                 OfficePoint point = contour[pointIndex];
                 if (scaled) point = new OfficePoint(point.X * scaleX, point.Y * scaleY);
                 if (!IsFinite(point.X) || !IsFinite(point.Y)) return false;
                 minX = Math.Min(minX, point.X);
                 maxX = Math.Max(maxX, point.X);
-                boundaries[boundaryCount++] = point.Y;
-                if (pointIndex == 0) first = point;
-                else workspace.AddEdge(start, point, group);
+                if (pointIndex == 0) {
+                    first = point;
+                } else {
+                    workspace.AddEdge(start, point, group);
+                    if (pointIndex == 1) firstIsLow = start.Y < point.Y;
+                    else if (!startIsLow && !(start.Y < point.Y)) boundaries[boundaryCount++] = start.Y;
+                    startIsLow = point.Y < start.Y;
+                }
                 start = point;
             }
-            workspace.BoundaryCount = boundaryCount;
             workspace.AddEdge(start, first, group);
+            if (!startIsLow && !(start.Y < first.Y)) boundaries[boundaryCount++] = start.Y;
+            if (!firstIsLow && !(first.Y < start.Y)) boundaries[boundaryCount++] = first.Y;
+            workspace.BoundaryCount = boundaryCount;
         }
         return true;
     }
