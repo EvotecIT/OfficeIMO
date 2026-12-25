@@ -144,7 +144,12 @@ public sealed partial class EmailStoreSession {
     /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreNativeDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
     /// </summary>
     /// <remarks>A message that cannot be read or written stays in the report as a failed entry, and the export goes on when
-    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set.</remarks>
+    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set. The source is compared with the opened one before the first and after
+    /// the last message. When it changed in between, the report has the error <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c> and
+    /// <see cref="EmailStoreExportReport.HasErrors"/> is set. The files in the report are then written, but can hold changed
+    /// content.</remarks>
+    /// <exception cref="InvalidDataException">A source file changed after the session was opened and before the
+    /// export started. No message is written.</exception>
     /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
     /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
     /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
@@ -185,6 +190,7 @@ public sealed partial class EmailStoreSession {
             }
             if (!entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
+        EndDirectoryExport(bulkRead, root, exportDiagnostics);
 
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
@@ -220,6 +226,22 @@ public sealed partial class EmailStoreSession {
             manifestPath,
             entries,
             Diagnostics.Concat(exportDiagnostics).ToArray()), effective.LossPolicy);
+    }
+
+    /// <summary>
+    /// Compares the source again after the last message. The files are already in place then, so a change is an error of the
+    /// report, which lists them, and not an exception that would hide them.
+    /// </summary>
+    private static void EndDirectoryExport(IDisposable? bulkRead, string root, List<EmailStoreDiagnostic> diagnostics) {
+        try {
+            bulkRead?.Dispose();
+        } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
+                                             exception is UnauthorizedAccessException) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_SOURCE_CHANGED",
+                "The source changed during the export, so the written files can hold content that was not in it when it was opened. " +
+                "Open it again and repeat the export. " + exception.Message,
+                OfficeDiagnosticSeverity.Error, root));
+        }
     }
 
     /// <summary>Returns the report, or throws it when the caller asked for a loss to be an error.</summary>
@@ -487,11 +509,14 @@ public sealed partial class EmailStoreSession {
         try {
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
             using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))) {
-                writer.WriteLine("FolderId\tParentId\tName\tRole\tRelativePath");
+                writer.WriteLine("FolderId\tParentId\tName\tRole\tRoleSource\tRelativePath");
                 foreach (EmailStoreFolderInfo folder in Folders) {
                     if (folder.IsSearchFolder && !includeSearchFolders) continue;
-                    writer.WriteLine(string.Join("\t", EscapeManifest(folder.Id.Value), EscapeManifest(folder.ParentId?.Value ?? string.Empty),
-                        EscapeManifest(folder.Name), folder.SpecialFolderKind.ToString(),
+                    writer.WriteLine(string.Join("\t",
+                        MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.Id.Value),
+                        MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.ParentId?.Value ?? string.Empty),
+                        MailboxDirectoryStoreSessionBackend.EscapeManifestText(folder.Name),
+                        folder.SpecialFolderKind.ToString(), folder.ClassificationSource.ToString(),
                         GetRelativePath(root, paths.GetFolderPath(folder.Id.Value))));
                 }
             }

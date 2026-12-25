@@ -34,6 +34,23 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT");
     }
 
+    [Fact]
+    public void WarnSkipsAnUnreadableMessageAndRecordsItInTheManifest() {
+        using var fixture = new Fixture(unreadableInboxMessage: true);
+
+        EmailStoreMailboxMigrationReport result = Migrate(fixture);
+
+        Assert.True(result.IsCommitted);
+        Assert.True(result.HasLoss);
+        Assert.Equal(2, result.InspectedItems);
+        Assert.Equal(1, result.WrittenItems);
+        Assert.Equal(1, result.SkippedItems);
+        const string code = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
+        Assert.Single(File.ReadLines(Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv")),
+            row => row.StartsWith("skip\t", StringComparison.Ordinal) && row.EndsWith(code, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(OfficeLossPolicy.Fail, false)]
     [InlineData(OfficeLossPolicy.Report, true)]
@@ -188,7 +205,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
 
         internal Fixture(bool negativeInboxCount = false, bool wrongFolderReference = false,
             bool duplicateInboxReference = false, bool withoutMessageProperties = false,
-            bool overflowingDiagnostics = false) {
+            bool overflowingDiagnostics = false, bool unreadableInboxMessage = false) {
             Directory.CreateDirectory(_root);
             try {
                 using var pst = new PstWriterFile(Source);
@@ -204,6 +221,11 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
                         ? MalformedContents(pst, ArchiveNid, new[] { ArchiveMessageNid }, invalidFinalIndex: true)
                         : Contents(pst, ArchiveNid, new[] { ArchiveMessageNid })
                 };
+                if (unreadableInboxMessage) {
+                    // Recipients and attachments are listed in a block of another kind. The message reads its own properties here.
+                    int message = Array.FindIndex(nodes, node => node.Nid == InboxMessageNid);
+                    nodes[message] = new PstWriterNode(InboxMessageNid, InboxNid, nodes[message].DataBid, nodes[message].DataBid);
+                }
                 PstWriterTreeRoot nbt = pst.WriteNodeTree(nodes);
                 PstWriterTreeRoot bbt = pst.WriteBlockTree();
                 pst.FinalizeFile(nbt, bbt, nodes);

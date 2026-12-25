@@ -962,16 +962,27 @@ invalid.
 Directories keep the folder names, except for characters that Windows, macOS or Linux does not allow, reserved device
 names, dots and spaces at the ends, and names over 80 characters. `EMAIL_STORE_EXPORT_FOLDER_RENAMED` lists each folder
 that got another name. Exports that write a manifest also write `officeimo-email-store-folders.tsv` with the original
-name and role of every folder, and OfficeIMO restores both when it opens the directory. An mbox tree has no manifest,
-so there the changed names stay.
+name and role of every folder, and OfficeIMO restores both when it opens the directory, so a PST made from it has its
+default folders again. In that file `\t`, `\r`, `\n` and `\\` stand for a tab, the two line breaks and a backslash in a
+name. An mbox tree has no manifest, so there the changed names stay.
 
 ### Large stores
 
-The reader limits do not add up over the life of a session. `MaxNodeCount` covers one lookup or one pass over an index,
-and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the whole
-store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
-size. They compare a whole mbox, OLM or DBX file at the start and at the end instead of around every message, and fail
-when it changed in between.
+Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
+index, and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the
+whole store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
+size.
+
+One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
+temporary files until the session closes. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
+source, whichever is larger, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
+new session.
+
+Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around
+every message. When it changed in between, conversions, merges, splits and exports to a single file publish nothing and
+throw. `SaveAsMessages` and `SaveAsMailDirectory` write one file per message as they go, so they return their report with
+the error `EMAIL_STORE_EXPORT_SOURCE_CHANGED`: `HasErrors` is set, `Entries` lists the written files, and these can hold
+changed content.
 
 ### Zimbra TGZ exports
 

@@ -52,9 +52,11 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AnMboxInAFolderTreeThatChangesDuringAnExportIsNotAccepted(bool toPst) {
+    [InlineData("pst")]
+    [InlineData("convert")]
+    [InlineData("messages")]
+    [InlineData("maildir")]
+    public void AnMboxInAFolderTreeThatChangesDuringAnExportIsNotAccepted(string operation) {
         string folder = Path.Combine(_root, "source", "Inbox.mbox");
         Directory.CreateDirectory(folder);
         string file = Path.Combine(folder, "mbox");
@@ -69,11 +71,25 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             File.SetLastWriteTimeUtc(file, written);
         });
 
-        Assert.Throws<InvalidDataException>(() => {
-            if (toPst) session.SaveAsPst(Path.Combine(_root, "out.pst"), new EmailStorePstConversionOptions { Progress = progress });
-            else session.SaveAsMessages(Path.Combine(_root, "out"), new EmailStoreExportOptions { Progress = progress });
-        });
-        Assert.False(File.Exists(Path.Combine(_root, "out.pst")));
+        string destination = Path.Combine(_root, "out");
+        if (operation is "pst" or "convert") {
+            Assert.Throws<InvalidDataException>(() => {
+                if (operation == "pst") session.SaveAsPst(destination, new EmailStorePstConversionOptions { Progress = progress });
+                else session.ConvertMailbox(destination, EmailStoreMailboxFormat.Maildir, new EmailStoreMailboxConversionOptions { Progress = progress });
+            });
+            Assert.False(File.Exists(destination) || Directory.Exists(destination));
+            return;
+        }
+        // These write one file per message as they go, so the report has to say which files exist and that they are suspect.
+        EmailStoreExportReport report = operation == "messages"
+            ? session.SaveAsMessages(destination, new EmailStoreExportOptions { Progress = progress })
+            : session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+                Format = EmailStoreNativeDirectoryFormat.Maildir, Progress = progress
+            });
+        Assert.True(report.HasErrors);
+        Assert.True(report.HasLoss);
+        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_SOURCE_CHANGED");
+        Assert.All(report.Entries.Where(entry => entry.Succeeded), entry => Assert.True(File.Exists(entry.DestinationPath)));
     }
 
     private void Run(EmailStoreSession session, string operation) {
@@ -112,23 +128,6 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             Action? action = _action;
             _action = null;
             action?.Invoke();
-        }
-    }
-
-    private sealed class CountingStream : MemoryStream {
-        internal CountingStream(byte[] bytes) : base(bytes, writable: false) { }
-        internal long BytesRead { get; set; }
-
-        public override int Read(byte[] buffer, int offset, int count) {
-            int read = base.Read(buffer, offset, count);
-            BytesRead += read;
-            return read;
-        }
-
-        public override int ReadByte() {
-            int value = base.ReadByte();
-            if (value >= 0) BytesRead++;
-            return value;
         }
     }
 }

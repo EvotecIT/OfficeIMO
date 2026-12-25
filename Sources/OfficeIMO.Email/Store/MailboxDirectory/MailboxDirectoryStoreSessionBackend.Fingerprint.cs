@@ -90,7 +90,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         AppendInt64(fingerprint, _folders.Count);
         foreach (EmailStoreFolderInfo folder in _folders) AppendFingerprint(fingerprint, folder.Id.Value);
         foreach (KeyValuePair<string, FolderManifestEntry> folder in _folderManifest.OrderBy(item => item.Key, StringComparer.Ordinal)) {
-            AppendFingerprint(fingerprint, string.Concat("folder:", folder.Key, "\t", folder.Value.Name, "\t", folder.Value.Role.ToString()));
+            AppendFingerprint(fingerprint, string.Concat("folder:", folder.Key, "\t", folder.Value.Name, "\t", folder.Value.Role.ToString(),
+                "\t", folder.Value.RoleSource.ToString()));
         }
     }
 

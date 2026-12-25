@@ -9,6 +9,11 @@ public sealed partial class EmailStoreSession {
     /// <param name="options">The native layout and export settings. Use <see cref="SaveAsMessages(string, EmailStoreExportOptions?, CancellationToken)"/>
     /// for one EML, MSG, OFT or TNEF file per item.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
+    /// <remarks>The source is compared with the opened one before the first and after the last message. When it changed in
+    /// between, the report has the error <c>EMAIL_STORE_EXPORT_SOURCE_CHANGED</c> and <see cref="EmailStoreExportReport.HasErrors"/>
+    /// is set. The files in the report are then written, but can hold changed content.</remarks>
+    /// <exception cref="InvalidDataException">A source file changed after the session was opened and before the
+    /// export started. No message is written.</exception>
     /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
     /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
     /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
@@ -69,6 +74,7 @@ public sealed partial class EmailStoreSession {
             if (budget.Exceeded) { truncated = true; break; }
             if (!entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
+        EndDirectoryExport(bulkRead, root, exportDiagnostics);
 
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
@@ -179,8 +185,9 @@ public sealed partial class EmailStoreSession {
         if (!time.HasValue) return true;
         try {
             File.SetLastWriteTimeUtc(path, time.Value.UtcDateTime);
-            // FAT keeps two-second steps.
-            return (File.GetLastWriteTimeUtc(path) - time.Value.UtcDateTime).Duration() <= TimeSpan.FromSeconds(2);
+            // FAT keeps two-second steps. A time that also means "unknown" is not read back.
+            return !MailboxDirectoryStoreSessionBackend.IsPlaceholderFileTime(time.Value.UtcDateTime) &&
+                (File.GetLastWriteTimeUtc(path) - time.Value.UtcDateTime).Duration() <= TimeSpan.FromSeconds(2);
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
                                              exception is ArgumentOutOfRangeException) {
             return false;

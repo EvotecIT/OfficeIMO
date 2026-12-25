@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4831,
   "packages": ["OfficeIMO.Email"],
-  "description": "Mailbox exports keep spaces, punctuation, Hindi, Thai and emoji in folder names and report every name that had to change. Maildir, EMLX, EML and MSG exports also write the original names and folder roles to `officeimo-email-store-folders.tsv`, and OfficeIMO reads them back. Maildir messages keep their received time as the time of the file, and OfficeIMO reads it from there, also in a Maildir of another program."
+  "description": "Mailbox exports keep spaces, punctuation, Hindi, Thai and emoji in folder names and report every name that had to change. Maildir, EMLX, EML and MSG exports also write the original names and folder roles to `officeimo-email-store-folders.tsv`, and OfficeIMO reads them back, so a PST made from such a directory has its default folders again. Maildir messages keep their received time as the time of the file, and OfficeIMO reads it from there, also in a Maildir of another program."
 }

@@ -173,7 +173,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         string name = path == "." ? (DisplayName ?? "Mailbox") : GetLastPart(path);
         int count = counts.TryGetValue(path, out int directCount) ? directCount : 0;
         EmailStoreFolderInfo folder = _folderManifest.TryGetValue(path, out FolderManifestEntry original)
-            ? new EmailStoreFolderInfo(id, parentId, original.Name, count, 0, original.Role)
+            ? new EmailStoreFolderInfo(id, parentId, original.Name, count, 0, original.Role, original.RoleSource)
             : new EmailStoreFolderInfo(id, parentId, name, count, 0);
         _folders.Add(folder);
         _foldersById.Add(id, folder);

@@ -60,18 +60,50 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             for (string? current = path; current != null && waiting.Add(current); current = GetParentPath(current)) { }
         }
         if (waiting.Count == 0) return;
-        ReadManifest(FolderManifestName, new[] { "RelativePath", "Name", "Role" }, optional: null, values => {
+        ReadManifest(FolderManifestName, new[] { "RelativePath", "Name", "Role", "RoleSource" }, optional: null, values => {
             string path = GetLogicalFolderPath(values[0]);
             if (!waiting.Contains(path)) return;
-            // Numbers also parse, and a value from a newer version is not known here.
-            if (!Enum.TryParse(values[2], out EmailStoreSpecialFolderKind role) ||
-                !string.Equals(role.ToString(), values[2], StringComparison.Ordinal) ||
-                !Enum.IsDefined(typeof(EmailStoreSpecialFolderKind), role)) role = EmailStoreSpecialFolderKind.Unknown;
-            _folderManifest[path] = new FolderManifestEntry(values[1], role);
+            // The evidence for the role comes back too, so a PST made from this tree gets the roles its source declared and
+            // none that was only guessed from a name.
+            if (!TryParseName(values[2], out EmailStoreSpecialFolderKind role) ||
+                !TryParseName(values[3], out EmailStoreFolderClassificationSource roleSource)) {
+                role = EmailStoreSpecialFolderKind.Unknown;
+                roleSource = EmailStoreFolderClassificationSource.None;
+            }
+            _folderManifest[path] = new FolderManifestEntry(UnescapeManifestText(values[1]), role, roleSource);
         }, exception => new EmailStoreDiagnostic("EMAIL_STORE_FOLDER_MANIFEST_UNREADABLE",
             "Original folder names and roles could not be fully restored from the folder manifest: " + exception.Message,
             OfficeDiagnosticSeverity.Warning, FolderManifestName), cancellationToken);
     }
+
+    // Numbers also parse, and a value from a newer version is not known here.
+    private static bool TryParseName<T>(string value, out T result) where T : struct, Enum =>
+        Enum.TryParse(value, out result) && Enum.IsDefined(typeof(T), result) &&
+        string.Equals(result.ToString(), value, StringComparison.Ordinal);
+
+    /// <summary>Writes the characters that end a manifest field as <c>\t</c>, <c>\r</c> and <c>\n</c>, and a backslash as two.</summary>
+    internal static string EscapeManifestText(string value) =>
+        value.Replace("\\", "\\\\").Replace("\t", "\\t").Replace("\r", "\\r").Replace("\n", "\\n");
+
+    private static string UnescapeManifestText(string value) {
+        if (value.IndexOf('\\') < 0) return value;
+        var result = new StringBuilder(value.Length);
+        for (int index = 0; index < value.Length; index++) {
+            char next = value[index] == '\\' && index + 1 < value.Length ? value[index + 1] : '\0';
+            char? original = next switch { 't' => '\t', 'r' => '\r', 'n' => '\n', '\\' => '\\', _ => null };
+            result.Append(original ?? value[index]);
+            if (original.HasValue) index++;
+        }
+        return result.ToString();
+    }
+
+    /// <summary>
+    /// Whether a file time only says that none is known: the start of the Windows and Unix time scales, and of the FAT scale,
+    /// which ZIP archives keep in local time.
+    /// </summary>
+    internal static bool IsPlaceholderFileTime(DateTime utc) => utc.Year <= 1601 ||
+        utc == new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc) || utc == new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc) ||
+        utc.ToLocalTime() == new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Local);
 
     /// <summary>Streams the named columns of a manifest in the root of the tree. Rows of another width are skipped.</summary>
     private void ReadManifest(string name, string[] required, string? optional, Action<string[]> addRow,
@@ -115,8 +147,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         }
         if (!isMaildir) return default;
         DateTime written = File.GetLastWriteTimeUtc(path);
-        // Archives without times and missing files report the start of an epoch.
-        DateTimeOffset? received = written.Year > 1980 ? new DateTimeOffset(written, TimeSpan.Zero) : null;
+        DateTimeOffset? received = IsPlaceholderFileTime(written) ? null : new DateTimeOffset(written, TimeSpan.Zero);
         string file = Path.GetFileName(path);
         int dot = file.IndexOf('.');
         if (dot is 9 or 10 && !file.Contains(ExportedMaildirExtension) &&
@@ -145,9 +176,12 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private readonly struct FolderManifestEntry {
-        internal FolderManifestEntry(string name, EmailStoreSpecialFolderKind role) { Name = name; Role = role; }
+        internal FolderManifestEntry(string name, EmailStoreSpecialFolderKind role, EmailStoreFolderClassificationSource roleSource) {
+            Name = name; Role = role; RoleSource = roleSource;
+        }
         internal string Name { get; }
         internal EmailStoreSpecialFolderKind Role { get; }
+        internal EmailStoreFolderClassificationSource RoleSource { get; }
     }
 
     private static string? ReadManifestRow(StreamReader reader) {

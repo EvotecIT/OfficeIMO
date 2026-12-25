@@ -72,7 +72,10 @@ public sealed class EmailStoreReaderOptions {
     /// <see cref="EmailStoreSession.ReadItem(EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken)"/>, and
     /// those of the whole store for <see cref="EmailStoreSession.ReadAll"/>, which keeps them in memory together. Exports,
     /// conversions and merges read one item at a time, so the size of the store does not matter to them. It has the same
-    /// meaning in every format.
+    /// meaning in every format. Except for a PST or OST, attachments read with
+    /// <see cref="EmailStoreItemReadOptions.PreferStreamingAttachmentContent"/> stay in temporary files until the session
+    /// closes. All of them together can take this limit or the decoded size of the source, whichever is larger, and belong
+    /// to at most <see cref="MaxItemCount"/> items.
     /// </summary>
     public long MaxTotalAttachmentBytes { get; set; } = 4L * 1024 * 1024 * 1024;
     /// <summary>Whether attachment payloads are retained in memory.</summary>

@@ -603,6 +603,7 @@ public sealed class EmailStoreMailboxConversionTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
                 writer.AddItem(writer.AddFolder("Gesendet: 2024/25", EmailStoreSpecialFolderKind.SentItems, containerClass: "IPF.Note"),
                     Message("Sent", FirstDate, read: true, flagged: false));
+                writer.AddFolder("Tab\tline\r\nand \\t backslash");
                 writer.Complete();
             }
             string destination = Path.Combine(root, "out");
@@ -613,6 +614,65 @@ public sealed class EmailStoreMailboxConversionTests {
             EmailStoreFolderInfo sent = Assert.Single(reopened.Folders, folder => folder.Name == "Gesendet: 2024/25");
             Assert.Equal(EmailStoreSpecialFolderKind.SentItems, sent.SpecialFolderKind);
             Assert.Equal(1, sent.ItemCount);
+            Assert.Single(reopened.Folders, folder => folder.Name == "Tab\tline\r\nand \\t backslash");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MaildirRestoresDeclaredFolderRolesInAPst(bool merge) {
+        string root = CreateRoot();
+        try {
+            string pst = Path.Combine(root, "source.pst"), maildir = Path.Combine(root, "maildir"), result = Path.Combine(root, "result.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
+                writer.AddItem(writer.AddFolder("Gesendet: 2024/25", EmailStoreSpecialFolderKind.SentItems, containerClass: "IPF.Note"),
+                    Message("Sent", FirstDate, read: true, flagged: false));
+                // Only the name looks like a default folder, so the new PST must not make it one.
+                writer.AddItem(writer.AddFolder("Drafts"), Message("Draft", FirstDate, read: true, flagged: false));
+                writer.Complete();
+            }
+            EmailStoreConverter.ConvertMailbox(pst, maildir, EmailStoreMailboxFormat.Maildir,
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+
+            if (merge) {
+                EmailStoreConverter.MergeToPst(new[] { new EmailStoreMergeSource(maildir) }, result, new EmailStorePstMergeOptions());
+            } else {
+                EmailStoreConverter.ConvertToPst(maildir, result,
+                    conversionOptions: new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+            }
+
+            using EmailStoreSession reopened = EmailStoreSession.Open(result);
+            EmailStoreFolderInfo sent = Assert.Single(reopened.Folders, folder => folder.Name == "Gesendet: 2024/25");
+            Assert.Equal(EmailStoreSpecialFolderKind.SentItems, sent.SpecialFolderKind);
+            Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier, sent.ClassificationSource);
+            Assert.Equal(EmailStoreFolderClassificationSource.DisplayName,
+                Assert.Single(reopened.Folders, folder => folder.Name == "Drafts").ClassificationSource);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("1980-06-01T00:00:00Z", true)]
+    [InlineData("1975-03-04T05:06:07Z", true)]
+    // Archives without file times leave the start of a time scale.
+    [InlineData("1980-01-01T00:00:00Z", false)]
+    [InlineData("1970-01-01T00:00:00Z", false)]
+    public void MaildirFileTimesOfOldMessagesAreReceivedTimes(string fileTime, bool isKnown) {
+        DateTimeOffset time = DateTimeOffset.Parse(fileTime, System.Globalization.CultureInfo.InvariantCulture);
+        string root = CreateRoot();
+        try {
+            foreach (string directory in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(root, "Inbox", directory));
+            string path = Path.Combine(root, "Inbox", "new", "message");
+            File.WriteAllText(path, "Subject: Old\r\n\r\nBody");
+            File.SetLastWriteTimeUtc(path, time.UtcDateTime);
+
+            using EmailStoreSession session = EmailStoreSession.Open(root);
+
+            Assert.Equal(isKnown ? time : (DateTimeOffset?)null, ReadAll(session)["Old"].ReceivedDate);
         } finally {
             Directory.Delete(root, recursive: true);
         }

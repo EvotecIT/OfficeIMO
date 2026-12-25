@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4831,
   "packages": ["OfficeIMO.Email"],
-  "description": "PSTs written by Outlook can be edited, converted, compacted, split, merged and exported with the default settings; editing failed on the unnamed root folder, and conversions were refused because of attached messages and RTF that Outlook writes itself. Large mailboxes work from start to end: `MaxNodeCount` counts one lookup and `MaxTotalAttachmentBytes` one call instead of the whole session, and exports, merges and analysis of mbox and Outlook for Mac OLM files no longer read the whole file again for every message. A damaged contact or calendar in a Zimbra export, or a damaged row in a PST, is skipped and reported instead of stopping everything."
+  "description": "PSTs written by Outlook can be edited, converted, compacted, split, merged and exported with the default settings; editing failed on the unnamed root folder, and conversions were refused because of attached messages and RTF that Outlook writes itself. Large mailboxes work from start to end: `MaxNodeCount` counts one lookup and `MaxTotalAttachmentBytes` one call instead of the whole session, and exports, merges and analysis of mbox and Outlook for Mac OLM files no longer read the whole file again for every message. When the source changes during an export to separate files, the report has the error `EMAIL_STORE_EXPORT_SOURCE_CHANGED` and lists the written files. A damaged contact or calendar in a Zimbra export, or a damaged row in a PST, is skipped and reported instead of stopping everything."
 }
