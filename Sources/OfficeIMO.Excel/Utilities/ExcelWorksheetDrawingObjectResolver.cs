@@ -767,6 +767,7 @@ namespace OfficeIMO.Excel.Utilities {
                 "pic" => "nvPicPr",
                 "sp" => "nvSpPr",
                 "cxnSp" => "nvCxnSpPr",
+                "graphicFrame" => "nvGraphicFramePr",
                 _ => null
             };
             return properties != null && ReadBooleanAttribute(element.Child(Xdr, properties).Child(Xdr, "cNvPr"), "hidden");

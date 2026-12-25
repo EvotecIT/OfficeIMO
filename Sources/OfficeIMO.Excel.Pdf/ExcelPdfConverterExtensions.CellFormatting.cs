@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Pdf {
             if (value is bool boolean) return boolean ? "TRUE" : "FALSE";
             if (value is string text) {
                 // An empty string also stands for a value a conditional format hides.
-                return text.Length > 0 && OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.AddsTextLiterals(style?.NumberFormatCode)
+                return text.Length > 0 && !ExcelFormulaShape.IsErrorLiteral(text) && OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.AddsTextLiterals(style?.NumberFormatCode)
                     ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatTextValue(text, style!.NumberFormatCode) : text;
             }
 

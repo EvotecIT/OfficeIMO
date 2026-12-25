@@ -69,9 +69,10 @@ internal static partial class ExcelReaderAdapter {
             int labelLimit = Math.Max(16, Math.Min(maximum / 4, 200));
             if (char.IsHighSurrogate(label[Math.Min(label.Length, labelLimit) - 1])) labelLimit--;
             string prefix = (label.Length > labelLimit ? label.Substring(0, labelLimit) : label) + ": ";
+            int prefixLength = writeMarkdown ? EscapeMarkdown(prefix).Length : prefix.Length;
             for (int start = 0; start < value.Length;) {
                 // Escaping can lengthen the Markdown, so the longer of the two decides what still fits.
-                int used = Math.Max(text.Length, markdown.Length) + prefix.Length + 4;
+                int used = Math.Max(text.Length, markdown.Length) + prefixLength + 4;
                 int length = Math.Min(value.Length - start, Math.Max(0, maximum - used));
                 while (length > 1 && writeMarkdown && used + EscapeMarkdown(value.Substring(start, length)).Length > maximum) length /= 2;
                 if (length < value.Length - start && text.Length > 0) {

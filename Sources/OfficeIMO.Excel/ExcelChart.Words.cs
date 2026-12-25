@@ -31,12 +31,15 @@ public sealed partial class ExcelChart {
         return words;
     }
 
-    /// <summary>Series names and categories stored only in the chart, which no worksheet cell shows.</summary>
+    /// <summary>
+    /// Series names and categories stored only in the chart, or taken from another workbook, which no worksheet cell shows.
+    /// </summary>
     internal IReadOnlyList<string> GetWordsStoredInChart() {
         var words = new List<string>();
         foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(ChartPart.Root)) {
             if (node.Is(C, "tx") && node.Parent.Is(C, "ser")) Add(words, node.Child(C, "v").InnerText);
-            else if (node.Is(C, "pt") && node.Parent.Is(C, "strLit")) Add(words, node.Child(C, "v").InnerText);
+            else if (node.Is(C, "pt") && (node.Parent.Is(C, "strLit") || node.Parent.Is(C, "strCache")
+                && node.Parent.Parent.Child(C, "f").InnerText?.IndexOf('[') >= 0)) Add(words, node.Child(C, "v").InnerText);
         }
         return words;
     }

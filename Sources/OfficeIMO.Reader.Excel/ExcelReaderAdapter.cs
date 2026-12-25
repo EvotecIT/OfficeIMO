@@ -241,6 +241,7 @@ internal static partial class ExcelReaderAdapter {
         };
         foreach (string sheet in sheets) {
             ExcelSheet? worksheet = document.Sheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase));
+            IReadOnlyList<string>? sheetWarnings = worksheet == null ? null : BuildSheetWarnings(worksheet);
             foreach (ExcelExtractChunk source in reader.ExtractChunks(
                          sheet,
                          options.A1Range,
@@ -283,12 +284,12 @@ internal static partial class ExcelReaderAdapter {
                     Text = source.Text,
                     Markdown = source.Markdown,
                     Tables = tables,
-                    Warnings = firstChunk ? Combine(source.Warnings, legacyWarnings) : source.Warnings
+                    Warnings = Combine(firstChunk ? Combine(source.Warnings, legacyWarnings) : source.Warnings, sheetWarnings)
                 };
+                sheetWarnings = null;
                 firstChunk = false;
             }
             if (worksheet == null) continue;
-            IReadOnlyList<string>? sheetWarnings = BuildSheetWarnings(worksheet);
             foreach (ReaderChunk chunk in ExtractTextOutsideCells(worksheet, sourceName, readerOptions, options.A1Range,
                 sheetWarnings, firstChunk ? legacyWarnings : null, cancellationToken)) {
                 yield return chunk;

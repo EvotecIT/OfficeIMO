@@ -100,7 +100,7 @@ public static partial class ExcelOdsConverterExtensions {
                         if (address.Length > 0) href = "#" + address;
                     }
                     if (href != null) {
-                        converted.SetHyperlink(ValueText(cell.Value), href);
+                        converted.SetHyperlink(withoutResult ? string.Empty : ValueText(cell.Value), href);
                         hyperlinks++;
                     } else {
                         unsupportedHyperlinks++;
@@ -108,7 +108,7 @@ public static partial class ExcelOdsConverterExtensions {
                     if (!string.IsNullOrWhiteSpace(cell.Hyperlink.Tooltip)) hyperlinkTooltips++;
                 }
                 if (effective.IncludeBasicStyles && cell.Style != null) {
-                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, textStyles, withoutResult ? null : cell.Value as string, ref unsupportedStyles);
+                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, textStyles, withoutResult || cell.StoredValueType == "e" ? null : cell.Value as string, ref unsupportedStyles);
                     styles++;
                 } else if (cell.Style != null) {
                     skippedStyles++;

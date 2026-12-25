@@ -432,14 +432,19 @@ namespace OfficeIMO.Excel.Pdf {
                     // Hidden rows and columns hide the drawings anchored in them. Drawings beside the used cells stay,
                     // which only a print area or a row limit leaves out.
                     int hiddenAnchors = 0;
+                    bool IsShown(string cell) {
+                        (int anchorRow, int anchorColumn) = ExcelA1.ParseCellRef(cell);
+                        bool shown = GetWorksheetRowHeightPoints(geometry, anchorRow) > 0D && GetWorksheetColumnWidthPoints(geometry, anchorColumn) > 0D;
+                        if (!shown) hiddenAnchors++;
+                        return shown;
+                    }
                     Func<string, bool>? exportsAnchor = limitedToRange && exportedCellReferences != null
-                        ? exportedCellReferences.Contains
-                        : hasHiddenCells ? cell => {
-                            (int anchorRow, int anchorColumn) = ExcelA1.ParseCellRef(cell);
-                            bool shown = GetWorksheetRowHeightPoints(geometry, anchorRow) > 0D && GetWorksheetColumnWidthPoints(geometry, anchorColumn) > 0D;
-                            if (!shown) hiddenAnchors++;
-                            return shown;
-                        } : null;
+                        ? cell => {
+                            if (exportedCellReferences.Contains(cell)) return true;
+                            if (!boundedRead) IsShown(cell);
+                            return false;
+                        }
+                        : hasHiddenCells ? IsShown : null;
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
                         : ReadWorksheetImages(workbookSheet, options, sheetName, exportsAnchor, imageBudget, geometry);

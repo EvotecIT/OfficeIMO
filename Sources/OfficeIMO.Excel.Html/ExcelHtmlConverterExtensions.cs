@@ -76,9 +76,9 @@ public static partial class ExcelHtmlConverterExtensions {
         var reportedTableSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int svgIndex = 0;
         foreach (OfficeImageExportResult result in workbook.ToImages(visualOptions)) {
-            AppendSvgResult(body, result, CreateSvgNamespacePrefix(result, ++svgIndex), diagnostics);
-            string? resultName = result.Name;
-            if (!string.IsNullOrWhiteSpace(resultName) && sheetsByName.TryGetValue(resultName!, out ExcelSheet? sheet)) {
+            sheetsByName.TryGetValue(result.Name ?? string.Empty, out ExcelSheet? sheet);
+            AppendSvgResult(body, result, CreateSvgNamespacePrefix(result, ++svgIndex), HasHeaderFooterPictures(sheet), diagnostics);
+            if (sheet != null) {
                 if (reportedTableSheets.Add(sheet.Name)) {
                     ReportNamedTableLoss(sheet.GetTables(), diagnostics);
                     AppendHeaderFooterInventory(body, sheet);
@@ -102,7 +102,7 @@ public static partial class ExcelHtmlConverterExtensions {
         visualOptions.Format = OfficeImageExportFormat.Svg;
         visualOptions.Culture = options.Culture ?? visualOptions.Culture;
         visualOptions.PageSelector = null;
-        AppendSvgResult(body, sheet.ToImage(visualOptions), "officeimo-sheet-svg-1-", diagnostics);
+        AppendSvgResult(body, sheet.ToImage(visualOptions), "officeimo-sheet-svg-1-", HasHeaderFooterPictures(sheet), diagnostics);
         AppendHeaderFooterInventory(body, sheet);
         AppendVisualCommentInventory(body, sheet.GetDisplayedComments());
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
@@ -299,7 +299,11 @@ public static partial class ExcelHtmlConverterExtensions {
                     string runText = string.Concat(richTextRuns.Select(run => run.Text));
                     int runStart = runText.Length > 0 && cellText.Length > runText.Length ? cellText.IndexOf(runText, StringComparison.Ordinal) : -1;
                     if (runStart > 0) body.Append(OfficeHtmlText.Escape(cellText.Substring(0, runStart)));
-                    foreach (ExcelRichTextRun run in richTextRuns) {
+                    // A format without a text placeholder shows its own words instead of the text.
+                    bool replaced = runStart < 0 && cellText != runText
+                        && OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.AddsTextLiterals(cellStyle.NumberFormatCode);
+                    if (replaced) body.Append(OfficeHtmlText.Escape(cellText));
+                    else foreach (ExcelRichTextRun run in richTextRuns) {
                         body.Append("<span");
                         bool splitRunDecorations = AppendExcelTextStyleAttributes(body, run, cellStyle, sheet.Document);
                         body.Append('>');
@@ -836,7 +840,7 @@ public static partial class ExcelHtmlConverterExtensions {
     }
 
     private static void AppendSvgResult(StringBuilder body, OfficeImageExportResult result, string idPrefix,
-        IList<HtmlDiagnostic> diagnostics) {
+        bool hasHeaderFooterPictures, IList<HtmlDiagnostic> diagnostics) {
         string svg = NamespaceSvgIds(AddGenericFontFallbacks(Encoding.UTF8.GetString(result.Bytes)), idPrefix);
         body.Append("<section class=\"officeimo-sheet\" data-officeimo-source-anchor=\"")
             .Append(OfficeHtmlText.EscapeAttribute(result.Source))
@@ -845,9 +849,9 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<div class=\"officeimo-visual-page\" data-officeimo-visual-owner=\"OfficeIMO.Core\">");
         body.Append(svg);
         body.Append("</div>");
-        // The words of headers and footers follow the picture.
+        // The words of headers and footers follow the picture; pictures in them are still missing.
         foreach (IGrouping<string, OfficeDiagnostic> group in result.Diagnostics
-            .Where(diagnostic => diagnostic.Code != OfficeDiagnosticCodes.ExcelHeaderFooterUnsupported).GroupBy(CreateDiagnosticGroupKey)) {
+            .Where(diagnostic => hasHeaderFooterPictures || diagnostic.Code != OfficeDiagnosticCodes.ExcelHeaderFooterUnsupported).GroupBy(CreateDiagnosticGroupKey)) {
             OfficeDiagnostic diagnostic = group.First();
             int count = group.Count();
             diagnostics.Add(ToHtmlDiagnostic(diagnostic, count));

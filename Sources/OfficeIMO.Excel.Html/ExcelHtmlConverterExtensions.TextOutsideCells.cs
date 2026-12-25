@@ -33,6 +33,9 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("</ul></section>");
     }
 
+    private static bool HasHeaderFooterPictures(ExcelSheet? sheet) =>
+        sheet?.GetHeaderFooter() is { } info && (info.HeaderHasPicturePlaceholder || info.FooterHasPicturePlaceholder);
+
     private static void AppendLines(StringBuilder body, string text) {
         foreach (string line in text.Split('\n')) {
             if (!string.IsNullOrWhiteSpace(line)) body.Append("<p>").Append(OfficeHtmlText.Escape(line.TrimEnd('\r'))).Append("</p>");
@@ -42,7 +45,7 @@ public static partial class ExcelHtmlConverterExtensions {
     private static void ReportTextNotShown(ExcelSheet sheet, IList<HtmlDiagnostic> diagnostics, Func<int, bool>? includesRow = null) {
         int formulas = sheet.CountFormulasWithoutResult(includesRow);
         if (formulas > 0) ReportOmission(diagnostics, "excel:sheet:" + sheet.Name + ":formulas", formulas.ToString(CultureInfo.InvariantCulture)
-            + " formula(s) on worksheet '" + sheet.Name + "' were saved without a result and are shown as empty cells. Calculate and save the workbook to include them.");
+            + " formula(s) on worksheet '" + sheet.Name + "' were saved without a result, so their values are missing. Calculate and save the workbook to include them.");
         int controls = sheet.CountFormControls();
         if (controls > 0) ReportOmission(diagnostics, "excel:sheet:" + sheet.Name + ":controls", controls.ToString(CultureInfo.InvariantCulture)
             + " form or ActiveX control(s) on worksheet '" + sheet.Name + "' are not shown, including their captions.");
@@ -59,7 +62,7 @@ public static partial class ExcelHtmlConverterExtensions {
 
     /// <summary>The text a cell shows: its stored text with the words its number format adds.</summary>
     private static string ApplyTextFormat(string text, ExcelNativeCellValueInfo? value, string? formatCode) =>
-        text.Length > 0 && value?.Kind is ExcelCellValueKind.Text or ExcelCellValueKind.Formula
+        text.Length > 0 && !ExcelFormulaShape.IsErrorLiteral(text) && value?.Kind is ExcelCellValueKind.Text or ExcelCellValueKind.Formula
             && value.OpenXmlType is ExcelCellValueType.SharedString or ExcelCellValueType.InlineString or ExcelCellValueType.String
             && OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.AddsTextLiterals(formatCode)
             ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatTextValue(text, formatCode) : text;

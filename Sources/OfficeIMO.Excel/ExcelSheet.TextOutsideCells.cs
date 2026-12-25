@@ -11,7 +11,8 @@ namespace OfficeIMO.Excel;
 public partial class ExcelSheet {
     /// <summary>
     /// The notes as Excel shows them, with each comment thread as one note: its first author and text, then the
-    /// replies. Excel also saves a note for older versions beside every thread, which only tells the reader to upgrade.
+    /// replies. Excel also saves a note for older versions beside every thread, which only tells the reader to upgrade;
+    /// its author is the thread's id. Any other note in the same cell comes before the thread.
     /// </summary>
     internal IReadOnlyList<ExcelCommentInfo> GetDisplayedComments() {
         IReadOnlyList<ExcelCommentInfo> notes = GetComments();
@@ -22,11 +23,17 @@ public partial class ExcelSheet {
         var displayed = new List<ExcelCommentInfo>(notes.Count);
         foreach (ExcelCommentInfo note in notes) {
             if (!threads.TryGetValue(note.CellReference, out ExcelCommentInfo? thread)) displayed.Add(note);
-            else if (threads.Remove(note.CellReference)) displayed.Add(thread);
+            else if (threads.Remove(note.CellReference)) displayed.Add(IsThreadPlaceholder(note) ? thread
+                : new ExcelCommentInfo(note.CellReference, note.Row, note.Column, note.Author,
+                    note.Text + "\n" + (string.IsNullOrWhiteSpace(thread.Author) ? string.Empty : thread.Author + ": ") + thread.Text));
         }
         displayed.AddRange(threads.Values);
         return displayed;
     }
+
+    private static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
+        || note.Author?.StartsWith("tc=", StringComparison.OrdinalIgnoreCase) == true
+        || note.Text.StartsWith("[Threaded comment]", StringComparison.OrdinalIgnoreCase);
 
     private static ExcelCommentInfo CreateThreadNote(IGrouping<string, ExcelThreadedCommentInfo> thread) {
         // A reply may be stored before the message it answers.

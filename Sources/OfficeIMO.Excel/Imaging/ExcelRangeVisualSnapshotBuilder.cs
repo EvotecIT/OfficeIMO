@@ -243,7 +243,7 @@ namespace OfficeIMO.Excel {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
                     OfficeDiagnosticCodes.ContentOmitted,
-                    formulasWithoutResult.ToString(CultureInfo.InvariantCulture) + " formula(s) were saved without a result and are shown as empty cells. Calculate and save the workbook to include them.",
+                    formulasWithoutResult.ToString(CultureInfo.InvariantCulture) + " formula(s) were saved without a result, so their values are missing. Calculate and save the workbook to include them.",
                     sheet.Name + "!" + range));
             }
 
@@ -307,10 +307,10 @@ namespace OfficeIMO.Excel {
                         cell.Width,
                         cell.Height,
                         FormatConditionalText(sheet, cell, format, culture),
-                        CloneStyleWithConditionalFormat(cell.Style, format),
+                        ApplyConditionalNumberColor(sheet, cell, format, CloneStyleWithConditionalFormat(cell.Style, format)),
                         cell.CoveredByMerge,
                         cell.Hyperlink,
-                        cell.RichTextRuns,
+                        FormatConditionalRuns(cell, format),
                         cell.ValueKind,
                         cell.RuleText));
                     continue;

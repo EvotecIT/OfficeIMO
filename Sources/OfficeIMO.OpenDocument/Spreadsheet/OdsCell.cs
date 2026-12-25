@@ -189,9 +189,11 @@ public sealed class OdsCell {
             return true;
         }
 
+        // A text format can show other text than the stored string; its words must not become part of the value.
+        bool showsOtherText = storedValue != null && storedValue.Value != Text;
         OdfTextCodec.TransformTextCase(paragraphs, textCase, culture);
-        string transformed = Text;
-        if (storedValue != null) storedValue.Value = transformed;
+        if (storedValue != null) storedValue.Value = showsOtherText
+            ? OfficeIMO.Drawing.OfficeTextCaseTransformer.Apply(storedValue.Value, textCase, culture) : Text;
         Dirty();
         return true;
     }

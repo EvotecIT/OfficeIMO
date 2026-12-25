@@ -173,8 +173,10 @@ namespace OfficeIMO.Excel {
                         int rowIndex = 0;
                         foreach (var row in sheetData.Rows) {
                             cancellationToken.ThrowIfCancellationRequested();
-                            // A row or cell saved without its address follows the one before it.
-                            rowIndex = row.RowIndex is uint storedRow ? checked((int)storedRow) : rowIndex + 1;
+                            // A row saved without its number takes it from its cells. Without those, a row or cell follows the one before it.
+                            rowIndex = row.RowIndex is uint storedRow ? checked((int)storedRow)
+                                : row.Cells().Select(static cell => ExcelA1.ParseCellRef(cell.Reference ?? string.Empty).Row).FirstOrDefault(static number => number > 0) is > 0 and var cellRow ? cellRow
+                                : rowIndex + 1;
                             tablesOnRow.MoveTo(rowIndex);
                             bool customFormat = row.CustomFormat == true;
                             uint? styleIndex = row.StyleIndex;
